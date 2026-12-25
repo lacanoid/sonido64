@@ -9,7 +9,8 @@ The core is made smaller here (squeeze.py; -plain: not); the start, run
 once, lies over the number registers (start()).
 
 aljabr.asm's text: p"..." in a .byte line is PETSCII as the lowercase
-character set shows it (a-z $41-$5A, A-Z $C1-$DA); the memory map after
+character set shows it (a-z $41-$5A, A-Z $C1-$DA); .movw A,B a word moved,
+.nil A a word 0 (A and the flags changed); the memory map after
 the code (registers, tables, stacks, the byte heap, the cells, the
 bitmap) is worked out here (MAP)."""
 import sys, os, re
@@ -61,6 +62,8 @@ def pet(s):
 def ptext(src):
     def rep(m):
         return ','.join('$%02X' % b for b in pet(m.group(1)))
+    src = re.sub(r'\.movw (\w+),(\w+)', r'LDA \1\n        STA \2\n        LDA \1+1\n        STA \2+1', src)
+    src = re.sub(r'\.nil (\w+)', r'LDA #0\n        STA \1\n        STA \1+1', src)
     return re.sub(r'\bp"([^"]*)"', rep, src)
 
 
@@ -212,6 +215,49 @@ def start(syms, mp):
     return code, dict(syms, **{k: v for k, v in s.items() if k not in syms})
 
 
+def share(m, syms, mp, symhead):
+    """the library's cells packed from CELL0 on, equal ones kept once (rules
+    are never changed in place, so lists may share their ends): the cells'
+    end; the symbols' words changed to match"""
+    w = lambda a: m[a] | m[a + 1] << 8
+    lo, hi = mp['CELL0'], mp['CELLEND']
+    cells, at = [], {}
+
+    def cell(b):
+        if b not in at:
+            at[b] = lo + 4 * len(cells)
+            cells.append(b)
+        return at[b]
+
+    def copy(v):                        # a value -> its new one
+        if v & 1 or v == 0 or not lo <= v < hi:
+            return v
+        a = v & 0xFFFC
+        pair = lambda p: cell(b''.join(copy(w(p + o)).to_bytes(2, 'little') for o in (0, 2)))
+        if not v & 2:
+            out, spine = 0, []          # (the spine without recursion)
+            while v and not v & 3 and lo <= v < hi:
+                spine.append(v)
+                v = w(v + 2)
+            out = copy(v)
+            for p in reversed(spine):
+                out = cell(copy(w(p)).to_bytes(2, 'little') + out.to_bytes(2, 'little'))
+            return out
+        assert m[a] == 4, 'LIB.ALJ: a big number'   # (K_FRAC: its pair)
+        return cell(bytes([4, m[a + 1]]) + pair(w(a + 2)).to_bytes(2, 'little')) | 2
+
+    s = symhead
+    while s:
+        for off in (syms['SY_VAL'], syms['SY_FN'], syms['SY_RUL']):
+            v = copy(w(s + off))
+            m[s + off], m[s + off + 1] = v & 255, v >> 8
+        s = w(s + syms['SY_NEXT'])
+    SIZES['library cells'] = len(cells)
+    for i, b in enumerate(b''.join(cells)):
+        m[lo + i] = b
+    return lo + 4 * len(cells)
+
+
 def libimage(prg, syms, mp):
     """LIB.ALJ run in the simulator on this build, its heap as IMAGE: the
     byte heap, the symbols, the cells up to the last one marked (after a
@@ -232,10 +278,7 @@ def libimage(prg, syms, mp):
     m = c.mem
     w = lambda a: m[a] | m[a + 1] << 8
     hp, symb, symhead = w(syms['HP']), w(syms['SYMB']), w(syms['SYMHEAD'])
-    last = mp['CELL0']
-    for i in range(mp['NB8']):
-        if m[mp['MARKB'] + i]:
-            last = mp['CELL0'] + 32 * (i + 1)
+    last = share(m, syms, mp, symhead)
     pieces = [(mp['HEAP0'], hp - mp['HEAP0']), (symb, mp['HEAPTOP'] - symb), (mp['CELL0'], last - mp['CELL0'])]
     pieces = [p for p in pieces if p[1]]
     data = b''.join(bytes(m[a:a + n]) for a, n in pieces)
@@ -243,9 +286,10 @@ def libimage(prg, syms, mp):
     tab, src = b'', syms['IMAGE'] + head
     for a, n in pieces:
         tab += bytes([src & 255, src >> 8, a & 255, a >> 8, n & 255, n >> 8])
+        assert src <= a
         src += n
     img = bytes([len(pieces), hp & 255, hp >> 8, symb & 255, symb >> 8, symhead & 255, symhead >> 8]) + tab + data
-    assert syms['IMAGE'] + len(img) <= mp['HEAP0']
+    assert syms['IMAGE'] + len(img) <= mp['CELL0']     # (imgload: the last piece first, each from its end)
     patch = {}
     for lab in BUILTINS:
         a = syms[lab]
@@ -280,6 +324,7 @@ def build():
 if __name__ == '__main__':
     prg, s, m = build()
     print('the core %d bytes before squeeze.py' % SIZES['before'])
+    print('the library %d cells' % SIZES['library cells'])
     print('ALJABR.R64: %d bytes (%d blocks); the runtime $0801-$%04X, the core $%04X-$%04X (%d bytes);'
           ' the byte heap and symbols $%04X-$%04X; %d cells $%04X-$%04X; the bitmap to $%04X' % (
               len(prg), (len(prg) + 253) // 254, s['boot'], s['boot'], s['kernend'], s['kernend'] - s['boot'],

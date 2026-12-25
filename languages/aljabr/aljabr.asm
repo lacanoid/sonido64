@@ -109,6 +109,16 @@ ACB    = $8B          ;  its first cell (2)
 FP     = $8D          ; (step 2) a frame on the eval stack (2)
 CMA    = PLST         ; gcmp, equal: the two values (the printer's, not
 CMB    = PCO          ;  used while they run)
+V4     = TOKV         ; (a root: one more for the built-ins)
+DVS    = LA           ; divs: the divisor (2: LA, LB)
+DVR    = T1           ;  the rest (2)
+FLA    = GCC          ; filt's (2 each; the GC's: nothing is allocated then)
+FLW    = GCP
+MMA    = GCX
+MMB    = BPT
+MMC    = GT
+FLP    = GN
+FLQ    = GS
 STACK  = $0100        ; the 6502's stack
 
 K_SYM  = 1
@@ -554,6 +564,7 @@ m_brk:  .byte p"BREAK",0
 m_in:   .byte p" IN ",0
 m_steps: .byte p"?TOO MANY STEPS",0
 m_set:  .byte p"?RULE NEEDS A SET",0
+m_nosol: .byte p"?NO REAL SOLUTION",0
 m_line: .byte p"IN LINE ",0
 m_col:  .byte p" IN COLUMN ",0
 ; pdec16: T0/T1 unsigned in decimal through outch (rt.asm's tables)
@@ -4829,6 +4840,7 @@ v3next: LDX #V3
 ; canonical form's handlers call each other)
 subh:   STA JMPV
         STX JMPV+1
+subhv:
         LDX #V0
         JSR pushz
         LDX #V1
@@ -5390,202 +5402,309 @@ hw7:    LDA V2
 hwev:   LDA #<s_pow
         LDX #>s_pow
         JMP unev
-; hsqrt: V0 a number, V1 not a small integer: for V0 a whole 2-16383 and
-; V1 p/2: n^(p/2) = n^((p-1)/2) * s * m^(1/2), n = s^2 * m (m square-free)
-hsqrt:  LDA V0+1
-        BMI hwev
-        BNE hq1
-        LDA V0
-        CMP #5
-        BCC hwev
-hq1:    LDA V0
+; ---------------- step 3: primes, square roots ----------------
+; primes: the whole number NA (not 0): its prime factors -> RV and V3, the
+; largest first, each as often as it divides; divisors tried up to
+; A*256+255 (A below 255) or the root of what is left; what is left past them: its root
+; twice when it is a square, else as it is (it may be no prime)
+primes: STA FLM
+        .nil V3
+        LDX #NA
+        JSR getq
+        LDA #0
+        JSR rload
+        LDX #0
+        STX RS+0
+        STX FSI
+        STX DVS+1
+        LDA #2
+        STA DVS
+prm1:   JSR poll
+        LDA #0
+        JSR isone
+        BEQ prm9
+        JSR divs                ; register 1 the quotient, DVR the rest
+        LDA DVR
+        ORA DVR+1
+        BNE prm4
+        LDA DVS                 ; it divides: kept, once more
+        STA DPG+$200
+        LDA DVS+1
+        STA DPG+$201
+        LDA #2
+        STA RL+2
+        JSR prpush
+        LDA #1
+        STA RA
+        LDA #0
+        STA RD
+        JSR rcopy
+        JMP prm1
+prm4:   LDA RL+1                ; the quotient below it: a prime left
+        CMP #3
+        BCS prm5
+        LDA DPG+$100
+        CMP DVS
+        LDA DPG+$101
+        SBC DVS+1
+        BCC prm8
+prm5:   LDX FSI                 ; the next: 3 5 7, then +4 +2 ...
+        LDA fstep,X
+        CLC
+        ADC DVS
+        STA DVS
+        BCC prm6
+        INC DVS+1
+prm6:   INX
+        CPX #4
+        BNE prm7
+        LDX #2
+prm7:   STX FSI
+        LDA FLM
+        CMP DVS+1
+        BCS prm1
+        JSR rroot               ; too far: a square?
+        BNE prm8
+        LDA #2
+        JSR prpush
+        LDA #2
+        .byte $2C
+prm8:   LDA #0
+        JSR prpush
+prm9:   .movw V3,RV
+        RTS
+fstep:  .byte 1,2,2,4
+; prpush: register A onto the list V3
+prpush: JSR rbox
+        JMP v3add
+; divs: register 1 = register 0 / DVS (16 bits), DVR the rest
+divs:   LDA #0
+        STA DVR
+        STA DVR+1
+        STA RS+1
+        STA DPG+$101
+        LDY RL+0
+        STY RL+1
+;@HOT
+dvs1:   DEY
+        CPY #$FF
+        BEQ dvs9
+        LDA DPG,Y
+        STA T0
+        LDX #8
+dvs2:   ASL T0
+        ROL DVR
+        ROL DVR+1
+        BCS dvs3
+        LDA DVR
+        CMP DVS
+        LDA DVR+1
+        SBC DVS+1
+        BCC dvs4
+dvs3:   LDA DVR
+        SBC DVS
+        STA DVR
+        LDA DVR+1
+        SBC DVS+1
+        STA DVR+1
+        INC T0
+dvs4:   DEX
+        BNE dvs2
+        LDA T0
+        STA DPG+$100,Y
+        JMP dvs1
+;@COLD
+dvs9:   LDA #1
+        STA RD
+        JSR setpd
+        LDY RL+1
+        JMP trimd
+; rroot: register 2 = the whole part of register 0's square root (Newton's
+; way down from a power of 256): Z set when it is exact
+rroot:  LDA RL+0
+        CLC
+        ADC #1
         LSR
-        BCC hwev
-        LDX #V1
+        TAY
+        LDA #1
+        STA DPG+$200,Y
+        INY
+        STY RL+2
+        DEY
+        LDA #0
+        STA RS+2
+rrt1:   DEY
+        STA DPG+$200,Y
+        CPY #0
+        BNE rrt1
+rrt2:   LDX #0                  ; q = n/x: not below x: done
+        STX RA
+        LDX #2
+        STX RB
+        INX
+        STX RD
+        INX
+        STX DR
+        JSR udivmod
+        LDA #3
+        STA RA
+        LDA #2
+        STA RB
+        JSR ucmp
+        BPL rrt9
+        LDA #2                  ; else x = (x+q)/2
+        STA RD
+        JSR uadd
+        JSR shr1
+        JSR poll
+        JMP rrt2
+rrt9:   ORA RL+4
+        RTS
+; hsqrt: V0 a number, V1 not a small integer: for V0 more than 0 and V1
+; p/2: (a/b)^(p/2) = (a/b)^((p-1)/2) * sqrt(a*b) / b, and sqrt(s^2*m) =
+; s*m^(1/2) (primes; a big n may keep a square of big primes)
+hsqrt:  LDX #V1
         JSR getq
         JSR nkind
-        BCC hwev
+        BCC hsqno
         CMP #K_FRAC
-        BNE hwev
-        LDY #2
-        LDA (Q1),Y
-        STA Q0
-        STA Q2
-        INY
-        LDA (Q1),Y
-        STA Q0+1
-        STA Q2+1
+        BNE hsqno
+        JSR fpair
+        LDX #Q2
+        JSR putq
         JSR cdr0
         LDA Q0
         CMP #5                  ; (the small integer 2)
-        BNE hwev
+        BNE hsqno
         LDA Q0+1
-        BNE hwev
+        BNE hsqno
         LDX #Q2
         JSR carx
         LDA Q0
         LSR
-        BCC hwev
+        BCC hsqno
         LDA Q0+1                ; k = (p-1)/2: p's value word halved
         CMP #$80
         ROR
-        STA SQK+1
+        STA NB+1
         LDA Q0
         ROR
-        STA SQK
-        LDA V0+1                ; m = n
-        LSR
-        STA SQM+1
-        LDA V0
-        ROR
-        STA SQM
-        LDA #1
-        STA SQS
-        LDA #0
-        STA SQS+1
-        STA SQDD+1
-        LDA #2
-        STA SQD
-        LDA #4
-        STA SQDD
-sx1:    LDA SQM                 ; while d*d <= m
-        CMP SQDD
-        LDA SQM+1
-        SBC SQDD+1
-        BCC sx4
-        LDA SQM
-        STA DVQ
-        LDA SQM+1
-        STA DVQ+1
-        LDA SQDD
-        STA DVS
-        LDA SQDD+1
-        STA DVS+1
-        JSR d16
-        LDA DVR
-        ORA DVR+1
-        BNE sx3
-        LDA DVQ                 ; d*d divides it: m/(d*d), s*d
-        STA SQM
-        LDA DVQ+1
-        STA SQM+1
-        LDA SQS
-        STA T0
-        LDA SQS+1
-        STA T1
-        LDX SQD
-        DEX
-sx2:    LDA SQS
-        CLC
-        ADC T0
-        STA SQS
-        LDA SQS+1
-        ADC T1
-        STA SQS+1
-        DEX
-        BNE sx2
-        JMP sx1
-sx3:    LDA SQD                 ; (d+1)^2 = d*d + 2d + 1
-        ASL
-        SEC
-        ADC SQDD
-        STA SQDD
-        LDA SQDD+1
-        ADC #0
-        STA SQDD+1
-        INC SQD
-        JMP sx1
-sx4:    LDA V0                  ; n^k * s
-        STA NA
+        STA NB
         LDA V0+1
-        STA NA+1
-        LDA SQK
-        STA NB
-        LDA SQK+1
-        STA NB+1
+        BNE hsq1
+        LDA V0
+        CMP #FIX0
+        BEQ hsqno
+hsq1:   LDX #V0
+        JSR getq
+        JSR nkind
+        JSR sgnq
+        BCC hsq2
+hsqno:  JMP hwev
+hsq2:   .movw V0,NA
         JSR npow
-        LDX #NA
-        JSR putrv
-        LDA SQS
-        ASL
-        STA NB
-        LDA SQS+1
-        ROL
-        STA NB+1
-        INC NB
-        JSR nmul
         LDX #V2
         JSR putrv
-        LDA SQM+1
-        BNE sx5
-        LDA SQM
-        CMP #1
-        BNE sx5
-        LDA V2
-        STA RV
-        LDA V2+1
-        STA RV+1
+        LDX #V0
+        JSR getq
+        LDA #0
+        LDX #1
+        JSR ldrat
+        LDA #0
+        LDX #1
+        LDY #2
+        JSR mul3
+        LDA #2
+        JSR rbox
+        JSR rvv0                ; V0 = n = a*b
+        LDA #1
+        JSR rbox
+        LDX #NA
+        JSR putrv
+        JSR ninv
+        LDX #NA
+        JSR putrv
+        LDX #V2
+        JSR hmulv               ; V2 = the number in front
+        .movw V0,NA
+        LDA #1
+        JSR primes
+        LDA #FIX1               ; V1 = m
+        STA V1
+        LDA #0
+        STA V1+1
+hsq3:   LDA V3+1
+        BEQ hsq5
+        JSR v3car
+        LDX #NA
+        JSR putq
+        LDX #CMA
+        JSR putq
+        JSR v3next
+        LDX #V1
+        LDA V3+1
+        BEQ hsq4
+        JSR v3car
+        LDX #CMB
+        JSR putq
+        JSR equal
+        LDX #V1
+        BCC hsq4
+        JSR v3next              ; (two of it: out)
+        LDX #V2
+hsq4:   JSR hmulv
+        JMP hsq3
+hsq5:   LDA V1                  ; m = 1: no root left
+        CMP #FIX1
+        BNE hsq6
+        LDA V1+1
+        BNE hsq6
+        .movw V2,RV
         RTS
-sx5:    JSR half                ; (^ m 1/2)
-        LDX #RV
-        JSR getcd
-        LDA SQM
-        ASL
-        STA CA
-        LDA SQM+1
-        ROL
-        STA CA+1
-        INC CA
+hsq6:   JSR half
+        JSR rvcd
+        LDX #V1
+        JSR getca
         JSR cons2
         LDA #<s_pow
         LDX #>s_pow
         JSR headrv
-        LDX #V3
-        JSR putrv
         LDA V2+1
-        BNE sx6
+        BNE hsq7
         LDA V2
         CMP #FIX1
-        BNE sx6
-        LDA V3
-        STA RV
-        LDA V3+1
-        STA RV+1
-        RTS
-sx6:    LDX #V2
+        BEQ hsq9
+hsq7:   LDX #V2
         JSR getca
-        LDX #V3
-        JSR getcd
+        JSR rvcd
         JSR cons2
         LDA #<s_times
         LDX #>s_times
         JMP headrv
+hsq9:   RTS
+; hmulv: the word at X = NA times it
+hmulv:  TXA
+        PHA
+        LDA 0,X
+        STA NB
+        LDA 1,X
+        STA NB+1
+        JSR nmul
+        PLA
+        TAX
+        JMP putrv
 half:   LDA #5                  ; RV = 1/2
         STA NA
         LDA #0
         STA NA+1
         JMP ninv
-; d16: DVQ / DVS -> DVQ, the remainder DVR (16 bits)
-d16:    LDA #0
-        STA DVR
-        STA DVR+1
-        LDX #16
-d16a:   ASL DVQ
-        ROL DVQ+1
-        ROL DVR
-        ROL DVR+1
-        LDA DVR
-        SEC
-        SBC DVS
-        TAY
-        LDA DVR+1
-        SBC DVS+1
-        BCC d16b
-        STA DVR+1
-        STY DVR
-        INC DVQ
-d16b:   DEX
-        BNE d16a
+; fpair: Q0 = the pair (num . den) of the fraction whose cell is Q1
+fpair:  LDY #2
+        LDA (Q1),Y
+        STA Q0
+        INY
+        LDA (Q1),Y
+        STA Q0+1
         RTS
 ; sqrt(x): x^(1/2)
 h_sqrt: LDX #AL
@@ -6007,29 +6126,20 @@ mn8:    LDA Q0
         LDA #14
         JSR frame
         JSR rvcd
+        LDX #CA
         LDY #12
-        JSR fget
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+        JSR fgetz
         JSR cons                ; (head . E's others)
         LDA RV
         STA V3
         LDA RV+1
         STA V3+1
+        LDX #CD
         LDY #8
-        JSR fget
-        LDA Q0
-        STA CD
-        LDA Q0+1
-        STA CD+1
+        JSR fgetz
+        LDX #CA
         LDY #12
-        JSR fget
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+        JSR fgetz
         JSR cons                ; (head . the pattern's others)
         JSR rvca
         LDA V3
@@ -6038,23 +6148,17 @@ mn8:    LDA Q0
         STA CD+1
         JSR cons
         JSR rvca
+        LDX #CD
         LDY #0
-        JSR fget
-        LDA Q0
-        STA CD
-        LDA Q0+1
-        STA CD+1
+        JSR fgetz
         JSR cons                ; (that goal . the rest)
         LDA RV
         STA V3
         LDA RV+1
         STA V3+1
+        LDX #CA
         LDY #6
-        JSR fget
-        LDA Q0
-        STA CA
-        LDA Q0+1
-        STA CA+1
+        JSR fgetz
         LDA MEJ
         STA CD
         LDA MEJ+1
@@ -6948,12 +7052,9 @@ dl3:    LDA Q0
         JSR rvca
         LDA #10
         JSR frame
+        LDX #CD
         LDY #4
-        JSR fget
-        LDA Q0
-        STA CD
-        LDA Q0+1
-        STA CD+1
+        JSR fgetz
         JSR cons
         LDA RV
         STA Q0
@@ -6973,9 +7074,12 @@ dl9:    LDY #4
         LDA #10
         JSR fdrop
         JMP h_plus
-; terms: Q0's terms (a sum's), else a list of it
+; terms: Q0's terms (a sum's), else a list of it; facts: a product's
+; factors
+facts:  JSR isprod
+        JMP tm0
 terms:  JSR issum
-        BCC tmr1
+tm0:    BCC tmr1
         JMP cdr0
 tmr1:   LDX #CA
         JSR putq
@@ -6986,6 +7090,993 @@ tmr1:   LDX #CA
         LDX #RV
         JSR getq
         RTS
+
+; ---------------- step 3: polynomials ----------------
+; fgetz, fputz: the frame's word Y to, from the zero page word X
+fgetz:    LDA (FP),Y
+        STA 0,X
+        INY
+        LDA (FP),Y
+        STA 1,X
+        RTS
+fputz:    LDA 0,X
+        STA (FP),Y
+        INY
+        LDA 1,X
+        STA (FP),Y
+        RTS
+; hcal2: RV = the handler A/X on (CA CD), V0-V3 kept
+hcal2:  STA JMPV
+        STX JMPV+1
+        JSR cons2
+        LDX #AL
+        JSR putrv
+        JMP subhv
+; lst0: RV = (0)
+lst0:   LDA #FIX0
+        STA CA
+        LDA #0
+        STA CA+1
+        STA CD
+        STA CD+1
+        JMP cons
+; hold(f, a, ...): f(a, ...) as it is, not evaluated again
+h_hold: .movw AL,RV
+        RTS
+; coeffs(e, x): [c0, c1, ...]: e expanded, its coefficients as a polynomial
+; in x, the constant first; no polynomial (or past x^127): as it is
+h_coef: JSR polal
+        BNE hco1
+        LDA #<s_coef
+        LDX #>s_coef
+        JMP unev
+hco1:   LDA #<s_list
+        LDX #>s_list
+        JMP headrv
+; polal: coeffs' list for AL -> RV (new cells); Z set: none. AL kept
+polal:  LDX #AL
+        JSR pushz
+        JSR polyc
+        BCS pla1
+        LDA #0
+        STA RV+1
+pla1:   LDX #AL
+        JSR popz
+        LDA RV+1
+        RTS
+plcno:  CLC
+        RTS
+polyc:  JSR al2
+        LDA Q0+1
+        BEQ plcno
+        LDX #V1
+        JSR putq
+        LDX #V1
+        JSR pushz
+        JSR al1
+        LDX #CD
+        JSR putq
+        LDA #<s_expd
+        STA CA
+        LDA #>s_expd
+        STA CA+1
+        JSR cons2
+        .movw RV,EV
+        JSR eval
+        LDX #RV
+        JSR getq
+        JSR terms
+        LDX #V2                 ; V2 the terms left, V1 x, V3 the list
+        JSR putq
+        LDX #V1
+        JSR popz
+        JSR lst0
+        LDX #V3
+        JSR putrv
+plc2:   LDA V2+1
+        BNE plc2a
+        .movw V3,RV
+        SEC
+        RTS
+plc2a:  LDX #V2                 ; V4 its factors left, PCD x's power, V0
+        JSR carx                ;  the factors without x
+        JSR facts
+        LDX #V4
+        JSR putq
+        LDA #0
+        STA PCD
+        STA V0
+        STA V0+1
+plc3:   LDA V4+1
+        BEQ plc6
+        LDX #V4
+        JSR carx
+        LDX #0
+        STX ITX
+        JSR fsplit
+        LDA FB
+        CMP V1
+        BNE plc4
+        LDA FB+1
+        CMP V1+1
+        BNE plc4
+        LDA FE+1
+        BNE plcn2
+        LDA FE
+        LSR
+        BCC plcn2
+        CLC
+        ADC PCD
+        BMI plcn2
+        STA PCD
+        JMP plc5
+plc4:   LDX #V4
+        JSR carx
+        JSR occurs
+        BCS plcn2
+        LDX #V4
+        JSR carx
+        LDX #CA
+        JSR putq
+        LDX #V0
+        JSR getcd
+        JSR cons
+        JSR rvv0
+plc5:   LDX #V4
+        JSR cdrx
+        LDX #V4
+        JSR putq
+        JMP plc3
+plcn2:  CLC
+        RTS
+plc6:   .movw V0,RV             ; the coefficient
+        JSR nrev
+        LDA RV+1
+        BNE plc6a
+        LDA #FIX1
+        STA RV
+        BNE plc7
+plc6a:  LDY #3
+        LDA (RV),Y
+        BNE plc6b
+        JSR carrv
+        JMP plc7
+plc6b:  LDA #<s_times
+        LDX #>s_times
+        JSR headrv
+plc7:   JSR rvv0
+        .movw V3,V4             ; its place in the list (zeros up to it)
+plc8:   DEC PCD
+        BMI plc8c
+        LDX #V4
+        JSR cdrx
+        LDA Q0+1
+        BNE plc8a
+        JSR lst0
+        LDY #2
+        LDA RV
+        STA (V4),Y
+        INY
+        LDA RV+1
+        STA (V4),Y
+        LDX #RV
+        JSR getq
+plc8a:  LDX #V4
+        JSR putq
+        JMP plc8
+plc8c:  LDX #V4
+        JSR carx
+        LDA Q0+1
+        BNE plc8d
+        LDA Q0
+        CMP #FIX0
+        BEQ plc8e
+plc8d:  LDX #CD                 ; more of the same power: added
+        JSR putq
+        LDX #V0
+        JSR getca
+        LDA #<h_plus
+        LDX #>h_plus
+        JSR hcal2
+        JSR rvv0
+plc8e:  LDY #0
+        LDA V0
+        STA (V4),Y
+        INY
+        LDA V0+1
+        STA (V4),Y
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        JMP plc2
+; polyx: the coefficients V2 (the constant first), the frame's first word
+; x: the polynomial -> RV
+polyx:  .nil V1
+        LDA #FIX0
+        STA PCD
+pyx1:   LDA V2+1
+        BNE pyx2
+        .movw V1,AL
+        JMP h_plus
+pyx2:   LDX #CA
+        LDY #0
+        JSR fgetz
+        LDA PCD
+        STA CD
+        LDA #0
+        STA CD+1
+        LDA #<h_pow
+        LDX #>h_pow
+        JSR hcal2
+        JSR rvcd
+        LDX #V2
+        JSR carx
+        LDX #CA
+        JSR putq
+        LDA #<h_times
+        LDX #>h_times
+        JSR hcal2
+        JSR rvca
+        LDX #V1
+        JSR getcd
+        JSR cons
+        JSR rvv1
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        INC PCD
+        INC PCD
+        JMP pyx1
+; nrgcd: the greatest common divisor of the numbers NA and NB (fractions:
+; the largest number both are whole multiples of) -> RV
+nrgcd:  JSR ld2
+        LDA #0
+        LDX #3
+        LDY #4
+        JSR mul3
+        LDA #2
+        LDX #1
+        LDY #7
+        JSR mul3
+        LDA #4
+        STA RA
+        LDA #7
+        STA RB
+        JSR gcd
+        STA RA
+        LDA #4
+        STA RD
+        JSR rcopy
+        LDA #1
+        LDX #3
+        LDY #5
+        JSR mul3
+        JMP normal
+; divis: the divisors of the whole number NA (not 0) -> RV, a list: from
+; [1], for each prime those of the last step for the same prime (all for a
+; new one) times it
+divis:  LDA #254
+        JSR primes
+        JSR rvv0
+        JSR lst0
+        LDY #0
+        LDA #FIX1
+        STA (RV),Y
+        JSR rvv1
+        .nil V3                 ; V3: where they end
+dvl1:   LDA V0+1
+        BNE dvl2
+dvl0:   .movw V1,RV
+        RTS
+dvl2:   .movw V1,V2
+        LDX #V1
+        JSR pushz
+dvl3:   LDA V2
+        CMP V3
+        BNE dvl4
+        LDA V2+1
+        CMP V3+1
+        BEQ dvl5
+dvl4:   LDX #V2
+        JSR carx
+        LDX #NA
+        JSR putq
+        LDX #V0
+        JSR carx
+        LDX #NB
+        JSR putq
+        JSR nmul
+        JSR rvca
+        LDX #V1
+        JSR getcd
+        JSR cons
+        JSR rvv1
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        JMP dvl3
+dvl5:   LDX #V3
+        JSR popz
+        LDX #V0
+        JSR carx
+        LDX #CMA
+        JSR putq
+        LDX #V0
+        JSR cdrx
+        LDX #V0
+        JSR putq
+        JSR car0
+        LDX #CMB
+        JSR putq
+        JSR equal
+        BCS dvl1
+        .nil V3
+        JMP dvl1
+; factor(e): a whole number: its primes, 2^2*3 (kept as it is on this
+; line); a polynomial in x (factor(e, x), or the first name in e): the
+; number in front, the powers of x, a factor for each rational root (p/q:
+; p divides the constant, q the first coefficient; tried modulo 65536
+; first, then divided out), the rest. factor([c0, c1, ...], x): from its
+; coefficients. No polynomial: e. The frame: 0 x, 2 the coefficients, 4 the
+; factors found, 6 the p, 8 the q left, 10 the p left, 12 p, 14 1/q
+h_fac:  JSR al1
+        JSR nkind
+        BCS fctnum
+        JMP fct1
+fctself: JSR al1
+        LDX #RV
+        JSR putq
+        RTS
+fctnum:  CMP #K_FRAC
+        BEQ fctself
+        LDX #V2
+        JSR putq
+        LDX #NA
+        JSR putq
+        JSR nkind
+        JSR sgnq
+        LDA #0
+        ROL
+        STA HSG
+        LDA V2+1
+        BNE fctn0
+        LDA V2
+        CMP #FIX0
+        BEQ fctself
+fctn0:   LDA #254
+        JSR primes
+        LDA V3+1
+        BEQ fctself              ; (1, -1)
+        .nil V1
+fctn1:   JSR v3car               ; a prime, how often
+        LDX #V0
+        JSR putq
+        LDA #FIX0
+        STA PCD
+fctn2:   LDX #CMA
+        JSR putq
+        INC PCD
+        INC PCD
+        JSR v3next
+        JSR car0
+        LDX #CMB
+        JSR putq
+        JSR equal
+        LDX #V0
+        JSR getq
+        BCS fctn2
+        LDX #V0
+        JSR getca
+        LDA PCD
+        CMP #FIX1
+        BEQ fctn3
+        STA CD
+        LDA #0
+        STA CD+1
+        JSR cons2
+        LDA #<s_pow
+        LDX #>s_pow
+        JSR headrv
+        JSR rvca
+fctn3:   LDX #V1
+        JSR getcd
+        JSR cons
+        JSR rvv1
+        LDA V3+1
+        BNE fctn1
+        LDA HSG
+        BEQ fctn4
+        LDA #<FIXM1
+        LDX #>FIXM1
+        JSR headrv
+fctn4:   LDY #3
+        LDA (RV),Y
+        BNE fctn5
+        JMP carrv
+fctn5:   LDA #<s_times
+        LDX #>s_times
+        JMP headrv
+fctsf:  JMP fctself
+fct1:    LDX #V2
+        JSR putq
+        JSR al2
+        LDA Q0+1
+        BNE fct2
+        LDX #V2                 ; no x given: the first name
+        JSR getq
+        JSR fvar
+        BCC fctsf
+        LDX #CD
+        JSR putq
+        LDX #V2
+        JSR getca
+        JSR cons2
+        LDX #AL
+        JSR putrv
+fct2:    JSR al1
+        LDA #<s_list
+        LDY #>s_list
+        JSR ishd
+        BCC fct3
+        JSR cdr0                ; a list: copied
+        .nil MPK
+        JSR lbut
+        LDA RV+1
+        BNE fct4
+fct3:    JSR polal
+        BEQ fctsf
+fct4:    LDX #V2
+        JSR putrv
+        JSR al2
+        LDX #Q0
+        JSR pushz               ; 0
+        LDX #V2
+        JSR pushz               ; 2
+        .nil Q0
+        LDA #6                  ; 4-14
+        STA PCD
+fct5:    LDX #Q0
+        JSR pushz
+        DEC PCD
+        BNE fct5
+        LDA #16
+        JSR frame
+        LDA #FIX0
+        STA PCD
+fct6:    LDX #V2                 ; the powers of x
+        JSR carx
+        LDA Q0
+        CMP #FIX0
+        BNE fct7
+        LDA Q0+1
+        BNE fct7
+        LDX #V2
+        JSR cdrx
+        LDA Q0+1
+        BNE fct6a
+        .movw V2,RV             ; (0)
+        JSR carrv
+        JMP fctout
+fct6a:   LDX #V2
+        JSR putq
+        INC PCD
+        INC PCD
+        BNE fct6
+fct7:    LDX #V2
+        LDY #2
+        JSR fputz
+        LDA PCD
+        CMP #FIX0
+        BEQ fct8
+        STA CD
+        LDA #0
+        STA CD+1
+        LDX #CA
+        TAY
+        JSR fgetz
+        LDA #<h_pow
+        LDX #>h_pow
+        JSR hcal2
+        JSR fctadd
+fct8:    LDA #$FF                ; the number in front (V0)
+        STA NDG
+        LDA #FIX0
+        STA V0
+        LDA #0
+        STA V0+1
+fct9:    LDA V2+1
+        BEQ fct10
+        INC NDG
+        LDX #V2
+        JSR carx
+        JSR nkind
+        BCS fct9a
+        JMP fctrest              ; names in them: no more
+fct9a:   LDX #V3
+        JSR putq
+        LDX #NB
+        JSR putq
+        .movw V0,NA
+        JSR nrgcd
+        JSR rvv0
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        JMP fct9
+fct10:   .movw V0,NA
+        LDX #V3                 ; (the first coefficient's sign)
+        JSR getq
+        JSR nkind
+        JSR sgnq
+        BCC fct11
+        JSR nneg
+        LDX #NA
+        JSR putrv
+fct11:   .movw NA,RV
+        JSR fctadd
+        JSR ninv
+        JSR rvv0
+        .nil V3                 ; the others over it: whole numbers, the
+        LDX #V2                 ;  first (highest) in front now
+        LDY #2
+        JSR fgetz
+fct12:   LDA V2+1
+        BEQ fct13
+        LDX #V2
+        JSR carx
+        LDX #NA
+        JSR putq
+        .movw V0,NB
+        JSR nmul
+        JSR v3add
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        JMP fct12
+fct13:   LDX #V3
+        LDY #2
+        JSR fputz
+        LDA NDG
+        CMP #2
+        BCS fct14
+        JMP fctrev
+fct14:   LDX #V3                 ; the first and the last coefficient's
+        JSR carx                ;  divisors
+        LDX #NA
+        JSR putq
+        JSR divis
+        LDX #RV
+        LDY #8
+        JSR fputz
+        LDX #Q0
+        LDY #2
+        JSR fgetz
+fct15:   LDX #V3
+        JSR putq
+        JSR cdr0
+        LDA Q0+1
+        BNE fct15
+        JSR v3car
+        LDX #NA
+        JSR putq
+        JSR divis
+        LDX #RV
+        LDY #6
+        JSR fputz
+        JSR lowc
+fctq1:   LDX #V0                 ; each q
+        LDY #8
+        JSR fgetz
+        LDA V0+1
+        BNE fctq2
+        JMP fctrev
+fctq2:   LDX #V1
+        LDY #6
+        JSR fgetz
+        LDX #V1
+        LDY #10
+        JSR fputz
+fctp1:   LDX #V1                 ; each p
+        LDY #10
+        JSR fgetz
+        LDA V1+1
+        BNE fctp2
+        LDX #V0
+        JSR cdrx
+        LDX #Q0
+        LDY #8
+        JSR fputz
+        JMP fctq1
+fctp2:   JSR lowpq
+        LDA #0
+        STA HSG
+fcts1:   JSR filt                ; p/q, then -p/q
+        BNE fcts2
+        JSR fctdiv
+        BCS fctfnd
+        JSR lowc                ; (it was not: the registers again)
+        LDX #V0
+        LDY #8
+        JSR fgetz
+        LDX #V1
+        LDY #10
+        JSR fgetz
+        JSR lowpq
+fcts2:   LDA HSG
+        EOR #$80
+        STA HSG
+        BMI fcts1
+        LDX #V1
+        JSR cdrx
+        LDX #Q0
+        LDY #10
+        JSR fputz
+        JMP fctp1
+fctfnd:  .movw V3,RV             ; a root: the coefficients left, q*x-p
+        JSR nrev
+        LDX #RV
+        LDY #2
+        JSR fputz
+        LDX #NA
+        LDY #12
+        JSR fgetz
+        JSR nneg
+        LDX #RV
+        JSR pushz
+        LDX #NA
+        LDY #14
+        JSR fgetz
+        JSR ninv
+        JSR rvcd
+        LDX #CA
+        JSR popz
+        JSR cons2
+        LDX #V2
+        JSR putrv
+        JSR polyx
+        JSR fctadd
+        DEC NDG
+        LDA NDG
+        CMP #2
+        BCC fctrev
+        JSR lowc
+        LDX #V0
+        LDY #8
+        JSR fgetz
+        JMP fctp1                ; (the same once more)
+fctrev:  LDX #RV                 ; what is left
+        LDY #2
+        JSR fgetz
+        JSR nrev
+        LDX #V2
+        JSR putrv
+        JMP fctre1
+fctrest: LDX #V2
+        LDY #2
+        JSR fgetz
+fctre1:  JSR polyx
+        JSR fctadd
+        LDX #AL
+        LDY #4
+        JSR fgetz
+        JSR h_times
+fctout:  LDA #16
+        JMP fdrop
+; fctadd: RV one more factor
+fctadd:  JSR rvca
+        LDX #CD
+        LDY #4
+        JSR fgetz
+        JSR cons
+        LDX #RV
+        LDY #4
+        JMP fputz
+v3add:  JSR rvca                ; RV onto the list V3
+        LDX #V3
+        JSR getcd
+        JSR cons
+        LDX #V3
+        JMP putrv
+; fctdiv: the polynomial over (x - p/q), p and q the cars of V1 and V0, p
+; negative with HSG: C set: it goes, V3 the coefficients (the constant
+; first), over q
+fctdiv:  LDX #V1
+        JSR carx
+        LDX #NA
+        JSR putq
+        LDA HSG
+        BPL fctd1
+        JSR nneg
+        LDX #NA
+        JSR putrv
+fctd1:   LDX #NA
+        LDY #12
+        JSR fputz
+        LDX #V0
+        JSR carx
+        LDX #NA
+        JSR putq
+        JSR ninv
+        LDX #RV
+        LDY #14
+        JSR fputz
+        LDX #V2
+        LDY #2
+        JSR fgetz
+        .nil V3
+        LDA #FIX0
+        STA NB
+        LDA #0
+        STA NB+1
+fctd2:   LDX #NA                 ; the next: c + p*(the last)
+        LDY #12
+        JSR fgetz
+        JSR nmul
+        LDX #NA
+        JSR putrv
+        LDX #V2
+        JSR carx
+        LDX #NB
+        JSR putq
+        JSR nadd
+        LDX #NA
+        JSR putrv
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        LDA V2+1
+        BEQ fctd3
+        LDX #NB
+        LDY #14
+        JSR fgetz
+        JSR nmul
+        LDX #NB
+        JSR putrv
+        JSR v3add
+        JMP fctd2
+fctd3:   LDA RV+1                ; the remainder 0?
+        BNE fctd4
+        LDA RV
+        CMP #FIX0
+        BNE fctd4
+        SEC
+        RTS
+fctd4:   CLC
+        RTS
+; lowc: the coefficients (the frame's 2) modulo 65536 into register 3's
+; page (low $300 on, high $380 on)
+lowc:   LDX #V2
+        LDY #2
+        JSR fgetz
+        LDA #0
+        STA PCD
+lwc1:   LDA V2+1
+        BEQ lwc9
+        LDX #V2
+        JSR carx
+        JSR low16
+        LDX PCD
+        LDA T0
+        STA DPG+$300,X
+        LDA T1
+        STA DPG+$380,X
+        INC PCD
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        JMP lwc1
+lwc9:   RTS
+; lowpq: FLP, FLQ = the cars of V1, V0 modulo 65536
+lowpq:  LDX #V1
+        JSR carx
+        JSR low16
+        LDA T0
+        STA FLP
+        LDA T1
+        STA FLP+1
+        LDX #V0
+        JSR carx
+        JSR low16
+        LDA T0
+        STA FLQ
+        LDA T1
+        STA FLQ+1
+        RTS
+; low16: the whole number Q0 modulo 65536 -> T0, T1
+low16:  LDA #0
+        JSR rload
+        LDA DPG
+        STA T0
+        LDA DPG+1
+        STA T1
+        LDA RS+0
+        BPL lwc9
+        SEC
+        LDA #0
+        SBC T0
+        STA T0
+        LDA #0
+        SBC T1
+        STA T1
+        RTS
+;@HOT
+; filt: q^n times the polynomial at p/q (-p/q with HSG), modulo 65536: 0?
+; Z set
+filt:   LDA DPG+$300
+        STA FLA
+        LDA DPG+$380
+        STA FLA+1
+        LDA #1
+        STA FLW
+        LDA #0
+        STA FLW+1
+        TAX
+flt1:   INX
+        LDA FLW                 ; w = w*q
+        STA MMA
+        LDA FLW+1
+        STA MMA+1
+        LDA FLQ
+        STA MMB
+        LDA FLQ+1
+        STA MMB+1
+        JSR m16
+        LDA MMC
+        STA FLW
+        LDA MMC+1
+        STA FLW+1
+        LDA FLA                 ; a*p
+        STA MMA
+        LDA FLA+1
+        STA MMA+1
+        LDA FLP
+        STA MMB
+        LDA FLP+1
+        STA MMB+1
+        JSR m16
+        LDA MMC
+        STA FLA
+        LDA MMC+1
+        STA FLA+1
+        LDA DPG+$300,X          ; c*w
+        STA MMA
+        LDA DPG+$380,X
+        STA MMA+1
+        LDA FLW
+        STA MMB
+        LDA FLW+1
+        STA MMB+1
+        JSR m16
+        BIT HSG
+        BMI flt2
+        CLC
+        LDA MMC
+        ADC FLA
+        STA FLA
+        LDA MMC+1
+        ADC FLA+1
+        STA FLA+1
+        JMP flt3
+flt2:   SEC
+        LDA MMC
+        SBC FLA
+        STA FLA
+        LDA MMC+1
+        SBC FLA+1
+        STA FLA+1
+flt3:   CPX NDG
+        BNE flt1
+        LDA FLA
+        ORA FLA+1
+        RTS
+; m16: MMC = MMA * MMB modulo 65536 (X kept)
+m16:    LDA #0
+        STA MMC
+        STA MMC+1
+m161:   LSR MMB+1
+        ROR MMB
+        BCC m162
+        CLC
+        LDA MMC
+        ADC MMA
+        STA MMC
+        LDA MMC+1
+        ADC MMA+1
+        STA MMC+1
+m162:   ASL MMA
+        ROL MMA+1
+        LDA MMB
+        ORA MMB+1
+        BNE m161
+        RTS
+;@COLD
+; fvar: the first name in the expression Q0 (not a call's) -> Q0: C set
+fvar:   JSR issym
+        BCS fv9
+        LDA Q0
+        AND #3
+        BNE fv8
+fv1:    JSR cdr0
+        LDA Q0+1
+        BEQ fv8
+        PHA
+        LDA Q0
+        PHA
+        JSR car0
+        JSR fvar
+        PLA
+        TAX
+        PLA
+        BCS fv9
+        STX Q0
+        STA Q0+1
+        JMP fv1
+fv8:    CLC
+fv9:    RTS
+; join(a, b, ...): one list of them, the lists among them opened
+h_join: .movw AL,V0
+        .nil V1
+hjn1:   LDA V0+1
+        BEQ hjn9
+        LDX #V0
+        JSR carx
+        LDA #<s_list
+        LDY #>s_list
+        JSR ishd
+        JSR tm0
+        LDX #V2
+        JSR putq
+hjn2:   LDA V2+1
+        BEQ hjn3
+        LDX #V2
+        JSR carx
+        LDX #CA
+        JSR putq
+        LDX #V1
+        JSR getcd
+        JSR cons
+        JSR rvv1
+        LDX #V2
+        JSR cdrx
+        LDX #V2
+        JSR putq
+        JMP hjn2
+hjn3:   LDX #V0
+        JSR cdrx
+        LDX #V0
+        JSR putq
+        JMP hjn1
+hjn9:   .movw V1,RV
+        JSR nrev
+        LDA #<s_list
+        LDX #>s_list
+        JMP headrv
+; sols(l): solve's answer: a list of one is it, of none ?NO REAL SOLUTION
+h_sols: JSR h_join
+        LDX #RV
+        JSR cdrx
+        LDA Q0+1
+        BNE hsl1
+        LDA #<m_nosol
+        LDX #>m_nosol
+        JMP error
+hsl1:   LDX #Q2
+        JSR putq
+        JSR cdr0
+        LDA Q0+1
+        BNE hsl9
+        LDX #Q2
+        JSR carx
+        LDX #RV
+        JSR putq
+hsl9:   RTS
 
 ; ---------------- step 2: USE "NAME" ----------------
 ; (usef NAME) special: the file NAME (.ALJ added when it has no dot) on
@@ -7489,21 +8580,10 @@ relsl:  .byte <s_eq,<s_lt,<s_gt
 relsh:  .byte >s_eq,>s_lt,>s_gt
 relch:  .byte "=<>"
 
-; isden: Q0 a power with a negative small integer exponent? C set, the
-; exponent's size in T0/T1 (Q0 kept)
-isden:  LDA Q0
-        AND #3
-        BNE idn8
-        LDA Q0+1
-        BEQ idn8
-        LDY #0
-        LDA (Q0),Y
-        CMP #<s_pow
-        BNE idn8
-        INY
-        LDA (Q0),Y
-        CMP #>s_pow
-        BNE idn8
+; isden: Q0 a power with a negative number for its exponent? C set (Q0
+; kept)
+isden:  JSR ispow
+        BCC idn9
         LDA Q0
         PHA
         LDA Q0+1
@@ -7511,36 +8591,14 @@ isden:  LDA Q0
         JSR cdr0
         JSR cdr0
         JSR car0
-        LDA Q0
-        LSR
+        JSR nkind
         BCC idn7
-        LDA Q0+1
-        BPL idn7
-        CMP #$80                ; -k: (2 - Q0) / 2
-        ROR
-        STA T1
-        LDA Q0
-        ROR
-        STA T0
-        SEC
-        LDA #0
-        SBC T0
-        STA T0
-        LDA #0
-        SBC T1
-        STA T1
-        PLA
-        STA Q0+1
-        PLA
-        STA Q0
-        SEC
-        RTS
+        JSR sgnq
 idn7:   PLA
         STA Q0+1
         PLA
         STA Q0
-idn8:   CLC
-        RTS
+idn9:   RTS
 ; pname: the symbol Q0's name
 pname:  LDY #SY_LEN
         LDA (Q0),Y
@@ -7968,50 +9026,59 @@ pcofr:  LDX #PCO
 pxden:  LDX #PX
         JSR getq
         JMP isden
-; pdenf: the power PX (a negative exponent -k: T0/T1 k) as / base[^k]
+; pdenf: the power PX (a negative exponent -k) as / base[^k]
 pdenf:  LDA #'/'
         JSR outch
-pdenb:  LDA T1
+pdenb:  LDX #PX
+        JSR getq
+        JSR ishalf
+        BCS psqrt
+        JSR pxargs1
+        LDX #PLST
+        JSR carx
+        LDA #3                  ; -1: the base alone
+        LDX Q0+1
+        INX
+        BNE pdn1
+        LDX Q0
+        INX
+        BEQ pdn2
+pdn1:   LDA #8
+pdn2:   STA PL
         PHA
-        LDA T0
-        PHA
-        LDX #PX
-        JSR cdrx
-        JSR car0
-        LDX #PX
-        JSR putq
-        LDA #3
-        STA T2
+        JSR pvsave
         PLA
-        STA T0
-        PLA
-        STA T1
-        CMP #0
-        BNE pdf1
-        LDA T0
-        CMP #1
-        BEQ pdf2
-pdf1:   LDA #8
-        STA T2
-pdf2:   LDA T1
-        PHA
-        LDA T0
-        PHA
-        LDA T2
+        CMP #3
+        BEQ pdn9
+        LDA #'^'
+        JSR outch
+        JSR plnext
+        LDX #PX
+        JSR getq
+        JSR nkind
+        CMP #K_FRAC
+        PHP
+        BNE pdn3
+        LDA #'('
+        JSR outch
+pdn3:   LDA #1
+        STA NEGF
+        JSR pnumv
+        PLP
+        BNE pdn9
+        LDA #')'
+        JMP outch
+pdn9:   RTS
+; psqrt: the power PX as sqrt(base)
+psqrt:  LDA #<m_sqrt
+        LDX #>m_sqrt
+        JSR outstr
+        JSR pxargs1
+        LDA #0
         STA PL
         JSR pv
-        PLA
-        STA T0
-        PLA
-        STA T1
-        BNE pdf3
-        LDA T0
-        CMP #1
-        BEQ pdf9
-pdf3:   LDA #'^'
-        JSR outch
-        JMP pdec16
-pdf9:   RTS
+        LDA #')'
+        JMP outch
 ; ppow: b^e (a negative small integer e: 1/b^k)
 ppow:   LDA PX
         STA Q0
@@ -8023,16 +9090,7 @@ ppow:   LDA PX
         JSR outch
         JMP pdenf
 pw1:    JSR ishalf              ; b^(1/2): sqrt(b)
-        BCC pw2
-        LDA #<m_sqrt
-        LDX #>m_sqrt
-        JSR outstr
-        JSR pxargs1
-        LDA #0
-        STA PL
-        JSR pv
-        LDA #')'
-        JMP outch
+        BCS psqrt
 pw2:    LDA PX
         STA Q0
         LDA PX+1
@@ -8053,7 +9111,7 @@ pw2:    LDA PX
         STA PL
         JMP pv
 m_sqrt: .byte p"sqrt(",0
-; ishalf: Q0 (a power) to the 1/2? C set (Q0 kept)
+; ishalf: Q0 (a power) to the 1/2 or -1/2? C set (Q0 kept)
 ishalf: LDA Q0
         PHA
         LDA Q0+1
@@ -8071,14 +9129,19 @@ ishalf: LDA Q0
         INY
         LDA (Q1),Y
         STA Q0+1
-        LDY #0
+        LDY #1
+        LDA (Q0),Y              ; (1: $0003, -1: $FFFF)
+        BEQ ihf1
+        DEY
+        AND (Q0),Y
+        CMP #$FF
+        BNE ihf8
+        BEQ ihf2
+ihf1:   DEY
         LDA (Q0),Y
         CMP #FIX1
         BNE ihf8
-        INY
-        LDA (Q0),Y
-        BNE ihf8
-        INY
+ihf2:   LDY #2
         LDA (Q0),Y
         CMP #5
         BNE ihf8
@@ -8151,6 +9214,12 @@ peqv:   JSR pxargs1
 ;@SYM s_steps steps h_steps
 ;@SYM s_rewr rewrite h_rewr
 ;@SYM s_dist distrib h_dist
+;@SYM s_expd expand 0
+;@SYM s_coef coeffs h_coef
+;@SYM s_fac factor h_fac
+;@SYM s_hold hold h_hold
+;@SYM s_join join h_join
+;@SYM s_sols sols h_sols
 ;@SYMEND
 
 fkeys:  .word fk0,fk0,fk0,fk0,fk0,fk0,fk7,fk0
@@ -8209,14 +9278,10 @@ HM:     .res 1                ;  like terms collected
 HSG:    .res 1                ;  a term without a number
 HFL:    .res 1                ; h_times: bit 0 collected, bit 1 once more
 HREL:   .res 1                ; h_lt, h_gt
-SQK:    .res 2                ; hsqrt's
-SQM:    .res 2
-SQS:    .res 2
-SQD:    .res 1
-SQDD:   .res 2
-DVQ:    .res 2                ; d16's
-DVS:    .res 2
-DVR:    .res 2
+FLM:    .res 1                ; primes: how far
+FSI:    .res 1                ;  the step to the next divisor
+PCD:    .res 1                ; polynomials: a power, a count
+NDG:    .res 1                ;  the degree
 MBASE:  .res 1                ; the match's first binding
 UBT:    .res 1
 MWP:    .res 2                ; the matcher's walks
