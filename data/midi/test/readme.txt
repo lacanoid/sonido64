@@ -6,7 +6,7 @@ written for run64, to play with
 MIDIPLAY. They are public domain,
 CC0, CC BY or CC BY-SA, unchanged
 but four arranged for one SID; and
-our own pieces. Who made them:
+five of our own. Who made them:
 CREDITS.TXT.
 
 LOAD"*",8,1 and RUN start RUN64,
@@ -40,10 +40,6 @@ ELECTRO   our own first, in the
           then techno, chiptune,
           synth found on the web,
           four arranged for one SID
-HOMEMADE  our own: techno, electro,
-          acid, synth-pop, trance,
-          italo, ambient (made for
-          run64, for one SID)
 
 The small files load in seconds;
 the large ones (PRESTO, RICERCAR6,

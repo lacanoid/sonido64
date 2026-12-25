@@ -561,7 +561,8 @@ $(MID_THIN:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/midi/test/%.mid tools/thin_mi
 	python3 tools/thin_midi.py $* $< $@
 # our own electronic pieces, composed for run64 by tools/electro_midi.py
 # (2026-12-13, the user: "also, try with some electro music for the music
-# disk"), HOMEMADE, and the new ones for ELECTRO, each with its own
+# disk"), on no disk since 2026-12-25 (make build/NAME.mid still makes
+# them), and the new ones for ELECTRO, each with its own
 # library, data/instruments/NAME.s
 MID_TEST_ELECTRO = techno electro acid synthpop trance italo ambient
 MID_NEW = nebula signalbox aurora telemetry assembly

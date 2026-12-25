@@ -10,9 +10,9 @@ Files for trying a MIDI player ([docs/MIDI.md](../../docs/MIDI.md)). On the disk
 
 `invent4.mid` (3 tracks: a control track and a track a voice) and `kunst13r.mid`, `kunst13i.mid` (4 tracks, three voices) are type 1 files, 384 ticks a quarter note: tests for reading type 1. `PRELUDE.MID` (BWV 846) is made by `tools/bach_midi.py` when the disk is built.
 
-## Our own: HOMEMADE (electronic)
+## Our own: electronic (on no disk now)
 
-On `midi.d81` in the folder HOMEMADE (the Makefile's `MID_TEST_ELECTRO`): pieces composed for run64 by `tools/electro_midi.py` (the motifs written there or drawn from a scale with a fixed seed; no existing track or known melody recreated), made when the disk is built. Ours, under the project's own terms. Type 1, 96 ticks a quarter, a track a channel, each track named (`FF 03`), the drums on channel 10; never more than three notes at once (the drums one at a time), so one SID plays them whole.
+On `midi.d81` in a folder HOMEMADE until 2026-12-25 (the Makefile's `MID_TEST_ELECTRO`; `make build/NAME.mid` makes one): pieces composed for run64 by `tools/electro_midi.py` (the motifs written there or drawn from a scale with a fixed seed; no existing track or known melody recreated), made when the disk is built. Ours, under the project's own terms. Type 1, 96 ticks a quarter, a track a channel, each track named (`FF 03`), the drums on channel 10; never more than three notes at once (the drums one at a time), so one SID plays them whole.
 
 | File | Style | Length | Tempo | Tracks |
 | --- | --- | --- | --- | --- |

@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **The MIDI disk: HOMEMADE gone, DEEPNOTE on it** (the user: "get rid of the homemade midis on midi disk"; "ADD DEEPNOTE TO MIDI DISK").
 - **DEEPNOTE 0.12: to the score** ([docs/DEEPNOTE.md](docs/DEEPNOTE.md); the user: "the piece is exactly 8 bars long, at 60 BPM ... observe crescendos in the score. mf in 3rd bar, fff in 6th bar"): 32 seconds, 2 bars of wandering out of silence, the chord at bar 5; the arpeggio gone; volume steps one SID at a time, voices starting and ending one by one; the shake fades in and out; the time, seconds and frames, at the top right while it plays.
 - **One SID search for every program** ([docs/SYS.md](docs/SYS.md#finding-the-sids); the user: "now each program (playmidi, klang, deepnote, sysinfo, ...) seems to detect a different number so SIDs"): DEEPNOTE's, shared: up to 8 SIDs, all addresses. MIDIPLAY 0.34, KLANG 0.31, INFO 0.21, SYSINFO 0.12 (each SID listed), KICK64 0.07.
 - **KLANG 0.31: every voice plays** (the user: "ONLY VOICE 6 SEEMS TO BE USED FOR PLAYING ... NOTHING PLAYS"): since 0.27 its engine served only the last voice each frame; and free voices are now taken from the first SID up.
