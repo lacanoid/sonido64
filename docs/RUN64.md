@@ -39,7 +39,7 @@ The disk's first file (what `LOAD"*",8,1` loads) becomes RUN64, small, instead o
 
 Not yet: **the fast loader** (below); the capabilities kept; the shell's own name for `K2_SHELL` 3.
 
-**`make DEV=1`**: RUN64's development build (`cmds/run64dev.inc`, 3.7 KB, 15 blocks) takes and saves the [crash dump](XDOS.md#the-crash-dump-development-builds-only); its line says `RUN64 0.76 DEV`.
+**`make DEV=1`**: RUN64's development build (`cmds/run64dev.inc`, 3.7 KB, 15 blocks) takes the [crash dump](XDOS.md#the-crash-dump-development-builds-only) and asks before saving it (`SAVE A CORE DUMP? Y/N`, no after 10 s); its line says `RUN64 0.76 DEV`.
 
 ## When it does not boot
 

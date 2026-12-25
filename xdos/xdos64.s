@@ -342,7 +342,8 @@ cr_rec: .res 79                 ; (cr_boot: CR_N, asserted below)
         .segment "CODE"
 ; cr_boot: the crash record (docs/XDOS.md, The crash record) at the core's
 ; start, at every boot by RUN64: a program still running there did not
-; come back (a crash, a reset): logged (Bench tells it), and said here.
+; come back (a crash, a reset): logged, and said here (only here since
+; Bench 0.82; INFO /C lists them).
 ; Not xdos64 itself, run through the nucleus's launcher (its record says
 ; running: it is this start)
 cr_boot:
@@ -3977,7 +3978,7 @@ cr_back:
 ; xs_crask: A = CRA_..., X/Y the caller's buffer. CRA_LOOK (xdos64's
 ; start): a record that says running is a start that did not come back:
 ; logged. Then (CRA_TELL too) carry clear when the last one logged is not
-; told yet, its 32 bytes to X/Y (CRA_TELL: now told: Bench's notice).
+; told yet, its 32 bytes to X/Y (CRA_TELL: now told: Bench's, to 0.81).
 ; CRA_LOG: the log's page to X/Y; CRA_REC: the record (CR_N); CRA_CLEAR:
 ; the log emptied; CRA_DONE: a running one marked back (a program that
 ; leaves the shell on purpose: PREFS's REBOOT). Carry set: no record
