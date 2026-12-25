@@ -1,0 +1,305 @@
+; SIXEIGHT: the eighteenth stack of lessons (docs/CURRICULUM.md, compound
+; metre): six eighths as two threes or three twos, the rolling pulse, the
+; two taken in turn, twelve, and bars of five and seven.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK SIXEIGHT
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST HAT   AD=03 SR=00 WAVE=NOI
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=35%
+INST BASS  AD=09 SR=66 WAVE=TRI
+INST SOFT  AD=4A SR=99 WAVE=TRI
+
+; ---- six hats, two ways to share them
+
+PHRASE TWOBIG
+  A: T120 @"HAT" O7 L8 [CCCCCC]4
+  B: [@"KICK" O2 C4. @"SNARE" O5 C4.]4
+PHRASE THREEBIG
+  A: T120 @"HAT" O7 L8 [CCCCCC]4
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4C4]4
+PHRASE SIX1   =SIX
+  A: T126 @"LEAD" O4 L8 EGG>C<GG EGG>C<GG
+  B: @"BASS" O3 L4. C<G>C<G
+PHRASE SIX2   =SIX
+  A: T112 @"HAT" O7 L8 [CCCCCC]3
+  B: [@"KICK" O2 C4. @"SNARE" O5 C4.]3
+PHRASE THR1   =THREE
+  A: T126 @"LEAD" O4 L8 EGAG>C< G EGAG>C<G
+  B: @"BASS" O3 L4 C<GG>C<GG
+PHRASE THR2   =THREE
+  A: T112 @"HAT" O7 L8 [CCCCCC]3
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4C4]3
+
+; ---- what it is good for
+
+PHRASE LULLABY
+  A: T84 @"SOFT" O4 L8 G4E G4E F4D D4.
+  B: @"BASS" O3 L4. CCDG
+PHRASE JIG
+  A: T176 @"LEAD" O4 L8 [GEGCEG AFA>C<AF GEGDEF E4.C4.]2
+  B: @"BASS" O3 L4. [CC F<F> C<G> CC]2
+PHRASE ROLL
+  A: T100 @"LEAD" O4 L8 CEG>C<GE <A>CEAEC <FA>CFC<A <GB>DGD<B
+  B: @"BASS" O3 L4. CC<AAFFGG
+
+; ---- to tap
+
+PHRASE TJIG
+  A: T120 @"CLICK" O5 C4C8C4C8C4
+  B: @"KICK" O2 L4. CCC
+PHRASE THEMI
+  A: T120 @"CLICK" O5 C4.C4.C4C4C4C4
+  B: @"HAT" O7 L8 CCCCCCCCCCCCC
+
+; ---- two, then three
+
+PHRASE HEMI
+  A: T132 @"LEAD" O4 L8 [GGG AAA B4A4G4]2 G4.
+  B: @"BASS" O3 [C4.C4. <G4G4G4>]2 C4.
+PHRASE HEMIDRUM
+  A: T132 @"HAT" O7 L8 [CCCCCC]4
+  B: [@"KICK" O2 C4.C4. @"SNARE" O5 C4C4C4]2
+PHRASE NOHEMI
+  A: T132 @"HAT" O7 L8 [CCCCCC]4
+  B: [@"KICK" O2 C4. @"SNARE" O5 C4.]4
+
+PHRASE Q22    =STAYS
+  A: T132 @"HAT" O7 L8 [CCCCCC]4
+  B: [@"KICK" O2 C4.C4.]4
+PHRASE Q33    =STAYS
+  A: T132 @"HAT" O7 L8 [CCCCCC]4
+  B: [@"KICK" O2 C4C4C4]4
+PHRASE Q23    =TURNS
+  A: T132 @"HAT" O7 L8 [CCCCCC]4
+  B: [@"KICK" O2 C4.C4.C4C4C4]2
+
+; ---- twelve; five, seven
+
+PHRASE TWELVE
+  A: T108 @"HAT" O7 L8 [CCC]8
+  B: [@"KICK" O2 C4. @"SNARE" O5 C4.]4
+  C: @"BASS" O3 L4 [C4C8 E4E8 G4G8 E4E8]2
+PHRASE FIVE   =V
+  A: T144 @"HAT" O7 L4 [CCCCC]3
+  B: [@"KICK" O2 C2. @"SNARE" O5 C2]3
+PHRASE SEVEN  =VII
+  A: T132 @"HAT" O7 L8 [CCCCCCC]4
+  B: [@"KICK" O2 C4C4 @"SNARE" O5 C4.]4
+PHRASE SEVENT
+  A: T132 @"LEAD" O4 L8 [CGEGCGA CGEGDFB]2 C2
+  B: [@"KICK" O2 C4C4 @"SNARE" O5 C4.]4 @"KICK" O2 C4
+  C: @"BASS" O3 [C4C4C4. C4C4<G4.>]2 C2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Six, two ways"
+  TEXT 4 3 35
+  | Six quick notes, again and again.
+  | Press *1* while they play:
+  BUTTON 7 3 1 "Regroup" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB TWOBIG THREEBIG
+  TEXT 9 3 35
+  | The quick notes never change. Only
+  | the drums under them do, and your
+  | foot goes with the drums.
+  |
+  | Six can be shared in two ways, and
+  | they feel like two worlds.
+  ON OPEN: WAIT 0.5; AB TWOBIG THREEBIG
+
+CARD SHARE "Two threes, three twos"
+  TEXT 4 10 22 GREEN
+  | X . . X . .
+  BUTTON 4 24 1 "6/8": PLAY TWOBIG
+  TEXT 6 10 22 CYAN
+  | X . X . X .
+  BUTTON 6 24 2 "3/4": PLAY THREEBIG
+  TEXT 8 3 35
+  | *Six eight*, 6/8, has *two* big beats, and
+  | each falls into three: ONE two three
+  | TWO two three. It rolls.
+  |
+  | *Three four*, 3/4, has *three* beats, and
+  | each falls into two: one and two and
+  | three and. It turns, as a waltz.
+  |
+  | Same length, same six. Sway to the
+  | first, step to the second.
+  ON OPEN: WAIT 0.5; PLAY TWOBIG; WAIT; PLAY THREEBIG
+
+CARD WHICH QUIZ "Two or three?"
+  QUESTION
+  TEXT 4 3 35
+  | How many *big* beats are in the bar?
+  BUTTON 6 3 1 "Two, 6/8": ANSWER SIX
+  BUTTON 6 18 2 "Three, 3/4": ANSWER THREE
+  BUTTON 9 3 3 "Another": SAY ""; ASK SIX1 THR1 SIX2 THR2
+  TEXT 12 3 35
+  | Listen to the lowest sound, and let
+  | your foot find it. Does it come after
+  | three quick notes, or after two?
+  ON OPEN: WAIT 0.5; ASK SIX1 THR1 SIX2 THR2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD USES "What rolls"
+  TEXT 4 3 35
+  | The same metre, slow and fast:
+  BUTTON 6 3 1 "A lullaby": PLAY LULLABY
+  BUTTON 8 3 2 "A slow song": PLAY ROLL
+  BUTTON 10 3 3 "A jig": PLAY JIG
+  TEXT 12 3 35
+  | A cradle, a boat, a horse: things
+  | that swing to and fro go in *6/8*.
+  |
+  | Slow, you hear all six. Fast, you
+  | hear only the two, and the threes
+  | become a *lilt*.
+  ON OPEN: WAIT 0.3; PLAY LULLABY
+
+CARD LILT "Long, short"
+  TEXT 4 3 35
+  | Many 6/8 tunes are made of this:
+  TEXT 6 10 20
+  | 1 2 3 4 5 6
+  TEXT 7 10 20 CYAN
+  | X . X X . X
+  BUTTON 7 26 1 "Hear it": PLAY TJIG
+  TEXT 9 3 35
+  | Long short, long short: *lum*-ti *lum*-ti.
+  | The long one is two, the short one
+  | is one: together the *three*.
+  |
+  | The lullaby was made of it:
+  BUTTON 16 3 2 "The lullaby": PLAY LULLABY
+  ON OPEN: WAIT 0.5; PLAY TJIG
+
+CARD TAPJIG QUIZ "Tap the lilt"
+  QUESTION
+  TEXT 4 3 35
+  | Long short long short long:
+  TEXT 6 10 20 CYAN
+  | X . X X . X X
+  BUTTON 8 3 1 "Hear it": SAY ""; PLAY TJIG; WAIT; TAP TJIG
+  TEXT 11 3 35
+  | The long ones are *twice* the short
+  | ones, not a little longer.
+  ON OPEN: WAIT 0.5; PLAY TJIG; WAIT; TAP TJIG
+
+CARD TURNS "Take turns"
+  TEXT 4 3 35
+  | Why choose? One bar of two, one bar
+  | of three, and round again:
+  BUTTON 7 3 1 "The drums": PLAY HEMIDRUM
+  BUTTON 7 20 2 "A tune": PLAY HEMI
+  BUTTON 9 3 3 "Without the trick": PLAY NOHEMI
+  TEXT 11 7 26 CYAN
+  | X . . X . . X . X . X .
+  TEXT 13 3 35
+  | The quick notes run on, and the weight
+  | moves. It is called a *hemiola*.
+  | Spanish and Latin American music is
+  | full of it.
+  |
+  | Say: *one*-two-three *one*-two-three
+  | *one*-two *one*-two *one*-two.
+  ON OPEN: WAIT 0.3; PLAY HEMIDRUM; WAIT; PLAY HEMI
+
+CARD TURNQ QUIZ "Does it turn?"
+  QUESTION
+  TEXT 4 3 35
+  | Four bars. Do the drums stay with
+  | one way, or do they take turns?
+  BUTTON 7 3 1 "They stay": ANSWER STAYS
+  BUTTON 7 19 2 "They turn": ANSWER TURNS
+  BUTTON 10 3 3 "Another": SAY ""; ASK Q22 Q23 Q33 Q23
+  ON OPEN: WAIT 0.5; ASK Q22 Q23 Q33 Q23
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD TAPHEMI QUIZ "Tap the turn"
+  QUESTION
+  TEXT 4 3 35
+  | Two long ones, then three quicker,
+  | and the landing: six taps.
+  TEXT 7 6 28 CYAN
+  | X . . X . . X . X . X . X
+  BUTTON 9 3 1 "Hear it": SAY ""; PLAY THEMI; WAIT; TAP THEMI
+  TEXT 12 3 35
+  | Let the quick hat run on in your
+  | head: tap every third, then every
+  | second.
+  ON OPEN: WAIT 0.5; PLAY THEMI; WAIT; TAP THEMI
+
+CARD DOZEN "Twelve"
+  TEXT 4 3 35
+  | Two bars of 6/8 make one of *12/8*:
+  | four big beats, three in each.
+  BUTTON 7 3 1 "A slow blues": PLAY TWELVE
+  TEXT 9 7 26 CYAN
+  | X . . X . . X . . X . .
+  TEXT 11 3 35
+  | It is a bar of four, as you know it
+  | from RHYTHM, but the beats fall into
+  | *threes*. Blues and old soul ballads
+  | walk like this.
+  |
+  | Remember it for the next lesson. If
+  | you leave out the middle one of each
+  | three, you get *swing*.
+  ON OPEN: WAIT 0.3; PLAY TWELVE
+
+CARD ODD "Five and seven"
+  TEXT 4 3 35
+  | Mix twos and threes, and there are
+  | bars for every number:
+  BUTTON 7 3 1 "Five": PLAY FIVE
+  TEXT 7 16 22 CYAN
+  | X . . X .
+  BUTTON 9 3 2 "Seven": PLAY SEVEN
+  TEXT 9 16 22 CYAN
+  | X . X . X . .
+  BUTTON 11 3 3 "A tune in seven": PLAY SEVENT
+  TEXT 13 3 35
+  | Five is *three and two*. Seven is *two*,
+  | *two and three*. Do not count to seven:
+  | feel short, short, *long*.
+  |
+  | Dances from the Balkans do it at a
+  | run, and nobody there counts.
+  ON OPEN: WAIT 0.3; PLAY FIVE; WAIT; PLAY SEVEN
+
+CARD FIVESEVEN QUIZ "Five or seven?"
+  QUESTION
+  TEXT 4 3 35
+  | Which is it?
+  BUTTON 6 3 1 "Five": ANSWER V
+  BUTTON 6 14 2 "Seven": ANSWER VII
+  BUTTON 9 3 3 "Another": SAY ""; ASK FIVE SEVEN
+  TEXT 12 3 35
+  | Two hits in a bar: long, short. Or
+  | three: short, short, long.
+  ON OPEN: WAIT 0.5; ASK FIVE SEVEN
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD END "That is the roll"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *6/8* is two threes, and it rolls.\
+  | *3/4* is three twos, and it turns.\
+  | In turns they make a *hemiola*.\
+  | Twos and threes make *any* bar.
+  |
+  | Next: *SWING*. Press *HOME*.
+  BUTTON 17 3 1 "From the start": GO FIRST
+  BUTTON 17 22 2 "The jig": PLAY JIG
+  ON OPEN: WAIT 0.3; PLAY HEMI

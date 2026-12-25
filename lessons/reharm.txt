@@ -374,8 +374,8 @@ CARD END "The end of Voices"
   | *visitors* push, *borrowed* colours.\
   | A bass that *steps* ties it together.\
   | The last chord decides the end.
-  | Eight lessons: well done! *F5* shows
-  | where stars are missing.
+  |
+  | Next: *OFFBEAT*. Press *HOME*.
   BUTTON 19 3 1 "From the start": GO FIRST
   BUTTON 19 22 2 "The workbench": GO LAB
   ON OPEN: WAIT 0.3; PLAY VISIT

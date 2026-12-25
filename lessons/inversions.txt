@@ -308,7 +308,7 @@ CARD END "Chords turned round"
   | and a chord finds the next one by\
   | steps.
   |
-  | Next: *VOICES*, on F5.
+  | Next: *VOICES*. Press *HOME*.
   BUTTON 20 3 1 "From the start": GO FIRST
   BUTTON 20 24 2 "Now you": GO YOURS
   ON OPEN: WAIT 0.3; PLAY WALK

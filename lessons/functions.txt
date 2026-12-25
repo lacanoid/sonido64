@@ -312,7 +312,7 @@ CARD END "That is what they do"
   |
   | An F goes away, a B comes back.
   |
-  | Next: *VISITORS*, on F5.
+  | Next: *VISITORS*. Press *HOME*.
   BUTTON 19 3 1 "From the start": GO FIRST
   BUTTON 19 24 2 "Now you": GO YOURS
   ON OPEN: WAIT 0.3; PLAY LONGR

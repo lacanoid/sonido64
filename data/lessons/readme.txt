@@ -14,8 +14,9 @@ lessons, with your stars.
 
 In CARDS: CRSR right and left turn
 the cards, SPACE plays the sound
-again, F3 shows the map, F5 lists
-the lessons, RUN/STOP quits.
+again, F3 shows the map, HOME goes
+to all the lessons, F5 lists them,
+RUN/STOP quits.
 
 Your best scores are kept on this
 disk, in CARDS.SAV.
@@ -42,7 +43,19 @@ VOICES
 15 LOOPS      round and round
 16 REHARM     new chords, old tune
 
+GROOVE
+17 OFFBEAT    between the beats
+18 SIXEIGHT   two threes, three twos
+19 SWING      the late half
+20 TRIPLETS   three for two
+21 CROSSING   two counts at once
+22 RIFFS      round, but not dull
+23 BREATH     room for air
+24 BUILDS     here it comes
+
 More will follow.
 
-ORGEL and KLANG are here to play
-what you learned.
+Also here: ORGEL and KLANG, to play
+what you learned; COURSE.CHK, the
+course as a list to tick (it opens in
+CHECKLIST); PREFS and SYSINFO.

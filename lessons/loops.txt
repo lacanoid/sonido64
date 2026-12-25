@@ -313,7 +313,7 @@ CARD END "Those were loops"
   | Two ends make eight bars of four.\
   | Change one thing at a time.
   |
-  | Next: *REHARM*, on F5.
+  | Next: *REHARM*. Press *HOME*.
   BUTTON 19 3 1 "From the start": GO FIRST
   BUTTON 19 24 2 "Now you": GO YOURS
   ON OPEN: WAIT 0.3; PLAY TUNE

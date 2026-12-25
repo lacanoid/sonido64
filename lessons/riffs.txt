@@ -1,0 +1,309 @@
+; RIFFS: the twenty-second stack of lessons (docs/CURRICULUM.md, ostinatos
+; and riffs): a cell that goes round; what makes one; kept alive by the
+; gate (Q), the filter (six cutoffs, one instrument each) and one note
+; changed, not by chords; chords moving over a riff that stays.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK RIFFS
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=35%
+INST BASS  AD=09 SR=88 WAVE=SAW
+INST PAD   AD=4A SR=88 WAVE=TRI
+INST F1    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=0C
+INST F2    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=1C
+INST F3    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=30
+INST F4    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=4C
+INST F5    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=78
+INST F6    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=B0
+INST PLUCK AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=70 C.SWEEP=-6
+
+; ---- the riff: C . CD# F D# C <A#
+
+PHRASE BARE   T116 @"BASS" O3 L8 [CRCD# FD#C<A#>]4
+PHRASE DRUMMED
+  A: T116 @"BASS" O3 L8 [CRCD# FD#C<A#>]4
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]8
+PHRASE SAMEALL
+  A: T116 @"F3" O3 L8 [CRCD# FD#C<A#>]4
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]8
+PHRASE ALIVE
+  A: T116 O3 L8 @"F2" Q3 CRCD# FD#C<A#> @"F3" Q5 CRCD# FD#C<A#> @"F4" Q6 CRCD# FD#C<A#> @"F6" Q8 CRCD# FD#>C<A#
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]8
+
+; ---- does it go round?
+
+PHRASE G1     =ROUND
+  A: T126 @"BASS" O3 L8 [CCGC D#CFC]3
+PHRASE G2     =ROUND
+  A: T126 @"LEAD" O4 L8 [ERGE DRC<B>]3
+PHRASE G3     =ROAM
+  A: T126 @"BASS" O3 L8 CCGC D#CFC DDA#G FD#DC <GABG >CDD#G
+PHRASE G4     =ROAM
+  A: T126 @"LEAD" O4 L8 ERGE DRC<B> AGFR EFGR <B>CDR GFED
+
+; ---- the gate
+
+PHRASE GSHORT =SHORT
+  A: T116 @"BASS" O3 L8 Q2 [CRCD# FD#C<A#>]2
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE GMID
+  A: T116 @"BASS" O3 L8 Q5 [CRCD# FD#C<A#>]2
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE GLONG  =LONG
+  A: T116 @"BASS" O3 L8 Q8 [C4CD# FD#C<A#>]2
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE GMIX
+  A: T116 @"BASS" O3 L8 [Q8 C4 Q2 CD# Q8 F Q2 D#C Q8 <A#>]4
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]8
+
+; ---- the filter
+
+PHRASE FDARK
+  A: T116 @"F1" O3 L8 [CRCD# FD#C<A#>]2
+PHRASE FHALF
+  A: T116 @"F3" O3 L8 [CRCD# FD#C<A#>]2
+PHRASE FOPEN
+  A: T116 @"F6" O3 L8 [CRCD# FD#C<A#>]2
+PHRASE FPLUCK
+  A: T116 @"PLUCK" O3 L8 [CRCD# FD#C<A#>]4
+PHRASE OPENS  =UPW
+  A: T126 O3 L8 @"F1" CRCD# FD#C<A#> @"F2" CRCD# FD#C<A#> @"F4" CRCD# FD#C<A#> @"F6" CRCD# FD#C<A#
+PHRASE CLOSES =DOWNW
+  A: T126 O3 L8 @"F6" CRCD# FD#C<A#> @"F4" CRCD# FD#C<A#> @"F2" CRCD# FD#C<A#> @"F1" CRCD# FD#C<A#
+PHRASE LONGOPEN
+  A: T116 O3 L8 @"F1" CRCD# FD#C<A#> @"F2" CRCD# FD#C<A#> @"F3" CRCD# FD#C<A#> @"F4" CRCD# FD#C<A#> @"F5" CRCD# FD#C<A#> @"F6" CRCD# FD#C<A#>
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]12
+
+; ---- one note, and the last bar
+
+PHRASE ONEOFF
+  A: T116 @"BASS" O3 L8 [CRCD# FD#C<A#> CRCD# FF#G>C<]2
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]8
+
+; ---- it stays, the chords move
+
+PHRASE STAYS
+  A: T112 @"BASS" O3 L8 [CGCG CGCG]4
+  B: @"PAD" O4 L1 (EG)(FA)(DG)(EG)
+PHRASE FOLLOWS
+  A: T112 @"BASS" O3 L8 CGCGCGCG <F>C<F>C<F>C<F>C <G>D<G>D<G>D<G>D CGCGCGCG
+  B: @"PAD" O4 L1 (EG)(FA)(DG)(EG)
+
+; ---- to tap, to play
+
+PHRASE RTAP
+  A: T100 @"CLICK" O5 C4C8C8C8C8C4C4
+  B: @"KICK" O2 L4 CCCCC
+PHRASE FOURN  T96 @"BASS" O3 L4 CD#FC
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Round and round"
+  TEXT 4 3 35
+  | One bar, four times. Press *1*:
+  BUTTON 6 3 1 "Bring it to life" LIT B: SET B FLIP
+  BUTTON 8 3 2 "Stop": STOP
+  BUTTON 8 14 3 "Play": AB SAMEALL ALIVE
+  TEXT 10 3 35
+  | Not a chord changes, and hardly a
+  | note. It opens, bar by bar, and then
+  | it starts again.
+  |
+  | A small figure that goes round is a
+  | *riff*. Old books say *ostinato*: the
+  | stubborn one.
+  ON OPEN: WAIT 0.5; AB SAMEALL ALIVE
+
+CARD WHATIS "What makes a riff"
+  TEXT 4 3 35
+  | This one has seven notes in a bar:
+  SHAPE 6
+  BUTTON 15 3 1 "Alone": PLAY BARE
+  BUTTON 15 16 2 "With drums": PLAY DRUMMED
+  TEXT 17 3 35
+  | It is *short*. It has a *hole* in it. It
+  | has a *shape* you can sing, and its
+  | last note wants the first one again.
+  ON OPEN: WAIT 0.5; PLAY BARE
+
+CARD ROUNDQ QUIZ "Does it go round?"
+  QUESTION
+  TEXT 4 3 35
+  | Three bars. Is it the same bar each
+  | time, or does it wander off?
+  BUTTON 7 3 1 "It goes round": ANSWER ROUND
+  BUTTON 7 22 2 "It wanders": ANSWER ROAM
+  BUTTON 10 3 3 "Another": SAY ""; ASK G1 G3 G2 G4
+  ON OPEN: WAIT 0.5; ASK G1 G3 G2 G4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PLAYIT QUIZ "Play one"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | Four notes. The marked one is first
+  | and last. Listen, then play them.
+  BUTTON 14 3 F1 "Hear it": PLAY FOURN; WAIT; ECHO C-3 D#3 F-3 C-3
+  TEXT 17 3 35
+  | After a wrong one, start again from
+  | the first. When you have it, play it
+  | round and round.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-3; WAIT 0.5; PLAY FOURN; WAIT; ECHO C-3 D#3 F-3 C-3
+
+CARD GATES "How long it sounds"
+  TEXT 4 3 35
+  | The first way to change it: let go
+  | sooner, or later.
+  BUTTON 7 3 1 "Short": PLAY GSHORT
+  BUTTON 7 16 2 "Half": PLAY GMID
+  BUTTON 7 28 3 "Long": PLAY GLONG
+  BUTTON 9 3 4 "Mixed": PLAY GMIX
+  TEXT 11 3 35
+  | On the SID that is the *gate*: open, the
+  | note sounds; closed, it dies away.
+  |
+  | Short ones are nervous and leave
+  | room. Long ones push. *Mixed* ones talk:
+  | some notes matter, and others only
+  | fill in.
+  ON OPEN: WAIT 0.3; PLAY GSHORT; WAIT; PLAY GLONG
+
+CARD GATEQ QUIZ "Short or long?"
+  QUESTION
+  TEXT 4 3 35
+  | The same riff. How is the gate?
+  BUTTON 6 3 1 "Short": ANSWER SHORT
+  BUTTON 6 15 2 "Long": ANSWER LONG
+  BUTTON 9 3 3 "Another": SAY ""; KEY ANY; ASK GSHORT GLONG
+  ON OPEN: KEY ANY; WAIT 0.5; ASK GSHORT GLONG
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD FILTERS "How bright it is"
+  TEXT 4 3 35
+  | The second way: the *filter*. It takes
+  | the top off the sound:
+  BUTTON 7 3 1 "Dark": PLAY FDARK
+  BUTTON 7 15 2 "Half": PLAY FHALF
+  BUTTON 7 27 3 "Bright": PLAY FOPEN
+  BUTTON 9 3 4 "Six bars, opening": PLAY LONGOPEN
+  BUTTON 11 3 5 "Closing in every note": PLAY FPLUCK
+  TEXT 13 3 35
+  | Dark is far away, bright is close.
+  | Open it *slowly*, and a riff that never
+  | changes walks up to you.
+  |
+  | The SID has one filter for its three
+  | voices, and no two SIDs filter quite
+  | alike. Yours is yours.
+  ON OPEN: WAIT 0.3; PLAY FDARK; WAIT; PLAY FHALF; WAIT; PLAY FOPEN
+
+CARD FILTERQ QUIZ "Opening or closing?"
+  QUESTION
+  TEXT 4 3 35
+  | Four bars. Does it come nearer, or
+  | does it go away?
+  BUTTON 7 3 1 "It opens": ANSWER UPW
+  BUTTON 7 18 2 "It closes": ANSWER DOWNW
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK OPENS CLOSES
+  ON OPEN: KEY ANY; WAIT 0.5; ASK OPENS CLOSES
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD ONENOTE "One note, now and then"
+  TEXT 4 3 35
+  | The third way: every *second* time, the
+  | end is another one.
+  BUTTON 7 3 1 "Always the same": PLAY DRUMMED
+  BUTTON 9 3 2 "Another end": PLAY ONEOFF
+  TEXT 11 3 35
+  | The ear learns a riff in two rounds.
+  | In the third it stops listening,
+  | unless something small is *not* as it
+  | expected.
+  |
+  | So: twice the same, then a surprise.
+  | You met that in LOOPS and in MOTIF.
+  ON OPEN: WAIT 0.3; PLAY ONEOFF
+
+CARD TAPRIFF QUIZ "Tap a riff"
+  QUESTION
+  TEXT 4 3 35
+  | A riff is a rhythm first. Tap this
+  | one, and the next bar's *one*:
+  TEXT 7 8 24 CYAN
+  | X . X X X X X . X
+  BUTTON 9 3 1 "Hear it": SAY ""; PLAY RTAP; WAIT; TAP RTAP
+  TEXT 12 3 35
+  | One long, four short, one long, and
+  | home: seven taps.
+  ON OPEN: WAIT 0.5; PLAY RTAP; WAIT; TAP RTAP
+
+CARD STUBBORN "Let the others move"
+  TEXT 4 3 35
+  | A bass that follows the chords, and
+  | one that does not:
+  BUTTON 7 3 1 "It follows": PLAY FOLLOWS
+  BUTTON 7 20 2 "It stays": PLAY STAYS
+  TEXT 9 3 35
+  | In the second one C and G go on under
+  | everything. Over them F is a little
+  | tense, G more so, and then C fits
+  | again.
+  |
+  | The riff is the *ground*, and it need
+  | not be polite. That is where the pull
+  | comes from.
+  ON OPEN: WAIT 0.3; PLAY FOLLOWS; WAIT; PLAY STAYS
+
+CARD CHANGEQ QUIZ "It gets boring"
+  QUESTION
+  TEXT 4 3 35
+  | Your riff is good, but after eight
+  | rounds it tires. What do you try
+  | *first*?
+  BUTTON 8 3 1 "A new riff": WRONG
+  BUTTON 10 3 2 "More chords": WRONG
+  BUTTON 12 3 3 "Gate or filter": RIGHT
+  ON RIGHT: SAY "Right: keep the notes, move the sound."
+  ON WRONG: SAY "It is good. Do not throw it away."
+
+CARD LAB "The workbench"
+  TEXT 4 3 35
+  | One riff, all lesson long:
+  BUTTON 6 3 1 "Plain": PLAY DRUMMED
+  BUTTON 6 20 2 "Short": PLAY GSHORT
+  BUTTON 8 3 3 "Mixed": PLAY GMIX
+  BUTTON 8 20 4 "Opening": PLAY LONGOPEN
+  BUTTON 10 3 5 "Pluck": PLAY FPLUCK
+  BUTTON 10 20 6 "New end": PLAY ONEOFF
+  BUTTON 12 3 7 "Gate and filter": PLAY ALIVE
+  TEXT 14 3 35
+  | Change *one* thing at a time, and give
+  | it four bars. Then the next one. That
+  | is most of what a dance record does.
+  |
+  | KLANG, on this disk, lets you turn
+  | the filter yourself.
+  ON OPEN: WAIT 0.3; PLAY ALIVE
+
+CARD END "That is a riff"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Short*, with a hole, easy to sing.\
+  | The *gate* makes it talk.\
+  | The *filter* brings it nearer.\
+  | One note changed wakes the ear.\
+  | It may stay while the chords move.
+  |
+  | Next: *BREATH*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "The workbench": GO LAB
+  ON OPEN: WAIT 0.3; PLAY ALIVE

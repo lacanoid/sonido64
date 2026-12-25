@@ -1,0 +1,322 @@
+; CROSSING: the twenty-first stack of lessons (docs/CURRICULUM.md,
+; polyrhythms): three against two, four against three, drawn on their
+; common grid, said and tapped; where they meet; a cell of three running
+; through bars of four.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK CROSSING
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=35%
+INST BASS  AD=09 SR=66 WAVE=TRI
+INST HIGH  AD=08 SR=00 WAVE=TRI
+INST LOW   AD=08 SR=00 WAVE=SAW
+
+; ---- a tune along the bass, and across it
+
+PHRASE ALONG
+  A: T104 @"LEAD" O4 L4 EG AG FA GE
+  B: @"BASS" O3 L4 CG CG FC <G>D
+PHRASE ACROSS
+  A: T104 @"LEAD" O4 {EGA}2{GEG}2{FAB}2{GED}2
+  B: @"BASS" O3 L4 CG CG FC <G>D
+
+; ---- three against two
+
+PHRASE ONLY2  T84 @"LOW" O3 L4 CCCCCCCC
+PHRASE ONLY3  T84 @"HIGH" O5 [{GGG}2]4
+PHRASE X32
+  A: T84 @"HIGH" O5 [{GGG}2]4
+  B: @"LOW" O3 L4 CCCCCCCC
+PHRASE X32S
+  A: T44 @"HIGH" O5 [{GGG}2]2
+  B: @"LOW" O3 L4 CCCC
+PHRASE T32
+  A: T72 @"CLICK" O5 C%64C%32C%32C%64C4
+  B: @"KICK" O2 L4 CCC
+
+; ---- do they meet every time?
+
+PHRASE MA     =MEET
+  A: T92 @"HIGH" O5 L8 GGGGGGGG
+  B: @"LOW" O3 L4 CCCC
+PHRASE MB     =MEET
+  A: T92 @"HIGH" O5 [{GGG}4]4
+  B: @"LOW" O3 L4 CCCC
+PHRASE MC     =CROSS
+  A: T92 @"HIGH" O5 [{GGG}2]2
+  B: @"LOW" O3 L4 CCCC
+PHRASE MD     =CROSS
+  A: T92 @"HIGH" O5 [G%72G%72G%72G%72]2
+  B: @"LOW" O3 L4 CCCCCC
+
+; ---- four against three
+
+PHRASE X43
+  A: T96 @"HIGH" O5 [G%72G%72G%72G%72]3
+  B: @"LOW" O3 L4 [CCC]3
+PHRASE X43S
+  A: T54 @"HIGH" O5 [G%72G%72G%72G%72]2
+  B: @"LOW" O3 L4 [CCC]2
+PHRASE T43
+  A: T72 @"CLICK" O5 C%72C%24C%48C%48C%24C%72C4
+  B: @"KICK" O2 L4 CCCC
+PHRASE X54
+  A: T112 @"HIGH" O5 [{GGGGG}1]3
+  B: @"LOW" O3 L4 [CCCC]3
+
+PHRASE Q32    =TT
+  A: T92 @"HIGH" O5 [{GGG}2]4
+  B: @"LOW" O3 L4 CCCCCCCC
+PHRASE Q43    =FT
+  A: T92 @"HIGH" O5 [G%72G%72G%72G%72]3
+  B: @"LOW" O3 L4 [CCC]3
+
+; ---- a cell of three in bars of four
+
+PHRASE CELL
+  A: T116 @"LEAD" O4 L8 [CEG]8 C1
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]8
+PHRASE CELLB
+  A: T116 @"LEAD" O4 L8 [CEG]8 [CEG]8 C1
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]14
+  C: @"BASS" O3 L1 C<AF G>C<A >C
+PHRASE CELL4
+  A: T116 @"LEAD" O4 L8 [CEGE]6 C1
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]8
+
+; ---- in a tune
+
+PHRASE SONG
+  A: T96 @"LEAD" O4 L4 EGA2 {GED}2C2 EGA2 {B>C<B}2 G2 {AGE}2{GED}2 C1
+  B: @"BASS" O3 L4 CGFC <G>DCG CGFC <G>DEC FCGD CGC2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Two rhythms at once"
+  TEXT 4 3 35
+  | A bass in twos. Press *1*, and the
+  | tune goes in *threes* above it:
+  BUTTON 7 3 1 "Cross it" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB ALONG ACROSS
+  TEXT 9 3 35
+  | Nobody plays faster, and nobody is
+  | wrong. Each voice keeps its own
+  | count, and they meet again and again
+  | on the first note.
+  |
+  | Two counts at one time: that is a
+  | *polyrhythm*.
+  ON OPEN: WAIT 0.5; AB ALONG ACROSS
+
+CARD GRID "Three against two"
+  TEXT 4 3 10 GREEN
+  | three
+  TEXT 4 13 14 GREEN
+  | X . X . X .
+  BUTTON 4 28 1 "High": PLAY ONLY3
+  TEXT 6 3 10 CYAN
+  | two
+  TEXT 6 13 14 CYAN
+  | X . . X . .
+  BUTTON 6 28 2 "Low": PLAY ONLY2
+  BUTTON 8 3 3 "Together": PLAY X32
+  BUTTON 8 20 4 "Slowly": PLAY X32S
+  TEXT 10 3 35
+  | The same time, cut in three by the
+  | one and in two by the other. *Six* small
+  | steps hold them both.
+  |
+  | They meet on the first. After it the
+  | three comes, then the two *between*
+  | them, then the three again.
+  ON OPEN: WAIT 0.5; PLAY X32S; WAIT; PLAY X32
+
+CARD MEETQ QUIZ "Together or across?"
+  QUESTION
+  TEXT 4 3 35
+  | Two voices. Does *every* low note have
+  | a high one with it, or do they cross?
+  BUTTON 8 3 1 "Every one": ANSWER MEET
+  BUTTON 8 18 2 "They cross": ANSWER CROSS
+  BUTTON 11 3 3 "Another": SAY ""; ASK MA MC MB MD
+  TEXT 14 3 35
+  | Listen to the low ones only. Do some
+  | of them stand alone?
+  ON OPEN: WAIT 0.5; ASK MA MC MB MD
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD SAYIT "Say it as one"
+  TEXT 4 3 35
+  | You need not think of two things. Put
+  | together they are *one* rhythm:
+  TEXT 7 10 20 YELLOW
+  | X . X X X .
+  BUTTON 7 28 1 "Hear": PLAY T32
+  TEXT 9 3 35
+  | Long, short, short, long. Say:
+  |
+  | *Cold* cup of *tea*.
+  |
+  | On the table: *both* hands, *right*, *left*,
+  | *right*. The right hand has the three,
+  | the left hand has the two.
+  |
+  | Start very slowly. It clicks all at
+  | once, like riding a bicycle.
+  ON OPEN: WAIT 0.5; PLAY T32
+
+CARD TAP32 QUIZ "Tap three on two"
+  QUESTION
+  TEXT 4 3 35
+  | *Cold* cup of *tea*, and the next cup:
+  | five taps on SPACE.
+  TEXT 7 10 20 YELLOW
+  | X . X X X . X
+  BUTTON 9 3 1 "Hear it": SAY ""; PLAY T32; WAIT; TAP T32
+  TEXT 12 3 35
+  | The long ones are twice the short
+  | ones.
+  ON OPEN: WAIT 0.5; PLAY T32; WAIT; TAP T32
+
+CARD FOUR "Four against three"
+  TEXT 4 3 8 GREEN
+  | four
+  TEXT 4 11 25 GREEN
+  | X . . X . . X . . X . .
+  TEXT 6 3 8 CYAN
+  | three
+  TEXT 6 11 25 CYAN
+  | X . . . X . . . X . . .
+  TEXT 8 3 8 YELLOW
+  | both
+  TEXT 8 11 25 YELLOW
+  | X . . X X . X . X X . .
+  BUTTON 10 3 1 "Together": PLAY X43
+  BUTTON 10 20 2 "Slowly": PLAY X43S
+  TEXT 12 3 35
+  | Now it takes *twelve* small steps. A
+  | waltz below, and four even notes over
+  | each bar.
+  |
+  | They meet once a bar, on the first,
+  | and nowhere else. The further apart
+  | the numbers are, the more it floats.
+  ON OPEN: WAIT 0.5; PLAY X43S; WAIT; PLAY X43
+
+CARD WHICHX QUIZ "Which crossing?"
+  QUESTION
+  TEXT 4 3 35
+  | Three against two, or four against
+  | three?
+  BUTTON 7 3 1 "3 on 2": ANSWER TT
+  BUTTON 7 16 2 "4 on 3": ANSWER FT
+  BUTTON 10 3 3 "Another": SAY ""; ASK Q32 Q43
+  TEXT 13 3 35
+  | Count the low ones from one meeting
+  | to the next.
+  ON OPEN: WAIT 0.5; ASK Q32 Q43
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD TAP43 QUIZ "The hard one"
+  QUESTION
+  TEXT 4 3 35
+  | All of four against three, seven taps
+  | with the landing:
+  TEXT 7 6 28 YELLOW
+  | X . . X X . X . X X . . X
+  BUTTON 9 3 1 "Hear it": SAY ""; PLAY T43; WAIT; TAP T43
+  TEXT 12 3 35
+  | Say: *pass* the *bread* and *but*-ter, and
+  | *pass* again.
+  |
+  | Do not worry if it takes ten tries.
+  | It takes everybody ten tries.
+  ON OPEN: WAIT 0.5; PLAY T43; WAIT; TAP T43
+
+CARD LONGER "Three in a bar of four"
+  TEXT 4 3 35
+  | Another way to cross: the notes are
+  | the same length for both, but the
+  | tune turns round every *three* and the
+  | drums every *four*.
+  BUTTON 9 3 1 "Threes": PLAY CELL
+  BUTTON 9 16 2 "Fours": PLAY CELL4
+  BUTTON 11 3 3 "With a bass": PLAY CELLB
+  TEXT 13 3 35
+  | The little figure starts somewhere
+  | else in every bar. Three notes, and
+  | it takes three bars to come home.
+  |
+  | You know it from dance records: it is
+  | the cheapest way to keep a loop
+  | alive.
+  ON OPEN: WAIT 0.3; PLAY CELL
+
+CARD HOMEQ QUIZ "When do they meet?"
+  QUESTION
+  TEXT 4 3 35
+  | A figure of *five* eighths runs through
+  | bars of *eight*. When does it start on
+  | the one again?
+  BUTTON 8 3 1 "After 5 bars": RIGHT
+  BUTTON 10 3 2 "After 8 bars": WRONG
+  BUTTON 12 3 3 "After 13 bars": WRONG
+  ON RIGHT: SAY "Right: 40 eighths, 8 times the five."
+  ON WRONG: SAY "Which bars end where a five ends?"
+
+CARD TUNES "In a tune"
+  TEXT 4 3 35
+  | You will not need it all the time. A
+  | tune that goes along with the bass
+  | and crosses it *now and then*:
+  BUTTON 8 3 1 "Listen": PLAY SONG
+  TEXT 10 3 35
+  | Three times the tune floats over the
+  | two of the bass, and then it stands
+  | on the ground again.
+  |
+  | On the SID it costs nothing: a voice
+  | each, and the timer counts for both.
+  ON OPEN: WAIT 0.3; PLAY SONG
+
+CARD LAB "All the crossings"
+  TEXT 4 3 35
+  | High against low:
+  BUTTON 6 3 1 "2 alone": PLAY ONLY2
+  BUTTON 6 20 2 "3 alone": PLAY ONLY3
+  BUTTON 8 3 3 "3 on 2": PLAY X32
+  BUTTON 8 20 4 "4 on 3": PLAY X43
+  BUTTON 10 3 5 "5 on 4": PLAY X54
+  BUTTON 10 20 6 "Figure": PLAY CELLB
+  TEXT 12 3 35
+  | While one plays, tap the *low* voice
+  | with your foot. Then change over: tap
+  | the high one, and let the low one go
+  | by.
+  |
+  | When you can choose which one you
+  | follow, you have it.
+  ON OPEN: WAIT 0.3; PLAY X32
+
+CARD END "That is a crossing"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | Two counts at once, meeting on *one*.\
+  | *3 on 2* is a cold cup of tea.\
+  | *4 on 3* needs twelve small steps.\
+  | A figure of three wanders in fours.
+  |
+  | Next: *RIFFS*. Press *HOME*.
+  BUTTON 17 3 1 "From the start": GO FIRST
+  BUTTON 17 22 2 "All of them": GO LAB
+  ON OPEN: WAIT 0.3; PLAY SONG

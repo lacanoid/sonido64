@@ -1,6 +1,6 @@
 # The music curriculum: 40 lessons on five disks
 
-The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM), 3 (SCALES), 4 (INTERVALS), 5 (CHORDS), 6 (ARPEGGIO), 7 (MOTIF) and 8 (CADENCE), disk 1 complete, 9 (INVERSIONS) and 10 (VOICES). All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has CARDS alone. Under each disk: what CARDS still needs for it.
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: disks 1 to 3, lessons 1 to 24. All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has CARDS alone. Under each disk: what CARDS still needs for it.
 
 ## Disk 1: foundations and the ear
 
@@ -34,18 +34,18 @@ Stacked notes turned into smooth three-voice writing. Two versions compared (A/B
 
 ## Disk 3: rhythm, groove, micro-timing
 
-When notes land. Needs: GRID, swing in the phrase player, TAP against a beat that plays on.
+When notes land. Built without new parts of CARDS. Could still come: GRID, a step grid to edit, and TAP against a beat that plays on.
 
 | # | Lesson | In it |
 | --- | --- | --- |
-| 17 | Syncopation, offbeats | anticipations, delays, accents moved |
-| 18 | Compound metre | 6/8 against 3/4, groups, a rolling pulse |
-| 19 | Swing and shuffle | straight, triplet, percentage swing, in the IRQ's ticks |
-| 20 | Tuplets | triplets, quintuplets implied, contrast with the metre |
-| 21 | Polyrhythms | 3:2 and 4:3 across the voices |
-| 22 | Ostinatos and riffs | cells that change by filter and gate, not by chords |
-| 23 | Phrasing and breath | small pauses, gate lengths, articulation |
-| 24 | Builds, drops, turn-ins | density over time; anticipation without drums |
+| 17 | Syncopation, offbeats (**OFFBEAT**, built) | anticipations, delays, accents moved |
+| 18 | Compound metre (**SIXEIGHT**, built) | 6/8 against 3/4, groups, a rolling pulse |
+| 19 | Swing and shuffle (**SWING**, built) | straight, triplet, percentage swing, in the IRQ's ticks |
+| 20 | Tuplets (**TRIPLETS**, built) | triplets, quintuplets implied, contrast with the metre |
+| 21 | Polyrhythms (**CROSSING**, built) | 3:2 and 4:3 across the voices |
+| 22 | Ostinatos and riffs (**RIFFS**, built) | cells that change by filter and gate, not by chords |
+| 23 | Phrasing and breath (**BREATH**, built) | small pauses, gate lengths, articulation |
+| 24 | Builds, drops, turn-ins (**BUILDS**, built) | density over time; anticipation without drums |
 
 ## Disk 4: counterpoint, three-voice texture
 

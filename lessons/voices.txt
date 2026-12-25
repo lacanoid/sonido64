@@ -349,7 +349,7 @@ CARD END "That is voice leading"
   |
   | The tune and the bass may jump.
   |
-  | Next: *SEVENTHS*, on F5.
+  | Next: *SEVENTHS*. Press *HOME*.
   BUTTON 19 3 1 "From the start": GO FIRST
   BUTTON 19 24 2 "Now you": GO YOURS
   ON OPEN: WAIT 0.3; PLAY LEAP

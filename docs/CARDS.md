@@ -1,6 +1,6 @@
 # CARDS: stacks of cards
 
-`CARDS.R64` (`cmds/cards.s`) plays stacks of cards: the lessons ([LESSONS.md](LESSONS.md), the plan). A stack is written as text, `lessons/NAME.txt`, and made by `tools/stack.py` into `NAME.CRD`; the keys are in its help page, `data/help/cards.md`. `CARDS NAME` or a stack opened in Bench; `CARDS` alone opens HOME.CRD (the user: "a file home.crd, which cards loads by default"), without one the [lessons' page](#scores-and-the-lessons-page), without a stack on the drive the file chooser.
+`CARDS.R64` (`cmds/cards.s`) plays stacks of cards: the lessons ([LESSONS.md](LESSONS.md), the plan). A stack is written as text, `lessons/NAME.txt`, and made by `tools/stack.py` into `NAME.CRD`; the keys are in its help page, `data/help/cards.md`. `CARDS NAME` or a stack opened in Bench; `CARDS` alone opens HOME.CRD (the user: "a file home.crd, which cards loads by default"), without one the [lessons' page](#scores-and-the-lessons-page), without a stack on the drive the file chooser. HOME, the key or the bar's button, goes there from any stack; SHIFT+HOME is the first card.
 
     python3 tools/stack.py lessons/pitch.txt build/pitch.crd
     python3 tools/stack.py --list lessons/pitch.txt      its cards and their sizes

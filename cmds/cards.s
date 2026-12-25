@@ -10,7 +10,8 @@
 ; loop, a few actions a frame (script_step); the phrases it plays run in
 ; the frame IRQ (sq_frame) on the instrument engine (common/instr.inc).
 ;
-; Keys: CRSR left/right (or < and >) the card before, after; HOME the first; CRSR
+; Keys: CRSR left/right (or < and >) the card before, after; HOME the stack
+;   HOME.CRD (there: its first card), SHIFT + HOME the first card; CRSR
 ; up/down choose a button, RETURN presses it (no button: the next card);
 ; SPACE the phrase again; F3 the map; F5 the lessons; C= + O the chooser; RUN/STOP,
 ; C= + Q, the close box: quit. On a card with a piano the letters and
@@ -121,6 +122,7 @@ KEY_UP    = $91
 KEY_RIGHT = $1D
 KEY_LEFT  = $9D
 KEY_HOME  = $13
+KEY_CLR   = $93                 ; SHIFT + HOME
 KEY_F3    = $86
 KEY_F5    = $87
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
@@ -338,11 +340,11 @@ do_key: cmp #'>'                ; > and <, as the bar shows them, too
         lda key_acts,x
         pha
         rts
-keys:   .byte KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_DOWN, KEY_UP, KEY_RETURN
+keys:   .byte KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR, KEY_DOWN, KEY_UP, KEY_RETURN
         .byte ' ', KEY_F3, KEY_F5, KEY_CBM_O, KEY_STOP, KEY_CBM_Q, KEY_CLOSE
 NKEYS = * - keys
 key_acts:
-        .word k_next-1, k_back-1, k_first-1, k_down-1, k_up-1, k_return-1
+        .word k_next-1, k_back-1, k_home-1, k_first-1, k_down-1, k_up-1, k_return-1
         .word k_again-1, k_map-1, k_list-1, k_open-1, quit-1, quit-1, quit-1
         .assert * - key_acts = 2*NKEYS, error, "key_acts: a word a key"
 
@@ -4241,7 +4243,6 @@ txt_title:   fcode "CARDS  V", CARDS_VERSION, "  "
 ch_t_title:  .byte "CARDS  V", CARDS_VERSION, " OPEN A STACK      DRIVE", 0
         .assert .strlen("CARDS  V") + .strlen(CARDS_VERSION) + 18 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
 txt_bar:     .byte "{", KEY_LEFT, CH_LEFT, "}"
-             fcode " BACK"
              .byte $20, "{", KEY_RIGHT, CH_RIGHT, "}"
              fcode " NEXT"
              .byte $20, "{", KEY_F3
@@ -4252,6 +4253,9 @@ txt_bar:     .byte "{", KEY_LEFT, CH_LEFT, "}"
              fcode "F5"
              .byte "}"
              fcode " LIST"
+             .byte $20, "{", KEY_HOME
+             fcode "HOME"
+             .byte "}"
              .byte $20, "{", $20
              fcode "SPACE"
              .byte "}"

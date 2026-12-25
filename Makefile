@@ -614,7 +614,7 @@ $(MIDI_D81): $(call DISK_NEEDS,midi)
 # the lessons' disk (disks/lessons.disk): CARDS and every stack of
 # docs/CURRICULUM.md; the main disk has room for the first eight only
 LESSONS_D81 = $(BUILD)/lessons.d81
-LESSONS_APPS = cards orgel klang read prefs
+LESSONS_APPS = cards orgel klang checklist sysinfo read prefs
 lessons: $(LESSONS_D81)
 U64_DISKS += $(LESSONS_D81)
 $(BUILD)/lessons%.pet: data/lessons/%.txt tools/asc2pet.py | $(BUILD)

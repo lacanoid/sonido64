@@ -53,7 +53,8 @@ CARD FIRST "Foundations"
   TEXT 19 36 3 YELLOW
   | {STARS:CADENCE}
   BUTTON 21 2 V "Voices": GO SECOND
-  BUTTON 21 14 H "How it works": GO HOW
+  BUTTON 21 14 G "Groove": GO THIRD
+  BUTTON 21 26 H "How": GO HOW
   ON OPEN: WAIT 0.3; PLAY HELLO
 
 CARD SECOND "Voices"
@@ -100,7 +101,55 @@ CARD SECOND "Voices"
   TEXT 19 36 3 YELLOW
   | {STARS:REHARM}
   BUTTON 21 2 F "Foundations": GO FIRST
-  BUTTON 21 19 H "How it works": GO HOW
+  BUTTON 21 19 G "Groove": GO THIRD
+  BUTTON 21 31 H "How": GO HOW
+
+CARD THIRD "Groove"
+  TEXT 3 2 36
+  | Your score: *{TOTAL}*
+  BUTTON 5 2 1 "OFFBEAT": OPEN OFFBEAT
+  TEXT 5 18 17
+  | between the beats
+  TEXT 5 36 3 YELLOW
+  | {STARS:OFFBEAT}
+  BUTTON 7 2 2 "SIXEIGHT": OPEN SIXEIGHT
+  TEXT 7 18 17
+  | two threes
+  TEXT 7 36 3 YELLOW
+  | {STARS:SIXEIGHT}
+  BUTTON 9 2 3 "SWING": OPEN SWING
+  TEXT 9 18 17
+  | the late half
+  TEXT 9 36 3 YELLOW
+  | {STARS:SWING}
+  BUTTON 11 2 4 "TRIPLETS": OPEN TRIPLETS
+  TEXT 11 18 17
+  | three for two
+  TEXT 11 36 3 YELLOW
+  | {STARS:TRIPLETS}
+  BUTTON 13 2 5 "CROSSING": OPEN CROSSING
+  TEXT 13 18 17
+  | two counts
+  TEXT 13 36 3 YELLOW
+  | {STARS:CROSSING}
+  BUTTON 15 2 6 "RIFFS": OPEN RIFFS
+  TEXT 15 18 17
+  | round, not dull
+  TEXT 15 36 3 YELLOW
+  | {STARS:RIFFS}
+  BUTTON 17 2 7 "BREATH": OPEN BREATH
+  TEXT 17 18 17
+  | room for air
+  TEXT 17 36 3 YELLOW
+  | {STARS:BREATH}
+  BUTTON 19 2 8 "BUILDS": OPEN BUILDS
+  TEXT 19 18 17
+  | here it comes
+  TEXT 19 36 3 YELLOW
+  | {STARS:BUILDS}
+  BUTTON 21 2 F "Foundations": GO FIRST
+  BUTTON 21 19 V "Voices": GO SECOND
+  BUTTON 21 31 H "How": GO HOW
 
 CARD HOW "How it works"
   TEXT 4 3 35
@@ -113,8 +162,8 @@ CARD HOW "How it works"
   | keys show which key is which note.
   | The mouse plays it too.
   |
-  | *F5* lists every lesson on the disk,
-  | with your scores. *C= O* opens one
+  | *HOME* comes back here. *F5* lists all
+  | lessons on the disk. *C= O* opens one
   | from another disk or folder.
   |
   | *RUN/STOP* leaves.

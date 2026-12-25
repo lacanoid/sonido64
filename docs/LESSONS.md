@@ -11,7 +11,7 @@ The user (2026-12-21): "i would like to make a series of musical lessons in a fo
 - **A stack** is one file: a header (its name, its key, its sounds), the backgrounds, the cards, the phrases, the questions and the text. A lesson is a stack of 10-30 cards; a bigger course is several stacks, the next unlocked by the last ([the game](#the-game)).
 - **A card** is a screen of 40 x 25: text, buttons, and the musical objects placed on it; a **background** holds what many cards share (the title, the tabs, the piano at the bottom), drawn once.
 - **Buttons** run a short **script**: a list of actions, compiled with the stack: `KEY ANY; ASK UP1 DOWN1`, `ANSWER UP`, `GO NEXT` ([CARDS.md, The actions](CARDS.md#the-actions): the 16 of step 1). No general programming language: the actions are what lessons need, and a script can never break the shell.
-- **Moving**: CRSR left and right (or a click on the arrows) the card before and after; HOME the stack's first card; CRSR up and down choose a button, RETURN presses it; RUN/STOP, C= + Q quit. A map of the stack on F3 (the cards as a list, done ones ticked).
+- **Moving**: CRSR left and right (or a click on the arrows) the card before and after; HOME the home stack, SHIFT+HOME the first card; CRSR up and down choose a button, RETURN presses it; RUN/STOP, C= + Q quit. A map of the stack on F3 (the cards as a list, done ones ticked).
 - **Writing stacks**: at first as text on the PC (`lessons/NAME.txt`), compiled by `tools/stack.py`, which checks everything (a missing card, a phrase too long, a question whose answer is not among its choices) and stops the build with the line. **Later on the C64**: the same text edited with the languages' editor (`comp.asm`'s numbered lines, as FORTH's EDIT) and compiled by the shell.
 
 ## The musical objects
@@ -160,6 +160,15 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 ### BORROWED, LOOPS and REHARM, as built
 
 (2026-12-25; the user: "and lessons 14-16, entire part 2".) **BORROWED**, 15 cards, six questions: Fm, G# and A# from C minor; the line C A G# G; a visitor pushes, a borrowed chord colours. **LOOPS**, 14 cards, six questions: the last chord leads to the first; where a circle begins; the turnaround C A7 Dm7 G7; eight bars out of four; what keeps a loop fresh. **REHARM**, 15 cards, six questions: one tune under six sets of chords (`AB`, a workbench): a chord fits when it holds the tune's note; stand-ins, visitors, borrowed ones, a bass that steps; the last chord decides the end.
+
+### The eight of Groove, as built
+
+(2026-12-26; the user: "make lessons for volume 3".) 13 or 14 cards and five or six questions each, 7-8 KB, with today's CARDS: a rhythm is drawn as a row of X and dots, swing is written in ticks (`%64 %32`), the filter opens by instruments with other cutoffs.
+
+- **OFFBEAT**: on and off, early and late, 3 3 2, nothing is off without a beat. **SIXEIGHT**: 6/8 against 3/4, the lilt, the hemiola, 12/8, five and seven.
+- **SWING**: 12+12 to 18+6 frames at T125, all parts agreeing, sixteenths, less when fast. **TRIPLETS**: the ladder from one to six, two then three, wide ones, five.
+- **CROSSING**: 3 on 2 and 4 on 3 on their grids, said and tapped; a cell of three in bars of four. **RIFFS**: gate, filter, one note changed; the riff stays, the chords move.
+- **BREATH**: commas, short, long and tied, attack, a bar of nothing. **BUILDS**: fuller, higher, nearer, joined; the hole; fills; a pedal without drums.
 
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 

@@ -333,7 +333,7 @@ CARD END "These are chords"
   | A key has seven of its own. The one\
   | on 1 is home.
   |
-  | Next: *ARPEGGIO*, on F5.
+  | Next: *ARPEGGIO*. Press *HOME*.
   BUTTON 21 3 1 "From the start": GO FIRST
   BUTTON 21 24 2 "Now you": GO YOURS
   ON OPEN: WAIT 0.3; PLAY HELLO

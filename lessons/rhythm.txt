@@ -410,7 +410,7 @@ CARD END "That is rhythm"
   |
   | A *rest* has a length too.
   |
-  | Next: *SCALES*, on F5.
+  | Next: *SCALES*. Press *HOME*.
   BUTTON 21 3 1 "From the start": GO FIRST
   BUTTON 21 24 2 "By ear": GO TAPEAR
   ON OPEN: WAIT 0.3; PLAY GROOVE

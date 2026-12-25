@@ -1,0 +1,368 @@
+; OFFBEAT: the seventeenth stack of lessons, the first of the curriculum's
+; disk 3 (docs/CURRICULUM.md, syncopation): the ands between the beats, a
+; note early or late, accents moved (3 3 2), and why it needs a beat to be
+; against. Rhythms are written as rows of X and dots, an eighth each.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK OFFBEAT
+
+; the first is a tap's sound too
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST HAT   AD=03 SR=00 WAVE=NOI
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=35%
+INST BASS  AD=09 SR=66 WAVE=TRI
+
+; ---- one tune, on the beat and off it
+
+PHRASE STRAIGHT
+  A: T112 @"LEAD" O4 L4 CEGA GECE
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  C: @"BASS" O3 L2 C<A>C<G
+PHRASE SHIFTED
+  A: T112 @"LEAD" O4 L8 RCRERGRA RGRERCRE
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  C: @"BASS" O3 L2 C<A>C<G
+
+; ---- the hat: on, off
+
+PHRASE HATON  =ON
+  A: T112 @"HAT" O7 L4 CCCCCCCC
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE HATOFF =OFF
+  A: T112 @"HAT" O7 L8 [RC]8
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE CLKON  =ON
+  A: T126 @"CLICK" O5 L4 CCCCCCCC
+  B: @"KICK" O2 L4 CCCCCCCC
+PHRASE CLKOFF =OFF
+  A: T126 @"CLICK" O5 L8 [RC]8
+  B: @"KICK" O2 L4 CCCCCCCC
+
+PHRASE SKANK
+  A: T84 @"LEAD" O4 L8 Q3 R(CEG)R(CEG)R(CEG)R(CEG) R(CFA)R(CFA)R(CEG)R(CEG)
+
+; ---- the last note: on time, early, late
+
+PHRASE ONTIME  =TIME
+  A: T108 @"LEAD" O4 L4 EGAG E2D2 C1
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]6
+PHRASE EARLY   =SOON
+  A: T108 @"LEAD" O4 L4 EGAG E2D4.C8^1
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]6
+PHRASE LATE    =LATER
+  A: T108 @"LEAD" O4 L4 EGAG E2D2 R8C2^4.
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]6
+
+; ---- the accents: 4 4, 3 3 2
+
+PHRASE EVEN
+  A: T112 @"BASS" O3 Q5 [C2C2]2
+  B: @"HAT" O7 L8 [CCCCCCCC]2
+PHRASE TILT
+  A: T112 @"BASS" O3 Q5 [C4.C4.C4]2
+  B: @"HAT" O7 L8 [CCCCCCCC]2
+PHRASE TILTED
+  A: T112 @"BASS" O3 Q5 [C4.C4.<G4>]2
+  B: @"HAT" O7 L8 [CCCCCCCC]2
+  C: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+
+; ---- to tap
+
+PHRASE T332
+  A: T100 @"CLICK" O5 C4.C4.C4C4
+  B: @"KICK" O2 L4 CCCCC
+PHRASE TOFF
+  A: T100 @"CLICK" O5 C4C8C4C8C4
+  B: @"KICK" O2 L4 CCCC
+
+; ---- which row
+
+PHRASE ROWA   =A
+  A: T116 @"CLICK" O5 [C4.C4.C4]2
+  B: @"KICK" O2 L4 CCCCCCCC
+PHRASE ROWB   =B
+  A: T116 @"CLICK" O5 L8 [RC]8
+  B: @"KICK" O2 L4 CCCCCCCC
+PHRASE ROWC   =C
+  A: T116 @"CLICK" O5 [C4C8C4C8C4]2
+  B: @"KICK" O2 L4 CCCCCCCC
+
+; ---- off the beat, with no beat
+
+PHRASE LONELY
+  A: T112 @"CLICK" O5 L8 R[CR]7C
+PHRASE JOINED
+  A: T112 @"CLICK" O5 L8 R[CR]7C R[CR]7C
+  B: R1R1 @"KICK" O2 L4 CCCCCCCC
+
+; ---- the workbench
+
+PHRASE B1
+  A: T108 [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE B2
+  A: T108 [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  B: @"HAT" O7 L8 [RC]8
+PHRASE B3
+  A: T108 [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  B: @"HAT" O7 L8 [RC]8
+  C: @"BASS" O3 Q6 C4.C4.<G4> <A4.A4.G4
+PHRASE B4
+  A: T108 [@"KICK" O2 C4 @"SNARE" O5 C4]8
+  B: @"LEAD" O4 L8 R1R1 RERGR4.E8^4D4.C8^4
+  C: @"BASS" O3 Q6 [C4.C4.<G4> <A4.A4.G4>]2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Off the beat"
+  TEXT 4 3 35
+  | One tune. Press *1* while it plays,
+  | and again:
+  BUTTON 7 3 1 "Shift it" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB STRAIGHT SHIFTED
+  TEXT 9 3 35
+  | The same notes, the same drums. The
+  | tune only comes *half a beat later*
+  | each time, and now it dances.
+  |
+  | This part of the course is about
+  | that: not which note, and not how
+  | long, but *when*.
+  ON OPEN: WAIT 0.5; AB STRAIGHT SHIFTED
+
+CARD COUNT "Count the and"
+  TEXT 4 3 35
+  | Say it aloud: one *and* two *and* three
+  | *and* four *and*.
+  TEXT 7 10 20
+  | 1 + 2 + 3 + 4 +
+  TEXT 9 10 20 GREEN
+  | X . X . X . X .
+  TEXT 11 10 20 CYAN
+  | . X . X . X . X
+  BUTTON 9 28 1 "On": PLAY HATON
+  BUTTON 11 28 2 "Off": PLAY HATOFF
+  TEXT 13 3 35
+  | The numbers are the *beat*. The ands,
+  | in the middle between two beats, are
+  | the *offbeats*.
+  |
+  | We write rhythms like this from now
+  | on: an *X* is a note, a dot is none.
+  | The drums play on the numbers.
+  ON OPEN: WAIT 0.5; PLAY HATON; WAIT; PLAY HATOFF
+
+CARD ONOFF QUIZ "On or off?"
+  QUESTION
+  TEXT 4 3 35
+  | A steady drum, and something high
+  | with it. Is the high one on the beat
+  | or off?
+  BUTTON 8 3 1 "On the beat": ANSWER ON
+  BUTTON 8 20 2 "Off it": ANSWER OFF
+  BUTTON 11 3 3 "Another": SAY ""; ASK HATON HATOFF CLKON CLKOFF
+  TEXT 14 3 35
+  | On: they fall together. Off: they
+  | take turns.
+  ON OPEN: WAIT 0.5; ASK HATON HATOFF CLKON CLKOFF
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD SKANKING "Only the ands"
+  TEXT 4 3 35
+  | Whole kinds of music live there. Here
+  | the chords come on the ands alone,
+  | short:
+  BUTTON 8 3 1 "Listen": PLAY SKANK
+  TEXT 10 10 20
+  | 1 + 2 + 3 + 4 +
+  TEXT 11 10 20 CYAN
+  | . X . X . X . X
+  TEXT 13 3 35
+  | Reggae and ska do this. Tap the
+  | numbers with your foot while it
+  | plays: *your foot* is the drum here.
+  |
+  | It starts with a rest. Lost? Press *1*
+  | again and count from there.
+  ON OPEN: WAIT 0.3; PLAY SKANK
+
+CARD EARLIER "A little too soon"
+  TEXT 4 3 35
+  | Now a single note moves, the last:
+  BUTTON 6 3 1 "On time": PLAY ONTIME
+  BUTTON 8 3 2 "Early": PLAY EARLY
+  BUTTON 10 3 3 "Late": PLAY LATE
+  TEXT 6 20 18
+  | on the drum
+  TEXT 8 20 18
+  | half a beat before
+  TEXT 10 20 18
+  | half a beat after
+  TEXT 12 3 35
+  | *Early* it pushes: the tune cannot
+  | wait. Pop does it all the time, just
+  | before a new chord.
+  |
+  | *Late* it leans back: it takes its
+  | time, and you wait for it.
+  ON OPEN: WAIT 0.3; PLAY ONTIME; WAIT; PLAY EARLY; WAIT; PLAY LATE
+
+CARD WHEN QUIZ "Early, late, on time?"
+  QUESTION
+  TEXT 4 3 35
+  | Listen for the last note, the long
+  | one. Where is it?
+  BUTTON 7 3 1 "Early": ANSWER SOON
+  BUTTON 7 14 2 "On time": ANSWER TIME
+  BUTTON 7 27 3 "Late": ANSWER LATER
+  BUTTON 10 3 4 "Another": SAY ""; ASK ONTIME EARLY LATE
+  TEXT 13 3 35
+  | Does it fall *with* the low drum, just
+  | before it, or just after?
+  ON OPEN: WAIT 0.5; ASK ONTIME EARLY LATE
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD THREES "Three, three, two"
+  TEXT 4 3 35
+  | A bar has eight half beats. Share
+  | them out evenly, 4 and 4, or not:
+  TEXT 7 10 20
+  | 1 + 2 + 3 + 4 +
+  TEXT 9 10 20 GREEN
+  | X . . . X . . .
+  TEXT 11 10 20 CYAN
+  | X . . X . . X .
+  BUTTON 9 28 1 "4 4": PLAY EVEN
+  BUTTON 11 28 2 "3 3 2": PLAY TILT
+  BUTTON 13 3 3 "With drums": PLAY TILTED
+  TEXT 15 3 35
+  | *3 3 2* starts on the beat, falls off
+  | it in the middle, and gets back just
+  | in time. You will find it in tango,
+  | in rock and roll, in half of today's
+  | hits.
+  ON OPEN: WAIT 0.3; PLAY EVEN; WAIT; PLAY TILT
+
+CARD TAPTILT QUIZ "Tap it"
+  QUESTION
+  TEXT 4 3 35
+  | Three, three, two, and the next one.
+  | Listen, then tap it on *SPACE*.
+  TEXT 7 10 20 CYAN
+  | X . . X . . X . X
+  BUTTON 9 3 1 "Hear it": SAY ""; PLAY T332; WAIT; TAP T332
+  TEXT 12 3 35
+  | Any speed will do, but keep it.
+  |
+  | It helps to say: *one*-two-three *one*-
+  | two-three *one*-two *one*.
+  ON OPEN: WAIT 0.5; PLAY T332; WAIT; TAP T332
+
+CARD TAPOFF QUIZ "And another"
+  QUESTION
+  TEXT 4 3 35
+  | The click starts on the beat, slips
+  | off it, and lands again:
+  TEXT 7 10 20
+  | 1 + 2 + 3 + 4
+  TEXT 8 10 20 CYAN
+  | X . X X . X X
+  BUTTON 10 3 1 "Hear it": SAY ""; PLAY TOFF; WAIT; TAP TOFF
+  TEXT 13 3 35
+  | Long short long short long: tap it on
+  | *SPACE*.
+  ON OPEN: WAIT 0.5; PLAY TOFF; WAIT; TAP TOFF
+
+CARD ROWS QUIZ "Which row is it?"
+  QUESTION
+  TEXT 4 14 20
+  | 1 + 2 + 3 + 4 +
+  BUTTON 6 3 1 "A": ANSWER A
+  TEXT 6 14 20 CYAN
+  | X . . X . . X .
+  BUTTON 8 3 2 "B": ANSWER B
+  TEXT 8 14 20 CYAN
+  | . X . X . X . X
+  BUTTON 10 3 3 "C": ANSWER C
+  TEXT 10 14 20 CYAN
+  | X . X X . X X .
+  BUTTON 13 3 4 "Another": SAY ""; ASK ROWA ROWB ROWC
+  TEXT 16 3 35
+  | The click plays one of the rows,
+  | twice. Follow each with a finger.
+  ON OPEN: WAIT 0.8; ASK ROWA ROWB ROWC
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD ALONE "Off needs an on"
+  TEXT 4 3 35
+  | Here are the ands again, with no beat
+  | at all:
+  BUTTON 7 3 1 "Alone": PLAY LONELY
+  BUTTON 7 16 2 "Then a drum": PLAY JOINED
+  TEXT 9 3 35
+  | Alone, your ear takes them for the
+  | *beat*: why not? Then the drum comes
+  | in, and everything turns around.
+  |
+  | So a note is off the beat only when
+  | something else is *on* it: a drum, a
+  | bass, a foot. Move everything, and
+  | nothing has moved.
+  ON OPEN: WAIT 0.3; PLAY LONELY; WAIT; PLAY JOINED
+
+CARD ALLOFF QUIZ "What is missing?"
+  QUESTION
+  TEXT 4 3 35
+  | You move the drums, the bass and the
+  | tune half a beat later, all of them.
+  | How does it sound?
+  BUTTON 8 3 1 "Like before": RIGHT
+  BUTTON 10 3 2 "Twice as lively": WRONG
+  BUTTON 12 3 3 "Out of time": WRONG
+  ON RIGHT: SAY "Right: nothing stayed on the beat."
+  ON WRONG: SAY "What is it off from, then?"
+
+CARD LAB "Build it up"
+  TEXT 4 3 35
+  | A groove, layer by layer:
+  BUTTON 6 3 1 "Drums": PLAY B1
+  TEXT 6 18 20
+  | on the numbers
+  BUTTON 8 3 2 "Hat": PLAY B2
+  TEXT 8 18 20
+  | on the ands
+  BUTTON 10 3 3 "Bass": PLAY B3
+  TEXT 10 18 20
+  | three three two
+  BUTTON 12 3 4 "Tune": PLAY B4
+  TEXT 12 18 20
+  | early every time
+  TEXT 14 3 35
+  | One thing stays on the beat, so the
+  | others may leave it. That is the
+  | whole secret: *not all at once*.
+  |
+  | Play along: tap the numbers with the
+  | foot and the ands with a hand.
+  ON OPEN: WAIT 0.3; PLAY B4
+
+CARD END "That is the offbeat"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | The *ands* lie between the beats.\
+  | *Early* pushes, *late* leans back.\
+  | *3 3 2* tilts a bar and rights it.\
+  | Something has to stay on the beat.
+  |
+  | Next: *SIXEIGHT*. Press *HOME*.
+  BUTTON 17 3 1 "From the start": GO FIRST
+  BUTTON 17 22 2 "Build it up": GO LAB
+  ON OPEN: WAIT 0.3; PLAY B4

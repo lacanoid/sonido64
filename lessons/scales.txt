@@ -382,7 +382,7 @@ CARD END "These are scales"
   |
   | With *five* notes nothing leans.
   |
-  | Next: *INTERVALS*, on F5.
+  | Next: *INTERVALS*. Press *HOME*.
   BUTTON 21 3 1 "From the start": GO FIRST
   BUTTON 21 24 2 "Snap": GO SNAP
   ON OPEN: WAIT 0.3; PLAY TUNE

@@ -1,0 +1,328 @@
+; SWING: the nineteenth stack of lessons (docs/CURRICULUM.md, swing and
+; shuffle): the second half of a beat later: how much (in the C64's
+; frames), hard and light, sixteenths too, and all the parts agreeing.
+; A beat is 96 ticks: %48 %48 straight, %56 %40 light, %64 %32 the
+; triplet's, %72 %24 hard; at T125 a frame is 4 of them (PAL).
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK SWING
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST HAT   AD=03 SR=00 WAVE=NOI
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=35%
+INST BASS  AD=09 SR=66 WAVE=TRI
+
+; ---- a tune, straight and swung
+
+PHRASE TSTR
+  A: T125 @"LEAD" O4 C%48E%48G%48A%48 >C%48<A%48G%48E%48 F%48A%48G%48E%48 D%48E%48C%48R%48
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  C: @"BASS" O3 L4 CEGE FEDC
+PHRASE TSWG
+  A: T125 @"LEAD" O4 C%64E%32G%64A%32 >C%64<A%32G%64E%32 F%64A%32G%64E%32 D%64E%32C%64R%32
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  C: @"BASS" O3 L4 CEGE FEDC
+
+; ---- the hat, by how much
+
+PHRASE H12    =STRAIGHT
+  A: T125 @"HAT" O7 [C%48C%48]8
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE H14    =LIGHT
+  A: T125 @"HAT" O7 [C%56C%40]8
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE H16    =SWUNG
+  A: T125 @"HAT" O7 [C%64C%32]8
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE H18    =HARD
+  A: T125 @"HAT" O7 [C%72C%24]8
+  B: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+
+PHRASE QT1    =STRAIGHT
+  A: T116 @"LEAD" O4 C%48D%48E%48G%48 A%48G%48E%48C%48 D%48E%48D%48C%48 D2
+  B: @"KICK" O2 L4 CCCCCCCC
+PHRASE QT2    =SWUNG
+  A: T116 @"LEAD" O4 C%64D%32E%64G%32 A%64G%32E%64C%32 D%64E%32D%64C%32 D2
+  B: @"KICK" O2 L4 CCCCCCCC
+
+; ---- three, the middle one gone
+
+PHRASE THREES
+  A: T100 @"CLICK" O5 [{CCC}4]4
+  B: @"KICK" O2 L4 CCCC
+PHRASE GONE
+  A: T100 @"CLICK" O5 [{CRC}4]4
+  B: @"KICK" O2 L4 CCCC
+PHRASE TSW
+  A: T100 @"CLICK" O5 C%64C%32C%64C%32C4
+  B: @"KICK" O2 L4 CCC
+PHRASE TSW2
+  A: T100 @"CLICK" O5 C4C%64C%32C4C%64C%32C4
+  B: @"KICK" O2 L4 CCCCC
+
+; ---- do they agree?
+
+PHRASE AGREE  =YES
+  A: T116 @"LEAD" O4 [E%64G%32A%64G%32]4
+  B: @"BASS" O3 [C%64C%32<G%64G%32>]4
+  C: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE FIGHT  =NO
+  A: T116 @"LEAD" O4 [E%64G%32A%64G%32]4
+  B: @"BASS" O3 [C%48C%48<G%48G%48>]4
+  C: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE AGREE2 =YES
+  A: T116 @"LEAD" O4 [E%48G%48A%48G%48]4
+  B: @"BASS" O3 [C%48C%48<G%48G%48>]4
+  C: [@"KICK" O2 C4 @"SNARE" O5 C4]4
+
+; ---- sixteenths swung
+
+PHRASE SXS
+  A: T92 @"HAT" O7 [C%24C%24C%24C%24]8
+  B: [@"KICK" O2 C4 @"SNARE" O5 C8 @"KICK" O2 C8]4
+  C: @"BASS" O3 [C8R8 C%24R%24C%24C%24 E8R8 G%24R%24E%24D%24]2
+PHRASE SXW
+  A: T92 @"HAT" O7 [C%30C%18C%30C%18]8
+  B: [@"KICK" O2 C4 @"SNARE" O5 C8 @"KICK" O2 C8]4
+  C: @"BASS" O3 [C8R8 C%30R%18C%30C%18 E8R8 G%30R%18E%30D%18]2
+
+; ---- slow and fast
+
+PHRASE SLOWSW
+  A: T72 @"LEAD" O4 [E%68G%28A%68G%28]4
+  B: @"BASS" O3 L4 CGCGCGCG
+PHRASE FASTSW
+  A: T200 @"LEAD" O4 [E%52G%44A%52G%44]8
+  B: @"BASS" O3 L4 [CGCG]4
+
+; ---- walking it home
+
+PHRASE BAND
+  A: T125 @"LEAD" O4 R%64E%32G%64A%32 A#%64A%32G4 R%64E%32G%64E%32 C2 R%64F%32A%64>C%32 D%64C%32<A4 G%64E%32D%64E%32 C2
+  B: [@"KICK" O2 C%64@"HAT" O7 C%32 @"SNARE" O5 C%64@"HAT" O7 C%32]8
+  C: @"BASS" O3 L4 CEGA CEGE FA>C<A GFED
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Swing"
+  TEXT 4 3 35
+  | Press *1* while it plays:
+  BUTTON 6 3 1 "Swing it" LIT B: SET B FLIP
+  BUTTON 6 18 2 "Stop": STOP
+  BUTTON 6 28 3 "Play": AB TSTR TSWG
+  TEXT 8 3 35
+  | The notes are the same, the drums and
+  | the bass are the same, and nothing
+  | gets faster.
+  |
+  | Every *second* note comes a little
+  | later. That is all, and it is the
+  | difference between a march and a
+  | dance.
+  ON OPEN: WAIT 0.5; AB TSTR TSWG
+
+CARD HALVES "Not quite half"
+  TEXT 4 3 35
+  | A beat in two halves: the first on
+  | the beat, the second on the *and*.
+  TEXT 7 5 12 GREEN
+  | X . . X . .
+  BUTTON 7 22 1 "Straight": PLAY H12
+  TEXT 9 5 12 CYAN
+  | X . . . X .
+  BUTTON 9 22 2 "Swung": PLAY H16
+  TEXT 11 3 35
+  | *Straight*, the and is in the middle.
+  | *Swung*, it waits, and then has to
+  | hurry: long short, long short.
+  |
+  | You met this in SIXEIGHT: three to a
+  | beat, the *middle* one left out.
+  BUTTON 18 3 3 "All three": PLAY THREES
+  BUTTON 18 18 4 "Middle out": PLAY GONE
+  ON OPEN: WAIT 0.5; PLAY H12; WAIT; PLAY H16
+
+CARD SWINGQ QUIZ "Straight or swung?"
+  QUESTION
+  TEXT 4 3 35
+  | Which one is it?
+  BUTTON 6 3 1 "Straight": ANSWER STRAIGHT
+  BUTTON 6 18 2 "Swung": ANSWER SWUNG
+  BUTTON 9 3 3 "Another": SAY ""; ASK QT1 QT2 H12 H16
+  TEXT 12 3 35
+  | Say it along: *ta ta ta ta*, or
+  | *taa*-ta *taa*-ta?
+  ON OPEN: WAIT 0.5; ASK QT1 QT2 H12 H16
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD FRAMES "How much?"
+  TEXT 4 3 35
+  | The C64 plays in *frames*, 50 a second.
+  | At tempo 125 a beat has 24 of them.
+  | Share them out:
+  BUTTON 8 3 1 "12 + 12": PLAY H12
+  TEXT 8 18 20
+  | straight
+  BUTTON 10 3 2 "14 + 10": PLAY H14
+  TEXT 10 18 20
+  | a light swing
+  BUTTON 12 3 3 "16 + 8": PLAY H16
+  TEXT 12 18 20
+  | two to one
+  BUTTON 14 3 4 "18 + 6": PLAY H18
+  TEXT 14 18 20
+  | hard, a *shuffle*
+  TEXT 16 3 35
+  | Two frames are a 25th of a second,
+  | and you hear them at once. Swing is
+  | a *number*, and you may choose it.
+  |
+  | (On an American C64 it is 60 frames,
+  | and the beat has 29.)
+  ON OPEN: WAIT 0.3; PLAY H12; WAIT; PLAY H14; WAIT; PLAY H16; WAIT; PLAY H18
+
+CARD HOWMUCH QUIZ "Light or hard?"
+  QUESTION
+  TEXT 4 3 35
+  | Now only the hat tells you. How far
+  | does it swing?
+  BUTTON 7 3 1 "Not at all": ANSWER STRAIGHT
+  BUTTON 9 3 2 "Two to one": ANSWER SWUNG
+  BUTTON 11 3 3 "Hard": ANSWER HARD
+  BUTTON 14 3 4 "Another": SAY ""; ASK H12 H16 H18
+  TEXT 17 3 35
+  | Hard: the short one nearly touches
+  | the next beat.
+  ON OPEN: WAIT 0.5; ASK H12 H16 H18
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD TAPSW QUIZ "Tap it"
+  QUESTION
+  TEXT 4 3 35
+  | Long short, long short, long:
+  BUTTON 6 3 1 "Hear it": SAY ""; PLAY TSW; WAIT; TAP TSW
+  TEXT 9 3 35
+  | The long one is twice the short one.
+  | Think of a skipping child: *skip*-and
+  | *skip*-and *skip*.
+  ON OPEN: WAIT 0.5; PLAY TSW; WAIT; TAP TSW
+
+CARD TAPRIDE QUIZ "The ride"
+  QUESTION
+  TEXT 4 3 35
+  | Jazz lives on this one, on the big
+  | cymbal: *ding*, *ding*-a, *ding*, *ding*-a.
+  BUTTON 7 3 1 "Hear it": SAY ""; PLAY TSW2; WAIT; TAP TSW2
+  TEXT 10 3 35
+  | One plain beat, then a swung one, and
+  | the same again. Seven taps.
+  ON OPEN: WAIT 0.5; PLAY TSW2; WAIT; TAP TSW2
+
+CARD TOGETHER "All or none"
+  TEXT 4 3 35
+  | A swinging tune, over two basses:
+  BUTTON 6 3 1 "Both swing": PLAY AGREE
+  BUTTON 8 3 2 "The bass does not": PLAY FIGHT
+  TEXT 10 3 35
+  | The second one stumbles. The tune's
+  | ands and the bass's are a few frames
+  | apart, and it sounds like a mistake.
+  |
+  | So the band agrees on *one* swing. Who
+  | plays on the beats only has nothing
+  | to agree about: a kick, a walking
+  | bass.
+  ON OPEN: WAIT 0.3; PLAY AGREE; WAIT; PLAY FIGHT
+
+CARD AGREED QUIZ "Do they agree?"
+  QUESTION
+  TEXT 4 3 35
+  | Tune and bass: one feeling, or two?
+  BUTTON 6 3 1 "They agree": ANSWER YES
+  BUTTON 6 19 2 "They fight": ANSWER NO
+  BUTTON 9 3 3 "Another": SAY ""; ASK AGREE FIGHT AGREE2 FIGHT
+  TEXT 12 3 35
+  | Both straight is agreeing too.
+  ON OPEN: WAIT 0.5; ASK AGREE FIGHT AGREE2 FIGHT
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD SIXTEENTHS "Smaller, too"
+  TEXT 4 3 35
+  | Hip hop and funk leave the halves
+  | alone and swing the *quarters* of the
+  | beat:
+  BUTTON 8 3 1 "Straight": PLAY SXS
+  BUTTON 8 18 2 "Swung": PLAY SXW
+  TEXT 10 3 35
+  | Here the small ones share a half
+  | beat *five to three*: a light swing.
+  |
+  | Old drum machines had a knob for it,
+  | in *percent*: 50 is straight, 66 is
+  | two to one. This one is at 62.
+  ON OPEN: WAIT 0.3; PLAY SXS; WAIT; PLAY SXW
+
+CARD SPEEDS "Slow and fast"
+  TEXT 4 3 35
+  | How much is right? It depends on the
+  | tempo.
+  BUTTON 7 3 1 "Slow, hard": PLAY SLOWSW
+  BUTTON 9 3 2 "Fast, light": PLAY FASTSW
+  TEXT 11 3 35
+  | A slow piece has time for a long wait
+  | and a short jump. In a fast one there
+  | is no room: the swing flattens out,
+  | and players do that without thinking.
+  |
+  | So turn it *down* when you turn the
+  | tempo up.
+  ON OPEN: WAIT 0.3; PLAY SLOWSW; WAIT; PLAY FASTSW
+
+CARD PERCENT QUIZ "The knob"
+  QUESTION
+  TEXT 4 3 35
+  | A drum machine's swing is at 50
+  | percent. What do you hear?
+  BUTTON 7 3 1 "A light swing": WRONG
+  BUTTON 9 3 2 "No swing": RIGHT
+  BUTTON 11 3 3 "Half as fast": WRONG
+  ON RIGHT: SAY "Right: 50 and 50, two halves."
+  ON WRONG: SAY "50 for the first, 50 for the second."
+
+CARD ALLIN "The whole band"
+  TEXT 4 3 35
+  | A tune, a walking bass, drums:
+  BUTTON 6 3 1 "Play": PLAY BAND
+  TEXT 8 3 35
+  | Listen three times. First to the hat:
+  | it is only the *short* note. Then the
+  | bass: it walks on the beats. Then the
+  | tune, which starts late each time.
+  |
+  | Swing, and the offbeats of *OFFBEAT*,
+  | in one tune.
+  |
+  | ORGEL, on this disk, has a SWING in
+  | its sequencer: 50 to 75 percent.
+  ON OPEN: WAIT 0.3; PLAY BAND
+
+CARD END "That is swing"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | The *second* half of the beat waits.\
+  | *Two to one* is the plain swing.\
+  | More is a shuffle, 50 percent none.\
+  | All parts agree. Fast is lighter.
+  |
+  | Next: *TRIPLETS*. Press *HOME*.
+  BUTTON 17 3 1 "From the start": GO FIRST
+  BUTTON 17 22 2 "The band": GO ALLIN
+  ON OPEN: WAIT 0.3; PLAY BAND

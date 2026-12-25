@@ -296,7 +296,7 @@ CARD END "That is a motif"
   |
   | A tune asks, and it answers.
   |
-  | Next: *CADENCE*, on F5.
+  | Next: *CADENCE*. Press *HOME*.
   BUTTON 20 3 1 "From the start": GO FIRST
   BUTTON 20 24 2 "Yours": GO MINE
   ON OPEN: WAIT 0.3; PLAY TUNE

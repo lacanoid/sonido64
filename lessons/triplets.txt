@@ -1,0 +1,311 @@
+; TRIPLETS: the twentieth stack of lessons (docs/CURRICULUM.md, tuplets):
+; a beat in three where two or four are the rule; the ladder one to six;
+; three over two beats; five; where a triplet sits well.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK TRIPLETS
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=35%
+INST BASS  AD=09 SR=66 WAVE=TRI
+INST SOFT  AD=2A SR=99 WAVE=TRI
+
+; ---- a tune with plain halves, with triplets
+
+PHRASE PLAINT
+  A: T104 @"LEAD" O4 L8 CDEDC4G4 FGAGF4>C4 <BAGFEDCD E2C2
+  B: @"BASS" O3 L4 CGCG F>C<F>C< GDGD CGC2
+PHRASE TRIPT
+  A: T104 @"LEAD" O4 L8 {CDE}4{DEF}4 C4G4 {FGA}4{GAB}4 F4>C4 <{BAG}4{FED}4{EDC}4{DEF}4 E2C2
+  B: @"BASS" O3 L4 CGCG F>C<F>C< GDGD CGC2
+
+; ---- how many in a beat
+
+PHRASE I1     =ONE
+  A: T80 @"CLICK" O5 L4 CCCC
+  B: @"KICK" O2 L4 CCCC
+PHRASE I2     =TWO
+  A: T80 @"CLICK" O5 L8 CCCCCCCC
+  B: @"KICK" O2 L4 CCCC
+PHRASE I3     =THREE
+  A: T80 @"CLICK" O5 [{CCC}4]4
+  B: @"KICK" O2 L4 CCCC
+PHRASE I4     =FOUR
+  A: T80 @"CLICK" O5 L16 [CCCC]4
+  B: @"KICK" O2 L4 CCCC
+PHRASE I5
+  A: T80 @"CLICK" O5 [{CCCCC}4]4
+  B: @"KICK" O2 L4 CCCC
+PHRASE I6
+  A: T80 @"CLICK" O5 [{CCCCCC}4]4
+  B: @"KICK" O2 L4 CCCC
+PHRASE LADDER
+  A: T80 @"CLICK" O5 C4C4 C8C8C8C8 {CCC}4{CCC}4 C16C16C16C16C16C16C16C16 {CCCCC}4{CCCCC}4 {CCCCCC}4{CCCCCC}4 C4
+  B: @"KICK" O2 L4 [CC]6C
+
+PHRASE M2     =TWO
+  A: T92 @"LEAD" O4 L8 CECECECE
+  B: @"KICK" O2 L4 CCCC
+PHRASE M3     =THREE
+  A: T92 @"LEAD" O4 [{CEG}4]4
+  B: @"KICK" O2 L4 CCCC
+PHRASE M4     =FOUR
+  A: T92 @"LEAD" O4 L16 [CEGE]4
+  B: @"KICK" O2 L4 CCCC
+
+; ---- which beat has it
+
+PHRASE W1     =FIRST
+  A: T100 @"CLICK" O5 [{CCC}4C4C4C4]2
+  B: @"KICK" O2 L4 [CRRR]2
+PHRASE W2     =SECOND
+  A: T100 @"CLICK" O5 [C4{CCC}4C4C4]2
+  B: @"KICK" O2 L4 [CRRR]2
+PHRASE W3     =THIRD
+  A: T100 @"CLICK" O5 [C4C4{CCC}4C4]2
+  B: @"KICK" O2 L4 [CRRR]2
+PHRASE W4     =FOURTH
+  A: T100 @"CLICK" O5 [C4C4C4{CCC}4]2
+  B: @"KICK" O2 L4 [CRRR]2
+
+; ---- to tap
+
+PHRASE TT1
+  A: T88 @"CLICK" O5 {CCC}4C4C4
+  B: @"KICK" O2 L4 CCC
+PHRASE TT2
+  A: T84 @"CLICK" O5 C8C8{CCC}4C4
+  B: @"KICK" O2 L4 CCC
+
+; ---- three over two beats
+
+PHRASE WIDE
+  A: T100 @"LEAD" O4 {EGA}2{GED}2 {EGA}2G2
+  B: @"KICK" O2 L4 CCCCCCCC
+PHRASE NARROW
+  A: T100 @"LEAD" O4 L4 EGGE DEG2
+  B: @"KICK" O2 L4 CCCCCCCC
+PHRASE WIDEQ1 =WIDE
+  A: T100 @"CLICK" O5 [{CCC}2]4
+  B: @"KICK" O2 L4 CCCCCCCC
+PHRASE WIDEQ2 =TIGHT
+  A: T100 @"CLICK" O5 [{CCC}4C4]4
+  B: @"KICK" O2 L4 CCCCCCCC
+
+; ---- a run in five
+
+PHRASE FIVES
+  A: T72 @"SOFT" O4 {CDEGA}4{>C<AGED}4 {CDEGA}4>C4<
+  B: @"BASS" O3 L4 CCCC
+
+; ---- where it sits
+
+PHRASE FILL1
+  A: T112 [@"KICK" O2 C4 @"SNARE" O5 C4 @"KICK" O2 C4 @"SNARE" O5 {CCC}4]2 @"KICK" O2 C4
+  B: @"BASS" O3 L8 [CCCCCCCC]2 C4
+PHRASE FILL2
+  A: T112 [@"KICK" O2 C4 @"SNARE" O5 {CCC}4 @"KICK" O2 {CCC}4 @"SNARE" O5 {CCC}4]2 @"KICK" O2 C4
+  B: @"BASS" O3 L8 [CCCCCCCC]2 C4
+PHRASE BALLAD
+  A: T66 @"SOFT" O4 {<G>CE}4{<G>CE}4{<G>CE}4{<G>CE}4 {<A>CF}4{<A>CF}4{<B>DG}4{<B>DG}4 {<G>CE}4{<G>CE}4 C2
+  B: @"BASS" O3 L2 CC<FG>CC
+  C: @"LEAD" O5 R1 C2<B2 >C1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Three where two were"
+  TEXT 4 3 35
+  | A tune, and the same one with *more* in
+  | some of its beats. Press *1*:
+  BUTTON 7 3 1 "Triplets" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB PLAINT TRIPT
+  TEXT 9 3 35
+  | The beat does not change. It is only
+  | cut into three for a moment, where
+  | you expected two.
+  |
+  | Three equal notes in the place of
+  | two: a *triplet*.
+  ON OPEN: WAIT 0.5; AB PLAINT TRIPT
+
+CARD SAYIT "Say it"
+  TEXT 4 3 35
+  | Words know it. One beat each:
+  BUTTON 6 3 1 "1": PLAY I1
+  TEXT 6 12 24
+  | *drum*
+  BUTTON 8 3 2 "2": PLAY I2
+  TEXT 8 12 24
+  | *ta*-ble
+  BUTTON 10 3 3 "3": PLAY I3
+  TEXT 10 12 24
+  | *ho*-li-day
+  BUTTON 12 3 4 "4": PLAY I4
+  TEXT 12 12 24
+  | *wa*-ter-me-lon
+  TEXT 14 3 35
+  | Say each one over the drum, and keep
+  | every syllable the same length. The
+  | first one is on the beat.
+  |
+  | *Holiday* is the triplet.
+  ON OPEN: WAIT 0.5; PLAY I2; WAIT; PLAY I3; WAIT; PLAY I4
+
+CARD MANY QUIZ "How many in a beat?"
+  QUESTION
+  TEXT 4 3 35
+  | The low drum is the beat.
+  BUTTON 6 3 1 "Two": ANSWER TWO
+  BUTTON 6 14 2 "Three": ANSWER THREE
+  BUTTON 6 27 3 "Four": ANSWER FOUR
+  BUTTON 9 3 4 "Another": SAY ""; ASK I2 M3 I4 M2 I3 M4
+  TEXT 12 3 35
+  | Table, holiday or watermelon?
+  ON OPEN: WAIT 0.5; ASK I2 M3 I4 M2 I3 M4
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD CLIMB "The ladder"
+  TEXT 4 3 35
+  | One in a beat, two, three, four, five
+  | and six, two beats of each:
+  BUTTON 7 3 1 "Climb it": PLAY LADDER
+  BUTTON 9 3 5 "Only five": PLAY I5
+  BUTTON 9 20 6 "Only six": PLAY I6
+  TEXT 11 3 35
+  | The drum stays where it is. It seems
+  | to get faster, but the *beat* never
+  | does: it is cut finer.
+  |
+  | Two to three is the hard step, and so
+  | is three to four. Tap one hand on the
+  | beat, and climb with the other.
+  ON OPEN: WAIT 0.3; PLAY LADDER
+
+CARD TAPT QUIZ "Tap a triplet"
+  QUESTION
+  TEXT 4 3 35
+  | *Ho*-li-day, *drum*, *drum*: five taps on
+  | SPACE.
+  BUTTON 7 3 1 "Hear it": SAY ""; PLAY TT1; WAIT; TAP TT1
+  TEXT 10 3 35
+  | The three are even, and together as
+  | long as one drum.
+  ON OPEN: WAIT 0.5; PLAY TT1; WAIT; TAP TT1
+
+CARD TAPSTEP QUIZ "Two, then three"
+  QUESTION
+  TEXT 4 3 35
+  | *Ta*-ble, *ho*-li-day, *drum*: six taps, and
+  | the step from two to three.
+  BUTTON 7 3 1 "Hear it": SAY ""; PLAY TT2; WAIT; TAP TT2
+  TEXT 10 3 35
+  | Both words take the same time, so the
+  | second one has to be a little
+  | quicker.
+  ON OPEN: WAIT 0.5; PLAY TT2; WAIT; TAP TT2
+
+CARD WHERE QUIZ "Which beat?"
+  QUESTION
+  TEXT 4 3 35
+  | Bars of four; the low drum is the
+  | one. Which beat has the triplet?
+  BUTTON 7 3 1 "First": ANSWER FIRST
+  BUTTON 7 17 2 "Second": ANSWER SECOND
+  BUTTON 9 3 3 "Third": ANSWER THIRD
+  BUTTON 9 17 4 "Fourth": ANSWER FOURTH
+  BUTTON 12 3 5 "Another": SAY ""; ASK W1 W2 W3 W4
+  ON OPEN: WAIT 0.5; ASK W1 W2 W3 W4
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD BROAD "Wide ones"
+  TEXT 4 3 35
+  | A triplet may fill *two* beats:
+  BUTTON 6 3 1 "Wide triplets": PLAY WIDE
+  BUTTON 8 3 2 "Plain notes": PLAY NARROW
+  TEXT 10 3 35
+  | The first of the three is on a beat,
+  | the other two miss every drum. It
+  | feels as if the tune slowed down and
+  | floated for a moment.
+  |
+  | Film tunes and slow songs love it: a
+  | big gesture, and no hurry.
+  |
+  | Three against two: the next lesson is
+  | all about that.
+  ON OPEN: WAIT 0.3; PLAY WIDE; WAIT; PLAY NARROW
+
+CARD BROADQ QUIZ "One beat or two?"
+  QUESTION
+  TEXT 4 3 35
+  | How long are the three together: one
+  | beat of the drum, or two?
+  BUTTON 7 3 1 "One beat": ANSWER TIGHT
+  BUTTON 7 18 2 "Two beats": ANSWER WIDE
+  BUTTON 10 3 3 "Another": SAY ""; ASK WIDEQ1 WIDEQ2
+  ON OPEN: WAIT 0.5; ASK WIDEQ1 WIDEQ2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD QUINT "Five"
+  TEXT 4 3 35
+  | Five in a beat, up and down the five
+  | notes of the pentatonic scale:
+  BUTTON 7 3 1 "Listen": PLAY FIVES
+  TEXT 9 3 35
+  | Nobody counts to five that fast. Aim
+  | for the *next beat*, and spread the
+  | notes out on the way: like a harp.
+  |
+  | Say: *u*-ni-ver-si-ty. In one breath,
+  | and land on the drum.
+  ON OPEN: WAIT 0.3; PLAY FIVES
+
+CARD PLACES "Where they sit"
+  TEXT 4 3 35
+  | At the *end* of a bar a triplet pushes
+  | into the next one:
+  BUTTON 7 3 1 "Once": PLAY FILL1
+  BUTTON 7 15 2 "Everywhere": PLAY FILL2
+  TEXT 9 3 35
+  | Everywhere, it is no surprise any
+  | more, only another metre: 12/8, as in
+  | SIXEIGHT.
+  |
+  | Which is good too, if you mean it.
+  | Slow songs roll on triplets from the
+  | first bar to the last:
+  BUTTON 17 3 3 "A ballad": PLAY BALLAD
+  ON OPEN: WAIT 0.3; PLAY FILL1; WAIT; PLAY FILL2
+
+CARD RULE QUIZ "Same time"
+  QUESTION
+  TEXT 4 3 35
+  | A beat lasts 24 frames. How long is
+  | one note of a triplet?
+  BUTTON 7 3 1 "12 frames": WRONG
+  BUTTON 9 3 2 "8 frames": RIGHT
+  BUTTON 11 3 3 "6 frames": WRONG
+  ON RIGHT: SAY "Right: 24 in three parts."
+  ON WRONG: SAY "Three of them make the 24."
+
+CARD END "That is a triplet"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | Three even notes in *one* beat.\
+  | The beat goes *finer*, not faster.\
+  | Over two beats they *float*.\
+  | Once is a surprise, always a metre.
+  |
+  | Next: *CROSSING*. Press *HOME*.
+  BUTTON 17 3 1 "From the start": GO FIRST
+  BUTTON 17 22 2 "The ladder": GO CLIMB
+  ON OPEN: WAIT 0.3; PLAY BALLAD

@@ -357,7 +357,7 @@ CARD END "That is pitch"
   |
   | Simple ratios sound smooth.
   |
-  | Next: *RHYTHM*, on F5.
+  | Next: *RHYTHM*. Press *HOME*.
   BUTTON 20 3 1 "From the start": GO FIRST
   BUTTON 20 24 2 "Find": GO FIND
   ON OPEN: WAIT 0.3; PLAY HELLO

@@ -1,0 +1,322 @@
+; BUILDS: the twenty-fourth stack of lessons, the end of the curriculum's
+; disk 3 (docs/CURRICULUM.md, builds, drops, turn-ins): density over time,
+; higher and brighter, the hole before the drop, the last beats of a bar
+; that lead into the next, and all of it without a drum.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK BUILDS
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=06 SR=00 WAVE=NOI
+INST HAT   AD=03 SR=00 WAVE=NOI
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=35%
+INST BASS  AD=09 SR=88 WAVE=SAW
+INST F1    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=0C
+INST F2    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=20
+INST F3    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=48
+INST F4    AD=09 SR=88 WAVE=SAW FILTER=9A CUTOFF=A0
+INST PAD   AD=4A SR=99 WAVE=TRI
+
+; ---- a build of four bars, and the drop
+
+PHRASE WHOLE
+  A: T126 @"SNARE" O5 L4 CCCC L8 CCCCCCCC L16 [C]16 [C]12 R4 [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  B: @"BASS" O3 L8 [C]30 R4 [CRCD# FD#C<A#>]2
+  C: @"LEAD" O4 L2 CD# FG A#>C D#4F4G4R4 L4 C<GD#G >C<GD#G
+PHRASE FLAT
+  A: T126 @"SNARE" O5 L4 [CCCC]4 [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  B: @"BASS" O3 L8 [C]32 [CRCD# FD#C<A#>]2
+  C: @"LEAD" O4 L2 CD# CD# CD# CD# L4 >C<GD#G >C<GD#G
+
+; ---- fuller, thinner
+
+PHRASE FILLS   =MORE
+  A: T120 @"SNARE" O5 L4 CCCC L8 CCCCCCCC L16 [C]16
+PHRASE THINS   =LESS
+  A: T120 @"SNARE" O5 L16 [C]16 L8 CCCCCCCC L4 CCCC
+PHRASE FILLS2  =MORE
+  A: T120 @"LEAD" O4 L2 CG L4 CGCG L8 CGCGCGCG
+PHRASE THINS2  =LESS
+  A: T120 @"LEAD" O4 L8 CGCGCGCG L4 CGCG L2 CG
+
+; ---- three more ways up
+
+PHRASE HIGHER
+  A: T120 @"LEAD" O4 L8 CEGECEGE DFAFDFAF EGBGEGBG F A>C<A F A>C<A >C2
+PHRASE NEARER
+  A: T120 O3 L8 @"F1" [C]8 @"F2" [C]8 @"F3" [C]8 @"F4" [C]8 C2
+PHRASE JOINED
+  A: T120 @"KICK" O2 L4 [C]16 C2
+  B: R1 @"BASS" O3 L8 [C]24 C2
+  C: R1R1 @"LEAD" O4 L8 [CG]8 >C2
+
+; ---- the hole
+
+PHRASE NOHOLE
+  A: T126 @"SNARE" O5 L16 [C]32 [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  B: @"LEAD" O4 L4 CD#FG A#G A#B >C1C1
+PHRASE HOLE
+  A: T126 @"SNARE" O5 L16 [C]28 R4 [@"KICK" O2 C4 @"SNARE" O5 C4]4
+  B: @"LEAD" O4 L4 CD#FG A#GA#R >C1C1
+
+PHRASE DR1    =DROPS
+  A: T132 @"SNARE" O5 L8 CCCCCCCC L16 [C]12 R4 [@"KICK" O2 C4 @"SNARE" O5 C4]2
+  B: @"LEAD" O4 L4 CEGA B>CDR C1
+PHRASE DR2    =DROPS
+  A: T132 @"SNARE" O5 L8 CCCCCCCC L16 [C]12 R4 [@"KICK" O2 C4 @"SNARE" O5 C4]2
+  B: @"BASS" O3 L8 [C]14R4 CCGCCGCC
+PHRASE DR3    =TRICK
+  A: T132 @"SNARE" O5 L8 CCCCCCCC L16 [C]12 R4 R1
+  B: @"LEAD" O4 L4 CEGA B>CDR R1
+  C: @"PAD" O4 R1R1 L1 (CEG)
+PHRASE DR4    =TRICK
+  A: T132 @"SNARE" O5 L8 CCCCCCCC L16 [C]12 R4 R1
+  B: @"BASS" O3 L8 [C]14R4 R1
+  C: @"PAD" O4 R1R1 L1 (CG)
+
+; ---- the last beats, into the next bar
+
+PHRASE BARE
+  A: T116 [@"KICK" O2 C4 @"SNARE" O5 C4]8
+  B: @"BASS" O3 L4 C2.R4 C2.R4 F2.R4 C2.R4
+PHRASE TURNS
+  A: T116 [@"KICK" O2 C4 @"SNARE" O5 C4 @"KICK" O2 C4 @"SNARE" O5 C16C16C16C16]4
+  B: @"BASS" O3 L8 C2.<GB> C2.DE F2.ED C2.<GB
+PHRASE ONCE4
+  A: T116 [@"KICK" O2 C4 @"SNARE" O5 C4]7 @"KICK" O2 C4 @"SNARE" O5 L16 CCCC
+  B: @"BASS" O3 L4 C2.R4 C2.R4 F2.R4 C2 L8 GFED
+PHRASE T2     =TWO
+  A: T126 [@"KICK" O2 C4 @"SNARE" O5 C4]3 @"KICK" O2 C4 @"SNARE" O5 L16 CCCC [@"KICK" O2 C4 @"SNARE" O5 C4]4
+PHRASE T3     =THREE
+  A: T126 [@"KICK" O2 C4 @"SNARE" O5 C4]5 @"KICK" O2 C4 @"SNARE" O5 L16 CCCC [@"KICK" O2 C4 @"SNARE" O5 C4]2
+PHRASE T4     =FOUR
+  A: T126 [@"KICK" O2 C4 @"SNARE" O5 C4]7 @"KICK" O2 C4 @"SNARE" O5 L16 CCCC
+
+; ---- no drums at all
+
+PHRASE PEDAL
+  A: T100 @"PAD" O4 L2 (EG)(FA) (GB)(A>C) (B>D)(>CE) (>DF)1 (>CE)1
+  B: @"BASS" O2 L8 [G]32 >C1
+PHRASE WAITING
+  A: T100 @"PAD" O4 L2 (EG)(FA) (GB)(A>C) (B>D)(>CE) (>DF)1^1 (>CE)1
+  B: @"BASS" O2 L8 [G]32 R1 >C1
+
+PHRASE TBUILD
+  A: T100 @"CLICK" O5 C4C4C8C8C8C8C4
+  B: @"KICK" O2 L4 CCCCC
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Here it comes"
+  TEXT 4 3 35
+  | Four bars, and then two more. Listen
+  | to where you *lean forward*:
+  BUTTON 7 3 1 "Play": PLAY WHOLE
+  BUTTON 7 14 2 "Without the build": PLAY FLAT
+  TEXT 9 3 35
+  | The end is the same in both, and in
+  | the first it feels like a prize.
+  |
+  | You were told that something is
+  | coming, then you were made to wait,
+  | then you got it.
+  |
+  | That is a *build*, and what comes after
+  | it is the *drop*.
+  ON OPEN: WAIT 0.5; PLAY WHOLE
+
+CARD DENSER "More and more"
+  TEXT 4 3 35
+  | The plainest build: *double* the notes
+  | every bar.
+  TEXT 7 3 34 CYAN
+  | X . . . X . . . X . . . X . . .
+  TEXT 9 3 34 CYAN
+  | X . X . X . X . X . X . X . X .
+  TEXT 11 3 34 CYAN
+  | X X X X X X X X X X X X X X X X
+  BUTTON 13 3 1 "Fuller": PLAY FILLS
+  BUTTON 13 17 2 "Thinner": PLAY THINS
+  TEXT 15 3 35
+  | The beat stays, as on the ladder in
+  | TRIPLETS. Only the *density* grows.
+  |
+  | The other way round it calms down:
+  | that is how a piece ends, or makes
+  | room for a voice.
+  ON OPEN: WAIT 0.5; PLAY FILLS
+
+CARD DENSEQ QUIZ "Fuller or thinner?"
+  QUESTION
+  TEXT 4 3 35
+  | Three bars. Which way do they go?
+  BUTTON 6 3 1 "Fuller": ANSWER MORE
+  BUTTON 6 17 2 "Thinner": ANSWER LESS
+  BUTTON 9 3 3 "Another": SAY ""; ASK FILLS THINS2 FILLS2 THINS
+  ON OPEN: WAIT 0.5; ASK FILLS THINS2 FILLS2 THINS
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD WAYSUP "Three more ways up"
+  BUTTON 4 3 1 "Higher": PLAY HIGHER
+  TEXT 4 17 20
+  | a figure climbs
+  BUTTON 6 3 2 "Nearer": PLAY NEARER
+  TEXT 6 17 20
+  | the filter opens
+  BUTTON 8 3 3 "Joined": PLAY JOINED
+  TEXT 8 17 20
+  | a voice more a bar
+  TEXT 10 3 35
+  | Each one says the same thing: *this*
+  | *cannot go on for ever*.
+  |
+  | You need not take them all. One is a
+  | hint, two are a promise. With all
+  | four there had better be something
+  | good at the end.
+  ON OPEN: WAIT 0.3; PLAY HIGHER; WAIT; PLAY NEARER; WAIT; PLAY JOINED
+
+CARD TAPUP QUIZ "Tap a build"
+  QUESTION
+  TEXT 4 3 35
+  | Two slow, four quick, and the drop:
+  TEXT 6 8 24 CYAN
+  | X . X . X X X X X
+  BUTTON 8 3 1 "Hear it": SAY ""; PLAY TBUILD; WAIT; TAP TBUILD
+  TEXT 11 3 35
+  | Exactly twice as quick. The hands
+  | want to go faster still: do not let
+  | them.
+  ON OPEN: WAIT 0.5; PLAY TBUILD; WAIT; TAP TBUILD
+
+CARD THEHOLE "The hole"
+  TEXT 4 3 35
+  | The same build, and one beat before
+  | the end:
+  BUTTON 7 3 1 "Straight in": PLAY NOHOLE
+  BUTTON 7 21 2 "A hole": PLAY HOLE
+  TEXT 9 3 35
+  | A single beat of *nothing*. Everything
+  | was going up, and the floor is gone.
+  | Then the kick is the floor again.
+  |
+  | It is the breath from the last
+  | lesson, at the best place there is.
+  | It also makes the drop *louder*: the
+  | ear had a moment of rest.
+  ON OPEN: WAIT 0.3; PLAY NOHOLE; WAIT; PLAY HOLE
+
+CARD DROPQ QUIZ "Did it drop?"
+  QUESTION
+  TEXT 4 3 35
+  | A build, a hole, and then: does the
+  | beat come in, or were you tricked?
+  BUTTON 7 3 1 "It drops": ANSWER DROPS
+  BUTTON 7 18 2 "Tricked": ANSWER TRICK
+  BUTTON 10 3 3 "Another": SAY ""; ASK DR1 DR3 DR2 DR4
+  TEXT 13 3 35
+  | A trick is allowed. Once: then the
+  | real one has to come.
+  ON OPEN: WAIT 0.5; ASK DR1 DR3 DR2 DR4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD TURNIN "Into the next bar"
+  TEXT 4 3 35
+  | Small builds, too: the last beat of a
+  | bar can *lead* to the next.
+  BUTTON 7 3 1 "Nothing": PLAY BARE
+  BUTTON 7 17 2 "Every bar": PLAY TURNS
+  BUTTON 9 3 3 "Only the fourth": PLAY ONCE4
+  TEXT 11 3 35
+  | It is a *turn-in*, or a *fill*. A drum
+  | rolls, a bass takes two steps to the
+  | next note.
+  |
+  | Every bar is too much: then none of
+  | them says anything. Every *fourth* bar
+  | tells the listener where they are.
+  ON OPEN: WAIT 0.3; PLAY ONCE4
+
+CARD FILLQ QUIZ "Which bar has the fill?"
+  QUESTION
+  TEXT 4 3 35
+  | Four bars of four beats. The roll is
+  | at the end of the...
+  BUTTON 7 3 1 "Second": ANSWER TWO
+  BUTTON 7 16 2 "Third": ANSWER THREE
+  BUTTON 7 28 3 "Fourth": ANSWER FOUR
+  BUTTON 10 3 4 "Another": SAY ""; ASK T2 T3 T4
+  TEXT 13 3 35
+  | Count the bars: *one* two three four,
+  | *two* two three four.
+  ON OPEN: WAIT 0.5; ASK T2 T3 T4
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD NODRUMS "Without a drum"
+  TEXT 4 3 35
+  | A low note that will not move, and
+  | chords that climb over it:
+  BUTTON 7 3 1 "Listen": PLAY PEDAL
+  BUTTON 7 16 2 "And longer": PLAY WAITING
+  TEXT 9 3 35
+  | The bass is a *G*, the dominant: from
+  | FUNCTIONS you know where it wants to
+  | go, and the longer it stays, the more
+  | it wants to: a *pedal*.
+  |
+  | The second one stops the bass and
+  | lets the last chord hang for one more
+  | bar. It is an old trick, and it never
+  | fails.
+  ON OPEN: WAIT 0.3; PLAY PEDAL
+
+CARD BEFORE QUIZ "Make it bigger"
+  QUESTION
+  TEXT 4 3 35
+  | Your drop is loud, and still it is
+  | weak. What do you change?
+  BUTTON 7 3 1 "What is before it": RIGHT
+  BUTTON 9 3 2 "One more drum": WRONG
+  BUTTON 11 3 3 "The tempo": WRONG
+  ON RIGHT: SAY "Right: less before, more after."
+  ON WRONG: SAY "Big is only big next to small."
+
+CARD LAB "The workbench"
+  TEXT 4 3 35
+  | All the pieces of a build:
+  BUTTON 6 3 1 "Fuller": PLAY FILLS
+  BUTTON 6 20 2 "Higher": PLAY HIGHER
+  BUTTON 8 3 3 "Nearer": PLAY NEARER
+  BUTTON 8 20 4 "Joined": PLAY JOINED
+  BUTTON 10 3 5 "The hole": PLAY HOLE
+  BUTTON 10 20 6 "The fill": PLAY ONCE4
+  BUTTON 12 3 7 "The pedal": PLAY WAITING
+  BUTTON 12 20 8 "All of it": PLAY WHOLE
+  TEXT 14 3 35
+  | Next time a song gives you goose
+  | bumps, go back sixteen bars. What did
+  | they take away, and what did they
+  | add?
+  ON OPEN: WAIT 0.3; PLAY WHOLE
+
+CARD END "The end of Groove"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Fuller*, *higher*, *nearer*, *joined*.\
+  | A *hole* before the drop.\
+  | A *fill* every fourth bar.\
+  | A *pedal* does it without a drum.\
+  | Big needs small before it.
+  |
+  | Eight lessons: well done! *HOME* shows
+  | where stars are missing.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 22 2 "The workbench": GO LAB
+  ON OPEN: WAIT 0.3; PLAY WHOLE

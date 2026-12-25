@@ -314,7 +314,7 @@ CARD END "Those were borrowed"
   | They bring a note a semitone lower.\
   | They colour. They do not push.
   |
-  | Next: *LOOPS*, on F5.
+  | Next: *LOOPS*. Press *HOME*.
   BUTTON 19 3 1 "From the start": GO FIRST
   BUTTON 19 24 2 "Now you": GO YOURS
   ON OPEN: WAIT 0.3; PLAY DOWN

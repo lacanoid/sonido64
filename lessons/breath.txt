@@ -1,0 +1,287 @@
+; BREATH: the twenty-third stack of lessons (docs/CURRICULUM.md, phrasing
+; and breath): the pause at a phrase's end, short and long and tied notes,
+; soft and hard beginnings, the shape of a phrase, silence.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK BREATH
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST LEAD  AD=09 SR=A6 WAVE=PUL PULSE=35%
+INST SOFT  AD=8A SR=A8 WAVE=PUL PULSE=35%
+INST BASS  AD=0A SR=88 WAVE=TRI
+
+; ---- a tune without a pause, and with
+
+PHRASE RUNON
+  A: T108 @"LEAD" O4 L8 Q7 EFGEFGAF GABGAB>C<A GFEFGFED CDECDEDC
+  B: @"BASS" O3 L2 CFGFCGC<G
+PHRASE BREATHS
+  A: T108 @"LEAD" O4 L8 Q7 EFGEA4R4 GABG>C4<R4 GFEFG4R4 EDC<B>C4R4
+  B: @"BASS" O3 L2 CFGFCGC<G
+
+PHRASE B1     =BREATHES
+  A: T120 @"LEAD" O4 L8 EGAG E4R4 EGAG D4R4
+PHRASE B2     =BREATHES
+  A: T120 @"LEAD" O4 L8 CDEG A4R4 AGED C4R4
+PHRASE B3     =RUNS
+  A: T120 @"LEAD" O4 L8 EGAG EDCD EGAG EDCE
+PHRASE B4     =RUNS
+  A: T120 @"LEAD" O4 L8 CDEG AGAG AGED CDED
+
+; ---- the same notes: short, plain, long, tied
+
+PHRASE SSHORT =SHORT  T112 @"LEAD" O4 L4 Q2 CDEFGEDC
+PHRASE SPLAIN         T112 @"LEAD" O4 L4 Q6 CDEFGEDC
+PHRASE SLONG  =TIED   T112 @"LEAD" O4 L4 C&D&E&F&G&E&D&C
+PHRASE SPAIRS =PAIRS  T112 @"LEAD" O4 L4 Q2 C&D E&F G&E D&C
+PHRASE STALK
+  A: T112 @"LEAD" O4 L8 Q2 CC Q8 E4. Q2 E Q8 G4 Q2 AGED Q8 E2 Q2 CC Q8 E4. Q2 E Q8 A4 Q2 GFED Q8 C2
+  B: @"BASS" O3 L2 CC FC CF <G>C
+
+; ---- the first moment: hard, soft
+
+PHRASE HARDA  =HARD
+  A: T92 @"LEAD" O4 L4 EGAGC1
+PHRASE SOFTA  =SOFT
+  A: T92 @"SOFT" O4 L4 EGAGC1
+PHRASE HARDB  =HARD
+  A: T92 @"LEAD" O4 L2 GECE
+PHRASE SOFTB  =SOFT
+  A: T92 @"SOFT" O4 L2 GECE
+
+; ---- where the comma is: after note 3, 4, 5 of 8
+
+PHRASE COM3   =THREE  T112 @"LEAD" O4 L4 EGA R CDEDC
+PHRASE COM4   =FOUR   T112 @"LEAD" O4 L4 EGAC R DEDC
+PHRASE COM5   =FIVE   T112 @"LEAD" O4 L4 EGACD R EDC
+
+; ---- the shape of a phrase
+
+PHRASE LINES
+  A: T104 @"LEAD" O4 L4 CDE2 EFG2 GAGF E2R2
+  B: @"BASS" O3 L1 CCFC
+PHRASE LASTLONG
+  A: T104 @"LEAD" O4 L8 EDEF G4E4 FEFD C1
+  B: @"BASS" O3 L2 CC<G>C1
+PHRASE LASTCUT
+  A: T104 @"LEAD" O4 L8 EDEF G4E4 FEFD C8R4.R2
+  B: @"BASS" O3 L2 CC<G>C8R4.R2
+
+; ---- silence
+
+PHRASE NOGAP
+  A: T112 @"LEAD" O4 L4 EGAB >C2<G2 E1
+  B: @"BASS" O3 L4 CCCC FFGG C1
+PHRASE GAP
+  A: T112 @"LEAD" O4 L4 EGAB R1 >C2<G2 E1
+  B: @"BASS" O3 L4 CCCC R1 FFGG C1
+
+PHRASE TBR
+  A: T104 @"CLICK" O5 C8C8C4R4C8C8C4
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Let it breathe"
+  TEXT 4 3 35
+  | Press *1* while it plays:
+  BUTTON 6 3 1 "Breathe" LIT B: SET B FLIP
+  BUTTON 6 17 2 "Stop": STOP
+  BUTTON 6 28 3 "Play": AB RUNON BREATHS
+  TEXT 8 3 35
+  | The first one never stops for air. No
+  | singer could sing it, and no one
+  | wants to listen for long.
+  |
+  | A computer does not need to breathe.
+  | That is why *you* have to do it for
+  | it.
+  ON OPEN: WAIT 0.5; AB RUNON BREATHS
+
+CARD COMMA "Commas"
+  TEXT 4 3 35
+  | A tune is said in *phrases*, as we
+  | speak in sentences. Between two of
+  | them there is a little room:
+  BUTTON 8 3 1 "With room": PLAY BREATHS
+  BUTTON 8 19 2 "Without": PLAY RUNON
+  TEXT 10 3 35
+  | One beat of rest is enough. The last
+  | note before it is often a longer one:
+  | it has arrived.
+  |
+  | Take a breath and sing it. Where you
+  | have to breathe in, the tune should
+  | too.
+  ON OPEN: WAIT 0.3; PLAY BREATHS
+
+CARD BREATHQ QUIZ "Does it breathe?"
+  QUESTION
+  TEXT 4 3 35
+  | Two bars. Is there room for air?
+  BUTTON 6 3 1 "It breathes": ANSWER BREATHES
+  BUTTON 6 20 2 "It runs on": ANSWER RUNS
+  BUTTON 9 3 3 "Another": SAY ""; KEY ANY; ASK B1 B3 B2 B4
+  ON OPEN: KEY ANY; WAIT 0.5; ASK B1 B3 B2 B4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD COMMAQ QUIZ "Where is the comma?"
+  QUESTION
+  TEXT 4 3 35
+  | Eight notes and one breath. After
+  | which note is it?
+  BUTTON 7 3 1 "Third": ANSWER THREE
+  BUTTON 7 14 2 "Fourth": ANSWER FOUR
+  BUTTON 7 26 3 "Fifth": ANSWER FIVE
+  BUTTON 10 3 4 "Another": SAY ""; ASK COM3 COM4 COM5
+  ON OPEN: WAIT 0.5; ASK COM3 COM4 COM5
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD TOUCH "Short, long, tied"
+  TEXT 4 3 35
+  | The same eight notes, touched in four
+  | ways:
+  BUTTON 7 3 1 "Short": PLAY SSHORT
+  BUTTON 7 20 2 "Plain": PLAY SPLAIN
+  BUTTON 9 3 3 "Tied": PLAY SLONG
+  BUTTON 9 20 4 "In pairs": PLAY SPAIRS
+  TEXT 11 3 35
+  | Short is *staccato*: a tap, then air.
+  | Tied is *legato*: each note hands over
+  | to the next, with no air at all.
+  |
+  | In pairs, the first leans on the
+  | second: *sigh*-ing, *sigh*-ing.
+  |
+  | It is called *articulation*, and it is
+  | how music pronounces.
+  ON OPEN: WAIT 0.3; PLAY SSHORT; WAIT; PLAY SLONG; WAIT; PLAY SPAIRS
+
+CARD TOUCHQ QUIZ "How is it touched?"
+  QUESTION
+  TEXT 4 3 35
+  | Short, tied or in pairs?
+  BUTTON 6 3 1 "Short": ANSWER SHORT
+  BUTTON 6 15 2 "Tied": ANSWER TIED
+  BUTTON 6 26 3 "Pairs": ANSWER PAIRS
+  BUTTON 9 3 4 "Another": SAY ""; KEY ANY; ASK SSHORT SLONG SPAIRS
+  ON OPEN: KEY ANY; WAIT 0.5; ASK SSHORT SLONG SPAIRS
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD TALKING "Mix them"
+  TEXT 4 3 35
+  | Nobody speaks in short words only, or
+  | in long ones only.
+  BUTTON 7 3 1 "Listen": PLAY STALK
+  TEXT 9 3 35
+  | Quick notes short, important notes
+  | long. Now it has something to say,
+  | and the notes are the plainest there
+  | are.
+  |
+  | Make the note you *mean* the long one.
+  | The ear takes length for weight.
+  ON OPEN: WAIT 0.3; PLAY STALK
+
+CARD ATTACK "How it begins"
+  TEXT 4 3 35
+  | A note can start at once, or grow:
+  BUTTON 6 3 1 "Hard": PLAY HARDA
+  BUTTON 6 16 2 "Soft": PLAY SOFTA
+  TEXT 8 3 35
+  | The SID has a number for it, the
+  | *attack*: 0 is a knock, 8 takes a tenth
+  | of a second to get there.
+  |
+  | Hard says *ta*, soft says *ha*. A drum
+  | beat needs a ta. A slow tune over it
+  | may well be a ha.
+  ON OPEN: WAIT 0.3; PLAY HARDA; WAIT; PLAY SOFTA
+
+CARD ATTACKQ QUIZ "Ta or ha?"
+  QUESTION
+  TEXT 4 3 35
+  | How do the notes begin?
+  BUTTON 6 3 1 "Ta": ANSWER HARD
+  BUTTON 6 13 2 "Ha": ANSWER SOFT
+  BUTTON 9 3 3 "Another": SAY ""; KEY ANY; ASK HARDA SOFTB SOFTA HARDB
+  ON OPEN: KEY ANY; WAIT 0.5; ASK HARDA SOFTB SOFTA HARDB
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD ENDING "Let it finish"
+  TEXT 4 3 35
+  | The last note, given its time or cut
+  | off:
+  BUTTON 7 3 1 "Its time": PLAY LASTLONG
+  BUTTON 7 18 2 "Cut off": PLAY LASTCUT
+  TEXT 9 3 35
+  | Long, the phrase comes to rest. Cut,
+  | it is a door that shuts: good for a
+  | joke. And small ones build big ones:
+  BUTTON 15 3 3 "Two, two, four": PLAY LINES
+  TEXT 17 3 35
+  | A short one, another a bit higher,
+  | then one that is twice as long.
+  ON OPEN: WAIT 0.3; PLAY LASTLONG; WAIT; PLAY LASTCUT
+
+CARD TAPBR QUIZ "Tap the breath"
+  QUESTION
+  TEXT 4 3 35
+  | Three taps, *air*, three taps:
+  TEXT 6 10 20 CYAN
+  | X X X . . . X X X
+  BUTTON 8 3 1 "Hear it": SAY ""; PLAY TBR; WAIT; TAP TBR
+  TEXT 11 3 35
+  | The silence is part of the rhythm.
+  | Do not hurry over it, and do not fall
+  | asleep in it.
+  ON OPEN: WAIT 0.5; PLAY TBR; WAIT; TAP TBR
+
+CARD SILENCE "A whole bar of nothing"
+  TEXT 4 3 35
+  | The boldest breath there is:
+  BUTTON 6 3 1 "Straight on": PLAY NOGAP
+  BUTTON 6 21 2 "Wait": PLAY GAP
+  TEXT 8 3 35
+  | It climbs, and everybody knows where
+  | to. And then: *nothing*, for a bar.
+  |
+  | You lean forward, and when the note
+  | comes at last it is twice as big. No
+  | instrument is as loud as a rest in
+  | the right place.
+  |
+  | The next lesson is about that.
+  ON OPEN: WAIT 0.3; PLAY NOGAP; WAIT; PLAY GAP
+
+CARD FIXIT QUIZ "It sounds like a machine"
+  QUESTION
+  TEXT 4 3 35
+  | A tune of yours has good notes, and
+  | still it sounds like a machine. What
+  | helps most?
+  BUTTON 8 3 1 "Faster": WRONG
+  BUTTON 10 3 2 "More notes": WRONG
+  BUTTON 12 3 3 "Rests and long notes": RIGHT
+  ON RIGHT: SAY "Right: let it breathe."
+  ON WRONG: SAY "It has too much of that already."
+
+CARD END "That is phrasing"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | Leave *air* between the phrases.\
+  | *Short*, *long* and *tied*: mix them.\
+  | *Ta* or *ha*: the attack.\
+  | The last note needs its time.\
+  | A rest can be the loudest note.
+  |
+  | Next: *BUILDS*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "Listen": PLAY STALK
+  ON OPEN: WAIT 0.3; PLAY BREATHS

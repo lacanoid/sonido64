@@ -88,6 +88,13 @@ dk_off: lda dk_tb
 ; ---------------------------------------------------------------------------
 ; The page
 
+k_home: ldx #7                  ; HOME: the stack HOME.CRD; there already:
+:       lda fname,x             ;  its first card
+        cmp txt_home,x
+        bne ls_start
+        dex
+        bpl :-
+        jmp k_first
 ls_start:                       ; CARDS alone: HOME.CRD; not here: the page
         ldx #3
 :       lda txt_home,x
@@ -97,6 +104,8 @@ ls_start:                       ; CARDS alone: HOME.CRD; not here: the page
         ldx #4
         jsr ls_crd
         bcc ls_r
+        lda #0                  ; (the stack is still the one before)
+        sta fname
 k_list: lda ls_on               ; (there already: back to the card)
         and map_on
         jne ls_x
@@ -1037,7 +1046,7 @@ txt_sr:      .byte "0:CARDS.SAV,S,R"
 txt_sr_n = * - txt_sr
 txt_sw:      .byte "0:CARDS.SAV,S,W"
 txt_sw_n = * - txt_sw
-txt_home:    .byte "HOME"
+txt_home:    .byte "HOME.CRD"
 txt_list:    fcode " THE LESSONS "
              .byte 0
 txt_total:   fcode "TOTAL "
