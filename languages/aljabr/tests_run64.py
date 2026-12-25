@@ -2,6 +2,8 @@
 import sys, os, random
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
+import mpushim                          # (py65, or a stand-in)
+mpushim.install()
 sys.path.insert(0, D)
 from sim import C64, sys_address
 from tests import topet, fromp

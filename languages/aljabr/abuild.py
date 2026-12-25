@@ -179,6 +179,8 @@ def libimage(prg, syms, mp):
     """LIB.ALJ run in the simulator on this build, its heap as IMAGE: the
     byte heap, the symbols, the cells up to the last one marked (after a
     gc), the built-in symbols' changed words patched into the code"""
+    import mpushim                      # (no py65: its stand-in)
+    mpushim.install()
     from sim import C64, sys_address
     topet = lambda t: ''.join(map(chr, pet(t)))
     fromp = lambda bs: ''.join(chr(b + 32) if 0x41 <= b <= 0x5A else chr(b - 0x80) if 0xC1 <= b <= 0xDA

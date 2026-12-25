@@ -7183,6 +7183,9 @@ huf4:    TYA
         LDY #FC_SRC
         LDA #0
         STA (Q2),Y
+        STA URT
+hufo:   LDA ULEV
+        JSR ufcb
         LDA Q2
         LDX Q2+1
         LDY #FN_OPEN
@@ -7196,7 +7199,26 @@ huf4:    TYA
         LDA ULEV
         JSR uclose
         PLA
-        CMP #255
+        CMP #64                 ; (a USR file, as the disk's: ",U" too)
+        BNE huf4b
+        LDX URT
+        BNE huf4b
+        INC URT
+        LDA ULEV
+        JSR ufcb
+        LDY #FC_NLEN
+        LDA (Q2),Y
+        TAX
+        LDA #','
+        STA UNAME,X
+        LDA #'U'
+        STA UNAME+1,X
+        INX
+        INX
+        TXA
+        STA (Q2),Y
+        JMP hufo
+huf4b:  CMP #255
         BNE huf5
         LDA #<m_dev
         LDX #>m_dev
@@ -8433,6 +8455,7 @@ ULNL:   .res 3                ;  its line number
 ULNH:   .res 3
 FCBS:   .res 48               ;  the FCBs
 ULB:    .res 246              ;  the lines (82 each)
+URT:    .res 1                ;  ",U" tried
 UNAME:  .res 36               ;  the name and .ALJ
 UMSG:   .res 32               ;  ?THE DRIVE'S MESSAGE
 

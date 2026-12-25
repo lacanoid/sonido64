@@ -9,6 +9,8 @@ import sys, os, random, math
 from fractions import Fraction as F
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
+import mpushim                          # (py65, or a stand-in)
+mpushim.install()
 from sim import C64, sys_address
 
 PRG = os.path.join(D, 'aljabr.r64')
@@ -271,9 +273,9 @@ def main():
     # USE "FILE": its lines as typed, IN LINE n at an error, nested, not found
     P = lambda t: topet(t).encode('latin-1')
     disk = {b'T.ALJ': ('S', P('a := 5\rb := a+1\rb^2\r')), b'BAD.ALJ': ('S', P('x := 1\r1+*2\ry := 2\r')),
-            b'NEST.ALJ': ('S', P('use "t"\rb*2\r')), b'NOEND.ALJ': ('S', P('q := 7'))}
-    lines = ['use "t"', 'a', 'use "bad"', 'x', 'y', 'use "nest"', 'use "nofile"', 'use "noend"', 'q']
-    want = ['36', '5', '?SYNTAX ERROR IN COLUMN 3\nIN LINE 2', '1', 'y', '36\n12', '?FILE NOT FOUND', '', '7']
+            b'NEST.ALJ': ('S', P('use "t"\rb*2\r')), b'NOEND.ALJ': ('S', P('q := 7')), b'U.ALJ': ('U', P('r := 8\r'))}
+    lines = ['use "t"', 'a', 'use "bad"', 'x', 'y', 'use "nest"', 'use "nofile"', 'use "noend"', 'q', 'use "u"', 'r']
+    want = ['36', '5', '?SYNTAX ERROR IN COLUMN 3\nIN LINE 2', '1', 'y', '36\n12', '?FILE NOT FOUND', '', '7', '', '8']
     prg = open(PRG, 'rb').read()
     c = C64([topet(l) for l in lines] + [topet('bye')], disk=disk, max_steps=300_000_000)
     c.load_prg(prg)
