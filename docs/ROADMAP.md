@@ -47,6 +47,7 @@ Built programs, with what comes next (versions as of release 0.84):
 | **SCREEN**, the console driver | done, 0.07 ([CONSOLE.md](CONSOLE.md)) | Bench on it; plain SCREEN as MOUSE; FBLINE in the other programs; bitmap with FULL |
 | **PIP**, **DUP** | done, 0.06, 0.05 ([PIP.md](PIP.md), [DUP.md](DUP.md)) | PIP: REL files, real directories' paths, CP/M's and RT-11's devices ([PIP.md](PIP.md#beside-cpm-and-rt-11)); DUP: EDIT, the disk copy, Bench's MOVE into a fake folder (by DUP, run as Bench runs PREFS) |
 | the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64 | done ([LANGUAGES.md](LANGUAGES.md)); FORTH 0.05, ALJABR64 0.02 (step 2) | ALJABR64 step 3: `diff`, `factor`, `solve`, and room for them ([ALJABR64.md](ALJABR64.md)); FORTH ([FORTH.md](FORTH.md)) |
+| **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | step 1 built, CARDS 0.01 ([CARDS.md](CARDS.md)): the shell, PIANO, the phrase player, PITCH | step 2: STAFF on a bitmap band, CHORD ([LESSONS.md](LESSONS.md#in-order)) |
 | INFO, KEYCAPS, the demos, GETINFO, CEDIT, PALETTE, NETUTIL, ASSIGN, CLIP, TASKS | done ([README.md](README.md)) | |
 
 Designed or ideas, not built:
@@ -57,7 +58,6 @@ Designed or ideas, not built:
 | **MML**, music as text | designed ([MML.md](MML.md)) | step 1: `tools/mml.py`, `.MML` to `.MID` for MIDIPLAY |
 | **XBASE**, dBase III at a dot prompt | designed, preliminary ([XBASE.md](XBASE.md)) | step 1: `languages/dbf.inc` with COBOL's `.DBF` support |
 | **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
-| **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | designed ([LESSONS.md](LESSONS.md)) | step 1: the small shell, PIANO, the phrase player, a PITCH stack |
 | **ORGEL**, the C64 as a live instrument | designed ([ORGEL.md](ORGEL.md)) | step 1: PIANO, MANUALS, every SID, keys read on the timer |
 | **PATCH64**, the ROMs in RAM, patched | designed ([PATCH64.md](PATCH64.md)): `.PATCH` files, plain patched BASIC first | step 1: the copy, patch files, the check, `/R` |
 | the C128 (VDC, 80 columns) | ideas ([C128.md](C128.md)) | |

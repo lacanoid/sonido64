@@ -1,4 +1,4 @@
-# LESSONS: music theory to play, as a game, in CARDS (designed; nothing built)
+# LESSONS: music theory to play, as a game, in CARDS (step 1 built)
 
 The user (2026-12-21): "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned." Then: "notation can be included from the start", "use of chord names, so one can learn them", "make the whole lesson thing work like a game, with saves scores etc... to keep use coming back", and "lesson shell arhitecture like mac hypercard ... which stores lessons in card/screen stacks ... better than one app per lesson. start with small shell." The starting point was the user's notes from a conversation with another assistant (`C64 Music Curriculum.docx`): its lesson outline and teaching ideas are taken up in our own words; its file format, scripts and BASIC example are not ([below](#what-we-leave-out)).
 
@@ -10,8 +10,8 @@ The user (2026-12-21): "i would like to make a series of musical lessons in a fo
 
 - **A stack** is one file: a header (its name, its key, its sounds), the backgrounds, the cards, the phrases, the questions and the text. A lesson is a stack of 10-30 cards; a bigger course is several stacks, the next unlocked by the last ([the game](#the-game)).
 - **A card** is a screen of 40 x 25: text, buttons, and the musical objects placed on it; a **background** holds what many cards share (the title, the tabs, the piano at the bottom), drawn once.
-- **Buttons** run a short **script**: a list of actions, compiled with the stack. `PLAY 3` (phrase 3), `PLAY "T90 L4 C E G >C"` (MML, [MML.md](MML.md)), `GO NEXT`, `GO "CADENCE"`, `SHOW CHORD`, `SET SNAP ON`, `ASK 5`, `IF RIGHT GO NEXT ELSE HINT`, `SCORE 10`. No general programming language: the actions are what lessons need, so the interpreter stays about 1 KB, and a script can never break the shell.
-- **Moving**: CRSR left and right (or a click on the arrows) the card before and after; HOME the stack's first card; RETURN the card's main button; RUN/STOP back; C= + Q quits. A map of the stack on F3 (the cards as a list, done ones ticked).
+- **Buttons** run a short **script**: a list of actions, compiled with the stack: `KEY ANY; ASK UP1 DOWN1`, `ANSWER UP`, `GO NEXT` ([CARDS.md, The actions](CARDS.md#the-actions): the 16 of step 1). No general programming language: the actions are what lessons need, and a script can never break the shell.
+- **Moving**: CRSR left and right (or a click on the arrows) the card before and after; HOME the stack's first card; CRSR up and down choose a button, RETURN presses it; RUN/STOP, C= + Q quit. A map of the stack on F3 (the cards as a list, done ones ticked).
 - **Writing stacks**: at first as text on the PC (`lessons/NAME.txt`), compiled by `tools/stack.py`, which checks everything (a missing card, a phrase too long, a question whose answer is not among its choices) and stops the build with the line. **Later on the C64**: the same text edited with the languages' editor (`comp.asm`'s numbered lines, as FORTH's EDIT) and compiled by the shell.
 
 ## The musical objects
@@ -94,11 +94,20 @@ The shell with its objects about 12 KB, the bitmap 9 KB and a stack 4-12 KB, abo
 
 | Step | What |
 | --- | --- |
-| 1 | **the small shell**: stacks, cards, backgrounds, TEXT, BUTTON, the scripts, `tools/stack.py`; PIANO and the phrase player; a first stack (PITCH) |
+| 1, built | **the small shell**: stacks, cards, backgrounds, TEXT, BUTTON, the scripts, `tools/stack.py`; PIANO and the phrase player; a first stack (PITCH) ([as built](#step-1-as-built)) |
 | 2 | the bitmap band and STAFF on it, pictures; CHORD and the recognizer; the stacks NOTES, INTERVALS, CHORDS |
 | 3 | ASK, stars, points, the saves; PRACTICE |
 | 4 | GRID; RHYTHM, SCALES, ARPEGGIO, KEYS |
 | 5 | MOTIF and CADENCE (the recorder); challenges and badges; stacks edited on the C64 |
+
+## Step 1 as built
+
+CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the guess: 3 KB for the shell and 1 KB for the player; the rest is the sound engine, the chooser, the mouse, the font), PITCH 7.3 KB: 20 cards, 41 phrases, six questions. Other than designed:
+
+- Stacks in the shell's own memory hold 12 KB; STAFF's bitmap will need room of its own (step 2: the stack read from the disk or the REU by card).
+- ASK is no object yet but actions (ASK, ANSWER, WANT); only the score of a run is kept (right the first time, on PITCH's last card). Stars and saves: step 3.
+- Phrases are notes with a transposition (KEY), not degrees; degrees with SCALES.
+- PIANO is CARDS' own (17 white keys, larger than KLANG's 38, a letter on each).
 
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 
@@ -112,7 +121,6 @@ The shell with its objects about 12 KB, the bitmap 9 KB and a stack 4-12 KB, abo
 | A game | **yes**: stars, points, levels, practice that comes back, challenges, saves |
 | The sound for ear training | a plain tone for PITCH and INTERVALS; GM.IN64's instruments for the rest |
 
-**Open**: the script actions' exact list (with step 1).
 
 ## What we leave out
 

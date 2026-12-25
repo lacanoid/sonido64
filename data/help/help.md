@@ -16,6 +16,7 @@
 - [CEDIT](CEDIT.MD): BASIC's editor, scrolling, texts
 - [UPDATEDB](UPDATEDB.MD): Bench's apps
 - [READ](READ.MD): this reader
+- [CARDS](CARDS.MD): lessons as stacks of cards
 - [CLI128](CLI128.MD): CLI in C128 mode
 - [VI128](VI128.MD): vi in C128 mode
 - [REGEX](REGEX.MD): patterns, tested
