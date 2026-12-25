@@ -20,7 +20,7 @@
 ULT_XDOS = 1
         .include "ultapi.inc"
 
-.define ASSIGN_VERSION "0.01"
+.define ASSIGN_VERSION "0.02"
 
 KEY_RETURN = $0D
 TAB     = $2000                 ; the table, a page (f_assign: FAS_GET)
@@ -29,7 +29,7 @@ TAB     = $2000                 ; the table, a page (f_assign: FAS_GET)
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIOATK #T", "NAME,TARGET"
+        prog_info "+PNCEIOATKH #T", "NAME,TARGET"
 
         .segment "CODE"
 

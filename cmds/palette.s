@@ -49,7 +49,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define PAL_VERSION "0.02"
+.define PAL_VERSION "0.03"
 
 SCREEN   = $0400
 COLRAM   = $D800
@@ -113,7 +113,7 @@ RS_ZP:  .res 2                  ; (raster.inc)
 
         .include "palette.r64.inc"      ; (its resource lines: PALETTE.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGK #T"
+        prog_info "+PNCEIDGKH #T"
 
         .segment "CODE"
 

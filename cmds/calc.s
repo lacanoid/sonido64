@@ -31,7 +31,7 @@ QUIT_HOOK = 1                   ; IERROR back
 QUIT_ZP_AT = $02                ; BASIC's zero page (its floating point)
 QUIT_ZP_N  = $8E
 
-.define CALC_VERSION "0.11"
+.define CALC_VERSION "0.12"
 CALC_STEP = 4                   ; what is built: 1 the RPN core (0.01), 2 the
                                 ; functions (0.02), 3 INTEGER mode (0.03),
                                 ; 4 programs, NAME.CAL (0.05); the
@@ -129,7 +129,7 @@ ep:     .res 2                  ;  and its colour RAM
 
         .include "calc.r64.inc"         ; (its resource lines: CALC.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGKA #TE"
+        prog_info "+PNCEIDGKAH #TE"
 
         .segment "CODE"
 

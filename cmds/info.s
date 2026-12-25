@@ -40,7 +40,7 @@
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.21"
+.define INFO_VERSION "0.22"
 .define ARGS_TEMPLATE "IMAGE,/F,/D,/K,/C,/E" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
@@ -55,7 +55,7 @@ det_p    = tp                   ; (detect.inc)
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIOAXTK #T", ARGS_TEMPLATE
+        prog_info "+PNCEIOAXTKH #T", ARGS_TEMPLATE
 
         .segment "CODE"
 

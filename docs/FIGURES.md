@@ -79,7 +79,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 15 | 1. Start from an example | You are writing, Start from, Why | 11 | [APPS](APPS.md#1-start-from-an-example) |
 | 16 | 1. The effect format: 12 bytes per row | Byte, Name, Range, Meaning | 10 | [SPEC](SPEC.md#1-the-effect-format-12-bytes-per-row) |
 | 17 | Memory (since 0.05) | Where, What | 10 | [MIDI](MIDI.md#memory-since-005) |
-| 18 | Memory (since 0.05) | Bytes, Meaning | 5 | [MIDI](MIDI.md#memory-since-005) |
+| 18 | Memory (since 0.05) | Bytes, Meaning | 7 | [MIDI](MIDI.md#memory-since-005) |
 | 19 | Memory (since 0.05) | File, Raw, Compact | 5 | [MIDI](MIDI.md#memory-since-005) |
 | 20 | Timing (0.27) | 0.26 gate on, 0.26 gate off, 0.27 gate on, 0.27 gate off | 4 | [MIDI](MIDI.md#timing-027) |
 | 21 | Timing (0.27) | slots, CHASE gate on, PAL / NTSC, latency PAL, BOURREE PAL cycles, ELECTRO PAL cycles | 3 | [MIDI](MIDI.md#timing-027) |
@@ -108,7 +108,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 44 | Disk 4: counterpoint, three-voice texture | #, Lesson, In it | 8 | [CURRICULUM](CURRICULUM.md#disk-4-counterpoint-three-voice-texture) |
 | 45 | Disk 5: modes, modulation, form | #, Lesson, In it | 8 | [CURRICULUM](CURRICULUM.md#disk-5-modes-modulation-form) |
 | 46 | The text | Line, What | 12 | [CARDS](CARDS.md#the-text) |
-| 47 | The actions | Action, Does | 20 | [CARDS](CARDS.md#the-actions) |
+| 47 | The actions | Action, Does | 21 | [CARDS](CARDS.md#the-actions) |
 | 48 | 1. The SID, for synth people | Bit, Waveform, Sound | 4 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
 | 49 | 1. The SID, for synth people | Value, Attack, Decay, release, Value, Attack, Decay, release | 8 | [SYNTHESIS](SYNTHESIS.md#1-the-sid-for-synth-people) |
 | 50 | 4. An instrument as a synth patch | Byte, KLANG, Synth term, What it does | 14 | [SYNTHESIS](SYNTHESIS.md#4-an-instrument-as-a-synth-patch) |
@@ -186,7 +186,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 122 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 123 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 124 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 125 | pip, the file tool | Typed, Does | 15 | [PIP](PIP.md#pip-the-file-tool) |
+| 125 | pip, the file tool | Typed, Does | 16 | [PIP](PIP.md#pip-the-file-tool) |
 | 126 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
 | 127 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
 | 128 | What it does | Typed, Does, Writes | 18 | [DUP](DUP.md#what-it-does) |
@@ -230,7 +230,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 166 | The letters | Letter, Area | 9 | [SYS](SYS.md#the-letters) |
 | 167 | The letters | Program, +` capabilities, #` writes | 10 | [SYS](SYS.md#the-letters) |
 | 168 | The background screen (planned) | Bits, Says | 3 | [SYS](SYS.md#the-background-screen-planned) |
-| 169 | Turbo (H): which programs | Program, H, Why | 19 | [SYS](SYS.md#turbo-h-which-programs) |
+| 169 | Turbo (H): which programs | Program, H, Why | 21 | [SYS](SYS.md#turbo-h-which-programs) |
 | 170 | Memory | Where, Who | 15 | [MEMORY](MEMORY.md#memory) |
 | 171 | Free zero page | Block, Bytes, Labels, Free when, Who of ours uses it | 12 | [MEMORY](MEMORY.md#free-zero-page) |
 | 172 | The zero page we deal with | Address, Label, What, Free, Ours | 45 | [MEMORY](MEMORY.md#the-zero-page-we-deal-with) |

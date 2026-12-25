@@ -1,0 +1,334 @@
+; VISITORS: the thirteenth stack of lessons, the curriculum's disk 2
+; (docs/CURRICULUM.md, secondary dominants): a 7 chord from outside the key
+; that pulls to one of its chords; how to find it; the note it brings; the
+; chain E7 A7 D7 G7 C; a moment, or a new key.
+; The chords to be held: keys that give no phantom key.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK VISITORS
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- C Am7 Dm7 G7, and the two in the middle with their 3 raised
+
+PHRASE PLAIN
+  A: T100 @"BASS" L1 O3 C<A>D<G
+  B: @"MID" L1 O4 CCC<B
+  C: @"MID" L1 O4 EGFF
+PHRASE PULLS
+  A: T100 @"BASS" L1 O3 C<A>D<G
+  B: @"MID" L1 O4 CC#C<B
+  C: @"MID" L1 O4 EGF#F
+
+; ---- one finger: Dm7, D7, and where it goes
+
+PHRASE DMIN   T92 @"SAW" L2 O4 (DFA)(DF>C)1
+PHRASE DDOM   T92 @"SAW" L2 O4 (DF#A)(DF#>C)1
+
+; ---- C, a visitor, and the chord it pulls to
+
+PHRASE TOG
+  A: T92 @"BASS" L2 O3 CD<G1
+  B: @"MID" L2 O4 CC<B1
+  C: @"MID" L2 O4 EF#G1
+PHRASE TODM
+  A: T92 @"BASS" L2 O3 C<A>D1
+  B: @"MID" L2 O4 CC#D1
+  C: @"MID" L2 O4 EGF1
+PHRASE TOAM
+  A: T92 @"BASS" L2 O3 CE<A1
+  B: @"MID" L2 O4 CDC1
+  C: @"MID" L2 O4 EG#A1
+PHRASE TOF
+  A: T92 @"BASS" L2 O3 CC<F1
+  B: @"MID" L2 O4 CEF1
+  C: @"MID" L2 O4 EA#A1
+PHRASE TOEM
+  A: T92 @"BASS" L2 O3 C<B>E1
+  B: @"MID" L2 O4 CD#E1
+  C: @"MID" L2 O4 EAG1
+
+; ---- the chain; the upper voice first, for SHAPE
+
+PHRASE CHAIN
+  A: T104 @"MID" L2 O4 G#GF#FE1
+  B: @"MID" L2 O4 DC#C<B>C1
+  C: @"BASS" L2 O3 E<A>D<G>C1
+
+; ---- a moment, or for good
+
+PHRASE MOMENT
+  A: T108 @"BASS" L2 O3 CD<G>C<G>C1
+  B: @"MID" L2 O4 CC<B>C<B>C1
+  C: @"MID" L2 O4 EF#FEFE1
+PHRASE FORGOOD
+  A: T108 @"BASS" L2 O3 CD<G>CD<G1
+  B: @"MID" L2 O4 CC<B>CC<B1
+  C: @"MID" L2 O4 EF#GEF#G1
+
+; ---- the questions
+
+PHRASE QO1    =OWN
+  A: T116 @"BASS" L2 O3 C<A>D<G>C1
+  B: @"MID" L2 O4 CCC<B>C1
+  C: @"MID" L2 O4 EGFFE1
+PHRASE QO2    =OWN
+  A: T116 @"BASS" L2 O3 CE<FG>C1
+  B: @"MID" L2 O4 C<BAB>C1
+  C: @"MID" L2 O4 EGCDE1
+PHRASE QG1    =GUEST
+  A: T116 @"BASS" L2 O3 C<A>D<G>C1
+  B: @"MID" L2 O4 CCC<B>C1
+  C: @"MID" L2 O4 EGF#FE1
+PHRASE QG2    =GUEST
+  A: T116 @"BASS" L2 O3 C<A>D<G>C1
+  B: @"MID" L2 O4 CC#D<B>C1
+  C: @"MID" L2 O4 EGFFE1
+PHRASE QG3    =GUEST
+  A: T116 @"BASS" L2 O3 CE<FG>C1
+  B: @"MID" L2 O4 CDC<B>C1
+  C: @"MID" L2 O4 EG#AGG1
+PHRASE QY1    =KEPT
+  A: T100 @"BASS" L2 O3 CD<G1
+  B: @"MID" L2 O4 CC<B1
+  C: @"MID" L2 O4 EF#G1
+PHRASE QY2    =KEPT
+  A: T100 @"BASS" L2 O3 C<A>D1
+  B: @"MID" L2 O4 CC#D1
+  C: @"MID" L2 O4 EGF1
+PHRASE QN1    =BROKEN
+  A: T100 @"BASS" L2 O3 CD<F1
+  B: @"MID" L2 O4 CCC1
+  C: @"MID" L2 O4 EF#A1
+PHRASE QN2    =BROKEN
+  A: T100 @"BASS" L2 O3 C<AG1
+  B: @"MID" L2 O4 CC#<B1
+  C: @"MID" L2 O4 EGD1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Visitors"
+  TEXT 4 3 35
+  | Four chords of C go round. Press *1*
+  | while they play, and again:
+  BUTTON 7 3 1 "Visitors" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB PLAIN PULLS
+  TEXT 9 3 35
+  | Now it leans forward, and every chord
+  | seems to push the next one.
+  |
+  | Two of the four are not from C at
+  | all. They come in for a moment, pull,
+  | and are gone.
+  ON OPEN: WAIT 0.5; AB PLAIN PULLS
+
+CARD FINGER "One finger up"
+  PIANO 2
+  BUTTON 10 3 F1 "Dm7": MARK D-4 F-4 A-4 C-5; PLAY DMIN
+  BUTTON 10 13 F7 "D7": MARK D-4 F#4 A-4 C-5; PLAY DDOM
+  BUTTON 10 22 F2 "D7 to G": MARK F#4 G-4; PLAY TOG
+  TEXT 12 3 35
+  | *Dm7* belongs to C, and is in no hurry.
+  | Raise its F to *F#*, and it is *D7*.
+  |
+  | F# is a semitone below G, and wants
+  | up. So D7 pulls to G, just as G7
+  | pulls to C.
+  ON OPEN: SET NAMES OFF; MARK D-4 F-4 A-4 C-5; WAIT 0.3; PLAY DMIN; WAIT; MARK D-4 F#4 A-4 C-5; PLAY DDOM
+
+CARD PLAYD QUIZ "Let one in"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Dm7 is marked. Raise its F by a
+  | semitone, to the black key, and hold
+  | all four: *D7*.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK D-4 F-4 A-4 C-5; HOLD D7
+  ON RIGHT: MARK D-4 F#4 A-4 C-5; SAY "D7. > is the next card."
+
+CARD EACH "One for each"
+  TEXT 4 3 35
+  | Every chord of the key can have its
+  | own visitor before it:
+  BUTTON 7 3 1 "To G": PLAY TOG
+  TEXT 7 15 23
+  | D7
+  BUTTON 9 3 2 "To Dm": PLAY TODM
+  TEXT 9 15 23
+  | A7
+  BUTTON 11 3 3 "To Am": PLAY TOAM
+  TEXT 11 15 23
+  | E7
+  BUTTON 13 3 4 "To F": PLAY TOF
+  TEXT 13 15 23
+  | C7
+  BUTTON 15 3 5 "To Em": PLAY TOEM
+  TEXT 15 15 23
+  | B7
+  TEXT 17 3 35
+  | How to find it: go a *fifth up* from
+  | where you want to be, and play a *7*
+  | chord there.
+  ON OPEN: WAIT 0.3; PLAY TOG
+
+CARD WHO QUIZ "Who pulls to Am?"
+  QUESTION
+  TEXT 4 3 35
+  | You want to arrive at *Am*, with a
+  | push. Which chord goes before it?
+  BUTTON 7 3 1 "D7": WRONG
+  BUTTON 9 3 2 "E7": RIGHT
+  BUTTON 11 3 3 "G7": WRONG
+  ON RIGHT: SAY "Right: E is a fifth above A."; PLAY TOAM
+  ON WRONG: SAY "Five steps up: A B C D ..."
+
+CARD PLAYA QUIZ "The one for Dm"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Am7 is marked: A C E G. Raise its 3,
+  | the C, by a semitone, and hold *A7*.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK A-3 C-4 E-4 G-4; HOLD A7
+  ON RIGHT: MARK A-3 C#4 E-4 G-4; SAY "A7: now to Dm. > goes on."
+
+CARD NEWNOTE "What it brings"
+  PIANO 2
+  BUTTON 10 3 F1 "A7": MARK C#4 D-4; PLAY TODM
+  BUTTON 10 12 F7 "D7": MARK F#4 G-4; PLAY TOG
+  BUTTON 10 21 F2 "E7": MARK G#4 A-4; PLAY TOAM
+  BUTTON 10 30 F4 "C7": MARK A#4 A-4; PLAY TOF
+  TEXT 12 3 35
+  | A visitor brings a *black key* along.
+  | It is right next to where it wants
+  | to go: C# to D, F# to G, G# to A.
+  |
+  | C7 has its own way: its A# falls, to
+  | the A of F.
+  |
+  | Hear a strange note that at once
+  | makes sense? A visitor.
+  ON OPEN: SET NAMES OFF; MARK C#4 D-4; WAIT 0.3; PLAY TODM
+
+CARD GUEST QUIZ "Was there one?"
+  QUESTION
+  TEXT 4 3 35
+  | Five chords in C. Are they all from
+  | the family, or is there a visitor?
+  BUTTON 7 3 1 "All family": ANSWER OWN
+  BUTTON 7 19 2 "A visitor": ANSWER GUEST
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QO1 QG1 QG3 QO2 QG2
+  TEXT 13 3 35
+  | Listen for the one chord that is a
+  | bit brighter, and in a hurry.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QO1 QG1 QG3 QO2 QG2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD WORD QUIZ "Did it keep its word?"
+  QUESTION
+  TEXT 4 3 35
+  | Home, a visitor, and a third chord.
+  | Is that where the visitor pulled?
+  BUTTON 7 3 1 "Yes, there": ANSWER KEPT
+  BUTTON 7 19 2 "No, elsewhere": ANSWER BROKEN
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QY1 QN1 QN2 QY2
+  TEXT 13 3 35
+  | A visitor is a promise. When it is
+  | broken, you turn your head.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QY1 QN1 QN2 QY2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD CHAIN "One after another"
+  TEXT 4 3 35
+  | A visitor may pull to a visitor:
+  BUTTON 6 3 1 "E7 A7 D7 G7 C": PLAY CHAIN
+  SHAPE 8
+  TEXT 17 3 35
+  | The upper voices slide down by one
+  | semitone at a time, and the bass
+  | goes round in fifths. Ragtime lives
+  | on this.
+  ON OPEN: WAIT 0.5; PLAY CHAIN
+
+CARD PLAYE QUIZ "The first of them"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The low E is marked. Hold *E7* on it:
+  | E, *G#*, B and D.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK E-3; HOLD E7
+  ON RIGHT: MARK E-3 G#3 B-3 D-4; SAY "E7. > is the next card."
+
+CARD NEXTONE QUIZ "What comes next?"
+  QUESTION
+  TEXT 4 3 35
+  | The song is in C. Suddenly a *C7*,
+  | home with an A# in it. Which chord
+  | do you expect?
+  BUTTON 8 3 1 "G": WRONG
+  BUTTON 10 3 2 "Am": WRONG
+  BUTTON 12 3 3 "F": RIGHT
+  ON RIGHT: SAY "Right: C is a fifth above F."; PLAY TOF
+  ON WRONG: SAY "G7 goes to C. So C7 goes to ..."
+
+CARD MOMENT "A moment, or for good"
+  TEXT 4 3 35
+  | Does the key change? That depends on
+  | what comes after:
+  BUTTON 7 3 1 "A moment": PLAY MOMENT
+  BUTTON 7 17 2 "For good": PLAY FORGOOD
+  TEXT 9 3 35
+  | *One*: C D7 G7 C. The G gets its own 7
+  | at once, and we are home again. The
+  | key never changed.
+  |
+  | *Two*: C D7 G, C D7 G. By the end you
+  | live in G, and C is only next door.
+  |
+  | The books write *V/V* for D7 in C: the
+  | five of the five.
+  ON OPEN: WAIT 0.3; PLAY MOMENT; WAIT; WAIT 0.5; PLAY FORGOOD
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Round and round, with two visitors:
+  TEXT 14 3 6 GREEN
+  | C\
+  | A7\
+  | D7\
+  | G7
+  TEXT 14 11 10
+  | Q E T\
+  | N 2 E T\
+  | W 5 Y I\
+  | B M W R
+  TEXT 19 3 35
+  | Send one of them home: R for 5, or Q
+  | for 2. What is lost?
+  ON OPEN: SET NAMES OFF; SET KEYS ON
+
+CARD END "Those were visitors"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | Any chord can have its own *pull*.\
+  | It is a *7*, a fifth above.\
+  | It brings a note from outside.\
+  | It is gone in a moment.
+  |
+  | Next: *BORROWED*, on F5.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY CHAIN

@@ -291,6 +291,8 @@ c_help: JSR rt_prs
         .byte p" 1/3+1/6  x := 5  f(x) := x^2  %  #2",13
         .byte p" expand factor simplify(e) diff(e,x)",13
         .byte p" subst(e,x,v) solve(e,x)",13
+        .byte p" integrate(e,x) or (e,x,a,b)",13
+        .byte p" taylor(e,x,a,n): degree n at a",13
         .byte p" rule f(?a) -> ?a^2 if integer(?a)",13
         .byte p" rule s: ...  use s  use ",$22,p"file",$22,13
         .byte p" trace on  steps(n)  gc()  time(e)",13
@@ -9534,6 +9536,20 @@ UMSG   = ULB+40               ;  ?THE DRIVE'S MESSAGE
 ; numbers are worked on.
 ; ===================================================================
 cold:   JSR basout
+        LDA #<HEAP0
+        STA HP
+        LDA #>HEAP0
+        STA HP+1
+        LDA #<HEAPTOP
+        STA SYMB
+        LDA #>HEAPTOP
+        STA SYMB+1
+        LDA #<SYMLAST
+        STA SYMHEAD
+        LDA #>SYMLAST
+        STA SYMHEAD+1
+        JSR imgload             ; the library (LIB.ALJ) first: it lies in the file
+                                ;  where the start's variables (DEV, FNLEN) go
         LDA #<warm
         STA entry+1
         LDA #>warm
@@ -9553,19 +9569,6 @@ co1:    STA SHSELF
         STA WDEV
         JSR nmset
         JSR shstart             ; KEEP: the shell to go back to
-        LDA #<HEAP0
-        STA HP
-        LDA #>HEAP0
-        STA HP+1
-        LDA #<HEAPTOP
-        STA SYMB
-        LDA #>HEAPTOP
-        STA SYMB+1
-        LDA #<SYMLAST
-        STA SYMHEAD
-        LDA #>SYMLAST
-        STA SYMHEAD+1
-        JSR imgload             ; the library (LIB.ALJ), before DPG is used
         JSR gensq
         JSR gcgen
         LDA #0

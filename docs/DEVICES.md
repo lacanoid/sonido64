@@ -40,7 +40,7 @@ How our programs deal with the hardware and the drives: interrupts and timing, t
 | `.SN64` | USR | a KLING table | KLING (Minibench's RETURN: `KLING "NAME",U`) |
 | `.S` | SEQ | assembler source (KLING's export) | TXED64 |
 | `.TXT`, none | USR, SEQ | text (the manual on the disk: `MANUAL.TXT` …) | TXED64 |
-| `.D64`, `.D71`, `.D81`, `.DNP`, `.G64`, `.G71` | (on sd2iec, the Ultimate) | a disk image | gone into, or mounted |
+| `.D64`, `.D71`, `.D81`, `.DNP`, `.G64`, `.G71` | (on sd2iec, the Ultimate) | a disk image | gone into; B mounts and boots it |
 
 Built as Minibench's apps table (`-APPS` and the apps' resource lines, [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table)): RETURN on a document runs its app with the name as the first argument.
 

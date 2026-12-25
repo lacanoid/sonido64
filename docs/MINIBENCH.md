@@ -10,7 +10,7 @@ A small shell for the C64 in the style of KLING: it lists the files on the curre
 
 ## Use
 
-**The list** has the layout of the Ultimate's own menu: the name from column 2 (up to 26 characters: sd2iec and the Ultimate's IEC drive give names longer than a 1541's 16), then the icon, the type, and the size in blocks at the right; a `*` before the name marks a file not closed, a `<` after the type a locked one; column 39 holds the scroll bar. **An app shows without `.R64`, its type `APP`** (0.60, less clutter): a PRG named `NAME.R64` (the extension in any PETSCII case) is listed as `NAME`, type `APP`, the program icon. Display only: its real name is used for everything else (running it, the apps table, the place kept in `MB64.CFG`, EDIT, the command line a launched program gets). Decided as each row is drawn (`file_ends` on the name, about 70 bytes in `draw_list`; nothing kept per file). The file chooser (`common/chooser.inc`) still shows the whole name.
+**The list** has the layout of the Ultimate's own menu: the name from column 2 (up to 26 characters: sd2iec and the Ultimate's IEC drive give names longer than a 1541's 16), then the icon, the type, and the size in blocks at the right; a `*` before the name marks a file not closed, a `<` after the type a locked one; column 39 holds the scroll bar. **An app shows without `.R64`, its type `APP`** (0.60, less clutter): a PRG named `NAME.R64` (the extension in any PETSCII case) is listed as `NAME`, type `APP`, the program icon. Display only: its real name is used for everything else (running it, the apps table, the place kept in `MB64.CFG`, EDIT, the command line a launched program gets). Decided as each row is drawn (`file_ends` on the name, about 70 bytes in `draw_list`; nothing kept per file). The file chooser (`common/chooser.inc`) still shows the whole name. **A disk image's type is `DIR`** (0.83; the chooser too), as sd2iec lists it, when the drive says PRG or SEQ: told as its icon is.
 
 ![Minibench's screen: the list's columns](img/diagrams/minibench_screen.svg)
 
@@ -27,7 +27,7 @@ A small shell for the C64 in the style of KLING: it lists the files on the curre
 | M | the chosen file's [menu](#the-file-menu) (the right button's) |
 | B, SHIFT + RETURN | [boot](#booting-a-program) the chosen program (a PRG): a reset, then it is loaded and run on the empty machine; Minibench does not come back; on a disk image, [the whole disk](#booting-a-disk) (0.82) |
 | SHIFT + B | boot [the disk in drive 8](#booting-a-disk) (0.82) |
-| P, DEL, ← | back up (the navigation bar's back button): the parent directory, or out of a disk image or a fake folder; on drive 8 after mounting an image (below), back to the drive it came from; nothing at a drive's top |
+| P, DEL, ← | back up (the navigation bar's back button): the parent directory, or out of a disk image or a fake folder; on drive 8 after an image booted from another drive, back to that drive; nothing at a drive's top |
 | 8, 9, 0, 1 | drive 8, 9, 10, 11 (the buttons 8 9 10 11; the current one is lit); the current drive's key or button reads the directory again (after changing the disk) |
 | F7 | nothing (SCAN until 0.78): the apps table is made by PREFS's SCAN ([PREFERENCES.md](PREFERENCES.md#the-apps-page)) or `UPDATEDB`; Bench reads the new `-APPS` when it starts again after them |
 | A, . | the other view: the [short list](#the-short-list) or the whole directory (the `.` button) |
@@ -91,7 +91,7 @@ Left of each name is an icon: a folder (DIR), a window (a program), a disk (a di
 
 ### Disk images
 
-A file is a disk image by its extension (`.D64 .D71 .D81 .DNP .G64 .G71`), whatever its type and size. **A cut name** (0.82; the user: "disk images on big disks not recognised as such, they appear as big SEQ files"): since firmware 3.15 the Ultimate's IEC drive cuts long names to 16 characters, the extension with them. So a PRG, SEQ or USR whose name has 16 characters or more and no extension is an image when it has as many blocks as one (`im_sz`: 683-692 and 768-778 `.D64`, 1303-1314 `.G64`, 1366-1383 `.D71`, 3200-3238 `.D81`). A `.DNP` with a cut name is not known (any size). A drive that cannot go into an image says `THIS DRIVE CANNOT OPEN DISK IMAGES`.
+A file is a disk image by its extension (`.D64 .D71 .D81 .DNP .G64 .G71`), whatever its type and size. **A cut name** (0.82; the user: "disk images on big disks not recognised as such, they appear as big SEQ files"): since firmware 3.15 the Ultimate's IEC drive cuts long names to 16 characters, the extension with them. So a file whose name has 16 characters or more and no extension is an image when it has as many blocks as one (`im_sz`: 683-692 and 768-778 `.D64`, 1303-1314 `.G64`, 1366-1383 `.D71`, 3200-3238 `.D81`). A `.DNP` with a cut name is not known (any size). RETURN goes **into** it with `CD`, as into a folder, on the Ultimate's IEC drive too (0.83; the user: "opening them should then just CD to them, not mount them"; before, it was mounted on drive 8). [B](#booting-a-disk) still mounts it, since a booted disk must be drive 8. A drive that cannot go into an image says `THIS DRIVE CANNOT OPEN DISK IMAGES`.
 
 ### Big files
 

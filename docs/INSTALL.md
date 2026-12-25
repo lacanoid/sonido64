@@ -2,7 +2,7 @@
 
 The user, 2026-12-18: "some kind if installer app, which copies/updates run64 to the big disk drive (u64 internal, etc), so we can run comfortably from there. mac classing has a cute nice installer app."
 
-**State (2026-12-25, 0.84): [home](#home-as-built-084) and [INSTALLER 0.01](#installer-as-built-001) (Easy install) built; Custom install and the update by differences not yet.** The rest of this page is the design of 2026-12-18.
+**State (2026-12-25, 0.84): [home](#home-as-built-084) and [INSTALLER 0.02](#installer-as-built-002) (Easy install) built; Custom install and the update by differences not yet.** The rest of this page is the design of 2026-12-18.
 
 ## Home, as built (0.84)
 
@@ -34,7 +34,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 **Tried in VICE 3.10** (2026-12-18): the .d81's files extracted into a host folder, drive 10 that folder (`-drive10type 0 -devicebackend10 1 -busdevice10 -fs10 DIR`), `CD:RUN64` and `LOAD"RUN64",10`: RUN64, XDOS64 and UBENCH 0.73 started, Bench in `10:RUN64` with its 88 files. Then into a folder `DEMOS` and HELLO run: **without an REU, READY** (UBENCH not found in DEMOS); with one, back in Bench (from the REU). Bench wrote `MB64.CFG` into `DEMOS` (VICE drops the `//` path and uses the current directory). VICE's host-folder drive: `MD:`, `CD:NAME`, `CD←` work, `RUN64/A` opens a file in a folder; `CD//` answers 30 SYNTAX ERROR and `//RUN64/:A` ignores the path; `..` goes above the folder given to `-fs10`; the CBM file types are not kept (every file a PRG) unless `-fs10savep00` (P00/S00/U00 files).
 
-## INSTALLER, as built (0.01)
+## INSTALLER, as built (0.02)
 
 `INSTALLER.R64` on the main disk, after RUN64 (`cmds/installer.s`, 36 blocks, the starters in it). Keys, mouse, joystick (the cursor keys, fire RETURN).
 
@@ -85,7 +85,7 @@ Programs look their files up by name, so **home holds every file a program names
 
 ## The installer
 
-(The design; what 0.01 does is [above](#installer-as-built-001).) INSTALLER 0.01, `INSTALLER.R64`, the main .d81's first file after RUN64; mac64 skin, the mouse ([GUI.md](GUI.md)); the screens, each a window as the classic Mac Installer's:
+(The design; what 0.02 does is [above](#installer-as-built-002).) INSTALLER 0.01, `INSTALLER.R64`, the main .d81's first file after RUN64; mac64 skin, the mouse ([GUI.md](GUI.md)); the screens, each a window as the classic Mac Installer's:
 
 1. **Welcome**: what it does, the release it installs (`RUN64 0.84`), from which disk (`8: RUN64 2612180703`). CONTINUE, QUIT.
 2. **Easy Install / Custom Install** (a pop-up): Easy is everything; Custom a list with a check box and the blocks of each group (the main disk today: the system 321, the apps 533, BIN 265, TOOLS 384, MUSIC 154, DEMOS 330, HELP 55, TEXTS 49, SOUNDS 10, MATH 5, TESTS 3; 2109 in all; LANGUAGES when on the source). The system and the root's apps cannot be unticked.

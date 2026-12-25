@@ -21,7 +21,7 @@
 ;   DUP @[N:][COMMAND]     the drive's answer, or a command sent to it
 ;   DUP UNDO [N]           the undo copy written back (the REU, DU.UNDO)
 ;
-; N: before a word (or alone) chooses the drive; else DUP's own (FA, 8 if
+; N: before a word chooses the drive, N: and nothing else DUP's from then; else DUP's own (FA, 8 if
 ; lower). Every verb that writes asks first, naming the drive and the
 ; disk ("SORT DRIVE 9, "NAME" ID? (Y/N)"; ask, confirm); /F (force): no
 ; question. The error channel is
@@ -39,7 +39,7 @@
 ULT_XDOS = 1                    ; (xcall: rx_put, rx_get: the undo copy)
         .include "ultapi.inc"
 
-.define DUP_VERSION "0.06"
+.define DUP_VERSION "0.07"
 
 HDR    = $3000                  ; the header block (1541: 18,0; 1581: 40,0)
 BAM    = $3100                  ; the BAM, 2 blocks (1541: 18,0 again;
@@ -102,6 +102,7 @@ do_line:
         stx cmd_sp
         lda #0
         sta nw
+        sta lone
         sta col
         lda drive
         sta udrv
@@ -124,13 +125,29 @@ do_line:
         lda ag_we
         sta w_end,x
         jsr w_drv               ; N: before it: the drive
-        beq @w                  ; (N: alone: no word)
-        inc nw
+        bne :+
+        inc lone                ; (N: alone: no word)
+        bne @w
+:       inc nw
         bne @w
 @wd:    lda nw
-        bne :+
+        bne @vb
+        lda lone
+        bne @cd
         rts                     ; (Z set)
-:       ldy #t_verbs-t_kw       ; the verb
+@cd:    lda udrv                ; N: and nothing else: DUP's drive from now
+        ldy #LF_CMD             ;  on (0.07), when it answers
+        jsr copen
+        jsr close_all
+        ldx #t_drive+1-t_msg    ; DRIVE 9
+        jsr msg
+        lda udrv
+        sta drive
+        jsr pr8
+        jsr crlf
+        lda #0                  ; (Z set: from the shell, on to DUP>)
+        rts
+@vb:    ldy #t_verbs-t_kw       ; the verb
         lda #0
         sta vn
 @v:     lda t_kw,y
@@ -1191,6 +1208,7 @@ sp_save: .res 1
 cmd_sp:  .res 1
 drive:   .res 1                 ; DUP's drive (it came from)
 udrv:    .res 1                 ; the drive of this line
+lone:    .res 1                 ; a drive alone (9:) on it
 raw:     .res 1
 nw:      .res 1
 w_at:    .res 8

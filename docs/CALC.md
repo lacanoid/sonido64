@@ -1,6 +1,6 @@
 # CALC: an RPN calculator
 
-CALC 0.11 (`CALC.R64`, TOOLS on the main disk) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
+CALC 0.12 (`CALC.R64`, TOOLS on the main disk) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
 
 Built in steps: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode (0.03), keystroke programs and `NAME.CAL` files (0.05; [Programs](#programs), [.CAL files](#cal-files)), the keys' tooltips (0.06), [the program editor](#the-program-editor) (0.08), flag 9, the overflow (0.09), the wheel counted in the IRQ (0.10).
 

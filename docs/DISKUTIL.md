@@ -36,7 +36,7 @@ The window follows [GUI.md](GUI.md#the-screen) in the mac64 look (chars14_mac, l
   8: 1581   926 BLOCKS FREE           64U
 ```
 
-- **The drive list** (left, 11 columns): 8-11, U (when there is an Ultimate) and REU, each with its kind as SYSINFO names it (`1541`, `1581`, `SD2IEC`, `CMD HD`, `ULT`). A drive that is not there is greyed out. CRSR up/down or a click chooses; **R** asks again (a disk was changed).
+- **The drive list** (left, 11 columns): 8-11, U (when there is an Ultimate) and REU, each with its kind as SYSINFO names it (`1541`, `1581`, `SD2IEC`, `CMD HD`, `ULT`; `VICEFS`, VICE's own drive; 0.03: a drive with JiffyDOS told by its ROM's place, an sd2iec by its answer to `UI`, sent only when nothing else names it). A drive that is not there is greyed out. CRSR up/down or a click chooses; **R** asks again (a disk was changed).
 - **The panel** (right) shows the chosen drive. For a disk: its name and ID in the header; the disk's kind and the drive's DOS string; blocks free of total, with a bar; files and free directory entries; GEOS or a boot block when found. For a drive with partitions: their list (`$=P`), with the current one lit. For the REU: its size, the partitions with their ranges and use, and the free space (`common/reufree.inc`).
 - **The button bar**: **DIR** (D, or RETURN: the directory window), **AID** (A: FIRST AID), **COPY** (C: DISK COPY), **PARTS** (P: the partitions window). Each button is greyed out where it does not apply.
 - **The pop-up menu** (the right button, SHIFT+RETURN): `INFO`, `FORMAT...`, `LABEL...`, `UNDO...` (when an undo copy matches this disk), `MOUNT...` (U, an image row), `INIT`, `VALIDATE...` (asked first, with FIRST AID's warnings).

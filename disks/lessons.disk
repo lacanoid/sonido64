@@ -1,17 +1,18 @@
 # the lessons disk, build/lessons.d81 (docs/CURRICULUM.md): CARDS and every
 # stack, in the lessons' order, a group for each of the curriculum's disks;
-# ORGEL and KLANG to play on. It starts in Bench. The main disk has the
-# first eight only: it is full
+# ORGEL and KLANG to play on. It starts in Bench. The main disk has
+# CARDS only
 label "run64 lessons,le"
 boot bootbench.128 data/boot/autostart64.128
 prg run64
 file lessonsreadme.pet readme.txt,u
 r64 cards orgel klang prefs
 file appslessons.prg -apps
+each %.crd %.crd home
 folder foundations
 each %.crd %.crd pitch rhythm scales intervals chords arpeggio motif cadence
 folder voices
-each %.crd %.crd inversions voices
+each %.crd %.crd inversions voices sevenths functions visitors borrowed loops reharm
 folder tools
 r64 read
 folder system

@@ -20,7 +20,7 @@
 ULT_XDOS = 1
         .include "ultapi.inc"
 
-.define CLIP_VERSION "0.01"
+.define CLIP_VERSION "0.02"
 
 KEY_RETURN = $0D
 IMG     = $3000                 ; CLIPBOARD.CLP made or loaded here (4 KB)
@@ -35,7 +35,7 @@ CB_ZP = cb_zp
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIOATK #T", "TEXT,OFF/S,SAVE/S,LOAD/S"
+        prog_info "+PNCEIOATKH #T", "TEXT,OFF/S,SAVE/S,LOAD/S"
 
         .segment "CODE"
 

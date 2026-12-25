@@ -8,7 +8,7 @@ The `Makefile` builds the programs; **what goes on each disk, in which order, is
 | `cli.disk`, `midi.disk`, `lessons.disk`, `languages.disk`, `c128.disk` | build/NAME.d81 | run64-NAME.d81 |
 | `plain.disk` | build/plain.d64 (its programs in build/plain) | run64-plain.d64 |
 
-Groups that several disks share are `disks/NAME.group`, put in with `include`: `texts`, `help`, `bin` (the shells and commands), `c128` (C128 mode's programs), `system`, `langs` (the languages' folders). The main disk's last line, `install`, makes [`INSTALL.INF`](INSTALL.md#installer-as-built-001), the list INSTALLER copies by, from the files above it: a file added to the disk is in it.
+Groups that several disks share are `disks/NAME.group`, put in with `include`: `texts`, `help`, `bin` (the shells and commands), `c128` (C128 mode's programs), `system`, `langs` (the languages' folders). The main disk's last line, `install`, makes [`INSTALL.INF`](INSTALL.md#installer-as-built-002), the list INSTALLER copies by, from the files above it: a file added to the disk is in it.
 
 ## The manifest's lines
 

@@ -28,7 +28,7 @@ ULT_XDOS = 1                    ; (ultapi.inc: the core's names; clip.inc)
         .include "ultapi.inc"
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.12"
+.define SI_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -139,7 +139,7 @@ vp:     .res 2
 
         .include "sysinfo.r64.inc"      ; (its resource lines: an app, SYSINFO.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDGKJ #TE"
+        prog_info "+PNCEIDGKJH #TE"
 
         .segment "CODE"
 

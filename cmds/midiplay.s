@@ -1,12 +1,12 @@
 ; ===========================================================================
-; midiplay - a MIDI file player on one SID (docs/MIDI.md)
+; midiplay - a MIDI file player on one SID to eight (docs/MIDI.md)
 ;
 ;   MIDIPLAY ["]NAME["]   play the file NAME (a standard MIDI file)
 ;   MIDIPLAY              the window; O opens a file
 ;
 ; Plays standard MIDI files of type 0 and type 1 (up to 16 tracks) on the
-; SID's three voices, six with a second SID (found at the start at $D420,
-; $D500 or $DE00: sidfind.inc; shown as SIDS); type 2 and SMPTE time are
+; SID's three voices, and three more on each SID found at the start
+; (sidfind.inc: 8 at most, 24 voices; shown as SIDS); type 2 and SMPTE time are
 ; refused with a message.
 ; The file is read from the drive byte by byte and each track converted as
 ; it comes into a compact form (MBUF, below), keeping only what is played;
@@ -47,13 +47,15 @@
 ;
 ; The screen (docs/GUI.md): the title bar, the buttons on row 1, the file,
 ; its format, the tempo, the time, the library, a bar of how far, the
-; three voices, a piano keyboard lit by the held notes (a colour a voice),
+; voices, a piano keyboard lit by the held notes (a colour a voice),
 ; the tab bar (VOICES, TRACKS: the track list, below), the status line.
 ; Drawn by the main loop once a frame; the IRQ only plays.
 ;
 ; The compact events (docs/MIDI.md), a stream a track: items, each a wait
 ; and an event, on the track's channel (set by an escape):
-;   D $00-$EF         wait D ticks, then a note byte
+;   D $00-$E3         wait D ticks, then a note byte
+;   $E4-$E8           (0.36) the last wait again, then 1-5 note bytes
+;   $E9, $EA          (0.36) no wait, 2 or 3 note bytes
 ;   D $F0-$FD, L      wait (D-$F0) x 256 + L ticks, then a note byte
 ;   $FE, L, H         wait H x 256 + L ticks, no event
 ;   $FF, K, ...       an escape, no wait: K $00-$0F the channel; $10 P a
@@ -76,7 +78,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.35"
+.define MIDIPLAY_VERSION "0.36"
 .macro ov_init_seg              ; (0.33) code run once at the start: with
 .if MP_VIS                      ;  MP_VIS in OVINIT (st_init), else where
         .pushseg                ;  it is
@@ -109,6 +111,7 @@ CIA1_ICR   = $DC0D
 CIA1_TALO  = $DC04              ; timer A: the slots (0.27), the KERNAL's
 CIA1_TAHI  = $DC05              ;  jiffy IRQ outside MIDIPLAY's own
 CIA1_CRA   = $DC0E
+INSTR_CHIPS = 8                 ; (instr.inc: every SID found, 24 voices; 0.36)
 INSTR_SLOTS = 1                 ; (instr.inc: the gates at their slots)
 INSTR_PCUT  = 1                 ; (instr.inc: a cut counted at the frame's end, cut_add)
 NCUTP       = 6                 ; the cuts waiting for their note off (cut_add)
@@ -126,8 +129,8 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $5A92                ; the compact events, up to MBUF_END (0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
-MBUF_END = $A600                ;  (19310 bytes, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
+MBUF     = $6200                ; the compact events, up to MBUF_END (0.36: 24 voices' variables below; 0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
+MBUF_END = $A600                ;  (17408 bytes, 19310 in 0.28, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to
                                 ;  $AA00 until 2026-12-13: a KB more for
@@ -199,12 +202,12 @@ PK_COL   = 28
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B7                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $B8                  ;  then MBUF's 85); the head's first byte
                                 ;  ($B2: the track list's names in it; $B3,
                                 ;  0.23: ch_used the track's number; $B4,
                                 ;  0.24: MBUF from $5700, its pointers;
                                 ;  $B5, 0.26: from $5800; $B6, 0.27: $5A00;
-                                ;  $B7, 0.28: $5A92)
+                                ;  $B7, 0.28: $5A92; $B8, 0.36: 24 voices)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -337,17 +340,37 @@ st_init:
         sty slot_p+1
         lda app_caps            ; the SIDs (sidfind.inc, as DEEPNOTE): the
         and #CM_C128
-        jsr sid_find            ;  first found after $D400 is the second
-        lda #0
-        tay
+        jsr sid_find            ;  one at $D400 first; all play (0.36)
         ldx nsid
         dex
-        beq :+
-        lda sid_lo+1
-        ldy sid_hi+1
-:       sta sid2
-        sty sid2+1
-        jsr voices_setup        ; 3 voices, or 6
+:       lda sid_lo,x
+        sta chip_lo,x
+        lda sid_hi,x
+        sta chip_hi,x
+        dex
+        bpl :-
+        ldx nsid
+        jsr voices_setup        ; 3 voices each
+.if MP_VIS
+        ldx nchips              ; the scopes: the first two SIDs'
+        cpx #2
+        bcc :+
+        ldx #2
+:       stx sc_nch
+        ldy nvoices
+        cpy #SC_NV
+        bcc :+
+        ldy #SC_NV
+:       sty sc_nvo
+        dey
+        sty sc_vlast
+.endif
+        ldy #20                 ; the voices' columns (dv_more)
+        lda nchips
+        cmp #5
+        bcc :+
+        ldy #10
+:       sty dv_w
         jsr sid_init
         jsr lib_builtin         ; (until GM.IN64 is read)
         jsr voices_reset
@@ -424,14 +447,16 @@ da_back:                        ; (tests: draw_all's time)
 keys:   .byte 'O', KEY_CBM_O, 'P', 'S', ' ', $0D, KEY_STOP
         .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T', 'G', 'W', KEY_HOME
         .byte '+', '-', ',', '.', '<', '>'      ; (0.33: VOL, SPEED)
-NK_ALL = * - keys
-        .byte KEY_UP, KEY_DOWN, 'M', 'X', 'F'
+        .byte KEY_RIGHT         ; (0.36: on to TRACKS; there, key_pre: to its
+NK_ALL = * - keys               ;  panel)
+        .byte KEY_LEFT, KEY_UP, KEY_DOWN, 'M', 'X', 'F'
 NKEYS = * - keys
 key_acts:
         .word k_open-1, k_open-1, k_pp-1, k_stop-1, k_toggle-1
         .word k_toggle-1, k_stop-1, k_lib-1, quit-1, quit-1, quit-1
         .word k_voices-1, k_tracks-1, k_vis-1, k_rewind-1, k_rewind-1
         .word k_plus-1, k_minus-1, k_slow-1, k_fast-1, k_slow-1, k_fast-1
+        .word k_tracks-1, k_voices-1
         .word k_up-1, k_down-1, k_mute-1, k_solo-1, k_file-1
 
 k_open: jsr choose
@@ -579,6 +604,7 @@ rewind: sei
         sta t_ch,x
         sta t_n2,x
         sta t_n3,x
+        sta t_run,x
         jsr trk_in
         jsr read_delta
         ldx trk
@@ -674,6 +700,60 @@ irq_end:
         tax
         pla
         rti
+
+; read_delta: track trk's next item: its wait (delta, 16 bits) and kind
+read_delta:
+        lda #0
+        sta delta
+        sta delta+1
+        sta kind                ; (EK_NOTE)
+        ldx trk
+        lda t_run,x             ; (0.36) a chord's next note: at once
+        beq :+
+        dec t_run,x
+        rts
+:       jsr getb
+        cmp #RUN_S
+        bcc @one
+        cmp #$F0
+        bcs @esc
+        sbc #RUN_Z-1            ; (carry clear: A - RUN_Z)
+        bcs @z
+        adc #RUN_Z-RUN_S        ; RUN_S: the wait before, again
+        sta t_run,x
+        lda t_lw0,x
+        sta delta
+        lda t_lw1,x
+        sta delta+1
+        rts
+@z:     adc #0                  ; RUN_Z: none, two notes or three (carry
+        sta t_run,x             ;  set)
+        rts
+@esc:   cmp #$FE
+        bcc @two
+        bne @x
+        inc kind                ; $FE L H: a wait alone (EK_WAIT)
+        jsr getb
+        sta delta
+        jsr getb
+        sta delta+1
+        rts
+@two:   and #$0F                ; $F0-$FD L
+        sta delta+1
+        jsr getb
+@one:   sta delta
+        tay                     ; (none: not kept)
+        bne :+
+        lda delta+1
+        beq @r
+:       tya
+        sta t_lw0,x
+        lda delta+1
+        sta t_lw1,x
+@r:     rts
+@x:     lda #EK_ESC             ; $FF: no wait
+        sta kind
+        rts
 
 ; play_frame: the time, the ticks of this frame, each track's events
 ; that are due
@@ -858,6 +938,9 @@ trk_out:
 EK_NOTE = 0                     ; kind: a note byte comes,
 EK_WAIT = 1                     ;  nothing (a wait alone),
 EK_ESC  = 2                     ;  an escape
+RUN_S   = $E4                   ; (0.36) $E4-$E8: the wait before again, 1-5
+RUN_Z   = $E9                   ;  notes at once; $E9, $EA: no wait, 2, 3 notes
+RUN_END = $EB                   ;  (waits of $E4-$EF: $F0 L)
 ESC_CHAN  = $00                 ; the escapes ($FF, then): the channel
 ESC_PROG  = $10                 ;  ($00-$0F), the others
 ESC_BMSB  = $11
@@ -873,34 +956,6 @@ getb:   ldy #0
         bne :+
         inc rp+1
 :       tay
-        rts
-
-; read_delta: the next item's wait (delta, 16 bits) and kind
-read_delta:
-        lda #0
-        sta delta+1
-        sta kind                ; (EK_NOTE)
-        jsr getb
-        cmp #$F0
-        bcc @one
-        cmp #$FE
-        bcc @two
-        bne @esc
-        inc kind                ; $FE L H: a wait alone (EK_WAIT)
-        jsr getb
-        sta delta
-        jsr getb
-        sta delta+1
-        rts
-@two:   and #$0F                ; $F0-$FD L
-        sta delta+1
-        jsr getb
-@one:   sta delta
-        rts
-@esc:   lda #EK_ESC             ; $FF: no wait
-        sta kind
-        lda #0
-        sta delta
         rts
 
 ; event: the item's event (kind); the track's end: teof
@@ -2292,6 +2347,9 @@ cv_track:
         lda #$FF                ; no channel yet
         sta cur_ch
         lda #0
+        sta e_run               ; (put_note: no item, no wait before)
+        sta e_lw
+        sta e_lw+1
         sta running
         sta tn_len              ; (no name yet)
         sta tn_src
@@ -2589,15 +2647,19 @@ put_chan:
         cmp cur_ch
         beq @r
         sta cur_ch
+        lda #0                  ; (the item before: no more notes)
+        sta e_run
         lda #$FF
         jsr put
         lda cur_ch
         jmp put
 @r:     rts
 
-; put_note: the note byte A, after the wait (and on chan). The most
-; notes (0.10): the channel as it was, a wait under $F0, a page or more
-; left in MBUF: the two bytes written at once
+        .segment "HICODE"
+; put_note: the note byte A, after the wait (and on chan). (0.36) A note
+; with no wait joins the item before it when that is one of notes
+; alone (RUN_S, RUN_Z); a wait as the one before is not written again
+e_hp = ip                       ; the item's first byte
 put_note:
         sta nbyte
         ldx chan                ; (the track list: a channel with notes,
@@ -2614,44 +2676,61 @@ put_note:
 :       jsr tn_give             ; (the track's name: to the channel of its
                                 ;  first note; 0.23: names after a program
                                 ;  change taken too)
-       lda wait+1
-        ora wait+2
-        ora wait+3
-        bne @l
-        lda wait
-        cmp #$F0
-        bcs @l
-        ldx lp+1
-        cpx #>MBUF_END-1
-        bcs @l
-        ldy #0
-        sta (lp),y
-        iny
-        lda nbyte
-        sta (lp),y
-        lda lp
-        clc
-        adc #2
-        sta lp
-        bcc :+
-        inc lp+1
-:       lda #0
-        sta wait
-        rts
 @l:     lda wait+2
         ora wait+3
         bne @fe
         lda wait+1
         cmp #$0E                ; 3584 or more: waits alone first
-        bcs @fe
-        cmp #0
-        bne @two
+        bcc @ok
+@fe:    jsr put_fe
+        jmp @l
+@ok:    ora wait
+        bne @w
+        ldx e_run               ; none: one more note to the item before?
+        beq @z                  ;  (0.36; its first byte the next code)
+        cpx #RUN_Z-1            ;  (five, or three: full)
+        beq @z
+        cpx #RUN_END-1
+        beq @z
+        inx
+        cpx #2                  ; (1: a wait of 0, a note)
+        bne :+
+        ldx #RUN_Z
+:       stx e_run
+        ldy #0
+        txa
+        sta (e_hp),y
+        bne @nb                 ; (always: a code)
+@z:     ldx #1
+        lda #0
+        beq @hd
+@w:     lda wait                ; the wait before, again?
+        cmp e_lw
+        bne @new
+        lda wait+1
+        cmp e_lw+1
+        bne @new
+        lda #RUN_S
+        tax
+@hd:    stx e_run               ; an item more notes may join
+        ldy lp
+        sty e_hp
+        ldy lp+1
+        sty e_hp+1
+        jsr put
+        jmp @nb
+@new:   ldx #0
+        stx e_run
         lda wait
-        cmp #$F0
+        sta e_lw
+        ldx wait+1
+        stx e_lw+1
+        bne @two
+        cmp #RUN_S
         bcs @two
         jsr put                 ; D: the wait
         jmp @nb
-@two:   lda wait+1              ; $F0 + H, L
+@two:   txa                     ; $F0 + H, L
         ora #$F0
         jsr put
         lda wait
@@ -2661,12 +2740,13 @@ put_note:
         sta wait+1
         lda nbyte
         jmp put
-@fe:    jsr put_fe
-        jmp @l
 
+        .segment "CODE"
 ; put_esc: the escape A after the wait (as waits alone)
 put_esc:
         sta nbyte
+        lda #0
+        sta e_run
 @l:     lda wait
         ora wait+1
         ora wait+2
@@ -2679,8 +2759,11 @@ put_esc:
         lda nbyte
         jmp put
 
+        .segment "HICODE"
 ; put_fe: a wait alone ($FE L H), as much of wait as 16 bits hold
-put_fe: lda #$FE
+put_fe: lda #0
+        sta e_run
+        lda #$FE
         jsr put
         lda wait+2
         ora wait+3
@@ -2711,6 +2794,7 @@ put_fe: lda #$FE
         sta wait+3
         rts
 
+        .segment "CODE"
 ; put: A into MBUF at lp; full: toolong set, nothing written (A kept)
 put:    ldy lp+1
         cpy #>MBUF_END
@@ -3135,15 +3219,18 @@ scope_on:
         bpl @s
         ldx #INSTR_NV-1
         lda #0
+:       sta dv_ok,x             ; (0.31: the voices' rows drawn again)
+        dex
+        bpl :-
+        ldx #SC_NV-1
 :       sta sc_ll,x
         sta sc_lh,x
         sta sc_st,x
         sta sc_flat,x
-        sta dv_ok,x             ; (0.31: the voices' rows drawn again)
         dex
         bpl :-
         lda #$FF                ; (0.31: no trace drawn yet, not even
-        ldx #INSTR_NV-1         ;  flat)
+        ldx #SC_NV-1            ;  flat)
 :       sta sc_ke,x
         dex
         bpl :-
@@ -3174,6 +3261,7 @@ scope_on:
         sta VIC_SPREN
         rts
 
+SC_NV    = 6                    ; (0.36: the first two SIDs' voices)
 SC_FAST  = 1                    ; (0.31: the traces only as they change)
 SC_SEGS = 1                     ; (scopes.inc: the tables in the overlay,
 .define SC_RODATA "VISOV"       ;  the variables too)
@@ -3231,8 +3319,6 @@ dv_next:
         .pushseg
         .segment "OVVARS"
 dv_i:   .res 1
-dv_h:   .res INSTR_NV           ; the rows' sums as drawn
-dv_ok:  .res INSTR_NV           ; 0: to be drawn (scope_on)
         .popseg
 
         .segment "SCOPES"       ; (midiplay.cfg: $3F00-$3FBF, below the
@@ -3538,7 +3624,12 @@ draw_screen:
         ldx lab_i
         dex
         bpl @lab
-        .repeat INSTR_NV, i     ; the voices' numbers, in their colours
+        lda nchips              ; (0.36) more than two SIDs: in columns
+        cmp #3
+        bcc :+
+        jsr dv_head
+        jmp :++
+:       .repeat 6, i            ; the voices' numbers, in their colours
         .if i = 3
         lda vlast
         cmp #5
@@ -3781,6 +3872,18 @@ draw_prog:
 ; its instrument's name
 draw_voices:
 .if MP_VIS
+        lda nchips              ; (0.36) more than two SIDs: three a frame
+        cmp #3
+        bcc :++
+        lda #3
+        sta dv_k
+:       jsr dv_next
+        bcs dv_r
+        jsr dv_more
+        dec dv_k
+        bne :-
+dv_r:   rts
+:
         jsr dv_next             ; (0.31: a row a frame, one that changed:
         bcc @v                  ;  three or six a frame cost the scopes
         rts                     ;  theirs)
@@ -3788,6 +3891,14 @@ draw_voices:
         ldx #0
 .endif
 @v:     stx vi
+.if !MP_VIS
+        lda nchips
+        cmp #3
+        bcc :+
+        jsr dv_more
+        jmp @nn
+:
+.endif
         txa
         clc
         adc #R_VOICE
@@ -3801,29 +3912,8 @@ draw_voices:
         ldy #>txt_vnone
         jsr puts
         jmp @state
-@note:  lda v_key,x             ; the note: C-4, F#3 (60 is C-4)
-        ldx #0
-:       cmp #12
-        bcc :+
-        sbc #12
-        inx
-        bne :-
-:       stx voct
-        asl a
-        tax
-        lda txt_notes,x
-        jsr putc
-        lda txt_notes+1,x
-        jsr putc
-        lda voct
-        beq :+
-        clc
-        adc #'0'-1
-        jsr putc
-        jmp :++
-:       lda #'-'
-        jsr putc
-:       lda #CH_BLOCK
+@note:  jsr dv_note
+        lda #CH_BLOCK
         jsr putc
         jsr putc
         ldx vi
@@ -3899,8 +3989,146 @@ draw_voices:
 :       rts
 .endif
 
-; put_iname: the name of instrument A (12 letters: p_names + 12 x A)
+        .segment "HICODE"       ; (0.36)
+; dv_note: voice X's note: C-4, F#3 (60 is C-4)
+dv_note:
+        lda v_key,x
+        ldx #0
+:       cmp #12
+        bcc :+
+        sbc #12
+        inx
+        bne :-
+:       stx voct
+        asl a
+        tax
+        lda txt_notes,x
+        jsr putc
+        lda txt_notes+1,x
+        jsr putc
+        lda voct
+        beq :+
+        clc
+        adc #'0'-1
+        jmp putc
+:       lda #'-'
+        jmp putc
+; vnum: voice A's number: 1-9, A-O
+vnum:   clc
+        adc #'1'
+        cmp #'1'+9
+        bcc :+
+        adc #'A'-'1'-9-1        ; (carry set)
+:       rts
+; dv_head: (draw_screen) more than two SIDs: the columns' heads, over the
+; one of six rows
+dv_head:
+        ldx #R_VHEAD
+        ldy #1
+        jsr at
+        ldy #26
+:       lda #CH_BLOCK
+        jsr putc
+        dey
+        bne :-
+        sty dv_k                ; (the column's first voice)
+        iny
+@c:     sty tmp
+        ldx #R_VHEAD
+        jsr at
+        lda #<txt_l_vmore
+        ldy #>txt_l_vmore
+        jsr puts
+        lda tmp
+        clc
+        adc dv_w
+        tay
+        lda dv_k
+        adc #6
+        sta dv_k
+        cmp nvoices
+        bcc @c
+        rts
+; dv_more: (more than two SIDs) voice X in its column, six a column: its
+; number in its colour, its note (held: lit), its channel; in two columns
+; its sound too (9 letters)
+dv_more:
+        stx vi
+        lda #COL_PAPER
+        ldy v_state,x
+        dey
+        bne :+
+        lda #COL_ON
+:       sta dv_c
+        txa
+        ldy #1
+:       cmp #6
+        bcc :+
+        sbc #6
+        pha
+        tya
+        clc
+        adc dv_w
+        tay
+        pla
+        bcc :-
+:       adc #R_VOICE            ; (carry clear)
+        tax
+        jsr at_lp
+        ldy dv_w
+        dey
+        dey
+        dey
+        lda dv_c
+:       sta (lp),y
+        dey
+        bne :-
+        ldx vi                  ; (the number: X)
+        lda v_lit_col,x
+        sta (lp),y
+        txa
+        jsr vnum
+        jsr putc
+        lda #CH_BLOCK
+        jsr putc
+        ldx vi
+        lda v_state,x
+        beq @free
+        jsr dv_note
+        lda #CH_BLOCK
+        jsr putc
+        ldx vi
+        lda v_ch,x
+        clc
+        adc #1
+        jsr put2
+        lda dv_w
+        cmp #20
+        bcc @r
+        lda #CH_BLOCK
+        jsr putc
+        ldx vi
+        lda v_ins,x
+        ldy #9
+        jmp put_in
+@free:  ldy dv_w                ; (blank: 6 cells, or 16)
+        dey
+        dey
+        dey
+        dey
+        sty dv_c
+:       lda #CH_BLOCK
+        jsr putc
+        dec dv_c
+        bne :-
+@r:     rts
+        .segment "CODE"
+
+; put_iname: the name of instrument A (12 letters: p_names + 12 x A);
+; put_in: its first Y
 put_iname:
+        ldy #12
+put_in: sty pi_n
         sta m1
         lda #0
         sta m1+1
@@ -3921,7 +4149,7 @@ put_iname:
         jsr putc
         ldy pc_y2
         iny
-        cpy #12
+        cpy pi_n
         bcc :-
         rts
 
@@ -4082,7 +4310,10 @@ kb_col_top:                     ; each column's top: a black key, or none
         .endif
         .endrep
 v_lit_col: .byte COL_SEL, COL_ON, COL_VOICE3  ; the voices' colours (the
-        .byte COL_POINTER, COL_BTN, COL_TRACE ;  second SID's: 4-6)
+        .byte COL_POINTER, COL_BTN, COL_TRACE ;  second SID's: 4-6; then the
+        .repeat INSTR_CHIPS/2-1               ;  same six again)
+        .byte COL_SEL, COL_ON, COL_VOICE3, COL_POINTER, COL_BTN, COL_TRACE
+        .endrep
 
 ; at: dp = the screen at row X, column Y
 at:     tya
@@ -4338,11 +4569,17 @@ tflush: lda t_slot
         jmp tslots
 :       rts
 tslots: inc t_slot
+        lda v_qany              ; (0.36: no gate waits: nothing to look
+        beq @end                ;  through)
+        lda #0
+        sta v_qany
         ldx vlast
 @v:     lda v_qon,x             ; a gate on: its slot come?
         beq @f
         cmp t_slot
         beq :+
+        bcc :+
+        sta v_qany              ; (not yet)
         bcs @f
 :       jsr tvoice
         ldy #SID_AD
@@ -4362,6 +4599,8 @@ tslots: inc t_slot
         beq @n
         cmp t_slot
         beq :+
+        bcc :+
+        sta v_qany
         bcs @n
 :       jsr tvoice
         lda v_wave,x
@@ -4372,7 +4611,7 @@ tslots: inc t_slot
         sta v_qoff,x
 @n:     dex
         bpl @v
-        lda t_slot              ; the last: no more
+@end:   lda t_slot              ; the last: no more
         cmp #NSLOTS
         bcc :+
         lda #$01
@@ -4402,21 +4641,33 @@ ta_jiffy:
         rts
 
 ; draw_sids: how many SIDs were found, and the one or two that play:
-; "1 $D400", "2 $D400 $D420"
+; "1 $D400", "2 $D400 $D420", "8  24 VOICES"
 draw_sids:
         ldx #R_SIDS
         jsr clear_val
         lda nsid
         ora #'0'
         jsr putc
-        lda #>SID
+        lda nchips
+        cmp #3
+        bcc :+
+        lda #CH_BLOCK
+        jsr putc
+        jsr putc
+        lda nvoices
+        ldx #0
+        jsr putnum
+        lda #<txt_nvoi
+        ldy #>txt_nvoi
+        jmp puts
+:       lda #>SID
         ldx #<SID
         jsr puthex4
         lda nchips
         cmp #2
         bcc @r
-        lda sid2+1
-        ldx sid2
+        lda chip_hi+1
+        ldx chip_lo+1
         jmp puthex4
 @r:     rts
 
@@ -4878,33 +5129,37 @@ draw_tracks:
         lda (lp),y
         sta tl_d
         ldy #0
-@vc:    tya                     ; X = Y = the voice
-        tax
-        lda tl_d
+        ldx #0
+@vc:    lda tl_d                ; X the voice, Y the cell
         sta tl_k
-        lda #CH_BLOCK
         cpx nvoices
-        bcs @put
+        bcs @bl
         lda v_state,x           ; on this channel: its number; held: in
-        beq @bl                 ;  its colour (as on the keyboard)
+        beq @no                 ;  its colour (as on the keyboard)
         lda v_ch,x
         cmp tl_c
-        bne @bl
-        lda v_state,x
+        beq @yes
+@no:    lda nvoices             ; (0.36) more than six voices: only this
+        cmp #7                  ;  channel's, side by side, six at most
+        bcc @bl
+        inx
+        bne @vc
+@yes:   lda v_state,x
         cmp #1
         bne :+
         lda v_lit_col,x
         sta tl_k
 :       txa
-        clc
-        adc #'1' | $80
+        jsr vnum
+        jsr scr_rev
         .byte $2C
 @bl:    lda #CH_BLOCK
-@put:   sta (dp),y
+        sta (dp),y
         lda tl_k
         sta (lp),y
+        inx
         iny
-        cpy #INSTR_NV
+        cpy #6
         bcc @vc
         ldx tl_i
         bpl @l
@@ -5268,14 +5523,15 @@ k_ctl:  inc tempo_new           ; (drawn again: draw_ctl)
 ; kept (instr.inc's filt_write, as the engine writes it)
 vol_put:
         sei
-        ldy #0
+        ldy nchips
+:       dey
+        tya
+        pha
         jsr filt_write
-        lda nchips
-        lsr a
-        bcs :+                  ; (one SID)
+        pla
         tay
-        jsr filt_write
-:       cli
+        bne :-
+        cli
         rts
 
         .pushseg                ; (CODE: room since st_init's move; not in
@@ -5838,6 +6094,8 @@ txt_l_time: .byte "TIME", 0
 txt_l_lib:  .byte "SOUNDS", 0
 txt_l_sids: .byte "SIDS", 0
 txt_l_voices: .byte "  NOTE CH STATE INSTRUMENT", 0
+txt_l_vmore: .byte "  KEY CH", 0
+txt_nvoi:   .byte " VOICES", 0
 txt_fmt:    .byte "TYPE ", 0
 txt_trk:    .byte "  TRACKS ", 0
 txt_tpq:    .byte "  TPQ ", 0
@@ -5863,7 +6121,7 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 19 KB AT MOST", 0
+txt_long:   .byte "TOO LONG: 17 KB AT MOST", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
 txt_notrk:  .byte "NO TRACK IN THE FILE", 0
 txt_many:   .byte "OVER 16 TRACKS", 0
@@ -5982,7 +6240,6 @@ ch_mute:   .res 16              ;  muted now (the mutes and the solo)
 ch_ovr:    .res 16              ;  1 + the instrument chosen (0: the file's)
 TL_CLR = * - ch_used            ; (cleared at a load)
 rc_on:     .res 1               ; 1: a place in the REU (rq_bank)
-sid2:      .res 2               ; the second SID (high 0: none)
 ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
 fname:     .res NAME_MAX        ; the MIDI file
@@ -6004,6 +6261,9 @@ p_names:   .res 2
 ; the tracks
 t_ptr_lo:  .res MAX_TRK         ; (at the next item's event)
 t_ptr_hi:  .res MAX_TRK
+t_run:     .res MAX_TRK         ; (0.36) its notes left at once (a chord),
+t_lw0:     .res MAX_TRK         ;  its last wait (read_delta)
+t_lw1:     .res MAX_TRK
 t_kind:    .res MAX_TRK         ; the next item's kind (EK_)
 t_ch:      .res MAX_TRK         ; the channel
 t_done:    .res MAX_TRK
@@ -6028,6 +6288,16 @@ chan:      .res 1
 d1:        .res 1
 ; the voices
         instr_vars
+dv_h:      .res INSTR_NV        ; (dv_next) the voices' sums as drawn
+dv_ok:     .res INSTR_NV        ;  0: to be drawn (scope_on)
+kb_lit:    .res INSTR_NV        ; each voice's key lit ($FF: none)
+dv_w:      .res 1               ; (dv_more) a column's width: 20, 10
+dv_c:      .res 1
+dv_k:      .res 1
+pi_n:      .res 1               ; (put_in)
+sc_vlast:  .res 1               ; (the scopes: scopes.inc)
+sc_nvo:    .res 1
+sc_nch:    .res 1
 
         .segment "BSS2"         ; (0.27: $A600, between MBUF and LIB; cleared at the start)
 prog:      .res 16              ; the channels' programs
@@ -6086,7 +6356,6 @@ cap_hit:   .res 1               ; (frames with more than MAX_TICKS)
 mb_prev:   .res 1
 msg_col:   .res 1
 msg_len:   .res 1
-kb_lit:    .res INSTR_NV               ; each voice's key lit ($FF: none)
 tl_ch:     .res 16              ;  its rows' channels
 tl_n:      .res 1               ;  rows
 tl_sel:    .res 1               ;  the row chosen
@@ -6119,6 +6388,8 @@ cv_msg:    .res 2
 vq:        .res 4               ; a number read (a delta, a length)
 wait:      .res 4               ; the wait before the next item
 tick:      .res 4               ; the track's ticks so far
+e_run:     .res 1               ; (put_note) the item before's code: 0 none,
+e_lw:      .res 2               ;  1 a wait of 0; the wait before
 cur_ch:    .res 1               ; the track's channel as written ($FF none)
 nbyte:     .res 1
 tp:        .res 3               ; a tempo
@@ -6150,7 +6421,7 @@ nd:        .res 1
 rc_hit:    .res 1               ; 1: the file came from the REU
 rc_slot:   .res 1               ; the slot with the key ($FF: none)
 rc_empty:  .res 1               ; a slot never written ($FF: none)
-nsid:      .res 1               ; the SIDs found (the first two play)
+nsid:      .res 1               ; the SIDs found
 .if MP_VIS
 vis_d:                          ; (the visualizers': vis_init clears them)
 vl_age:    .res INSTR_NV        ; each voice's stamp as last seen

@@ -55,5 +55,5 @@ deep = ['(' * 34 + 'x+1' + ')' * 34, 'f(' * 28 + 'x' + ')' * 28, 'subst(' + 'f('
 t, c, pat = run(deep + ['bye'])
 check('too deep: ?OUT OF MEMORY, KEEP not touched', t.count('?OUT OF MEMORY') == 3 and not untouched(c, pat), (t[-200:], untouched(c, pat)[:8]))
 t, c, pat = run(['1/3+1/6', 'bye'])
-check('the banner: RUN64 ALJABR64 0.03, the cells free', 'RUN64 ALJABR64 0.03' in t and ' CELLS' in t, t[:120])
+check('the banner: RUN64 ALJABR64 0.04, the cells free', 'RUN64 ALJABR64 0.04' in t and ' CELLS' in t, t[:120])
 sys.exit(1 if fails else 0)

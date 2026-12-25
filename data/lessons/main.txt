@@ -1,0 +1,10 @@
+The music lessons
+=================
+
+They have a disk of their own:
+RUN64-LESSONS.D81 (lessons.d81 in
+the build). Mount it and open a
+lesson in Bench: PITCH is the first.
+
+CARDS, here, plays them from any
+drive: F5 opens a stack (.CRD).

@@ -1,11 +1,12 @@
 # pip, the file tool
 
-pip 0.06 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages disks): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 5051 bytes, 20 blocks.
+pip 0.07 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages disks): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 5051 bytes, 20 blocks.
 
 | Typed | Does |
 | --- | --- |
 | `PIP NAME` | prints the file (control codes shown reversed, as run64's pip) |
 | `PIP NAME /A` | prints an ASCII file: the lower case set, ASCII to PETSCII |
+| `PIP NAME /N` | prints it with line numbers (0.07; CP/M's `[N]`), with `/A` too; a copy is not numbered |
 | `PIP NAME /H` | the bytes, as Supermon's `M`: `.:0801 0B 08 0A 00 9E 32 30 36 .....206`, 8 a line. A PRG's addresses start at its load address, any other file's at 0 |
 | `PIP DEST=SRC`, `PIP SRC [TO] DEST` | a copy (run64's order; AmigaDOS's, which CLI's `COPY` gives); `9:` before a name means drive 9; `9:` alone means the same name there |
 | `PIP A=B+C+D`, `PIP A=B,C,D`, `PIP B C D A` | B, C and D joined into A, in that order (CP/M and RT-11 write commas). A takes B's type; a PRG after a PRG loses its load address (two bytes), so PRGs join as one program; SEQ and USR join byte for byte. The sources on one drive |
@@ -60,7 +61,7 @@ From memory:
 | replace | `[W]` write over read-only | | `/F` |
 | ASCII, binary | `[U]` `[L]` case; `[O]` object | `/A` ASCII, `/I` image, `/B` binary | `/A`; else bytes as they are |
 | devices: `CON:`, `LST:`, `PRN:`, `NUL:` | `PIP LST:=F` prints, `PIP F=CON:` types into a file until ^Z | devices as volumes | not yet: `4:` the printer as DEST, the keyboard as SRC (an empty line ends it): cheap, worth it |
-| line numbers, tabs, form feeds, page eject | `[N]`, `[T]`, `[F]`, `[P]` | | not yet: `/N` cheap, worth it; the others not |
+| line numbers, tabs, form feeds, page eject | `[N]`, `[T]`, `[F]`, `[P]` | | `/N` when printing (0.07); the others not |
 | a part of a file | `[Q...^Z]` stop at, `[S...^Z]` start at a string | | not yet: worth it for pulling a part out of a text |
 | confirm each | `[C]` (CP/M 3) | `/Q` | `/Q` (0.06, 104 bytes) |
 | hex check, system files, user area, archive bit | `[H]`, `[R]`, `[G]`, `[A]` | `/Y` system files | none (no such things on a CBM disk) |

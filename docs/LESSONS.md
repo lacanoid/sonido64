@@ -105,7 +105,7 @@ The shell with its objects about 12 KB, the bitmap 9 KB and a stack 4-12 KB, abo
 CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the guess: 3 KB for the shell and 1 KB for the player; the rest is the sound engine, the chooser, the mouse, the font), PITCH 7.3 KB: 20 cards, 41 phrases, six questions. Other than designed:
 
 - Stacks in the shell's own memory hold 12 KB; STAFF's bitmap will need room of its own (step 2: the stack read from the disk or the REU by card).
-- ASK is no object yet but actions (ASK, ANSWER, WANT); only the score of a run is kept (right the first time, on PITCH's last card). Stars and saves: step 3.
+- ASK is no object yet but actions (ASK, ANSWER, WANT); Points, stars and saves came with CARDS 0.02 ([CARDS.md](CARDS.md#scores-and-the-lessons-page)); players, boxes and badges: step 3.
 - Phrases are notes with a transposition (KEY), not degrees; degrees with SCALES.
 - PIANO is CARDS' own (17 white keys, larger than KLANG's 38, a letter on each).
 
@@ -144,6 +144,22 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 ### VOICES, the tenth stack
 
 16 cards, 32 phrases, six questions, 7.1 KB (2026-12-25): four chords by jumps or by the shortest way (`AB`), each voice alone and its line, the common notes, the nearest note, against the bass, fifths glued together, the 7 up, who may jump. Questions: one finger to Am, how many voices stay, together or against, G to C and F to G by the rules, which voice moved.
+
+### SEVENTHS, as built
+
+16 cards, seven questions, 6.9 KB (2026-12-25): a fourth note on the triad, the four kinds (maj7, 7, m7, m7b5), where the 7 pulls, which note three voices leave out, the seven of a key, ii V I with `AB`. Questions: hold a Cmaj7, a G7, a Dm7; floats or leans, home or hanging, warm or dark, whose 7 it is.
+
+### FUNCTIONS, as built
+
+16 cards, seven questions, 6.1 KB (2026-12-25): home, away and pull; the 4 and the 7 that decide; the stand-ins (Am, Dm, Bdim); one tune over both sets (`AB`); the ways round; A minor. Questions: which job, Dm's job, the three stand-ins to hold, was there a pull, another key.
+
+### VISITORS, as built
+
+15 cards, seven questions, 5.9 KB (2026-12-25): secondary dominants. Four chords with and without them (`AB`), Dm7 made D7, one for each chord of the key, the black key each brings, the chain E7 A7 D7 G7 C, a moment or a new key. Questions: hold D7, A7, E7; who pulls to Am; was there one; did it go where it pulled; what follows a C7.
+
+### BORROWED, LOOPS and REHARM, as built
+
+(2026-12-25; the user: "and lessons 14-16, entire part 2".) **BORROWED**, 15 cards, six questions: Fm, G# and A# from C minor; the line C A G# G; a visitor pushes, a borrowed chord colours. **LOOPS**, 14 cards, six questions: the last chord leads to the first; where a circle begins; the turnaround C A7 Dm7 G7; eight bars out of four; what keeps a loop fresh. **REHARM**, 15 cards, six questions: one tune under six sets of chords (`AB`, a workbench): a chord fits when it holds the tune's note; stand-ins, visitors, borrowed ones, a bass that steps; the last chord decides the end.
 
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 

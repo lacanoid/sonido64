@@ -1,6 +1,6 @@
 # PALETTE: the Ultimate 64's colours
 
-**PALETTE** 0.02 (`cmds/palette.s`, PALETTE.R64 in TOOLS on the main disk) shows the 16 colours with their names, changes their R G B, picks a preset palette, and saves the result to `PALETTE.DAT`. The user said: "Palette preferences: new firmware supports setting color palette. make a nice app for that, we might integrate this into prefs further on."
+**PALETTE** 0.03 (`cmds/palette.s`, PALETTE.R64 in TOOLS on the main disk) shows the 16 colours with their names, changes their R G B, picks a preset palette, and saves the result to `PALETTE.DAT`. The user said: "Palette preferences: new firmware supports setting color palette. make a nice app for that, we might integrate this into prefs further on."
 
 ## How it is set
 

@@ -3,7 +3,7 @@
 The file tool, on its own drive unless a name says `9:`.
 
 - `PIP NAME` the file printed
-- `/A` an ASCII file, `/H` its bytes in hex
+- `/A` an ASCII file, `/N` line numbers, `/H` its bytes in hex
 - `PIP A TO B`, `PIP B=A` a copy
 - `PIP 9:=A` A to drive 9, the same name
 - `PIP A B 9:`, `PIP 9:=A,B` each to drive 9

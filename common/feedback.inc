@@ -39,7 +39,8 @@
 ; and includes glyphs.inc before it: the corner is CH_FEEDBACK (docs/GLYPHS.md;
 ; chars14_mac's @ $C0, the ROM font's reversed @ $80)
 ; The program's IRQ must not use FB_MOD-$CBFF (what is there is moved
-; away meanwhile). Uses app_drv
+; away meanwhile, and FBLINE's code is there: DISKUTIL's frame counter
+; was, and changed it; the program asserts it). Uses app_drv
 ; (app.inc, with FEEDBACK): the drive it came from.
 ; ===========================================================================
 
@@ -63,6 +64,18 @@ FB_RAM   = $34                  ; (R6510: all RAM, for the swap)
 FB_ROW   = SCREEN + 24*40       ; the status line
 FB_CROW  = $D800 + 24*40        ;  its colours
 FB_LF    = 13
+
+; X = the drive, from the parameters: not app_drv, which in a program with
+; its variables at FB_MOD is under the I/O by now (DISKUTIL hung in LOAD)
+.macro fb_ldx
+.ifdef FB_TEXT
+        lda fb_par+2            ; (bit 7: the text at once)
+        and #$7F
+        tax
+.else
+        ldx fb_par+2
+.endif
+.endmacro
 
 fb_icon:
 .ifdef FB_AT_VAR
@@ -128,8 +141,8 @@ fb_op2: sta fb_par+2
         ldx #<fb_t_mod
         ldy #>fb_t_mod
         jsr SETNAM
+        fb_ldx                  ; (its drive)
         lda #FB_LF
-        ldx app_drv
         ldy #1
         jsr SETLFS
         lda #0
@@ -141,8 +154,8 @@ fb_op2: sta fb_par+2
         jmp @put
 @nomod: lda #0                  ; not there: the drive's status read (its
         jsr SETNAM              ;  light off), "NO FBLINE"
+        fb_ldx
         lda #FB_LF
-        ldx app_drv
         ldy #15
         jsr SETLFS
         jsr OPEN

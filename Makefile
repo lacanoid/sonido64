@@ -462,7 +462,7 @@ $(BUILD)/help_%.pet: data/help/%.md tools/asc2pet.py | $(BUILD)
 # action numbers of calc_tab.inc and the state's layout of calc.lbl
 $(BUILD)/%.cal: data/calc/%.cal.txt tools/calprg.py cmds/calc_tab.inc $(BUILD)/calc.prg
 	python3 tools/calprg.py cmds/calc_tab.inc $(BUILD)/calc.lbl $< $@
-# CARDS' stacks (docs/CARDS.md), NAME.CRD in the .d81's LESSONS folder
+# CARDS' stacks (docs/CARDS.md), NAME.CRD on the lessons disk
 $(BUILD)/%.crd: lessons/%.txt tools/stack.py tools/mml.py | $(BUILD)
 	python3 tools/stack.py $< $@
 # PATCH64's patch files (docs/PATCH64.md), NAME.PATCH in PATCHES, and the
@@ -617,7 +617,7 @@ LESSONS_D81 = $(BUILD)/lessons.d81
 LESSONS_APPS = cards orgel klang read prefs
 lessons: $(LESSONS_D81)
 U64_DISKS += $(LESSONS_D81)
-$(BUILD)/lessonsreadme.pet: data/lessons/readme.txt tools/asc2pet.py | $(BUILD)
+$(BUILD)/lessons%.pet: data/lessons/%.txt tools/asc2pet.py | $(BUILD)
 	python3 tools/asc2pet.py $< $@
 $(BUILD)/appslessons.prg: $(LESSONS_APPS:%=data/apps/%.r64.txt) $(LESSONS_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslessons.txt $(foreach a,$(LESSONS_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
@@ -716,7 +716,7 @@ $(U64_CFG_DIR)/%.cfg: tools/u64cfg.py | $(BUILD)
 	python3 tools/u64cfg.py $* $@
 u64cfg: $(U64_CFGS)
 u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
-	for d in $(U64_DISKS) $(KICK64_CRT); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $$d)" $$d || exit 1; done
+	for d in $(U64_DISKS) $(KICK64_CRT); do C1541="$(C1541)" python3 tools/u64run.py --ftp-only $$(case $$d in *lessons*) echo --keep cards.sav;; esac) --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $$d)" $$d || exit 1; done
 	for c in $(U64_CFGS); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $$c || exit 1; done
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
 $(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)

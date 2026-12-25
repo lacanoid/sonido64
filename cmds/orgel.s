@@ -222,7 +222,7 @@ sid_of_z = zt
         .word $0801
         .include "orgel.r64.inc"
         .segment "EXEHDR"
-        prog_info "+PNCEIDAGKJ #TE"
+        prog_info "+PNCEIDAGKJH #TE"
         jmp start
 
         .segment "INIT"         ; (run once; then the piano's characters)
@@ -1539,7 +1539,9 @@ kscan:  lda #$FF
         ldx #7
 @col:   lda col_sel,x
         sta CIA1_PRA
-        lda CIA1_PRB
+:       lda CIA1_PRB            ; (settled: two alike, as SCNKEY does; the
+        cmp CIA1_PRB            ;  turbo)
+        bne :-
         eor #$FF
         and jfree
         sta mnew,x

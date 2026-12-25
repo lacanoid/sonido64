@@ -741,11 +741,11 @@ k_run:  lda nfiles
         cmp #FD_FLAG
         bne :+
         jmp fd_open
-:       jsr is_image            ; a disk image (NAME.D64 ...): mounted on
-        bcc :+                  ; drive 8 (an Ultimate's IEC drive), or
-        lda #SFX_OPEN           ; gone into (CD)
+:       jsr is_image            ; a disk image (NAME.D64 ...): gone into
+        bcc :+                  ;  with CD, on an Ultimate's IEC drive too
+        lda #SFX_OPEN           ;  (B mounts it: boot.inc)
         jsr snd_play
-        jmp k_image
+        jmp k_cdimg
 :       ldx sel
         lda f_type,x
         cmp #'D'                ; DIR: into it
@@ -1166,7 +1166,7 @@ fold:   cmp #$40
 ; (img_ext: .D64 .D71 .D81 .DNP .G64 .G71), whatever its type and size;
 ; or by its size when the name is cut (the Ultimate's IEC drive cuts long
 ; names to 16 characters since firmware 3.15, the extension with them): a
-; PRG, SEQ or USR of 16 characters or more without an extension, as many
+; name of 16 characters or more without an extension, as many
 ; blocks as an image has (im_sz)
 is_image:
         lda sel
@@ -1204,14 +1204,7 @@ is_img: sta ii
 @r:     rts
 @cut:   cpy #16-4               ; a cut name
         bcc @no
-        lda f_type,x
-        cmp #'P'
-        beq :+
-        cmp #'S'
-        beq :+
-        cmp #'U'
-        bne @no
-:       ldy #IM_N-3
+        ldy #IM_N-3
 @s:     lda f_blk_lo,x
         sec
         sbc im_sz,y
@@ -1278,14 +1271,15 @@ file_icon:
 @doc:   lda #CH_DOC
         rts
 
-; k_image: a disk image chosen. On an Ultimate (command interface) whose
-; software IEC drive this is: mounted on drive 8 (the emulated 1541),
-; then drive 8 is shown: its programs run as from any disk. Elsewhere
-; (sd2iec): gone into with CD.
+; k_image: a disk image to be booted (boot.inc). On an Ultimate (command
+; interface) whose software IEC drive this is: mounted on drive 8 (the
+; emulated 1541), then drive 8 is shown. Elsewhere (sd2iec): gone into.
 k_image:
         jsr img_iec
-        beq @mount
-@cd:    jsr k_cd                ; refused (a 1541: 31; a drive with
+        beq im_mnt
+; k_cdimg: into the chosen disk image with CD, as RETURN does
+k_cdimg:
+        jsr k_cd                ; refused (a 1541: 31; a drive with
         lda d_ok                ;  folders only: 62, 71): said plainly
         bne :++
         lda d_buf
@@ -1302,7 +1296,7 @@ k_image:
         ldx #>txt_noimg
         jmp msg_bad
 :       rts
-@mount: lda sel                 ; its name, for the library (ult.inc:
+im_mnt: lda sel                 ; its name, for the library (ult.inc:
         jsr name_addr           ; ult_fatmnt: the path, the folder, the
         ldx sel                 ; mount)
         ldy f_len,x
@@ -2745,15 +2739,22 @@ draw_list:
         jsr put_space           ; 29: the icon
         lda fi
         jsr file_icon
+        sta ty_s
         jsr put_char
         jsr put_space           ; 31-33: the type; 34: "<" locked
+        ldy #5                  ; a disk image: DIR, as sd2iec has them
+        lda ty_s
+        cmp #CH_DISK
+        beq :+
+        ldy #2                  ; an app: APP
         ldx fi
-        lda dl_n                ; an app: APP
+        lda dl_n
         cmp #NAME_LEN
         bcs @ty
-        ldx #2
-:       lda txt_app,x
+:       ldx #2
+:       lda txt_app,y
         sta ty_s,x
+        dey
         dex
         bpl :-
         bmi @ty3
@@ -4284,7 +4285,7 @@ ext_son64:   .byte ".SON64", 0
 ext_mid:     .byte ".MID", 0
 ext_cfg:     .byte ".CFG", 0
 nm_boot:     .byte "RUN64", 0
-txt_app:     .byte "APP"
+txt_app:     .byte "APP", "DIR"
 img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
              .byte ".G64", 0, ".G71", 0
 IMG_N = * - img_ext

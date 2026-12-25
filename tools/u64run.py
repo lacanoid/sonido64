@@ -38,7 +38,7 @@ drive A's bus_id), else --drive / U64_DRIVE, else 8. LOAD":*",N loads the
 disk's first file (":*" as both a 1541 and a 1581 take it; "*" alone is
 "the last file" on a 1581 after a load), so on sonido64.d81 that is UBENCH.
 """
-import argparse, ftplib, os, socket, sys, time, urllib.request, urllib.error
+import argparse, ftplib, os, shutil, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error
 
 KEYBUF, NDX, SCREEN = 0x0277, 0x00C6, 0x0400
 READY = bytes([0x12, 0x05, 0x01, 0x04, 0x19, 0x2E])   # READY. in screen codes
@@ -169,7 +169,25 @@ def run_rest(host, image, password, mount_only, drive=None):
     print('RUN, when the load is done')
 
 
-def ftp_put(host, image, password, folder, name=None):
+def keep_file(old, image, name, c1541):
+    """a copy of IMAGE with the SEQ file NAME of the image OLD in it (its path;
+    None: OLD has none, or it does not fit): what the user made on a disk
+    that a new build replaces, CARDS' scores"""
+    d = os.path.dirname(old)
+    got, new = os.path.join(d, 'kept'), os.path.join(d, 'new.d81')
+    run = lambda *a: subprocess.run([c1541, *a], capture_output=True, text=True)
+    run('-attach', old, '-read', f'{name},s', got)
+    if not os.path.exists(got) or not os.path.getsize(got):
+        return None
+    shutil.copy(image, new)
+    run('-attach', new, '-write', got, f'{name},s')
+    back = os.path.join(d, 'back')
+    run('-attach', new, '-read', f'{name},s', back)
+    same = os.path.exists(back) and open(back, 'rb').read() == open(got, 'rb').read()
+    return new if same else None
+
+
+def ftp_put(host, image, password, folder, name=None, keep=None):
     """The image to FOLDER on the Ultimate (its FTP server), replacing one
     of the same name. The folder's case need not match (/sd finds /SD)."""
     name = name or os.path.basename(image)
@@ -189,9 +207,21 @@ def ftp_put(host, image, password, folder, name=None):
                     else:               # a folder not there yet (/SD/RUN64): made
                         f.mkd(part)
                         f.cwd(part)
-        with open(image, 'rb') as fh:
-            f.storbinary(f'STOR {name}', fh)
-        print(f'{host}: {name} copied to {f.pwd()}')
+        with tempfile.TemporaryDirectory() as tmp:
+            kept = None
+            if keep:                    # the disk there: its scores kept
+                old = os.path.join(tmp, 'old.d81')
+                try:
+                    with open(old, 'wb') as fh:
+                        f.retrbinary(f'RETR {name}', fh.write)
+                    kept = keep_file(old, image, keep, os.environ.get('C1541', 'c1541'))
+                except ftplib.error_perm:
+                    pass                # (none there yet)
+                except (ftplib.Error, OSError) as e:
+                    sys.exit(f'{host}: {name} not copied, its {keep} could not be read ({e})')
+            with open(kept or image, 'rb') as fh:
+                f.storbinary(f'STOR {name}', fh)
+        print(f'{host}: {name} copied to {f.pwd()}' + (f', {keep} kept' if kept else ''))
 
 
 def run_socket(host, image, password, mount_only):
@@ -221,6 +251,7 @@ def main():
     ap.add_argument('--ftp-dir', default=os.environ.get('U64_FTP_DIR', '/SD'),
                     help='where the image is copied to stay (default /SD)')
     ap.add_argument('--ftp-name', help='the name on the Ultimate (else the file\'s own)')
+    ap.add_argument('--keep', help='with --ftp-only: this SEQ file of the disk there is kept (CARDS.SAV)')
     ap.add_argument('--no-ftp', action='store_true', help='do not copy the image by FTP')
     ap.add_argument('--ftp-only', action='store_true',
                     help='only copy the image by FTP; the C64 is not touched')
@@ -229,7 +260,7 @@ def main():
         sys.exit('no host: -H HOST or U64_HOST=...')
     if a.ftp_only:
         try:
-            ftp_put(a.host, a.image, a.password, a.ftp_dir, a.ftp_name)
+            ftp_put(a.host, a.image, a.password, a.ftp_dir, a.ftp_name, a.keep)
         except (ftplib.Error, OSError) as e:
             sys.exit(f'{a.host}: FTP copy to {a.ftp_dir} failed ({e})')
         return

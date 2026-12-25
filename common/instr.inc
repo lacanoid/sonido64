@@ -67,7 +67,9 @@
 ; second; nvoices 3 or 6, vlast the last (2 or 5), nchips 1 or 2. Each
 ; voice's registers at vb_lo/vb_hi (vsid: sidp = them), its chip in
 ; v_chip_t; each chip its own filter (f_* by chip; its registers at
-; chip_lo/chip_hi + F_*). sids_clear: every chip's registers 0, A the
+; chip_lo/chip_hi + F_*). INSTR_CHIPS over 2 (MIDIPLAY 0.36: 8): the
+; program fills chip_lo, chip_hi, X their number to voices_setup: voices
+; 0-2 on the first, 3-5 on the second and on. sids_clear: every chip's registers 0, A the
 ; volume.
 ;
 ; Slots (INSTR_SLOTS, MIDIPLAY 0.27; docs/MIDI.md, Timing): the gates are
@@ -244,6 +246,10 @@ v_qn:      .res INSTR_NV        ;  many as the gate on waited)
 v_qon:     .res INSTR_NV        ; this frame's: the gate on's slot (0 none)
 v_qoff:    .res INSTR_NV        ;  the gate off's
 vskip:     .res 1               ; (voices_frame: NTSC's frame without the engine)
+v_qany:    .res 1               ; not 0: gates wait for their slots
+.if INSTR_CHIPS > 2
+v_rage:    .res INSTR_NV        ; frames since the gate went off
+.endif
 .endif
 .ifdef INSTR_LIVE
 v_chip_t:  .res INSTR_NV        ; a voice's chip, its bit in the chip's
@@ -635,6 +641,9 @@ voice_take:
         sta v_qon,x
         sta v_qoff,x
         sta v_qo,x
+.if INSTR_CHIPS > 2
+        sta v_rage,x
+.endif
         lda eslot
         sta v_qs,x
 .endif
@@ -1141,9 +1150,40 @@ csid:   pha
         rts
 
 .ifndef INSTR_LIVE
-vmask:    .byte 1, 2, 4, 1, 2, 4        ; a voice's bit in its chip's filter
-v_chip_t: .byte 0, 0, 0, 1, 1, 1        ; its chip
-v_reg_t:  .byte 0, 7, 14, 0, 7, 14      ; its registers in the chip
+vmask:    .repeat INSTR_CHIPS           ; a voice's bit in its chip's filter
+          .byte 1, 2, 4
+          .endrep
+v_chip_t: .repeat INSTR_CHIPS, i        ; its chip
+          .byte i, i, i
+          .endrep
+v_reg_t:  .repeat INSTR_CHIPS           ; its registers in the chip
+          .byte 0, 7, 14
+          .endrep
+
+.if INSTR_CHIPS > 2
+; voices_setup: the voices on the X SIDs at chip_lo, chip_hi (filled by the
+; program; MIDIPLAY): voices 0-2 on the first, 3-5 on the second ...
+voices_setup:
+        stx nchips
+        txa
+        asl a
+        adc nchips              ; (carry clear)
+        sta nvoices
+        tax
+        dex
+        stx vlast
+@v:     ldy v_chip_t,x
+        lda chip_lo,y
+        clc
+        adc v_reg_t,x
+        sta vb_lo,x
+        lda chip_hi,y
+        adc #0
+        sta vb_hi,x
+        dex
+        bpl @v
+        rts
+.else
 
 ; voices_setup: the voices on the SID at $D400 and the second at A (low)
 ; Y (high); Y = 0: none (3 voices)
@@ -1176,6 +1216,7 @@ voices_setup:
         dex
         bpl @v
         rts
+.endif
 .else
 ; voices_setup (INSTR_LIVE): the voices on the X SIDs at chip_lo, chip_hi
 ; (filled by the program): voice v is on SID v mod X, its voice v / X, so
@@ -1422,10 +1463,10 @@ voices_frame:
         beq :+
 .ifdef INSTR_SLOTS
         ldy vskip
-        bne @n
+        bne @nj
 .endif
         dec v_dly,x
-        jmp @n
+@nj:    jmp @n
 :       lda v_ipl,x             ; zt = its instrument
         sta zt
         lda v_iph,x
@@ -1439,6 +1480,7 @@ voices_frame:
 .ifdef INSTR_SLOTS
         lda v_qs,x              ;  envelope and the gate: at its slot
         sta v_qon,x             ;  (the timer IRQ)
+        sta v_qany
         jmp @n
 .endif
         lda v_ad,x              ;  envelope and the gate
@@ -1475,12 +1517,18 @@ voices_frame:
 @ctrl:  ldy #SID_CTRL
         sta (sidp),y
         sta sh_ctrl,x
+.if INSTR_CHIPS > 2
+        lsr a                   ; (the gate off: v_fade)
+        bcs @qo
+        jsr v_fade
+.endif
 .ifdef INSTR_SLOTS
 @qo:    lda v_qo,x              ; the gate off: at its slot this frame
         beq @n
         dec v_qn,x              ;  (its frames counted)
         bne @n
         sta v_qoff,x
+        sta v_qany
         lda #0
         sta v_qo,x
 .endif
@@ -1521,6 +1569,25 @@ voices_frame:
 @fn:    dex
         bpl @f
         rts
+.if INSTR_CHIPS > 2
+; v_fade: (0.36, as ORGEL: many voices) voice X's gate is off: no chain
+; to come and its release silent: free, no more work a frame
+v_fade: lda v_ci,x
+        bne @r
+        inc v_rage,x
+        lda v_sr,x
+        and #$0F
+        tay
+        lda rel_t,y
+        beq @r                  ; (the slowest three: not counted)
+        cmp v_rage,x
+        bcs @r
+        lda #0
+        sta v_state,x
+@r:     rts
+; the release, by SR's low nibble: frames until it is silent (6 ms to 3 s)
+rel_t:  .byte 2, 3, 4, 5, 7, 10, 12, 14, 17, 39, 77, 122, 152, 0, 0, 0
+.endif
 
 .else
 ; live_on: (INSTR_LIVE, voice_take's) voice X was ready (state 0: its

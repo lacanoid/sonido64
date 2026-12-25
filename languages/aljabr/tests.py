@@ -347,8 +347,8 @@ def worksheet(check):
     cells = lambda c: int(row(c, 24)[-11:].split()[0])
     free = []
     # the start, an expression, each command, an error, the line again
-    sheet([at('the title', 0, '* ALJABR64 V0.03 ' + '=' * 23), at('empty', 5, 'A TYPES ONE: x^2-5*x+6=0'),
-           at('the buttons', 21, 'AUTHOR   SIMPLIFY   EXPAND   FACTOR'), at('the buttons', 23, 'SOLVE   DIFF   SUBST      F3 PROMPT'),
+    sheet([at('the title', 0, '* ALJABR64 V0.04 ' + '=' * 23), at('empty', 5, 'A TYPES ONE: x^2-5*x+6=0'),
+           at('the buttons', 21, 'AUTHOR   SIMPLIFY   EXPAND   FACTOR'), at('the buttons', 23, 'SOLVE   DIFF   INTEG   SUBST   F3 >'),
            lambda c: free.append(cells(c)), 'e', at('nothing there', 24, 'NONE HIGHLIGHTED'),
            'a(x+1)^2', at('typing', 24, 'AUTHOR: (x+1)^2'), CR, rows('author', ['#1   (x+1)^2']), lit('the new one lit', 3),
            'e', 'f', 's', 'd', 'a#2=0', CR, 'v',
@@ -377,7 +377,7 @@ def worksheet(check):
     disk = {}
     c = sheet(['a(x+1)^2', CR, 'e', 'f(', 'x', 'a5', CR, UP, UP, DEL, at('removed', 24, '#2 REMOVED'), 'x',
                rows('without #2', ['#1   (x+1)^2', '#3   (x+1)^2             factor(#2)', '#4   5']),
-               SAVE, 'work', CR, at('saved', 24, 'SAVED'), at('its name', 0, '* ALJABR64 V0.03  work.alj ' + '=' * 13)], disk=disk)
+               SAVE, 'work', CR, at('saved', 24, 'SAVED'), at('its name', 0, '* ALJABR64 V0.04  work.alj ' + '=' * 13)], disk=disk)
     check('worksheet the file', disk, {b'WORK.ALJ': ('U', P('#1 := (x+1)^2\r#3 := (x+1)^2\r#4 := 5\r'))})
     sheet(['aexpand((a+b+c+d)^4)', CR, 'a#1+1', CR, 'a#2-1', CR, UP, DEL, at('a long one uses it', 24, 'A LONG ONE USES IT'), 'x', DOWN, DEL,
            at('the last goes', 24, '#3 REMOVED')])
@@ -457,7 +457,7 @@ def main():
         got, out, c = answers([a for a, _ in cases])
         for (a, w), g in zip(cases, got):
             check(a, g, w)
-        if 'RUN64 ALJABR64 0.03' not in out:
+        if 'RUN64 ALJABR64 0.04' not in out:
             bad += 1
             print('FAIL the banner')
         for lines, want in SESSIONS:
@@ -497,6 +497,7 @@ def main():
         want['solve'] = ['x=3/2', '[x=2,x=3]', '[x=1/2,x=-2,x=3]', 'x=-b/a+c/a', 'solve(sin(x)=x,x)']
         want['factor'] = ['2^3*3^2*5', '641*6700417', '(2*x+3)*(3*x-2)', '(x-1)^2*(x+2)*(3*x-1)', '[-2,9,-9,-1,3]']
         want['algebra'] = ['2*x+y', 'x^2*y', '4', 'a^2-b^2', 'z+3', '2*log(x)+log(y)']
+        want['area'] = ['x^3/3', '-x*cos(x)+sin(x)', 'exp(x^2)/2', 'x*exp(x^2)', '32/3', 'integrate(exp(x^2),x)', '-x^7/5040+x^5/120-x^3/6+x']
         want['openbox'] = ['12*(x-6)*(x-2)', '[x=2,x=6]', '128', '2*a^3/27']      # (a worksheet)
         for name, ws in want.items():
             lines = open(os.path.join(D, 'examples', name + '.alj')).read().strip('\n').split('\n')
@@ -563,7 +564,28 @@ def main():
                 except Exception as ex:
                     v = float('nan')
                 check('diff %s at %s: %s' % (e, x, g), abs(v - w) < 1e-5 * (1 + abs(w)), True)
+        # integrate: the slope of the answer is what it was; the ones it leaves; ends; taylor
+        es = ['x^2+3*x+1', 'exp(2*x)', 'x*exp(x^2)', 'x^2*exp(3*x)', '1/x', '1/(2*x+1)', 'sqrt(x)', '1/sqrt(x)', '(x+1)*(x-2)',
+              '(x^2+1)^2', 'x*(x^2+1)^5', 'x*sin(x)', 'x^2*cos(2*x)', 'sin(x)^2', 'cos(3*x)^2', 'x*log(x)', 'log(x)', 'tan(x)',
+              '2^x', 'sin(x)*cos(x)', 'x/(x^2+1)', 'sqrt(2*x+1)', '(x+1)*exp(x)', 'log(x)/x', '1/(x*log(x))', '7', 'x^-3', 'sin(2*x+1)/3']
+        got, out, c = answers(['integrate(%s,x)' % e for e in es])
+        for e, g in zip(es, got):
+            for x in (1.2, 1.4):
+                h = 1e-5
+                try:
+                    v = (pyval(g, x + h, float) - pyval(g, x - h, float)) / (2 * h)
+                except Exception as ex:
+                    v = float('nan')
+                w = pyval(e, x, float)
+                check('integrate %s at %s: %s' % (e, x, g), abs(v - w) < 1e-5 * (1 + abs(w)), True)
+        for q, w in (('integrate(exp(x^2),x)', None), ('integrate(1/(x^2+1),x)', None), ('integrate(g(x),x)', None), ('integrate(exp(x^2),x,0,1)', None),
+                     ('integrate(a*x^n,x)', 'a*x^(n+1)/(n+1)'), ('integrate(x^2,y)', 'x^2*y'), ('integrate(x^2=y,x)', 'x^3/3=x*y'),
+                     ('integrate(x^2,x,0,3)', '9'), ('integrate(sin(x),x,a,b)', 'cos(a)-cos(b)'), ('taylor(x^3,x,1,3)', '(x-1)^3+3*(x-1)^2+3*(x-1)+1'),
+                     ('taylor(exp(x),x,0,5)', 'x^5/120+x^4/24+x^3/6+x^2/2+x+1'), ('taylor(log(x),x,1,2)', 'x-(x-1)^2/2-1'), ('taylor(cos(x),x,0,0)', '1')):
+            check(q, answers([q])[0][0], w or q)
     if 5 in parts:
+        sheet_i = __import__('sheettest')
+        sheet_i.sheet([*'ax^2', sheet_i.CR, 'i', lambda c: check('worksheet INTEG', ' '.join(sheet_i.row(c, 4).split()), '#2 x^3/3 integrate(#1,x)')])
         worksheet(check)
     print('%d tests, %d failed' % (total, bad))
     return bad

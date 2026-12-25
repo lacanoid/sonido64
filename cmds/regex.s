@@ -20,7 +20,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define REGEX_VERSION "0.04"
+.define REGEX_VERSION "0.05"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -104,7 +104,7 @@ RX_ZP = rx_p
 
         .include "regex.r64.inc"        ; (its resource lines: REGEX.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGKA #T"
+        prog_info "+PNCEIDGKAH #T"
 
         .segment "CODE"
 

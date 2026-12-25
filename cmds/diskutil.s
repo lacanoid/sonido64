@@ -54,7 +54,12 @@ DP_BUF_END = $C000
 DP_TMPBLK  = 31                 ; (PROBE.TMP's blocks: DP_BUF's room)
 .endif
 
-.define DU_VERSION "0.02"
+.define DU_VERSION "0.03"
+
+        .segment "BSS"          ; (first in BSS, below FB_MOD: the IRQ counts
+fcount: .res 1                  ;  on while FBLINE is at $C100-$CBFF)
+        .assert fcount < $C100, lderror, "fcount in FBLINE's place"
+        .segment "CODE"
 
 .macro dlgs s                   ; a line of a box (dlg)
         jsr dlg_s
@@ -3961,7 +3966,6 @@ FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "CODE"
 
         .segment "BSS"
-fcount:    .res 1               ; frames (the IRQ counts)
 ld_drive:  .res 1               ; the drive we came from
 scanned:   .res 1
 cur:       .res 1               ; the chosen drive (0-3: 8-11)

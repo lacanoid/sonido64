@@ -9,22 +9,22 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1675 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 21126 | 84 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 20532 | 81 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 16700 | 66 | Minibench in the ROM font, the library from xdos64 |
-| KLING | 23245 | 92 | the effect editor |
+| UBENCH | 21129 | 84 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 20535 | 81 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 16703 | 66 | Minibench in the ROM font, the library from xdos64 |
+| KLING | 23229 | 92 | the effect editor |
 | IMON | 2058 | 9 | the command-line shell |
 | AMON | 8233 | 33 | CLI: imon with defined commands, and xdos64's REU part |
-| CHOOSE | 6152 | 25 | the file chooser command |
-| INFO | 7756 | 31 | the system report |
+| CHOOSE | 6136 | 25 | the file chooser command |
+| INFO | 7741 | 31 | the system report |
 | ALARMCLOCK | 9056 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 8636 | 34 | a demo: boxes as fast as possible |
-| UILAB | 23231 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
+| UILAB | 23237 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11689 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 14637 | 58 | the core: the nucleus, the Ultimate library and its stub |
-| TXED64 | 15561 | 62 | the text and BASIC editor |
-| CHECKLIST | 19688 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 14945 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| XDOS64 | 14647 | 58 | the core: the nucleus, the Ultimate library and its stub |
+| TXED64 | 15545 | 62 | the text and BASIC editor |
+| CHECKLIST | 19672 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
+| READ | 14929 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14302 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
@@ -51,7 +51,7 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12931 | 12950 | 12856 |  |  |  |
+| mb/mb64.s | 12921 | 12940 | 12863 |  |  |  |
 | common/ports.inc | 1246 | 1246 | 1246 |  |  |  |
 | mb/apps.inc | 1234 | 1234 | 1234 |  |  |  |
 | mb/persist.inc | 1204 | 1204 | 234 |  |  |  |
@@ -60,7 +60,7 @@ By file (bytes in the program file):
 | mb/menu.inc | 669 | 669 | 637 |  |  |  |
 | mb/boot.inc | 589 | 555 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 |  |
-| common/font.inc | 459 | 492 | 392 |  |  |  |
+| common/font.inc | 472 | 505 | 388 |  |  |  |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
@@ -82,14 +82,14 @@ By file (bytes in the program file):
 | imon/imon.s |  |  |  | 1484 | 1274 |  |
 | build/amon_info.inc |  |  |  | 515 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 11272 |
+| xdos/xdos64.s |  |  |  |  |  | 11282 |
 | common/clip.inc |  |  |  |  |  | 951 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26345 | 25751 | 21919 | 8376 | 2056 | 14698 |
+| **in the file** | 26348 | 25754 | 21922 | 8376 | 2056 | 14708 |
 | BSS | 9691 | 9265 | 9265 | 308 | 103 | 79 |
 
 ## Minibench's build options
@@ -98,10 +98,10 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 20761 | 82 | 11998 | 2048 | 9689 |
-| BENCH | 0 | 0 | 0 | 20167 | 80 | 11405 | 2048 | 9263 |
-| MB64 | 1 | 1 | 0 | 16335 | 65 | 11194 | 0 | 9263 |
-| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17670 | 70 | 11281 | 2048 | 9689 |
+| UBENCH | 0 | 0 | 1 | 20764 | 82 | 12001 | 2048 | 9689 |
+| BENCH | 0 | 0 | 0 | 20170 | 80 | 11408 | 2048 | 9263 |
+| MB64 | 1 | 1 | 0 | 16338 | 65 | 11197 | 0 | 9263 |
+| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17673 | 70 | 11284 | 2048 | 9689 |
 
 What each option costs in the file, from the table:
 
@@ -113,7 +113,7 @@ What each option costs in the file, from the table:
 | Module | Bytes | Where it runs | In |
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 208 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
-| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 333 (16 in BSS); -5484 with a zero-page range and a hook (KLING) | in the program | KLING, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
+| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 333 (16 in BSS); -5468 with a zero-page range and a hook (KLING) | in the program | KLING, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
 | transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 426; zoom 285, fade 94, blinds 108, dissolve 113, tv 318, the two slides 195, their REU part 364 and its pages found 178 (70 in BSS, all built) | in the program | UILAB |
 | pop-up menus, pull-downs, select controls (`common/popup.inc`) | 886 (283 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
 | a dialog's frame (`common/frame.inc`) | 325 | in the program | UILAB |

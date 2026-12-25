@@ -31,7 +31,7 @@
         .include "caps.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.30"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.31"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -5106,6 +5106,12 @@ su_free:
 su_arm2:
         lda #'#'
         sta pi_w
+        jsr su_ar
+        lda #'+'                ; (left '#', tb_go found no program's +H:
+        sta pi_w                ;  all at 1 MHz with AUTO, 0.83 and 0.84)
+        clc
+        rts
+su_ar:
         ldx #2
 su_al:     stx su_k
         lda #<MEM_TPA

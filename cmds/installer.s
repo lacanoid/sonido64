@@ -29,7 +29,7 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 ULT_XDOS = 1                    ; (app.inc's TV)
         .include "ultapi.inc"
 
-.define INSTALLER_VERSION "0.01"
+.define INSTALLER_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -326,7 +326,10 @@ drives: lda VIC_SPENA           ; (no sprite over the bus: MIDIPLAY's
         sta FS_TB
         ldx dn
         lda di_kind
-        sta d_kind-DRV_1ST,x
+        cmp #DK_VICE            ; (a drive as any: not chosen for its folders)
+        bne :+
+        lda #DK_OTHER
+:       sta d_kind-DRV_1ST,x
         txa                     ; its text: d_txt + 24 (dn - 8)
         sec
         sbc #DRV_1ST

@@ -1,0 +1,318 @@
+; FUNCTIONS: the twelfth stack of lessons, the curriculum's disk 2
+; (docs/CURRICULUM.md, functional harmony): home, away and pull; the two
+; notes that decide; which chords stand in for which; the road round; minor.
+; The chords to be held: keys that give no phantom key.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK FUNCTIONS
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=40%
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- the three jobs
+
+PHRASE ROAD   T100 @"SAW" L2 O4 (CEG)(CFA)(<B>DG)(CEG)1
+PHRASE PHOME  T100 @"SAW" L2 O4 (CEG)1
+PHRASE PAWAY  T100 @"SAW" L2 O4 (CEG)(CFA)1
+PHRASE PPULL  T100 @"SAW" L2 O4 (CEG)(<B>DG)1
+
+; ---- the stand-ins, each after the chord it stands in for
+
+PHRASE FAMH   T100 @"SAW" L2 O4 (CEG)(CEA)1
+PHRASE FAMA   T100 @"SAW" L2 O4 (CFA)(DFA)1
+PHRASE FAMP   T100 @"SAW" L2 O4 (<B>DG)(<B>DF)1
+
+; ---- one tune, two sets of chords: C F G C, Am Dm Bdim C
+
+PHRASE FIRST
+  A: T112 @"LEAD" L4 O5 ECE2 FAF2 D<B>D2 C1
+  B: @"MID" L1 O4 GABG
+  C: @"BASS" L1 O3 C<FG>C
+PHRASE OTHER
+  A: T112 @"LEAD" L4 O5 ECE2 FAF2 D<B>D2 C1
+  B: @"MID" L1 O4 EAFE
+  C: @"BASS" L1 O2 A>D<B>C
+
+; ---- the ways round
+
+PHRASE AMEN   T100 @"SAW" L2 O4 (CEG)(CFA)(CEG)1
+PHRASE BACKW  T100 @"SAW" L2 O4 (CEG)(<B>DG)(CFA)(CEG)1
+PHRASE LONGR  T112 @"SAW" L2 O4 (CEG)(CEA)(CFA)(DFA)(<B>DG)(<B>DF)(CEG)1
+
+; ---- in A minor: Am Dm E7 Am
+
+PHRASE MINOR  T100 @"SAW" L2 O4 (CEA)(DFA)(<B>DG#)(CEA)1
+
+; ---- the questions
+
+PHRASE QH1    =HOME T100 @"SAW" L2 O4 (CEG)(CEG)(EG>C)1
+PHRASE QH2    =HOME T100 @"SAW" L2 O4 (CEG)(CEG)(<G>CE)1
+PHRASE QA1    =AWAY T100 @"SAW" L2 O4 (CEG)(CEG)(CFA)1
+PHRASE QA2    =AWAY T100 @"SAW" L2 O4 (CEG)(CEG)(DFA)1
+PHRASE QP1    =PULL T100 @"SAW" L2 O4 (CEG)(CEG)(<B>DG)1
+PHRASE QP2    =PULL T100 @"SAW" L2 O4 (CEG)(CEG)(<B>FG)1
+PHRASE QR1    =ROUND T108 @"SAW" L2 O4 (CEG)(CFA)(<B>DG)(CEG)1
+PHRASE QR2    =ROUND T108 @"SAW" L2 O4 (CEG)(DFA)(<B>FG)(CEG)1
+PHRASE QB1    =AMEN T108 @"SAW" L2 O4 (CEG)(CFA)(CFA)(CEG)1
+PHRASE QB2    =AMEN T108 @"SAW" L2 O4 (CEG)(CFA)(DFA)(CEG)1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Three jobs"
+  TEXT 4 3 35
+  | A key has seven chords, but only
+  | three jobs for them:
+  BUTTON 7 3 1 "Home": PLAY PHOME
+  TEXT 7 14 24
+  | here we live
+  BUTTON 9 3 2 "Away": PLAY PAWAY
+  TEXT 9 14 24
+  | we went out
+  BUTTON 11 3 3 "Pull": PLAY PPULL
+  TEXT 11 14 24
+  | time to go back
+  BUTTON 14 3 4 "All of it": PLAY ROAD
+  TEXT 16 3 35
+  | Most songs are this little trip,
+  | made again and again.
+  ON OPEN: WAIT 0.5; PLAY ROAD
+
+CARD JOBS "On 1, on 4, on 5"
+  PIANO 2
+  BUTTON 10 3 F1 "Home": MARK C-4 E-4 G-4; PLAY PHOME
+  BUTTON 10 14 F7 "Away": MARK C-4 F-4 A-4; PLAY PAWAY
+  BUTTON 10 25 F2 "Pull": MARK B-3 D-4 G-4; PLAY PPULL
+  CHORD 12
+  TEXT 14 3 35
+  | In C: *C* is home, *F* is away, *G*
+  | pulls. The chords on 1, 4 and 5.
+  |
+  | The books call them *tonic*,
+  | *subdominant* and *dominant*.
+  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4; WAIT 0.3; PLAY PHOME
+
+CARD JOB QUIZ "Which job?"
+  QUESTION
+  TEXT 4 3 35
+  | First C, twice, so you know where
+  | home is. Then one chord more:
+  BUTTON 7 3 1 "Home": ANSWER HOME
+  BUTTON 7 14 2 "Away": ANSWER AWAY
+  BUTTON 7 25 3 "Pull": ANSWER PULL
+  BUTTON 10 3 4 "Another": SAY ""; KEY ANY; ASK QA1 QP1 QH1 QP2 QA2 QH2
+  TEXT 13 3 35
+  | Could the song end there? Home. Does
+  | it need one chord more, right now?
+  | Pull. Neither? Away.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QA1 QP1 QH1 QP2 QA2 QH2
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD TWO "Two notes decide"
+  PIANO 2
+  BUTTON 10 3 F1 "Away": MARK F-4; PLAY PAWAY
+  BUTTON 10 14 F7 "Pull": MARK B-3; PLAY PPULL
+  TEXT 12 3 35
+  | Look for *F* and *B*, the 4 and the 7
+  | of the scale.
+  |
+  | Neither in it: *home*.\
+  | F, but no B: *away*.\
+  | B: it *pulls*. With F as well, it
+  | pulls hardest: that is G7.
+  ON OPEN: SET NAMES OFF; MARK B-3 F-4
+
+CARD SORT QUIZ "Dm: which job?"
+  QUESTION
+  TEXT 4 3 35
+  | *Dm* is made of D, F and A. In C major,
+  | what is its job?
+  BUTTON 8 3 1 "Home": WRONG
+  BUTTON 10 3 2 "Away": RIGHT
+  BUTTON 12 3 3 "Pull": WRONG
+  ON RIGHT: SAY "Right: an F, and no B."; PLAY QA2
+  ON WRONG: SAY "Is there an F in it? A B?"
+
+CARD FAMILY "Stand-ins"
+  TEXT 4 3 35
+  | Two chords with two notes in common
+  | can do the same job:
+  BUTTON 7 3 1 "Home": PLAY FAMH
+  TEXT 7 14 24
+  | *C*, and *Am* for it
+  BUTTON 9 3 2 "Away": PLAY FAMA
+  TEXT 9 14 24
+  | *F*, and *Dm* for it
+  BUTTON 11 3 3 "Pull": PLAY FAMP
+  TEXT 11 14 24
+  | *G*, and *Bdim* for it
+  TEXT 13 3 35
+  | The first of each is the plain one.
+  | The other has the same job in other
+  | clothes.
+  |
+  | *Em* is left over: it has two notes of
+  | C and two of G. It is a bit of both.
+  ON OPEN: WAIT 0.3; PLAY FAMH; WAIT; PLAY FAMA; WAIT; PLAY FAMP
+
+CARD PLAYAM QUIZ "The other home"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | C is marked. Hold the chord that can
+  | stand in for it: two notes stay, and
+  | the G goes to its neighbour.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4 E-4 G-4; HOLD Am
+  ON RIGHT: MARK C-4 E-4 A-4; SAY "Am. > is the next card."
+
+CARD SWAP "One tune, new chords"
+  TEXT 4 3 35
+  | A tune, and the plain chords. Swap
+  | them for the others while it plays:
+  BUTTON 7 3 1 "Stand-ins" LIT B: SET B FLIP
+  BUTTON 7 19 2 "Stop": STOP
+  BUTTON 7 29 3 "Play": AB FIRST OTHER
+  TEXT 9 3 35
+  | Plain, it is *C F G C*. With the
+  | stand-ins, *Am Dm Bdim C*.
+  |
+  | Not one note of the tune changes, and
+  | the trip is the same: home, away,
+  | pull, home. Only the weather is
+  | different.
+  |
+  | Stuck with a dull song? Swap one
+  | chord for its stand-in.
+  ON OPEN: WAIT 0.5; AB FIRST OTHER
+
+CARD PLAYDM QUIZ "The other away"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | F is marked, with its C at the
+  | bottom. Hold its stand-in: F and A
+  | stay, and the C goes up a step.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4 F-4 A-4; HOLD Dm
+  ON RIGHT: MARK D-4 F-4 A-4; SAY "Dm. > is the next card."
+
+CARD ROADS "The way round"
+  TEXT 4 3 35
+  | Home, away, pull, home. Which ways
+  | are good?
+  BUTTON 7 3 1 "Round": PLAY ROAD
+  TEXT 7 16 22
+  | C F G C: the full trip
+  BUTTON 9 3 2 "Back": PLAY AMEN
+  TEXT 9 16 22
+  | C F C: no pull, gentle
+  BUTTON 11 3 3 "Against": PLAY BACKW
+  TEXT 11 16 22
+  | C G F C: rock, blues
+  BUTTON 13 3 4 "Long": PLAY LONGR
+  TEXT 13 16 22
+  | both of every job
+  TEXT 15 3 35
+  | From home you may go anywhere. After
+  | a pull the ear waits for home. *Three*
+  | is the pull let go: it slides back,
+  | and that has its own charm.
+  ON OPEN: WAIT 0.3; PLAY ROAD
+
+CARD TRIP QUIZ "Was there a pull?"
+  QUESTION
+  TEXT 4 3 35
+  | A trip, home at both ends. Did it
+  | come back with a pull?
+  BUTTON 7 3 1 "Yes, a pull": ANSWER ROUND
+  BUTTON 7 20 2 "No, gently": ANSWER AMEN
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QR1 QB1 QB2 QR2
+  TEXT 13 3 35
+  | Listen to the chord before the last.
+  | Imagine it stops there. Would that
+  | be unbearable? Then it pulls.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QR1 QB1 QB2 QR2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PLAYB QUIZ "The other pull"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | G is marked, with its B at the
+  | bottom. Hold its stand-in: B and D
+  | stay, and the G goes down to *F*.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK B-3 D-4 G-4; HOLD Bdim
+  ON RIGHT: MARK B-3 D-4 F-4; SAY "Bdim: a G7 without its G."
+
+CARD MINOR "In minor too"
+  PIANO 2
+  BUTTON 10 3 F1 "Listen": PLAY MINOR
+  CHORD 12
+  TEXT 14 3 35
+  | In A minor: *Am* is home, *Dm* is away,
+  | and *E7* pulls.
+  |
+  | The scale gives an Em there, and it
+  | does not pull. So its G is raised to
+  | *G#*, a semitone below home.
+  ON OPEN: SET NAMES OFF; MARK G#4; WAIT 0.3; PLAY MINOR
+
+CARD OTHERKEY QUIZ "In another key"
+  QUESTION
+  TEXT 4 3 35
+  | Now home is *G*. Which chord is away,
+  | the one on the 4?
+  BUTTON 8 3 1 "F": WRONG
+  BUTTON 10 3 2 "C": RIGHT
+  BUTTON 12 3 3 "D": WRONG
+  TEXT 15 3 35
+  | A chord has no job of its own. The
+  | key gives it one: C was home a
+  | minute ago.
+  ON RIGHT: SAY "Right: G A B C, the 4 is C."
+  ON WRONG: SAY "Count from G: G is the 1."
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | One from each line, and home again:
+  TEXT 14 3 6 GREEN
+  | Home\
+  | Away\
+  | Pull
+  TEXT 14 10 12
+  | C: Q E T\
+  | F: Q R Y\
+  | G: M W T
+  TEXT 14 21 14
+  | Am: Q E Y\
+  | Dm: W R Y\
+  | Bdim: M W R
+  TEXT 18 3 35
+  | Eight different trips, and all of
+  | them work. Which one is yours?
+  ON OPEN: SET NAMES OFF; SET KEYS ON
+
+CARD END "That is what they do"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Home*: C, Am.\
+  | *Away*: F, Dm.\
+  | *Pull*: G, Bdim.
+  |
+  | An F goes away, a B comes back.
+  |
+  | Next: *VISITORS*, on F5.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY LONGR

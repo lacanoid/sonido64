@@ -793,13 +793,14 @@ btab:   .byte 21,1,$41,1,1,p" AUTHOR ",0
         .byte 21,30,$46,1,1,p" FACTOR ",0
         .byte 23,1,$56,4,1,p" SOLVE ",0
         .byte 23,9,$44,1,1,p" DIFF ",0
-        .byte 23,16,$42,3,1,p" SUBST ",0
-        .byte 23,27,$86,1,2,p" F3 PROMPT ",0
+        .byte 23,16,$49,1,1,p" INTEG ",0
+        .byte 23,24,$42,3,1,p" SUBST ",0
+        .byte 23,32,$86,1,2,p" F3 > ",0
         .byte 1,1,$AA,1,3,p" C=N NEW ",0
         .byte 1,11,$B9,1,3,p" C=O OPEN ",0
         .byte 1,22,$AE,1,3,p" C=S SAVE ",0
         .byte 1,33,$14,1,3,p" DEL ",0
-NBTN   = 12
+NBTN   = 13
         .byte $FF
 bquest: .byte 24,15,$59,1,1,p" YES ",0
         .byte 24,21,$4E,1,1,p" NO ",0
@@ -967,6 +968,8 @@ ktab:   .byte $41
         .word k_solve
         .byte $44
         .word k_diff
+        .byte $49
+        .word k_int
         .byte $42
         .word k_subst
         .byte $86
@@ -1250,6 +1253,8 @@ ir8:    LDA #<t_none
         SEC
         RTS
 k_solve: LDA #<t_solve-tmpl
+        BNE kvar
+k_int:  LDA #<t_int-tmpl
         BNE kvar
 k_diff: LDA #<t_diff-tmpl
 kvar:   JSR isres
@@ -2019,6 +2024,7 @@ t_exp:  .byte p"expand(#)",0
 t_fac:  .byte p"factor(#)",0
 t_solve: .byte p"solve(#,?)",0
 t_diff: .byte p"diff(#,?)",0
+t_int:  .byte p"integrate(#,?)",0
 t_subst: .byte p"subst(#,?,!)",0
 t_use:  .byte p"use ",$22,0
 t_asn:  .byte p" := ",0

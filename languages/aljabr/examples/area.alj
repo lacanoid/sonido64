@@ -1,0 +1,15 @@
+; integrals and series, exact
+integrate(x^2,x)
+integrate(x*sin(x),x)
+integrate(x*exp(x^2),x)
+; put back: the derivative is what it was
+diff(%,x)
+; between two ends: the area under a hill
+integrate(4-x^2,x,-2,2)
+; no rule for it: it comes back, still true
+integrate(exp(x^2),x)
+; a polynomial close to sin, near 0
+taylor(sin(x),x,0,7)
+subst(%,x,1/2)
+; and one close to a root, near 1
+taylor(sqrt(x),x,1,3)

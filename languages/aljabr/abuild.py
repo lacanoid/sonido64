@@ -21,7 +21,7 @@ import build as fbuild
 import asm6502
 import squeeze as sq
 
-VERSION = '0.03'
+VERSION = '0.04'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT'), (22, '.ALJ/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -280,8 +280,8 @@ def share(m, syms, mp, symhead):
     return lo + 4 * len(cells)
 
 
-def libimage(prg, syms, mp):
-    """LIB.ALJ run in the simulator on this build, its heap as IMAGE: the
+def libimage(prg, syms, mp, lines):
+    """LIB.ALJ's lines run in the simulator on this build, its heap as IMAGE: the
     byte heap, the symbols, the cells up to the last one marked (after a
     gc), the built-in symbols' changed words patched into the code"""
     import mpushim                      # (no py65: its stand-in)
@@ -290,7 +290,6 @@ def libimage(prg, syms, mp):
     topet = lambda t: ''.join(map(chr, pet(t)))
     fromp = lambda bs: ''.join(chr(b + 32) if 0x41 <= b <= 0x5A else chr(b - 0x80) if 0xC1 <= b <= 0xDA
                                else '\n' if b == 13 else chr(b) if 32 <= b < 127 else '' for b in bs)
-    lines = [l for l in open(os.path.join(D, 'lib.alj')).read().split('\n')]
     c = C64([topet(l) for l in lines] + [topet('gc()'), topet('bye')], keys=[0x86], max_steps=2_000_000_000)   # (F3: the prompt)
     c.load_prg(prg)
     c.run(sys_address(prg))
@@ -331,10 +330,13 @@ def build():
     BUILTINS.clear()
     prg, src, syms, mp = assemble()
     init, syms = start(syms, mp)
-    img, patch, out = libimage(withimage(prg, mp, init, b'\0'), syms, mp)
-    prg = bytearray(prg)
-    for a, b in patch.items():
-        prg[a - fbuild.BASE + 2:a - fbuild.BASE + 4] = b
+    lines = [l for l in open(os.path.join(D, 'lib.alj')).read().split('\n') if l and l[0] != ';']
+    img = b'\0'
+    for i in range(0, len(lines), 50):  # (50 at a time, each on the image before: the history keeps their texts)
+        img, patch, out = libimage(withimage(bytes(prg), mp, init, img), syms, mp, lines[i:i + 50])
+        prg = bytearray(prg)
+        for a, b in patch.items():
+            prg[a - fbuild.BASE + 2:a - fbuild.BASE + 4] = b
     prg = withimage(bytes(prg), mp, init, img)
     syms['IMAGELEN'] = len(img)
     open(os.path.join(D, 'aljabr.r64'), 'wb').write(prg)

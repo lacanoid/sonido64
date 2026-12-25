@@ -1,6 +1,6 @@
 # The music curriculum: 40 lessons on five disks
 
-The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM), 3 (SCALES), 4 (INTERVALS), 5 (CHORDS), 6 (ARPEGGIO), 7 (MOTIF) and 8 (CADENCE), disk 1 complete, 9 (INVERSIONS) and 10 (VOICES). All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has the first eight. Under each disk: what CARDS still needs for it.
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM), 3 (SCALES), 4 (INTERVALS), 5 (CHORDS), 6 (ARPEGGIO), 7 (MOTIF) and 8 (CADENCE), disk 1 complete, 9 (INVERSIONS) and 10 (VOICES). All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has CARDS alone. Under each disk: what CARDS still needs for it.
 
 ## Disk 1: foundations and the ear
 
@@ -25,12 +25,12 @@ Stacked notes turned into smooth three-voice writing. Two versions compared (A/B
 | --- | --- | --- |
 | 9 | Inversions (**INVERSIONS**, built) | root, first, second; the bass apart from the harmony |
 | 10 | Smooth voice leading (**VOICES**, built) | common tones, steps, small jumps for each SID voice |
-| 11 | Seventh chords | maj7, min7, dom7, half-diminished; where the tension lives |
-| 12 | Functional harmony | tonic, subdominant, dominant, and what may stand in for them |
-| 13 | Secondary dominants | another key for a moment; sideways momentum |
-| 14 | Borrowed chords | from the parallel minor: iv, bVI, bVII |
-| 15 | Turnarounds and loops | cycles of 4 and 8 bars that do not tire |
-| 16 | Reharmonization lab | a melody kept, the harmony under it swapped |
+| 11 | Seventh chords (**SEVENTHS**, built) | maj7, min7, dom7, half-diminished; where the tension lives |
+| 12 | Functional harmony (**FUNCTIONS**, built) | tonic, subdominant, dominant, and what may stand in for them |
+| 13 | Secondary dominants (**VISITORS**, built) | another key for a moment; sideways momentum |
+| 14 | Borrowed chords (**BORROWED**, built) | from the parallel minor: iv, bVI, bVII |
+| 15 | Turnarounds and loops (**LOOPS**, built) | cycles of 4 and 8 bars that do not tire |
+| 16 | Reharmonization lab (**REHARM**, built) | a melody kept, the harmony under it swapped |
 
 ## Disk 3: rhythm, groove, micro-timing
 

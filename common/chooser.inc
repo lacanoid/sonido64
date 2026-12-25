@@ -746,7 +746,7 @@ ch_result:
 ; Directories
 
 ; ch_enterable: carry clear when entry ch_sel is a directory (DIR), a CBM
-; partition, or a disk image (a name ending ".D" and two characters)
+; partition, or a disk image (DIR: ch_kept)
 ch_enterable:
         ldx ch_sel
         lda ch_t1,x
@@ -754,43 +754,10 @@ ch_enterable:
         beq @yes
         cmp #'C'
         beq @yes
-        txa
-        jsr ch_name_at
-        ldy ch_len              ; a disk image: .D64 .D71 .D81 .DNP
-        cpy #5
-        bcc @no
-        dey
-        dey
-        dey
-        dey
-        lda (ch_p),y
-        cmp #'.'
-        bne @no
-        iny
-        sty ch_k
-        ldx #0
-@e:     ldy ch_k
-        lda (ch_p),y
-        cmp ch_imgs,x
-        bne @nx
-        iny
-        lda (ch_p),y
-        cmp ch_imgs+1,x
-        bne @nx
-        iny
-        lda (ch_p),y
-        cmp ch_imgs+2,x
-        beq @yes
-@nx:    inx
-        inx
-        inx
-        cpx #12
-        bcc @e
-@no:    sec
+        sec
         rts
 @yes:   clc
         rts
-ch_imgs: .byte "D64D71D81DNP"
 
 ; ch_same: Z set when entry ch_sel is named as ch_comp[depth-1]
 ch_same:
@@ -1214,6 +1181,36 @@ ch_parse:
         sta ch_t3,x
 .endif
 ch_kept:                        ; (the entry stored: kept, or not)
+        ldy ch_len              ; a disk image, .D64 .D71 .D81 .DNP (.D6 to
+        cpy #5                  ;  .D8, .DN and any): DIR, as sd2iec has them,
+        bcc @ni                 ;  whatever the drive says
+        dey
+        dey
+        dey
+        dey
+        lda (ch_p),y
+        cmp #'.'
+        bne @ni
+        iny
+        lda (ch_p),y
+        cmp #'D'
+        bne @ni
+        iny
+        lda (ch_p),y
+        cmp #'N'
+        beq :+
+        sec
+        sbc #'6'
+        cmp #3
+        bcs @ni
+:       ldx ch_n
+        lda #'D'
+        sta ch_t1,x
+        lda #'I'
+        sta ch_t2,x
+        lda #'R'
+        sta ch_t3,x
+@ni:
 .ifndef CH_NOFAKE
         jsr ch_fake
         bcs @nk

@@ -63,7 +63,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define KEYCAPS_VERSION "0.11"
+.define KEYCAPS_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -291,7 +291,9 @@ scan:   ldx #7
         lda #$FE
 @col:   sta CIA1_PRA
         pha
-        lda CIA1_PRB
+:       lda CIA1_PRB            ; (settled: two alike, as SCNKEY does; the turbo)
+        cmp CIA1_PRB
+        bne :-
         eor #$FF
         and jfree
         sta mat,x

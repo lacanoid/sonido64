@@ -218,7 +218,7 @@ CARD FREE "Play a little"
   BUTTON 21 3 F1 "Names" LIT NAMES: SET NAMES FLIP
   BUTTON 21 17 F7 "Letters" LIT KEYS: SET KEYS FLIP
 
-CARD WHY "Why twelve? Simple numbers"
+CARD WHY "Why 12? Easy numbers"
   TEXT 3 3 35
   | Two notes sound smooth together when
   | their speeds make a simple ratio.
@@ -234,7 +234,7 @@ CARD WHY "Why twelve? Simple numbers"
   | as it can.
   ON OPEN: WAIT 0.3; PLAY R21; WAIT; PLAY R32; WAIT; PLAY R43; WAIT; PLAY R16
 
-CARD CIRCLE "Why twelve? The circle"
+CARD CIRCLE "Why 12? The circle"
   PIANO 2
   TEXT 10 3 35
   | Start at C and go up by 3:2 again

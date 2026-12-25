@@ -1,4 +1,4 @@
-# ALJABR64: symbolic math, interactive (designed, decided; step 3 and the worksheet built: 0.03)
+# ALJABR64: symbolic math, interactive (designed, decided; step 3, the worksheet and integrate built: 0.04)
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
 
@@ -50,7 +50,17 @@ Two prompts, as FORTH's: **`>`**, where lines are evaluated, and **`EDIT`**, com
 - **`solve(e,x)`**, `solve(a=b,x)`: the polynomial's factors solved one by one, linear and quadratic, letters in the coefficients allowed. Differs from the draft: several answers are a **list** (`[x=2,x=3]`: valid input; `x=2, x=3` is not), one answer is bare. No complex numbers: `?NO REAL SOLUTION` (also for `1=2`); every x: `x=x`. A factor of a higher degree comes back as `solve(...=0,x)`. With letters, a leading coefficient is taken not to be 0.
 - **`factor(e)`**: integers (`2^3*3^2*5`; divisors tried to about 65,000, so what is left above 2^32 may not be prime), polynomials in one variable by common factors and rational roots; no rational root: as it was (`x^4+4` too). With letters in the coefficients only the variable's powers come out.
 - **Square roots** by the primes: any positive number or fraction (`sqrt(2/3)` is `sqrt(6)/3`).
-- **Not built**: `taylor`, polynomial division and GCD for the user.
+- **Not built**: polynomial division and GCD for the user.
+
+### integrate and taylor (as built, 0.04)
+
+Rules only, no new code.
+
+- **`integrate(e,x)`**: sums, constants, powers, exp sin cos tan log, `a^x`, sin² and cos²; `f*g(u)` when f is the derivative of u but for a number (`x*exp(x^2)`, `sin(x)*cos(x)`, `log(x)/x`); by parts, a polynomial times a function of a linear u, or times `log(x)`; else expanded. What it has no rule for comes back, a part of a sum too: `integrate(exp(x^2),x)`. No arctangent, so `1/(x^2+1)` stays; no partial fractions. No constant added.
+- **`integrate(e,x,a,b)`**: between two ends; it does not look for a pole between them.
+- **`taylor(e,x,a,n)`**: the polynomial of degree n nearest e at a, in powers of `x-a`.
+- **Speed** at 1 MHz: `integrate(x^2*exp(3*x),x)` some 5 s, `taylor(exp(x),x,0,8)` 3.4 s.
+- **Room**: the library 922 cells (520 before), 1,573 free.
 
 ### Rules
 
@@ -106,11 +116,11 @@ The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebr
 `languages/aljabr/sheet.asm`, in the ROM's lowercase set.
 
 - **The list** (rows 3-19): a line each, 32 characters, cut with `..`; the highlighted one whole, over more rows (17 at most). At the right how it was made, when it fits; always on the status line, with the cells free (a collection after each command, so it is exact). Definitions, rules and `use set` lines are in the list too, without a number. Moving past an end jumps half a screen.
-- **The commands**, a button and a letter each: **A**UTHOR (RETURN: a copy of the highlighted one to edit), **S**IMPLIFY (`simplify(#n,trig)`), **E**XPAND, **F**ACTOR, SOL**V**E, **D**IFF, SU**B**ST. The variable is asked for only when there is more than one, `x` offered first. Results are appended. An error on the status line, any key, and the line typed is there again.
+- **The commands**, a button and a letter each: **A**UTHOR (RETURN: a copy of the highlighted one to edit), **S**IMPLIFY (`simplify(#n,trig)`), **E**XPAND, **F**ACTOR, SOL**V**E, **D**IFF, **I**NTEG, SU**B**ST. The variable is asked for only when there is more than one, `x` offered first. Results are appended. An error on the status line, any key, and the line typed is there again.
 - **Keys**: CRSR up and down the highlight, left and right the button that RETURN presses, so the joystick (port 2; port 1 until a mouse has moved) reaches everything. F3 is the prompt, so page up and down are C= + F3 and C= + F5, top and bottom C= + F1 and C= + F7 (HOME, CLR), as [GUI.md](GUI.md) has them. F7 help (at the prompt). INST/DEL removes. C= + N O S Q; RUN/STOP leaves too; unsaved work asks. The 1351: click, twice to edit, the buttons, the close box, the arrows (a page).
 - **One history** with the `>` prompt (`list`, `sheet` there): 128 entries. `#n` the nth result, `#n := e` puts it there; a removed one's number stays taken. Each entry holds its value and its line's text, in the byte heap: a long session of long lines fills it (`?OUT OF MEMORY`: remove some, or C= + N).
 - **Files**: `#2 := expand(#1)` a line each, definitions as typed, at most 88 characters; a USR file, also for `use`. In a `use` `#n` counts from the file's first result. What was made from a removed entry is saved as its value; when that is too long for a line the entry is not removed (`A LONG ONE USES IT`). Removing a definition from the list does not undo it. `.ALJ/R` is claimed: Bench opens them.
-- **Not built**: INTEGRATE, 2D, the pop-up on the right button, a term inside an expression, a file chooser (names are typed), the wheel.
+- **Not built**: 2D, the pop-up on the right button, a term inside an expression, a file chooser (names are typed), the wheel.
 
 ### Still to come
 
@@ -166,8 +176,8 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 | --- | --- | --- |
 | 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB); **built** (0.01, [README](../languages/aljabr/README.md)): the core 10.2 KB, the runtime 1.2 KB, ALJABR.R64 45 blocks, 5,504 cells free |
 | 2 | the canonical form, the rule engine (patterns, conditions, sets, the step limit, `trace`), `USE` through the file API; the library: `simplify`, `expand`, `subst` | 3 KB, the library 1 KB of text; **built** (0.02): the core 9.3 KB more (19.6 KB), the library 0.9 KB of text, its image 2.5 KB (in the file only), ALJABR.R64 93 blocks, 2,792 cells free with the library |
-| 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB; **built** (0.03) but `taylor`, division and GCD: about 3.8 KB of code before squeezing, the library 2.4 KB of text, ALJABR.R64 98 blocks, 3,061 cells free |
-| 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB; **built** (0.03): the worksheet, its files, `.ALJ/R` (in place of an editor), 5 KB with its variables, ALJABR.R64 118 blocks, 1,973 cells free |
+| 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB; **built** (0.03; `taylor` 0.04) but division and GCD: about 3.8 KB of code before squeezing, the library 2.4 KB of text, ALJABR.R64 98 blocks, 3,061 cells free |
+| 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB; **built** (0.04 `integrate`; 0.03): the worksheet, its files, `.ALJ/R` (in place of an editor), 5 KB with its variables, ALJABR.R64 118 blocks, 1,973 cells free |
 | 5 | `plot(f,x,a,b)` on the hires bitmap ([CONSOLE.md](CONSOLE.md#the-bitmap)), `approx()` on the FAC, the REU, ALJABR128 and bank 1 | 2-3 KB |
 
 FORTH's step 2 came in at twice its guess, ALJABR64's at three times (the matcher and the canonical form's sorting), at the cells' cost: 5,504 free became 2,792. Step 3 fitted because the core was made smaller first ([Room](#room-003)).
@@ -176,6 +186,6 @@ FORTH's step 2 came in at twice its guess, ALJABR64's at three times (the matche
 
 On the disk's ALJABR folder as `.ALJ`:
 
-- **Small**: **FRACTIONS** (a table of 1/n sums: the harmonic numbers exact, `1+1/2+1/3+1/4` is `25/12`); **PASCAL** (built: `expand((x+1)^n)`, n to 12); **DERIV** (built: derivatives as seven rules); **ALGEBRA** (built: the canonical form, the library, a set of the user's); **CALCULUS**, **SOLVE** (with `trace on` at its end), **FACTOR** (built, 0.03); **FACTORIAL** (100!, all 158 digits; `ifactor(2^32+1)` finds 641).
+- **Small**: **FRACTIONS** (a table of 1/n sums: the harmonic numbers exact, `1+1/2+1/3+1/4` is `25/12`); **PASCAL** (built: `expand((x+1)^n)`, n to 12); **DERIV** (built: derivatives as seven rules); **ALGEBRA** (built: the canonical form, the library, a set of the user's); **CALCULUS**, **SOLVE** (with `trace on` at its end), **FACTOR** (built, 0.03); **AREA** (integrals and series, built, 0.04); **FACTORIAL** (100!, all 158 digits; `ifactor(2^32+1)` finds 641).
 - **Medium**: **DRILL** (a derivatives quiz: a random polynomial, the answer typed, checked by `simplify(answer-diff(p,x))` being 0); **QUADRATIC** (`solve` with `trace on`: each rule shown as it fires, completing the square to the formula); **TAYLOR** (`taylor(exp(x),x,0,8)`, exact coefficients down to 1/40320, then `sin` and `cos`); **NEWTON** (Newton's method on `x^2-2` in exact fractions: 3/2, 17/12, 577/408, 665857/470832, the digits doubling).
 - **Elaborate**: **PLOT** (a function and its derivative drawn together on the bitmap, step 5); **RULES** (a small algebra of the user's own: the rules for a new function written and tested at the prompt); **SERIES** (sums in closed form: `sum(k^2,k,1,n)` by solving for a polynomial's coefficients).

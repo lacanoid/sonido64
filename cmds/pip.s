@@ -5,6 +5,7 @@
 ;
 ;   PIP NAME            the file printed (control codes shown reversed)
 ;   PIP NAME /A         ... an ASCII file: ASCII <-> PETSCII, lower case
+;   PIP NAME /N         ... each line's number before it (with /A too)
 ;   PIP NAME /H         its bytes, 8 a line, as Supermon's M: the address
 ;                       (a PRG: from its load address; else the offset),
 ;                       the hex, the characters
@@ -42,7 +43,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define PIP_VERSION "0.06"
+.define PIP_VERSION "0.07"
 
 .import __TABLE_RUN__
 TAB      = __TABLE_RUN__        ; the directory read: 32 bytes an entry,
@@ -1092,7 +1093,10 @@ do_print:
         jsr CHROUT
         ldx #LF_IN
         jsr CHKIN
-:
+:       lda #0
+        sta pn
+        sta pn+1
+        jsr ln_due
 @c:     jsr CHRIN
         tax
         lda STATUS
@@ -1100,6 +1104,23 @@ do_print:
         txa
         jsr conv_a
         sta lastc
+        lda lnew                ; /N: a line begins: its number
+        beq :++
+        inc pn
+        bne :+
+        inc pn+1
+:       lda pn
+        sta n24
+        lda pn+1
+        sta n24+1
+        lda #0
+        sta lnew
+        sta n24+2
+        lda #4
+        jsr pr24w
+        lda #' '
+        jsr out
+:       lda lastc
         ldx #$FF                ; control codes shown, reversed (run64's
         cmp #9                  ;  pip; a TAB as it is)
         bne :+
@@ -1112,6 +1133,7 @@ do_print:
 :       lda lastc
         cmp #$0D
         bne @nx
+        jsr ln_due
         jsr CLRCHN              ; a line: SPACE pauses (GETIN reads the
         lda #0                  ;  keyboard)
         sta col
@@ -1131,6 +1153,11 @@ do_print:
         jsr crlf
 :       ldx #LF_C1              ; a read error?
         jmp st_chk
+
+; ln_due: with /N the next character begins a line
+ln_due: arg_test 'N'
+        sta lnew
+        rts
 
 ; conv_a: with /A, A converted ASCII <-> PETSCII (as run64's pip, both
 ; ways): the cases swapped, LF and CR, \ _ { | } and their PETSCII
@@ -2031,6 +2058,8 @@ sz_ok:   .res 1
 e_err:   .res 1
 n24:     .res 3
 fst:     .res 1
+pn:      .res 2                 ; /N: the line's number, due
+lnew:    .res 1
 lastc:   .res 1
 ftype:   .res 1
 addr:    .res 2

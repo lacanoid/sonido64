@@ -35,7 +35,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define UPDATEDB_VERSION "0.08"
+.define UPDATEDB_VERSION "0.09"
 .define ARGS_TEMPLATE "DRIVE/N,/D/N,/Q"
 
 COL_WORDS = 11                  ; a report line: the name, then from here
@@ -55,7 +55,7 @@ lp:     .res 2                  ; a line of -APPS; a text
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS ...
-        prog_info "+PNCEIODATKL #T", ARGS_TEMPLATE
+        prog_info "+PNCEIODATKLH #T", ARGS_TEMPLATE
 
         .segment "CODE"
 

@@ -1,11 +1,11 @@
 # CARDS: stacks of cards
 
-`CARDS.R64` (`cmds/cards.s`) plays stacks of cards: the lessons ([LESSONS.md](LESSONS.md), the plan). A stack is written as text, `lessons/NAME.txt`, and made by `tools/stack.py` into `NAME.CRD`; the keys are in its help page, `data/help/cards.md`. `CARDS NAME` or a stack opened in Bench; `CARDS` alone opens PITCH.CRD, else the file chooser.
+`CARDS.R64` (`cmds/cards.s`) plays stacks of cards: the lessons ([LESSONS.md](LESSONS.md), the plan). A stack is written as text, `lessons/NAME.txt`, and made by `tools/stack.py` into `NAME.CRD`; the keys are in its help page, `data/help/cards.md`. `CARDS NAME` or a stack opened in Bench; `CARDS` alone opens HOME.CRD (the user: "a file home.crd, which cards loads by default"), without one the [lessons' page](#scores-and-the-lessons-page), without a stack on the drive the file chooser.
 
     python3 tools/stack.py lessons/pitch.txt build/pitch.crd
     python3 tools/stack.py --list lessons/pitch.txt      its cards and their sizes
 
-`make` does the first for the stacks in `disks/main.disk` and `disks/lessons.disk` (`each %.crd`). The tool stops at the first mistake with the file and the line: a name that is not there, text over a button, a key used twice, (a warning) no row between a button and a text, a question nobody can answer.
+`make` does the first for the stacks in `disks/lessons.disk` (`each %.crd`). The tool stops at the first mistake with the file and the line: a name that is not there, text over a button, a key used twice, (a warning) no row between a button and a text, a question nobody can answer.
 
 ## The text
 
@@ -17,7 +17,7 @@ A line a thing; `;` a comment. Rows are 2-22, columns 0-39.
 | `INST NAME AD=0A SR=99 WAVE=TRI ...` | an instrument ([SOUND.md](SOUND.md)): WAVE TRI SAW PUL NOI, PULSE, P.SWEEP, VIBRATO, V.DELAY, GLIDE, TRANSP, DETUNE, FILTER, CUTOFF, C.SWEEP, RESTART; `ARP=0,4,7` a chord on one voice, a note a frame (`/4`: four frames each). The first is the piano's |
 | `PHRASE NAME [=TAG] T100 L4 CEG` | music in MML, a part of [MML.md](MML.md)'s (head of `tools/mml.py`); more lines indented, `A:` to `D:` its tracks. TAG: what ANSWER compares |
 | `CARD NAME [BACKGROUND] "Title"` | a card, 42 at most; `BACK NAME` a background: its things and scripts are on every card that names it |
-| `TEXT ROW COLUMN WIDTH [COLOUR]` | then `\| ` lines, wrapped at WIDTH; an empty one a gap, `\` at the end a new line; `*lit*`; `{RIGHT}` `{QUESTIONS}` the score. PLAIN CYAN GREEN YELLOW GREY |
+| `TEXT ROW COLUMN WIDTH [COLOUR]` | then `\| ` lines, wrapped at WIDTH; an empty one a gap, `\` at the end a new line; `*lit*`; `{RIGHT}` `{QUESTIONS}` how many; `{STARS:NAME}` a stack's stars, `{TOTAL}` all the best scores and the title. PLAIN CYAN GREEN YELLOW GREY |
 | `BUTTON ROW COLUMN KEY "Label" [LIT FLAG]: actions` | 12 a card at most; KEY a digit, a letter (not with a piano) or F1 F2 F4-F8; LIT: a toggle, lit while the flag is on |
 | `PIANO ROW` | C-3 to E-5, 7 rows; played by the keys and the mouse, the sounding keys lit |
 | `NOTE ROW` | the last note's name, Hz and SID number; then the semitones from the one before and about their ratio; 2 rows |
@@ -38,6 +38,7 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `WAIT`, `WAIT 0.5` | for the phrase's end; for seconds (0.1-5) |
 | `KEY -3`, `KEY ANY` | the next phrases moved by semitones; by chance (-5 to +6) |
 | `GO CARD`, `NEXT`, `BACK`, `FIRST` | to a card |
+| `OPEN NAME`, `LIST` | another stack, NAME.CRD; the lessons' page |
 | `SHOW GROUP`, `HIDE GROUP` | what is IN GROUP |
 | `SAY "text"` | on the status line, 38 characters |
 | `MARK C-4 E-4`, `MARK` | names on the piano coloured; none |
@@ -50,17 +51,28 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `ASK P1 P2 ...` | one of them by chance, not the one before; `HEAR` it again (SPACE too) |
 | `ANSWER TAG` | right when the phrase asked has that tag |
 | `WANT C-5`, `WANT C`, `WANT HEARD`, `WANT +7` | the next notes played are judged: that note, in any octave, the last one asked, so many semitones from it; a miss says which way to go |
-| `HOLD Am`, `HOLD C/E` | a chord held on the piano, in any octave or inversion, or with that note the lowest (from CARDS 0.02; an older one takes any inversion): a note, then nothing (major), `m dim aug sus4 sus2 7 maj7 m7 m7b5 dim7 6 m6 m(maj7)`; another one is named |
+| `HOLD Am`, `HOLD C/E` | a chord held on the piano (the keys count, not the voices: four on one SID too), in any octave or inversion, or with that note the lowest (from CARDS 0.02; an older one takes any inversion): a note, then nothing (major), `m dim aug sus4 sus2 7 maj7 m7 m7b5 dim7 6 m6 m(maj7)`; another one is named |
 | `TAP PHRASE` | the phrase's rhythm to be tapped back on SPACE (or RETURN, fire): 2-9 taps. Only the times between them count, as parts of the whole, so any tempo will do; each may be half a unit off (the unit: the longest that divides them all). A miss names the tap, too soon or too late; no tap for 3 s: from the start |
 | `AB P Q` | two phrases of the same tempo and length, round and round, P sounding, or Q while the flag B is on: `BUTTON ... "Smooth" LIT B: SET B FLIP` switches while they play, at the same place, a note under way begun again in the other; to `STOP`, another phrase or card. No `WAIT` for its end after it |
 | `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
 
-GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after AB (24), items after SHAPE (6): an older CARDS skips an item it does not know and ends a script at such an action.
+GO, OPEN, LIST, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after LIST (26), items after SHAPE (6): an older CARDS skips an item it does not know and ends a script at such an action.
+
+## Scores and the lessons' page
+
+The user: "we need to make them a bit like a game, where a user can come back again and again to improve the score." `common/cardscore.inc`; no change in the stacks.
+
+- **Points**: a question right the first time 50, up to 50 more for the time it took (5 s free, all gone after some 85 s), and 10 for each right one in a row before it (50 at most); right after a miss 10. In the title row while playing.
+- **Stars**: all right the first time three, two thirds two, a third one. **The title** by all best scores together: LISTENER, SINGER (512), PLAYER, MUSICIAN, COMPOSER, MAESTRO (12288).
+- **The last card** has the score, the best and the stars on row 2 (keep it free); from there back to the first card a new run begins.
+- **CARDS.SAV** (SEQ, on the stack's drive), written when the last card is reached with a better score, or the first time: `CSV`, 1, the count, three zeros, then 16 bytes a stack: its name (12), the best (2), the stars, the runs. 40 stacks. A disk that cannot be written: `SCORE NOT KEPT:` and why. `make u64` keeps the file when it puts a new lessons disk on the U64.
+- **The page** (F5; C= + O the file chooser): every `.CRD` of the drive but HOME, stars and best score; the first one not done yet is chosen.
+- **HOME.CRD** is a stack like any other (`lessons/home.txt`): a card for each part of the course, a button a lesson.
 
 ## The file
 
-A PRG for $7000, 12 KB at most, words low byte first, places counted from its start: `CRD`, the version (1), the size; the counts of cards, backgrounds, phrases, instruments, wave table rows, questions; at 12 the places of the cards', backgrounds', phrases' tables, the instruments, the wave table, the title; 32 bytes. The rest is at the head of `cmds/cards.s` and in `stack.py`'s `build`.
+A PRG for $7000 (read to $7400), 11 KB at most, words low byte first, places counted from its start: `CRD`, the version (1), the size; the counts of cards, backgrounds, phrases, instruments, wave table rows, questions; at 12 the places of the cards', backgrounds', phrases' tables, the instruments, the wave table, the title; 32 bytes. The rest is at the head of `cmds/cards.s` and in `stack.py`'s `build`.
 
 ## Memory
 
-Code to $1FFF, the font at $2000, three sprites at $27C0, code and variables to $6FFF, the stack at $7000-$9FFF. No BASIC ROM routine used. Phrases play on the first SID; a second takes only a fourth note at once, since two notes that beat, or are compared, must come from one chip.
+Code to $1FFF, the font at $2000, three sprites at $27C0, code and variables to $73FF, the stack at $7400-$9FFF, the scores and the page at $C000-$C6FF (in EDITOR's block, as FBLINE). No BASIC ROM routine used. Phrases play on the first SID; a second takes only a fourth note at once, since two notes that beat, or are compared, must come from one chip.

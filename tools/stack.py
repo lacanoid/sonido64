@@ -19,13 +19,19 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mml import MMLError, compile_mml, onsets
 
 LOAD = 0x7000                   # cards.s: STK
-ROOM = 0x3000                   #  STK_END - STK
+ROOM = 0x2C00                   #  STK_END - STK
 VERSION = 1
 MAX_CARDS, MAX_BUTTONS = 42, 12
 ROW0, ROW1 = 2, 22              # the rows a card may use
 OPS = {n: i for i, n in enumerate(
-    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE HOLD SPEED RECORD MINE ECHO AB'.split())}
+    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE HOLD SPEED RECORD MINE ECHO AB OPEN LIST'.split())}
 T_TEXT, T_BUTTON, T_PIANO, T_NOTE, T_CHORD, T_SHAPE = 1, 2, 3, 4, 5, 6
+def shown(s):
+    """how many cells a text takes: the fields as wide as they get"""
+    wide = lambda m: '' if m[0] == '*' else '0' * (3 if ':' in m[0] else 14 if m[0].upper() == '{TOTAL}' else 2)
+    return len(re.sub(r'\*|\{[\w:]+\}', wide, s))
+
+
 MINE = dict(BACK=1, INVERT=2, STEP=3, SLOW=4, FAST=5)
 FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4, INTERVAL=5, ARP=6, B=7)
 # common/chordname.inc's types, in its order: the name, how many notes
@@ -298,7 +304,12 @@ class Stack:
                 if 'WAIT' in [x.upper() for x in parts[k + 1:]]:
                     fail(w, f'{p}: goes on for ever, no WAIT for its end')
                 out += bytes(two) + one[3].to_bytes(2, 'little')
-            elif word in ('STOP', 'HEAR', 'RIGHT', 'WRONG', 'RECORD'):
+            elif word == 'OPEN':
+                need(1)
+                if not re.fullmatch(r'[A-Z0-9]{1,12}', a[0].upper()):
+                    fail(w, f'{p}: the name of a stack, 12 letters at most, no .CRD')
+                out += a[0].upper().encode() + b'\0'
+            elif word in ('STOP', 'HEAR', 'RIGHT', 'WRONG', 'RECORD', 'LIST'):
                 need(0)
             elif word == 'WAIT':
                 need(0, 1)
@@ -427,7 +438,7 @@ class Stack:
                 if v not in ('OFF', 'ON', 'FLIP'):
                     fail(w, 'SET FLAG ON, OFF or FLIP')
                 out += bytes([self.flag(w, a[0]), ('OFF', 'ON', 'FLIP').index(v)])
-            if word in ('GO', 'RIGHT', 'WRONG', 'ANSWER') and k + 1 < len(parts):
+            if word in ('GO', 'RIGHT', 'WRONG', 'ANSWER', 'OPEN', 'LIST') and k + 1 < len(parts):
                 fail(w, f'{word} ends a script: nothing after it')
         out.append(0)
         return bytes(out), did
@@ -440,7 +451,7 @@ class Stack:
             nonlocal par
             row, wid = [], 0
             for word in par:
-                n = len(re.sub(r'\*|\{\w+\}', lambda m: '' if m[0] == '*' else '00', word))
+                n = shown(word)
                 if n > it.width:
                     fail(it.where, f'"{word}" is wider than {it.width}')
                 if row and wid + 1 + n > it.width:
@@ -476,10 +487,13 @@ class Stack:
                     out.append(2)
                 elif r[j] == '{':
                     e = r.find('}', j)
-                    v = {'RIGHT': 3, 'QUESTIONS': 4}.get(r[j + 1:e].upper())
-                    if e < 0 or not v:
-                        fail(it.where, '{RIGHT} or {QUESTIONS}')
+                    f, _, name = r[j + 1:e].upper().partition(':')
+                    v = {'RIGHT': 3, 'QUESTIONS': 4, 'STARS': 5, 'TOTAL': 6}.get(f)
+                    if e < 0 or not v or bool(name) != (v == 5):
+                        fail(it.where, '{RIGHT}, {QUESTIONS}, {STARS:NAME} or {TOTAL}')
                     out.append(v)
+                    if name:
+                        out += name[:12].encode() + b'\5'
                     j = e
                 else:
                     out.append(fchar(it.where, r[j]))
@@ -512,7 +526,7 @@ class Stack:
             if it.kind == T_TEXT:
                 rows = self.wrap(it)
                 for i, r in enumerate(rows):
-                    n = len(re.sub(r'\*|\{\w+\}', lambda m: '' if m[0] == '*' else '00', r))
+                    n = shown(r)
                     if n:
                         claim(it, it.row + i, it.col, n)
                 at = 0                          # (pieces of 240 bytes at most)

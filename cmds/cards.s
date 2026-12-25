@@ -2,7 +2,7 @@
 ; cards - plays stacks of cards: the lessons (docs/CARDS.md, docs/LESSONS.md)
 ;
 ;   CARDS ["]NAME["] [/Dn]   the stack NAME (.CRD added when it has no dot)
-;   CARDS                    PITCH.CRD, else the file chooser
+;   CARDS                    HOME.CRD, else the lessons' page (cardscore.inc)
 ;
 ; A stack is a file made by tools/stack.py from a text (lessons/*.txt):
 ; cards, each with a background, texts, buttons, a piano, a note's readout,
@@ -12,7 +12,7 @@
 ;
 ; Keys: CRSR left/right (or < and >) the card before, after; HOME the first; CRSR
 ; up/down choose a button, RETURN presses it (no button: the next card);
-; SPACE the phrase again; F3 the map; F5, C= + O another stack; RUN/STOP,
+; SPACE the phrase again; F3 the map; F5 the lessons; C= + O the chooser; RUN/STOP,
 ; C= + Q, the close box: quit. On a card with a piano the letters and
 ; digits play it (as KLANG's), but for a digit that is a button's key.
 ; ===========================================================================
@@ -49,8 +49,9 @@ SPR_WHITE  = $2840              ;  on a white one
 CH_BLOCK   = $A0                ; a paper cell
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-STK      = $7000                ; the stack (tools/stack.py: LOAD)
-STK_END  = $A000                ;  12 KB at most (ROOM)
+STK      = $7400                ; the stack, 11 KB at most (tools/stack.py:
+STK_END  = $A000                ;  ROOM); its file says STK_LD, its places
+STK_LD   = $7000                ;  count from its start
 ; its header (tools/stack.py, build)
 H_VER    = 3                    ; after "CRD": the version
 H_SIZE   = 4
@@ -187,7 +188,7 @@ sid_of_z = zt
 
         .include "cards.r64.inc"        ; (its resource lines: CARDS.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #TE"
+        prog_info "+PNCEIDAGKJH #TE"
 
         .segment "CODE"
 
@@ -204,6 +205,7 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         inc cp+1
         dex
         bne :-
+        jsr sv_init
         jsr sys_init            ; (app.inc: the machine kept, given back
                                 ;  by sys_quit)
         jsr take_args           ; (BUF first: nothing else has used it)
@@ -260,15 +262,7 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         jsr draw_screen
         lda flen                ; a name given: that stack
         bne @open
-        ldx #txt_pitch_len      ; none: PITCH.CRD,
-        stx flen
-:       lda txt_pitch-1,x
-        sta fname-1,x
-        dex
-        bne :-
-        jsr stk_open
-        bcc loop
-        jsr k_open              ;  else the chooser (cancelled: back)
+        jsr ls_start            ; none: HOME.CRD, or the lessons' page
         jmp loop
 @open:  jsr add_crd
         jsr stk_open
@@ -291,6 +285,7 @@ loop:   lda frame
         jsr mo_step
         jsr script_step
         jsr tap_step
+        jsr sv_tick
         jsr click               ; a click: done, or its key
         bcs @key
         jsr GETIN
@@ -348,7 +343,7 @@ keys:   .byte KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_DOWN, KEY_UP, KEY_RETURN
 NKEYS = * - keys
 key_acts:
         .word k_next-1, k_back-1, k_first-1, k_down-1, k_up-1, k_return-1
-        .word k_again-1, k_map-1, k_open-1, k_open-1, quit-1, quit-1, quit-1
+        .word k_again-1, k_map-1, k_list-1, k_open-1, quit-1, quit-1, quit-1
         .assert * - key_acts = 2*NKEYS, error, "key_acts: a word a key"
 
 ; quit: the machine as it was; back to BASIC (and the shell)
@@ -380,6 +375,7 @@ k_no:   rts
 go_card:
         ldx have                ; (none: nothing)
         beq k_no
+        jsr sv_go               ; (a new run, the time)
         sta cur
         jsr sq_stop
         ldx #PK_N-1             ; no key marked
@@ -421,6 +417,7 @@ go_card:
         sta ct_st,x
         jsr msg_none
         jsr draw_card
+        jsr sv_end              ; (the last: the score)
         ldy #C_OPEN
 ; run_on: the card's script at Y (C_OPEN ...), else its background's
 run_on: sty ro_y
@@ -598,7 +595,7 @@ ops:    .word 0, op_play, sq_stop, op_wait, op_go, op_show, op_hide, op_say
         .word op_mark, op_key, op_ask, again, op_answer, op_want
         .word is_right, is_wrong, op_set, op_tap
         .word op_scale, op_hold, op_speed
-        .word op_record, op_mine, op_echo, op_ab
+        .word op_record, op_mine, op_echo, op_ab, op_open, op_list
 NOPS = (* - ops) / 2
 
 ; sc_byte: A = the script's next byte; sc_next: past it (A kept)
@@ -832,6 +829,7 @@ op_set: jsr sc_byte
 ; is_right, is_wrong: an answer: counted (the first counts), said, the
 ; card's script for it (or its background's), which may say something else
 is_right:
+        jsr sv_right            ; (the points)
         ldx cur
         lda ct_st,x
         and #CS_WRONG|CS_RIGHT
@@ -856,6 +854,7 @@ is_wrong:
         ldy #>txt_wrong
 wrong_a:
         jsr msg
+        jsr sv_wrong
         ldx cur
         lda ct_st,x
         ora #CS_WRONG
@@ -867,7 +866,7 @@ wrong_a:
 
 ; judge: the piano played the note A: is it the one wanted?
 judge:  ldx want_on
-        beq @r
+        jeq @r
         sta jd_n
         lda want
         ldx #0                  ; (that note itself)
@@ -885,7 +884,7 @@ judge:  ldx want_on
         bcs :-
         adc #12
         cmp jd_w
-        beq is_right
+        jeq is_right
         bne is_wrong
 @from:  sbc #$CC                ; so many semitones from it (carry set)
         tax
@@ -910,7 +909,7 @@ judge:  ldx want_on
 :       cmp jd_n
         lda #<txt_low
         ldy #>txt_low
-        bcs wrong_a             ; (the wanted one is higher)
+        jcs wrong_a             ; (the wanted one is higher)
         lda #<txt_high
         ldy #>txt_high
         jmp wrong_a
@@ -1427,7 +1426,9 @@ kscan:  php
         lda #$FE
 @col:   sta CIA1_PRA
         pha
-        lda CIA1_PRB
+:       lda CIA1_PRB            ; (settled: two alike, as SCNKEY does; the turbo)
+        cmp CIA1_PRB
+        bne :-
         eor #$FF
         and jfree
         sta mat,x
@@ -2120,7 +2121,7 @@ it_text:
         ldy tx_y
         lda (ip),y
         beq @r
-        cmp #5
+        cmp #7
         bcs @ch
         cmp #1
         bne :+
@@ -2139,7 +2140,15 @@ it_text:
 :       cmp #3
         bne :+
         jsr count
-        jmp :++
+        jmp :++++
+:       cmp #5                  ; {STARS:NAME}
+        bne :+
+        jsr tx_stars
+        jmp @n
+:       cmp #6                  ; {TOTAL}
+        bne :+
+        jsr tx_total
+        jmp @n
 :       lda STK+H_QUEST
 :       jsr put_dec
         jmp @n
@@ -2857,17 +2866,16 @@ chord_show:
         jsr crd_clear
         php
         sei
-        lda fl+FL_ARP           ; (ARP: the keys held)
-        beq @voc
-        inc cs_me
-        ldx #NPK-1
-:       lda pk_note,x
+        ldx #NPK-1              ; the keys held, all of them: a fourth note on
+:       lda pk_note,x           ;  one SID takes a voice from another
         bmi :+
+        inc cs_me
         jsr crd_add
 :       dex
         bpl :--
-        bmi @all
-@voc:   ldx nvoices
+        lda fl+FL_ARP
+        bne @all
+        ldx nvoices             ; and the phrase's
 @v:     dex
         bmi @all
         lda v_state,x
@@ -3394,6 +3402,8 @@ shape_show:
 
 k_map:  lda have
         beq @r
+        lda #0
+        sta ls_on
         lda #1
         sta map_on
         lda cur
@@ -3468,6 +3478,13 @@ map_at: ldy #1                  ; X the card -> its row X, its column Y
         rts
 
 map_key:
+        ldx ls_on
+        beq :+
+        jmp ls_key
+:       cmp #KEY_F5
+        bne :+
+        jmp k_list
+:
         cmp #KEY_RETURN
         beq @go
         cmp #KEY_DOWN
@@ -3521,6 +3538,10 @@ map_key:
 @r:     rts
 
 map_click:
+        lda ls_on
+        beq :+
+        jmp ls_click
+:
         ldx #0                  ; the card at the cell clicked: gone to
 @c:     stx map_i
         cpx STK+H_CARDS
@@ -3750,6 +3771,8 @@ k_open: lda map_on              ; (over the map: closed)
         bne :-
         lda ch_drive
         sta drive
+        lda #0                  ; (a folder may be another one: read again)
+        sta ls_drv
         jsr draw_screen
         jmp stk_open
 @back:  lda have                ; (no stack: nothing to stay for)
@@ -3774,6 +3797,8 @@ sound_off:
         bpl :-
         sta mnote
         rts
+
+        .include "cardscore.inc"
 
 ; stk_open: the stack fname on drive: its header looked at, then loaded
 ; whole at STK, its first card opened. Carry set: not opened, said on the
@@ -3830,6 +3855,7 @@ stk_open:
         sta quiet
         cli
         jsr draw_title
+        jsr sv_open
         lda #0
         jsr go_card
         clc
@@ -3932,7 +3958,7 @@ stk_open:
         lda #LF_FILE
         jsr CLOSE
         jmp cmd_close
-head_ok: .byte <STK, >STK, "CRD", STK_VER
+head_ok: .byte <STK_LD, >STK_LD, "CRD", STK_VER
 
 ; set_name: "0:NAME" (a name with a colon as it is) for OPEN and LOAD
 set_name:
@@ -4225,7 +4251,7 @@ txt_bar:     .byte "{", KEY_LEFT, CH_LEFT, "}"
              .byte $20, "{", KEY_F5
              fcode "F5"
              .byte "}"
-             fcode " OPEN"
+             fcode " LIST"
              .byte $20, "{", $20
              fcode "SPACE"
              .byte "}"
@@ -4309,9 +4335,7 @@ txt_cut:     fcode "NOT READ TO ITS END"
              .byte 0
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
-txt_pitch:   .byte "PITCH"
 txt_crd:     .byte ".CRD"
-txt_pitch_len = * - txt_pitch
 
 p10_lo: .byte <1, <10, <100, <1000, <10000
 p10_hi: .byte >1, >10, >100, >1000, >10000

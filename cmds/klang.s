@@ -48,7 +48,7 @@ CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
 CH_HALF_INK_L = $E1             ; (not used)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.32"
+.define KLANG_VERSION "0.33"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -161,7 +161,7 @@ sid_at_z = sidp                 ;  sidfind.inc and the test too)
 
         .include "klang.r64.inc"      ; (its resource lines: an app, KLANG.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJ #TE"
+        prog_info "+PNCEIDAGKJH #TE"
         jmp start               ; (SYS comes here; then the piano's KBGLYPH)
 
         .segment "CODE"
@@ -550,7 +550,9 @@ kscan:  php
         lda #$FE
 @col:   sta CIA1_PRA
         pha
-        lda CIA1_PRB
+:       lda CIA1_PRB            ; (settled: two alike, as SCNKEY does; the turbo)
+        cmp CIA1_PRB
+        bne :-
         eor #$FF
         and jfree
         sta mat,x

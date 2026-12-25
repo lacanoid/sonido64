@@ -1,0 +1,381 @@
+; REHARM: the sixteenth stack of lessons, the end of the curriculum's disk
+; 2 (docs/CURRICULUM.md, reharmonization lab): a tune kept, the chords under
+; it changed: which chords hold a note; the stand-ins, the visitors and the
+; borrowed ones of lessons 12 to 14 used; the bass that walks down; a
+; workbench with six versions.
+; The chords to be held: keys that give no phantom key.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK REHARM
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=40%
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- the tune, bars E.GE | C.A. | D.GF | E..., and what goes under it
+
+PHRASE ALONE
+  A: T104 @"LEAD" L4 O5 E2GE C2<A2> D2GF E1
+  B: @"MID" L1 RRRR
+  C: @"BASS" L1 RRRR
+PHRASE HOMELY
+  A: T104 @"LEAD" L4 O5 E2GE C2<A2> D2GF E1
+  B: @"MID" L1 O4 GABG
+  C: @"BASS" L1 O3 C<FG>C
+PHRASE STANDIN
+  A: T104 @"LEAD" L4 O5 E2GE C2<A2> D2GF E1
+  B: @"MID" L1 O4 GFFG
+  C: @"BASS" L1 O2 A>D<B>C
+PHRASE VISIT
+  A: T104 @"LEAD" L4 O5 E2GE C2<A2> D2GF E1
+  B: @"MID" L2 O4 GA# AF# BB G1
+  C: @"BASS" L2 O3 CC <F>D <GG >C1
+PHRASE LENT
+  A: T104 @"LEAD" L4 O5 E2GE C2<A2> D2GF E1
+  B: @"MID" L1 O4 GAA#G
+  C: @"BASS" L1 O3 C<FA#>C
+PHRASE STEPS
+  A: T104 @"LEAD" L4 O5 E2GE C2<A2> D2GF E1
+  B: @"MID" L2 O4 GG CC <BB> C1
+  C: @"BASS" L2 O4 C<B AF GG C1
+PHRASE DARK
+  A: T104 @"LEAD" L4 O5 E2GE C2<A2> D2GF E1
+  B: @"MID" L1 O4 GFBC
+  C: @"BASS" L1 O3 ED<G>A
+
+; ---- one note, C, and the chords that hold it: C, Am, F; then G#, D7
+
+PHRASE ONC
+  A: T92 @"LEAD" L1 O5 C
+  B: @"MID" L1 O4 E
+  C: @"BASS" L1 O3 C
+PHRASE ONAM
+  A: T92 @"LEAD" L1 O5 C
+  B: @"MID" L1 O4 E
+  C: @"BASS" L1 O3 A
+PHRASE ONF
+  A: T92 @"LEAD" L1 O5 C
+  B: @"MID" L1 O4 A
+  C: @"BASS" L1 O3 F
+PHRASE ONGS
+  A: T92 @"LEAD" L1 O5 C
+  B: @"MID" L1 O4 D#
+  C: @"BASS" L1 O2 G#
+PHRASE ONDD
+  A: T92 @"LEAD" L1 O5 C
+  B: @"MID" L1 O4 F#
+  C: @"BASS" L1 O3 D
+PHRASE ONALL
+  A: T92 @"LEAD" L2 O5 CCCCC1
+  B: @"MID" L2 O4 EEAD#F#1
+  C: @"BASS" L2 O3 CAFG#D1
+
+; ---- a note with a chord that has it, and one that has not
+
+PHRASE CLASH
+  A: T92 @"LEAD" L2 O5 CC1
+  B: @"MID" L2 O4 ED1
+  C: @"BASS" L2 O3 C<B1
+
+; ---- the last note, E, and three ends
+
+PHRASE ENDC
+  A: T92 @"LEAD" L2 O5 DE1
+  B: @"MID" L2 O4 BG1
+  C: @"BASS" L2 O2 G>C1
+PHRASE ENDAM
+  A: T92 @"LEAD" L2 O5 DE1
+  B: @"MID" L2 O4 B>C1
+  C: @"BASS" L2 O2 GA1
+PHRASE ENDFM
+  A: T92 @"LEAD" L2 O5 DE1
+  B: @"MID" L2 O4 BA1
+  C: @"BASS" L2 O2 GF1
+
+; ---- the questions: the tune's first half, the chords the same or not
+
+PHRASE QS1    =SAME
+  A: T126 @"LEAD" L4 O5 E2GE C2<A2> E2GE C2<A2
+  B: @"MID" L1 O4 GAGA
+  C: @"BASS" L1 O3 C<F>C<F
+PHRASE QS2    =SAME
+  A: T126 @"LEAD" L4 O5 D2GF E1 D2GF E1
+  B: @"MID" L1 O4 BGBG
+  C: @"BASS" L1 O2 G>C<G>C
+PHRASE QD1    =OTHER
+  A: T126 @"LEAD" L4 O5 E2GE C2<A2> E2GE C2<A2
+  B: @"MID" L1 O4 GAGF
+  C: @"BASS" L1 O3 C<FA>D
+PHRASE QD2    =OTHER
+  A: T126 @"LEAD" L4 O5 D2GF E1 D2GF E1
+  B: @"MID" L1 O4 BGB>C
+  C: @"BASS" L1 O2 G>C<GA
+PHRASE QE1    =ENDHOME
+  A: T100 @"LEAD" L2 O5 FD E1
+  B: @"MID" L2 O4 AB G1
+  C: @"BASS" L2 O2 FG >C1
+PHRASE QE2    =ENDHOME
+  A: T100 @"LEAD" L2 O5 CD E1
+  B: @"MID" L2 O4 FF G1
+  C: @"BASS" L2 O3 D<G >C1
+PHRASE QE3    =ENDELSE
+  A: T100 @"LEAD" L2 O5 FD E1
+  B: @"MID" L2 O4 AB >C1
+  C: @"BASS" L2 O2 FG A1
+PHRASE QE4    =ENDELSE
+  A: T100 @"LEAD" L2 O5 CD E1
+  B: @"MID" L2 O4 FF >C1
+  C: @"BASS" L2 O3 D<G A1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "New chords, old tune"
+  TEXT 4 3 35
+  | One small tune, all lesson long.
+  | Press *1* while it plays, and again:
+  BUTTON 7 3 1 "New coat" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB HOMELY STEPS
+  TEXT 9 3 35
+  | Not a note of the tune is changed.
+  | What is under it is another road.
+  |
+  | You know all the parts by now:
+  | stand-ins, visitors, borrowed ones.
+  | Here they go to work.
+  ON OPEN: WAIT 0.5; AB HOMELY STEPS
+
+CARD TUNE "Only the tune"
+  TEXT 4 3 35
+  | First, listen to it alone:
+  BUTTON 6 3 1 "The tune": PLAY ALONE
+  BUTTON 6 19 2 "With chords": PLAY HOMELY
+  SHAPE 8
+  TEXT 17 3 35
+  | A tune says less than you think. It
+  | leaves room, and the *chords* tell you
+  | what to feel about it.
+  ON OPEN: WAIT 0.5; PLAY ALONE
+
+CARD HOLDS "One note, many homes"
+  PIANO 2
+  BUTTON 10 3 F1 "C": MARK C-3 E-4 C-5; PLAY ONC
+  BUTTON 10 10 F7 "Am": MARK A-3 E-4 C-5; PLAY ONAM
+  BUTTON 10 18 F2 "F": MARK F-3 A-4 C-5; PLAY ONF
+  BUTTON 10 25 F4 "All": MARK C-5; PLAY ONALL
+  TEXT 12 3 35
+  | The tune's note is C. Three chords of
+  | the key have a *C* in them: *C*, *Am* and
+  | *F*. Each one may go under it.
+  |
+  | And more, from outside: G# has a C,
+  | and so has D7. F4 plays all five.
+  |
+  | The rule: a chord fits when the note
+  | is *in it*.
+  ON OPEN: SET NAMES ON; MARK C-5; WAIT 0.3; PLAY ONALL
+
+CARD FITS QUIZ "Which one fits?"
+  QUESTION
+  TEXT 4 3 35
+  | The tune stays on *E*. Which of these
+  | chords has an E in it?
+  BUTTON 7 3 1 "F": WRONG
+  BUTTON 9 3 2 "Am": RIGHT
+  BUTTON 11 3 3 "G": WRONG
+  ON RIGHT: SAY "Right: A, C and E."
+  ON WRONG: SAY "Count its notes: 1, 3, 5."
+
+CARD PUTF QUIZ "Put one under it"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The tune has a C, marked. Not C this
+  | time, and not Am: hold the third
+  | chord of the key that has it.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4; HOLD F
+  ON RIGHT: MARK F-3 A-3 C-4; SAY "F, with C on top. > goes on."
+
+CARD CLASHES "When it is not in it"
+  TEXT 4 3 35
+  | A C over the chord C, then over Bdim,
+  | which has no C:
+  BUTTON 7 3 1 "Hear it": PLAY CLASH
+  TEXT 9 3 35
+  | It rubs. On a *long* note, or on the
+  | first beat, take a chord that has it.
+  |
+  | A short note may pass through. In our
+  | tune the F of bar three is not in G,
+  | and nobody minds: it makes G a *G7*.
+  ON OPEN: WAIT 0.3; PLAY CLASH
+
+CARD TOOLS "Four tools"
+  TEXT 4 3 35
+  | The same tune each time:
+  BUTTON 6 3 1 "Stand-ins": PLAY STANDIN
+  TEXT 6 18 20
+  | Am Dm Bdim C
+  BUTTON 8 3 2 "Visitors": PLAY VISIT
+  TEXT 8 18 20
+  | C C7 F D G G7 C
+  BUTTON 10 3 3 "Borrowed": PLAY LENT
+  TEXT 10 18 20
+  | C F A# C
+  BUTTON 12 3 4 "Steps": PLAY STEPS
+  TEXT 12 18 20
+  | the bass walks down
+  TEXT 14 3 35
+  | The *stand-in* changes the mood. The
+  | *visitor* adds a push. The *borrowed*
+  | one adds colour. And a bass that
+  | *steps* ties it all together.
+  |
+  | *0* is the plain one, to compare.
+  BUTTON 21 3 0 "Plain": PLAY HOMELY
+  ON OPEN: WAIT 0.3; PLAY STANDIN
+
+CARD SAMEQ QUIZ "Same or changed?"
+  QUESTION
+  TEXT 4 3 35
+  | A piece of the tune, twice. The tune
+  | is the same. Are the chords?
+  BUTTON 7 3 1 "The same": ANSWER SAME
+  BUTTON 7 18 2 "Changed": ANSWER OTHER
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QS1 QD1 QS2 QD2
+  TEXT 13 3 35
+  | Do not follow the tune. Listen to the
+  | *lowest* voice.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QS1 QD1 QS2 QD2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PUSHTO QUIZ "A push into F"
+  QUESTION
+  TEXT 4 3 35
+  | Bar one is C, bar two is F. You want
+  | a push into the second. What do you
+  | put at the end of bar one?
+  BUTTON 8 3 1 "C7": RIGHT
+  BUTTON 10 3 2 "D7": WRONG
+  BUTTON 12 3 3 "Dm": WRONG
+  ON RIGHT: SAY "Right: C is a fifth above F."; PLAY VISIT
+  ON WRONG: SAY "A fifth above F, and a 7."
+
+CARD ENDS "The last note"
+  TEXT 4 3 35
+  | The tune ends on *E*. The chord under
+  | it decides what the end means:
+  BUTTON 7 3 1 "C": PLAY ENDC
+  TEXT 7 12 26
+  | the end
+  BUTTON 9 3 2 "Am": PLAY ENDAM
+  TEXT 9 12 26
+  | not quite: go on
+  BUTTON 11 3 3 "F": PLAY ENDFM
+  TEXT 11 12 26
+  | a window left open
+  TEXT 13 3 35
+  | With F it is an Fmaj7, without its C:
+  | the E of the tune is its 7.
+  |
+  | Sing the last line twice: Am the
+  | first time, and C the second. Now it
+  | really is the end.
+  ON OPEN: WAIT 0.3; PLAY ENDC; WAIT; PLAY ENDAM; WAIT; PLAY ENDFM
+
+CARD REALLY QUIZ "Is it the end?"
+  QUESTION
+  TEXT 4 3 35
+  | The tune comes to its last note. Is
+  | it home, or was it sent on?
+  BUTTON 7 3 1 "Home": ANSWER ENDHOME
+  BUTTON 7 14 2 "Sent on": ANSWER ENDELSE
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QE1 QE3 QE2 QE4
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QE1 QE3 QE2 QE4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PUTAM QUIZ "Send it on"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The last note is E, marked. Hold the
+  | chord that says: not quite, go on.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK E-4; HOLD Am
+  ON RIGHT: MARK A-3 C-4 E-4; PLAY ENDAM; SAY "Am. > is the next card."
+
+CARD LAB "The workbench"
+  TEXT 4 3 35
+  | One tune, six coats. Your choice?
+  BUTTON 6 3 1 "Plain": PLAY HOMELY
+  TEXT 6 18 20
+  | C F G C
+  BUTTON 8 3 2 "Stand-ins": PLAY STANDIN
+  TEXT 8 18 20
+  | Am Dm Bdim C
+  BUTTON 10 3 3 "Visitors": PLAY VISIT
+  TEXT 10 18 20
+  | C C7 F D G G7 C
+  BUTTON 12 3 4 "Borrowed": PLAY LENT
+  TEXT 12 18 20
+  | C F A# C
+  BUTTON 14 3 5 "Steps": PLAY STEPS
+  TEXT 14 18 20
+  | C C/B Am F G C
+  BUTTON 16 3 6 "Dark": PLAY DARK
+  TEXT 16 18 20
+  | C/E Dm G Am
+  TEXT 18 3 35
+  | Do not use every tool in every bar. A
+  | plain chord before it makes the
+  | strange one shine.
+  ON OPEN: WAIT 0.3; PLAY HOMELY
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Keep *C* on top (Q, or I), and change
+  | what is under it:
+  TEXT 15 3 6 GREEN
+  | C\
+  | Am\
+  | F
+  TEXT 15 11 8
+  | Z C Q\
+  | N Q E\
+  | V N Q
+  TEXT 15 21 6 GREEN
+  | Fm\
+  | G#\
+  | D7
+  TEXT 15 28 9
+  | V H Q\
+  | H Q 3\
+  | X G N Q
+  TEXT 19 3 35
+  | Then take a song you know, and one
+  | long note in it.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK
+
+CARD END "The end of Voices"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | A chord fits if the note is *in* it.\
+  | *Stand-ins* change the mood,\
+  | *visitors* push, *borrowed* colours.\
+  | A bass that *steps* ties it together.\
+  | The last chord decides the end.
+  | Eight lessons: well done! *F5* shows
+  | where stars are missing.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 22 2 "The workbench": GO LAB
+  ON OPEN: WAIT 0.3; PLAY VISIT

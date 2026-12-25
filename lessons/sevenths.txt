@@ -1,0 +1,380 @@
+; SEVENTHS: the eleventh stack of lessons, the curriculum's disk 2
+; (docs/CURRICULUM.md, seventh chords): one more third on a triad; maj7, 7,
+; m7, m7b5; where the 7 pulls; which of the four notes three voices leave
+; out; the seven of a key, and only one plain 7 among them; ii V I.
+; Phrases of three notes at once: 1 3 7 (1 b5 b7 for m7b5, whose 5 tells).
+; The chords to be held: keys that give no phantom key (D F G: an E).
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK SEVENTHS
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=40%
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST BASS  AD=0A SR=98 WAVE=TRI
+INST FOUR  AD=09 SR=98 WAVE=PUL PULSE=35% ARP=0,4,7,10
+
+; ---- C Am F G, without and with their 7
+
+PHRASE PLAIN
+  A: T100 @"BASS" L1 O3 C<AFG
+  B: @"MID" L1 O4 EC<AB
+  C: @"MID" L1 O4 GECD
+PHRASE SEVEN
+  A: T100 @"BASS" L1 O3 C<AFG
+  B: @"MID" L1 O4 EC<AB
+  C: @"MID" L1 O4 BGEF
+
+; ---- one third more
+
+PHRASE THREE  T108 @"SAW" L4 O4 CEG2
+PHRASE FOURTH T108 @"SAW" L4 O4 CEGB1
+
+; ---- the four kinds on C: one after another, then together
+
+PHRASE KMAJ   T108 @"SAW" L8 O4 CEGB(CEB)1
+PHRASE KDOM   T108 @"SAW" L8 O4 CEGA#(CEA#)1
+PHRASE KMIN   T108 @"SAW" L8 O4 CD#GA#(CD#A#)1
+PHRASE KHALF  T108 @"SAW" L8 O4 CD#F#A#(CF#A#)1
+
+; ---- the pull
+
+PHRASE GTOC
+  A: T84 @"BASS" L2 O2 G>C1
+  B: @"MID" L2 O3 B>C1
+  C: @"MID" L2 O4 DE1
+PHRASE G7TOC
+  A: T84 @"BASS" L2 O2 G>C1
+  B: @"MID" L2 O3 B>C1
+  C: @"MID" L2 O4 FE1
+
+; ---- C7 on three voices
+
+PHRASE NOFIVE
+  A: T92 @"BASS" L1 O3 C
+  B: @"MID" L1 O4 E
+  C: @"MID" L1 O4 A#
+PHRASE NOTHREE
+  A: T92 @"BASS" L1 O3 C
+  B: @"MID" L1 O4 G
+  C: @"MID" L1 O4 A#
+PHRASE NOSEVEN
+  A: T92 @"BASS" L1 O3 C
+  B: @"MID" L1 O4 E
+  C: @"MID" L1 O4 G
+PHRASE FAST   T92 @"FOUR" O4 C1
+
+; ---- the seven of C major
+
+PHRASE ROW    T132 @"SAW" L4 O4 (CEB)2(DF>C)2(EG>D)2(FA>E)2(GB>F)2(A>CG)2(B>FA)2(>CEB)1
+
+; ---- Dm G C, Dm7 G7 Cmaj7
+
+PHRASE THREES
+  A: T92 @"BASS" L1 O3 D<G>C^1
+  B: @"MID" L1 O3 A>D<G^1
+  C: @"MID" L1 O4 FGE^1
+PHRASE TWOFIVE
+  A: T92 @"BASS" L1 O3 D<G>C^1
+  B: @"MID" L1 O4 C<BB^1
+  C: @"MID" L1 O4 FFE^1
+
+; ---- the questions
+
+PHRASE QJ1    =MAJ T108 @"SAW" L8 O4 CEGB(CEB)2.
+PHRASE QJ2    =MAJ T108 @"SAW" L8 O4 DF#A>C#<(DF#>C#)2.
+PHRASE QJ3    =MAJ T108 @"SAW" L8 O3 A>C#EG#<(A>C#G#)2.
+PHRASE QD1    =DOM T108 @"SAW" L8 O4 CEGA#(CEA#)2.
+PHRASE QD2    =DOM T108 @"SAW" L8 O4 DF#A>C<(DF#>C)2.
+PHRASE QD3    =DOM T108 @"SAW" L8 O3 A>C#EG<(A>C#G)2.
+PHRASE QE1    =HOME
+  A: T100 @"BASS" L2 O2 F2G2>C1
+  B: @"MID" L2 O3 A2B2>C1
+  C: @"MID" L2 O4 C2F2E1
+PHRASE QE2    =HOME
+  A: T100 @"BASS" L2 O3 C2<G2>C1
+  B: @"MID" L2 O4 E2F2E1
+  C: @"MID" L2 O4 G2B2G1
+PHRASE QE3    =HANGS
+  A: T100 @"BASS" L2 O3 C2<F2G1
+  B: @"MID" L2 O4 C2C2<B1
+  C: @"MID" L2 O4 E2A2F1
+PHRASE QE4    =HANGS
+  A: T100 @"BASS" L2 O2 F2>C2<G1
+  B: @"MID" L2 O3 A2>C2<B1
+  C: @"MID" L2 O4 C2E2F1
+PHRASE QW1    =WARM T100 @"SAW" L8 O4 CD#GA#(CD#A#)2.
+PHRASE QW2    =WARM T100 @"SAW" L8 O4 DFA>C<(DF>C)2.
+PHRASE QK1    =DARK T100 @"SAW" L8 O4 CD#F#A#(CF#A#)2.
+PHRASE QK2    =DARK T100 @"SAW" L8 O4 DFG#>C<(DG#>C)2.
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "One note more"
+  TEXT 4 3 35
+  | Four chords go round. Press *1* while
+  | they play, and again:
+  BUTTON 7 3 1 "With a 7" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB PLAIN SEVEN
+  TEXT 9 3 35
+  | The first is a hymn, or a march. With
+  | the *7* it is late, the lights are
+  | low, and somebody plays the piano.
+  |
+  | One note of each chord is different.
+  | This lesson is about that note.
+  ON OPEN: WAIT 0.5; AB PLAIN SEVEN
+
+CARD STACK "One third more"
+  PIANO 2
+  BUTTON 10 3 F1 "Three": MARK C-4 E-4 G-4; PLAY THREE
+  BUTTON 10 16 F7 "Four": MARK C-4 E-4 G-4 B-4; PLAY FOURTH
+  TEXT 12 3 35
+  | A triad is every other note of the
+  | scale: *1 3 5*. Go on the same way, and
+  | the next is the *7*.
+  |
+  | Four notes: a *seventh chord*. This one
+  | is *Cmaj7*: C, and the 7 of its major
+  | scale, B.
+  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4 B-4; WAIT 0.3; PLAY THREE; WAIT; PLAY FOURTH
+
+CARD PLAYMAJ QUIZ "Hold all four"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | C E G is marked. Put the next third
+  | on top, and hold all four: *Cmaj7*.
+  |
+  | Four fingers, every other white key.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK C-4 E-4 G-4; HOLD Cmaj7
+  ON RIGHT: MARK C-4 E-4 G-4 B-4; SAY "Cmaj7. > is the next card."
+
+CARD KINDS "Four kinds"
+  BUTTON 4 3 1 "maj7": PLAY KMAJ
+  TEXT 4 14 24
+  | major, and 11 from the 1
+  BUTTON 6 3 2 "7": PLAY KDOM
+  TEXT 6 14 24
+  | major, and only 10
+  BUTTON 8 3 3 "m7": PLAY KMIN
+  TEXT 8 14 24
+  | minor, and 10
+  BUTTON 10 3 4 "m7b5": PLAY KHALF
+  TEXT 10 14 24
+  | minor, a low 5, and 10
+  TEXT 12 3 35
+  | *Maj7* floats. *7* wants to go
+  | somewhere. *M7* is warm, and in no
+  | hurry. *M7b5* is a dark corridor.
+  |
+  | *C7* is the short name of the second.
+  | It is so common that nobody says
+  | which 7. The long one is dominant
+  | seventh. *M7b5* is also called half
+  | diminished.
+  ON OPEN: WAIT 0.3; PLAY KMAJ; WAIT; PLAY KDOM; WAIT; PLAY KMIN; WAIT; PLAY KHALF
+
+CARD WHICH QUIZ "Floats, or leans?"
+  QUESTION
+  TEXT 4 3 35
+  | A major chord with a 7. Which one?
+  BUTTON 6 3 1 "maj7, it floats": ANSWER MAJ
+  BUTTON 8 3 2 "7, it leans": ANSWER DOM
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK QJ1 QD1 QD2 QJ2 QJ3 QD3
+  TEXT 14 3 35
+  | Listen to the last note before the
+  | chord. In a *maj7* it nearly touches
+  | the 1 an octave up: one semitone is
+  | missing. Sing that one. How far was
+  | it?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QJ1 QD1 QD2 QJ2 QJ3 QD3
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PULL "Where it pulls"
+  PIANO 2
+  BUTTON 10 3 F1 "G to C": MARK B-3 D-4; PLAY GTOC; WAIT; MARK C-4 E-4
+  BUTTON 10 17 F7 "G7 to C": MARK B-3 F-4; PLAY G7TOC; WAIT; MARK C-4 E-4
+  TEXT 12 3 35
+  | G7 has a *B* and an *F*: a tritone, the
+  | rough one. B wants up to C, F wants
+  | down to E. Both by a semitone, and
+  | where they land is C.
+  |
+  | So a *7* chord points: at the chord
+  | a fourth above it. G7 says C.
+  ON OPEN: SET NAMES OFF; MARK B-3 F-4; WAIT 0.3; PLAY G7TOC
+
+CARD PLAYG QUIZ "The one that points"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The G below the middle is marked.
+  | Hold *G7*: from there, every other
+  | white key, four of them.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK G-3; HOLD G7
+  ON RIGHT: MARK G-3 B-3 D-4 F-4; SAY "G7: G B D F. > is the next card."
+
+CARD ENDS QUIZ "Home, or hanging?"
+  QUESTION
+  TEXT 4 3 35
+  | Three chords. Is the last one at
+  | rest, or does it still point on?
+  BUTTON 7 3 1 "It is home": ANSWER HOME
+  BUTTON 7 19 2 "It points on": ANSWER HANGS
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QE1 QE3 QE2 QE4
+  TEXT 13 3 35
+  | If you want to sing one note more,
+  | it points on.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QE1 QE3 QE2 QE4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD ROOM "Four for three voices"
+  TEXT 4 3 35
+  | The SID has three voices. One of the
+  | four must go. C7 without its:
+  BUTTON 7 3 1 "5": PLAY NOFIVE
+  BUTTON 7 11 2 "3": PLAY NOTHREE
+  BUTTON 7 19 3 "7": PLAY NOSEVEN
+  TEXT 9 3 35
+  | Without the *5* it is still C7. Without
+  | the *3* you can not tell major from
+  | minor. Without the *7* it is just C.
+  |
+  | So: *1 3 7*. The 5 goes, but not a
+  | low one, as in m7b5.
+  BUTTON 17 3 4 "One voice, all four": PLAY FAST
+  TEXT 19 3 35
+  | Or an arpeggio, and you have two
+  | voices left.
+  ON OPEN: WAIT 0.3; PLAY NOFIVE; WAIT; PLAY NOTHREE; WAIT; PLAY NOSEVEN
+
+CARD KIND QUIZ "Warm, or dark?"
+  QUESTION
+  TEXT 4 3 35
+  | A minor chord with a 7. Is its 5 in
+  | its place, or a semitone low?
+  BUTTON 7 3 1 "m7, warm": ANSWER WARM
+  BUTTON 7 17 2 "m7b5, dark": ANSWER DARK
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QW1 QK1 QK2 QW2
+  TEXT 13 3 35
+  | It is the third note of the row that
+  | tells. A real fifth is calm. The low
+  | one is a tritone.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QW1 QK1 QK2 QW2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD KEY "Seven in a key"
+  TEXT 4 3 35
+  | Every note of C major, with every
+  | other one on top:
+  TEXT 7 3 8 GREEN
+  | Cmaj7\
+  | Dm7\
+  | Em7\
+  | Fmaj7\
+  | G7\
+  | Am7\
+  | Bm7b5
+  TEXT 7 13 25
+  | on the 1: home\
+  | on the 2\
+  | on the 3\
+  | on the 4: away\
+  | on the 5: back, please\
+  | on the 6\
+  | on the 7
+  BUTTON 15 3 1 "Listen": PLAY ROW
+  TEXT 17 3 35
+  | Two maj7, three m7, one m7b5, and
+  | *only one 7*, on the 5. Hear a 7, and
+  | you know where home is.
+  ON OPEN: WAIT 0.3; PLAY ROW
+
+CARD HOME QUIZ "Where is home?"
+  QUESTION
+  TEXT 4 3 35
+  | Somebody plays *D7*. It is the only 7
+  | in its key. Which key?
+  BUTTON 7 3 1 "D major": WRONG
+  BUTTON 9 3 2 "G major": RIGHT
+  BUTTON 11 3 3 "C major": WRONG
+  TEXT 14 3 35
+  | The 7 sits on the 5 of its key, and
+  | points a fourth up.
+  ON RIGHT: SAY "Right: D is the 5 of G."
+  ON WRONG: SAY "Count up from D: D E F# G."
+
+CARD PLAYDM QUIZ "A warm one"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | D is marked. Hold *Dm7*: every other
+  | white key from there, four of them.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK D-4; HOLD Dm7
+  ON RIGHT: MARK D-4 F-4 A-4 C-5; SAY "Dm7: D F A C. > goes on."
+
+CARD TWOFIVE "Two, five, one"
+  TEXT 4 3 35
+  | The most used road home there is: the
+  | chords on *2*, *5* and *1*.
+  BUTTON 7 3 1 "With a 7" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB THREES TWOFIVE
+  TEXT 9 3 35
+  | With the 7 it is *Dm7 G7 Cmaj7*, and
+  | the two upper voices hardly move:
+  |
+  | C stays C, then steps to *B*.\
+  | F stays F, then steps to *E*.
+  |
+  | The 7 of one chord becomes the 3 of
+  | the next. That is why it is so
+  | smooth, and why whole songs are made
+  | of it.
+  ON OPEN: SET B ON; WAIT 0.5; AB THREES TWOFIVE
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Four chords to go round:
+  TEXT 14 3 6 GREEN
+  | Cmaj7\
+  | Am7\
+  | Dm7\
+  | G7
+  TEXT 14 11 10
+  | Q E T U\
+  | N Q E T\
+  | W R Y I\
+  | B M W R
+  TEXT 19 3 35
+  | One SID sounds three of them. Lift
+  | the 5: is anything lost?
+  ON OPEN: SET NAMES OFF; SET KEYS ON
+
+CARD END "These are sevenths"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *maj7* floats, *7* points,\
+  | *m7* is warm, *m7b5* is dark.
+  |
+  | In three voices: *1 3 7*.
+  |
+  | A key has only one *7*, on its 5.
+  |
+  | Next: *FUNCTIONS*, on F5.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY TWOFIVE

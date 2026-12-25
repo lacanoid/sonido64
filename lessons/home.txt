@@ -1,0 +1,140 @@
+; HOME: what CARDS opens by itself (docs/CARDS.md, HOME): the lessons, a
+; card for each part of the course (docs/CURRICULUM.md), with what each is
+; about and its stars; how CARDS works; the points. No questions, so no
+; score of its own. A new lesson: a line of buttons here.
+
+STACK HOME
+
+INST TONE AD=0A SR=99 WAVE=TRI
+
+PHRASE HELLO    T100 L8 O4 CEG>CE4
+
+CARD FIRST "Foundations"
+  TEXT 3 2 36
+  | Your score: *{TOTAL}*
+  BUTTON 5 2 1 "PITCH": OPEN PITCH
+  TEXT 5 18 17
+  | a note, a number
+  TEXT 5 36 3 YELLOW
+  | {STARS:PITCH}
+  BUTTON 7 2 2 "RHYTHM": OPEN RHYTHM
+  TEXT 7 18 17
+  | the beat, rests
+  TEXT 7 36 3 YELLOW
+  | {STARS:RHYTHM}
+  BUTTON 9 2 3 "SCALES": OPEN SCALES
+  TEXT 9 18 17
+  | major and minor
+  TEXT 9 36 3 YELLOW
+  | {STARS:SCALES}
+  BUTTON 11 2 4 "INTERVALS": OPEN INTERVALS
+  TEXT 11 18 17
+  | two notes
+  TEXT 11 36 3 YELLOW
+  | {STARS:INTERVALS}
+  BUTTON 13 2 5 "CHORDS": OPEN CHORDS
+  TEXT 13 18 17
+  | three notes
+  TEXT 13 36 3 YELLOW
+  | {STARS:CHORDS}
+  BUTTON 15 2 6 "ARPEGGIO": OPEN ARPEGGIO
+  TEXT 15 18 17
+  | a chord in a row
+  TEXT 15 36 3 YELLOW
+  | {STARS:ARPEGGIO}
+  BUTTON 17 2 7 "MOTIF": OPEN MOTIF
+  TEXT 17 18 17
+  | a tune from a few
+  TEXT 17 36 3 YELLOW
+  | {STARS:MOTIF}
+  BUTTON 19 2 8 "CADENCE": OPEN CADENCE
+  TEXT 19 18 17
+  | how a tune ends
+  TEXT 19 36 3 YELLOW
+  | {STARS:CADENCE}
+  BUTTON 21 2 V "Voices": GO SECOND
+  BUTTON 21 14 H "How it works": GO HOW
+  ON OPEN: WAIT 0.3; PLAY HELLO
+
+CARD SECOND "Voices"
+  TEXT 3 2 36
+  | Your score: *{TOTAL}*
+  BUTTON 5 2 1 "INVERSIONS": OPEN INVERSIONS
+  TEXT 5 18 17
+  | chords turned
+  TEXT 5 36 3 YELLOW
+  | {STARS:INVERSIONS}
+  BUTTON 7 2 2 "VOICES": OPEN VOICES
+  TEXT 7 18 17
+  | three singers
+  TEXT 7 36 3 YELLOW
+  | {STARS:VOICES}
+  BUTTON 9 2 3 "SEVENTHS": OPEN SEVENTHS
+  TEXT 9 18 17
+  | four notes
+  TEXT 9 36 3 YELLOW
+  | {STARS:SEVENTHS}
+  BUTTON 11 2 4 "FUNCTIONS": OPEN FUNCTIONS
+  TEXT 11 18 17
+  | what chords do
+  TEXT 11 36 3 YELLOW
+  | {STARS:FUNCTIONS}
+  BUTTON 13 2 5 "VISITORS": OPEN VISITORS
+  TEXT 13 18 17
+  | a pull elsewhere
+  TEXT 13 36 3 YELLOW
+  | {STARS:VISITORS}
+  BUTTON 15 2 6 "BORROWED": OPEN BORROWED
+  TEXT 15 18 17
+  | from C minor
+  TEXT 15 36 3 YELLOW
+  | {STARS:BORROWED}
+  BUTTON 17 2 7 "LOOPS": OPEN LOOPS
+  TEXT 17 18 17
+  | round and round
+  TEXT 17 36 3 YELLOW
+  | {STARS:LOOPS}
+  BUTTON 19 2 8 "REHARM": OPEN REHARM
+  TEXT 19 18 17
+  | new chords
+  TEXT 19 36 3 YELLOW
+  | {STARS:REHARM}
+  BUTTON 21 2 F "Foundations": GO FIRST
+  BUTTON 21 19 H "How it works": GO HOW
+
+CARD HOW "How it works"
+  TEXT 4 3 35
+  | A lesson is a stack of cards. *CRSR*
+  | right and left turn them, *SPACE*
+  | plays the sound again, *F3* shows
+  | them all.
+  |
+  | Where there is a piano, play it: the
+  | keys show which key is which note.
+  | The mouse plays it too.
+  |
+  | *F5* lists every lesson on the disk,
+  | with your scores. *C= O* opens one
+  | from another disk or folder.
+  |
+  | *RUN/STOP* leaves.
+  BUTTON 21 3 1 "The points": GO POINTS
+  BUTTON 21 21 2 "The lessons": GO FIRST
+
+CARD POINTS "Points and stars"
+  TEXT 4 3 35
+  | Each lesson has questions. Right the
+  | first time earns *50*, and up to *50*
+  | more when you are quick. Take five
+  | seconds: they are free.
+  |
+  | Right ones in a row earn *10* more
+  | each time. Right after a miss: *10*.
+  |
+  | All right the first time is three
+  | stars, two thirds two, a third one.
+  |
+  | The last card keeps your best score.
+  | Do a lesson again to beat it: the
+  | questions change.
+  BUTTON 21 3 1 "The lessons": GO FIRST

@@ -1,0 +1,319 @@
+; LOOPS: the fifteenth stack of lessons, the curriculum's disk 2
+; (docs/CURRICULUM.md, turnarounds and loops): four chords that go round;
+; the last leads to the first; where a loop begins; the turnaround; eight
+; bars out of four; what keeps a loop fresh.
+; The chords to be held: keys that give no phantom key.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK LOOPS
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=40%
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST PLK   AD=08 SR=00 WAVE=PUL PULSE=30%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- C Am F G, shut and open at the end
+
+PHRASE SHUT
+  A: T112 @"BASS" L1 O3 C<FG>C
+  B: @"MID" L1 O4 CC<B>C
+  C: @"MID" L1 O4 EAGE
+PHRASE OPENED
+  A: T112 @"BASS" L1 O3 C<AFG
+  B: @"MID" L1 O4 CCC<B
+  C: @"MID" L1 O4 EEAG
+
+; ---- the same four, begun elsewhere: C G Am F, Am F C G
+
+PHRASE FROMC
+  A: T116 @"BASS" L2 O3 C<GAF>C<GAF>C1
+  B: @"MID" L2 O4 C<B>CCC<B>CCC1
+  C: @"MID" L2 O4 EDEFEDEFE1
+PHRASE FROMA
+  A: T116 @"BASS" L2 O2 AF>C<GAF>C<GA1
+  B: @"MID" L2 O4 CCC<B>CCC<B>C1
+  C: @"MID" L2 O4 EFEDEFEDE1
+
+; ---- the last bar: C alone, and C A7 Dm7 G7
+
+PHRASE STAND
+  A: T100 @"BASS" L2 O3 C<F>CC C<F>CC
+  B: @"MID" L2 O4 CCCC CCCC
+  C: @"MID" L2 O4 EFEE EFEE
+PHRASE TURN
+  A: T100 @"BASS" L2 O3 C<F>C4<A4>D4<G4 >C<F>C4<A4>D4<G4
+  B: @"MID" L2 O4 CCC4C#4C4<B4 >CCC4C#4C4<B4
+  C: @"MID" L2 O4 EFE4G4F4F4 EFE4G4F4F4
+
+; ---- eight out of four: the second four end on C
+
+PHRASE FOUR
+  A: T144 @"BASS" L2 O3 C<AFG>C<AFG
+  B: @"MID" L2 O4 CCC<B>CCC<B
+  C: @"MID" L2 O4 EEAGEEAG
+PHRASE EIGHT
+  A: T144 @"BASS" L2 O3 C<AFG>C<FG>C
+  B: @"MID" L2 O4 CCC<B>CC<B>C
+  C: @"MID" L2 O4 EEAGEAGE
+
+; ---- kept fresh: the same loop, three ways
+
+PHRASE BARE
+  A: T116 @"BASS" L2 O3 C<AFG>C<AFG
+  B: @"MID" L2 O4 CCC<B>CCC<B
+  C: @"MID" L2 O4 EEAGEEAG
+PHRASE WALK
+  A: T116 @"BASS" L4 O3 C<BAGFAGB>C<BAGFAGB
+  B: @"MID" L2 O4 CCC<B>CCC<B
+  C: @"MID" L2 O4 EEAGEEAG
+PHRASE TUNE
+  A: T116 @"BASS" L2 O3 C<AFG>C<AFG
+  B: @"PLK" L8 O4 CEGECEAECFAF<B>DGDCEGECEAECFAF<B>DGD
+  C: @"LEAD" L4 O5 E2C2C<A>D2 EGE2FED2
+
+; ---- the questions
+
+PHRASE QR1    =ROUND T116 @"SAW" L2 O4 (CEG)(CEA)(CFA)(<B>DG)1
+PHRASE QR2    =ROUND T116 @"SAW" L2 O4 (CEG)(CFA)(DFA)(<B>FG)1
+PHRASE QR3    =ROUND T116 @"SAW" L2 O4 (CEG)(CEA)(DFA)(<B>DG)1
+PHRASE QS1    =STOPS T116 @"SAW" L2 O4 (CEG)(CEA)(<B>DG)(CEG)1
+PHRASE QS2    =STOPS T116 @"SAW" L2 O4 (CEG)(CFA)(<B>FG)(CEG)1
+PHRASE QS3    =STOPS T116 @"SAW" L2 O4 (CEG)(DFA)(<B>DG)(CEG)1
+PHRASE Q41    =FOUR
+  A: T152 @"BASS" L2 O3 C<AFG>C<AFG
+  B: @"MID" L2 O4 CCC<B>CCC<B
+  C: @"MID" L2 O4 EEAGEEAG
+PHRASE Q42    =FOUR
+  A: T152 @"BASS" L2 O3 C<GAF>C<GAF
+  B: @"MID" L2 O4 C<B>CCC<B>CC
+  C: @"MID" L2 O4 EDEFEDEF
+PHRASE Q81    =EIGHT
+  A: T152 @"BASS" L2 O3 C<AFG>C<FG>C
+  B: @"MID" L2 O4 CCC<B>CC<B>C
+  C: @"MID" L2 O4 EEAGEAGE
+PHRASE Q82    =EIGHT
+  A: T152 @"BASS" L2 O3 C<GAF>CD<G>C
+  B: @"MID" L2 O4 C<B>CCCC<B>C
+  C: @"MID" L2 O4 EDEFEFFE
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Round and round"
+  TEXT 4 3 35
+  | Four chords, over and over. Press *1*
+  | while they play, and again:
+  BUTTON 7 3 1 "Open" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB SHUT OPENED
+  TEXT 9 3 35
+  | The first one comes to a stop each
+  | time, and has to start again. The
+  | other never lands: it *rolls*.
+  |
+  | Half of all songs are made of four
+  | chords like that.
+  ON OPEN: WAIT 0.5; AB SHUT OPENED
+
+CARD WHY "The last one matters"
+  TEXT 4 3 35
+  | C F G *C*: the end is home. The next
+  | round begins at home too, so nothing
+  | happens between them.
+  |
+  | C Am F *G*: the end is a pull, and the
+  | *first* chord of the next round is what
+  | it pulls to.
+  BUTTON 12 3 1 "C F G C": AB SHUT SHUT
+  BUTTON 12 17 2 "C Am F G": AB OPENED OPENED
+  BUTTON 14 3 3 "Stop": STOP
+  TEXT 16 3 35
+  | A loop is a snake: its head is next
+  | to its tail.
+  ON OPEN: WAIT 0.3; AB OPENED OPENED
+
+CARD ROLLS QUIZ "Does it roll?"
+  QUESTION
+  TEXT 4 3 35
+  | Four chords. Would they go round, or
+  | do they stop at the end?
+  BUTTON 7 3 1 "Round": ANSWER ROUND
+  BUTTON 7 15 2 "They stop": ANSWER STOPS
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QR1 QS1 QR2 QS2 QS3 QR3
+  TEXT 13 3 35
+  | Is the last one home, or are you
+  | still waiting?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QR1 QS1 QR2 QS2 QS3 QR3
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD LAST QUIZ "What goes last?"
+  QUESTION
+  TEXT 4 3 35
+  | C, Am, Dm, a last one, and again
+  | from the start. Which rolls best?
+  BUTTON 7 3 1 "C": WRONG
+  BUTTON 9 3 2 "Am": WRONG
+  BUTTON 11 3 3 "G7": RIGHT
+  ON RIGHT: SAY "Right: G7 pulls to the first."; PLAY QR3
+  ON WRONG: SAY "Which one pulls to C?"
+
+CARD BEGIN "Where does it begin?"
+  TEXT 4 3 35
+  | A circle has no beginning. Choose
+  | one, and it changes the song:
+  BUTTON 7 3 1 "C G Am F": PLAY FROMC
+  TEXT 7 18 20
+  | begins at home
+  BUTTON 9 3 2 "Am F C G": PLAY FROMA
+  TEXT 9 18 20
+  | begins in the dark
+  TEXT 11 3 35
+  | The same four chords, in the same
+  | order. Only the first bar is another.
+  |
+  | We take the chord on the first beat
+  | for home. The one that comes *first*,
+  | and *most often*, wins.
+  ON OPEN: WAIT 0.3; PLAY FROMC; WAIT; WAIT 0.3; PLAY FROMA
+
+CARD SAME QUIZ "The same circle?"
+  QUESTION
+  TEXT 4 3 35
+  | Here is a loop: *C G Am F*. Which of
+  | these is the same circle, begun at
+  | another place?
+  BUTTON 8 3 1 "F C G Am": RIGHT
+  BUTTON 10 3 2 "C Am G F": WRONG
+  BUTTON 12 3 3 "C F G Am": WRONG
+  ON RIGHT: SAY "Right: F, then C G Am."
+  ON WRONG: SAY "After C must come G."
+
+CARD TURNS "The turnaround"
+  TEXT 4 3 35
+  | A tune that ends at home leaves an
+  | empty bar. Press *1*:
+  BUTTON 7 3 1 "Turn" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB STAND TURN
+  TEXT 9 3 35
+  | Now the last bar has four chords in
+  | it, a beat each: *C A7 Dm7 G7*. They
+  | walk out of the door, round the house
+  | and in again.
+  |
+  | That is a *turnaround*. You know who
+  | A7 is: the visitor who pulls to Dm.
+  ON OPEN: SET B ON; WAIT 0.5; AB STAND TURN
+
+CARD PLAYTWO QUIZ "On the way back"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | C, A7, and then *Dm7*. Hold it: D is
+  | marked, and it takes white keys only.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK D-4; HOLD Dm7
+  ON RIGHT: MARK D-4 F-4 A-4 C-5; SAY "Dm7. One more to go: >"
+
+CARD PLAYFIVE QUIZ "The last step"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | And the one that closes the circle:
+  | hold *G7*.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK; HOLD G7
+  ON RIGHT: MARK G-3 B-3 D-4 F-4; SAY "G7, and we are home. > goes on."
+
+CARD DOUBLE "Eight out of four"
+  TEXT 4 3 35
+  | Four bars are soon over. Play them
+  | twice, with *another end*:
+  BUTTON 7 3 1 "Four, twice": PLAY FOUR
+  BUTTON 7 20 2 "Eight": PLAY EIGHT
+  TEXT 9 3 35
+  | C Am F *G*, open: a question.\
+  | C F G *C*, shut: the answer.
+  |
+  | One long breath in place of two short
+  | ones. It has worked for songs, dances
+  | and marches for some hundred years.
+  ON OPEN: WAIT 0.3; PLAY FOUR; WAIT; WAIT 0.3; PLAY EIGHT
+
+CARD LENGTH QUIZ "Four or eight?"
+  QUESTION
+  TEXT 4 3 35
+  | Eight chords. The same four twice, or
+  | eight with an end of their own?
+  BUTTON 7 3 1 "Four, twice": ANSWER FOUR
+  BUTTON 7 20 2 "Eight": ANSWER EIGHT
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK Q41 Q81 Q82 Q42
+  TEXT 13 3 35
+  | Remember the fourth chord, and wait
+  | for the eighth.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK Q41 Q81 Q82 Q42
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD FRESH "How it stays fresh"
+  TEXT 4 3 35
+  | A loop does not tire when *something*
+  | in it moves. The same four chords:
+  BUTTON 7 3 1 "Bare": PLAY BARE
+  BUTTON 9 3 2 "Walk": PLAY WALK
+  TEXT 9 14 24
+  | the bass takes steps
+  BUTTON 11 3 3 "Tune": PLAY TUNE
+  TEXT 11 14 24
+  | broken up, a tune on top
+  TEXT 13 3 35
+  | And the oldest trick: *take away*. A
+  | round without the bass, and when it
+  | comes back, it is new.
+  |
+  | Change one thing every four or eight
+  | bars. Not three.
+  ON OPEN: WAIT 0.3; PLAY BARE; WAIT; PLAY WALK; WAIT; PLAY TUNE
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | A loop to keep going:
+  TEXT 14 3 6 GREEN
+  | C\
+  | Am\
+  | F\
+  | G
+  TEXT 14 11 10
+  | Z C B\
+  | N Q E\
+  | V N Q\
+  | B M W
+  TEXT 14 21 17
+  | Now begin it with
+  | Am. Whose song is
+  | it?
+  TEXT 19 3 35
+  | *ORGEL*, on this disk, has a sequencer:
+  | put your loop in, and play over it.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK
+
+CARD END "Those were loops"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | The *last* chord leads to the first.\
+  | Where you begin, there is home.\
+  | A *turnaround* fills the empty bar.\
+  | Two ends make eight bars of four.\
+  | Change one thing at a time.
+  |
+  | Next: *REHARM*, on F5.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY TUNE

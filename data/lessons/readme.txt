@@ -9,10 +9,16 @@ LOAD"*",8,1 and RUN start RUN64,
 then Bench. Open a .CRD file: it
 plays in CARDS.
 
+CARDS alone opens HOME.CRD: all the
+lessons, with your stars.
+
 In CARDS: CRSR right and left turn
 the cards, SPACE plays the sound
-again, F3 shows the map, F5 opens
-another lesson, RUN/STOP quits.
+again, F3 shows the map, F5 lists
+the lessons, RUN/STOP quits.
+
+Your best scores are kept on this
+disk, in CARDS.SAV.
 
 The lessons, in their order:
 
@@ -29,6 +35,12 @@ FOUNDATIONS
 VOICES
  9 INVERSIONS chords turned round
 10 VOICES     three singers
+11 SEVENTHS   four notes
+12 FUNCTIONS  what chords do
+13 VISITORS   a pull elsewhere
+14 BORROWED   chords from C minor
+15 LOOPS      round and round
+16 REHARM     new chords, old tune
 
 More will follow.
 

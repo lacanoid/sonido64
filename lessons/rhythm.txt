@@ -378,7 +378,7 @@ CARD TAPEAR QUIZ "By ear"
   ON OPEN: WAIT 0.5; PLAY TAP3; WAIT; TAP TAP3
   ON RIGHT: SHOW PICTURE; SAY "Right! And all by ear."
 
-CARD CLOCK "How the computer counts"
+CARD CLOCK "How computers count"
   TEXT 4 3 35
   | This program looks at the time 50
   | times a second, 60 in America, each

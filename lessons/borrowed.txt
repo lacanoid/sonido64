@@ -1,0 +1,320 @@
+; BORROWED: the fourteenth stack of lessons, the curriculum's disk 2
+; (docs/CURRICULUM.md, borrowed chords): chords of C minor used in C major:
+; Fm, G# (the books' Ab), A# (Bb); the line A G# G; the road A# F C; a
+; borrowed chord colours, a visitor pulls.
+; The chords to be held: keys that give no phantom key.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK BORROWED
+
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=40%
+INST MID   AD=1A SR=88 WAVE=PUL PULSE=25%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- C Am F G, and C Am Fm G
+
+PHRASE SUN
+  A: T96 @"BASS" L1 O3 C<AFG
+  B: @"MID" L1 O4 CCC<B
+  C: @"MID" L1 O4 EEAG
+PHRASE SHADE
+  A: T96 @"BASS" L1 O3 C<AFG
+  B: @"MID" L1 O4 CCC<B
+  C: @"MID" L1 O4 EEG#G
+
+; ---- the two families
+
+PHRASE MAJ    T120 @"LEAD" L8 O4 CDEFGAB>C2
+PHRASE MIN    T120 @"LEAD" L8 O4 CDD#FGG#A#>C2
+
+; ---- one key down, and home
+
+PHRASE FMAJ   T92 @"SAW" L2 O4 (CFA)(CEG)1
+PHRASE FMIN   T92 @"SAW" L2 O4 (CFG#)(CEG)1
+
+; ---- the three, each between two Cs
+
+PHRASE WITHFM
+  A: T92 @"BASS" L2 O3 C<F>C1
+  B: @"MID" L2 O4 CCC1
+  C: @"MID" L2 O4 EG#G1
+PHRASE WITHGS
+  A: T92 @"BASS" L2 O3 C<G#>C1
+  B: @"MID" L2 O4 CCC1
+  C: @"MID" L2 O4 ED#E1
+PHRASE WITHAS
+  A: T92 @"BASS" L2 O3 C<A#>C1
+  B: @"MID" L2 O4 CDC1
+  C: @"MID" L2 O4 EFE1
+
+; ---- the line down: C, F, Fm, C; the upper voice first, for SHAPE
+
+PHRASE DOWN
+  A: T92 @"LEAD" L2 O5 C<AG#G1
+  B: @"MID" L2 O4 ECCE1
+  C: @"BASS" L2 O3 C<FF>C1
+
+; ---- the two roads
+
+PHRASE ROCK
+  A: T116 @"BASS" L2 O3 C<A#F>CC<A#F>C1
+  B: @"MID" L2 O4 CDCCCDCC1
+  C: @"MID" L2 O4 EFAGEFAG1
+PHRASE CLIMB
+  A: T116 @"BASS" L2 O2 G#A#>C1<G#A#>C1
+  B: @"MID" L2 O4 CDE1CDE1
+  C: @"MID" L2 O4 D#FG1D#FG1
+
+; ---- a visitor and a borrowed one
+
+PHRASE PUSH
+  A: T92 @"BASS" L2 O3 CD<G1
+  B: @"MID" L2 O4 CC<B1
+  C: @"MID" L2 O4 EF#G1
+
+; ---- the questions
+
+PHRASE QO1    =OWN
+  A: T112 @"BASS" L2 O3 C<FG>C1
+  B: @"MID" L2 O4 CC<B>C1
+  C: @"MID" L2 O4 EAGE1
+PHRASE QO2    =OWN
+  A: T112 @"BASS" L2 O3 C<AG>C1
+  B: @"MID" L2 O4 CC<B>C1
+  C: @"MID" L2 O4 EEDE1
+PHRASE QB1    =LENT
+  A: T112 @"BASS" L2 O3 C<FG>C1
+  B: @"MID" L2 O4 CC<B>C1
+  C: @"MID" L2 O4 EG#GE1
+PHRASE QB2    =LENT
+  A: T112 @"BASS" L2 O3 C<G#G>C1
+  B: @"MID" L2 O4 CC<B>C1
+  C: @"MID" L2 O4 ED#DE1
+PHRASE QB3    =LENT
+  A: T112 @"BASS" L2 O3 C<A#F>C1
+  B: @"MID" L2 O4 CDCC1
+  C: @"MID" L2 O4 EFAG1
+PHRASE QF1    =BRIGHT T92 @"SAW" L2 O4 (CEG)(CFA)(CEG)1
+PHRASE QF2    =BRIGHT T92 @"SAW" L2 O4 (EG>C)(FA>C)(EG>C)1
+PHRASE QD1    =DARK T92 @"SAW" L2 O4 (CEG)(CFG#)(CEG)1
+PHRASE QD2    =DARK T92 @"SAW" L2 O4 (EG>C)(FG#>C)(EG>C)1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Borrowed chords"
+  TEXT 4 3 35
+  | Four chords in C. Press *1* while they
+  | play, and again:
+  BUTTON 7 3 1 "Shade" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB SUN SHADE
+  TEXT 9 3 35
+  | One note of the third chord went down
+  | by one semitone, and a cloud passed
+  | over the sun.
+  |
+  | That chord is not from C major. It
+  | was borrowed.
+  ON OPEN: WAIT 0.5; AB SUN SHADE
+
+CARD WHERE "From whom?"
+  PIANO 2
+  BUTTON 10 3 F1 "C major": MARK C-4 D-4 E-4 F-4 G-4 A-4 B-4 C-5; PLAY MAJ
+  BUTTON 10 17 F7 "C minor": MARK C-4 D-4 D#4 F-4 G-4 G#4 A#4 C-5; PLAY MIN
+  TEXT 12 3 35
+  | Two families live at C. They share
+  | home, and they share G. *Minor* has
+  | three notes of its own: D#, G#, A#.
+  |
+  | So C major may knock next door, and
+  | borrow a chord with one of those in
+  | it. Home stays where it was.
+  ON OPEN: SET NAMES ON; MARK C-4 D-4 E-4 F-4 G-4 A-4 B-4 C-5; WAIT 0.3; PLAY MAJ; WAIT; MARK C-4 D-4 D#4 F-4 G-4 G#4 A#4 C-5; PLAY MIN
+
+CARD ONEDOWN "One key down"
+  PIANO 2
+  BUTTON 10 3 F1 "F": MARK F-4 A-4 C-5; PLAY FMAJ
+  BUTTON 10 11 F7 "Fm": MARK F-4 G#4 C-5; PLAY FMIN
+  TEXT 12 3 35
+  | *F* belongs to C major. Lower its A to
+  | *G#*, and it is *Fm*, from C minor.
+  |
+  | Each of them goes home to C. Which
+  | way home is the sadder one?
+  ON OPEN: SET NAMES ON; MARK F-4 A-4 C-5; WAIT 0.3; PLAY FMAJ; WAIT; MARK F-4 G#4 C-5; PLAY FMIN
+
+CARD PLAYFM QUIZ "Borrow it"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | F is marked. Lower its A by a
+  | semitone, and hold all three: *Fm*.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK F-3 A-3 C-4; HOLD Fm
+  ON RIGHT: MARK F-3 G#3 C-4; SAY "Fm. > is the next card."
+
+CARD EAR QUIZ "Sun or shade?"
+  QUESTION
+  TEXT 4 3 35
+  | C, then F or Fm, and C again. Which
+  | one was in the middle?
+  BUTTON 7 3 1 "F": ANSWER BRIGHT
+  BUTTON 7 12 2 "Fm": ANSWER DARK
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QF1 QD1 QD2 QF2
+  TEXT 13 3 35
+  | It is in another key each time. Listen
+  | to the way down into the last chord:
+  | a whole step, or just a semitone?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QF1 QD1 QD2 QF2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD THREE "The three to know"
+  TEXT 4 3 35
+  | These three are borrowed most:
+  BUTTON 7 3 1 "Fm": PLAY WITHFM
+  TEXT 7 12 26
+  | tender, a last look back
+  BUTTON 9 3 2 "G#": PLAY WITHGS
+  TEXT 9 12 26
+  | wide, a door opens
+  BUTTON 11 3 3 "A#": PLAY WITHAS
+  TEXT 11 12 26
+  | proud, a bit of rock
+  TEXT 13 3 35
+  | All three are plain chords. They only
+  | sound special because C is around
+  | them.
+  |
+  | The books write *Ab* and *Bb* for the
+  | last two: the same keys.
+  ON OPEN: WAIT 0.3; PLAY WITHFM
+
+CARD WHICH QUIZ "Who is borrowed?"
+  QUESTION
+  TEXT 4 3 35
+  | The song is in C major. Which of
+  | these had to be borrowed?
+  BUTTON 7 3 1 "Dm": WRONG
+  BUTTON 9 3 2 "G#": RIGHT
+  BUTTON 11 3 3 "Em": WRONG
+  ON RIGHT: SAY "Right: C major has no G#."; PLAY WITHGS
+  ON WRONG: SAY "Look for a black key in it."
+
+CARD PLAYAS QUIZ "The proud one"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The A# is marked. Hold a major chord
+  | on it: four semitones up, then three.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK A#3; HOLD A#
+  ON RIGHT: MARK A#3 D-4 F-4; SAY "A#. > is the next card."
+
+CARD LINE "The way down"
+  TEXT 4 3 35
+  | Here is why Fm is loved so much:
+  BUTTON 6 3 1 "C F Fm C": PLAY DOWN
+  SHAPE 8
+  TEXT 17 3 35
+  | The upper voice goes *C A G# G*. The
+  | last steps are as small as steps get,
+  | and G is home.
+  ON OPEN: WAIT 0.5; PLAY DOWN
+
+CARD ROADS "Two borrowed roads"
+  TEXT 4 3 35
+  | Without any G7, and still at home:
+  BUTTON 7 3 1 "C A# F C": PLAY ROCK
+  TEXT 7 18 20
+  | open air, guitars
+  BUTTON 9 3 2 "G# A# C": PLAY CLIMB
+  TEXT 9 18 20
+  | the hero wins
+  TEXT 11 3 35
+  | The second one climbs: two steps, all
+  | in major chords, and lands on a C
+  | that nobody promised. Many a game
+  | ends a level with it.
+  ON OPEN: WAIT 0.3; PLAY ROCK
+
+CARD LENT QUIZ "Was one borrowed?"
+  QUESTION
+  TEXT 4 3 35
+  | Four chords, home at both ends. Is
+  | one of them borrowed?
+  BUTTON 7 3 1 "All family": ANSWER OWN
+  BUTTON 7 19 2 "Borrowed": ANSWER LENT
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QO1 QB1 QB2 QO2 QB3
+  TEXT 13 3 35
+  | Listen for the cloud.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QO1 QB1 QB2 QO2 QB3
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PLAYGS QUIZ "The wide one"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Now without marks. Hold *G#*, a major
+  | chord: four semitones up, then three.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK; HOLD G#
+  ON RIGHT: MARK G#3 C-4 D#4; SAY "G#. > is the next card."
+
+CARD COMPARE "Push or colour"
+  TEXT 4 3 35
+  | Two kinds of guests by now:
+  BUTTON 7 3 1 "D7": PLAY PUSH
+  TEXT 7 12 26
+  | a visitor: it *pushes* on
+  BUTTON 9 3 2 "Fm": PLAY WITHFM
+  TEXT 9 12 26
+  | borrowed: it *colours*
+  TEXT 11 3 35
+  | D7 wants to go to G, and you hear
+  | where. Fm wants nothing. It changes
+  | the light, and lets you go home.
+  |
+  | Too much of it, and you are in C
+  | minor. One in a song is often the
+  | place people remember.
+  ON OPEN: WAIT 0.3; PLAY PUSH; WAIT; WAIT 0.3; PLAY WITHFM
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Round, with a borrowed one:
+  TEXT 14 3 6 GREEN
+  | C\
+  | F\
+  | Fm\
+  | G
+  TEXT 14 11 10
+  | Z C B\
+  | V N Q\
+  | V H Q\
+  | B M W
+  TEXT 19 3 35
+  | Then G# for the last: *H Q 3*, and A#:
+  | *J W R*. And home.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK
+
+CARD END "Those were borrowed"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | C major may *borrow* from C minor.\
+  | *Fm*, *G#* and *A#* most of all.\
+  | They bring a note a semitone lower.\
+  | They colour. They do not push.
+  |
+  | Next: *LOOPS*, on F5.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY DOWN

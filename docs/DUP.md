@@ -1,6 +1,6 @@
 # DUP, the disk tool
 
-DUP 0.06 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the main, CLI and languages disks): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there. 7298 bytes, 29 blocks.
+DUP 0.07 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the main, CLI and languages disks): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there. 7298 bytes, 29 blocks.
 
 ## What it does
 
@@ -33,7 +33,7 @@ The verbs:
 
 ## Its prompt
 
-With a verb, DUP does it and ends. Without one it **loops**: `DUP>`, a line, the verb, its result or the drive's error, and again; an empty line ends it. pip does the same at `PIP>` (both from `common/repl.inc`).
+With a verb, DUP does it and ends. Without one it **loops**: `DUP>`, a line, the verb, its result or the drive's error, and again; an empty line ends it. pip does the same at `PIP>` (both from `common/repl.inc`). A drive alone, `9:`, makes drive 9 DUP's from then on (0.07), when it answers (`DRIVE 9`, else `?NO DRIVE`); `DUP 9:` starts the prompt there.
 
 ## How it works
 

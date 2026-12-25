@@ -5,7 +5,7 @@
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">CLI: imon with defined commands and xdos64's REU part</text>
 <text x="20" y="36" fill="#444444">By source file: 8376 bytes in the file, 308 in BSS (hatched); to the scale of the overview</text>
 <rect x="20.0" y="44" width="65.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<text x="52.9" y="61.0" text-anchor="middle" fill="#111111">2753</text>
+<text x="52.8" y="61.0" text-anchor="middle" fill="#111111">2753</text>
 <rect x="85.7" y="44" width="59.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <text x="115.4" y="61.0" text-anchor="middle" fill="#111111">amon.inc</text>
 <rect x="145.0" y="44" width="35.4" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
@@ -17,7 +17,7 @@
 <rect x="213.1" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
 <rect x="214.9" y="44" width="4.4" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="219.3" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="219.9" y="44" width="7.4" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="219.9" y="44" width="7.3" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <text x="223.6" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
 <rect x="20.0" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="92" fill="#222222">xdosemb.bin 2753</text>

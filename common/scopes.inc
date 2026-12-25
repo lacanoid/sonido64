@@ -32,6 +32,12 @@
 ; one time in four; flat a line, the shape kept. Its scope_on also puts
 ; $FF in sc_ke (nothing drawn yet).
 ; ===========================================================================
+.ifndef SC_NV                   ; the voices traced: all; or (MIDIPLAY) the
+SC_NV    = INSTR_NV             ;  first SC_NV, the program giving sc_vlast,
+sc_vlast = vlast                ;  sc_nvo, sc_nch (their last, number, SIDs)
+sc_nvo   = nvoices
+sc_nch   = nchips
+.endif
 .ifndef SC_SEGS                 ; (SC_SEGS = 1: the includer's .defines
 .define SC_RODATA "RODATA"      ;  SC_RODATA, SC_BSS, SCOPE_RODATA)
 .define SC_BSS "BSS"
@@ -87,7 +93,7 @@ sc_tick:
 :       sta sc_n
         lda frame
         sta sc_fr
-@f:     ldx vlast
+@f:     ldx sc_vlast
 :       jsr sc_env
         dex
         bpl :-
@@ -98,13 +104,13 @@ sc_tick:
         rts                         ; (the test build: no traces drawn)
 .endif
 .ifdef SC_FAST
-        lda nchips                  ; the next voice whose trace changed
+        lda sc_nch                  ; the next voice whose trace changed
         sta sc_dn                   ;  (two SIDs, half high: the next two)
-@pass:  lda nvoices
+@pass:  lda sc_nvo
         sta sc_i
 @nx:    ldx sc_v
         inx
-        cpx nvoices
+        cpx sc_nvo
         bcc :+
         ldx #0
 :       stx sc_v
@@ -113,7 +119,7 @@ sc_tick:
         dec sc_i
         bne @nx
         lda sc_dn                   ; none (and none drawn yet): now and
-        cmp nchips                  ;  then one that sounds taken again
+        cmp sc_nch                  ;  then one that sounds taken again
         bne :+                      ;  at another phase (its life, as the
         lda frame                   ;  old scopes' random phase had it)
         and #7
@@ -202,7 +208,7 @@ sc_draw:
         stx sc_vx
         lda #63                     ; sc_n: the lines' bytes; sc_t: 0, or 3
         ldy #0                      ;  (two SIDs)
-        ldx nchips
+        ldx sc_nch
         cpx #2
         bcc :+
         lda #30
@@ -435,10 +441,10 @@ sc_scale:
         lda #0
         sta sc_half
         jmp sc_show
-:       ldy nvoices                 ; the next voice that sounds, or is
+:       ldy sc_nvo                 ; the next voice that sounds, or is
 @nx:    ldx sc_v                    ;  not yet drawn flat
         inx
-        cpx nvoices
+        cpx sc_nvo
         bcc :+
         ldx #0
 :       stx sc_v
@@ -607,7 +613,7 @@ sc_show:
         ldx sc_vx                   ; to the voice's sprite: whole, or (two
         lda sc_hb,x                 ;  SIDs) every other line, half high
         tax
-        lda nchips
+        lda sc_nch
         cmp #2
         bcs @half
         txa
@@ -822,10 +828,10 @@ sc_io:  .byte 0, 63, 126            ; each voice's shape in sc_img (one
 
 
         .segment SC_BSS
-sc_ll:   .res INSTR_NV              ; each voice's envelope (8.8)
-sc_lh:   .res INSTR_NV
-sc_st:   .res INSTR_NV              ;  0 released, 1 the attack, 2 decay
-sc_flat: .res INSTR_NV              ; 1: drawn flat
+sc_ll:   .res SC_NV              ; each voice's envelope (8.8)
+sc_lh:   .res SC_NV
+sc_st:   .res SC_NV              ;  0 released, 1 the attack, 2 decay
+sc_flat: .res SC_NV              ; 1: drawn flat
 sc_fr:   .res 1
 sc_n:    .res 1
 sc_v:    .res 1                     ; the voice drawn last
@@ -855,8 +861,8 @@ sc_to:   .res 1
 sc_y:    .res 1
 sc_buf:  .res 63
 .ifdef SC_FAST
-sc_ke:   .res INSTR_NV              ; each voice's trace as drawn: level,
-sc_kp:   .res INSTR_NV              ;  pulse width (sc_flat: the waveform)
+sc_ke:   .res SC_NV              ; each voice's trace as drawn: level,
+sc_kp:   .res SC_NV              ;  pulse width (sc_flat: the waveform)
 sc_gen:  .res 1                     ; 1: the shape made again
 sc_dn:   .res 1                     ; traces left this call
 sc_ph0:  .res 1                     ; the next shape's phase

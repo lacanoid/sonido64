@@ -127,7 +127,7 @@ How a drive's kind is told (SYSINFO: `drive_id`, `classify`, `extras` in `cmds/s
 | the Ultimate's software IEC drive | its number at `UCI_IEC_ID` |
 | 1541, 1571 | `M-R` of 2 bytes at $E5C5 (`DOS_SIG`): "54", "57" (as xdos64's built-in driver and imon's `#`) |
 | 1581 | "1581" in its name: the power-on message, or CBM DOS's own at $A6DB read with `M-R` |
-| sd2iec, uIEC | "SD2IEC" or "UIEC" in the `73` message: the power-on one, else `UI`'s (on sd2iec `UI` only sets the message: its README says to tell it so, not by `M-R`, which it fakes) |
+| sd2iec, uIEC | "SD2IEC" or "UIEC" in the `73` message: the power-on one, else `UI`'s, sent only to a drive nothing else has named (on sd2iec `UI` only sets the message: its README says to tell it so, not by `M-R`, which it fakes) |
 | CMD FD, HD | "CMD FD", "CMD HD" in the message, or "FD", "HD" at $FEA4 (`CMD_SIG`, GEOS's test; not seen here) |
 | another | none of these (VICE's virtual drive: everything `?`) |
 
@@ -209,8 +209,8 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 | imon | `PNCEIODATKLH`: text only, its output redirectable | `TKL` |
 | CLI | `PNCEIODAXTKLH` | `TKLCNHR`: the REU part of xdos64 it carries |
 | CHOOSE | `PNCEIDAFKH` | `T` |
-| INFO | `PNCEIOAXTK`: not D, `/D` resets the drives | `T` |
-| SYSINFO | `PNCEIDGKJ`: not `H` ([below](#turbo-h-which-programs)) | `TE` |
+| INFO | `PNCEIOAXTKH`: not D, `/D` resets the drives | `T` |
+| SYSINFO | `PNCEIDGKJH` | `TE` |
 | READ | `PNCEIDAGKJHW`: can wait in the REU | `TBE` |
 | XDOS64 | `PNCEIODAXTH`: `REU:` as an argument | `TCNHR` |
 
@@ -254,13 +254,15 @@ With it set the GUI does the rest: the RASTER driver's two lists ([RASTER.md](RA
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
 | KLING | yes (0.52) | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: since 0.52 at 1 MHz, `$D031` set to 0 for it and put back |
-| MIDIPLAY, KLANG | yes (KLANG: not yet in its file) | the SIDs by `sidfind.inc` ([above](#finding-the-sids)), right at any speed. The music plays from the raster IRQ |
-| INFO, SYSINFO | **no** | the SID tests are right, but `video.inc`'s `vid_lines` counts 48 x 256 reads (about 6 frames at 1 MHz) and `machine.inc` times a frame by a counted loop: wrong at 48 MHz |
+| MIDIPLAY, KLANG, ORGEL, CARDS | yes (the last three from 0.85) | the SIDs by `sidfind.inc` ([above](#finding-the-sids)), right at any speed. The music plays from the raster IRQ; the keys read until two readings agree |
+| CALC, REGEX, PALETTE, NETUTIL, GETINFO, UPDATEDB, ASSIGN, CLIP | yes (from 0.85) | text, the frame, files through the KERNAL; NETUTIL waits by the jiffy clock |
+| BOOT, PATCH64 | **no** | they hand the machine to other software |
+| INFO, SYSINFO | yes (0.85) | `video.inc` counts the lines by the raster itself; `machine.inc`'s loops in a frame are the speed, meant to differ: so they show the speed programs run at |
 | UILAB | **no** | the screen drag's split (`cmds/uidrag.inc`): stores timed by NOPs (`DG_PAD` cycles) after a raster line, to land in the border |
 | ISHOWSPEED | **no** | it measures the disk as a stock C64 does: its CPU copy and the byte-by-byte tests would measure the turbo CPU, and its `cycles` would no longer be the CPU's (the CIA timers it times with run at 1 MHz anyway, so the times as such would be true) |
 | FBLINE, HELLO, OOPS, TBUF | no letters | tools and tests: 1 MHz |
 
-To make a **no** a yes: time `vid_lines` (`video.inc`) and `machine.inc`'s frame by the raster or a CIA timer (INFO, SYSINFO). The Ultimate's command interface waits by the frames (`uci_wait`, 50 frames), the same at any speed.
+The Ultimate's command interface waits by the frames (`uci_wait`, 50 frames), the same at any speed.
 
 **Joystick alone (`S`)**: only Minibench (up, down and fire: choose and run; the drives and the rest need keys or the mouse). The joystick can stand for the keys or for the mouse's pointer ([GUI.md](GUI.md), Input: `joy_keys`, `joy_pointer` in `common/ports.inc`); `S` says the program works with a joystick alone either way, its docs say which (UILAB has both: `J` switches). The others need the keyboard or the mouse; there is no letter for "the mouse alone" yet (`K` and `S` are the keyboard's and the joystick's). None needs anything (`!`): the mouse, an REU, an Ultimate are used when there, not required. `C` (a C128 in C64 mode) is set for all: none does anything a C128 minds, but only Minibench has been seen running on one (VICE's x128, booting the disk). Programs may read both joystick ports now, so `J` means "a joystick works", until `CAP_PREFS` is followed. A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 

@@ -1,6 +1,6 @@
 # REGEX: regular expressions
 
-A small regular expression engine, `common/regex.inc`, and **REGEX** 0.04 (`REGEX.R64`, TOOLS on the main disk), a toy app for testing it while the engine is developed. Later users: VI128's `/` and `:s`, txed64's find, CLI's and PIP's wildcards.
+A small regular expression engine, `common/regex.inc`, and **REGEX** 0.05 (`REGEX.R64`, TOOLS on the main disk), a toy app for testing it while the engine is developed. Later users: VI128's `/` and `:s`, txed64's find, CLI's and PIP's wildcards.
 
 <img src="img/screens/regex.png" alt="REGEX 0.01: (\w+)@(\w+)\.(\w+) on eight lines; the third matched, its groups in three colours" width="640">
 

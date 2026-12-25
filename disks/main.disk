@@ -30,10 +30,10 @@ each %.sn64 %.sn64,u game arcade drums scifi alarms
 # example files in math directory")
 folder math
 each %.cal %.cal fact quad bits
-# LESSONS: CARDS and its stacks (docs/CARDS.md)
+# LESSONS: CARDS (docs/CARDS.md); the lessons are on disks/lessons.disk
 folder lessons
 r64 cards
-each %.crd %.crd pitch rhythm scales intervals chords arpeggio motif cadence
+file lessonsmain.pet lessons.txt,u
 folder bin
 include bin.group
 # PATCHES: PATCH64's patch files (docs/PATCH64.md)
