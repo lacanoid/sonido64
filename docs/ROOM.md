@@ -1,6 +1,6 @@
 # Room: what is left, and where to win more
 
-The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on main (6424d86): `make`, `make sizes` ([SIZES.md](SIZES.md)), the segment lists in `build/*.map` against each `.cfg`'s areas, the asserts, the languages' build banners (APL, DEEPNOTE and KLANG again after their wins, 1, 4 and 5 below). Again after 0.79's pointer shapes (16 x 16, 32 bytes each: 46-68 bytes less in every program with a pointer, [GUI.md](GUI.md#input-devices), Pointer shapes) and KLANG's fast scopes: MIDIPLAY, KLING, the Benches, KLANG. The map and the area names are in [MEMORY.md](MEMORY.md); this page lists only the room. "Left" is the bytes between a segment's end and its area's end, or the assert that stops it.
+A memory check before adding features. Measured 2026-12-18 (0.79) from `make sizes` ([SIZES.md](SIZES.md)), the segment lists in `build/*.map` against each `.cfg`'s areas, the asserts and the languages' build banners; the rows marked **(0.83)** again from the 0.83 build's maps. The map and the area names are in [MEMORY.md](MEMORY.md); this page lists only the room. "Left" is the bytes between a segment's end and its area's end, or the assert that stops it.
 
 ## The programs
 
@@ -8,18 +8,18 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | --- | --- | ---: | --- |
 | APL (C64) | tables $B100-$BEF1, SHKEEP at $BFF0 (`abuild.py`) | 254 | 0.18: the arena's end a page down ($B100: 9.25 KB); the workspace 4129 (158 to `)LIST` and `LOADING...`); more: tables into EDITOR with `#E` (2 KB) |
 | **xdos64** nucleus | $CF00-$CFFF: the launcher to $CFD8, `XD_VER` from $CFDB | **2** (+5: `DN_TR`, $CFFB-$CFFF, is a DEV build's only) | `CAP_DRV` holds drives 8-30 (23 bytes): 8-15 frees 15 |
-| **ubench** | BSS to $73FF | 369 (was 4) | 0.78: `nav_r` (192) to HIBSS, drive U's BSS gone; its UCI buffers (about 426) are the BSS it has more than bench |
+| **ubench** (0.83) | BSS to $73FF | 259 | its UCI buffers (about 426) are the BSS it has more than bench |
 | | HICODE at $7400-$7FFF | 9 | |
-| | HICODE2 + HIBSS to $9EFF | **32** (was 200: `nav_r` there) | |
+| | HICODE2 + HIBSS to $9EFF | **27** | |
 | | HICODE3 to $4CFF | 50 | |
-| | code to the pointer's sprite, $3700 (asserted) | 1196 (0.79: 68 more, the pointer shapes; was 841) | 0.78: SCAN, drive U and the pre-3.15 paths gone (library 131, `ULT_OLDFW = 0`) |
-| **bench**, mb64 | BSS; HICODE; HIRUN2; HICODE3; code | 795; 10 (mb64 32); 32 (mb64 1364); 50 (84); 1714 | as ubench (0.78) |
+| | code to the pointer's sprite, $3700 (asserted) | 1196 (0.79) | |
+| **bench**, mb64 (0.83) | BSS; HICODE; HIRUN2; HICODE3 | 685; 10 (mb64 32); 27 (mb64 1359); 50 (84) | as ubench |
 | DEEPNOTE | $0801-$37FF | 1866 (plain 2296) | 0.07: the font loaded at $3800, BSS (181) in bank 1 from $54E8 (to $5FFF: 2659 left); the file is padded to $3EFF |
 | KLANG | TABLES to $657F | 1490 | 0.29: the fast scopes (366 bytes), HIGH $100 down; 0.27: LIB and HIGH 2 KB up: LIB $7800-$9FFF (10 KB, GM.IN64 6280) |
 | | MAIN to $373F; HIGH $6580-$77FF; the font page | 46; 139; 41 | |
-| **KLING** | MAIN to $36FF; HIGH to $BFFF; EDMEM ($C000-$CBFF) | **63; 59; 12** (0.79: `pointer_shape` to HICODE, the shapes 32 bytes; were 10; 34) | INIT is already over `filebuf`; the chooser (CHCODE, 4262) as CHOOSE through the swap with xdos64 and an REU, a small one kept ([GUI.md](GUI.md#choosing-a-file)): about 3 KB |
+| **KLING** (0.83) | MAIN to $36FF; HIGH to $BFFF; EDMEM ($C000-$CBFF) | **3; 1; 10** | INIT is already over `filebuf`; the chooser (CHCODE, 4262) as CHOOSE through the swap with xdos64 and an REU, a small one kept ([GUI.md](GUI.md#choosing-a-file)): about 3 KB |
 | **txed64** | HI $7400-$9FFF; UB (under BASIC); EDITOR | 42; 1343; 1468 | code to UB (1343) |
-| **MIDIPLAY** | MAIN to $3EFF | 87 (0.31: 34; 0.79: `pointer_shape` to HICODE, 53 more) | code used rarely (loading, the track list) to HICODE: TABLES has 325 to $56BF |
+| **MIDIPLAY** (0.83) | MAIN to $3EFF | 227 | code used rarely (loading, the track list) to HICODE: TABLES has 325 to $56BF |
 | | the overlay $C200-$CB62, up to `dname` $CBA1 (asserted); parked under the I/O at $D000-$D961 while the chooser runs (inside FBLINE's keep) | 63 (0.31: the fast scopes) | `MP_VIS=0` drops it ([MIDI.md](MIDI.md)) |
 | | VARS; VARS2 | 0; 4 | |
 | **CLI** (amon) | code to $2780; BSS to $28FF (CLI.APP at $2900) | 92; 77 | `xdosemb.bin` (2736) loaded only when xdos64 is not there |
@@ -43,14 +43,14 @@ The 0.78 plan's "a memory check, before adding features". Measured 2026-12-18 on
 | EDITOR $C000-$CBFF | 3 KB | one at a time | txed64 $C000-$C643; KLING $C000-$CBF3; MIDIPLAY's chooser $C000-$CBFF, its overlay $C200-$C8EF; FBLINE $C100-$CBFF (what was there kept under the I/O); SCREEN's part $C000-$C79A and driver $C800-$CAF4 (parked for `#E`); KICK64 $CA80-$CBFF at boot |
 | the exchange $CC00-$CDD9 | 474 | 0 | full, with overlays in time: `rx_tab` on `uci_buf` (start only), `xd_num` on `uci_st`, CHOOSE's answer on `ult_name` ([XDOS.md](XDOS.md)) |
 | `xl_load` $CDDA-$CDFD; the stub $CDFE-$CEFF | 36; 258 | 3; 0 | the stub's page full: function 29 goes through the library |
-| the library under the KERNAL | $E000-$EE9B (3740; $F0A5 with `DEV=1`) | 612 to $F0FF (90 with `DEV=1`) | the REU's window $F100-$FEFF lent during a call (0.27: the clipboard in RXLIB); SCREEN's parked pages from $F200; RXLIB 189 left in its pages |
+| the library under the KERNAL (0.83) | XDOS64 $E000-$EF7B (3964), XDOS64O to $EFFE | 388 to $F0FF (XDOS64O 257; less with `DEV=1`) | the REU's window $F100-$FEFF lent during a call (the clipboard and SULIB run there); SCREEN's parked pages from $F200 |
 | under the I/O $D000-$DFFF | 4 KB | $DC40-$DCFF, $DF00-$DFA6 | FBLINE's keep $D000-$DAFF; MIDIPLAY's parked overlay $D000-$D961 (while its chooser runs); SCREEN BITMAP $D000-$D3E7, $D800-$DBE7, $DC00-$DC3F; UILAB's bank 3 $D800-$DC3F; the clipboard $DD00-$DDFF (0.81, [CLIPBOARD.md](CLIPBOARD.md)); CLI's batch state $DFA7-$DFFF |
 | the REU: `XDOS` | the top two banks, 511 pages (0.24; 255 with 128 KB) | about 392 less the shell's copy (60-79) and CLI's (32) | code, list, window, crash record, clipboard 45; `CACHE` 80; `FX` 6; swap frames from the top; 16 kept for UILAB's slides ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): the frames in the top bank (a READ frame is 86) |
 | the REU: outside the EBR | | | MIDIPLAY's cache 00:00-00:AB; UILAB's slides 00:00-00:0F without an EBR |
 
 ## Conflicts
 
-- **The clipboard** (0.81): its code did not fit the library under the KERNAL (884 bytes left, 362 with `DEV=1`), so it runs in the REU's window, which grew to $F100; the library must now end below $F100 (asserted).
+- **The clipboard** (0.81) runs in the REU's window, which grew to $F100; the library must end below $F100 (asserted).
 - **SCREEN BITMAP's bytes under the I/O** ($D000-$D3E7, $D800-$DBE7) are written over by MIDIPLAY's parked overlay while its chooser runs (`ov_save` copies, it does not swap): to check that SCREEN draws them again when it comes back.
 - **The tape buffer's end**: `MEM_LAUNCH_END` ($03FB) and MEMORY.md's LAUNCH (200 bytes) predate Bench's stub to $03FF; the launcher can no longer grow by a byte, and only Bench's link checks it.
 - **The REU's bank 0** (known): MIDIPLAY's cache and UILAB's slides without an EBR.
@@ -59,12 +59,11 @@ By design, not conflicts: FBLINE's keep ($D000-$DAFF) and SCREEN BITMAP's bytes 
 
 ## The five tightest, and the cheapest win
 
+Done (0.78-0.79): APL's arena a page down (APL 0.18), ubench's BSS (Bench 0.78), DEEPNOTE's font in place (0.07), KLANG's LIB 2 KB higher (0.27). Open:
+
 | | Where | Left | Cheapest win | About |
 | --- | --- | ---: | --- | ---: |
-| 1 | APL's tables | 1 | the arena's end (`ARENAEND`, `BSSORG`) a page down: done, APL 0.18 (254 left) | 256 |
+| 1 | KLING | 3; 1; 10 | the chooser through CHOOSE | 3 KB |
 | 2 | the nucleus | 2 (7) | `CAP_DRV` for drives 8-15 only | 15 |
-| 3 | ubench's BSS | 4 | `nav_r` to HIBSS (HIRUN2), drive U and SCAN gone: done, Bench 0.78 (369 left; HIRUN2 now 32) | 365 |
-| 4 | DEEPNOTE | 4 | the font loaded in place at $3800, BSS to bank 1: done, DEEPNOTE 0.07 (1866 left after its shake, close box and 2-SID chord) | 1992 |
-| 5 | KLANG's TABLES | 0 | LIB 2 KB higher (GM.IN64 is 6 KB of its 12): done, KLANG 0.27 (2048 left) | 2048 |
-
-Next: KLING (10, 34, 12: the chooser through CHOOSE, about 3 KB), MIDIPLAY's MAIN (44: code to HICODE, about 300), the exchange and the stub (0: what grows goes to the library, 1555 left).
+| 3 | the exchange, the stub | 0 | what grows goes to the library | |
+| 4 | the library under the KERNAL | 388 | what moves into the REU's window (the clipboard, SULIB and ASLIB already run there) | |

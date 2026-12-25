@@ -1,8 +1,8 @@
 # CALC: an RPN calculator
 
-CALC (`CALC.R64`, on the .d81) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
+CALC 0.11 (`CALC.R64`, TOOLS on the main disk) is a calculator in the way of the classic RPN pocket calculators, the scientific ones and the programmer's one (the user, 2026-12-12: "we of course need a calculator. HP 11C to HP 16C alike, RPN, with full functionality of said models"). Its own name and look: the functions and the RPN way of working are what it follows, not a copy of a faceplate.
 
-It was built in four steps, all of them in **CALC 0.05**: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode, the programmer's calculator (0.03), keystroke programs and their files, `NAME.CAL` (0.05; [Programs](#programs), [.CAL files](#cal-files)). 0.06: the keys' tooltips, the C64's π key. 0.08: [the program editor](#the-program-editor). 0.09: flag 9, the overflow: X blinks ([Programs](#programs)).
+Built in steps: the RPN core (0.01), the scientific functions and statistics (0.02), INTEGER mode (0.03), keystroke programs and `NAME.CAL` files (0.05; [Programs](#programs), [.CAL files](#cal-files)), the keys' tooltips (0.06), [the program editor](#the-program-editor) (0.08), flag 9, the overflow (0.09), the wheel counted in the IRQ (0.10).
 
     CALC [NAME.CAL] [/Dn]     a program file named: loaded (from drive n)
 
@@ -31,7 +31,7 @@ o CALC  V0.06 ==========================@   the title bar
 ```
 
 - **The keypad**: four rows of ten keys. Each key: its face (light grey), f's function above it (green), g's below (cyan). Its C64 key is shown in yellow: a letter of the face's name lit (SIN: S, LOG: G), or, for a short name, in its third cell (`√xQ`, `x⁻¹I`); no key shown where the C64 key is the face itself (digits, `+ - * / . %`), for f and g (F1, F3), RETURN and the back arrow. A click on a key presses it; a click on its f or g label presses f or g and the key.
-- **Tooltips** (0.06; the user: "add tooltips which display at the bottom and explain the keys"): the pointer resting on a key (about 0.4 s; from key to key at once) shows it on the bottom three rows, a row a layer as on the keypad: `f  eˣ   E TO THE POWER X`, `L  LN   NATURAL LOG OF X`, `g  HMS  HOURS TO H.MMSS` (the C64 key, the name in the keypad's colour, what it does, the stack in mind: Y and X). With f or g pending, `>` marks the row the next key does (and without the pointer the status line says `f: THE NEXT KEY'S FUNCTION ABOVE IT`). The pointer leaving the keys, or a key typed or clicked, takes it away (the keys' line and the status line come back; after a key, not again until the pointer moves). Every action has its tip (up to 31 characters), the fifth argument of its line in `calc_tab.inc`. No keyboard cursor on the keys, so the pointer only.
+- **Tooltips**: the pointer resting on a key (about 0.4 s; from key to key at once) shows it on the bottom three rows, a row a layer as on the keypad: `f  eˣ   E TO THE POWER X`, `L  LN   NATURAL LOG OF X`, `g  HMS  HOURS TO H.MMSS` (the C64 key, the name in the keypad's colour, what it does, the stack in mind: Y and X). With f or g pending, `>` marks the row the next key does (and without the pointer the status line says `f: THE NEXT KEY'S FUNCTION ABOVE IT`). The pointer leaving the keys, or a key typed or clicked, takes it away (the keys' line and the status line come back; after a key, not again until the pointer moves). Every action has its tip (up to 31 characters), the fifth argument of its line in `calc_tab.inc`. No keyboard cursor on the keys, so the pointer only.
 - **The stack**: T, Z, Y on a row each, X large, LAST X above them. In PRGM mode the program is shown there instead ([Programs](#programs)); while a program runs, X says RUNNING.
 - **The status line**: what is being typed after STO or RCL (`STO+ ._`), messages (TRUE, FALSE).
 - **Light and dark**: CALC starts in the system's theme (dark when the tiny preferences in KEEP say so: `KEEP_PREFS`'s `KP_DARK`, [PREFERENCES.md](PREFERENCES.md)); **C= D** swaps light and dark for the session. Dark: white ink on black, keys grey, f's labels orange, g's blue, the C64 keys purple (theme.inc's dark colours).
@@ -134,7 +134,7 @@ F7 (or FLT, the face's L, to go back) switches. The keypad changes:
 | 0 . | 0, . (nothing) | | x=y, x=0 |
 | L | FLOAT | | |
 
-(MASKL and MASKR are MKL and MKR on the keypad; 0.04's g keys for RLCn RRCn #B ABS DBL× DBLR moved in 0.05 to make room for the program keys.) The tests in INTEGER mode compare as the complement mode reads the numbers (UNSIGNED: FFFF is not under 0). The bases are 2 letters on the keypad (the header still says HEX DEC OCT BIN). A key not in its face's name shows in the face's empty third cell, in the key colour: DC K, OC T, BN I (DEC's own letters are hex digits; as DECK, the K in the gap, it read as a word).
+(MASKL and MASKR are MKL and MKR on the keypad.) The tests in INTEGER mode compare as the complement mode reads the numbers (UNSIGNED: FFFF is not under 0). The bases are 2 letters on the keypad (the header still says HEX DEC OCT BIN). A key not in its face's name shows in the face's empty third cell, in the key colour: DC K, OC T, BN I (DEC's own letters are hex digits; as DECK, the K in the gap, it read as a word).
 
 - **The word**: 1-64 bits (WSIZE: X bits, 0 is 64; the stack drops), 16 at first; numbers are kept within it. **2's** complement (at first), **1's** complement (`0 CHS` is `-0` in DEC), **UNSIGNED**. The header: `HEX  16-BIT  2'S  C G`, C and G lit when set.
 - **Typing**: a digit of the base shifts in from the right (HEX: 0-9 and A-F); a digit that would not fit the word is left out. ← takes the last one out.
@@ -170,7 +170,7 @@ As the models: a program is the keys pressed, recorded as steps, then run. Up to
 - **R/S** (P) runs the program from the current step; in a program it stops (R/S again goes on). Any key stops a program that runs. **PSE** (f P) shows X for about a second and goes on.
 - **SST** (↓): in PRGM mode the next step shown; else the current step done and the next one current (a GSB goes into the subroutine, a step at a time). **BST** (g ↓, or ↑): the step before, in both modes, nothing done.
 - **The tests** do the next step only when they are true (else it is left out): `x≤y x<0 x>y x>0 x≠y x≠0 x=y x=0` (f and g on the column `/ * - +`; INTEGER: g 4 5 6, 1 2 3, 0 .), **F? n** (flag n set), **B?** (INTEGER: bit X of Y set). From the keys they say TRUE or FALSE on the status line. The stack is left as it is.
-- **The flags**: SF n, CF n, F? n for flags 0-9 (g S C T; INTEGER g H K T); 4 is the carry C and 5 out of range G of INTEGER mode (in the header); **9 the overflow** (0.09; the user: "NUMBER ON DISPLAY SHOULD BLINK WHEN FLAG 9 IS SET"): as on the HP-15C, a result too large (over about 1.7E38) is the largest number, ±1.7014E38 (+ − its sign, × ÷ Y's and X's, else +), with LAST X and the stack as for any result, and sets flag 9 (a program goes on); while flag 9 is set, by that or SF 9, X blinks (12 frames shown, 12 hidden: about 2 Hz on PAL) until CF 9 or ← (DEL; not while typing: flag 9 cleared, X kept), the HP-15C's rule; other keys leave it blinking. Register arithmetic out of range is still ERROR 1. The others are the program's.
+- **The flags**: SF n, CF n, F? n for flags 0-9 (g S C T; INTEGER g H K T); 4 is the carry C and 5 out of range G of INTEGER mode (in the header); **9 the overflow**: as on the HP-15C, a result too large (over about 1.7E38) is the largest number, ±1.7014E38 (+ − its sign, × ÷ Y's and X's, else +), with LAST X and the stack as for any result, and sets flag 9 (a program goes on); while flag 9 is set, by that or SF 9, X blinks (12 frames shown, 12 hidden: about 2 Hz on PAL) until CF 9 or ← (DEL; not while typing: flag 9 cleared, X kept), the HP-15C's rule; other keys leave it blinking. Register arithmetic out of range is still ERROR 1. The others are the program's.
 - **Loops on I**: **DSZ**, **ISZ** (INTEGER, f J and g J; FLOAT programs can have them too, from a `.CAL`): I - 1, I + 1, and the next step left out when I is then 0. **DSE**, **ISG** (FLOAT, f J and g J, as the 11C): I is a counter `nnnnn.xxxyy`: DSE takes yy (1 when 00) from nnnnn and leaves the next step out when nnnnn is then xxx or less; ISG adds yy and leaves it out when nnnnn is then over xxx. `5` in I counts 5, 4 ... 1 with DSE; `0.01001` counts up 1 ... 10 with ISG.
 - **x⇄I** (g 5; INTEGER g I), STO I, RCL I, STO (i), RCL (i) (the register numbered by I: 0-9, 10-19 for .0-.9, 20 I), as the registers.
 - **Numbers in a program** are their digits, a step each: a number right after another needs ENTER between them, as on the models. A number typed and an operation work as from the keys (the stack lift as there).
@@ -181,7 +181,7 @@ Not done (yet): the 11C's USER mode (A-E as GSB A-E on the top row: on this keyp
 
 ### The example programs
 
-On the .d81 in the MATH folder (a fake folder: the same directory as `CALC.R64`; the user: "put calculator example files in math directory"), made from these listings (`data/calc`): load one with C= L (or open it from Minibench), then run it as said. The listings are as `tools/calprg.py` takes them: one step a line, the action's name as `calc_tab.inc` calls it (`MUL` is ×, `SQ` x², `RDN` R↓, `XEQ0` x=0, `FQ` F?), its argument after it; `#` lines are the modes the file sets.
+On the main disk in the MATH folder (a fake folder: the same directory as `CALC.R64`), made from these listings (`data/calc`): load one with C= L (or open it from Minibench), then run it as said. The listings are as `tools/calprg.py` takes them: one step a line, the action's name as `calc_tab.inc` calls it (`MUL` is ×, `SQ` x², `RDN` R↓, `XEQ0` x=0, `FQ` F?), its argument after it; `#` lines are the modes the file sets.
 
 **FACT.CAL**: n! (n 1 or more), a DSE loop. `5`, GSB A (U A): 120.
 
@@ -260,7 +260,7 @@ RTN
 
 ## The program editor
 
-0.08 (the user, 2026-12-14: "program editor"): PRGM mode on the whole screen. **F6** shows it (PRGM mode on), F6 again the six-step window with the keypad, **F5** ends PRGM mode. Keys are still recorded as steps after the current one, as in PRGM mode.
+PRGM mode on the whole screen (0.08). **F6** shows it (PRGM mode on), F6 again the six-step window with the keypad, **F5** ends PRGM mode. Keys are still recorded as steps after the current one, as in PRGM mode.
 
 ```
 o CALC  V0.08 =========================@
@@ -342,14 +342,6 @@ Two numbers are put on the stack and the operation is pressed: `2 ENTER 3 +` giv
 - Γ: Stirling's series (to the z⁻⁹ term) at z ≥ 5, shifted down by a product.
 - INTEGER: 64-bit numbers in the stack's 8-byte slots (a float is 5 bytes of a slot), worked on in 8- and 16-byte buffers: shift-and-add products (128 bits), shift-and-subtract division (128 / 64 for DBL÷), the integer root bit by bit.
 - Every key is an **action** (`cmds/calc_tab.inc`: its name, its routine, its flags: its argument, typing, recorded or not), the keypad a table of actions per layer and mode, so a program step is an action and its argument (2 bytes). The actions' numbers are part of the `.CAL` format: new ones go at the end of the table.
-- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (to $7E5B in 0.08, the tooltips' texts $7271-$7E5B, 3051 bytes; up to $7FFF), the state (what C= S writes: the modes, the stack, the registers, 400 program steps), a buffer for a `.CAL` read, the editor's clipboard and undo copy (800 bytes each) and the variables at $8000-$93D7 (up to $99FF; $9A00-$9FFF lent to the TV's switching off on quitting). 30 KB, 120 blocks on the disk. Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
+- **Memory** (`cmds/calc.cfg`): the code from $0801, the font (chars14_mac) at $2000 with X's large digits made from its own (two rows high, in $40-$7F) and CALC's symbols (√ Σ π ⇄ ← ...) drawn into its spare codes, the pointer at $27C0, the rest of the code and the tables from $2800 (the tooltips' texts about 3 KB of it; up to $7FFF), the state (what C= S writes: the modes, the stack, the registers, 400 program steps), a buffer for a `.CAL` read, the editor's clipboard and undo copy (800 bytes each) and the variables at $8000-$93D7 (up to $99FF; $9A00-$9FFF lent to the TV's switching off on quitting). 30 KB, 120 blocks on the disk. Not $A000-$BFFF: BASIC's ROM is in. Zero page: $F7-$FE; BASIC's $02-$8F (its floating point's) kept and given back.
 - Files: `cmds/calc.s` (the loop, the keys, the screen, the themes), `calc_tab.inc`, `calc_fp.inc` (entry, display, the functions), `calc_int.inc` (INTEGER mode), `calc_prg.inc` (programs, the files), `calc_ed.inc` (the program editor); `tools/calprg.py` makes the example `.CAL` files from their listings (`data/calc/NAME.cal.txt`) at build time.
 
-
-## The steps it was built in
-
-1. **The RPN core**: done in 0.01.
-2. **The scientific functions and statistics**: done in 0.02.
-3. **INTEGER mode**: done in 0.03.
-4. **Programs**: PRGM mode, 400 steps, labels, GTO GSB RTN, R/S, SST BST, PSE, the tests, flags, DSZ ISZ DSE ISG, I and (i), the listing with key codes; SAVE and LOAD of `NAME.CAL`, opened from Minibench: done in 0.05.
-5. **The program editor**: done in 0.08.

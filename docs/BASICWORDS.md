@@ -1,7 +1,5 @@
 # BASIC's screen, key and sound words in our languages
 
-The user (2026-12-20): "functions from basic in other languages: not strictly from cbm basic, but a way to read a character from a screen. sinclair basic has several interesting such functions and commands. maybe prepare a list of these common functions and commans and how you do this in different languages that we support."
-
 Sinclair BASIC (the ZX Spectrum's) has words for the screen, the keys and sound that CBM BASIC V2 leaves to PEEK and POKE. Below, each one: what it does, how a C64 does it in BASIC V2, and our four languages. Ours are the common extras of [LANGUAGES.md](LANGUAGES.md#our-own-extras) and FORTH's words ([FORTH.md](FORTH.md#our-words)). Rows are text columns 0-39 and rows 0-24; "—" means not there yet.
 
 ## The screen

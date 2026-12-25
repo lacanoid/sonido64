@@ -108,7 +108,8 @@ Work that must run 50 times a second (the sound driver) skips every sixth frame 
 - **Names and types**: a document has an extension and a file type that say what it is (KLING: `.SN64`, USR; [DEVICES.md](DEVICES.md#files-and-drives), [FILES.md](FILES.md) for KLING's format, with a header that is checked on loading).
 - **The drive's answers**: read the error channel after every command and after a failed load (or the drive's light keeps flashing); show the drive's own text (`62,FILE NOT FOUND`) on the status line. KLING's `cmd_open`, `read_status`, `status_msg` (src/disk.inc).
 - **Saving over a file**: scratch it, then write (`S0:NAME`), and say so if the scratch fails.
-- **Choosing a file**: `common/chooser.inc` ([GUI.md](GUI.md#choosing-a-file)). It needs four zero-page pointers (`ch_p`, `ch_q`, `ch_t`, `ch_c`: lend it yours and keep them around the call), `ch_t_title` ("DRIVE" ending at column 35; in chars14_mac a long run of spaces in it shows the title bar's stripes), the skin (`GLYPHS_FONT`, from glyphs.inc or font.inc included before: it draws in your font, no switch) and its own raster IRQ (it puts the CIA's back: start yours again after it). Options: `CH_VARS` (its variables at an address you lend), `CH_SEGS` (its code and variables in segments of their own), `CH_STAY` (the drive left in the file's directory, the answer the name alone). The answer: `ch_out`, `ch_olen`, `ch_drive`, the type letter in `ch_t1`. KLING's `choose_load` and txed64's `choose` are the two ways of calling it.
+- **Choosing a file**: `common/chooser.inc` ([GUI.md](GUI.md#choosing-a-file)). It needs four zero-page pointers (`ch_p`, `ch_q`, `ch_t`, `ch_c`: lend it yours and keep them around the call), `ch_t_title` ("DRIVE" ending at column 35; in chars14_mac a long run of spaces in it shows the title bar's stripes), the skin (`GLYPHS_FONT`, from glyphs.inc or font.inc included before: it draws in your font, no switch) and its own raster IRQ (it puts the CIA's back: start yours again after it). Options: `CH_VARS` (its variables at an address you lend), `CH_SEGS` (its code and variables in segments of their own), `CH_STAY` (the drive left in the file's directory, the answer the name alone). The answer: `ch_out`, `ch_olen`, `ch_drive`, the type letter in `ch_t1`. KLING's `choose_load` and txed64's `choose` are the two ways of calling it. **Or CHOOSE itself**, run through xdos64's swap (`common/chooseswap.inc`, `+W` in the letters): no chooser in your program (READ's O).
+- **Reading files** at any speed, through xdos64's files library or a small stub: `common/fcall.inc` ([FILEAPI.md](FILEAPI.md); CHOOSE, MIDIPLAY, READ use it).
 - **Typing a name**: on the status line ([GUI.md](GUI.md#typing-a-name); KLING's `prompt_start`), edited (CRSR, typing inserts, DEL, HOME) by `common/lineed.inc` ([GUI.md](GUI.md#typing-text): `le_init`, `le_key`, `le_type`; the program draws).
 
 ## 9. Sounds
@@ -133,13 +134,13 @@ Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own,
 
 - **VICE**: `tools/vicetest.py` (its header lists the steps) runs the program in `x64sc` through the binary monitor: keys typed, memory read by label (the `-Ln` file), the screen as text or a PNG, a fake mouse (`fake_ports`, then `poke pos ...` and the buttons in `$02A8`). Run it from the disk through a shell (`build/CLI.prg`, then type the name), PAL and NTSC, light and dark.
 - **What VICE cannot be driven to do** through the monitor: hold keys in the matrix (`key` fills the keyboard buffer), press RESTORE, hold RUN/STOP. Those wait for the real machine.
-- **The real machine**: the user's Ultimate 64 (`make u64` copies the disks there: the .d64, the .d81 and midi.d81).
+- **The real machine**: the user's Ultimate 64 (`make u64` copies the disks there, [BUILD.md](BUILD.md)); a line in the TO TEST list (`data/examples/totest.chk.txt`) for what the user should look at.
 - **The feedback line** ([FEEDBACK.md](FEEDBACK.md)): `.include "feedback.inc"` with `FB_ID`, `jsr fb_key` after the main loop's `GETIN`, `jsr fb_icon` after the title bar; then C= + B, C= + @ (or the `@`) in the app sends a text (up to 198 characters, typed in FBLINE) and the screen from the real machine. About 340 bytes; keep $C100-$CBFF out of the IRQ.
 
 ## 12. Before it is given out
 
 - The version up, the title showing it.
-- The program in `docs/README.md`'s table (with its version), a row in [SHELL.md](CLI.md#commands) for a command, a page of its own for an app.
+- The program in `docs/README.md`'s table (with its version), a row in [CLI.md](CLI.md#commands) for a command, a page of its own for an app.
 - A changelog entry in the project page, newest first.
-- `make prebuilt sizes docindex`; the disks (`.d81`, `.d64`) built and the program on them.
+- `make prebuilt sizes docindex`; the program in its disks' manifests (`disks/NAME.disk`) and on the built disks.
 - What it taught: into the convention pages and this page; what it missed: into [NEEDS.md](NEEDS.md).

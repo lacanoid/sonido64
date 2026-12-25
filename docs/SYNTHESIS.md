@@ -82,14 +82,14 @@ What it means musically:
 
 - **Modulation is stepped.** A vibrato, a sweep, a glide moves in steps of a frame. At 50 Hz that is smooth enough for a vibrato of 4-6 Hz (8-12 steps a cycle), audibly stepped for fast or deep moves (a glide over 3 frames is three jumps). The figures here are drawn as steps for that reason.
 - **Times are in frames.** A vibrato's speed, its delay, a glide, a hard restart and a wave table row are counted in frames, not in milliseconds: speed 13 is a 12-frame cycle, 4.2 Hz on PAL.
-- **PAL and NTSC.** KLING's driver leaves out every sixth frame on NTSC, so effects last the same on both; so does the instrument engine (`voices_frame`, since MIDIPLAY 0.06 and KLANG 0.03): its vibrato, sweeps, wave tables, glides and hard restarts run 50 times a second on both. Pitches are right on both: each has its own note table (section 6). MIDIPLAY's tempo counts real time, so the music's speed is the same on both.
+- **PAL and NTSC.** KLING's driver leaves out every sixth frame on NTSC, so effects last the same on both; so does the instrument engine (`voices_frame`): its vibrato, sweeps, wave tables, glides and hard restarts run 50 times a second on both. Pitches are right on both: each has its own note table (section 6). MIDIPLAY's tempo counts real time, so the music's speed is the same on both.
 - **Fast things are the chip's.** An attack of 2 ms or a 1 kHz tone are the SID's own; a filter envelope, an LFO, an arpeggio are the program's, and run at frame rate.
 
 **Why a hard restart.** The SID's envelope has a known fault, "the ADSR bug". Each rate is a period that a 15-bit counter counts to. When the rate changes to a faster one while the counter is already past the new period, the counter has to run all the way round (32768 cycles, up to 33 ms) before the envelope moves again. A new note on a voice whose release is still running often meets this: its attack starts late, and from the level the old note had, so the note sounds soft and a little late, and differently each time. The cure, used by every serious SID player, is the **hard restart**: a frame or two before the gate, set the envelope to its fastest release (ADSR $0F00, the gate off) and the test bit, so the counter is brought to the fast rates and the envelope empties; then the gate finds it at zero and the attack is full and on time. KLING's driver does the same thing differently: it zeros AD and SR after 12 idle frames ([SPEC.md](SPEC.md#2-the-sound-driver)).
 
 ![A new note on a sounding voice: no hard restart, one frame, two frames](img/synth/hard_restart.svg)
 
-Computed from the chip's rules, the figure shows a case where **one frame of hard restart is not enough**: the wait of up to 33 ms is longer than a frame (20 ms), so the attack still starts from the old level. Two frames cover the wait, so GM.IN64's instruments all use two (restart $82, since 2026-12-11; one frame before), at the cost of a frame of latency. Not yet compared by ear on the machine: $81 in KLANG's RESTART field is the one-frame version to compare.
+Computed from the chip's rules, the figure shows a case where **one frame of hard restart is not enough**: the wait of up to 33 ms is longer than a frame (20 ms), so the attack still starts from the old level. Two frames cover the wait, so GM.IN64's instruments all use two (restart $82), at the cost of a frame of latency. Not yet compared by ear on the machine: $81 in KLANG's RESTART field is the one-frame version to compare.
 
 ## 3. Two layers: effects and instruments
 
@@ -245,7 +245,7 @@ A square whose note cycles root, major third, fifth, a frame each, for as long a
 
 ## 5. Voices and polyphony
 
-One SID has **three voices**: three notes at once, drums included. With a second SID there are six voices and two filters, one a chip: MIDIPLAY 0.06 finds a second SID at $D420, $D500 or $DE00 and then allocates over all six voices the same way (voices 1-3 on the first chip, 4-6 on the second). What follows is said for one SID, and holds per chip for the filter.
+One SID has **three voices**: three notes at once, drums included. With a second SID there are six voices and two filters, one a chip: MIDIPLAY and KLANG find a second SID at $D420, $D500 or $DE00 and then allocates over all six voices the same way (voices 1-3 on the first chip, 4-6 on the second). What follows is said for one SID, and holds per chip for the filter.
 
 **Voice allocation** (MIDIPLAY and KLANG, `oldest` and `note_off` in `common/instr.inc`). A note on takes, in order:
 

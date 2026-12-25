@@ -1,6 +1,6 @@
 # REGEX: regular expressions
 
-A small regular expression engine, `common/regex.inc`, and **REGEX** (`REGEX.R64`, TOOLS on the .d81), a toy app for testing it (the user, 2026-12-14: "build a toy regular expression testing GUI app for the 64. this is to help us develop regexp engine which might use later elsewhere"). Later users: VI128's `/` and `:s`, txed64's find, CLI's and PIP's wildcards.
+A small regular expression engine, `common/regex.inc`, and **REGEX** 0.04 (`REGEX.R64`, TOOLS on the main disk), a toy app for testing it while the engine is developed. Later users: VI128's `/` and `:s`, txed64's find, CLI's and PIP's wildcards.
 
 <img src="img/screens/regex.png" alt="REGEX 0.01: (\w+)@(\w+)\.(\w+) on eight lines; the third matched, its groups in three colours" width="640">
 
@@ -48,7 +48,7 @@ A pattern at the top, eight lines below, each matched as the pattern or the line
 
 | Key | Does |
 | --- | --- |
-| typing, CRSR left/right, DEL, HOME | edits the field (`lineed.inc`) |
+| typing, CRSR left/right, DEL, HOME | edits the field (`lineed.inc`); C= V pastes the clipboard |
 | CRSR up/down, RETURN | the pattern, the lines |
 | CLR | empties the field |
 | F1 | the syntax and the keys |

@@ -1,7 +1,5 @@
 # Speed: what is fast on a C64 and what is slow
 
-Started 2026-12-12 (the user): "some operations take forever ... loading files is fast, on the other hand, which is why we use it for resources ... many combinations, so that's why it makes sense to collect this information. Understanding them better will help us make better software."
-
 What things cost on our machines, so that designs prefer the fast ways and avoid the slow ones. Each figure says how sure it is:
 
 - **known**: well established, approximate (an order of magnitude is what matters);
@@ -45,9 +43,9 @@ So a program has about 18000 cycles a frame; the music (KLING's driver, MIDIPLAY
 
 **So**: the REU is the fastest storage there is, about a thousand times the speed of a stock drive. Anything read twice is worth keeping in the REU: Minibench itself (it comes back from the REU, [XDOS.md](XDOS.md#the-reu)), the instrument library, the apps table, a song (the MIDI editor, [NEEDS.md](NEEDS.md)). Page-sized transfers (XDOS.md, "a transfer in 4 bytes") cost nothing to set up.
 
-**In turbo, the CPU first** (the user, 2026-12-12, on UILAB's switches: "effects and such should probably default to cpu if in turbo mode"). The REU moves a byte a **1 MHz cycle** whatever the CPU's speed (its DMA runs on the C64's bus clock), while a U64 in turbo copies with the CPU at up to 48 MHz: some 13 cycles a byte at 48 MHz is about 4 bytes a 1 MHz cycle, four times the DMA. So **in turbo use the CPU's paths** for copies the size of a screen or less (transitions, scrolling, a dragged screen's rows), and the REU for storage (what the C64's RAM has no room for: kept programs, tables, songs) and big moves; at 1 MHz the REU wins from about 5 bytes on (below). Built: UILAB 0.17's REU switch follows its TURBO switch ([GUI.md](GUI.md#experiments-2026-12-12)): the REU at 1 MHz, the CPU in turbo, the user's choice until TURBO changes again.
+**In turbo, the CPU first** (the user, 2026-12-12, on UILAB's switches: "effects and such should probably default to cpu if in turbo mode"). The REU moves a byte a **1 MHz cycle** whatever the CPU's speed (its DMA runs on the C64's bus clock), while a U64 in turbo copies with the CPU at up to 48 MHz: some 13 cycles a byte at 48 MHz is about 4 bytes a 1 MHz cycle, four times the DMA. So **in turbo use the CPU's paths** for copies the size of a screen or less (transitions, scrolling, a dragged screen's rows), and the REU for storage (what the C64's RAM has no room for: kept programs, tables, songs) and big moves; at 1 MHz the REU wins from about 5 bytes on (below). Built: UILAB's REU switch follows its TURBO switch ([GUI.md](GUI.md#experiments-2026-12-12)).
 
-**Short transfers too** (the user, 2026-12-12: "short transfers from REU (strings) could be useful for fast zero page swaps"). The set-up is fixed (the C64 and REU addresses, the length, the command: about 10 register writes, 40-50 cycles), then a byte a cycle, so a transfer beats the CPU's copy (`LDA abs,X` / `STA abs,X` / `INX` / `BNE`: about 13 cycles a byte) from about **4-5 bytes** on. Uses:
+**Short transfers too**. The set-up is fixed (the C64 and REU addresses, the length, the command: about 10 register writes, 40-50 cycles), then a byte a cycle, so a transfer beats the CPU's copy (`LDA abs,X` / `STA abs,X` / `INX` / `BNE`: about 13 cycles a byte) from about **4-5 bytes** on. Uses:
 - **Zero page swaps**: a program, the shell or the core keeps its zero page in the REU and swaps it with the one in use, in one SWAP (2 cycles a byte: $02-$FF in about 550 cycles all told, against about 6,600 by the CPU both ways). So a program can use all of the zero page and give BASIC's back on leaving, the core can have its own while it runs (a call into the core: swap in, work, swap out), a shell switching tasks swaps theirs. **Not $00-$01**: the DMA writes the RAM under the CPU's port, not the port itself; start at $02. The same for the stack page ($0100), with the stack pointer kept by the CPU.
 - **Strings and small records**: a name, a line, a table entry fetched straight to where it is used (a directory entry, an -APPS line, a message), rather than through a buffer: a REU address per string, a length, done.
 - Keep the REU's registers set between calls where they repeat (the REU keeps them; with autoload, a register set kept for the next transfer: `REC_ADDR` reloads its address and length after each one), so a short transfer is 2-3 writes.
@@ -74,7 +72,7 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 | the Ultimate's emulated 1541 (drives 8, 9) | as a 1541 | as a 1541 | believed |
 | the Ultimate's software IEC drive (10 on the user's machine) | as on the bus | to measure | to measure |
 | the Ultimate's DMA load (from its menu, or its command interface) | the whole file at once: instant | | known |
-| drive U: the Ultimate's file system through the command interface (`mb/ufs.inc`) | no serial bus: bytes read from a register, fast | | to measure |
+| the Ultimate's file system through its command interface (Bench's drive U until 0.78; the file API's next source, [FILEAPI.md](FILEAPI.md#next)) | no serial bus: bytes read from a register, fast | | to measure |
 
 ### Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file
 
@@ -87,7 +85,7 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 
 ### JiffyDOS byte by byte: why so slow?
 
-The user (2026-12-12, ISHOWSPEED 0.13 on the U64, drive 8 its 1581 with JiffyDOS 6.0, the C64 with the JiffyDOS KERNAL): "SOMETHING SEEMS OFF, TOO SLOW BUT I'M NOT SURE IT REALLY IS". The figures, bytes a second:
+ISHOWSPEED 0.13 on the U64 (2026-12-12; drive 8 its 1581 with JiffyDOS 6.0, the C64 with the JiffyDOS KERNAL), bytes a second:
 
 | | LOAD | READ PRG (CHRIN) | READ SEQ | READ USR | WRITE SEQ | WRITE USR | SAVE |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -97,9 +95,9 @@ The user (2026-12-12, ISHOWSPEED 0.13 on the U64, drive 8 its 1581 with JiffyDOS
 | 1541, stock (U64) | 384 | 382 | 378 | | 360 | | 384 |
 | sd2iec, stock (U64) | 499 | 499 | 499 | | 860 | | 829 |
 
-**JiffyDOS's own manual** says a 125-block SEQ or USR file reads in 15 seconds with JiffyDOS against 84 stock (5.6 times; about 2100 bytes a second on a 1541, even from BASIC's `GET#`). Ours gain a fifth to two fifths over the stock protocol (sd2iec 499 to 603, 1541 380 to 478-526), about **4 times slower than the manual's**: the user's hunch is right. And writing gets *slower* with JiffyDOS on the sd2iec (860 to 564, SAVE 829 to 553). A constant small gain on every drive, writes losing, looks like either the stock protocol through JiffyDOS's KERNAL or JiffyDOS's 2-bit transfer held up before every byte: not JiffyDOS's byte transfer at its speed. LOAD gets it (its own block protocol), byte by byte does not.
+**JiffyDOS's own manual** says a 125-block SEQ or USR file reads in 15 seconds with JiffyDOS against 84 stock (5.6 times; about 2100 bytes a second on a 1541, even from BASIC's `GET#`). Ours gain a fifth to two fifths over the stock protocol (sd2iec 499 to 603, 1541 380 to 478-526), about **4 times slower than the manual's**. And writing gets *slower* with JiffyDOS on the sd2iec (860 to 564, SAVE 829 to 553). A constant small gain on every drive, writes losing, looks like either the stock protocol through JiffyDOS's KERNAL or JiffyDOS's 2-bit transfer held up before every byte: not JiffyDOS's byte transfer at its speed. LOAD gets it (its own block protocol), byte by byte does not.
 
-**What it is not** (the code read, 0.14): ISHOWSPEED's read loop is OPEN, CHKIN once, then per byte CHRIN and a look at `STATUS` (and `STKEY` every 256 bytes): no TALK again per byte, some 50 cycles of ours a byte, nothing near the 1.7 ms a byte measured. CIA 2's timers (the timing) touch none of the serial lines: the IEC lines are CIA 2's port A, the timers can drive only port B (the user port) and only with their control registers' bit 1 set, which ours never are; their NMIs are off, and they are set before the OPEN and read after the CLOSE. JiffyDOS's C64 side is not known to use CIA 2's timers (the stock KERNAL times the bus with CIA 1's timer B, left alone).
+**What it is not** (the code read, 0.14): ISHOWSPEED's read loop (CHKIN once, then CHRIN and `STATUS` per byte: some 50 cycles of ours, nothing near the 1.7 ms a byte measured); CIA 2's timers (they can drive only port B, the user port, and ours never do; the IEC lines are port A).
 
 **The candidates** (VICE has no JiffyDOS ROMs here to try them):
 
@@ -108,13 +106,13 @@ The user (2026-12-12, ISHOWSPEED 0.13 on the U64, drive 8 its 1581 with JiffyDOS
 3. **CIA 2's timers running**: unlikely, as above, but cheap to rule out.
 4. **None of ours**: JiffyDOS's byte transfers are this slow with these drives on the U64 (its KERNAL's per-byte path, the drives' own per-byte work); then a program's only fast way with JiffyDOS is LOAD.
 
-**How ISHOWSPEED 0.14 tells** ([ISHOWSPEED.md](ISHOWSPEED.md#the-tests)): four new rows, run in one go with the others: **READ SEQ TOD** (timed by CIA 1's TOD clock, CIA 2's timers off), **READ SEQ BLANK** (that, sprites off and the screen blank), **READ SEQ BARE** (that, and no IRQ at all), **WRITE SEQ BARE**. Against READ SEQ: TOD faster, CIA 2 matters (3); BLANK faster, the VIC (1); BARE faster, the IRQ (2); all the same, none of ours (4). In VICE with stock ROMs all read alike (VICE 3.8, PAL, 2026-12-12: a true-drive 1541, READ SEQ 380 bytes a second (43.1 s), READ SEQ BARE **389** (42.06 s): 2% faster, the CPU no longer sharing its cycles with the VIC and the IRQ; disk traps: 13,660 against 14,370 for all three TOD rows, the TOD's tenth of a second, 0.12 s in VICE, being the resolution on a 1.2 s read). On the U64: to measure (TO TEST).
+**How ISHOWSPEED tells** (0.14, [ISHOWSPEED.md](ISHOWSPEED.md#the-tests)): the rows **READ SEQ TOD** (CIA 2's timers off), **READ SEQ BLANK** (also sprites off, the screen blank), **READ SEQ BARE** (also no IRQ), **WRITE SEQ BARE**. Against READ SEQ: TOD faster, CIA 2 matters (3); BLANK faster, the VIC (1); BARE faster, the IRQ (2); all the same, none of ours (4). In VICE with stock ROMs all read alike (a true-drive 1541: READ SEQ 380 bytes a second, BARE 389). On the U64 with JiffyDOS: to measure.
 
 If it is the VIC or the IRQ, the fix is for every program that streams a file with JiffyDOS: blank the screen and the sprites (or at least the sprites) and hold the IRQ while it reads, as fast loaders do; and ISHOWSPEED's normal tests would say so.
 
 **Sprites break even the KERNAL's own protocol** (KLANG 0.28, VICE 3.8 true drive, 1541 and 1581, PAL and NTSC, 2026-12-18): three sprites on the badlines' rows (KLANG's scopes) take so many cycles that ACPTR misses a bit the drive clocks out: bad bytes, or it waits forever for a bit (KLANG hung reading GM.IN64). A plain CHRIN loop with three sprites on rows 172-192 hangs the same; with one or two it read the file whole. So: sprites off while reading a file (more than the pointer), as KLANG's `cmd_open` / `cmd_close` do, and MIDIPLAY's since 0.32 (every read: the .MID, GM.IN64, NAME.IN64; its chooser already had the scopes off).
 
-**So, for now**: when a program needs a whole file, LOAD it (to an address it chooses: the secondary address 0 and `LOAD`'s X/Y). Resources, `-APPS`, `.APP` files, `.IN64` libraries are loaded whole for that reason. A catch for text files (SEQ, USR): LOAD takes a file's first two bytes as its load address, so a text file loaded whole loses them (or they must be dummy bytes our own formats put there; CHECKLIST and txed64 read text byte by byte for now). Byte-by-byte reading is for what has to be streamed or is too big (MIDIPLAY reads a MIDI file as it converts it).
+**So, for now**: when a program needs a whole file, LOAD it (to an address it chooses: the secondary address 0 and `LOAD`'s X/Y). Resources, `-APPS`, `.APP` files, `.IN64` libraries are loaded whole for that reason. A catch for text files (SEQ, USR): LOAD takes a file's first two bytes as its load address, so a text file loaded whole loses them (or they must be dummy bytes our own formats put there). READ and txed64 read text in blocks through the file API ([FILEAPI.md](FILEAPI.md)), the bus still byte by byte; CHECKLIST by CHRIN. Byte-by-byte reading is for what has to be streamed or is too big (MIDIPLAY reads a MIDI file as it converts it).
 
 ### Saving and writing
 
@@ -139,7 +137,7 @@ If it is the VIC or the IRQ, the fix is for every program that streams a file wi
 
 ### VICE
 
-VICE (the user, 2026-12-12: "very widespread and can be a lot faster and better than a plain 64") runs the same programs in three ways for disks, each its own speed. ISHOWSPEED in VICE 3.8, stock ROMs, PAL, REU 512 KB (2026-12-12; run in warp to save time, after checking that warp gives the same cycles as a run without it, below; a 1541 with a 40-file .d64, a 1581 with the build's .d81, a host folder with 40 small files):
+VICE runs the same programs in three ways for disks, each its own speed. ISHOWSPEED in VICE 3.8, stock ROMs, PAL, REU 512 KB (2026-12-12; run in warp to save time, after checking that warp gives the same cycles as a run without it, below; a 1541 with a 40-file .d64, a 1581 with the build's .d81, a host folder with 40 small files):
 
 | Test (16 KB) | (a) true drive emulation, 1541 | (a) the same, 1581 | (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64 | (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) |
 | --- | --- | --- | --- | --- |
@@ -174,7 +172,7 @@ VICE (the user, 2026-12-12: "very widespread and can be a lot faster and better 
 
 ### Patching in place
 
-The user (2026-12-12): "can we replace only a few bytes at the beginning of a file without copying the whole file?" and "can you find this first block quickly?". **Yes, on a drive with block access**: a file's bytes live in blocks of 256, each starting with a link (track and sector of the next block; track 0 on the last, its sector then the last byte used), so a file's byte *n* in its first block is the block's byte *n* + 2. Changing a few bytes is: find the first block, read it into a drive buffer, change the bytes there, write it back. The rest of the file, its length and its directory entry stay as they were.
+Changing a few bytes at a file's start without copying the file: **yes, on a drive with block access**: a file's bytes live in blocks of 256, each starting with a link (track and sector of the next block; track 0 on the last, its sector then the last byte used), so a file's byte *n* in its first block is the block's byte *n* + 2. Changing a few bytes is: find the first block, read it into a drive buffer, change the bytes there, write it back. The rest of the file, its length and its directory entry stay as they were.
 
 **The method** (ISHOWSPEED's PATCH, [ISHOWSPEED.md](ISHOWSPEED.md#the-tests)):
 
@@ -210,7 +208,7 @@ The user (2026-12-12): "can we replace only a few bytes at the beginning of a fi
 
 **So**: finding the block and patching it should cost a second or two on a stock 1541 (FIND DIR 1.28 s for two directory blocks: B-P to each entry costs about as much as reading the whole block, 256 bytes at 380 a second being 0.67 s; PATCH's own time to test), rewriting a 16 KB file a minute and a half: **some 50 times faster, and the difference grows with the file**. FIND OPEN beats FIND DIR when the file is far down the directory (the drive searches on its side, sending nothing), but only a 1541 or 1571 gives the answer. A program that patches the same file often keeps the track and sector it found (they change only when the file is written again). The fastest of all: a format that keeps what changes in a small file of its own, or at a known block. Not for a file being written (its blocks are not final) or a REL file's side sectors; the drive's BAM is not touched, so nothing else changes. ![Patching in place against rewriting](img/patch.svg)
 
-**On the U64** (ISHOWSPEED 0.13, its 1581 with JiffyDOS 6.0, the release 0.66 .d81, 2026-12-12; `SPEED-0.66-001.RES`): PATCH **0.79 s** against REWRITE **62 s**, about **80 times** faster. Finding the block the slow way is the cost now: FIND DIR took **5.3 s** for 73 entries (10 directory blocks, a B-P and 19 bytes an entry: some 70 ms an entry, the commands' round trips, not the bytes). So on a big directory: B-P only to entries whose first name byte matches (one byte read, not 19), or read each block whole (256 bytes at about 570 a second, 0.45 s a block), or keep the track and sector once found (Bench has the directory already). FIND OPEN: n/a on the 1581, as expected. The same run: READ USR 572 B/s, WRITE USR 492 B/s (JiffyDOS does not speed the 1581's byte transfers much here), OPEN FIRST 0.97 s, OPEN LAST 0.45 s, the REU 0.91 MB/s, the CPU's copy 65 KB/s (1 MHz).
+**On the U64** (ISHOWSPEED 0.13, its 1581 with JiffyDOS 6.0, the release 0.66 .d81, 2026-12-12; `SPEED-0.66-001.RES`): PATCH **0.79 s** against REWRITE **62 s**, about **80 times** faster. Finding the block the slow way is the cost now: FIND DIR took **5.3 s** for 73 entries (10 directory blocks, a B-P and 19 bytes an entry: some 70 ms an entry, the commands' round trips, not the bytes). So on a big directory: B-P only to entries whose first name byte matches (one byte read, not 19), or read each block whole (256 bytes at about 570 a second, 0.45 s a block), or keep the track and sector once found (Bench has the directory already). FIND OPEN: n/a on the 1581, as expected.
 
 ### Opening a file
 
@@ -226,8 +224,7 @@ The user (2026-12-12): "can we replace only a few bytes at the beginning of a fi
 - **Load, don't read**: whole files by LOAD to the address wanted ([RESOURCES.md](RESOURCES.md)).
 - **One consolidated file instead of many**: Minibench's `-APPS` (all the apps' lines in one, loaded at once) rather than opening every `.R64`; read the many only on request (F7).
 - **Keep in the REU what is used again**: the shell, libraries, tables, songs; a page at a time.
-- **Ask the drive for less**: a directory pattern (free space with a pattern matching nothing; one type with `=T`); `$:NAME` to test whether a file exists.
-- **Free space without the listing** (the user): `$:` + a name nothing matches: two lines.
+- **Ask the drive for less**: a directory pattern (free space: `$:` and a name nothing matches, two lines; one type with `=T`); `$:NAME` to test whether a file exists.
 - **Do work between frames, not in them**: what the music needs each frame comes first; drawing and disk work fit around it.
 - **Redraw only what changed**.
 
@@ -242,10 +239,6 @@ The user (2026-12-12): "can we replace only a few bytes at the beginning of a fi
 
 ## To measure: ISHOWSPEED
 
-The measuring program planned here is built: **[ISHOWSPEED](ISHOWSPEED.md)** (on the .d81). Since 0.13 (the user: "fix it so that it runs only the tests you don't know about. you can put it in the build, no need to bother with files") it checks at the start only the tests not yet measured for the setup it finds (the drive's kind, JiffyDOS, an Ultimate): the known figures are built into the program from this page's numbers (`tools/speedknown.py`, from `tools/speedchart.py`), shown in grey; a new measurement goes into speedchart.py and the next build stops asking for it. It times, on drive 8, 9, 10 or 11, a full directory, a pattern that matches nothing, one name, opening the first and the last file, SAVE, LOAD and a byte-by-byte read of a 16 KB program, writing and reading 16 KB byte by byte as SEQ and as USR, `@0:` (checked afterwards), and for comparison the REU (64 KB each way) and a CPU copy of 16 KB, in CPU cycles; it appends the figures to `SPEED.RES` (or SENDs them to the Ultimate), and `tools/speedread.py` makes the table to paste here.
+The measuring program is **[ISHOWSPEED](ISHOWSPEED.md)** (main disk). It runs only the tests not yet measured for the setup it finds (the drive's kind, JiffyDOS, an Ultimate): the known figures are built in from this page's numbers (`tools/speedknown.py`, from `tools/speedchart.py`); a new measurement goes into speedchart.py and the next build stops asking for it. Its results go to `SPEED.RES` (or are SENT to the Ultimate); `tools/speedread.py` makes the table to paste here.
 
-Measured so far: VICE 3.8 with stock ROMs (above, marked). Still to measure, from the user's file: the U64 with JiffyDOS on drives 8, 9 and 10 (the Ultimate's emulated 1541s and its software IEC drive), the JiffyDOS speedup for LOAD against CHRIN (the user's question: is SEQ slow even with JiffyDOS?), and which drives have `@0:` safe. Not measured yet: drive U (the Ultimate's file system through `mb/ufs.inc`), NTSC, sd2iec.
-
-| To measure | How (ISHOWSPEED 0.17) | In the results |
-| --- | --- | --- |
-| **the U64's RAMDISK** (the user, 2026-12-18: "add u64 ramdisk speed measurement to ishowspeed so we can figure out how fast it really works") | drive 10 (`0`), then **P** until the drive's row says `RAMDISK`; A runs the checked tests there (all of them: nothing is known), SEND | `DRIVE 10 RAMDISK  ...`, beside the same drive's `DRIVE 10 SD  ...` |
+Still to measure: the BARE rows with JiffyDOS on the U64 ([above](#jiffydos-byte-by-byte-why-so-slow)); the U64's drive 10 by partition, its SD and its **RAMDISK** (ISHOWSPEED 0.17's **P**); the PATCH blanks above; NTSC; the Ultimate's file system through its command interface.

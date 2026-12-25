@@ -1,7 +1,5 @@
 # BUILD: the Makefile and the disks' manifests
 
-The user, 2026-12-19: "Makefile/build system is getting big and hairy, with many files listed. can we use some manifest files of what to put where, etc, so that this would be nicer?"
-
 The `Makefile` builds the programs; **what goes on each disk, in which order, is the disk's manifest**, `disks/NAME.disk`, a plain text file. `tools/mkdisk.py` reads it and writes the image with `c1541` (in the manifest's order: the directory's order, what the user sees), then makes the folders' separators 0-block DEL entries (`tools/dirsep.py`) and prints the blocks free. With `--deps` it names the files the disk needs: the Makefile's rule for each disk is two lines (`DISK_NEEDS`, `DISK_MAKE`), so a disk is rebuilt when a file on it, or its manifest, changes, and only then. `--args` prints c1541's arguments, to check a change.
 
 | Manifest | Image | On the Ultimate |
@@ -32,8 +30,6 @@ A source with a `/` is from the repository's top (`data/midi/test/elytra.mid`), 
 
 **A program to a disk**: its build rule in the Makefile as before (a command in `cmds/`: `CMD_PRGS`, [APPS.md](APPS.md)), then a line in the disk's manifest where it should show. A disk's own `-APPS` list is still made in the Makefile (`R64S`, `CLI_APPS`, `MIDI_APPS`, `PLAIN_R64S`).
 
-## Checked when it came (2026-12-19)
+## Not in manifests
 
-Every disk built by the old Makefile and by the manifests, DEV=0 and DEV=1, FEEDBACK=0 and 1: c1541's arguments the same, word for word, and the images the same byte for byte but the header's build time and PLANETS (it holds the time it was assembled, `.time`).
-
-Not in manifests: the programs' own rules (the build is per program, its sources, options and configs; a list of programs would save few lines, as most have their own options), the `-APPS` lists, KICK64's cartridges, xdos64 and the languages' builders.
+The programs' own rules (each has its sources, options and configs), the `-APPS` lists, KICK64's cartridges, xdos64 and the languages' builders. (2026-12-19: the manifests replaced the Makefile's file lists; every disk came out the same, byte for byte, but the build time.)

@@ -53,13 +53,13 @@ If neither name loads (the disk was changed, the drive is off), the machine stay
 - `RTS` from the code a `SYS` started, with the stack as it was then (keep the stack pointer at start with `TSX`, put it back with `TXS` before the `RTS`, and the stack page below it untouched);
 - `END`, or the end of a BASIC program;
 - a BASIC error;
-- RUN/STOP + RESTORE: the ROM's NMI handler resets the KERNAL's vectors ($0314-$0333) and the screen, then BASIC's warm start goes through $0300, so the launcher brings the shell back (tested from txed64 in VICE). RUN/STOP is still held at that moment: the launcher waits for it to be let go, about a second at most, and only if it is still held then stays in BASIC (before launcher 3 it stayed whenever RUN/STOP was down, so RUN/STOP + RESTORE always ended in BASIC).
+- RUN/STOP + RESTORE: the ROM's NMI handler resets the KERNAL's vectors ($0314-$0333) and the screen, then BASIC's warm start goes through $0300, so the launcher brings the shell back (tested from txed64 in VICE). RUN/STOP is still held at that moment: the launcher waits for it to be let go, about a second at most, and only if it is still held then stays in BASIC.
 
 A reset (`SYS 64738`, a cartridge's reset, a jump into the KERNAL's start) cannot return: it clears $0300 and the tape buffer (KEEP survives it).
 
 **Leave alone:** $0300-$0301, $0110-$013E (KEEP), and $0334-$03FB.
 
-**Don't reset the machine's state when quitting:** no RESTOR ($FF8A), IOINIT ($FF84) or CINT ($FF81). They put the KERNAL's vectors ($0314-$0333), the I/O chips and the screen editor back to their power-on state, not to the state the shell left: a shell's own IRQ, vectors, colours and settings are lost. Give back what was kept instead (below). KLING called them until V0.19 and did not come back to run64's loader (its sprites in the tape buffer did not help either).
+**Don't reset the machine's state when quitting:** no RESTOR ($FF8A), IOINIT ($FF84) or CINT ($FF81). They put the KERNAL's vectors ($0314-$0333), the I/O chips and the screen editor back to their power-on state, not to the state the shell left: a shell's own IRQ, vectors, colours and settings are lost. Give back what was kept instead (below).
 
 **Give back what was changed**, and keep a copy at start so it can be:
 

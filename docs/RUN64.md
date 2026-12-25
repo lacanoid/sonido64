@@ -1,11 +1,10 @@
 # RUN64: a tiny boot program for the C64
 
-**Named RUN64 since 0.70** (was BOOT64; the user, 2026-12-13: "rename boot64 to run64 and use the build version"): the file `run64`, `cmds/run64.s`; its line on the screen says the release it was built with (`RUN64 0.70`, from `RELEASE`), not a version of its own.
+The file `run64`, `cmds/run64.s` (BOOT64 until 0.70); its line on the screen says the release it was built with (`RUN64 0.84`, from `RELEASE`), not a version of its own.
 
 **KICK64**, the boot cartridge, does the same work from ROM: steps 3-5 are `common/runboot.inc`, shared ([CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)).
 
-**0.01 is built** (2026-12-12, the user: "make a simple implementation so we can see how well it integrates"): `cmds/run64.s`, 1.2 KB (5 blocks), the first file on both disks, Minibench (UBENCH) second. What it does and does not do yet is in [RUN64 0.01](#run64-001-what-is-built); the rest of this page is the plan.
-
+**Built**: `cmds/run64.s`, 1.2 KB (5 blocks), the first file on every disk but the C128's. What it does and does not do yet is in [What is built](#what-is-built); the plan first.
 
 The user, 2026-12-12: "a tiny boot program for c64 without jiffydos which could run some initial test and provide a turbo loader, perhaps load preferences. should be small. turbo loader could actually be in another file if that helps."
 
@@ -24,28 +23,28 @@ The disk's first file (what `LOAD"*",8,1` loads) becomes RUN64, small, instead o
    On anything but a C64, RUN64 says so (`RUN64 NEEDS A C64`) and stops instead of crashing: our disk may well be loaded on a VIC-20 or a Plus/4. So its BASIC line and first instructions must run on all of them. The DTV could get a `CT_` bit of its own (`$20` is free in `CAP_TYPE`). (uname also finds a VIC-20's Mega-Cart and its sjload, with its own names for each.)
 2. **Loads the preferences**: the system's few bytes (the boot sector, or a small file), with what no test can find out (VICE).
 3. **Uses a fast loader when there is none** (no JiffyDOS in the C64) and the preferences allow it, from **its own file** (FASTLOAD, loaded only when needed, so RUN64 stays a few blocks).
-4. **Loads the shell** (Bench, or the program the preferences name; with it the core when the preferences say so), fast, **and hands control to it**. RUN64 and its loader are used **once** (the user: "loader loads only once and then handles control to shell"): nothing of them stays in memory, every place is the shell's and the programs' again.
+4. **Loads the shell** (Bench, or the program the preferences name; with it the core when the preferences say so), fast, **and hands control to it**. RUN64 and its loader are used **once**: nothing of them stays in memory, every place is the shell's and the programs' again.
 
-## RUN64 0.01: what is built
+## What is built
 
 1. **Which machine.** Two BASIC lines: `0 IF PEEK(65532)<>226 AND PEEK(791)<>12 THEN PRINT"RUN64 NEEDS A C64":END`, `1 SYS 2xxx`. BASIC, so it runs wherever a VIC-20 or a Plus/4 puts the program (`LOAD"*",8` relocates it to their BASIC start; a SYS address would be wrong there). `PEEK(791)=12`: a C128 booted by run64's boot sector (its BRK vector at $0C00, `autostart64`); its `SYS` finds the zeros the boot sector left at $0800-$08FF, a BRK, and autostart64 copies RUN64 into C64 mode and runs it (as it did Minibench's `SYS` before). A C128 in its own mode not booted from our disk says `RUN64 NEEDS A C64`.
 2. **The machine's quick tests** (`common/detect.inc`'s `det_mach`: PAL or NTSC, C128, JiffyDOS, the REU). **Not kept**: the capabilities' place is the nucleus's page, which only xdos64 sets up and protects; without the core there is none, so the shell and the apps test as before. Kept for RUN64's own choices later (the fast loader: JiffyDOS or not).
 3. **The tiny preferences into KEEP** ([PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep), `common/prefs.inc`): those KEEP has when it has `SH` and the mark (kept through a reset), else filled as a shell fills them (the colours as they are, TURBO AUTO); then the boot sector of the drive RUN64 came from (`bb_read`: `U1` of track 1, sector 0, its first 34 bytes, the error channel read): ours after the mark (`bb_take`), else run64's colours (bytes 18-20). Then **KEEP's launcher part made valid**: `SH`, `k_err` $FF, `k_id` 0 (no shell ran anything), `k_uplen` 0, the shell to come back to (`k_shdev`, `k_shname`). A shell starting next finds `SH` and the mark, so its `sh_start` fills nothing and Minibench does not read the boot sector again (no change to the shells' code).
-4. **The colours set** (`prefs_colours`), the screen cleared, one line: `RUN64 0.01`.
-5. **The shell, by the launcher** (`common/launcher.inc` with `LAUNCH_ONLY`, as READ's EDIT): the launcher copied to the tape buffer, the name in BUF, `l_run`: loaded over RUN64 at $0801 and RUN, exactly as `LOAD` and `RUN` would (READY not hooked: Minibench starts as from BASIC, its REU copy and KEEP as always). The shell is `K2_SHELL`'s: 0 Bench (UBENCH, which runs on every C64, an Ultimate or not), 1 IMON, 2 CLI, 3 (another: its name is not kept yet) UBENCH. **Unless `KP_NOCORE`** (LOAD XDOS64 AT START OFF; on by default since 2026-12-13): XDOS64 is run first (`KT_XTRIED` set, so Bench does not run it again: [PREFERENCES.md](PREFERENCES.md#the-systems-preferences-a-few-bytes-in-the-boot-sector)), READY hooked to the launcher, so when xdos64 ends the launcher loads the shell (`k_shname`) as after any program.
+4. **The colours set** (`prefs_colours`), the screen cleared, one line: `RUN64 0.84` (the release).
+5. **The shell, by the launcher** (`common/launcher.inc` with `LAUNCH_ONLY`, as READ's EDIT): the launcher copied to the tape buffer, the name in BUF, `l_run`: loaded over RUN64 at $0801 and RUN, exactly as `LOAD` and `RUN` would (READY not hooked: Minibench starts as from BASIC, its REU copy and KEEP as always). The shell is `K2_SHELL`'s: 0 Bench (UBENCH, which runs on every C64, an Ultimate or not), 1 IMON, 2 CLI, 3 (another: its name is not kept yet) UBENCH. **Unless `KP_NOCORE`** (LOAD XDOS64 AT START OFF; on by default): XDOS64 is run first (`KT_XTRIED` set, so Bench does not run it again: [PREFERENCES.md](PREFERENCES.md#the-systems-preferences-a-few-bytes-in-the-boot-sector)), READY hooked to the launcher, so when xdos64 ends the launcher loads the shell (`k_shname`) as after any program.
 
 
-**The CLI disk** (`build/cli.d81`, `make cli`; the user, 2026-12-13: "make another .d81 for primary use with CLI, but include GUI essentials and ubench") boots into CLI this way: its boot sector carries our preferences with `K2_SHELL` 2 (`tools/bootprefs.py`, the rest as RUN64 fills them). On it: READ, PREFS, CHECKLIST, SYSINFO, the texts, BIN, TESTS and SYSTEM (UBENCH and BENCH, xdos64, FBLINE); `UBENCH` at CLI's prompt starts Bench. VICE: booted into CLI V0.15, UBENCH started Bench (2026-12-13).
+**The CLI disk** (`build/cli.d81`, `disks/cli.disk`: for use with CLI, with the GUI's essentials and UBENCH) boots into CLI this way: its boot sector carries our preferences with `K2_SHELL` 2 (`tools/bootprefs.py`, the rest as RUN64 fills them). On it: PREFS, SYSINFO, CHECKLIST, the texts, HELP, BIN (with the C128 programs), TOOLS (READ, DISKUTIL), TESTS and SYSTEM (UBENCH and BENCH, xdos64, FBLINE); `UBENCH` at CLI's prompt starts Bench.
 
 Not yet: **the fast loader** (below); the capabilities kept; the shell's own name for `K2_SHELL` 3.
 
-**`make DEV=1`**: RUN64's development build (`cmds/run64dev.inc`, 3.7 KB, 15 blocks) takes the [crash dump](XDOS.md#the-crash-dump-development-builds-only) and asks before saving it (`SAVE A CORE DUMP? Y/N`, no after 10 s); its line says `RUN64 0.76 DEV`.
+**`make DEV=1`**: RUN64's development build (`cmds/run64dev.inc`, 3.7 KB, 15 blocks) takes the [crash dump](XDOS.md#the-crash-dump-development-builds-only) and asks before saving it (`SAVE A CORE DUMP? Y/N`, no after 10 s); its line says `RUN64 0.84 DEV`.
 
 ## When it does not boot
 
 Every disk's boot sector carries the tiny preferences, its shell among them (`tools/bootprefs.py`: Bench on the main disks, MIDI and languages; CLI on the CLI disk; since 0.73), and RUN64 takes them at each boot, so a shell left in KEEP by another disk does not carry over.
 
-The user, 2026-12-14: "sometime run64 doesn't boot and just drop back to basic. might be some drive configuration issue, but it gives no indication what went wrong." The case found: **KEEP outlives a reset**, so the shell the CLI disk chose (CLI) was still the shell when the MIDI disk, which has only UBENCH, was booted next: both of the launcher's tries failed and READY came under RUN64's line.
+RUN64 must say why it does not boot, not just drop back to BASIC. One case: **KEEP outlives a reset**, so the shell the CLI disk chose (CLI) was still the shell when the MIDI disk, which has only UBENCH, was booted next: both of the launcher's tries failed and READY came under RUN64's line.
 
 Since 2026-12-14 RUN64 (and KICK64, `common/runboot.inc`'s `rb_find`) first opens the shell's file on the drive and reads the error channel (one OPEN, no byte read; a missing XDOS64 is still skipped without a word, the shell loaded after it). Under its line, before READY:
 
@@ -60,7 +59,7 @@ Before RUN64 runs nothing of ours can speak: a disk the drive cannot read makes 
 
 ## The fast loader
 
-It loads the few big files of the start (the shell, the core) faster than the KERNAL can; it is not a resident fast loader. What it can do depends on the drive, told by the drive's answer (`docs/ISHOWSPEED.md`, row 3), never guessed:
+It loads the few big files of the start (the shell, the core) faster than the KERNAL can; it is not a resident fast loader. What it can do depends on the drive, told by the drive's answer ([ISHOWSPEED.md](ISHOWSPEED.md), row 3), never guessed:
 
 | Drive | What works | Expected (16 KB, from [SPEED.md](SPEED.md)) |
 | --- | --- | --- |

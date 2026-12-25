@@ -2,16 +2,16 @@
 
 How the sounds are made, for synth people (the SID, the frame, an instrument as a patch, recipes, voices): [SYNTHESIS.md](SYNTHESIS.md).
 
-**A first sketch (2026-12-11), for discussion.** KLING is the first of a family of sound apps. Beside it: an **instrument editor**, for the sounds that notes are played with, and the **MIDI player** ([MIDI.md](MIDI.md)). Around them, companion apps that are not about sound: txed64 for the exported sources, Minibench to open the files, KEYCAPS's keyboard. They share a sound layer and the system's app layer ([APPS.md](APPS.md), [NEEDS.md](NEEDS.md)), which are being built and tested here, in the sound apps, before the system goes on as a project of its own.
+The sound apps: **KLING** makes sound effects ([SPEC.md](SPEC.md)), **KLANG** makes instruments ([KLANG.md](KLANG.md)), **MIDIPLAY** plays MIDI files with them ([MIDI.md](MIDI.md)). Designed, not built: MML, music as text ([MML.md](MML.md)); ORGEL, the C64 as a live instrument ([ORGEL.md](ORGEL.md)); LESSONS, music theory as a game ([LESSONS.md](LESSONS.md)). They share a sound layer (below) and the system's app layer ([APPS.md](APPS.md), [NEEDS.md](NEEDS.md)).
 
 ## The family
 
 | App | Makes or plays | A sound is | Played by |
 | --- | --- | --- | --- |
 | **KLING** | sound effects for games and the interface (`.SN64`) | an effect: a fixed length, a pitch slide, a chain | a call from a game (`sfx_play`) |
-| **the instrument editor** (a name to find) | instruments (a new file type) | an instrument: no pitch of its own, held as long as the note | notes: from the keyboard, a MIDI file, a tune |
+| **KLANG** | instruments (`.IN64`) | an instrument: no pitch of its own, held as long as the note | notes: from the keyboard, a MIDI file, a tune |
 | **the MIDI player** | plays `.MID` files | – | the file's notes, on the instruments |
-| later: a tracker or a tune editor | tunes | – | – |
+| designed: MML, ORGEL, LESSONS | tunes as text, live playing, lessons | – | the text, the keyboard, a lesson's cards |
 
 ## An effect and an instrument
 
@@ -22,13 +22,13 @@ How the sounds are made, for synth people (the SID, the frame, an instrument as 
 | voice | its own (0-2, or any) | given by whoever plays it (voice allocation) |
 | movement | a slide, a loop that re-sweeps | a wave table (arpeggios, drums), vibrato with a delay, a pulse width sweep, a filter sweep, a glide |
 | SID features | waveform, envelope, pulse width | the same, and the filter, sync and ring modulation, hard restart |
-| size | 12 bytes | about 16 bytes (below) |
+| size | 12 bytes | 16 bytes (below) |
 
-They are different enough to be two formats, and alike enough to share an editor's screen: a list on the left, fields on the right, the scope ([SPEC.md](SPEC.md#4-what-the-editor-does)).
+Two formats, and two editors with the same kind of screen: a list on the left, fields on the right, the scopes ([SPEC.md](SPEC.md#4-what-the-editor-does), [KLANG.md](KLANG.md#the-screen)).
 
 ## How other SID players do it
 
-Looked at on 2026-12-11 (sources below): GoatTracker 2, SID-Wizard, Rob Hubbard's driver (Monty on the Run), JCH's NewPlayer and DMC, CheeseCutter, and Cynthcart, a MIDI synth on the SID.
+Looked at before the instrument format was made (sources below): GoatTracker 2, SID-Wizard, Rob Hubbard's driver (Monty on the Run), JCH's NewPlayer and DMC, CheeseCutter, and Cynthcart, a MIDI synth on the SID.
 
 | Player | Instrument | Changes over time | Hard restart |
 | --- | --- | --- | --- |
@@ -45,7 +45,7 @@ Looked at on 2026-12-11 (sources below): GoatTracker 2, SID-Wizard, Rob Hubbard'
 
 ### An instrument, the second proposal (16 bytes)
 
-Changed after the comparison: a wave table instead of two fixed waveforms, hard restart as the players have it, a glide speed.
+The format as built (`common/instr.inc`, `.IN64`), after the comparison: a wave table, hard restart as the players have it, a glide.
 
 | Byte | Name | Meaning |
 | --- | --- | --- |
@@ -69,19 +69,19 @@ The hard restart ADSR is one for all, `$0F00`. **The wave table** is shared by t
 
 Sources: [GoatTracker 2's readme](https://sources.debian.org/data/main/g/goattracker/2.70-1/readme.txt), [SID-Wizard's format (pysidwizard)](https://raw.githubusercontent.com/anarkiwi/pysidwizard/main/docs/format.md), [Rob Hubbard's music, disassembled](http://www.1xn.org/text/C64/rob_hubbards_music.txt), [JCH's comparison of C64 editors](http://chordian.net/c64editors.htm), [Cynthcart's MIDI code](https://github.com/PaulSlocum/cynthcart).
 
-### Layers and chains (proposed 2026-12-11; built: layers MIDIPLAY 0.08, KLANG 0.04; chains MIDIPLAY 0.09, KLANG 0.07)
+### Layers and chains
 
-The user's idea: fuller sounds as on big synths. Two ways, both built from the instruments already there, so the 16 bytes stay as they are:
+Fuller sounds, as on big synths, made from the instruments already there, so the 16 bytes stay as they are:
 
-- **Layers ("fat" sounds)**: a note plays two (or three) instruments at once, each on its own voice, as a big synth stacks oscillators: the second detuned a few steps (chorus), an octave up or a fifth (organ, power chords), another waveform (a saw under a pulse). Settings per layer: which instrument, its detune and transpose, and a delay of some frames (a layer that comes in late, a soft attack under a hard one). The cost is voices: on one SID a two-layer sound leaves one voice; on two SIDs (MIDIPLAY 0.06) it is how six voices make three fat ones. When voices run out the layers are given up first, the note's own voice last (MIDIPLAY's OUT OF VOICES counts what is cut).
-- **Chains (linear synthesis, as on Roland's D-50)**: a sound morphs into another: after some frames (or when the first's wave table stops) the voice goes on with the next instrument's settings without a new attack: a breathy noise-and-pulse attack becoming a clean sustain, a plucked start becoming a pad, a bell turning into strings. On one voice, so it costs nothing. The wave table does a little of this already (waveforms and notes changing a frame at a time); a chain adds the envelope, the pulse, vibrato and filter of the next sound. A chain of attack + sustain is D-50's idea of a sampled attack and a synthesized body, made of SID sounds.
+- **Layers ("fat" sounds)**: a note plays two (or three) instruments at once, each on its own voice, as a big synth stacks oscillators: the second detuned a few steps (chorus), an octave up or a fifth (organ, power chords), another waveform (a saw under a pulse). The cost is voices: on one SID a two-layer sound leaves one voice; on two SIDs it is how six voices make three fat ones. When voices run out the layers are given up first.
+- **Chains (linear synthesis, as on Roland's D-50)**: a sound morphs into another on the same voice, without a new attack: a breathy attack becoming a clean sustain, a pluck becoming a pad. It costs no voice. A chain does not crossfade (one voice, one envelope): it is a switch at a frame, the envelope going on or the next sound's own attack, chosen per step.
 
-Both together: a layer can be a chain. In KLANG: a page to set them, and the layers heard while playing. Settled (2026-12-12) for chains: a chain does not crossfade (one voice, one envelope); it is a switch at a frame, either the envelope going on (the level kept) or the next sound's own attack, chosen per step (below).
+A layer can be a chain. Built in MIDIPLAY 0.08 and 0.09, KLANG 0.04 and 0.07 (its layers and chains pages).
 
 #### Layers, as built (2026-12-11)
 
 - **Two layers at most**, so a note takes 3 voices at most: one SID's three for one fat note, two SIDs' six for two (or three notes of two voices). A fourth voice would leave one SID nothing for a second note; two layers already give the big-synth stacks: two detuned copies around the note (a chorus), an octave and a fifth or twelfth (organ drawbars), a sound under another.
-- **A layer** is an instrument of the library, played on a voice of its own with all of its own bytes (envelope, waveform or wave table, pulse sweep, vibrato, filter, hard restart), at the note + the layer's **transpose** (semitones, then the instrument's own TRANSP.), **detuned** by the layer's steps (added to the instrument's own DETUNE: steps of the frequency value, so 20 beat about 1.2 times a second against the note at any pitch), its gate **delay** frames after the note's own (its hard restart counted from there). A layer's own layers are not played. Velocity, pitch bend: not yet (MIDIPLAY leaves them out).
+- **A layer** is an instrument of the library, played on a voice of its own with all of its own bytes (envelope, waveform or wave table, pulse sweep, vibrato, filter, hard restart), at the note + the layer's **transpose** (semitones, then the instrument's own TRANSP.), **detuned** by the layer's steps (added to the instrument's own DETUNE: steps of the frequency value, so 20 beat about 1.2 times a second against the note at any pitch), its gate **delay** frames after the note's own (its hard restart counted from there). A layer's own layers are not played. No velocity, no pitch bend (MIDIPLAY leaves them out).
 - **Voices** (`note_play` in `common/instr.inc`): the note's own voice first, as before (the voice of the same channel and key, else the one let go longest ago), but when none is free **a held layer is dropped before a held note is cut**; then each layer takes only a voice let go or free: **a layer never cuts a held note**, and without a free voice it is dropped. MIDIPLAY counts both: notes cut (`OUT OF VOICES: n` on the TIME line) and layers dropped (`LAYERS n DROPPED`, on the row under the bar).
 - **A note off** lets go of all of the note's voices (they share its channel and key); a layer whose delay has not run out yet is freed unheard.
 - **Legato and glide**: the layers held with a note go on to the next legato note with it, each at its own transpose and detune, gliding over the note's GLIDE frames, restarted or not as the note is.
@@ -94,8 +94,8 @@ In the library: a section after the names, `.IN64` version 3 (below; version 4 a
 
 | Bank 8 program | Instrument | Layers | Voices |
 | --- | --- | --- | --- |
-| 0 acoustic grand | 136 FAT PIANO | the piano detuned +12 (a chorus; 136 was DETUNED PNO, a copy of honky-tonk, before 2026-12-12) | 2 |
-| 4 electric piano 1 | 137 FAT EP 2PW | electric piano 2 (a pulse of 12%, a quicker decay) under the square (50%), detuned −10 (137 was EP SQUARE, the square alone) | 2 |
+| 0 acoustic grand | 136 FAT PIANO | the piano detuned +12 (a chorus) | 2 |
+| 4 electric piano 1 | 137 FAT EP 2PW | electric piano 2 (a pulse of 12%, a quicker decay) under the square (50%), detuned −10 | 2 |
 | 39 synth bass 2 | 164 FAT SUB BASS | a saw bass; the acoustic bass (a triangle) an octave under it | 2 |
 | 86 fifths lead | 165 FAT SAW 5TH | the saw lead detuned +14; the square lead a fifth up, detuned −6 | 3 |
 | 18 rock organ | 152 FAT ORGAN | rock organ an octave up; drawbar organ a twelfth up, detuned 6 | 3 |
@@ -107,9 +107,9 @@ In the library: a section after the names, `.IN64` version 3 (below; version 4 a
 | 89 warm pad | 154 FAT PAD | warm pad detuned +16; halo pad an octave up, detuned −8, 15 frames late | 3 |
 | 90 polysynth | 155 FAT POLYSYN | polysynth detuned −14 | 2 |
 
-The ways of being fat, so: two copies detuned (saw lead, brass, polysynth, piano), three (strings, pad, saw 5th), an octave (square lead, strings, pad), a fifth (saw 5th) or a twelfth (organ), two pulse widths (EP), a waveform under another (saw over a triangle sub-octave: the sub bass; a square over saws: the saw 5th), a layer coming in late (strings, choir, pad). 136, 137, 164 and 165 since 2026-12-12 (the user: "perhaps a bit more (fat) instrument variations").
+The ways of being fat, so: two copies detuned (saw lead, brass, polysynth, piano), three (strings, pad, saw 5th), an octave (square lead, strings, pad), a fifth (saw 5th) or a twelfth (organ), two pulse widths (EP), a waveform under another (saw over a triangle sub-octave: the sub bass; a square over saws: the saw 5th), a layer coming in late (strings, choir, pad).
 
-**Room**: MIDIPLAY reads a library into $A600-$BFFF, 6656 bytes (a longer one is not read: "NO GM.IN64"); until 2026-12-13 it was 5632 ($AA00-), and `GM.IN64` filled it (5631). A new instrument costs 28 bytes (16, and its name's 12), a layer entry 9, a chain entry 7. The KB came from MIDIPLAY's event buffer (MBUF, 20 KB now: [MIDI.md](MIDI.md#memory-since-005)); `GM.IN64` is 6280 bytes with the sounds below, 376 left.
+**Room**: MIDIPLAY reads a library into $A700-$BFFF, 6400 bytes (a longer one is not read: "NO GM.IN64"; [MIDI.md](MIDI.md#memory-since-005)); `GM.IN64` is 6280 bytes, so 120 are left. A new instrument costs 28 bytes (16, and its name's 12), a layer entry 9, a chain entry 7. KLANG has 10 KB for a library ([KLANG.md](KLANG.md)).
 
 #### Chains, as built (2026-12-12)
 
@@ -140,7 +140,7 @@ In the library: a section after the layers, `.IN64` version 4 (below). In the te
 
 #### For the MIDI disk (2026-12-13)
 
-The user: "you can also construct some more instrument to play these pieces", "with variations of same instruments, fat and thin and chained". Six instruments for the disk's Bach and folk pieces, each plain (one voice), FAT (a layer, 2 voices) and most CHAIN (an attack that goes on as the plain one, 1 voice), numbered in a row (166-184) so MIDIPLAY's list of sounds (I, [MIDI.md](MIDI.md#the-track-list-mute-solo-another-sound)) shows them together. **Who chooses**: the plain one is bank 0's for its program, so a file plays it by itself (thin, as busy polyphonic pieces need: 3 voices a SID); the FAT one is bank 8's (a file's bank select, or the list); a CHAIN, the list (I, or + and - in TRACKS). No code changed for it.
+Six instruments for the disk's Bach and folk pieces, each plain (one voice), FAT (a layer, 2 voices) and most CHAIN (an attack that goes on as the plain one, 1 voice), numbered in a row (166-184) so MIDIPLAY's list of sounds (I, [MIDI.md](MIDI.md#the-track-list-mute-solo-another-sound)) shows them together. **Who chooses**: the plain one is bank 0's for its program, so a file plays it by itself (thin, as busy polyphonic pieces need: 3 voices a SID); the FAT one is bank 8's (a file's bank select, or the list); a CHAIN, the list (I, or + and - in TRACKS). No code changed for it.
 
 | GM program (bank 0 → 8) | Plain | Fat (2 voices) | Chain (1 voice) |
 | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ Levels as the library's others (sustain $B-$D, pulse widths 12-37 %; no combined
 
 ## Instrument libraries
 
-**Decided 2026-12-11:** the sounds a player plays with are not built into it: they come from an **instrument library**, a file the player loads, so they can be changed, swapped and collected. Editing them is the instrument editor's work (a separate app, later); the player only loads and uses them. A **General MIDI set** comes ready on the disk: `GM.IN64`, an instrument for each of GM's 128 programs and the drums of channel 10, with a few variations in a second bank and a TR-808 kit as examples of banks.
+The sounds a player plays with are not built into it: they come from an **instrument library**, a file the player loads, so they can be changed, swapped and collected. KLANG edits them; the players only load and use them. A **General MIDI set** comes ready on the disk: `GM.IN64`, an instrument for each of GM's 128 programs and the drums of channel 10, with a few variations in a second bank and a TR-808 kit as examples of banks.
 
 **A piece's own library** (MIDIPLAY 0.25, [MIDI.md](MIDI.md#what-it-does)): `NAME.IN64` beside `NAME.MID` (NAME cut to 11 letters) is read for that piece in place of `GM.IN64`; `tools/piece_in64.py` makes one as GM with some sounds changed (`ACID.IN64`, `AMBIENT.IN64` on the MIDI disk); a small library of its own, only the piece's sounds, is a text in `data/instruments` (ELECTRO's `NEBULA.IN64` ... `ASSEMBLY.IN64`, 3-4 blocks each: 10-17 instruments, their wave table, chains, a program map and a kit, [MIDI.md](MIDI.md#electro-our-own-in-the-spirit-of-jarre-and-kraftwerk)).
 
@@ -163,7 +163,7 @@ Levels as the library's others (sustain $B-$D, pulse widths 12-37 %; no combined
 
 MIDI chooses a sound by **bank and program**: bank select (controller 0, the MSB, and 32, the LSB) names a bank, and the next program change chooses a program in it, so a channel has 128 × 16384 sounds to choose from, not only 128. General MIDI uses bank 0; GS (Roland) and XG (Yamaha) put **variations** of a program in other banks (GS: bank 8 the first variations, 16 the second), and choose a **drum kit** by the program on channel 10 (GS: 0 standard, 8 room, 16 power, 24 electronic, 25 TR-808, 32 jazz, 40 brush, 48 orchestra, 56 sound effects).
 
-A library holds **banks** and **kits** (decided 2026-12-11):
+A library holds **banks** and **kits**:
 
 - **Bank 0** (MSB 0, LSB 0) maps all 128 programs. Other banks give only what differs: the tool fills in the rest from bank 0, so a variation bank of six sounds is six lines of text.
 - **Kit 0** (program 0 on channel 10) maps the keys. Other kits give only what differs, the rest filled in from kit 0.
@@ -189,37 +189,28 @@ A library holds **banks** and **kits** (decided 2026-12-11):
 
 An entry, e.g. GM.IN64's FAT STRINGS: `96 30 F0 00 00 32 08 0C 0A`: instrument 150 ($96) plays with 48 ($30, STRING ENS 1) detuned −16 ($F0), no transpose, no delay, and 50 ($32, SYNTH STR 1) detuned +8, an octave up (+12, $0C), 10 frames late ($0A). Instruments without layers have no entry. A chain entry, GM.IN64's CHN PIANO: `A1 A2 06 00 A3 14 00`: instrument 161 goes on as 162 after 6 frames and as 163 after 20 more, the envelope going on, the note as it is (no glide).
 
-**Version 4** (2026-12-12, MIDIPLAY 0.09, KLANG 0.07) adds the chains after the layers, so everything before them is as in version 3. MIDIPLAY 0.09 and KLANG 0.07 read versions 2, 3 and 4; KLANG saves version 4 (a library of version 2 or 3 gets the sections it lacks, empty). MIDIPLAY 0.08 and KLANG 0.04-0.06 check for version 2 or 3 and refuse a version 4 file cleanly ("NOT AN IN64 LIBRARY: BUILT-IN SOUNDS"), so the disk's GM.IN64 needs the new ones. **Version 3** (2026-12-11, MIDIPLAY 0.08, KLANG 0.04) adds the layers at the end, so everything before them is as in version 2. MIDIPLAY 0.08 and KLANG 0.04 read both; KLANG saves version 3 (a version 2 library gets an empty layers section). MIDIPLAY 0.07 and KLANG 0.03 check for version 2 and refuse a version 3 file cleanly ("NOT AN IN64 LIBRARY: BUILT-IN SOUNDS"), so GM.IN64 on the disk needs the new ones. Version 1 (2026-12-11, MIDIPLAY 0.01) had one program map and one drum map and at most 128 instruments; it is not read any more. `GM.IN64` is 185 instruments, 2 banks, 2 kits, 19 layer entries and 10 chain entries: 6280 bytes (25 blocks; 5631, 23 blocks, before 2026-12-13). A smaller library maps several programs to one instrument (a library of 16, one a GM family, is about 1 KB). A program that finds no library plays with a small set built in.
+**Versions**: 4 adds the chains after the layers, 3 the layers after the names, so a file is the one before with a section more. MIDIPLAY and KLANG read versions 2, 3 and 4 and KLANG saves 4 (a library of version 2 or 3 gets the sections it lacks, empty); an older reader refuses a newer file cleanly ("NOT AN IN64 LIBRARY: BUILT-IN SOUNDS"). Version 1 is not read any more. `GM.IN64` is 185 instruments, 2 banks, 2 kits, 19 layer entries and 10 chain entries: 6280 bytes (25 blocks). A smaller library maps several programs to one instrument (a library of 16, one a GM family, is about 1 KB). A program that finds no library plays with a small set built in.
 
-Libraries are written as assembler-like text in `data/instruments/` (as the effect tables are in `data/tables/`) and turned into `.IN64` files by a tool at build time; the instrument editor will read and write the file itself.
+Libraries are written as assembler-like text in `data/instruments/` (as the effect tables are in `data/tables/`) and turned into `.IN64` files by `tools/instruments.py` at build time; KLANG reads and writes the file itself.
 
-**What MIDIPLAY uses of it**: since 0.03 all of it: the 16 bytes (the wave table, vibrato, the pulse sweep, glide and legato, the filter and its sweep, the hard restart), the banks, the kits and the names; since 0.08 the layers; since 0.09 the chains.
+MIDIPLAY uses all of it: the 16 bytes, the banks, the kits, the names, the layers and the chains.
 
 ## The sound layer
 
-What the sound apps share, in `common/` (or `sound/`), each piece a module with its own size in [SIZES.md](SIZES.md):
+What the sound apps share, in `common/`, each piece a module with its own size in [SIZES.md](SIZES.md):
 
 1. **Notes**: the frequency values of the 128 MIDI notes for PAL and NTSC (`common/notes_tab.inc`, made by `tools/notes_tab.py`); note names (`C-4`, `F#3`) for the screens.
-2. **The SIDs**: finding which SIDs answer and where (one on a C64; up to 8 on a U64, [MIDI.md](MIDI.md#on-an-ultimate-64)), and a voice number across them (0-23: SID = voice / 3).
-3. **The engine**: one routine a frame that moves every voice: effects as KLING's driver does, instruments as above. **The instrument engine is now `common/instr.inc`** (2026-12-11), shared by MIDIPLAY and KLANG ([KLANG.md](KLANG.md)): the voice set-up of a note on (`voice_take`), the hard restart, the wave table, pulse sweep, glide, vibrato, the filter, the layers (`note_play`) and the chains (`ch_tick`, `ch_go`), `voices_frame` once a frame, the allocation helpers (`oldest`, `note_off`) and the voices' variables (`instr_vars`); the note table `common/notes_tab.inc`. **Two SIDs** (since MIDIPLAY 0.06): up to 6 voices, data-driven: `voices_setup` (the second SID's address, or none) sets `nvoices` (3 or 6), each voice's registers (`vb_lo`/`vb_hi`, written through the zero-page pointer `sidp`) and its chip; each chip has its own filter (`f_route`, `f_mode`, `f_res`, `f_cut`, `f_sw` by chip), and a filtered note takes its voice's chip's filter; `sids_clear` silences every chip. KLANG calls it with none (3 voices, as before). The second SID is found by `common/sidfind.inc` (INFO's test, shared: the first of $D420, $D500, $DE00 that is not a mirror of $D400 and answers as a 6581 or 8580). **NTSC**: `voices_frame` skips every sixth frame on NTSC, as KLING's driver, so the instruments' frames run 50 times a second on both (the notes' timing is MIDIPLAY's own, in real time). The rule stands that `src/sound.s` built without options plays effects exactly as now; the instrument engine is either a build option of it or a module of its own beside it, sharing the voice table. Which: to settle once the first instruments play.
+2. **The SIDs**: finding which SIDs answer and where (`common/sidfind.inc`: one more after $D400 for MIDIPLAY and KLANG; up to 8 in DEEPNOTE, [DEEPNOTE.md](DEEPNOTE.md#finding-the-sids)), and a voice number across them.
+3. **The engine**: one routine a frame that moves every voice. Effects: KLING's driver, `src/sound.s`, kept as it is. Instruments: **`common/instr.inc`**, a module of its own beside it, shared by MIDIPLAY and KLANG: the voice set-up of a note on (`voice_take`), the hard restart, the wave table, pulse sweep, glide, vibrato, the filter, the layers (`note_play`) and the chains (`ch_tick`, `ch_go`), `voices_frame` once a frame, the allocation helpers (`oldest`, `note_off`) and the voices' variables (`instr_vars`); the note table `common/notes_tab.inc`. **Two SIDs**: up to 6 voices, data-driven: `voices_setup` (the second SID's address, or none) sets `nvoices` (3 or 6), each voice's registers (`vb_lo`/`vb_hi`, written through the zero-page pointer `sidp`) and its chip; each chip has its own filter (`f_route`, `f_mode`, `f_res`, `f_cut`, `f_sw` by chip), and a filtered note takes its voice's chip's filter; `sids_clear` silences every chip. The second SID is found by `common/sidfind.inc` (INFO's test, shared: the first of $D420, $D500, $DE00 that is not a mirror of $D400 and answers as a 6581 or 8580). **NTSC**: `voices_frame` skips every sixth frame on NTSC, as KLING's driver, so the instruments' frames run 50 times a second on both (the notes' timing is MIDIPLAY's own, in real time).
 4. **Voice allocation**: a note on takes a free voice, else the oldest or the one in its release; a note off releases it. Used by the MIDI player and by playing from the keyboard.
-5. **Playing from the keyboard**: the C64's keys as a piano (two rows, as trackers have: Z S X D C V G B ... and Q 2 W 3 E R 5 ...). `GETIN` gives no key releases, so this needs the keyboard matrix read directly, as KEYCAPS does (`cmds/keycaps.s`, with port 1 masked): that scan becomes a shared module.
-6. **Files**: `.SN64` effects ([FILES.md](FILES.md)), instruments in a file of their own of the same shape (a header, rows, names), MIDI files read ([MIDI.md](MIDI.md)); export as assembler source for all of them, so a game can take them.
-7. **On screen**: the scope (KLING's `scope.inc`), a voice monitor for many SIDs, a piano keyboard lit by the notes.
+5. **Playing from the keyboard**: the C64's keys as a piano (two rows, as trackers have: Z S X D C V G B ... and Q 2 W 3 E R 5 ...). `GETIN` gives no key releases, so KLANG reads the keyboard matrix directly, as KEYCAPS does (port 1 masked). Not yet a shared module: ORGEL and LESSONS need it to be one.
+6. **Files**: `.SN64` effects ([FILES.md](FILES.md); KLING exports them as assembler source, so a game can take them), `.IN64` libraries (above), MIDI files read ([MIDI.md](MIDI.md)).
+7. **On screen**: the scopes (KLING's trace, `common/scopedraw.inc`; a voice each in sprites, `common/scopes.inc`, in KLANG and MIDIPLAY), a piano keyboard lit by the notes (KLANG, MIDIPLAY).
 
 And from the app layer, which the sound apps are the first to use: the frame and input, the widgets, the chooser told the file types, the disk layer ([NEEDS.md](NEEDS.md#in-order)).
 
-## In order
+## Next
 
-1. Take out of KLING and KEYCAPS what is already there: the note table, the matrix scan, the SID finder (new, small).
-2. Instruments: the engine and the library format (MIDIPLAY 0.01 plays with `GM.IN64`), then the instrument editor as an app of its own, started from KLING's sources.
-3. The MIDI player on one SID, type 0 files, with a table of instruments.
-4. More SIDs on the U64.
-
-## Questions
-
-Decided (2026-12-11): the instrument editor is an app of its own, not a page of KLING or of the player: the player only loads libraries, KLING stays the effects editor, and they share the sound layer's code.
-
-
-- The instrument editor's name, and its file's extension.
-- Is the instrument format above close to what you want? It takes the players' wave table but keeps the pulse and the filter as fixed sweeps; pulse and filter tables (GoatTracker's) could come later.
+- The keyboard matrix scan as a shared module (KLANG's and KEYCAPS's), read on a timer: for ORGEL and LESSONS.
+- More than two SIDs in `instr.inc` (its tables made longer, up to 24 voices; DEEPNOTE already finds 8): for ORGEL and MML.
+- Pulse and filter tables as GoatTracker has them, beside the fixed sweeps, if the instruments need them.
