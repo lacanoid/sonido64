@@ -7,7 +7,9 @@
 ;          header) is to be saved; saved already: nothing; else the 64 KB
 ;          now, by one DMA with the ROMs out (CDW_RUN; RUN64's own file
 ;          the bytes it lost, the reset's are known). dv_go 1: to save.
-; dv_save  after the line: the file, DUMP-REL-NNN: the header page (text,
+; dv_save  after the line: NAME DID NOT RETURN, and whether to save it is
+;          asked (Y; N, RUN/STOP or 10 s: no, the header marked saved, so
+;          this one is not asked again). Yes: the file, DUMP-REL-NNN: the header page (text,
 ;          then CDH_ at $80, the bank, the machine, the record at $A0),
 ;          the 64 KB, the I/O's 14 pages when taken; to the Ultimate
 ;          (usave.inc, its next number), else the drive (DUMP-* scratched
@@ -104,9 +106,7 @@ dv_save:
         bne :-
 :       lda #0
         sta t_hello
-        ldx #dv_tdump-dv_t      ; "DUMP: NAME" (a reset is not necessarily a crash)
-        jsr dv_px
-        ldx #0
+        ldx #0                  ; "NAME DID NOT RETURN"
 :       cpx dv_rec+CR_NLEN
         beq :+
         lda dv_rec+CR_NAME,x
@@ -114,9 +114,18 @@ dv_save:
         inx
         cpx #16
         bcc :-
-:       lda #13
-        jsr CHROUT
-        lda #<dv_tnm            ; the Ultimate: DUMP-REL-nnn
+:       ldx #dv_tdnr-dv_t       ; "SAVE A CORE DUMP? ..."
+        jsr dv_px
+        jsr dv_yn
+        php
+        ldx #dv_tyes-dv_t
+        bcc :+
+        ldx #dv_tno-dv_t
+:       jsr dv_px
+        plp
+        bcc :+
+        jmp @ok                 ; (no: as saved)
+:       lda #<dv_tnm            ; the Ultimate: DUMP-REL-nnn
         ldx #>dv_tnm
         ldy #4
         jsr us_send
@@ -267,6 +276,38 @@ dv_save:
 @cl:    lda #15
         jmp CLOSE
 
+; dv_yn: Y: carry clear; N, RUN/STOP or DV_WAIT without either: carry set
+DV_WAIT = 600                   ; jiffies: 10 s
+dv_yn:  lda #0                  ; (keys typed before the question: none)
+        sta NDX
+        lda #<DV_WAIT
+        sta dv_t0
+        lda #>DV_WAIT
+        sta dv_t0+1
+        lda TIME+2
+        sta dv_t1
+@k:     jsr GETIN
+        cmp #'Y'
+        beq @y
+        cmp #'N'
+        beq @n
+        cmp #3
+        beq @n
+        lda TIME+2              ; the jiffies since, counted
+        cmp dv_t1
+        beq @k
+        sta dv_t1
+        lda dv_t0
+        bne :+
+        dec dv_t0+1
+        bmi @n
+:       dec dv_t0
+        jmp @k
+@n:     sec
+        rts
+@y:     clc
+        rts
+
 ; dv_st: the error channel's answer to BUF (to its CR, a 0 after); Z set
 ; when it is "00"
 dv_st:  ldx #15
@@ -405,7 +446,10 @@ us_byte:
         rts
 
 dv_t:
-dv_tdump:  .byte "DUMP: ", 0
+dv_tdnr:   .byte " DID NOT RETURN", 13
+           .byte "SAVE A CORE DUMP? Y/N (NO IN 10 S) ", 0
+dv_tyes:   .byte "YES", 13, 0
+dv_tno:    .byte "NO", 0
 dv_tsent:  .byte "SENT ", 0
 dv_tsave:  .byte "SAVING ", 0
 dv_ton:    .byte " ON DRIVE ", 0
@@ -456,6 +500,8 @@ dv_nm:  .res 2+24+4             ; "S0:" or the name, ",P,W"
 dv_nl:  .res 1
 dv_pg:  .res 1                  ; the REU's next page, bank
 dv_bk:  .res 1
+dv_t0:  .res 2                  ; dv_yn: the jiffies left, the last seen
+dv_t1:  .res 1
 dv_i:   .res 1                  ; the byte in the page
 dv_hd:  .res 1                  ; 0: the header page is served first
 dv_left: .res 2                 ; the REU's pages left

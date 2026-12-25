@@ -197,10 +197,7 @@ start:
         jsr draw_all
         jsr ap_load             ; the apps table (-APPS), if there is one
         jsr ps_start            ; the place kept (persist.inc), read
-        jsr cr_tell             ; a program that did not come back
-        bcs :+
-        jmp main_loop
-:       lda back
+        lda back
         beq main_loop
         lda last_err            ; how the program ended
         cmp #$80
@@ -224,9 +221,11 @@ main_loop:
         .if MB_PERSIST
         jsr ps_tick             ; the place kept, once it is still
         .endif
-        jsr joy_poll
         jsr mouse_poll          ; (lost in 0.51-0.57: no pointer, clicks
-        jsr GETIN               ;  read as port 1's joystick)
+        jsr joy_ghost           ;  read as port 1's joystick)
+        jsr joy_key             ; the joystick: as a key
+        bne @key
+        jsr GETIN
 .ifdef FEEDBACK
         jsr fb_key              ; C= + B, a click on the @: feedback
 .endif
@@ -237,7 +236,8 @@ main_loop:
         bcs :+
         jsr mb_mev
         jmp main_loop
-:       ldx #0                  ; a key: no events while it is done (a
+:
+@key:   ldx #0                  ; a key: no events while it is done (a
         stx mk_on               ;  menu, SHIFT + RETURN's, reads keys)
         ldx sel                 ; a key that chooses another file: the
         stx sel_old             ; next click on it is a first one (not
@@ -883,7 +883,11 @@ k_open_d:
         ldx #>txt_noedit
         jmp msg_bad
 :       sta ii                  ; (the type's letter)
-        stx op_sel              ; (the document: before 0.61 keep_place
+        stx op_sel
+        jsr big_ask             ; a big text: asked first
+        bcc :+
+        rts
+:                               ; (op_sel: before 0.61 keep_place
         jsr keep_place          ;  moved sel out of a fake folder)
         lda op_drv              ; the program from its drive
         sta k_dev
@@ -963,6 +967,76 @@ put_sw: pha
         sta BUF,y
         iny
         rts
+
+; big_ask: file op_sel about to be opened by the program ptr3 names: when
+; that keeps the text in memory (TXED64, READ) and the file may not fit,
+; it is asked, NO lit (docs/MINIBENCH.md, Big files). Carry set: no.
+; TXED64 has 27.6 KB, each line 4 bytes more there than on the disk; READ
+; 26.25 KB: BIG_BLKS (24 KB) fits both
+BIG_BLKS = 96                   ; more blocks than this: asked
+big_ask:
+        lda ptr3
+        sta ptr
+        lda ptr3+1
+        sta ptr+1
+        jsr spec_key            ; (Y: the program's name, past its path)
+        sty de_y
+        ldx #0
+@c:     lda big_nm,x            ; one of big_nm?
+        beq @ed
+        cmp (ptr),y
+        bne @nx
+        inx
+        iny
+        bne @c
+@nx:    lda big_nm,x            ; the next one
+        inx
+        tay
+        bne @nx
+        ldy de_y
+        lda big_nm,x
+        bne @c
+@ok:    clc
+        rts
+@ed:    ldx op_sel
+        lda f_blk_lo,x
+        sta num
+        ldy f_blk_hi,x
+        sty num+1
+        bne @ask
+        cmp #BIG_BLKS+1
+        bcc @ok
+@ask:   lda #0                  ; (after a double click: no mouse events
+        sta mk_on               ;  as keys in the menu)
+        sta NDX
+        sta msg_t
+        lda #SFX_ALERT
+        jsr snd_play
+        jsr msg_row
+        ldx #4
+        jsr print_u16w
+        lda #<txt_big
+        ldx #>txt_big
+        jsr print_txt
+        lda #COL_PAPER
+        sta pcolor
+        jsr mn_at               ; NO, YES under the file's row
+        lda #<big_mn
+        ldx #>big_mn
+        ldy #0
+        jsr popup
+        bcc @it
+        ldx pu_why              ; a key: Y yes, any other no
+        cpx #PU_KEY
+        bne @no
+        cmp #'Y'
+        beq @ok
+@no:    jsr msg_clear
+        sec
+        rts
+@it:    tax                     ; (0 NO, 1 YES)
+        bne @ok
+        beq @no
 
 ; k_app: the chosen file opened in app A of the table (docs/RESOURCES.md);
 ; k_apprun: the same, with the run switch of the kind found (de_i)
@@ -1075,12 +1149,26 @@ fold:   cmp #$40
 ; Directories (sd2iec, CMD HD / FD / RAMLink): "CD:NAME" goes into a
 ; directory or a disk image, "CD" + left arrow back up
 
-; is_image: carry set when the chosen file's name ends in .D64, .D71,
-; .D81 or .DNP (a disk image)
+; is_image: carry set when the chosen file is a disk image: by its name
+; (img_ext: .D64 .D71 .D81 .DNP .G64 .G71), whatever its type and size;
+; or by its size when the name is cut (the Ultimate's IEC drive cuts long
+; names to 16 characters since firmware 3.15, the extension with them): a
+; PRG, SEQ or USR of 16 characters or more without an extension, as many
+; blocks as an image has (im_sz)
 is_image:
         lda sel
 ; is_img: the same for file A
 is_img: sta ii
+        jsr name_addr
+        ldx ii
+        lda f_len,x
+        sec
+        sbc #4
+        bcc @no
+        tay
+        lda (ptr3),y            ; (an extension of three at all?)
+        cmp #'.'
+        bne @cut
         lda #0
         sta ii+1
 @e:     lda ii+1                ; the next of img_ext
@@ -1097,10 +1185,50 @@ is_img: sta ii
         clc
         adc #5
         sta ii+1
-        cmp #4*5
+        cmp #IMG_N
         bcc @e
-        clc
+@no:    clc
 @r:     rts
+@cut:   cpy #16-4               ; a cut name
+        bcc @no
+        lda f_type,x
+        cmp #'P'
+        beq :+
+        cmp #'S'
+        beq :+
+        cmp #'U'
+        bne @no
+:       ldy #IM_N-3
+@s:     lda f_blk_lo,x
+        sec
+        sbc im_sz,y
+        sta ii+1
+        lda f_blk_hi,x
+        sbc im_sz+1,y
+        bne :+
+        lda ii+1
+        cmp im_sz+2,y
+        bcc @yes
+:       dey
+        dey
+        dey
+        bpl @s
+        bmi @no
+@yes:   sec
+        rts
+; the images' sizes in blocks, of 254 bytes or 256: the least, how many
+; more (with or without the error bytes)
+im_sz:  .word 683               ; .D64, 35 tracks: 683-692
+        .byte 10
+        .word 768               ;  40 tracks: 768-778
+        .byte 11
+        .word 1303              ; .G64: 1303-1314
+        .byte 12
+        .word 1366              ; .D71: 1366-1383
+        .byte 18
+        .word 3200              ; .D81: 3200-3238
+        .byte 39
+IM_N = * - im_sz
 
 ; file_icon: A = file: A = its icon (a folder, a program, a disk image,
 ; a document)
@@ -1147,7 +1275,23 @@ k_image:
         lda UCI_IEC_ID          ; the software IEC drive's number
         cmp drive
         beq @mount
-@cd:    jmp k_cd
+@cd:    jsr k_cd                ; refused (a 1541: 31; a drive with
+        lda d_ok                ;  folders only: 62, 71): said plainly
+        bne :++
+        lda d_buf
+        cmp #'3'
+        beq :+
+        cmp #'6'
+        beq :+
+        cmp #'7'
+        bne :++
+        lda d_buf+1
+        cmp #'1'
+        bne :++
+:       lda #<txt_noimg
+        ldx #>txt_noimg
+        jmp msg_bad
+:       rts
 @mount: lda sel                 ; its name, for the library (ult.inc:
         jsr name_addr           ; ult_fatmnt: the path, the folder, the
         ldx sel                 ; mount)
@@ -1280,12 +1424,11 @@ cd_send:
         ldy nav_dir
         lda #0
         sta nav_dir
-        sta top
         ldx d_ok
         bne :+
-        sta sel
-        jmp busy_off            ; (an error: the list stays)
-:       ldx drive               ; the levels gone down: a name and the
+        jmp busy_off            ; (an error: the list stays, the file
+:       sta top                 ;  chosen too: 0.82)
+        ldx drive               ; the levels gone down: a name and the
         tya                     ;  line chosen there, kept per drive
         beq @z
         bmi @out
@@ -3178,44 +3321,77 @@ set_drive:
         jmp read_dir
 
 ; ---------------------------------------------------------------------------
-; Joystick: up/down choose, fire runs; a held direction repeats
+; Joystick: the cursor keys (docs/GUI.md): its directions are CRSR's, fire
+; RETURN, given to do_key (main_loop) or the open menu (pu_tick)
 
-joy_poll:
-        lda in_p1               ; port 1 too, until a mouse is seen
-        ldx mouse_on
+; joy_key: A = the joystick's key this frame, 0 (Z set) none. Up and down
+; repeat while held; left and right (into a folder, out of it) once a
+; push, from the middle: held or rolled over it would run through
+; several folders. On a diagonal up and down win
+joy_key:
+        lda in_p1               ; port 1 too, until a mouse is seen (its
+        ldx in_potx             ;  POT not $FF: a mouse not moved yet, its
+        inx                     ;  wheel is left and right)
+        beq :+
+        and #$13
+:       ldx mouse_on
         beq :+
         lda #0
 :       ora in_p2
-        sta joy_now
+        tax
         and #$10                ; fire just pressed
         beq @dirs
         and joy_prev
         bne @dirs
-        lda joy_now
-        sta joy_prev
-        jmp k_run
-@dirs:  lda joy_now
-        sta joy_prev
-        and #$03
+        stx joy_prev
+        lda #KEY_RETURN
+        rts
+@dirs:  stx joy_prev
+        txa
+        and #$0F
         bne :+
         sta joy_dir
+@no:    lda #0
         rts
-:       cmp joy_dir
+:       and #$03
+        bne @ud
+        ldy joy_dir             ; left ($04), right ($08)
+        bne @no
+        lda #$80                ; (neither up nor down)
+        sta joy_dir
+        txa
+        and #$04
+        beq :+
+        lda #KEY_LEFT
+        rts
+:       lda #KEY_RIGHT
+        rts
+@ud:    cmp joy_dir
         beq @held
         sta joy_dir
         lda #16
-        sta joy_rep
         bne @act
 @held:  dec joy_rep
-        bne @r
+        bne @no
         lda #4
-        sta joy_rep
-@act:   lda joy_dir
+@act:   sta joy_rep
+        lda joy_dir
         lsr a
-        bcc :+
-        jmp k_up
-:       jmp k_down
-@r:     rts
+        lda #KEY_UP
+        bcs :+
+        lda #KEY_DOWN
+:       rts
+
+; joy_ghost: a joystick in port 1 pulls the keyboard's lines (up reads as
+; 1, down as <-, fire as SPACE): what the KERNAL's scan made of it dropped
+joy_ghost:
+        lda mouse_on            ; (a mouse: mk_key does it)
+        bne :+
+        lda in_p1
+        beq :+
+        lda #0
+        sta NDX
+:       rts
 
 ; ---------------------------------------------------------------------------
 ; Mouse: click a file to choose it, again (double click) to run it
@@ -3731,57 +3907,6 @@ k_fold: lda #3
         .endif
 
         .segment "HICODE2"
-; cr_tell: xdos64's crash record (API 10; docs/XDOS.md, The crash record):
-; a program started from a shell that did not come back (a crash, a reset)
-; said once on the status line: LAST RUN: NAME DID NOT RETURN (INFO /C
-; lists them; logged by then: xdos64's start, or this start's own LOAD).
-; Carry clear when said
-cr_tell:
-        jsr xd_here
-        bne @no
-        lda #CRA_TELL
-        ldx #<cr_t
-        ldy #>cr_t
-        xcall "cr_ask"
-        bcs @r
-        jsr msg_row
-        lda #<txt_lost
-        ldx #>txt_lost
-        jsr print_txt
-        ldx cr_t+CR_NLEN        ; the name after its last ":" ("//:")
-:       dex
-        bmi :+
-        lda cr_t+CR_NAME,x
-        cmp #':'
-        bne :-
-:       inx
-        txa                     ; (14 letters at most: the row's 39)
-        clc
-        adc #14
-        cmp cr_t+CR_NLEN
-        bcc :+
-        lda cr_t+CR_NLEN
-:       sta cr_t+CR_COUNT       ; (the end: CR_COUNT not shown)
-:       cpx cr_t+CR_COUNT
-        bcs :+
-        lda cr_t+CR_NAME,x
-        jsr ascii_to_font
-        jsr put_char
-        inx
-        bne :-
-:       lda #<txt_dnr
-        ldx #>txt_dnr
-        jsr print_txt
-        jsr msg_end
-        lda #SFX_ALERT
-        jsr snd_play
-        clc
-@r:     rts
-@no:    sec
-        rts
-txt_lost: stext "LAST RUN: "
-txt_dnr:  stext " DID NOT RETURN"
-
         .include "sidoff.inc"   ; (sid_off: at the start)
         .segment "HICODE2"
 ; cs_put: KICK64's stay stub (common/cartstub.inc) written to $8000 when
@@ -4014,7 +4139,17 @@ ext_cfg:     .byte ".CFG", 0
 nm_boot:     .byte "RUN64", 0
 txt_app:     .byte "APP"
 img_ext:     .byte ".D64", 0, ".D71", 0, ".D81", 0, ".DNP", 0
+             .byte ".G64", 0, ".G71", 0
+IMG_N = * - img_ext
 txt_noload:  stext "COULD NOT LOAD IT"
+txt_noimg:   stext "THIS DRIVE CANNOT OPEN DISK IMAGES"
+txt_big:     stext " BLOCKS MAY NOT FIT. OPEN IT?"
+big_nm:      .byte "TXED64", 0, "READ.", 0, 0
+big_mn:      .byte 2, 5         ; (popup.inc's: 2 items, 5 cells)
+             fcode "NO"
+             .byte 0
+             fcode "YES"
+             .byte 0
 txt_ended:   stext "IT ENDED WITH BASIC ERROR "
 txt_loading: .byte "LOADING ", 0
 
@@ -4078,10 +4213,8 @@ li:       .res 1
 fi:       .res 1
 bi:       .res 1
 msg_t:    .res 1
-cr_t:     .res 32               ; (cr_tell: the record's first 32 bytes)
-joy_now:  .res 1
 joy_prev: .res 1
-joy_dir:  .res 1
+joy_dir:  .res 1                ; 1 up, 2 down, $80 left or right, 0 none
 joy_rep:  .res 1
 mb_prev:  .res 1
 rb_prev:  .res 1                ; the right button, last frame (the file menu)
