@@ -4,7 +4,8 @@ prompt and what is printed back; the numbers checked against Python's
 fractions (random sums, products, quotients and powers, factorials);
 errors with their columns; :=, f(x) := ..., % and %n; the GC under load;
 the demos; factor, solve and diff on random expressions checked in Python.
-python3 tests.py [-v] [1] [2] [3] [4]: those parts (all: some two minutes;
+part 5 the worksheet (sheettest.py): keys, clicks, the screen read back.
+python3 tests.py [-v] [1] [2] [3] [4] [5]: those parts (all: some five minutes;
 the parts are apart, to run side by side)"""
 import sys, os, random, math
 from fractions import Fraction as F
@@ -41,7 +42,7 @@ def fromp(bs):
 
 def sess(lines, steps=400_000_000):
     prg = open(PRG, 'rb').read()
-    c = C64([topet(l) for l in lines] + [topet('bye')], max_steps=steps)
+    c = C64([topet(l) for l in lines] + [topet('bye')], keys=[0x86], max_steps=steps)
     c.load_prg(prg)
     c.run(sys_address(prg))
     return fromp(c.out), c
@@ -322,9 +323,123 @@ def ftext(v):
     return str(v.numerator) if v.denominator == 1 else '%d/%d' % (v.numerator, v.denominator)
 
 
+def worksheet(check):
+    from sheettest import (sheet, screen, row, colour, label, F3, UP, DOWN, RIGHT, LEFT, HOME, DEL, CR, STOP,
+                           NEW, OPEN, SAVE, QUIT, CTOP, CEND, PGUP, PGDN)
+    P = lambda t: topet(t).encode('latin-1')
+    one = lambda t: ' '.join(t.split())     # (how far apart: looked at in VICE)
+
+    def at(name, r, want):              # a check made between two keys: row r is want
+        return lambda c: check('worksheet %s' % name, one(row(c, r)), one(want))
+
+    def rows(name, want):               # the list's rows
+        return lambda c: check('worksheet %s' % name, [w for w in (one(row(c, r)) for r in range(3, 20)) if w], [one(w) for w in want])
+
+    def lit(name, *want):               # the rows highlighted
+        return lambda c: check('worksheet %s' % name, tuple(r for r in range(3, 20) if colour(c, r, 2) == 3), want)
+
+    def click(x, y):                    # a press at a cell
+        def go(c):
+            v = x * 8 + 4
+            for n, b in (('PXL', v & 255), ('PXH', v >> 8), ('PY', y * 8 + 4), ('MS_SEEN', 1), ('MS_HELD', 0), ('MS_LAT', 0x10)):
+                c.mem[label(n)] = b
+        return go
+    cells = lambda c: int(row(c, 24)[-11:].split()[0])
+    free = []
+    # the start, an expression, each command, an error, the line again
+    sheet([at('the title', 0, '* ALJABR64 V0.03 ' + '=' * 23), at('empty', 5, 'A TYPES ONE: x^2-5*x+6=0'),
+           at('the buttons', 21, 'AUTHOR   SIMPLIFY   EXPAND   FACTOR'), at('the buttons', 23, 'SOLVE   DIFF   SUBST      F3 PROMPT'),
+           lambda c: free.append(cells(c)), 'e', at('nothing there', 24, 'NONE HIGHLIGHTED'),
+           'a(x+1)^2', at('typing', 24, 'AUTHOR: (x+1)^2'), CR, rows('author', ['#1   (x+1)^2']), lit('the new one lit', 3),
+           'e', 'f', 's', 'd', 'a#2=0', CR, 'v',
+           rows('the commands', ['#1   (x+1)^2', '#2   x^2+2*x+1            expand(#1)', '#3   (x+1)^2             factor(#2)',
+                                 '#4   (x+1)^2     simplify(#3,trig)', '#5   2*(x+1)                diff(#4,x)',
+                                 '#6   x^2+2*x+1=0              #2=0', '#7   x=-1                solve(#6,x)']),
+           'a1/0', CR, at('an error', 24, '?DIVISION BY ZERO'), ' ', at('the line again', 24, 'AUTHOR: 1/0'), DEL, '3', CR,
+           at('changed', 10, '#8   1/3'), 'x', UP, lit('up', 9),
+           lambda c: check('worksheet the status', row(c, 24)[:17], ' #7: solve(#6,x) '),
+           'd', lambda c: check('worksheet diff of an equation', row(c, 11)[:6], ' #9   ')])
+    # more than one variable: asked for, x offered; SUBST; the parts of ask
+    sheet(['ay*x^2', CR, 'd', at('which variable', 24, 'VARIABLE: x'), DEL, 'y', CR, at('by y', 4, '#2   x^2                  diff(#1,y)'),
+           UP, 'b', CR, at('the value', 24, 'VALUE:'), 'a+)', HOME, '2*', RIGHT, RIGHT, LEFT, DEL, CR,
+           lambda c: check('worksheet an error in the value', row(c, 24)[:2], ' ?'),
+           'v', STOP, at('cancelled', 5, ''), 'd', 0x5F, at('cancelled', 5, ''),
+           'b', CR, 'a+1', CR, at('subst', 5, '#3   y*(a+1)^2       subst(#1,x,a+1)'),
+           'a7', CR, 'd', at('no variable', 24, 'NO VARIABLE IN IT')])
+    # long ones: cut, whole when lit; the list longer than the screen; the ends
+    sheet(['aexpand((x+y)^5)', CR, lit('whole when lit', 3, 4), 'a1', CR, at('cut', 3, '#1   x^5+5*x^4*y+10*x^3*y^2+10*x^2*..')] +
+          sum((['a%d' % i, CR] for i in range(3, 41)), []) +
+          [lambda c: check('worksheet the end shown', '#40  40' in [row(c, r).strip() for r in range(3, 20)], True),
+           HOME, lit('home', 3, 4), CEND, PGUP, PGUP, PGUP, lit('the top again', 3, 4), PGDN,
+           lambda c: check('worksheet a page down', c.mem[label('SEL')], 16), CEND, DOWN,
+           lambda c: check('worksheet the bottom', c.mem[label('SEL')], 39)])
+    # removing: numbers stay; what a removed one made keeps its value in the file
+    disk = {}
+    c = sheet(['a(x+1)^2', CR, 'e', 'f(', 'x', 'a5', CR, UP, UP, DEL, at('removed', 24, '#2 REMOVED'), 'x',
+               rows('without #2', ['#1   (x+1)^2', '#3   (x+1)^2             factor(#2)', '#4   5']),
+               SAVE, 'work', CR, at('saved', 24, 'SAVED'), at('its name', 0, '* ALJABR64 V0.03  work.alj ' + '=' * 13)], disk=disk)
+    check('worksheet the file', disk, {b'WORK.ALJ': ('U', P('#1 := (x+1)^2\r#3 := (x+1)^2\r#4 := 5\r'))})
+    sheet(['aexpand((a+b+c+d)^4)', CR, 'a#1+1', CR, 'a#2-1', CR, UP, DEL, at('a long one uses it', 24, 'A LONG ONE USES IT'), 'x', DOWN, DEL,
+           at('the last goes', 24, '#3 REMOVED')])
+    # the file again: a definition, the list the same, saved the same; not found: the list stays
+    disk = {}
+    first = []
+    sheet(['af(t):=t^2+1', CR, 'af(x)', CR, 'd', 'a%+#2', CR, SAVE, 'demo', CR, 'x', lambda c: first.append(screen(c)[3:20]),
+           NEW, rows('new', ['A TYPES ONE: x^2-5*x+6=0']), 'af(2)', CR, at('its definition gone', 3, '#1   f(2)'), OPEN, 'n', 'nofile', CR,
+           at('not found', 24, '?FILE NOT FOUND'), 'x', at('the list stays', 3, '#1   f(2)'), OPEN, 'n', 'demo', CR,
+           lambda c: check('worksheet opened again', screen(c)[3:20], first[0]), SAVE, DEL, DEL, DEL, DEL, DEL, DEL, DEL, DEL, 'two', CR], disk=disk)
+    check('worksheet the file', disk.get(b'DEMO.ALJ'), ('U', P('f(t):=t^2+1\r#1 := f(x)\r#2 := diff(#1,x)\r#3 := #2+#2\r')))
+    check('worksheet the same file again', disk.get(b'TWO.ALJ'), disk.get(b'DEMO.ALJ'))
+    sheet([SAVE, 'a*b', CR, at('a bad name', 24, "NOT A FILE'S NAME")])
+    # each example opens, as from Bench (NAME /R), without an error
+    for name in sorted(os.listdir(os.path.join(D, 'examples'))):
+        d = {P(name): ('U', P(open(os.path.join(D, 'examples', name)).read().replace('\n', '\r')))}
+        sheet([lambda c: check('worksheet opened by Bench: %s' % name, (row(c, 0)[18:18 + len(name)], row(c, 24)[1:2] != '?', c.mem[label('HCNT')] > 0),
+                               (name, True, True))], disk=d, args=topet(name) + ' /R')
+    # the prompt on the same history, and back; BYE asks when the worksheet's work is not saved
+    c = sheet(['ax^3', CR, 'd', F3, rows('back', ['#1   x^3', '#2   3*x^2                diff(#1,x)', '#3   3*x^2+1                    #2+1']),
+               QUIT, at('unsaved', 24, 'SAVE CHANGES?  YES   NO   CANCEL'), STOP, lambda c: check('worksheet cancelled', row(c, 24)[:10], ' #3: #2+1 '), STOP, 'n'], ['%+1', 'list', 'sheet'])
+    out = fromp(c.out)
+    check('worksheet left', c.halt, 'returned')
+    check('worksheet the prompt', ('3*x^2+1\n' in out, '#2 := diff(#1,x)\n#3 := #2+1\n' in out), (True, True))
+    c = sheet(['a1', CR, F3, at('BYE asks', 24, 'SAVE CHANGES?  YES   NO   CANCEL'), 'n'], ['bye'])
+    check('worksheet left by BYE', c.halt, 'returned')
+    # the mouse: a button, a line, twice: edited, the close box
+    sheet(['a5+x', CR, 'a7', CR, click(3, 3), 0, lit('clicked', 3), click(12, 23), 0, at('DIFF clicked', 5, '#3   1                    diff(#1,x)'),
+           click(10, 3), 0, click(10, 3), 0, at('twice: edited', 24, 'AUTHOR: x+5'), STOP, click(0, 0), 0,
+           at('the close box', 24, 'SAVE CHANGES?  YES   NO   CANCEL'), click(22, 24), 0])
+    # the joystick, as the IRQ reads it: CRSR once, again when held; port 1 until a mouse was seen
+    def joy(c, port2, port1=0xFF, n=1):
+        m, out = c.mpu, b''
+        for _ in range(n):
+            c.mem[0xDC00], c.mem[0xDC01], c.mem[0xC6] = port2, port1, 0
+            m.sp, m.pc, c.mem[0x1F1], c.mem[0x1F2] = 0xF0, label('joy'), 0xEF, 0xCF
+            was = None
+            while m.pc != 0xCFF0:
+                m.step()
+                was = c.mem[0xC6] if was is None else was       # (the simulator's own key there)
+            out += bytes(c.mem[0x277 + was:0x277 + c.mem[0xC6]])
+        return out
+    c = sheet([])
+    check('worksheet joystick', [joy(c, p) for p in (0xFE, 0xFF, 0xFD, 0xFF, 0xFB, 0xFF, 0xF7, 0xFF, 0xEF, 0xFF)],
+          [b'\x91', b'', b'\x11', b'', b'\x9d', b'', b'\x1d', b'', b'\r', b''])
+    check('worksheet joystick held', (joy(c, 0xFD, n=26), joy(c, 0xEF, n=26), joy(c, 0xFF, 0xFE)), (b'\x11\x11\x11', b'\r', b'\x91'))
+    joy(c, 0xFF)
+    c.mem[label('MS_SEEN')] = 1
+    check('worksheet the mouse in port 1', joy(c, 0xFF, 0xFE), b'')
+    # the buttons by the joystick's keys: right, fire
+    sheet(['a(x+1)^2', CR, RIGHT, RIGHT, lambda c: check('worksheet the focus', colour(c, 21, 23), 3), CR,
+           at('EXPAND', 4, '#2   x^2+2*x+1            expand(#1)'), LEFT, LEFT, CR, at('AUTHOR: a copy', 24, 'AUTHOR: x^2+2*x+1')])
+    # collections with a long list held: the cells as before once it is gone
+    sheet(sum((['a(x+%d)^3' % i, CR, 'e', DEL] if i % 3 else ['a(x+%d)^3' % i, CR, 'e'] for i in range(1, 25)), []) +
+          [lambda c: check('worksheet a long list', (c.mem[label('RNUM')], sum(row(c, r).strip() != '' for r in range(3, 20)) > 7), (48, True)), HOME, CR,
+           at('the first one still', 24, 'AUTHOR: (x+1)^3'), STOP, NEW, 'n', lambda c: check('worksheet the cells back', free[0] - cells(c) < 40, True)],
+          steps=900_000_000)
+
+
 def main():
     verbose = '-v' in sys.argv
-    parts = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4]
+    parts = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4, 5]
     bad = 0
     total = 0
 
@@ -335,7 +450,7 @@ def main():
             bad += 1
             print('FAIL %s: %r, not %r' % (name, got, want))
         elif verbose:
-            print('ok   %s => %s' % (name, got[:70]))
+            print('ok   %s => %s' % (name, str(got)[:70]))
 
     if 1 in parts:
         cases = [l.split(' => ') for l in CASES.strip().split('\n')]
@@ -357,7 +472,7 @@ def main():
         # random numbers against fractions
         rnd = random.Random(64)
         nc = numcases(rnd, 120)
-        got, out, c = answers([t for t, _ in nc])
+        got = answers([t for t, _ in nc[:60]])[0] + answers([t for t, _ in nc[60:]])[0]   # (the history keeps them all)
         for (t, v), g in zip(nc, got):
             check(t, g, ftext(v))
     if 2 in parts:
@@ -382,6 +497,7 @@ def main():
         want['solve'] = ['x=3/2', '[x=2,x=3]', '[x=1/2,x=-2,x=3]', 'x=-b/a+c/a', 'solve(sin(x)=x,x)']
         want['factor'] = ['2^3*3^2*5', '641*6700417', '(2*x+3)*(3*x-2)', '(x-1)^2*(x+2)*(3*x-1)', '[-2,9,-9,-1,3]']
         want['algebra'] = ['2*x+y', 'x^2*y', '4', 'a^2-b^2', 'z+3', '2*log(x)+log(y)']
+        want['openbox'] = ['12*(x-6)*(x-2)', '[x=2,x=6]', '128', '2*a^3/27']      # (a worksheet)
         for name, ws in want.items():
             lines = open(os.path.join(D, 'examples', name + '.alj')).read().strip('\n').split('\n')
             got, out, c = answers(lines)
@@ -395,11 +511,11 @@ def main():
         lines = ['use "t"', 'a', 'use "bad"', 'x', 'y', 'use "nest"', 'use "nofile"', 'use "noend"', 'q', 'use "u"', 'r']
         want = ['36', '5', '?SYNTAX ERROR IN COLUMN 3\nIN LINE 2', '1', 'y', '36\n12', '?FILE NOT FOUND', '', '7', '', '8']
         prg = open(PRG, 'rb').read()
-        c = C64([topet(l) for l in lines] + [topet('bye')], disk=disk, max_steps=300_000_000)
+        c = C64([topet(l) for l in lines] + [topet('bye')], keys=[0x86], disk=disk, max_steps=300_000_000)
         c.load_prg(prg)
         c.run(sys_address(prg))
-        parts = fromp(c.out).split('\n> ')[1:]
-        for l, p, w in zip(lines, parts, want):
+        outs = fromp(c.out).split('\n> ')[1:]      # (not parts: 3 to 5 were skipped)
+        for l, p, w in zip(lines, outs, want):
             check('USE: ' + l, p.split('\n', 1)[1].rstrip('\n') if '\n' in p else '', w)
     if 3 in parts:                      # factor, sqrt, solve against Python
         rnd = random.Random(3)
@@ -447,6 +563,8 @@ def main():
                 except Exception as ex:
                     v = float('nan')
                 check('diff %s at %s: %s' % (e, x, g), abs(v - w) < 1e-5 * (1 + abs(w)), True)
+    if 5 in parts:
+        worksheet(check)
     print('%d tests, %d failed' % (total, bad))
     return bad
 

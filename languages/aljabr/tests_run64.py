@@ -27,7 +27,7 @@ def untouched(c, pat):
     return [hex(a) for a, v in pat.items() if c.mem[a] != v]
 prg = open(os.path.join(D, 'aljabr.r64'), 'rb').read()
 def run(lines):
-    c = C64([topet(l) for l in lines], max_steps=40_000_000)
+    c = C64([topet(l) for l in lines], keys=[0x86], max_steps=60_000_000)
     c.load_prg(prg)
     c.mem[0x91] = 0xFF
     pat = fill(c)
@@ -41,7 +41,7 @@ while True:
     end = prg.index(b'\0', p + 4)
     lines.append((prg[p+2] | prg[p+3] << 8, prg[p+4:end]))
     p = nxt - 0x0801 + 2
-check('BASIC lines 10 SYS, 20 REMX letters, 21 title', [n for n, _ in lines] == [10, 20, 21], lines)
+check('BASIC lines 10 SYS, 20 REMX letters, 21 title, 22 .ALJ/R', [n for n, _ in lines] == [10, 20, 21, 22] and lines[3][1].endswith(b'.ALJ/R'), lines)
 check('line 20 is REMX +letters #TB', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TB', lines[1][1])
 check('line 21 ?RUN64 ALJABR64', b'?RUN64 ALJABR64' in lines[2][1], lines[2])
 for word in ('bye', 'EXIT', 'Quit'):
@@ -55,5 +55,5 @@ deep = ['(' * 34 + 'x+1' + ')' * 34, 'f(' * 28 + 'x' + ')' * 28, 'subst(' + 'f('
 t, c, pat = run(deep + ['bye'])
 check('too deep: ?OUT OF MEMORY, KEEP not touched', t.count('?OUT OF MEMORY') == 3 and not untouched(c, pat), (t[-200:], untouched(c, pat)[:8]))
 t, c, pat = run(['1/3+1/6', 'bye'])
-check('the banner: RUN64 ALJABR64 0.03, the cells free', 'RUN64 ALJABR64 0.03' in t and 'cells free' in t, t[:120])
+check('the banner: RUN64 ALJABR64 0.03, the cells free', 'RUN64 ALJABR64 0.03' in t and ' CELLS' in t, t[:120])
 sys.exit(1 if fails else 0)

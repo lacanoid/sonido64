@@ -23,7 +23,7 @@ import squeeze as sq
 
 VERSION = '0.03'
 LETTERS = '+PNCEIODAJKLTH #TB'
-LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT')]   # (.ALJ/R: with LOAD, step 4)
+LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT'), (22, '.ALJ/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 ALJABR64'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
@@ -43,8 +43,7 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
           ('; a program made by MAKE starts here', '; ---------------- variables')]
 # the file API (rt.asm's, for the builds without KFILES) and the drive's
 # error channel, put back for USE "FILE"
-RT_FILES = [('FS_FNLEN = $B7', '; rt_fcb: RTFCB'), ('qfdev:   LDX FA', '; rt_dos:'),
-            ('; rt_dst: the drive', '.ifdef KFILES\n; rt_fin')]
+RT_FILES = [('FS_FNLEN = $B7', '; rt_fcb: RTFCB'), ('; qfnam: SETNAM', '.ifdef KFILES\n; rt_fin')]
 COMP_PARTS = [('; shstart: KEEP', '; shrun:'), ('; shquit:', '; shadd:'),
               ('; fkwait:', '; ---------------- end of the shell'),
               ('more:   JSR STOP', 'edline:')]
@@ -95,6 +94,23 @@ def syms(src):
 BUILTINS = []
 
 
+def mouse():
+    """rt.asm's mouse in the IRQ (FORTRAN's MOUSE), the worksheet's joystick
+    (sheet.asm, joy) in it while the keyboard's lines are high"""
+    rt = expand(open(os.path.join(D, '..', 'rt.asm')).read())
+    t = section(rt, 'SID_POTX =', 'rt_mouse: PHA') + section(rt, 'ms_on:  LDA CINV+1', '\n.endif')
+    a = 'mq_msi9:   LDA #$7F'
+    assert a in t
+    return t.replace(a, 'mq_msi9:   JSR joy\n        LDA #$7F') + '\n'
+
+
+def getargs():
+    """comp.asm's reading of the arguments, for the start (run once)"""
+    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    t = section(c, '; the arguments (run64', "; more (run64's common/more.inc)")
+    return re.sub(r'\b(ga\w*?)\b(?=:|\s*$|\s*;)', r'in_\1', t, flags=re.M).replace('in_getargs', 'getargs')
+
+
 def section(text, a, b):
     i = text.index(a)
     return text[i:text.index(b, i)]
@@ -134,14 +150,14 @@ def memmap(kend):
     a = (kend + 255) & 0xFF00
     m = {}
     m['cold'] = a                               # (the start and the library's image: DPG on)
-    for name, pages in (('DPG', 8), ('SQT', 6), ('ESTK', 2), ('BSTK', 1), ('HISTV', 2)):
+    for name, pages in (('DPG', 8), ('SQT', 6), ('ESTK', 2), ('BSTK', 1), ('HISTV', 1)):
         m[name] = a
         a += pages * 256
     m['HEAP0'] = a
     a += HEAPSZ
     m['HEAPTOP'] = a
     m['CELL0'] = a
-    n = (TOP - a) * 8 // 34 // 64 * 64          # 4 bytes, a mark and a done bit a cell; the end page-aligned
+    n = (TOP - 116 - a) * 8 // 34 // 64 * 64          # 4 bytes, a mark and a done bit a cell; the end page-aligned
     m['NCELLS'] = n
     m['CELLEND'] = a + 4 * n
     m['MARKB'] = m['CELLEND']
@@ -151,7 +167,7 @@ def memmap(kend):
     m['CELLPG'] = m['CELL0'] >> 8
     m['CELLPGS'] = 58                           # (at least; not n // 64: the map would move with it)
     assert n // 64 <= 58
-    assert m['MAPEND'] <= TOP and m['CELLEND'] & 0xFF == 0
+    assert m['MAPEND'] + 2 * m['CELLPGS'] <= TOP and m['CELLEND'] & 0xFF == 0
     return m
 
 
@@ -164,9 +180,12 @@ def source(mp):
     head += 'entry:  JMP boot\n'
     boot = '\nHDRLEN = %d\nboot:   JSR sys_init\n        JMP cold\n' % len(fh)
     mapt = ''.join('%s = $%04X\n' % (k, v) for k, v in mp.items())
-    alj = open(os.path.join(D, 'aljabr.asm')).read().replace('V0.01', VERSION)
+    alj = open(os.path.join(D, 'aljabr.asm')).read()
+    code, bss = open(os.path.join(D, 'sheet.asm')).read().split(';@SHEETBSS\n')     # the worksheet
+    alj = alj.replace(';@SHEETBSS\n', bss).replace(';@SHEET\n', code + mouse()).replace('V0.01', VERSION)
     alj = syms(ptext(alj)).replace(';@TABLES', tables())
     alj, INIT[0] = alj.split(';@INIT\n')
+    INIT[0] += getargs()
     return head, runtime() + boot + borrowed() + files(), mapt, alj + 'kernend:\n'
 
 
@@ -209,6 +228,8 @@ def start(syms, mp):
     behind it: (code, syms with its labels and IMAGE)"""
     names = ''.join('%s = $%04X\n' % (k, v) for k, v in syms.items() if 0 <= v < 0x10000 and k not in ('cold', 'IMAGE'))
     at = mp['cold']
+    own = set(re.findall(r'^(\w+):', INIT[0], re.M)) & set(syms)
+    assert own <= {'cold', 'initend'}, own     # (a label of the core's: its value would be taken)
     for _ in range(2):                  # (IMAGE: where it ends)
         code, s = Assembler(mp['cold']).assemble(names + 'IMAGE = $%04X\n' % at + INIT[0] + '\ninitend:\n')
         at = s['initend']
@@ -270,7 +291,7 @@ def libimage(prg, syms, mp):
     fromp = lambda bs: ''.join(chr(b + 32) if 0x41 <= b <= 0x5A else chr(b - 0x80) if 0xC1 <= b <= 0xDA
                                else '\n' if b == 13 else chr(b) if 32 <= b < 127 else '' for b in bs)
     lines = [l for l in open(os.path.join(D, 'lib.alj')).read().split('\n')]
-    c = C64([topet(l) for l in lines] + [topet('gc()'), topet('bye')], max_steps=2_000_000_000)
+    c = C64([topet(l) for l in lines] + [topet('gc()'), topet('bye')], keys=[0x86], max_steps=2_000_000_000)   # (F3: the prompt)
     c.load_prg(prg)
     c.run(sys_address(prg))
     out = fromp(c.out)
@@ -278,7 +299,8 @@ def libimage(prg, syms, mp):
         raise SystemExit('LIB.ALJ: ' + out)
     m = c.mem
     w = lambda a: m[a] | m[a + 1] << 8
-    hp, symb, symhead = w(syms['HP']), w(syms['SYMB']), w(syms['SYMHEAD'])
+    hp, symb, symhead = mp['HEAP0'], w(syms['SYMB']), w(syms['SYMHEAD'])
+    # (the byte heap: the lines' texts, the history's: not kept; the library has no big numbers)
     last = share(m, syms, mp, symhead)
     pieces = [(mp['HEAP0'], hp - mp['HEAP0']), (symb, mp['HEAPTOP'] - symb), (mp['CELL0'], last - mp['CELL0'])]
     pieces = [p for p in pieces if p[1]]

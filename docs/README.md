@@ -79,7 +79,7 @@ Every page here, the most important first within each group and the groups in or
 
 - [LANGUAGES.md](LANGUAGES.md): FORTRAN, COBOL and APL on the machine itself, their editors and stand-alone programs; with [languages/README.md](../languages/README.md), the code.
 - [FORTH.md](FORTH.md): FORTH, an interactive Forth with `.FTH` files and MAKE.
-- [ALJABR64.md](ALJABR64.md): ALJABR64, symbolic math: exact numbers, expand, diff, solve, rules.
+- [ALJABR64.md](ALJABR64.md): ALJABR64, symbolic math: a worksheet and a prompt, exact numbers, expand, diff, solve, rules.
 - [BASICWORDS.md](BASICWORDS.md): BASIC's screen, key and sound words (Sinclair's and V2's) in each language.
 - [XBASE.md](XBASE.md): xBase, a dot prompt and dBase III's language on `.DBF` tables; designed.
 - [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; designed.
@@ -126,7 +126,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.12 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
 | [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.41 | [EDITOR.md](EDITOR.md) |
 | [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.30 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
-| [**FORTRAN, COBOL, APL, FORTH, ALJABR64**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF .FTH .ALJ` (RUN runs, OPEN loads) | FORTRAN 0.24 (C128 0.26), COBOL 0.23 (C128 0.25) with .DBF and the listing scrolled, POLYDBF's room, APL 0.22 (C128 0.22), FORTH 0.06 (C128 0.06) (CAVE, a text adventure; C64: the editor, .FTH files, our words, FILE words), ALJABR64 0.03 (C64: steps 1 to 3, the `>` prompt: exact numbers, rules and sets, `use "FILE"`, expand, simplify, diff, solve, factor) | [LANGUAGES.md](LANGUAGES.md) |
+| [**FORTRAN, COBOL, APL, FORTH, ALJABR64**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF .FTH .ALJ` (RUN runs, OPEN loads) | FORTRAN 0.24 (C128 0.26), COBOL 0.23 (C128 0.25) with .DBF and the listing scrolled, POLYDBF's room, APL 0.22 (C128 0.22), FORTH 0.06 (C128 0.06) (CAVE, a text adventure; C64: the editor, .FTH files, our words, FILE words), ALJABR64 0.03 (C64: the worksheet, the `>` prompt: exact numbers, rules and sets, `use "FILE"`, expand, simplify, diff, solve, factor) | [LANGUAGES.md](LANGUAGES.md) |
 
 ### Shells: where programs are started
 

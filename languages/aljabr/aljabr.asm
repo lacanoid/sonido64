@@ -162,7 +162,7 @@ basout: LDA R6510
 warm:   JSR sys_init
         JSR basout
         JSR nmset
-        JMP ready
+        JMP wsgo
 nmset:  LDA #<nmbrk             ; RUN/STOP + RESTORE: a line running: back
         STA NMIGO               ;  to > at the next safe place; at the
         LDA #>nmbrk             ;  prompt: BYE
@@ -275,27 +275,26 @@ cm3:    INX
         BNE cm0
         RTS
 cmdtab: .byte p"bye",0
-        .word shquit
+        .word c_bye
         .byte p"exit",0
-        .word shquit
+        .word c_bye
         .byte p"quit",0
-        .word shquit
+        .word c_bye
         .byte p"help",0
         .word c_help
+        .byte p"sheet",0        ; (F3) the worksheet
+        .word wsgo
+        .byte p"list",0         ; its lines, as SAVE writes them
+        .word c_list
         .byte 0
 c_help: JSR rt_prs
-        .byte p" 1/3+1/6  30!  2^100  (x+1)*x",13
-        .byte p" x := 5   f(x) := x^2-1   f(7)",13
-        .byte p" % the last result, %2 the second",13
-        .byte p" gc() cells free  time(e) jiffies",13
-        .byte p" expand((x+1)^3)  subst(e,x,v)",13
-        .byte p" diff(x^3,x)  factor(x^2-1)",13
-        .byte p" solve(x^2-5*x+6=0,x)",13
+        .byte p" 1/3+1/6  x := 5  f(x) := x^2  %  #2",13
+        .byte p" expand factor simplify(e) diff(e,x)",13
+        .byte p" subst(e,x,v) solve(e,x)",13
         .byte p" rule f(?a) -> ?a^2 if integer(?a)",13
-        .byte p" rule s: ?a*?a -> 0  simplify(e,s)",13
-        .byte p" use s  use none  trace on  steps(n)",13
-        .byte p" use ",$22,p"file",$22,p": the lines of file.alj",13
-        .byte p" bye: back to the shell",13,0
+        .byte p" rule s: ...  use s  use ",$22,p"file",$22,13
+        .byte p" trace on  steps(n)  gc()  time(e)",13
+        .byte p" list  sheet  bye",13,0
         JMP ready
 
 getline: JSR edwait             ; the line typed (RUN/STOP: the sounds off)
@@ -371,38 +370,20 @@ evb2:   LDA NACT
         LDA RV
         ORA RV+1
         BEQ eb9
-        LDA RV                  ; an assignment or a definition?
+        LDA RV
         STA EV
-        STA Q0
         LDA RV+1
         STA EV+1
-        STA Q0+1
-        LDA #0
-        STA T5
-        LDA Q0
-        AND #3
-        BNE eb1
-        LDY #0                  ; (its head from s_asn to s_trace)
-        LDA (Q0),Y
-        CMP #<s_asn
-        INY
-        LDA (Q0),Y
-        SBC #>s_asn
-        BCC eb1
-        DEY
-        LDA #<s_trace
-        CMP (Q0),Y
-        INY
-        LDA #>s_trace
-        SBC (Q0),Y
-        BCC eb1
-        INC T5
-eb1:    LDA T5
+        LDA RDK                 ; (0 an expression, 1 a statement, 2 USE)
         PHA
         JSR eval
         PLA
-        BNE eb8
+        CMP #2
+        BEQ eb8
+        PHA
         JSR histadd
+        PLA
+        BNE eb8
         JSR prres
         LDA #0
         CLC
@@ -411,32 +392,170 @@ eb8:    LDA #1
 eb9:    CLC
         RTS
 ; prres: RV printed through outch, then RETURN
-prres:  LDX #PX
+prres:  BIT WSM                 ; (on the worksheet: it draws it)
+        BMI eb9
+        LDX #PX
         JSR putrv
         LDA #0
         STA PL
         JSR pv
         LDA #13
         JMP outch
-; histadd: RV the newest result (%n: the nth; 255 kept)
-histadd: LDA HCNT
-        CMP #255
-        BCS ha9
+; histadd: RV and the line that made it kept in the history (HISTV: HCNT
+; entries, 128 at most: then an error, at the prompt just not kept; RNUM results numbered): RDK 0 a result: the next
+; number, or HASG's (#n := ...: in place of it, or the numbers up to it
+; skipped: removed ones, 0); 1 a statement (no number). An entry: the pair
+; (value . text), a statement's value 0, the text's bytes a K_BIG's
+; digits. RV kept
+histadd: LDA WSM
+        BMI hd0
+        LDA HCNT                ; (full, WSM clear: not kept)
+        BPL hd0
+        RTS
+hd0:    LDX #RV
+        JSR pushz
+        JSR mktext
+        JSR rvcd
+        LDX #CA
+        JSR popz
+        LDX #V0
+        JSR putca
+        LDA RDK
+        BEQ hd1
+        LDA #0
+        STA CA
+        STA CA+1
+hd1:    JSR cons
+        LDA RDK
+        BNE hd6
+        LDA HASG
+        BEQ hd5
+        CMP RNUM
+        BEQ hd2
+        BCS hd3
+hd2:    JSR findnum             ; in place of the one there
+        JMP hd7
+hd3:    LDX RNUM                ; the numbers before it: none
+        INX
+        CPX HASG
+        BEQ hd5
+        JSR hslot
+        INC RNUM
         ASL
         TAY
-        BCS ha1
+        LDA #0
+        STA HISTV+1,Y
+        BEQ hd3
+hd5:    JSR hslot
+        INC RNUM
+        BNE hd7
+hd6:    JSR hslot
+hd7:    STX SEL                 ; (the worksheet's: highlighted)
+        TXA
+        ASL
+        TAY
         LDA RV
         STA HISTV,Y
         LDA RV+1
         STA HISTV+1,Y
-        INC HCNT
+        LDA WSM
+        ORA DIRTY
+        ORA #1
+        STA DIRTY
+        LDA V0
+        STA RV
+        LDA V0+1
+        STA RV+1
+hd9:    RTS
+putca:  LDA CA
+        STA 0,X
+        LDA CA+1
+        STA 1,X
         RTS
-ha1:    LDA RV
-        STA HISTV+256,Y
-        LDA RV+1
-        STA HISTV+257,Y
+; hslot: one more entry: X and A it
+hslot:  LDX HCNT
+        CPX #128
+        BEQ e_full
         INC HCNT
-ha9:    RTS
+        TXA
+        RTS
+e_full: LDA #<m_full
+        LDX #>m_full
+        JMP error
+; mktext: the line at RDP from MLP on, up to its end or a ;, as text (an
+; atom) -> RV; % and #n (a USE's: from its first one) as #n, the number
+; in the list; at most 88 characters, at least 3 (spaces: rbox)
+mktext: LDA OUTV
+        PHA
+        LDA OUTV+1
+        PHA
+        JSR totxt
+        JSR txall
+        LDY MLP
+mt1:    LDA (RDP),Y
+        BEQ mt8
+        CMP #$3B
+        BEQ mt8
+        CMP #'%'
+        BEQ mt2
+        CMP #'#'
+        BEQ mt2
+        JSR outch
+        INY
+        BNE mt1
+mt2:    STY LP
+        JSR gettok
+        LDA TOKV+1
+        LSR
+        LDA TOKV
+        ROR
+        STA T0
+        BNE mt4
+        JSR lastn               ; (%: the last one's)
+        JSR pnumh
+        JMP mt5
+mt4:    LDA #0
+        STA T1
+        JSR pdec16h
+mt5:    LDY LP
+        JMP mt1
+mt8:    PLA
+        TAX
+        PLA
+        JSR outto
+        LDY ARG
+        LDA ARG+1
+        CMP #>TXT
+        BNE mtlong
+        CPY #89
+        BCS mtlong
+        CPY #0
+        BEQ mt9a
+mt9:    LDA TXT-1,Y
+        CMP #32
+        BNE mt9a
+        DEY
+        BNE mt9
+mt9a:   LDA #32
+mt9b:   CPY #3
+        BCS mt9c
+        STA TXT,Y
+        INY
+        BNE mt9b
+mt9c:   STY RL+4
+        LDA #0
+        STA RS+4
+        LDA #4
+        JMP rbox
+mtlong: LDA #<t_long-1
+        LDX #>t_long-1
+        JMP error
+pnumh:  LDA #'#'
+        JSR outch
+        JMP pnum
+pdec16h: LDA #'#'
+        JSR outch
+        JMP pdec16
 ; outch: A out through OUTV (the screen), counting the line's characters
 outch:  STA OCH
         CMP #13
@@ -522,6 +641,7 @@ er2:    LDA ERRESP
         JSR outch
 er3:    LDA ERRM+1
         BEQ er9                 ; (quiet: a USE's line said it)
+        JSR txclr               ; (the worksheet: the message alone)
         LDA ERRM
         LDX ERRM+1
         JSR outstr
@@ -569,6 +689,7 @@ m_in:   .byte p" IN ",0
 m_steps: .byte p"?TOO MANY STEPS",0
 m_set:  .byte p"?RULE NEEDS A SET",0
 m_nosol: .byte p"?NO REAL SOLUTION",0
+m_full: .byte p"?LIST FULL",0
 m_line: .byte p"IN LINE ",0
 m_col:  .byte p" IN COLUMN ",0
 ; pdec16: T0/T1 unsigned in decimal through outch (rt.asm's tables)
@@ -2763,12 +2884,39 @@ nf9:    LDA #0
 rdline: LDA #0
         STA LP
         STA ECOL
-        JSR gettok
+        STA RDK
+        STA HASG
+rl1a:   JSR gettok
+        LDA TOKC                ; (its text from here: mktext)
+        STA MLP
         LDA TOKT
-        BNE rl6
+        BNE rlh
         STA RV
         STA RV+1
         RTS
+rlh:    CMP #T_HIST             ; #n := ...: result n
+        BNE rl6
+        LDA HASG
+        BNE rl6
+        LDY TOKC
+        LDA (RDP),Y
+        CMP #'#'
+        BNE rl6
+        LDA TOKV+1
+        LSR
+        LDA TOKV
+        ROR
+        PHA
+        JSR gettok
+        PLA
+        LDX TOKT
+        CPX #T_ASN
+        BNE rlh2
+        STA HASG
+        JMP rl1a
+rlh2:   LDA MLP
+        STA LP
+        JSR gettok
 rl6:    LDA #<s_rule
         LDY #>s_rule
         JSR tokis
@@ -2788,6 +2936,7 @@ rl6c:   JSR pexpr
         LDA TOKT
         CMP #T_ASN
         BNE rl7
+        INC RDK
         LDX #RV
         JSR pushz
         JSR gettok
@@ -2811,7 +2960,8 @@ tokis:  LDX TOKT
         CPY TOKV+1
 tki9:   RTS
 ; rule [SET:] L -> R [if C]: (rule SET L R C)
-rdrule: LDA #<s_rule
+rdrule: INC RDK
+        LDA #<s_rule
         STA Q0
         LDA #>s_rule
         STA Q0+1
@@ -2869,7 +3019,8 @@ rr5:    LDX #RV
         JMP rl7
 rrbad:  JMP e_syn
 ; use NAME, use none, use "FILE": (use NAME), (usef NAME)
-rduse:  LDY LP
+rduse:  INC RDK
+        LDY LP
 ru0:    LDA (RDP),Y
         CMP #32
         BNE ru1
@@ -2901,6 +3052,7 @@ ru3:    INY
         ADC #0
         STA Q1+1
         JSR intern
+        INC RDK
         LDA #<s_usef
         LDX #>s_usef
         BNE ru6
@@ -2920,7 +3072,8 @@ ru6:    PHA
         JSR gettok
         JMP rl7
 ; trace on, trace off: (trace 1), (trace 0)
-rdtrace: JSR gettok
+rdtrace: INC RDK
+        JSR gettok
         LDA #<s_on
         LDY #>s_on
         JSR tokis
@@ -2930,7 +3083,9 @@ rdtrace: JSR gettok
 rt1:    LDA #<s_off
         LDY #>s_off
         JSR tokis
-        BNE rrbad
+        BEQ by1
+        JMP rrbad
+by1:
         LDA #FIX0
 rt2:    STA V0
         LDA #0
@@ -2992,8 +3147,13 @@ gtcol:  STY LP
         LDA #T_COLON
         STA TOKT
         RTS
-gt5:    CMP #'%'
+gt5:    LDX #0                  ; #n (T2 0), % and %n
+        CMP #'#'
+        BEQ gt5a
+        CMP #'%'
         BNE gt5b
+        DEX
+gt5a:   STX T2
         LDA #0
         STA T0
 gt6:    INY
@@ -3014,7 +3174,16 @@ gt6:    INY
         BCS gtbad
         BCC gt6
 gt6a:   STY LP
+        LDA T2
+        BNE gt6b
         LDA T0
+        BEQ gtbad
+        LDX ULEV                ; (a USE's: from its first one on)
+        CLC
+        ADC UBAS,X
+        BCS gtbad
+        STA T0
+gt6b:   LDA T0
         ASL
         ORA #1
         STA TOKV
@@ -3342,26 +3511,15 @@ pr5:    CMP #T_HIST
         LDA TOKV
         ROR
         BNE pr6
-        LDA HCNT                ; %: the last
-pr6:    CMP #0
-        BEQ pr7
-        CMP HCNT
-        BEQ pr6a
-        BCS pr7
-pr6a:   SEC
-        SBC #1
-        ASL
-        TAY
-        BCS pr6b
-        LDA HISTV,Y
-        STA RV
-        LDA HISTV+1,Y
-        STA RV+1
-        JMP gettok
-pr6b:   LDA HISTV+256,Y
-        STA RV
-        LDA HISTV+257,Y
-        STA RV+1
+        JSR lastn               ; %: the last
+        BCC pr7
+        BCS pr6a
+pr6:    JSR findnum
+        BCC pr7
+        BEQ pr7                 ; (removed)
+pr6a:   JSR car0                ; (Q0 its pair: kind)
+        LDX #RV
+        JSR putq
         JMP gettok
 pr7:    JMP e_nores
 prbad:  JMP e_syn
@@ -8143,65 +8301,11 @@ huf1:   LDA #1
         LDA Q0+1
         ADC #0
         STA Q1+1
-        LDY #0
-        STY T5
-huf2:    CPY T4
-        BEQ huf3
-        LDA (Q1),Y
-        CMP #$C1                ; (A-Z typed shifted: the drive's)
-        BCC huf2a
-        AND #$7F
-huf2a:   CMP #'.'
-        BNE huf2b
-        INC T5
-huf2b:   STA UNAME,Y
-        INY
-        BNE huf2
-huf3:    LDA T5
-        BNE huf4
-        LDX #0
-huf3a:   LDA s_dalj,X
-        STA UNAME,Y
-        INY
-        INX
-        CPX #4
-        BNE huf3a
-huf4:    TYA
-        PHA
-        LDA ULEV
-        JSR ufcb
-        PLA
-        LDY #FC_NLEN
-        STA (Q2),Y
-        LDA ULEV
-        CLC
-        ADC #2
-        LDY #FC_LFN
-        STA (Q2),Y
-        INY
-        STA (Q2),Y              ; (FC_SA)
-        INY
-        LDA SHSELF
-        STA (Q2),Y              ; (FC_DEV)
-        INY
-        LDA #<UNAME
-        STA (Q2),Y              ; (FC_NAME)
-        INY
-        LDA #>UNAME
-        STA (Q2),Y
-        LDY #FC_SRC
-        LDA #0
-        STA (Q2),Y
+        JSR uname
+        TYA
+        JSR ufset
         STA URT
-hufo:   LDA ULEV
-        JSR ufcb
-        LDA Q2
-        LDX Q2+1
-        LDY #FN_OPEN
-        JSR f_call
-        LDA SHSELF
-        STA FA
-        JSR rt_dst
+hufo:   JSR uopen
         CMP #0
         BEQ huf6
         PHA
@@ -8227,38 +8331,22 @@ hufo:   LDA ULEV
         TXA
         STA (Q2),Y
         JMP hufo
-huf4b:  CMP #255
-        BNE huf5
-        LDA #<m_dev
-        LDX #>m_dev
+huf4b:  JSR dosm
         JMP error
-huf5:    LDA #'?'                ; ?THE DRIVE'S MESSAGE
-        STA UMSG
-        LDX #3
-        LDY #1
-huf5a:   LDA DOSMSG,X
-        BEQ huf5b
-        CMP #','
-        BEQ huf5b
-        CMP #$41                ; (the drive's capitals)
-        BCC huf5c
-        ORA #$80
-huf5c:  STA UMSG,Y
-        INX
-        INY
-        CPY #30
-        BNE huf5a
-huf5b:   LDA #0
-        STA UMSG,Y
-        LDA #<UMSG
-        LDX #>UMSG
-        JMP error
-huf6:    LDX ULEV
+huf6:    LDA OPNF                ; the worksheet's OPEN: in place of the list
+        BEQ huf6a
+        LDA #0
+        STA OPNF
+        JSR clrall
+        JSR setname
+huf6a:  LDX ULEV
         LDA #0
         STA UEOF,X
         STA ULNL,X
         STA ULNH,X
         INC ULEV
+        LDA RNUM
+        STA UBAS+1,X
 huf7:    JSR uline
         BCS huf9
         LDX ULEV
@@ -8299,21 +8387,112 @@ huf9a:   LDA #0
         STA RV
         STA RV+1
         RTS
-; ufcb: Q2 the FCB of level A, Q3 its line buffer
+; uname: the name at Q1 (T4 characters) in UNAME, 0 at its end, Y its
+; length: .ALJ added when it has no dot
+uname:  LDY #0
+        STY T5
+huf2:    CPY T4
+        BEQ huf3
+        LDA (Q1),Y
+        CMP #$C1                ; (A-Z typed shifted: the drive's)
+        BCC huf2a
+        AND #$7F
+huf2a:   CMP #'.'
+        BNE huf2b
+        INC T5
+huf2b:   STA UNAME,Y
+        INY
+        BNE huf2
+huf3:    LDA T5
+        BNE huf4
+        LDX #0
+huf3a:   LDA s_dalj,X
+        STA UNAME,Y
+        INY
+        INX
+        CPX #4
+        BNE huf3a
+huf4:   LDA #0
+        STA UNAME,Y
+        RTS
+; ufset: the FCB of level ULEV for the name UNAME (A its length); A 0
+ufset:  PHA
+        LDA ULEV
+        JSR ufcb
+        PLA
+        LDY #FC_NLEN
+        STA (Q2),Y
+        LDA ULEV
+        CLC
+        ADC #2
+        LDY #FC_LFN
+        STA (Q2),Y
+        INY
+        STA (Q2),Y              ; (FC_SA)
+        INY
+        LDA WDEV
+        STA (Q2),Y              ; (FC_DEV)
+        INY
+        LDA #<UNAME
+        STA (Q2),Y              ; (FC_NAME)
+        INY
+        LDA #>UNAME
+        STA (Q2),Y
+        LDY #FC_SRC
+        LDA #0
+        STA (Q2),Y
+        RTS
+; uopen: it opened: A the drive's answer (0 well)
+uopen:  LDA ULEV
+        JSR ufcb
+        LDA Q2
+        LDX Q2+1
+        LDY #FN_OPEN
+        JSR f_call
+        LDA WDEV
+        STA FA
+        JMP rt_dst
+; dosm: the drive's answer A as a message: A/X
+dosm:   CMP #255
+        BNE huf5
+        LDA #<m_dev
+        LDX #>m_dev
+        RTS
+huf5:    LDA #'?'                ; ?THE DRIVE'S MESSAGE
+        STA UMSG
+        LDX #3
+        LDY #1
+huf5a:   LDA DOSMSG,X
+        BEQ huf5b
+        CMP #','
+        BEQ huf5b
+        CMP #$41                ; (the drive's capitals)
+        BCC huf5c
+        ORA #$80
+huf5c:  STA UMSG,Y
+        INX
+        INY
+        CPY #30
+        BNE huf5a
+huf5b:   LDA #0
+        STA UMSG,Y
+        LDA #<UMSG
+        LDX #>UMSG
+        RTS
+; ufcb: Q2 the FCB of level A, Q3 the line buffer (one: a line is done with
+; when a USE in it runs, and FN_READ stops at its RETURN)
 ufcb:   TAX
         LDA ufl,X
         STA Q2
         LDA ufh,X
         STA Q2+1
-        LDA ubl,X
+ulq3:   LDA #<ULB
         STA Q3
-        LDA ubh,X
+        LDA #>ULB
         STA Q3+1
         RTS
 ufl:    .byte <FCBS,<FCBS+16,<FCBS+32
 ufh:    .byte >FCBS,>FCBS+16,>FCBS+32
-ubl:    .byte <ULB,<ULB+82,<ULB+164
-ubh:    .byte >ULB,>ULB+82,>ULB+164
 uclose: JSR ufcb
         LDA Q2
         LDX Q2+1
@@ -8334,7 +8513,7 @@ uline:  LDX ULEV
         LDA Q3+1
         STA (Q2),Y
         LDY #FC_LEN
-        LDA #80
+        LDA #98
         STA (Q2),Y
         INY
         LDA #0
@@ -8356,20 +8535,9 @@ uline:  LDX ULEV
         BNE ul9
         TXA
         BEQ ul9
-ul2:    LDA ULEV                ; (Q3 again: f_call may not keep it)
-        SEC
-        SBC #1
-        PHA
-        TXA
-        PHA
-        PLA
+ul2:    TXA                     ; (Q3 again: f_call may not keep it)
         TAY
-        PLA
-        TAX
-        LDA ubl,X
-        STA Q3
-        LDA ubh,X
-        STA Q3+1
+        JSR ulq3
         TYA
         BEQ ul3
         DEY
@@ -9223,6 +9391,7 @@ peqv:   JSR pxargs1
         STA PL
         JMP pv
 
+;@SHEET
 ; ---------------- the built-in symbols, the F keys, the variables ----------------
 ;@SYM s_plus + h_plus P
 ;@SYM s_times * h_times P
@@ -9261,8 +9430,9 @@ peqv:   JSR pxargs1
 ;@SYM s_sols sols h_sols
 ;@SYMEND
 
-fkeys:  .word fk0,fk0,fk0,fk0,fk0,fk0,fk7,fk0
+fkeys:  .word fk0,fk0,fk3,fk0,fk0,fk0,fk7,fk0
 fk0:    .byte 0
+fk3:    .byte p"sheet",13,0
 fk7:    .byte p"help",13,0
 shname: .byte "ALJABR.R64"
 shname_end:
@@ -9271,8 +9441,8 @@ SHNLEN = shname_end-shname
 
 ; variables (not in the file)
         .bss
-BPLO:   .res CELLPGS          ; a cell page's first mark byte (bitpos)
-BPHI:   .res CELLPGS
+BPLO   = MAPEND               ; a cell page's first mark byte (bitpos)
+BPHI   = MAPEND+CELLPGS
 RL:     .res 8                ; the registers' lengths
 RS:     .res 8                ;  and signs ($80 negative)
 GLIVE:  .res 2                ; the GC: the cells marked
@@ -9280,7 +9450,11 @@ NFREE:  .res 2                ;  how many
 HP:     .res 2                ; the byte heap's top (HEAP0 up)
 SYMB:   .res 2                ; the symbols' bottom (HEAPTOP down)
 SYMHEAD: .res 2               ; the newest symbol
-HCNT:   .res 1                ; the results kept (HISTV)
+HCNT:   .res 1                ; the entries kept (HISTV)
+RNUM:   .res 1                ;  the results numbered
+RDK:    .res 1                ; the line read: its kind,
+HASG:   .res 1                ;  the number it gives (#n :=, 0 none),
+MLP:    .res 1                ;  where its text starts
 OUTV:   .res 2                ; outch's routine
 OCH:    .res 1
 GLX:    .res 1
@@ -9346,11 +9520,13 @@ UEOF:   .res 3                ;  the file ended
 ULNL:   .res 3                ;  its line number
 ULNH:   .res 3
 FCBS:   .res 48               ;  the FCBs
-ULB:    .res 246              ;  the lines (82 each)
+ULB:    .res 100              ;  the line
+UBAS:   .res 4                ;  how many results before each
 URT:    .res 1                ;  ",U" tried
-UNAME:  .res 36               ;  the name and .ALJ
-UMSG:   .res 32               ;  ?THE DRIVE'S MESSAGE
+UNAME  = ULB                  ;  the name and .ALJ (the line that said USE is done with)
+UMSG   = ULB+40               ;  ?THE DRIVE'S MESSAGE
 
+;@SHEETBSS
 ;@INIT
 ; ===================================================================
 ; The start, run once: assembled apart by abuild.py to DPG, after the core
@@ -9367,6 +9543,14 @@ cold:   JSR basout
         BCS co1
         LDA #8
 co1:    STA SHSELF
+        STA DEV
+        LDA qu_zp+COUNT-QUIT_ZP_AT
+        STA COUNT               ; (a name given, on /Dn's drive: BUF)
+        LDA #0
+        STA FNLEN
+        JSR getargs
+        LDA DEV
+        STA WDEV
         JSR nmset
         JSR shstart             ; KEEP: the shell to go back to
         LDA #<HEAP0
@@ -9385,35 +9569,62 @@ co1:    STA SHSELF
         JSR gensq
         JSR gcgen
         LDA #0
-        STA HCNT
-        STA NACT
-        STA TRACE
-        STA PCF
-        STA TRP
-        STA ERRN+1
-        STA ULEV
-        STA UQ
+        LDX #NVZ-1
+co2:    LDY vzero,X             ; (the variables that start at 0)
+        STY Q0
+        LDY vzeroh,X
+        STY Q0+1
+        LDY #0
+        STA (Q0),Y
+        DEX
+        BPL co2
+        LDX #62                 ; the pointer: sprite 7, block 11
+        LDA #0
+wo1:    STA P2SPR,X
+        DEX
+        BPL wo1
+        LDX #13
+        LDY #39
+wo2:    LDA arrow,X
+        STA P2SPR,Y
+        DEY
+        DEY
+        DEY
+        DEX
+        BPL wo2
+        LDA #160                ; the pointer in the middle
+        STA PXL
+        LDA #100
+        STA PY
         LDA #<1000
         STA STEPLIM
         LDA #>1000
         STA STEPLIM+1
         JSR clroot
         JSR gc                  ; no roots: every cell free
-        LDA #147
-        JSR CHROUT
-        LDA #14                 ; the lowercase set
-        JSR CHROUT
-        JSR rt_prs
-        .byte 13,p"   **** RUN64 ALJABR64 V0.01 ****",13,13,32,0
-        LDA NFREE
-        STA T0
-        LDA NFREE+1
-        STA T1
-        JSR pdec16
-        JSR rt_prs
-        .byte p" cells free, exact numbers",13
-        .byte p" type help for help",13,13,0
-        JMP ready
+        CLC                     ; the library's cells: the first ones
+        LDA GLIVE
+        STA LIBEND
+        LDA GLIVE+1
+        ASL LIBEND
+        ROL
+        ASL LIBEND
+        ROL
+        ADC #>CELL0
+        STA LIBEND+1
+        LDY FNLEN
+        BEQ co9
+        LDA #0
+wa1:    STA BUF,Y               ; its name for the worksheet's OPEN
+        LDA FNAME-1,Y
+        DEY
+        BPL wa1
+        JMP wsarg
+co9:    JMP wsgo
+arrow:  .byte $80,$C0,$E0,$F0,$F8,$FC,$FE,$FF,$F8,$D8,$8C,$0C,$06,$06
+vzero:  .byte <HCNT,<RNUM,<NACT,<TRACE,<PCF,<TRP,<ERRN+1,<ULEV,<UBAS,<UQ,<WNL,<SEL,<TOP,<DIRTY,<BTF,<OPNF,<PXH,<PY+1,<MOLD,<JOYO,<CSL,<MS_SEEN,<WSM
+vzeroh: .byte >HCNT,>RNUM,>NACT,>TRACE,>PCF,>TRP,>ERRN+1,>ULEV,>UBAS,>UQ,>WNL,>SEL,>TOP,>DIRTY,>BTF,>OPNF,>PXH,>PY+1,>MOLD,>JOYO,>CSL,>MS_SEEN,>WSM
+NVZ    = 23
 ; ---------------- step 2: the library's heap image ----------------
 ; IMAGE (DPG's first pages, after the code in the file: overwritten once
 ; it is copied; abuild.py makes it: LIB.ALJ run in the simulator,

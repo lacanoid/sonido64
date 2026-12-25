@@ -13,7 +13,7 @@ What is left in each area and program, and where to win more: [ROOM.md](ROOM.md)
 | $0110-$013E | **KEEP**: free to BASIC and the KERNAL (without tape), and kept through a reset: the shells' data ([SHELL.md](SHELL.md)), its last 9 bytes ($0136-$013E, `KEEP_TINY`) the system's tiny preferences ([PREFERENCES.md](PREFERENCES.md#the-map)); leave alone (read the preferences) |
 | $013F-$01FF | the stack (BASIC never lets it below $013F) |
 | $0200-$0258 | BASIC's input buffer: the command line ([SHELL.md](SHELL.md), Arguments) |
-| $02A7-$02FF | <a id="page-2"></a>**Page 2's free bytes** (`MEM_P2FREE`, unused by the KERNAL and BASIC): $02A7-$02AA vicetest's fake ports (tests only); $02AB-$02BC SCREEN's stub while parked (`P2_STUB`, to $02BF), or SCREEN MOUSE's trampoline ($02AB-$02BD, never both); $02C0-$02FF the pointer's picture, sprite block 11 (`P2_SPRITE`: txed64, SCREEN). Nothing else: a new user gets bytes here and an assert ([CONSOLE.md](CONSOLE.md)) |
+| $02A7-$02FF | <a id="page-2"></a>**Page 2's free bytes** (`MEM_P2FREE`, unused by the KERNAL and BASIC): $02A7-$02AA vicetest's fake ports (tests only); $02AB-$02BC SCREEN's stub while parked (`P2_STUB`, to $02BF), or SCREEN MOUSE's trampoline ($02AB-$02BD, never both); $02C0-$02FF the pointer's picture, sprite block 11 (`P2_SPRITE`: txed64, SCREEN, ALJABR64). Nothing else: a new user gets bytes here and an assert ([CONSOLE.md](CONSOLE.md)) |
 | $0334-$03ED | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | $03EE-$03FB | **HOME**: run64's folder on a big drive ([INSTALL.md](INSTALL.md#home-as-built-084)); on a disk image Bench's TURBO stub ($03EE-$03FF, while a program is loaded): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |

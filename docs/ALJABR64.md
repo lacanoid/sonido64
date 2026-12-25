@@ -1,4 +1,4 @@
-# ALJABR64: symbolic math, interactive (designed, decided; step 3 built: 0.03)
+# ALJABR64: symbolic math, interactive (designed, decided; step 3 and the worksheet built: 0.03)
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
 
@@ -101,13 +101,22 @@ The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebr
     AUTHOR SIMPLIFY EXPAND FACTOR SOLVE DIFF INTEG ...
     #4: solve(#3=0,x)                      5100 CELLS
 
-- **The list** (rows 2-22): each expression numbered, in 2D when the step-4 printer is there (a line each until then), the current one highlighted (`COL_SEL`). On the right, dimmed, how it was made: the line to type at the `>` prompt for the same result.
-- **The commands** (row 23, one key each, the letter in the key colour; more than fit go to a pop-up menu): **AUTHOR** types a new expression on row 24 (`#3` in it means expression 3); **SIMPLIFY EXPAND FACTOR** act on the highlighted one; **SOLVE DIFF INTEGRATE SUBST** ask for the variable on row 24 when there is more than one (`x` offered first). Each result is appended, never replacing: the list is the working out.
-- **Keys and mouse**: CRSR up and down move the highlight; RETURN on one takes it into AUTHOR to edit; INST/DEL removes one (the numbers stay, `#4 removed` on row 24). A click highlights, the right button (SHIFT+RETURN) opens a pop-up of the commands that fit it (an equation: SOLVE first). C= + Q, C= + S (save), C= + O (open) as everywhere.
+### As built (0.03)
+
+`languages/aljabr/sheet.asm`, in the ROM's lowercase set.
+
+- **The list** (rows 3-19): a line each, 32 characters, cut with `..`; the highlighted one whole, over more rows (17 at most). At the right how it was made, when it fits; always on the status line, with the cells free (a collection after each command, so it is exact). Definitions, rules and `use set` lines are in the list too, without a number. Moving past an end jumps half a screen.
+- **The commands**, a button and a letter each: **A**UTHOR (RETURN: a copy of the highlighted one to edit), **S**IMPLIFY (`simplify(#n,trig)`), **E**XPAND, **F**ACTOR, SOL**V**E, **D**IFF, SU**B**ST. The variable is asked for only when there is more than one, `x` offered first. Results are appended. An error on the status line, any key, and the line typed is there again.
+- **Keys**: CRSR up and down the highlight, left and right the button that RETURN presses, so the joystick (port 2; port 1 until a mouse has moved) reaches everything. F3 is the prompt, so page up and down are C= + F3 and C= + F5, top and bottom C= + F1 and C= + F7 (HOME, CLR), as [GUI.md](GUI.md) has them. F7 help (at the prompt). INST/DEL removes. C= + N O S Q; RUN/STOP leaves too; unsaved work asks. The 1351: click, twice to edit, the buttons, the close box, the arrows (a page).
+- **One history** with the `>` prompt (`list`, `sheet` there): 128 entries. `#n` the nth result, `#n := e` puts it there; a removed one's number stays taken. Each entry holds its value and its line's text, in the byte heap: a long session of long lines fills it (`?OUT OF MEMORY`: remove some, or C= + N).
+- **Files**: `#2 := expand(#1)` a line each, definitions as typed, at most 88 characters; a USR file, also for `use`. In a `use` `#n` counts from the file's first result. What was made from a removed entry is saved as its value; when that is too long for a line the entry is not removed (`A LONG ONE USES IT`). Removing a definition from the list does not undo it. `.ALJ/R` is claimed: Bench opens them.
+- **Not built**: INTEGRATE, 2D, the pop-up on the right button, a term inside an expression, a file chooser (names are typed), the wheel.
+
+### Still to come
+
+- **2D** in the list, when the printer is there; a pop-up of the commands that fit (an equation: SOLVE first).
 - **Later, a part of one**: CRSR left and right pick a term inside the highlighted expression, framed in the 2D layout; a command then acts on that term and the result is the whole expression with it replaced.
-- **One core, two faces**: ALJABR64 **starts on the worksheet** (the user, 2026-12-20: "Start on worksheet"); the `>` prompt is one key away, F3 between them, on the same history (`#n` and `%n` the same numbers). Its file is an ordinary `.ALJ`: a line `#2 := expand(#1)` for each entry, so `RUN` at the prompt makes the same list.
 - **Plots** (step 5): PLOT on the highlighted expression splits the screen, the bitmap over the list ([CONSOLE.md](CONSOLE.md#the-bitmap)).
-- **The cost**: the list, the bar and the dialogs about 2-3 KB besides the 2D printer, and the chars14_mac font ([FONT.md](FONT.md)) or the ROM's lowercase set. On a C64 with the core and the library that is tight: the worksheet could come with step 4 (the 2D printer), on the C128 or with an REU first if it does not fit.
 
 ## Memory (guesses, C64, at step 4's size)
 
@@ -125,7 +134,8 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 - **squeeze.py**, at build time: repeated code made subroutines, equal endings shared, what nobody calls dropped; the hot loops left alone. The runtime and core 23,109 bytes before, 21,418 after (448 cells more), about 4% slower.
 - **Smaller tables** (one of squares, not two), the start's code overlaid by the heap, the library's equal cells shared (889 became about 520), the byte heap 5 KB (6 before).
 - **The result**: 3,061 cells free with step 3 in (0.02: 2,792). Rule sets on disk, loaded by `use`, would give back at most those 520 cells: not worth it yet.
-- **For step 4** (its guess 4 KB, about 1,000 cells): it fits, the cells down to about 2,000. The C128's bank 1 would give about 15,000 cells (every access through the MMU), an REU the history, big results and seldom-used rule sets; neither started.
+- **The worksheet** (part of step 4): 4.5 KB of code; 1,973 cells free. To fit: one line buffer for all levels of `use`, the history 128 entries (255), the GC's page table in the bytes after the bitmap, the pointer's picture and the variables' zeroes set by the start, a shorter `help`. The rest of step 4 needs an overlay, the C128 or an REU.
+- **More room**: The C128's bank 1 would give about 15,000 cells (every access through the MMU), an REU the history, big results and seldom-used rule sets; neither started.
 
 ## Decisions (the user, 2026-12-19: "Take both")
 
@@ -157,7 +167,7 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 | 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB); **built** (0.01, [README](../languages/aljabr/README.md)): the core 10.2 KB, the runtime 1.2 KB, ALJABR.R64 45 blocks, 5,504 cells free |
 | 2 | the canonical form, the rule engine (patterns, conditions, sets, the step limit, `trace`), `USE` through the file API; the library: `simplify`, `expand`, `subst` | 3 KB, the library 1 KB of text; **built** (0.02): the core 9.3 KB more (19.6 KB), the library 0.9 KB of text, its image 2.5 KB (in the file only), ALJABR.R64 93 blocks, 2,792 cells free with the library |
 | 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB; **built** (0.03) but `taylor`, division and GCD: about 3.8 KB of code before squeezing, the library 2.4 KB of text, ALJABR.R64 98 blocks, 3,061 cells free |
-| 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB |
+| 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB; **built** (0.03): the worksheet, its files, `.ALJ/R` (in place of an editor), 5 KB with its variables, ALJABR.R64 118 blocks, 1,973 cells free |
 | 5 | `plot(f,x,a,b)` on the hires bitmap ([CONSOLE.md](CONSOLE.md#the-bitmap)), `approx()` on the FAC, the REU, ALJABR128 and bank 1 | 2-3 KB |
 
 FORTH's step 2 came in at twice its guess, ALJABR64's at three times (the matcher and the canonical form's sorting), at the cells' cost: 5,504 free became 2,792. Step 3 fitted because the core was made smaller first ([Room](#room-003)).

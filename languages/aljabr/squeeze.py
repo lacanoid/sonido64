@@ -23,7 +23,7 @@ BRANCH = {'BCC': 'BCS', 'BCS': 'BCC', 'BEQ': 'BNE', 'BNE': 'BEQ', 'BMI': 'BPL', 
 TEXTAFTER = {'rt_prs'}
 RECURSE = {'eval', 'callh', 'apply', 'pexpr', 'pterm', 'punary', 'ppower', 'pprim', 'pargs', 'pv', 'pvn', 'pvsave',
            'pabs', 'mgoals', 'mgun', 'mgord', 'murest', 'tryrules', 'trysets', 'gcmp', 'equal', 'occurs', 'sortn', 'subh', 'sbj',
-           'evbuf', 'evb2', 'frame0'}
+           'evbuf', 'evb2', 'frame0', 'wvar'}
 MAXLEN = 24
 LINE = re.compile(r'^(?:([A-Za-z_.][\w.]*):)?\s*(?:([A-Za-z]{3})(?:\s+(.*?))?)?\s*$')
 
