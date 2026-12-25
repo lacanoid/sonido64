@@ -1,0 +1,56 @@
+# CARDS: stacks of cards
+
+`CARDS.R64` (`cmds/cards.s`) plays stacks of cards: the lessons ([LESSONS.md](LESSONS.md), the plan). A stack is written as text, `lessons/NAME.txt`, and made by `tools/stack.py` into `NAME.CRD`; the keys are in its help page, `data/help/cards.md`. `CARDS NAME` or a stack opened in Bench; `CARDS` alone opens PITCH.CRD, else the file chooser.
+
+    python3 tools/stack.py lessons/pitch.txt build/pitch.crd
+    python3 tools/stack.py --list lessons/pitch.txt      its cards and their sizes
+
+`make` does the first for the stacks in `disks/main.disk` (`each %.crd`). The tool stops at the first mistake with the file and the line: a name that is not there, text over a button, a key used twice, a question nobody can answer.
+
+## The text
+
+A line a thing; `;` a comment. Rows are 2-22, columns 0-39.
+
+| Line | What |
+| --- | --- |
+| `STACK TITLE` | the title, 16 characters at most |
+| `INST NAME AD=0A SR=99 WAVE=TRI ...` | an instrument ([SOUND.md](SOUND.md)): WAVE TRI SAW PUL NOI, PULSE, P.SWEEP, VIBRATO, V.DELAY, GLIDE, TRANSP, DETUNE, FILTER, CUTOFF, C.SWEEP, RESTART. The first is the piano's |
+| `PHRASE NAME [=TAG] T100 L4 CEG` | music in MML, a part of [MML.md](MML.md)'s (head of `tools/mml.py`); more lines indented, `A:` to `D:` its tracks. TAG: what ANSWER compares |
+| `CARD NAME [BACKGROUND] "Title"` | a card, 42 at most; `BACK NAME` a background: its things and scripts are on every card that names it |
+| `TEXT ROW COLUMN WIDTH [COLOUR]` | then `\| ` lines, wrapped at WIDTH; an empty one a gap, `\` at the end a new line; `*lit*`; `{RIGHT}` `{QUESTIONS}` the score. PLAIN CYAN GREEN YELLOW GREY |
+| `BUTTON ROW COLUMN KEY "Label" [LIT FLAG]: actions` | 12 a card at most; KEY a digit, a letter (not with a piano) or F1 F2 F4-F8; LIT: a toggle, lit while the flag is on |
+| `PIANO ROW` | C-3 to E-5, 7 rows; played by the keys and the mouse, the sounding keys lit |
+| `NOTE ROW` | the last note's name, Hz and SID number; then the semitones from the one before and about their ratio; 2 rows |
+| `ON OPEN:`, `ON RIGHT:`, `ON WRONG:` actions | when the card opens, after an answer (none: the background's) |
+| `QUESTION` | the card counts in the score |
+
+` IN GROUP` at the end of a TEXT or BUTTON line: hidden until `SHOW GROUP`.
+
+## The actions
+
+Separated by `;`. A script runs beside the keys and the mouse; pressing another button takes its place.
+
+| Action | Does |
+| --- | --- |
+| `PLAY PHRASE`, `STOP` | the phrase, over any other |
+| `WAIT`, `WAIT 0.5` | for the phrase's end; for seconds (0.1-5) |
+| `KEY -3`, `KEY ANY` | the next phrases moved by semitones; by chance (-5 to +6) |
+| `GO CARD`, `NEXT`, `BACK`, `FIRST` | to a card |
+| `SHOW GROUP`, `HIDE GROUP` | what is IN GROUP |
+| `SAY "text"` | on the status line, 38 characters |
+| `MARK C-4 E-4`, `MARK` | names on the piano coloured; none |
+| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card |
+| `ASK P1 P2 ...` | one of them by chance, not the one before; `HEAR` it again (SPACE too) |
+| `ANSWER TAG` | right when the phrase asked has that tag |
+| `WANT C-5`, `WANT C`, `WANT HEARD` | the next notes played are judged: that note, in any octave, the last one asked; a miss says which way to go |
+| `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
+
+GO, ANSWER, RIGHT and WRONG end their script. The next steps add actions after SET (16), items after NOTE (4): an older CARDS skips an item it does not know and ends a script at such an action.
+
+## The file
+
+A PRG for $7000, 12 KB at most, words low byte first, places counted from its start: `CRD`, the version (1), the size; the counts of cards, backgrounds, phrases, instruments, wave table rows (0), questions; at 12 the places of the cards', backgrounds', phrases' tables, the instruments, the wave table, the title; 32 bytes. The rest is at the head of `cmds/cards.s` and in `stack.py`'s `build`.
+
+## Memory
+
+Code to $1FFF, the font at $2000, three sprites at $27C0, code and variables to $6FFF, the stack at $7000-$9FFF. No BASIC ROM routine used. Phrases play on the first SID; a second takes only a fourth note at once, since two notes that beat, or are compared, must come from one chip.
