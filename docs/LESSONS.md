@@ -1,10 +1,10 @@
-# LESSONS: music theory to play, as a game (designed; nothing built)
+# LESSONS: music theory to play, as a game, in CARDS (designed; nothing built)
 
 The user (2026-12-21): "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned." Then: "notation can be included from the start", "use of chord names, so one can learn them", "make the whole lesson thing work like a game, with saves scores etc... to keep use coming back", and "lesson shell arhitecture like mac hypercard ... which stores lessons in card/screen stacks ... better than one app per lesson. start with small shell." The starting point was the user's notes from a conversation with another assistant (`C64 Music Curriculum.docx`): its lesson outline and teaching ideas are taken up in our own words; its file format, scripts and BASIC example are not ([below](#what-we-leave-out)).
 
 **For whom**: someone with a good ear who has not studied theory. They already hear a fifth's calm and a tritone's edge; the lessons give it a name, show it three ways (on the staff, on the piano, by name) and let them change it and hear the difference.
 
-**What it is**: **one small shell, LESSONS.R64, that plays stacks of cards**, as HyperCard did: a lesson is a stack (`.STK`), a card a screen, and the cards are built from a few musical objects the shell knows (a staff, a piano, a chord, a step grid, a question). New lessons are new stacks, not new programs. The shell is a sound app first: it uses and grows the shared sound layer ([SOUND.md](SOUND.md#the-sound-layer)), and its objects are shared with ORGEL ([ORGEL.md](ORGEL.md)) and the drum app and tracker ([ROADMAP.md](ROADMAP.md)).
+**What it is**: **one small shell, CARDS (`CARDS.R64`), that plays stacks of cards**, as HyperCard did: a lesson is a stack (`.CRD`), a card a screen, and the cards are built from a few musical objects the shell knows (a staff, a piano, a chord, a step grid, a question). New lessons are new stacks, not new programs. The shell is a sound app first: it uses and grows the shared sound layer ([SOUND.md](SOUND.md#the-sound-layer)), and its objects are shared with ORGEL ([ORGEL.md](ORGEL.md)) and the drum app and tracker ([ROADMAP.md](ROADMAP.md)).
 
 ## Stacks and cards
 
@@ -21,7 +21,7 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 | Object | Shows | Does |
 | --- | --- | --- |
 | **STAFF** | notation: a treble, bass or grand staff, notes with stems, sharps and flats, rests, bar lines, the key and the time; the note played lit | plays what it shows; a click on a note plays it; notes put on it from the piano (the notation lesson's games) |
-| **PIANO** | KLANG's keyboard, lit by what is played; the chord's notes marked; the scale's degrees under it (1-7) | the C64's keys and the mouse play it ([KLANG.md](KLANG.md#keys-and-the-mouse)); SNAP keeps keys in the scale |
+| **PIANO** | KLANG's keyboard (0.31's drawing), lit by what is played; the chord's notes marked; the scale's degrees under it (1-7) | the C64's keys and the mouse play it ([KLANG.md](KLANG.md#keys-and-the-mouse)); SNAP keeps keys in the scale |
 | **CHORD** | the chord's name as written (`C`, `Am`, `G7`, `Cmaj7`, `Bdim`, `Fsus4`, `C/E`), its Roman numeral in the key (`I`, `vi`, `V7`), its notes, its intervals | names whatever is held on the piano, so playing teaches the names; INVERT, the next chord in the key |
 | **GRID** | a step grid, 16 or 32 steps, three voices or a drum kit | edit steps; SWING, TEMPO; the drum app's grid later |
 | **ASK** | a question: what is played, and the answers as buttons (keys 1-6) | grades the answer; SHOW plays it; scores ([below](#the-game)) |
@@ -57,7 +57,7 @@ To keep the player coming back, every stack is a level and every question earns 
 - **Practice that comes back**: what was missed comes back sooner, what was right later (five boxes, as flash cards are kept: a question moves up a box when right, back to the first when wrong); PRACTICE on the title card asks ten from the boxes due.
 - **Challenges**: against the clock (as many intervals as you can name in 60 seconds), a best score kept for each; badges for things done (ten fifths in a row, every major chord named, a perfect stack).
 - **Sounds and pictures**: KLING's effects for right, wrong, a star, a level ([GUI.md](GUI.md#abstract-sounds)); a short tune at a level up.
-- **Saves**: `LESSONS.SAV` on the drive the shell came from: up to four players by name, each with their stars, points, level, boxes, best times and badges (about 300 bytes a player). Written when a stack is left or the shell quits, never in the middle of a question; with an REU kept there between runs too.
+- **Saves**: `CARDS.SAV` on the drive the shell came from: up to four players by name, each with their stars, points, level, boxes, best times and badges (about 300 bytes a player). Written when a stack is left or the shell quits, never in the middle of a question; with an REU kept there between runs too.
 
 ## The sound
 
@@ -100,10 +100,11 @@ The shell with its objects about 12 KB, the bitmap 9 KB and a stack 4-12 KB, abo
 | 4 | GRID; RHYTHM, SCALES, ARPEGGIO, KEYS |
 | 5 | MOTIF and CADENCE (the recorder); challenges and badges; stacks edited on the C64 |
 
-## Decisions (the user, 2026-12-21)
+## Decisions (the user, 2026-12-21, 2026-12-25)
 
 | Question | Decided |
 | --- | --- |
+| The names | the shell **CARDS**, its stacks **`.CRD`** (a general name: it also carries help pages and tutorials) |
 | One app per lesson, or a shell | **one shell playing stacks of cards**, HyperCard's way ("better than one app per lesson. start with small shell") |
 | Notation | **from the start**: a lesson of its own (NOTES) and the staff on every card where it helps |
 | Bitmap graphics | **where needed**: a bitmap band on a card for the staff and pictures, the rest text |
@@ -111,7 +112,7 @@ The shell with its objects about 12 KB, the bitmap 9 KB and a stack 4-12 KB, abo
 | A game | **yes**: stars, points, levels, practice that comes back, challenges, saves |
 | The sound for ear training | a plain tone for PITCH and INTERVALS; GM.IN64's instruments for the rest |
 
-**Open**: the shell's name (LESSONS, or a general name such as CARDS if it also carries the help pages); the script actions' exact list (with step 1).
+**Open**: the script actions' exact list (with step 1).
 
 ## What we leave out
 

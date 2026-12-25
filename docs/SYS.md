@@ -113,6 +113,10 @@ Memory is checked against what is resident now, not against a capability: `lda P
 
 **Written as letters**, one a bit, where people read and write them (the programs list, INFO's report): `+PNEAJKG` capabilities, `!R` requirements, `#TB` memory written (below).
 
+### Finding the SIDs
+
+One search, `sid_find` in `common/sidfind.inc` (the user, 2026-12-25: "consider common SID detection routines; now each program ... seems to detect a different number so SIDs. deepnote seems to work to detect them fine"): $D400, then each $20 of $D420-$D7E0 and $DE00-$DEE0 (not $D600 on a C128, its VDC) that is no mirror of one found and answers as a 6581 or an 8580; at most 8. It gives `nsid`, `sid_lo`, `sid_hi`, `sid_os`. At 1 MHz (a U64's turbo off meanwhile), the timed read outside the VIC's bad lines. Used by DEEPNOTE, MIDIPLAY and KLANG (they show how many there are, and play the first two), INFO, SYSINFO, KICK64 (without $DE00, its own cartridge's place). Before, all but DEEPNOTE tried $D420, $D500 and $DE00 only. VICE answers only with its sound on.
+
 ### Drive capabilities
 
 How a drive's kind is told (SYSINFO 0.05, the user: "sysinfo: display drive capabilities"; `drive_id`, `classify`, `extras` in `cmds/sysinfo.s`). Read only: `M-R`, the directory, `T-RA`; no drive code, nothing written. A drive that does not answer the bus (LISTEN) is skipped at once.
@@ -255,13 +259,13 @@ Decided 2026-12-12 from the code (the user: "mark appropriate programs (all?) as
 | CHECKLIST | yes | text, the frame IRQ (it runs its items at the speed it is at) |
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
 | KLING | yes (0.52) | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: since 0.52 at 1 MHz, `$D031` set to 0 for it and put back |
-| MIDIPLAY, KLANG | yes (0.29, 0.25) | the second SID by `sidfind.inc`, right at any speed since 2026-12-18: `sid_mirror` reads `$D41B` a raster line apart (was a counted loop), `sid_model` (its read 12 cycles after a write) runs at 1 MHz: `$D031` read, 0 written, put back (no U64, or its turbo registers off: `$FF`, writes do nothing; firmware whose `$D031` does not read back gets 15 back). The music plays from the raster IRQ |
-| INFO, SYSINFO | **no** | the SID tests are right since 2026-12-18 (`sidfind.inc`, above), but `video.inc`'s `vid_lines` counts 48 x 256 reads (about 6 frames at 1 MHz) and `machine.inc` times a frame by a counted loop: wrong at 48 MHz |
+| MIDIPLAY, KLANG | yes (0.29, 0.25) | the SIDs by `sidfind.inc` ([above](#finding-the-sids)), right at any speed. The music plays from the raster IRQ |
+| INFO, SYSINFO | **no** | the SID tests are right, but `video.inc`'s `vid_lines` counts 48 x 256 reads (about 6 frames at 1 MHz) and `machine.inc` times a frame by a counted loop: wrong at 48 MHz |
 | UILAB | **no** | the screen drag's split (`cmds/uidrag.inc`): stores timed by NOPs (`DG_PAD` cycles) after a raster line, to land in the border |
 | ISHOWSPEED | **no** | it measures the disk as a stock C64 does: its CPU copy and the byte-by-byte tests would measure the turbo CPU, and its `cycles` would no longer be the CPU's (the CIA timers it times with run at 1 MHz anyway, so the times as such would be true) |
 | FBLINE, HELLO, OOPS, TBUF | no letters | tools and tests: 1 MHz |
 
-To make a **no** a yes: time the SID tests by raster lines or a CIA timer instead of counted reads (`sidfind.inc`, KLING's `detect_sid`): MIDIPLAY, KLANG, INFO and KLING would then be `H`. Also counted, but long enough to matter less: the Ultimate's command interface waits up to 65536 loops for an answer (`uci_wait` in `common/uci.inc`: about a second at 1 MHz, 1/50 s at 48 MHz), so a slow command (a mount) could time out in turbo. Since 0.74 it is timed by the frames (bit 7 of the raster line, 50 frames), the same at any speed.
+To make a **no** a yes: time by raster lines or a CIA timer instead of counted loops. Also counted, but long enough to matter less: the Ultimate's command interface waits up to 65536 loops for an answer (`uci_wait` in `common/uci.inc`: about a second at 1 MHz, 1/50 s at 48 MHz), so a slow command (a mount) could time out in turbo. Since 0.74 it is timed by the frames (bit 7 of the raster line, 50 frames), the same at any speed.
 
 **Joystick alone (`S`)**: only Minibench (up, down and fire: choose and run; the drives and the rest need keys or the mouse). The joystick can stand for the keys or for the mouse's pointer ([GUI.md](GUI.md), Input: `joy_keys`, `joy_pointer` in `common/ports.inc`); `S` says the program works with a joystick alone either way, its docs say which (UILAB has both: `J` switches). The others need the keyboard or the mouse; there is no letter for "the mouse alone" yet (`K` and `S` are the keyboard's and the joystick's). None needs anything (`!`): the mouse, an REU, an Ultimate are used when there, not required. `C` (a C128 in C64 mode) is set for all: none does anything a C128 minds, but only Minibench has been seen running on one (VICE's x128, booting the disk). Programs may read both joystick ports now, so `J` means "a joystick works", until `CAP_PREFS` is followed. A program without them gets **defaults for what most programs do**, and the worst case only where a wrong guess does harm:
 

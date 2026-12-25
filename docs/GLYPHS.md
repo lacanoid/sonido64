@@ -174,8 +174,8 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 | Minibench | $E0 | `CH_DOC` | a document (a file that is not a program) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E0.png) | mb/mb64.s:3371 |
 | Minibench | $E1 | `CH_DISK` | a disk, a disk image | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E1.png) | mb/mb64.s:3372 |
 | Minibench | $E2, $E3 | — | blank paper (kept free) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:3373 |
-| KLANG | $E0 | `CH_HALF_INK_R` | the right half ink (a piano's black key) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E0.png) | cmds/klang.s:3987 |
-| KLANG | $E1 | `CH_HALF_INK_L` | the left half ink | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E1.png) | cmds/klang.s:3988 |
+| KLANG | $E0 | `CH_HALF_INK_R` | the right half ink (a piano's black key, while a file loads; else the extended colour mode's) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E0.png) | cmds/klang.s:3987 |
+| KLANG | $E1 | `CH_HALF_INK_L` | the left half ink (not used since 0.31) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E1.png) | cmds/klang.s:3988 |
 | KLANG | $E2 | `CH_LAYERS` | a sound with layers: two sheets | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E2.png) | cmds/klang.s:3989 |
 | KLANG | $E3 | `CH_CHAIN` | a sound with a chain: an arrow on | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E3.png) | cmds/klang.s:3990 |
 | CHECKLIST | $9F | `CH_LARR` | ← the ROM's back arrow (PETSCII $5F), reversed | `_` ![](img/glyphs/c14-9F.png) | ![](img/glyphs/ckl-9F.png) | cmds/checklist.s:4107 |

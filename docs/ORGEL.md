@@ -9,7 +9,7 @@ The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64
 - **Every SID found**, as DEEPNOTE finds them (1 to 8 on an Ultimate 64: 3 to 24 voices, [DEEPNOTE.md](DEEPNOTE.md#finding-the-sids)); each manual given SIDs of its own, or all of them shared. On the U64 the SIDs' left and right placement used for stereo: the lower manual left, the upper right, or a sound spread across both.
 - **Clean notes**: `common/instr.inc`'s hard restart and voice allocation, the filter set per SID, KLANG's layers and chains; **UNISON**, one toggle: a held note on a voice of each SID, detuned a little, for a fat sound.
 - **Low delay**: the keyboard read four times a frame on CIA 1's timer (as MIDIPLAY writes its gates at eighths of a frame, [MIDI.md](MIDI.md#timing-027)), so a key sounds within 5 ms, not 20.
-- **Expression**: a sustain pedal (fire on a joystick in port 2, or SHIFT LOCK held); the 1351 mouse or paddles as a pitch bend and a modulation wheel (the SID's POT lines); volume per manual.
+- **Expression**: sustain on **SHIFT LOCK** (so no layout uses SHIFT); the 1351 mouse or paddles as a pitch bend and a modulation wheel (the SID's POT lines); volume per manual.
 - **Sounds**: KLANG's libraries (`.IN64`), an instrument per manual; organ sounds built as KLANG's layers (a voice per footage: 16', 8', 4', 2 2/3'), with drawbar-like levels and a vibrato.
 
 ## Keyboards
@@ -20,7 +20,7 @@ The C64's keyboard is four rows of about 10-12 keys. A layout says what each key
 | --- | --- | --- |
 | **PIANO** | KLANG's: Z S X D C ... and Q 2 W 3 E R ..., one long keyboard of about two and a half octaves | melodies, as now in KLANG |
 | **MANUALS** | two keyboards stacked, as an organ's: the lower (Z row with A row's black keys) and the upper (Q row with the number row's), each its own instrument, octave and SIDs; **COUPLE**, one toggle, plays the upper's sound with the lower too; a split point instead of two rows (keys left of it the bass) | an organ, a bass and a lead, two sounds at once |
-| **BASSES** | an accordion's buttons (the Stradella system): columns in fifths (... Eb Bb F C G D A E ...), the rows a bass note, its counter-bass (the third), and the major, minor, seventh and diminished chord on it; F3 and F5 move the columns | a whole chord on one key: a waltz or a polka with one hand |
+| **BASSES** | an accordion's buttons (the Stradella system): columns in fifths (... Eb Bb F C G D A E ...), the rows a bass note, its counter-bass (the third), and the major, minor, seventh and diminished chord on it; F3 and F5 move the columns; the whole keyboard, no split | a whole chord on one key: a waltz or a polka with one hand |
 | **JANKO** | rows of whole tones, each a semitone above the one below (the Jankó keyboard's idea): every scale and chord has the same shape in every key | learning and playing in any key with one fingering |
 | **ISOMORPHIC** | a harmonic table: across a fifth, up a third, so a triad is three neighbouring keys | chords by shape; a grid player's layout |
 
@@ -66,7 +66,7 @@ ORGEL  MANUALS ========================o
 | --- | --- | --- |
 | instruments, voices, hard restart, layers, chains | `instr.inc`, KLANG's libraries | built |
 | every SID found | DEEPNOTE (up to 8), `sidfind.inc` (2) | built; `sidfind.inc` to find them all, and `instr.inc`'s tables made longer for 24 voices (KLANG's "More SIDs" note) |
-| the key matrix read, the keys drawn | KLANG, KEYCAPS | built; to be made one shared module, read on the timer |
+| the key matrix read, the keys and the piano drawn | KLANG (0.31), KEYCAPS | built; to be made one shared module, read on the timer |
 | exact timing | MIDIPLAY | built |
 | the screen, tabs, toggles, the mouse | GUI.md, `frame.inc` | built |
 | **new**: the layouts' tables and `tools/layouts.py` | | 0.5 KB |
@@ -80,14 +80,16 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 | Step | What |
 | --- | --- |
-| 1 | PIANO and MANUALS, COUPLE, every SID, UNISON, the sustain pedal; the keys read on the timer; setups saved |
+| 1 | PIANO and MANUALS, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
 | 2 | the arpeggiator; the chord named |
 | 3 | the sequencer: step time, patterns, live transpose, chains |
 | 4 | BASSES, JANKO, ISOMORPHIC, with their phantom tables |
 | 5 | pitch bend and modulation from the mouse or paddles; out as MML and `.MID` |
 
-## Questions for the user
+## Decisions (the user, 2026-12-25)
 
-- **The sustain pedal**: fire in port 2, or a key (SHIFT LOCK)? Both, recommended.
-- **BASSES with a melody**: the whole keyboard as basses (the melody from the sequencer), or split (left the basses, right a treble)? Recommended: split, as an accordion is played.
-- **KLANG's piano**: keep it as it is (KLANG for editing, ORGEL for playing)? Recommended: keep.
+| Question | Decided |
+| --- | --- |
+| The sustain pedal | **SHIFT LOCK** ("shift lock for sustain"): down, the notes let go go on sounding; up, they are released |
+| BASSES | **the whole keyboard as basses**, not split ("accordion basses not split, just basses"); a melody over it comes from the sequencer |
+| The piano | **as KLANG's** ("keyboard: as is, but perhaps improve the look a bit"): KLANG 0.31's drawing ([KLANG.md](KLANG.md#the-pianos-picture-031)), shared |

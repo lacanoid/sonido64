@@ -41,6 +41,18 @@ def undocumented(path):
             cur = None
     return out
 
+def units(path):
+    """rom.inc's units: "; --- NAME, $LO-$HI", then what it does and "RAM: ..." """
+    out, cur = [], None
+    for line in open(path):
+        m = re.match(r'^; --- (.*), \$([0-9A-F]{4})-\$([0-9A-F]{4})\s*$', line)
+        if m:
+            cur = [m.group(1), int(m.group(2), 16), int(m.group(3), 16), '']
+            out.append(cur)
+        elif cur and line.startswith(';     '): cur[3] += ' ' + line[1:].strip()
+        else: cur = None
+    return out
+
 def lowram(text):
     """the addresses below $0400 named in a reads/writes text"""
     s = set()
@@ -183,6 +195,16 @@ def main():
         o.append(f"| {n} | ${u['addr']:04X} | {u['for']} | {u['reads']} | {w} | {', '.join(users[n])} |")
     unused = [n for n in und if not users[n]]
     if unused: o.append(f"\nNot used: {', '.join(unused)}.\n")
+    o.append('## By unit\n')
+    o.append("The ROMs by functional unit (the KERNAL's are its source files'), with the entry points our programs use: "
+             'these stay where they are in a patched ROM ([PATCH64.md](PATCH64.md)).\n')
+    o.append('| Unit | Addresses | Bytes | What it does | Its RAM | Our entry points |')
+    o.append('|---|---|---|---|---|---|')
+    for name, lo, hi, text in units(rom):
+        what, _, ram = text.strip().partition(' RAM: ')
+        es = ' '.join(f"{n} ${und[n]['addr']:04X}" for n in sorted(used, key=lambda n: und[n]['addr']) if lo <= und[n]['addr'] <= hi)
+        o.append(f"| {name} | ${lo:04X}-${hi:04X} | {hi - lo + 1} | {what} | {ram or '-'} | {es or '-'} |")
+    o.append('')
     o.append('## By program\n')
     o.append('The zero page and low RAM (below $0400) the program\'s undocumented routines read or write, together.\n')
     o.append('| Program | Routines | Zero page and low RAM |')

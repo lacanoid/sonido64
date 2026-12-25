@@ -51,7 +51,7 @@ Everything stays in this one repository for now: the system, its shells and comm
 | **uname** | already in INFO and the capabilities; add the $FFFE byte to name other machines | – |
 | **vdc64** | bring for the C128 plan ([C128.md](C128.md)): 80 columns in C64 mode for txed64 (its text width `tw` is ready) and the shells | the 128's own editor, already adapted to $C000; it would take the EDITOR area ([MEMORY.md](MEMORY.md)) |
 | **sjload** | bring as a choice for machines without JiffyDOS; it would need a place outside $CB00 (ours: the CORE) | a plain 1541 is very slow; but it is drive code (`D` in the letters) |
-| **patch64**, **mtop** | leave for now; a mode of the core later, if wanted | patched ROMs in RAM take the RAM under the KERNAL, where xdos64 keeps its library |
+| **patch64**, **mtop** | designed as our own: [PATCH64.md](PATCH64.md) | patch files instead of fixed patches; beside xdos64 only with an REU, as both need the RAM under the KERNAL |
 | **itools** | take ideas: `xy.s`'s 16-bit macros for `common/`; `imenu`'s menus from tables as a model for the button bar ([NEEDS.md](NEEDS.md), 10); `idump` for CLI's disassembler | a shared library of macros is what NEEDS.md asks for |
 | **fifth** | leave in the first run64 | a language of its own; not the system's |
 | **Third-party programs** | none on our disk (decided 2026-12-11), except perhaps Supermon64 (Jim Butterfield's, which kmon began from) | our disk is for our programs |

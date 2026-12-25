@@ -42,7 +42,7 @@ o KLANG  V0.08 =========================      the title bar, the close box
  LIBRARY LOADED                               the status line
 ```
 
-The screen in chars14_mac (0.05): `o` is the close box, `^` `v` the scroll bar's arrows, `:` its track and `I` the thumb; the piano's black keys are half-ink cells of KLANG's own (codes $E0-$E1 of its copy of the font). Here `@` stands for the stack and `~` for the arrow (below).
+The screen in chars14_mac (0.05): `o` is the close box, `^` `v` the scroll bar's arrows, `:` its track and `I` the thumb; the piano is [drawn in a mode of its own](#the-pianos-picture-031). Here `@` stands for the stack and `~` for the arrow (below).
 
 <img src="img/screens/klang.png" alt="KLANG 0.18, light: the layers page of FAT PAD, the list's marks" width="640"> <img src="img/screens/klang_dark.png" alt="KLANG 0.18, dark (make THEME=dark): CHN BELLS, layered and chained, its 16 bytes" width="640">
 
@@ -172,6 +172,16 @@ The mouse (a 1351 in port 1): the buttons, the tabs (0.08), an instrument in the
 **How the piano is read.** GETIN gives no releases, so KLANG reads the keyboard matrix itself once a frame (as KEYCAPS does), port 1's lines masked so the mouse's buttons are not keys; with C= held the piano is silent (C= + Q, + O, + S, + CRSR). A note takes a free voice, else the one let go longest ago, else a layer's, else the oldest held; its layers only voices free or let go; an instrument that glides or is legato plays on the voice held, as on a MIDI channel, its layers with it (`note_play`, shared with MIDIPLAY).
 
 **Memory** (0.05; 0.29: the tables and code to $657F, the variables $6580-$77FF (the fast scopes'); 0.27, [ROOM.md](ROOM.md): the tables and code to $667F (2 KB more), the variables $6680-$77FF, the library $7800-$9FFF (10 KB, GM.IN64 6280 bytes), the TV off's 6 pages lent at LIB; 0.22: the bands and picking, `cmds/klang_bands.inc` in HICODE, about 1.2 KB: the tables and code to $5E7F, the variables $5E80-$6FFF, the library $7000- (12 KB, GM.IN64 is 6.1); KLANG.R64 87 blocks, 82 before; 0.21: the tables and code to $59BF (sys_init and the TV off), the variables $59C0-$6AFF, the library $6B00- (13.25 KB); 0.20: the program to $373F, the scopes' sprites $3740-$37FF, the tables and code to $58BF, the variables $58C0-$69FF, the library $6A00-$9FFF, 13.5 KB): the program to $37FF, the font at $3800 (chars14_mac's codes $00-$DF, then the piano's two half-ink keys at $E0-$E1 and the two marks at $E2-$E3, drawn in) and the pointer's sprite at $3FC0 (both in the VIC's first 16 KB), the tables (texts, the note table, the built-in sounds), the file chooser's code and some of KLANG's own (the marks worked out, the tab bar, the piano keyboard's lighting; the feedback line's in a FEEDBACK build, [FEEDBACK.md](FEEDBACK.md), with the line editor) $4000-$55FF, the variables $5600-$66FF (0.15: $4000-$5407 and $5408-$64FF before the line editor; $539F, $53A0 before the chooser's fake folders, whose separator code is after the font; $5360 before 0.13: the tables took $40 of their spare room for the six voices' code; $5160-$61FF before the feedback line, to $50FF and from $5100 before 0.08; cleared by the page at the start), the library $6700-$9FFF (14.25 KB since 0.15; 14.75 KB before, 15.5 KB before the feedback line, 18.25 KB in 0.04, 20 KB before).
+
+## The piano's picture (0.31)
+
+The user (2026-12-25): "the black keys don't look and light up quite right". Before, a black key was the right half of its white key's cell, and lighting it blackened the other half: a text cell has one paper colour. Now the piano's three rows are in the VIC's **extended background colour mode**, by two raster splits (`kb_split`, lines 203 and 227):
+
+- the cell's **background** is the white key: white, or the colour of the voice that plays it ($D021-$D024);
+- the cell's **ink** is the black key: black, or its voice's colour (darker than on a white key, to stand out of the white: cyan, green, blue);
+- a black key is 6 pixels wide, over the line between its two white keys: 4 in its own cell, 2 in the next, which stay black as its shaded side when it is lit.
+
+That mode has 64 characters, all used by the font, so the rows have a character set of their own: eight characters just after the program's head, in the block at $0800. While a file loads or is saved, and in the file chooser, the splits are off and the piano is plain text (`kb_plain`): the drive's routines hold interrupts off. To be shared with ORGEL, CARDS and MIDIPLAY.
 
 ## Next
 

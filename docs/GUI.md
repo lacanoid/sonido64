@@ -209,7 +209,8 @@ A menu opened by a key is open to click in whatever the rule. In `popup.inc`: `P
 | RETURN | open, run, play with the chain |
 | HOME | the first item |
 | C= + CRSR → | in an editor (txed64): the end of the line, as a PC's END (the C64 has none; the KERNAL gives plain CRSR right, the program reads C= held) |
-| F3 / F5 | a page up / down (F1, F7 for the program's own uses) |
+| C= + F1, F3, F5, F7 | **top, page up, page down, bottom**, in every list, text and page (decided 2026-12-25; the user: "C= + function keys are very often available so this is a good choice"). The KERNAL gives the same codes as with SHIFT (F2, F4, F6, F8): the program tells them apart by C= held (`SHFLAG` bit 1) |
+| F3 / F5 | a page up / down too, where the program has no more important use for them (F1, F7 for the program's own uses) |
 | DEL | back up, or delete what is chosen (as fits the program) |
 | RUN/STOP, ← | **CANCEL** (below); RUN/STOP held while a program ends: stay in BASIC |
 | a button's key | that button |
@@ -249,7 +250,7 @@ A program uses those that fit it and gives nothing else these keys. Built so far
 
 - **Keyboard**: the KERNAL's scan, read with GETIN; held keys repeat.
 - **Mouse**: a 1351 in port 1, proportional mode (the SID's POT registers, read once a frame). A hardware sprite pointer, kept inside the screen. Left button clicks; right button opens a pop-up menu (KLING 0.49; before, it stopped the voices); a wheel scrolls ([below](#input-devices), Mouse: the wheel). It must not disturb a joystick in port 1 when no mouse is there.
-- **Joystick**: port 2, or port 1 until a mouse is seen. Directions repeat while held; fire is the main action. Two ways, which is better depending on the program (`common/ports.inc`, with `PORTS_JOY` set):
+- **Joystick**: port 2, or port 1 until a mouse is seen. **It behaves as the cursor keys** (fire as RETURN), unless there is a good reason not to (the user, 2026-12-25): left and right too, so in a file list left goes to the parent. Directions repeat while held; fire is the main action. Two ways, which is better depending on the program (`common/ports.inc`, with `PORTS_JOY` set):
   - **As keys** (`joy_keys`): the directions are the cursor keys (repeating after about a third of a second, then 12 a second), fire is RETURN, once a press. They go into the keyboard buffer as if typed, so a program that works with the keys works with the joystick with nothing more. For programs built round a list or a focus: Minibench, CHOOSE, menus, forms.
   - **As the pointer** (`joy_pointer`): the directions move the mouse's pointer, faster the longer they are held (1 to 4 pixels a frame), fire is the left button. For programs where things are pointed at: buttons all over the screen, a canvas.
   - The program picks its own (as UILAB, keys first) and may let the user switch (UILAB: `J`). Either way it can claim `S` (SYS.md, the letters: can be used with a joystick alone).

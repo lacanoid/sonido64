@@ -23,7 +23,7 @@ Two prompts in one program, shown by their words: **`OK`**, where Forth lines ru
 | `INCLUDE NAME` | a file interpreted straight from the disk, a line at a time (the 2012 word; the source in the editor untouched): for libraries, `INCLUDE TURTLE` |
 | `SAVE-SYSTEM NAME`, `TURNKEY NAME WORD` | the dictionary as a PRG (below) |
 | `MAKE NAME WORD` (F6) | one small PRG: a runtime and only the words `WORD` reaches ([MAKE](#make-one-program-a-runtime-and-its-words)) |
-| `DIR` (F2), `DRIVE 9`, `HELP` (F7), `RUN "NAME"` | as the others; `RUN "NAME"` runs a program and comes back with the dictionary and the source checked ([LANGUAGES.md](LANGUAGES.md#as-shells)) |
+| `DIR` (F2: the `.FTH` files; `DIR *`: all), `DRIVE 9`, `HELP` (F7), `RUN "NAME"` | as the others; `RUN "NAME"` runs a program and comes back with the dictionary and the source checked ([LANGUAGES.md](LANGUAGES.md#as-shells)) |
 | `WORDS`, `SEE NAME`, `FORGET NAME`, `.S` | Forth's own: the dictionary's names (SPACE pauses, through `more`), a word decompiled (below), the word and all after it gone, the stack shown without changing it |
 | `BYE` (`EXIT`, `QUIT` too) | back to the shell (Forth's `EXIT` and `QUIT` mean other things inside a definition and should keep them: at the prompt only, `BYE` is the documented one) |
 

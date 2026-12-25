@@ -8,15 +8,15 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
-| RUN64 | 1596 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 20098 | 80 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 19522 | 77 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 16054 | 64 | Minibench in the ROM font, the library from xdos64 |
+| RUN64 | 1616 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
+| UBENCH | 20399 | 81 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 19823 | 79 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 16355 | 65 | Minibench in the ROM font, the library from xdos64 |
 | KLING | 23248 | 92 | the effect editor |
 | IMON | 2052 | 9 | the command-line shell |
 | AMON | 7918 | 32 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 6154 | 25 | the file chooser command |
-| INFO | 7656 | 31 | the system report |
+| INFO | 7756 | 31 | the system report |
 | ALARMCLOCK | 9058 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 8638 | 35 | a demo: boxes as fast as possible |
 | UILAB | 23231 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
@@ -26,7 +26,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | CHECKLIST | 19688 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 14888 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
-| SYSINFO | 14335 | 57 | what is this machine: INFO as an app (font at $2000 included) |
+| SYSINFO | 14302 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
@@ -51,16 +51,16 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12429 | 12461 | 12412 |  |  |  |
+| mb/mb64.s | 12676 | 12694 | 12645 |  |  |  |
 | common/ports.inc | 1246 | 1246 | 1246 |  |  |  |
 | mb/apps.inc | 1231 | 1248 | 1248 |  |  |  |
 | mb/persist.inc | 1192 | 1192 | 231 |  |  |  |
 | mb/mbparts.inc | 1019 | 1019 | 985 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
+| mb/menu.inc | 660 | 650 | 633 |  |  |  |
 | mb/boot.inc | 629 | 629 | 269 |  |  |  |
-| mb/menu.inc | 624 | 627 | 610 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 |  |
-| common/font.inc | 398 | 364 | 366 |  |  |  |
+| common/font.inc | 416 | 409 | 411 |  |  |  |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
@@ -87,8 +87,8 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 25317 | 24741 | 21273 | 8061 | 2050 | 14588 |
-| BSS | 9725 | 9299 | 9299 | 307 | 103 | 79 |
+| **in the file** | 25618 | 25042 | 21574 | 8061 | 2050 | 14588 |
+| BSS | 9692 | 9266 | 9266 | 307 | 103 | 79 |
 
 ## Minibench's build options
 
@@ -96,10 +96,10 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 19733 | 78 | 11168 | 2048 | 9723 |
-| BENCH | 0 | 0 | 0 | 19157 | 76 | 10593 | 2048 | 9297 |
-| MB64 | 1 | 1 | 0 | 15689 | 62 | 10561 | 0 | 9297 |
-| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17055 | 68 | 10669 | 2048 | 9723 |
+| UBENCH | 0 | 0 | 1 | 20034 | 79 | 11644 | 2048 | 9690 |
+| BENCH | 0 | 0 | 0 | 19458 | 77 | 11069 | 2048 | 9264 |
+| MB64 | 1 | 1 | 0 | 15990 | 63 | 11037 | 0 | 9264 |
+| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17356 | 69 | 11145 | 2048 | 9690 |
 
 What each option costs in the file, from the table:
 
