@@ -112,109 +112,128 @@ spu2:   LDX SXK
 spu9:   RTS
 .endif
 
-; ---------------- step 4: a program MAKE made, a turnkey ----------------
-; MAKE's file: the runtime ($0801 up to rtend: the head a program's, the
-; entry JMP mkgo), then at rtend a table, each piece of the dictionary kept:
-; its address and length (a length 0 ends it), then the pieces. mkgo puts
-; them back where they were, the last first and each from its end (each
-; goes up, past the pieces still to come), then runs MKXT; HERE is MKDP.
+; ---------------- step 5: a program MAKE made ----------------
+; MAKE's file (docs/FORTH.md, step 5): the head, a JMP mkgo, this part (it
+; stays where it was: fthbuild.py puts it first, ;@FIX to ;@FIXEND), the
+; pieces kept (the runtime's MAKE chose, then the user's words, each as it
+; was in memory: no header), then the table: each piece's address and
+; length. mkgo moves the table up to MKDP (HERE), then puts each piece
+; back where it was, the last first and each from its end (each goes up,
+; past the pieces still to come), on ARG's zero page only (FREKZP: BASIC's
+; bytes kept for sys_init), then runs MKXT through mkrest.
+;@FIX
 MKXT:   .word 0                 ; the word run (MAKE's, TURNKEY's; 0: none)
 MKDP:   .word 0                 ; HERE as it was
-mkgo:   JSR sys_init
-        JSR basout              ; (the pieces may be under BASIC's ROM)
-        LDA #<rtend
-        STA W
-        LDA #>rtend
-        STA W+1
-        LDA #0
-        STA N0                  ; N0/N1: the pieces' bytes
-        STA N1
-mg1:    LDY #2
-        LDA (W),Y
-        INY
-        ORA (W),Y
-        BEQ mg2
-        CLC
+MKTB:   .word 0                 ; the table in the file (the pieces end there)
+MKTL:   .word 0                 ;  its length, 4 a piece (then the bytes left)
+MKEA:   .word 0                 ; an entry: the piece's address,
+MKMN:   .word 0                 ;  its length (mkmv's count)
+mkgo:
+.ifdef C128
+        LDA MMU_CR              ; RAM to $BFFF while it moves (sys_init's
+        PHA                     ;  configuration; it keeps the one before)
+        LDA #CR_RAM0
+        STA MMU_CR
+.else
+        LDA R6510               ; (the pieces and the table may be under
+        PHA                     ;  BASIC's ROM)
+        AND #$FE
+        STA R6510
+.endif
+        LDA MKTB
+        STA ARG
+        LDA MKTB+1
+        STA ARG+1
+        LDA MKDP
+        STA ARG+2
+        LDA MKDP+1
+        STA ARG+3
+        LDA MKTL
+        STA MKMN
+        LDA MKTL+1
+        STA MKMN+1
+        JSR mkmv
+zmg1:    LDA MKTL                ; the piece before, from the table's end
+        ORA MKTL+1
+        BEQ zmg9
+        SEC
+        LDA MKTL
+        SBC #4
+        STA MKTL
+        BCS zmg2
+        DEC MKTL+1
+zmg2:    CLC                     ; its entry
+        LDA MKDP
+        ADC MKTL
+        STA ARG+2
+        LDA MKDP+1
+        ADC MKTL+1
+        STA ARG+3
+        LDY #3
+zmg3:    LDA (ARG+2),Y
+        STA MKEA,Y
         DEY
-        LDA (W),Y
-        ADC N0
-        STA N0
-        INY
-        LDA (W),Y
-        ADC N1
-        STA N1
-        JSR w4
-        JMP mg1
-mg2:    JSR w4                  ; W2: the pieces' end
+        BPL zmg3
+        SEC                     ; its bytes in the file: before the last's
+        LDA MKTB
+        SBC MKMN
+        STA MKTB
+        STA ARG
+        LDA MKTB+1
+        SBC MKMN+1
+        STA MKTB+1
+        STA ARG+1
+        LDA MKEA
+        STA ARG+2
+        LDA MKEA+1
+        STA ARG+3
+        JSR mkmv
+        JMP zmg1
+zmg9:    PLA
+.ifdef C128
+        STA MMU_CR
+.else
+        STA R6510
+.endif
+        JMP mkrest
+; mkmv: MKMN bytes from ARG up to ARG+2 (not below ARG), the last first
+mkmv:   CLC
+        LDA ARG
+        ADC MKMN
+        STA ARG
+        LDA ARG+1
+        ADC MKMN+1
+        STA ARG+1
         CLC
-        LDA W
-        ADC N0
-        STA W2
-        LDA W+1
-        ADC N1
-        STA W2+1
-        SEC
-        LDA W
-        SBC #4
-        STA W
-        BCS mg3
-        DEC W+1
-mg3:    SEC                     ; the piece before, from the table's end
-        LDA W
-        SBC #4
-        STA W
-        BCS mg4
-        DEC W+1
-mg4:    LDA W
-        CMP #<rtend
-        LDA W+1
-        SBC #>rtend
-        BCC mkrn
-        LDY #2
-        LDA (W),Y
-        STA N4                  ; N4/N5 its length, N2/N3 from its end,
-        INY                     ;  N0/N1 to its end
-        LDA (W),Y
-        STA N5
-        LDA W2
-        STA N2
-        LDA W2+1
-        STA N3
-        SEC
-        LDA W2
-        SBC N4
-        STA W2
-        LDA W2+1
-        SBC N5
-        STA W2+1
+        LDA ARG+2
+        ADC MKMN
+        STA ARG+2
+        LDA ARG+3
+        ADC MKMN+1
+        STA ARG+3
         LDY #0
-        CLC
-        LDA (W),Y
-        ADC N4
-        STA N0
-        INY
-        LDA (W),Y
-        ADC N5
-        STA N1
-        LDY #0
-mg5:    LDA N4
-        ORA N5
-        BEQ mg3
-        LDA N2
-        BNE mg6
-        DEC N3
-mg6:    DEC N2
-        LDA N0
-        BNE mg7
-        DEC N1
-mg7:    DEC N0
-        LDA (N2),Y
-        STA (N0),Y
-        LDA N4
-        BNE mg8
-        DEC N5
-mg8:    DEC N4
-        JMP mg5
+zmv1:    LDA MKMN
+        ORA MKMN+1
+        BEQ zmv9
+        LDA ARG
+        BNE zmv2
+        DEC ARG+1
+zmv2:    DEC ARG
+        LDA ARG+2
+        BNE zmv3
+        DEC ARG+3
+zmv3:    DEC ARG+2
+        LDA (ARG),Y
+        STA (ARG+2),Y
+        LDA MKMN
+        BNE zmv4
+        DEC MKMN+1
+zmv4:    DEC MKMN
+        JMP zmv1
+zmv9:    RTS
+;@FIXEND
+mkrest: JSR sys_init
+        JSR basout
 mkrn:   JSR rtini
         LDA MKDP
         STA DP
@@ -4108,7 +4127,14 @@ mkw:    PHA
         LDA MKTOT+1
         ADC N1
         STA MKTOT+1
-        LDA MKFID
+        BIT MKCNT               ; (counting only)
+        BPL mkw1
+        PLA
+        LDX DSP
+        LDA #0
+        STA N1
+        RTS
+mkw1:   LDA MKFID
         STA R0
         LDA MKFID+1
         STA R0+1
@@ -4147,6 +4173,432 @@ mkclose: LDX DSP
         CMP #0
         BNE mkerr
         RTS
+; ---------------- step 5: MAKE shakes the runtime too
+; fthbuild.py cuts the runtime after mkgo's part (fixend to rtend) into
+; MKNG groups: mkgsz their sizes, mkgfl their flags (bit 7 it falls into
+; the next, bit 6 a header: never kept, bits 0-5 how many of mkgdp's group
+; numbers it needs), mkpix the group at each page's start, mkrts those
+; mkgo's part needs. MAKE: each group's start at MKGS (above the words'
+; table at HERE), a mark each at MKMK (1 kept, 2 its needs marked too);
+; every byte pair of a word kept that falls in the runtime keeps its
+; group; then the groups they need, again until none is added.
+mkall:  STA MKAR2               ; A 0: the table's entries, $80: the bytes
+        JSR mkruns
+        LDA MKAR2
+        JMP mkpcs
+mkrtg:  LDA MKN                 ; MKGS: HERE + 3 a word
+        STA N0
+        LDA MKN+1
+        STA N1
+        ASL N0
+        ROL N1
+        CLC
+        LDA N0
+        ADC MKN
+        STA N0
+        LDA N1
+        ADC MKN+1
+        STA N1
+        CLC
+        LDA DP
+        ADC N0
+        STA MKGS
+        STA W
+        LDA DP+1
+        ADC N1
+        STA MKGS+1
+        STA W+1
+        CLC
+        LDA W
+        ADC #<MKNG2
+        STA MKMK
+        LDA W+1
+        ADC #>MKNG2
+        STA MKMK+1
+        LDA #0
+        STA MKDC
+zrgr:   CLC                     ; the room: below the source (moved up once)
+        LDA MKMK
+        ADC #<MKNG
+        TAY
+        LDA MKMK+1
+        ADC #>MKNG
+        CMP SRCV+1
+        BCC zrg1
+        BNE zrg0
+        CPY SRCV
+        BCC zrg1
+zrg0:   LDA MKDC
+        BNE zrg0a
+        INC MKDC
+        JSR grow
+        JMP zrgr
+zrg0a:  JMP cb8
+zrg1:    LDA #<fixend            ; the starts (and rtend after the last)
+        STA N0
+        LDA #>fixend
+        STA N1
+        LDA #<mkgsz
+        STA W2
+        LDA #>mkgsz
+        STA W2+1
+        LDA #<MKNG
+        STA N2
+        LDA #>MKNG
+        STA N3
+zrg2:    LDY #0
+        LDA N0
+        STA (W),Y
+        INY
+        LDA N1
+        STA (W),Y
+        LDA W
+        CLC
+        ADC #2
+        STA W
+        BCC zrg3
+        INC W+1
+zrg3:    LDA N2
+        ORA N3
+        BEQ zrg5
+        LDY #0
+        CLC
+        LDA N0
+        ADC (W2),Y
+        STA N0
+        BCC zrg4
+        INC N1
+zrg4:    INC W2
+        BNE zrg4a
+        INC W2+1
+zrg4a:   LDA N2
+        BNE zrg4b
+        DEC N3
+zrg4b:   DEC N2
+        JMP zrg2
+zrg5:    LDA #<MKNG              ; no marks (W is MKMK now)
+        STA N2
+        LDA #>MKNG
+        STA N3
+        LDY #0
+zrg6:    LDA N2
+        ORA N3
+        BEQ zrg7
+        TYA
+        STA (W),Y
+        INC W
+        BNE zrg6a
+        INC W+1
+zrg6a:   LDA N2
+        BNE zrg6b
+        DEC N3
+zrg6b:   DEC N2
+        JMP zrg6
+zrg7:    LDX #0                  ; mkgo's part's needs
+zrg8:    LDA mkrts,X
+        STA MKG
+        LDA mkrts+1,X
+        STA MKG+1
+        AND MKG
+        CMP #$FF
+        BEQ zrg9
+        STX N2
+        JSR mkgm
+        LDX N2
+        INX
+        INX
+        BNE zrg8
+zrg9:    JSR mkbeg               ; the words kept: their byte pairs
+        BEQ zrgc
+zrga:    LDY #2
+        LDA (R2),Y
+        BPL zrgb
+        JSR mkent
+        LDA W2
+        STA R0
+        LDA W2+1
+        STA R0+1
+zrga1:   CLC
+        LDA R0
+        ADC #1
+        TAY
+        LDA R0+1
+        ADC #0
+        CMP MKE+1
+        BCC zrga2
+        BNE zrgb
+        CPY MKE
+        BCS zrgb
+zrga2:   LDY #0
+        LDA (R0),Y
+        STA N0
+        INY
+        LDA (R0),Y
+        STA N1
+        JSR mkgof
+        BCC zrga3
+        JSR mkgm
+zrga3:   INC R0
+        BNE zrga1
+        INC R0+1
+        JMP zrga1
+zrgb:    JSR mknxt
+        BNE zrga
+zrgc:    LDA #0                  ; what the groups kept need, until no more
+        STA MKCH
+        STA MKG2
+        STA MKG2+1
+        LDA #<mkgfl
+        STA W
+        LDA #>mkgfl
+        STA W+1
+        LDA #<mkgdp
+        STA W2
+        LDA #>mkgdp
+        STA W2+1
+        LDA MKMK
+        STA R0
+        LDA MKMK+1
+        STA R0+1
+zrgd:    LDA MKG2
+        CMP #<MKNG
+        BNE zrge
+        LDA MKG2+1
+        CMP #>MKNG
+        BEQ zrgk
+zrge:    LDY #0
+        LDA (W),Y
+        AND #$3F
+        STA MKDC
+        LDA (R0),Y
+        CMP #1
+        BNE zrgj
+        LDA #2
+        STA (R0),Y
+        LDA (W),Y
+        BPL zrgf
+        CLC                     ; it falls into the next
+        LDA MKG2
+        ADC #1
+        STA MKG
+        LDA MKG2+1
+        ADC #0
+        STA MKG+1
+        JSR mkgm
+zrgf:    LDA #0
+        STA MKDY
+zrgg:    LDA MKDY
+        CMP MKDC
+        BEQ zrgj
+        ASL
+        TAY
+        LDA (W2),Y
+        STA MKG
+        INY
+        LDA (W2),Y
+        STA MKG+1
+        JSR mkgm
+        INC MKDY
+        JMP zrgg
+zrgj:    LDA MKDC                ; the next group
+        ASL
+        CLC
+        ADC W2
+        STA W2
+        BCC zrgj1
+        INC W2+1
+zrgj1:   INC W
+        BNE zrgj2
+        INC W+1
+zrgj2:   INC R0
+        BNE zrgj3
+        INC R0+1
+zrgj3:   INC MKG2
+        BNE zrgd
+        INC MKG2+1
+        JMP zrgd
+zrgk:    LDA MKCH
+        BEQ zrgz
+        JMP zrgc
+zrgz:    RTS
+; mkgof: C set when N0/N1 is in the runtime after mkgo's part: MKG its group
+mkgof:  LDA N0
+        CMP #<fixend
+        LDA N1
+        SBC #>fixend
+        BCC zgf8
+        LDA N0
+        CMP #<rtend
+        LDA N1
+        SBC #>rtend
+        BCS zgf8
+        SEC
+        LDA N1
+        SBC #>fixend
+        ASL
+        TAY
+        LDA mkpix,Y
+        STA MKG
+        LDA mkpix+1,Y
+        STA MKG+1
+        STA W3+1                ; W3: MKGS + 2 MKG (Y 2: the next one's start)
+        LDA MKG
+        ASL
+        ROL W3+1
+        CLC
+        ADC MKGS
+        STA W3
+        LDA W3+1
+        ADC MKGS+1
+        STA W3+1
+zgf1:    LDY #2
+        LDA N0
+        CMP (W3),Y
+        INY
+        LDA N1
+        SBC (W3),Y
+        BCC zgf9
+        INC MKG
+        BNE zgf2
+        INC MKG+1
+zgf2:    CLC
+        LDA W3
+        ADC #2
+        STA W3
+        BCC zgf1
+        INC W3+1
+        JMP zgf1
+zgf9:   SEC
+        RTS
+zgf8:   CLC
+        RTS
+; mkgm: the group MKG kept (MKCH set when new), unless a header
+mkgm:   CLC
+        LDA #<mkgfl
+        ADC MKG
+        STA W3
+        LDA #>mkgfl
+        ADC MKG+1
+        STA W3+1
+        LDY #0
+        LDA (W3),Y
+        AND #$40
+        BNE zgm9
+        CLC
+        LDA MKMK
+        ADC MKG
+        STA W3
+        LDA MKMK+1
+        ADC MKG+1
+        STA W3+1
+        LDA (W3),Y
+        BNE zgm9
+        LDA #1
+        STA (W3),Y
+        STA MKCH
+zgm9:    RTS
+; mkruns: (MKAR2 0) a table entry for each run of groups kept, ($80)
+; their bytes
+mkruns: LDA #0
+        STA MKG2
+        STA MKG2+1
+        STA MKRN                ; (bit 7: in a run, from MKRS)
+        LDA MKGS
+        STA R0
+        LDA MKGS+1
+        STA R0+1
+        LDA MKMK
+        STA W
+        LDA MKMK+1
+        STA W+1
+zmr1:    LDA MKG2
+        CMP #<MKNG
+        BNE zmr2
+        LDA MKG2+1
+        CMP #>MKNG
+        BEQ zmr5
+zmr2:    LDY #0
+        LDA (W),Y
+        BEQ zmr3
+        BIT MKRN                ; kept: a run starts, or goes on
+        BMI zmr4
+        LDA (R0),Y
+        STA MKRS
+        INY
+        LDA (R0),Y
+        STA MKRS+1
+        LDA #$80
+        STA MKRN
+        BNE zmr4
+zmr3:    BIT MKRN                ; not: a run ends here
+        BPL zmr4
+        JSR mrout
+zmr4:    INC W
+        BNE zmr4a
+        INC W+1
+zmr4a:   CLC
+        LDA R0
+        ADC #2
+        STA R0
+        BCC zmr4b
+        INC R0+1
+zmr4b:   INC MKG2
+        BNE zmr1
+        INC MKG2+1
+        JMP zmr1
+zmr5:    BIT MKRN
+        BPL zmr9
+        LDY #0
+; mrout: the run from MKRS to the start at R0
+mrout:  LDY #0
+        LDA #0
+        STA MKRN
+        SEC
+        LDA (R0),Y
+        SBC MKRS
+        STA N0
+        INY
+        LDA (R0),Y
+        SBC MKRS+1
+        STA N1
+        LDA R0
+        PHA
+        LDA R0+1
+        PHA
+        LDA W
+        PHA
+        LDA W+1
+        PHA
+        BIT MKAR2
+        BMI zmro1
+        LDA MKRS
+        STA MKTE
+        LDA MKRS+1
+        STA MKTE+1
+        LDA N0
+        STA MKTE+2
+        LDA N1
+        STA MKTE+3
+        LDA #4
+        STA N0
+        LDA #0
+        STA N1
+        LDA #<MKTE
+        LDY #>MKTE
+        JSR mkw
+        JMP zmro2
+zmro1:   LDA MKRS
+        LDY MKRS+1
+        JSR mkw
+zmro2:   PLA
+        STA W+1
+        PLA
+        STA W
+        PLA
+        STA R0+1
+        PLA
+        STA R0
+zmr9:    RTS
 ; oplen: the length of the 6502 instruction A (1, 2 or 3; N4 used)
 oplen:  STA N4
         CMP #$20
@@ -4177,7 +4629,6 @@ ol3:    LDA #3
         RTS
 prgld:  .word PRGSTART
 mkjmp:  .byte $4C,0,0
-mkz4:   .byte 0,0,0,0
 
 ;@RT
 ; ---------------- step 3: the words' helpers ----------------
@@ -6193,8 +6644,70 @@ w_color: JSR mktook
         STA PF_BORDER
         LDA SLO,X
         STA PF_BG
+.ifdef C128
+        BIT qu_80               ; (step 5) 80 columns: the VDC's background
+        BPL wco9
+        STX SXK
+        AND #15
+        TAY
+        LDX #26
+        JSR vdc_get
+        AND #$F0
+        ORA vdctab,Y
+        JSR vdc_set
+        LDX SXK
+wco9:
+.endif
         INX
         INX
+        RTS
+;@ COLOR?
+w_colorq: DEX                   ; ( -- border paper ) (step 5) read back
+        DEX
+        LDA PF_BORDER
+        AND #15
+        STA SLO+1,X
+.ifdef C128
+        STX SXK
+        JSR pap_get
+        LDX SXK
+.else
+        LDA PF_BG
+        AND #15
+.endif
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        STA SHI+1,X
+        RTS
+;@ INK?
+w_inkq: DEX                     ; ( -- c ) the text's colour (step 5)
+.ifdef C128
+        STX SXK
+        JSR ink_get
+        LDX SXK
+.else
+        LDA COLOR
+        AND #15
+.endif
+        STA SLO,X
+        LDA #0
+        STA SHI,X
+        RTS
+;@ AT-XY?
+w_atxyq: DEX                    ; ( -- col row ) where the cursor is (step 5)
+        DEX
+        STX XS
+        SEC
+        JSR PLOT
+        TXA
+        LDX XS
+        STA SLO,X
+        TYA
+        STA SLO+1,X
+        LDA #0
+        STA SHI,X
+        STA SHI+1,X
         RTS
 ;@ INK
 w_ink:  LDA SLO,X               ; ( c -- ) the text's colour
@@ -7074,28 +7587,46 @@ w_make: STX DSP                 ; MAKE NAME WORD: the runtime and the words
         LDA MKBAD
         BEQ wmk1
         JMP abort
-wmk1:   LDA #<prghd
+wmk1:   JSR mkrtg               ; (step 5) the runtime's groups it needs
+        LDA #$80                ; counted first: the table's length, the
+        STA MKCNT               ;  pieces' (MKTB: where the table will be)
+        LDA #0
+        STA MKTOT
+        STA MKTOT+1
+        JSR mkall
+        LDA MKTOT
+        STA MKTL
+        LDA MKTOT+1
+        STA MKTL+1
+        LDA #0
+        STA MKTOT
+        STA MKTOT+1
+        LDA #$80
+        JSR mkall
+        CLC
+        LDA MKTOT
+        ADC #<fixend
+        STA MKTB
+        LDA MKTOT+1
+        ADC #>fixend
+        STA MKTB+1
+        LDA #0
+        STA MKCNT
+        LDA #<prghd
         STA MKHD
         LDA #>prghd
         STA MKHD+1
-        LDA #<rtend
+        LDA #<fixend
         STA MKTO
-        LDA #>rtend
+        LDA #>fixend
         STA MKTO+1
         LDA #<mkgo
         LDY #>mkgo
-        JSR mkfile
-        LDA #0                  ; the table, the pieces after it
-        JSR mkpcs
-        LDA #4                  ; (its end: 4 zeros)
-        STA N0
+        JSR mkfile              ; the head, mkgo's part
+        LDA #$80                ; the pieces, then the table
+        JSR mkall
         LDA #0
-        STA N1
-        LDA #<mkz4
-        LDY #>mkz4
-        JSR mkw
-        LDA #$80
-        JSR mkpcs
+        JSR mkall
 mkdone: JSR mkclose
         LDA MKTOT
         LDX MKTOT+1
@@ -7119,6 +7650,7 @@ w_help: JSR rt_prs
         .byte " LOAD ",34,"F",34,"  SAVE [",34,"F",34,"]  INCLUDE F (.FTH)",13
         .byte " BYE: BACK TO THE SHELL  RUN ",34,"PROGRAM",34,13
         .byte " CLS AT-XY COLOR INK PLOT TEXT SCREEN@",13
+        .byte " AT-XY? COLOR? INK?: READ BACK",13
         .byte " KEY? GETKEY? JOY MOUSE K-F1 ... K-F8",13
         .byte " NOTE SOUND QUIET VOLUME VOICE WAVE SFX",13
         .byte " MS TIME&DATE TURBO RANDOM FREE DOS",34," DS",13
@@ -7167,6 +7699,16 @@ MKFID:  .res 2
 MKFIX:  .res 1
 MKTOT:  .res 2
 MKTE:   .res 4
+MKCNT:  .res 1                ; (step 5) $80: mkw counts only
+MKAR2:  .res 1
+MKGS:   .res 2                ;  the groups' starts, their marks
+MKMK:   .res 2
+MKG:    .res 2                ;  a group, a counter
+MKG2:   .res 2
+MKDC:   .res 1                ;  its needs' count, the one at
+MKDY:   .res 1
+MKRN:   .res 1                ;  in a run, from
+MKRS:   .res 2
 ABRTV:  .res 2                ; (step 4) after an error: reset, or a made program's end
 DEFN:   .res 1                ; 1: a word being defined (OLDDP, OLDLAT: before it)
 OLDDP:  .res 2
