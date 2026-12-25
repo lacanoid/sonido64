@@ -1,10 +1,10 @@
 # DUP, the disk tool
 
-DUP 0.05 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the .d81 and the CLI disk; not on the .d64, which has no block for it): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there (the user, 2026-12-13: "call the disk tool DUP"). 7253 bytes, 29 blocks (0.04: 6494, 26).
+DUP 0.05 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the main, CLI and languages disks): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there. 7253 bytes, 29 blocks.
 
 ## What it does
 
-The verbs (the user, 2026-12-13: "verb names for dup are ok"):
+The verbs:
 
 | Typed | Does | Writes |
 | --- | --- | --- |
@@ -27,13 +27,13 @@ The verbs (the user, 2026-12-13: "verb names for dup are ok"):
 | `DUP UNDO [9]` | the [undo copy](#the-undo-copy) written back, asked | the directory's track |
 | `DUP @[CMD]` | the drive's answer, or the command sent and its answer (one starting with `N`, `S`, `R`, `C`, `V` or `B` asked) | as the command |
 
-`9:` before a word, or alone, means drive 9 (`DUP INFO 9:`, `DUP TYPE 9:NOTES SEQ`, `DUP @9:I0`); else DUP's own drive. `PAT` takes `*` and `?` as the DOS's do; a folder is named by its label (`TO GAMES`). **Every verb that writes asks first** (0.04; the user: "PIP,DUP,INFO/SYSINFO ok"), naming the drive and the disk as read from its header, as [DISKUTIL.md](DISKUTIL.md#safety) does: `SORT DRIVE 9, "OLD NAME" T9? (Y/N)` (NEW says `FORMAT`). Y goes on, any other key (RUN/STOP too) says `CANCELLED` and nothing is written. SORT, MOVE, FOLDER, TYPE, LOCK and UNLOCK ask before their first block is written (`NO CHANGE`: not asked); 0.03 asked only NEW, VALIDATE, SCRATCH and `@N`/`@S`. INFO, CHECK, BLOCK, INIT and DRIVE write nothing and ask nothing. (0.03 sent its own `U1` in place of an asked `@N...` or `@S...`: fixed.) **`/F` (force) on any verb asks nothing** (the user: "you can add a switch /f to pip and dup to suppress questions and force things").
+`9:` before a word, or alone, means drive 9 (`DUP INFO 9:`, `DUP TYPE 9:NOTES SEQ`, `DUP @9:I0`); else DUP's own drive. `PAT` takes `*` and `?` as the DOS's do; a folder is named by its label (`TO GAMES`). **Every verb that writes asks first** (0.04), naming the drive and the disk as read from its header, as [DISKUTIL.md](DISKUTIL.md#safety) does: `SORT DRIVE 9, "OLD NAME" T9? (Y/N)` (NEW says `FORMAT`). Y goes on, any other key (RUN/STOP too) says `CANCELLED` and nothing is written. SORT, MOVE, FOLDER, TYPE, LOCK and UNLOCK ask before their first block is written (`NO CHANGE`: not asked). INFO, CHECK, BLOCK, INIT and DRIVE write nothing and ask nothing. **`/F` (force) on any verb asks nothing**, as pip's `/F`.
 
 **From CLI**: `FORMAT` runs `*:DUP NEW %`, `RELABEL` `*:DUP LABEL %`, `VALIDATE` `*:DUP VALIDATE %` (CLI.APP, CLI 0.19), as COPY runs pip. DUP uses the drive it came from, so with CLI on another drive the drive is written: `FORMAT 9: "NAME,ID"`.
 
 ## Its prompt
 
-With a verb, DUP does it and ends. Without one it **loops** (the user, 2026-12-13: "dup and pip should run in REPL loops which end on empty input line (enter)"): `DUP>`, a line, the verb, its result or the drive's error, and again; an empty line ends it. pip does the same at `PIP>` (both from `common/repl.inc`).
+With a verb, DUP does it and ends. Without one it **loops**: `DUP>`, a line, the verb, its result or the drive's error, and again; an empty line ends it. pip does the same at `PIP>` (both from `common/repl.inc`).
 
 ## How it works
 

@@ -2,7 +2,7 @@
 
 The user, 2026-12-18: "some kind if installer app, which copies/updates run64 to the big disk drive (u64 internal, etc), so we can run comfortably from there. mac classing has a cute nice installer app."
 
-**State: a design note (2026-12-18), nothing built.** INSTALLER 0.01 (`INSTALLER.R64`) waits for the partitions work (the drive, partition and path routines in `common/`) and will be built on them. This page says what running from a folder needs, then how the installer works.
+**State: a design note (2026-12-18), nothing built.** INSTALLER 0.01 (`INSTALLER.R64`) waits for the partitions work's path layer ([PARTITIONS.md](PARTITIONS.md); `common/parts.inc` so far) and will be built on it. This page says what running from a folder needs, then how the installer works.
 
 ## Where run64 expects its home
 
@@ -47,19 +47,20 @@ Programs look their files up by name, so **home holds every file a program names
 
 INSTALLER 0.01, `INSTALLER.R64`, the main .d81's first file after RUN64; mac64 skin, the mouse ([GUI.md](GUI.md)); the screens, each a window as the classic Mac Installer's:
 
-1. **Welcome**: what it does, the release it installs (`RUN64 0.73`), from which disk (`8: RUN64 2612180703`). CONTINUE, QUIT.
+1. **Welcome**: what it does, the release it installs (`RUN64 0.84`), from which disk (`8: RUN64 2612180703`). CONTINUE, QUIT.
 2. **Easy Install / Custom Install** (a pop-up): Easy is everything; Custom a list with a check box and the blocks of each group (the main disk today: the system 321, the apps 533, BIN 265, TOOLS 384, MUSIC 154, DEMOS 330, HELP 55, TEXTS 49, SOUNDS 10, MATH 5, TESTS 3; 2109 in all; LANGUAGES when on the source). The system and the root's apps cannot be unticked.
 3. **The destination**: the drives present (8-11, their kind as SYSINFO's detection names it: `10 ULTIMATE`), the partition and folder (default `10:/SD/RUN64`, the Ultimate's SD), SWITCH DISK, NEW FOLDER; `NEEDS 2109 BLOCKS, 65535 FREE`, INSTALL lit only when it fits.
 4. **Installing**: a progress bar, the file (`CALC.R64`, 12 of 88), STOP. Copies as pip 0.03 does (`docs/PIP.md`: buffered, LOAD with JiffyDOS; its routines moved to `common/` for it), the type kept (PRG, SEQ, USR), the folders made (`MD:`). STOP finishes no file half: the one being copied is scratched, and the screen says what is there and that INSTALL again completes it (an update, below).
 5. **Finished**: `INSTALLATION WAS SUCCESSFUL`, and how to start: `LOAD"RUN64",10` in that folder; on an error, the drive's message (`72,DISK FULL,00,00`), what was copied, TRY AGAIN.
 
-**Updating**: the installer writes **`INSTALL.INF`** in home, a SEQ, one line a file: the folder, name, type, blocks, version (the program's, else the release) and a 16-bit checksum, made by the build from the disk's files. Finding one at the destination, the destination screen says `UPDATE 0.72 TO 0.73`, and only the lines that differ are copied (the old checksum against the new: two small files read, no file compared byte by byte). A file the installer did not write is never touched; one it wrote that is no longer on the disk stays, listed.
+**Updating**: the installer writes **`INSTALL.INF`** in home, a SEQ, one line a file: the folder, name, type, blocks, version (the program's, else the release) and a 16-bit checksum, made by the build from the disk's files. Finding one at the destination, the destination screen says `UPDATE 0.83 TO 0.84`, and only the lines that differ are copied (the old checksum against the new: two small files read, no file compared byte by byte). A file the installer did not write is never touched; one it wrote that is no longer on the disk stays, listed.
 
 **Kept, never written over** (written by the user or by the programs at run time): `MB64.CFG` and other `NAME.CFG`, `FEEDBACK` (FBLINE), `PALETTE.DAT`, `SPEED.RES` and `SPEEDTEST.*`, `INFO.TXT`, and the user's own documents (`.SN64`, `.CAL`, `.IN64`, `.CHK`, texts). Shipped files a user may change (`-APPS` by PREFS and UPDATEDB, `ALARMS.SN64`, `RELEASE.CHK` with the answers): changed since installed (checksum) means kept, and the finish screen names them (`KEPT: RELEASE.CHK, CHANGED`); a new `-APPS` is then made by PREFS SCAN.
 
 **Booting from it**: the installed `RUN64` loads from its folder; the installer writes `RUN64.HOM` beside it. On the U64: Bench or the Ultimate's menu into `/SD/RUN64`, then `LOAD"RUN64",10` and RUN. (The Ultimate's own start-up settings, to set a program run at power-on, are named on the finish screen as instructions only.)
 
 ## Answered on the U64 (DRVPROBE 0.01, 2026-12-19: PROBE-0.81-001)
+<a id="to-find-out-on-the-u64-latest-firmware"></a>
 
 The user's machine answers `GET_HWINFO` with **C64 ULTIMATE**; drive 10 is the software IEC target (`IEC IDENTIFY`: SOFTWARE IEC TARGET V1.0; `UI`: `73,U64HD ULTIMATE DOS V2.0`), with JiffyDOS on the C64.
 

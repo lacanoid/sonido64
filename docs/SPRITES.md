@@ -1,6 +1,6 @@
 # Sprites: the multiplexer
 
-`common/spritemux.inc`: up to 64 **virtual sprites** on the VIC-II's 8 (or fewer) hardware sprites, each hardware sprite used again further down the frame. It runs inside [RASTER](RASTER.md)'s display list, not an IRQ of its own. First user: BALLS 0.10 (the user: "build a sprite multiplexer and make it possible to have many more balls"), which keeps to 8: as many as its physics move every frame on PAL and NTSC (built with `MAXB` 64, it goes to 64).
+`common/spritemux.inc`: up to 64 **virtual sprites** on the VIC-II's 8 (or fewer) hardware sprites, each hardware sprite used again further down the frame. It runs inside [RASTER](RASTER.md)'s display list, not an IRQ of its own. First user: BALLS (0.10), which keeps to 8: as many as its physics move every frame on PAL and NTSC (built with `MAXB` 64, it goes to 64).
 
 ## Using it
 

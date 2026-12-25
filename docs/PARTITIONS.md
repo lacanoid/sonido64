@@ -1,6 +1,6 @@
 # Partitions and big drives
 
-A design note (2026-12-18; the user, after the U64's firmware upgrade: "we will need better partition support, in a nice user friendly way (so that they look kind of like directories, i guess). big disk drive support is still a bit confusing to the user"). The code: `common/parts.inc` (the DOS side, shared: Bench now, the installer later), Bench's hooks in `mb/mbparts.inc`.
+A design note (2026-12-18; the user: "we will need better partition support, in a nice user friendly way (so that they look kind of like directories, i guess). big disk drive support is still a bit confusing to the user"). The code: `common/parts.inc` (the DOS side, shared: Bench now, the installer later), Bench's hooks in `mb/mbparts.inc`.
 
 ## Where partitions live
 
@@ -11,7 +11,7 @@ A design note (2026-12-18; the user, after the U64's firmware upgrade: "we will 
 | CMD HD, FD, RAMLink | many, each a native or a 1541/1571/1581 one (`CP n`, `$=P`, `G-P`) | in native ones | 16 | real (up to 65535) |
 | the Ultimate's software IEC drive (firmware 3.15a and later) | the partition list (the menu's partition config, an `.IPR` file): each a folder of the Ultimate's file system (`/SD/...`, `/USB0/...`) or a disk image; with no config only `1 RAMDISK`, `/Temp` | `CD:NAME`, `CD←`, `CD//` (each partition keeps its own) | cut to 16, **no aliases**: long names alike in 16 list alike | at most 65535 (`$FFFF`: "16 MB or more") |
 
-The firmware's software IEC drive (GideonZ/1541ultimate, `software/io/iec`, "completely renewed" in 3.15a, 2026-09-11) speaks CMD's dialect: `CP n` answers `02,PARTITION SELECTED`, a bad one `77`; `G-P` gives 31 bytes (type, number, name); `$=P` lists the partitions, the number in the blocks column; a directory that cannot be gone to is `71,DIRECTORY ERROR`. Why `CD←` gave 71 in `MUSIC/BONZILLOSCOPE` (FEEDBACK-0.73-015): **Bench's bug**, not the firmware's (3.15a turns `←` into `..`). Since 0.59 `cd_send` called `busy_on` between setting the command's length in A and sending it, and `busy_on` returns the pointer's Y position in A: `CD←` went out as long as that (or 2 bytes, `CD`, when the pointer was busy already), the rest junk. VICE's host-folder drive refused it the same way; fixed in 0.74 (`CD:NAME` had the same junk after the name, which drives forgave). Going up still falls back (below), for drives that refuse `CD←`.
+The firmware's software IEC drive (GideonZ/1541ultimate, `software/io/iec`, "completely renewed" in 3.15a, 2026-09-11) speaks CMD's dialect: `CP n` answers `02,PARTITION SELECTED`, a bad one `77`; `G-P` gives 31 bytes (type, number, name); `$=P` lists the partitions, the number in the blocks column; a directory that cannot be gone to is `71,DIRECTORY ERROR`; 3.15a turns `CD←` into `..` (0.74 fixed Bench's own bug that sent `CD←` with junk). Going up still falls back (below), for drives that refuse `CD←`.
 
 ## Bench
 
@@ -21,7 +21,7 @@ The firmware's software IEC drive (GideonZ/1541ultimate, `software/io/iec`, "com
 - **Kept**: the partition per drive while Bench runs, and in the place kept (`MB64.STATE`, `MB64.CFG`); back from a program without them, the drive's own current partition (`G-P`).
 - **Names alike**: names of 16 characters that are the same are marked `(1)`, `(2)` ... after the name; the drive opens the first of them only (use the Ultimate's menu for the others).
 - **Free**: 65535 blocks shows as `16 MB+ FREE` (the most the bus can say; VICE's host folder says it too); the partition list shows `PARTITIONS:`.
-- **The cost** (ubench, 0.75): about 1 KB. Most of it in **HICODE3**, a new part run at $4900-$4CFF (free RAM between the menu's buffer, MN_RAM $4600-$48FF, and the BSS; its image the file's last part, copied after HICODE and HICODE2, whose images lie under it); `cd_cmd` in MAIN, `st_free` in HICODE2. HIRUN2 reaches $9EFF (the boot sector's 34 bytes read at the start went to $9F00, PS_BUF; with `MB_CFG_TEXT` an assert keeps HIBSS below $9D00). Room left in ubench: MAIN 186 bytes, HICODE 20, HICODE3 107, HIRUN2 478, BSS 57. All three builds keep everything (mb64 too).
+- **The cost** (ubench, 0.75): about 1 KB. Most of it in **HICODE3**, a new part run at $4900-$4CFF (free RAM between the menu's buffer, MN_RAM $4600-$48FF, and the BSS; its image the file's last part, copied after HICODE and HICODE2, whose images lie under it); `cd_cmd` in MAIN, `st_free` in HICODE2. All three builds keep everything (mb64 too); the room left: [SIZES.md](SIZES.md).
 - Help: `DRIVES.TXT` on the disk.
 
 ## ISHOWSPEED

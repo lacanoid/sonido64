@@ -2,7 +2,7 @@
 
 The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-Now imon has its internal commands and runs any other word as a program of that name on the current drive ([SHELL.md](CLI.md#imon)). **CLI** ([SHELL.md](CLI.md#cli)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Assigns are built (0.83: xdos64's table, the ASSIGN command, names through the file API: [FILEAPI.md](FILEAPI.md#as-built-083-step-4)); `C:`, search paths and the requirement checks are designed, not built.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([CLI.md](CLI.md#imon)). **CLI** ([CLI.md](CLI.md#cli)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Batch files are built (CLI 0.20, [below](#batch-files)), and assigns (0.83: xdos64's table, the ASSIGN command, names through the file API: [FILEAPI.md](FILEAPI.md#as-built-083-step-4)); `C:`, search paths, arguments by type and the requirement checks are designed, not built.
 
 ![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
@@ -20,7 +20,7 @@ Built into imon, a character each, so they never clash with a name:
 
 The drive's own commands do most of what a DOS does: delete, rename, copy on one drive, change and make directories. So most commands of a command set need no program at all, only a line that turns them into a drive command.
 
-Candidates for more internal commands, kept only if they stay small: `TYPE` (print a text file), `ASSIGN` (set an assign in the core).
+CLI adds `T` (TYPE), `!`, `.` (a batch file) and the switches ([CLI.md](CLI.md#cli)); ASSIGN is a program.
 
 ### Built-in commands: letters, a guideline
 
@@ -39,7 +39,7 @@ Candidates for more internal commands, kept only if they stay small: `TYPE` (pri
 | `@` | drive status, a command | `@` |
 | `R`, `^` | run | a program's name |
 | `X` | exit | `X` |
-| `.` | a batch file | designed (below) |
+| `.` | a batch file | `.` (CLI, [below](#batch-files)) |
 | `K`, `'` | typeahead | designed ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)) |
 | `N`, `O` | NEW, OLD | redone as memory operations (2026-12-13, [MEMORY.md](MEMORY.md#new-and-old-a-clean-tpa-and-back)); OLD's other meaning, Dartmouth BASIC's "load a program and edit it", becomes `LOAD NAME` |
 | `B` | boot | – |
@@ -89,14 +89,15 @@ In a program file, `CLI.APP` (built: CLI), a line a command, each starting with 
 | `%1N` | a number, in any form the base conversion reads: `123`, `$7B`, `%1111011`, `&173` (as imon's `$ + & %`, [FROM-RUN64.md](FROM-RUN64.md)) | in decimal (`123`), for BASIC and most programs |
 | `%1H` | the same | in hex, `$` and 4 digits (`$007B`), for SYS-like programs and the monitor |
 
-A word that does not fit (a letter for `N`) stops the command with `?TYPE  %1` and runs nothing, so a program is never given a bad number. `%` (everything) stays as typed. The number reading is the base conversion's own code, so the two come together (both queued, 2026-12-13).
- there is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"CLI.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
+A word that does not fit (a letter for `N`) stops the command with `?TYPE  %1` and runs nothing, so a program is never given a bad number. `%` (everything) stays as typed. The number reading is the base conversion's own code, so the two come together. (A program's own typed arguments, its template, are built: `common/args.inc`, [SHELL.md](SHELL.md#arguments).)
+
+There is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"CLI.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
 
 Where the definitions are kept between programs (imon is loaded again after each one, and reading the file from a 1541 every time is slow): by the core, in the REU or under BASIC's ROM ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)). To settle.
 
 ## Command sets
 
-The names a user types are a matter of habit, so a definitions file can make imon feel like another system's shell. A set is one `COMMANDS` file; a few small programs (TYPE, PIP, ASSIGN) serve every set. The sets ship as files (`AMIGADOS.CMD`, `CPM.CMD`, …), and the one in use is copied to `COMMANDS` (or named by a setting: to settle).
+The names a user types are a matter of habit, so a definitions file can make imon feel like another system's shell. A set is one program file as `CLI.APP`; a few small programs (PIP, ASSIGN, INFO) serve every set. Only the AmigaDOS set ships; others (`CPM`, ...) would be files of the same kind, the one in use copied to `CLI.APP` (or named by a setting: to settle).
 
 The full comparison, with more commands and notes on each system: [CMDSETS.md](CMDSETS.md).
 
@@ -154,8 +155,8 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 ```
 
 - **The core keeps them small.** The core does not read the text file: the shell (or the ASSIGN program) reads it and hands the core a compact table ([INTERNALS.md](INTERNALS.md#assigns-in-the-core)). The table lives in the REU's XDOS partition (0.83: no room under the KERNAL).
-- **Everywhere, through the KERNAL**: a special build of xdos64 hooks the KERNAL's OPEN, LOAD and SAVE (their vectors at $031A, $0330, $0332), so any program, not only our shells, can open `SYS:NOTES` and get a file on any device and in any directory. The hook changes the name and the device, then goes on to the KERNAL's own routine; a name without an assign passes untouched.
-- **Search paths**: an assign may stand for several places (`C:` = `8://C/`, `9://TOOLS/`, as the Amiga's multiple assigns and `PATH`); a file not found in the first is looked for in the next. Through the hook, a program finds its files wherever they are on the system.
+- **Everywhere, through the KERNAL** (planned): a special build of xdos64 hooks the KERNAL's OPEN, LOAD and SAVE (their vectors at $031A, $0330, $0332), so any program, not only our shells, can open `SYS:NOTES` and get a file on any device and in any directory. The hook changes the name and the device, then goes on to the KERNAL's own routine; a name without an assign passes untouched.
+- **Search paths** (planned): an assign may stand for several places (`C:` = `8://C/`, `9://TOOLS/`, as the Amiga's multiple assigns and `PATH`); a file not found in the first is looked for in the next. Through the hook, a program finds its files wherever they are on the system.
 - **A command directory**, as the Amiga's `C:`: when a typed name is neither internal nor defined, imon looks for the program on the current drive, then in `C:` if it is assigned.
 
 ## What imon does with a typed line
@@ -172,7 +173,7 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 
 ## Batch files
 
-**Built in CLI 0.20** (the user, 2026-12-14: "batch files for cli. i'm curious how you will pull this one off?"; designed 2026-12-11). A batch file is a list of command lines that CLI runs one after another, as if they were typed: kmon's `.` command and `s/startup` in the first run64, AmigaDOS's `EXECUTE` and `S:Startup-Sequence`, CP/M's `SUBMIT`. CLI only (not CLI128, not imon).
+**Built in CLI 0.20.** A batch file is a list of command lines that CLI runs one after another, as if they were typed: kmon's `.` command and `s/startup` in the first run64, AmigaDOS's `EXECUTE` and `S:Startup-Sequence`, CP/M's `SUBMIT`. CLI only (not CLI128, not imon).
 
 **The file**, `NAME.BAT`: numbered lines, as a BASIC program's but not tokenized, the format of `CLI.APP` (txed64's LINES mode writes it). A line is a command line as typed; `;` starts a note; `-` before a line: go on whatever happens.
 
@@ -192,12 +193,12 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 
 **Coming back, how.** A program run from a line takes the memory, CLI with it; when it ends CLI is loaded again and goes on. **The line number is the bookmark**: CLI keeps only the batch's state (56 bytes, `bst`: a mark, a sum, the drive, the number of the line run last, the next line's place and number, flags, the name and its words), and when back takes the first line with a higher number. The state lives in two places, checked by the mark and the sum, the first valid one taken:
 
-1. **In CLI's own copy in the REU** (with xdos64 and an REU): `bst` lies after `prev` (the `!` line), in the part `rx_keep` keeps before each program, so it comes back with CLI. No byte of the core: the core has none to spare (CORE's exchange area is full to `XSIG`, the nucleus has 4 + 5 bytes), and its pages are xdos64's (other work on it at the time).
+1. **In CLI's own copy in the REU** (with xdos64 and an REU): `bst` lies after `prev` (the `!` line), in the part `rx_keep` keeps before each program, so it comes back with CLI. No byte of the core: the core has none to spare (CORE's exchange area is full to `XSIG`, the nucleus has 4 + 5 bytes).
 2. **At `MEM_BATKEEP`, $DFA7-$DFFF**, in the RAM under the I/O (89 bytes; read and written with interrupts off, all RAM in), always: `bst`'s copy and the last program's line (33 bytes, for `NAME.BAT` when `NAME` was not there). Not page 2: SCREEN's stub and the pointer's picture are there ([MEMORY.md](MEMORY.md#page-2)). A program that writes the RAM under the I/O spoils it: then, without an REU, CLI says `-- BATCH LOST` and stops, never runs a wrong line. KEEP's `k_state+1` (CLI's own) says that a batch ran the program.
 
-**The file again**: CLI loads it whole at $3000 (LOAD, one call: the fast way, [SPEED.md](SPEED.md)), and walks its lines in memory as `CLI.APP`'s, the next line's place (2 bytes) and number kept as a seek between lines. After each program it is loaded again from the disk, REU or not, so a batch edited meanwhile (txed64 on it, a copy over it) goes on as it is now: the first line with a higher number than the one run last, read from the start (no seek after a load: the place may be another line now). Until CLI 0.21 (2026-12-18; the user: a batch file edited during a run was played as it was) xdos64 kept it in the REU as the block `BATCH` and brought it back after each program. No drive seek: CBM DOS's `P` is for REL files only, and the whole file is one LOAD.
+**The file again**: CLI loads it whole at $3000 (LOAD, one call: the fast way, [SPEED.md](SPEED.md)), and walks its lines in memory as `CLI.APP`'s, the next line's place (2 bytes) and number kept as a seek between lines. After each program it is loaded again from the disk, REU or not, so a batch edited meanwhile (txed64 on it, a copy over it) goes on as it is now: the first line with a higher number than the one run last, read from the start (no seek after a load: the place may be another line now). No drive seek: CBM DOS's `P` is for REL files only, and the whole file is one LOAD.
 
-**What it cost**: 972 bytes in CLI (6901 to 7873 bytes, 28 to 31 blocks; its `MAIN` to $2780, its BSS $2781-$28FF, `CLI.APP` from $2900, from $2800); nothing in the core or KEEP but CLI's own `k_state+1`.
+**What it cost**: 972 bytes in CLI; nothing in the core or KEEP but CLI's own `k_state+1`.
 
 **Typeahead** ([CLI.md](CLI.md#typeahead-an-idea-from-kmon64)) is the other half, still to do: a batch line runs a program; typeahead would give that program its keys. `ECHO OFF` is not there (every line is shown).
 
@@ -208,7 +209,7 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 - AmigaDOS is the preferred command set.
 - Assign names are 1 to 4 letters.
 - The spec is `8:` (not VMS's `8::`).
-- Batch files' state (2026-12-14, CLI 0.20): in CLI's copy in the REU and at $DFA7-$DFFF (under the I/O; until 2026-12-18 page 2, SCREEN's and the pointer's) with a mark and a sum, not in the core; a batch goes on across a program without xdos64 too ([Batch files](#batch-files)).
+- Batch files' state (CLI 0.20): in CLI's copy in the REU and at $DFA7-$DFFF (under the I/O) with a mark and a sum, not in the core; a batch goes on across a program without xdos64 too ([Batch files](#batch-files)).
 
 ## To settle
 

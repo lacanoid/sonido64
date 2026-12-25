@@ -17,9 +17,9 @@ The other systems, in the versions most people knew:
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | list a directory | `$` | DIR | DIR | DIRECTORY | DIR | ls | DIRECTORY |
 | list with details | `$` (blocks, type) | LIST | STAT | DIRECTORY/FULL | DIR | ls -l | DIRECTORY/FULL |
-| show a text file | (TYPE, planned) | TYPE | TYPE | TYPE | TYPE | cat | TYPE |
-| show it a page at a time | – | MORE | – | – | MORE | more, less | TYPE/PAGE |
-| copy a file | `@C:NEW=OLD` (one drive) | COPY | PIP NEW=OLD | COPY | COPY | cp | COPY |
+| show a text file | `T NAME` (CLI); READ | TYPE | TYPE | TYPE | TYPE | cat | TYPE |
+| show it a page at a time | READ; SPACE pauses | MORE | – | – | MORE | more, less | TYPE/PAGE |
+| copy a file | PIP (COPY in CLI); `@C:NEW=OLD` (one drive) | COPY | PIP NEW=OLD | COPY | COPY | cp | COPY |
 | delete a file | `@S:NAME` | DELETE | ERA | DELETE | DEL, ERASE | rm | DELETE |
 | rename a file | `@R:NEW=OLD` | RENAME | REN NEW=OLD | RENAME | REN | mv | RENAME |
 | protect a file | (sd2iec, CMD: `@L:NAME`) | PROTECT | STAT NAME $R/O | PROTECT | ATTRIB +R | chmod | SET PROTECTION |
@@ -37,12 +37,12 @@ The other systems, in the versions most people knew:
 | make a directory | `@MD:DIR` (sd2iec, CMD) | MAKEDIR | – | – | MD | mkdir | CREATE/DIRECTORY |
 | remove a directory | `@RD:DIR` (sd2iec, CMD) | DELETE | – | – | RD | rmdir | DELETE |
 | change drive | `#N` | CD DF1: | B: | ASSIGN DL1: DK | B: | cd (a mounted path) | SET DEFAULT DUA1: |
-| name a device or a path | (assigns, planned) | ASSIGN | – | ASSIGN | SUBST | ln -s | DEFINE |
+| name a device or a path | ASSIGN (0.83) | ASSIGN | – | ASSIGN | SUBST | ln -s | DEFINE |
 | format a disk | `@N:NAME,ID` | FORMAT | (a separate program) | INITIALIZE | FORMAT | mkfs | INITIALIZE |
 | check a disk, tidy its free space | `@V` | DISKDOCTOR | – | SQUEEZE | CHKDSK | fsck | ANALYZE/DISK_STRUCTURE |
 | free space | `$` (blocks free) | INFO | STAT | DIRECTORY (at the end) | DIR, CHKDSK | df | SHOW DEVICE |
 | copy a whole disk | (a program) | DISKCOPY | – | COPY/DEVICE | DISKCOPY | dd | BACKUP |
-| mount an image or a volume | (Minibench, drive U) | MOUNT | – | MOUNT | – | mount | MOUNT |
+| mount an image or a volume | (Minibench, `INFO IMAGE`) | MOUNT | – | MOUNT | – | mount | MOUNT |
 | the drive's status | `@` | – | – | – | – | – | – |
 
 ## Programs and the shell
@@ -50,10 +50,10 @@ The other systems, in the versions most people knew:
 | Does | C64 (drive, imon) | AmigaDOS | CP/M | RT-11 | MS-DOS | Unix | VMS |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | run a program | `NAME` | NAME | NAME | RUN NAME (or R) | NAME | name | RUN NAME |
-| run a command file | – | EXECUTE | SUBMIT | @FILE | NAME (.BAT) | sh file | @FILE |
-| the start-up commands | (boot) | S:Startup-Sequence | PROFILE.SUB (3) | STARTS.COM | AUTOEXEC.BAT | .profile | LOGIN.COM |
+| run a command file | `. NAME`, EXECUTE (CLI) | EXECUTE | SUBMIT | @FILE | NAME (.BAT) | sh file | @FILE |
+| the start-up commands | `STARTUP.BAT` (CLI) | S:Startup-Sequence | PROFILE.SUB (3) | STARTS.COM | AUTOEXEC.BAT | .profile | LOGIN.COM |
 | where commands are looked for | (`C:`, planned) | PATH | – | – | PATH | PATH= | SET COMMAND |
-| define a command | (`COMMANDS`, planned) | ALIAS | – | – | DOSKEY (macros) | alias | NAME :== "..." (a symbol) |
+| define a command | a line in `CLI.APP` | ALIAS | – | – | DOSKEY (macros) | alias | NAME :== "..." (a symbol) |
 | run in the background | – | RUN | – | FRUN | – | name & | SPAWN/NOWAIT |
 | a new shell | – | NEWSHELL, NEWCLI | – | – | COMMAND | sh | SPAWN |
 | the programs running | – | STATUS | – | – | – | ps | SHOW SYSTEM |
@@ -79,7 +79,7 @@ The other systems, in the versions most people knew:
 - **Most of the file and directory rows are drive commands** on the C64: delete, rename, copy on one drive, make and change directories, format, validate. A command set needs only a defined line for each (`DELETE @S:%`), no program.
 - **Argument order** differs: CP/M's `REN NEW=OLD` and `PIP NEW=OLD` are the drive's own order; AmigaDOS, RT-11, MS-DOS, Unix and VMS write the old name first, which `%2=%1` turns round.
 - **Shortened words**, as in RT-11 and VMS (`DIR`, `REN`), come free with the lookup by a unique start (COMMANDS.md).
-- **Programs a set needs** beyond the drive: TYPE (and a page-at-a-time option), COPY between drives, ASSIGN, perhaps SEARCH and SORT; INFO and TXED64 exist.
+- **Programs a set needs** beyond the drive: TYPE (CLI's `T`), COPY between drives (PIP), ASSIGN, INFO, TXED64 and READ exist; perhaps SEARCH and SORT.
 - **What no set can give** without more of the core: background programs, several shells, redirection (planned, xdos64).
 
 These tables are from the systems' usual versions and were written from memory: a row may differ in a version not listed. Corrections are welcome.
