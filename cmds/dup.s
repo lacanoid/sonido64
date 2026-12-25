@@ -39,7 +39,7 @@
 ULT_XDOS = 1                    ; (xcall: rx_put, rx_get: the undo copy)
         .include "ultapi.inc"
 
-.define DUP_VERSION "0.05"
+.define DUP_VERSION "0.06"
 
 HDR    = $3000                  ; the header block (1541: 18,0; 1581: 40,0)
 BAM    = $3100                  ; the BAM, 2 blocks (1541: 18,0 again;
@@ -722,46 +722,7 @@ v_sort: lda #0
         sta key
 :       jsr prep_dir
         jsr ord_used
-        lda #<ORD               ; each group's files sorted
-        sta wk
-        sta ga
-        lda #>ORD
-        sta wk+1
-        sta ga+1
-@w:     lda wk
-        sta op
-        lda wk+1
-        sta op+1
-        jsr op_used
-        beq @last
-        jsr op_p1
-        ldy #R_FL
-        lda (p1),y
-        bpl @nx
-        lda wk                  ; a separator: the group before it
-        sta gb
-        lda wk+1
-        sta gb+1
-        jsr isort
-        lda wk
-        clc
-        adc #2
-        sta ga
-        lda wk+1
-        adc #0
-        sta ga+1
-@nx:    lda wk
-        clc
-        adc #2
-        sta wk
-        bcc @w
-        inc wk+1
-        bne @w
-@last:  lda wk
-        sta gb
-        lda wk+1
-        sta gb+1
-        jsr isort
+        jsr ord_sort
         arg_test 'A'
         beq :+
         jsr gsort
@@ -895,49 +856,19 @@ v_folder:
         sta op+1
         jsr op_p1               ; the new entry
         jsr mark_dirty
-        ldy #R_TYP
-        lda #$80                ; DEL, closed
-        sta (p1),y
-        lda #0
-        iny
-        sta (p1),y
-        iny
-        sta (p1),y
-        ldy #R_NAME+16          ; nothing after the name
-:       sta (p1),y
-        iny
-        cpy #32
-        bcc :-
-        ldy #R_NAME
-        jsr @dash
-        ldx #1
+        ldx #1                  ; (np: the name, tmp its length)
         lda w_at,x
-        sta m_i
-@c:     ldx #1
-        lda m_i
-        cmp w_end,x
-        bcs @cd
-        tax
-        lda BUF,x
-        sta (p1),y
-        iny
-        inc m_i
-        bne @c
-@cd:    jsr @dash
-        lda #$A0
-:       cpy #R_NAME+16
-        bcs :+
-        sta (p1),y
-        iny
-        bne :-
-:       ldy #R_FL
-        lda #F_USED|F_SEP
-        sta (p1),y
-        jsr op_next             ; in the used ones
-        lda op
-        sta o_used
-        lda op+1
-        sta o_used+1
+        clc
+        adc #<BUF
+        sta np
+        lda #0
+        adc #>BUF
+        sta np+1
+        lda w_end,x
+        sec
+        sbc w_at,x
+        sta tmp
+        jsr sep_make
         lda nw
         cmp #4
         bcc @end
@@ -955,13 +886,6 @@ v_folder:
         jsr op_next
         jmp mv_build
 @end:   jmp dir_save
-@dash:  ldx dash
-        lda #'-'
-:       sta (p1),y
-        iny
-        dex
-        bne :-
-        rts
 
 ; NEW "NAME,ID": the disk formatted (asked)
 v_new:  lda #2
@@ -1288,13 +1212,11 @@ slen:    .res 1
 nmatch:  .res 1
 evec:    .res 2
 newt:    .res 1
-wk:      .res 2
 wn_x:    .res 1
 wd_y:    .res 1
 cw_x:    .res 1
 wn_d:    .res 1
 wn_v:    .res 1
-dash:    .res 1
 col:     .res 1
 n24:     .res 3
 fd_a:    .res 1                 ; (fakedir.inc)

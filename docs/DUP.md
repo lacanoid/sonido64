@@ -1,6 +1,6 @@
 # DUP, the disk tool
 
-DUP 0.05 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the main, CLI and languages disks): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there. 7253 bytes, 29 blocks.
+DUP 0.06 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the main, CLI and languages disks): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there. 7298 bytes, 29 blocks.
 
 ## What it does
 

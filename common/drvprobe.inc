@@ -78,7 +78,10 @@ BUFA     = DP_BUF
 BUFA_END = DP_BUF_END
 .endif
 MAXBLK   = (BUFA_END - BUFA) / 254
-TMPLEN   = 64 * 254 - 2         ; PROBE.TMP: 64 blocks, its address too
+.ifndef DP_TMPBLK
+DP_TMPBLK = 64
+.endif
+TMPLEN   = DP_TMPBLK * 254 - 2  ; PROBE.TMP: 64 blocks, its address too
         .assert MAXBLK < 256 && TMPLEN < BUFA_END - BUFA, error, "drvprobe.inc: DP_BUF"
 
 LF_CMD  = 15                    ; the drive's command channel
@@ -1822,7 +1825,9 @@ us_byte:
 ; ---------------------------------------------------------------------------
 ; Data
 
-        .segment "RODATA"
+.ifndef DP_ONESEG                ; (else all in the includer's segment, an
+        .segment "RODATA"       ;  overlay loaded afresh each time)
+.endif
 
 t_rep:   .byte "PROBE"
 t_probe: .byte "PROBE", 0
@@ -1860,7 +1865,9 @@ t_uc2:  .byte "> DOS IDENTIFY", 13, 0
 t_uc3:  .byte "> IEC IDENTIFY", 13, 0
 t_uc4:  .byte "> IEC GET_FATNAME X", 13, 0
 
+.ifndef DP_ONESEG
         .segment "BSS"
+.endif
 homedv:  .res 1
 sp_save: .res 1
 drv:     .res 1
