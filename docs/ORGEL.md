@@ -1,4 +1,4 @@
-# ORGEL: the C64 as a live instrument (designed; nothing built)
+# ORGEL: the C64 as a live instrument (0.01: step 1 built)
 
 The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64 into a live instrument", with "good quality output and use of all sids", "various keyboard arrangemets: 1) long piano (like it is now in klang), 2) stacked (like organ) - two instuments on two keyboards, a key to couple them together, 3) some other exotic but useful: accordeon basses, janko ...", and "include simple arpegiator and sequencer, like on real synth".
 
@@ -80,11 +80,44 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 | Step | What |
 | --- | --- |
-| 1 | PIANO and MANUALS, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
+| 1 (built, 0.01) | PIANO and MANUALS, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
 | 2 | the arpeggiator; the chord named |
 | 3 | the sequencer: step time, patterns, live transpose, chains |
 | 4 | BASSES, JANKO, ISOMORPHIC, with their phantom tables |
 | 5 | pitch bend and modulation from the mouse or paddles; out as MML and `.MID` |
+
+## Step 1 as built
+
+`cmds/orgel.s`, `cmds/orgel.cfg`; `ORGEL.R64`, 94 blocks (23.6 KB). The pianos: `common/piano.inc` (KLANG's drawing, two keyboards, the letters on the keys; KLANG and CARDS keep their own yet). The engine: `common/instr.inc` with `INSTR_LIVE` and `INSTR_CHIPS = 8` (its header; without them every program assembles as before).
+
+| Memory | |
+| --- | --- |
+| $0801-$2FFF | code: the tick, the engine, the picture |
+| $3000-$37FF | the font; the file API's switch |
+| $3800-$39FF | the start's code, then the piano's 64 characters |
+| $3A00-$3FFF | files, texts; $3D00 the splits' blank character; the pointer |
+| $4000-$77FF | tables, the chooser, variables |
+| $7800-$9FFF | the library (as KLANG's: 10 KB) |
+| $C000-$CBFF | EDITOR: the engine's and the keys' variables (letter E) |
+
+**The tick**: CIA 1's timer A, 200 a second on PAL and NTSC. It reads the keys, writes a new note's gate at once (a free voice needs no hard restart: `live_on`), then does a frame's work for a quarter of the voices; the raster's splits come in between. Measured in VICE, 40 notes, from the key to the gate: 2.5 to 7.8 ms, **5 to 5.7 on average** (1, 4 and 8 SIDs, PAL and NTSC); a tick is 0.6 to 1.2 ms of its 5, with a new note up to 4. More keys in one tick: the next is lost (their frame 5 ms late), no note is.
+
+**Voices**: voice *v* on SID *v* mod *n*, so notes alternate between the SIDs. A new note takes a free voice of its manual's SIDs, else one let go, else one held by the pedal, else a layer, else the oldest. A voice let go rests two frames after its release; when none is free, the longest let go is cut (after 0.2 s) so that one is ready.
+
+**Keys**: F1, F2 the layout; F3 or RETURN the page; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
+
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, the rest 0 for the steps to come. **An `.ORG` file** (USR, 312 bytes): `ORG1`, 8, the setup taken, 0 0, the library's name (16), what plays, the eight.
+
+Chosen on the way:
+
+- COUPLE is an organ's: a key of the lower manual takes the upper's same key down with it (its sound, its octave); in PIANO, not split, it puts a second sound (WITH) on every key.
+- UNISON: one more voice on each other SID of the manual, about 6 cents apart; with one SID a second voice on it. It never takes a held note's voice.
+- Each manual has its set of SIDs: MANUALS starts with the lower on the odd ones, the upper on the even; a set with none there means all.
+- The split (PIANO) is a field, LEFT OF a key; the left hand has the lower manual's settings.
+- Each layout keeps its own setting when F1 leaves it; only what KEEP put in a setup is asked about before quitting.
+- **Phantom keys**: a key that completes a rectangle in the matrix is played when it sounds well with the others, else held back when its rival sounds better; F keys, RUN/STOP and SHIFT LOCK are never taken from a chord.
+
+Known limits: a phantom that is consonant sounds as well; with SHIFT LOCK down, a second key of its row and one of its column (Z, S, 3, W, E, 4 with V, N, X, `,` or `/`) are doubtful the same way; a manual softer than another on the same SID is made softer by its sustain level only (the SID has one volume); a filter is a SID's, the last note's; the mouse plays one manual, without COUPLE.
 
 ## Decisions (the user, 2026-12-25)
 

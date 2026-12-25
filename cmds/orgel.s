@@ -1,0 +1,4531 @@
+; ===========================================================================
+; orgel - the C64 as a live instrument (docs/ORGEL.md)
+;
+;   ORGEL ["]NAME["] [,U] [/Dn]  the setups NAME (an .ORG file) on drive n
+;   ORGEL                        the eight setups built in
+;
+; The C64's keys play every SID found (1 to 8). F1 the layout: PIANO, one
+; long keyboard (Z S X D ... and Q 2 W 3 ...), or MANUALS, two stacked as an
+; organ's; each manual its own instrument of the library (.IN64, KLANG's),
+; octave, volume and SIDs. F5 COUPLE, F7 UNISON; SHIFT LOCK the sustain
+; pedal. F3 the page: PLAY, SOUND (the library's list). C= + 1 to 8 the
+; setups, C= + K and a number keeps one, C= + O and S the files.
+;
+; Time: CIA 1's timer A interrupts 200 times a second (tick), PAL and NTSC
+; alike: the keyboard matrix is read and a note's gate written at once
+; (instr.inc, INSTR_LIVE), then a quarter of the voices have their frame.
+; Everything that sounds is done in the tick, the screen in the main loop.
+; ===========================================================================
+
+        .include "sys.inc"
+        .import __BSS_RUN__, __BSS_SIZE__, __BSS2_RUN__, __BSS2_SIZE__
+        .include "proginfo.inc"
+THEME_MODES = 3                 ; light and dark (theme.inc)
+        .include "theme.inc"
+GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
+        .include "glyphs.inc"
+
+.define ORGEL_VERSION "0.01"
+
+SCREEN  = $0400
+COLRAM  = $D800
+VIC_CTRL1  = $D011
+VIC_RASTER = $D012              ; (VIC_SPREN: ports.inc's)
+VIC_MEMSETUP = $D018
+VIC_IRR    = $D019
+VIC_IMR    = $D01A
+VIC_BORDER = $D020
+VIC_BG0    = $D021
+CIA1_PRA   = $DC00              ; (ports.inc: CIA1_PRB)
+CIA1_TALO  = $DC04              ; timer A: the tick; the KERNAL's jiffy
+CIA1_TAHI  = $DC05              ;  outside
+CIA1_ICR   = $DC0D
+CIA1_CRA   = $DC0E
+JIFFY_PAL  = $4025              ; the KERNAL's timer A (IOINIT's)
+JIFFY_NTSC = $4295
+TICK_PAL   = 985248/200-1       ; 200 a second
+TICK_NTSC  = 1022727/200-1
+SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
+CH_BLOCK   = $A0                ; a reversed space: the cell all colour
+
+LIB      = $7800                ; the instrument library, as KLANG's
+LIB_END  = $A000
+KB_CHARS = $3800                ; the piano's characters (piano.inc)
+KB_TOP   = 12                   ;  its rows of the screen
+KB_ROWS  = 7
+BI_N     = 17                   ; the built-in sounds
+INSTR_CHIPS = 8                 ; (instr.inc)
+INSTR_LIVE  = 1
+DRUM_CH  = $FF
+
+KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
+KEY_CBM_O = $B9
+KEY_CBM_S = $AE
+KEY_CBM_K = $A1
+KEY_STOP  = $03
+KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_SUST  = $FE                 ; (SUSTAIN clicked)
+KEY_TAB   = $F8                 ; (a tab clicked: its page + this)
+KEY_DOWN  = $11
+KEY_UP    = $91
+KEY_RIGHT = $1D
+KEY_LEFT  = $9D
+KEY_HOME  = $13
+KEY_F1    = $85
+KEY_F2    = $89
+KEY_F3    = $86
+KEY_F5    = $87
+KEY_F7    = $88
+KEY_RETURN = $0D
+KEY_ARROW = $5F                 ; the left arrow: cancel
+KEY_SPLUS = $DB
+KEY_SMINUS = $DD
+
+BAR_ROW  = 1                    ; the files and the setups
+MODE_ROW = 3                    ; the layout and the toggles
+F_ROW    = 5                    ; the manuals (PLAY), the list and fields
+BAR2_ROW = 20                   ; < > - + and SILENCE
+HELP_ROW = 21
+TAB_ROW  = 23
+STA_ROW  = 24
+L_ROW    = F_ROW                ; the SOUND page's list
+L_ROWS   = 14
+L_COL    = 1
+SB_COL   = 18
+SB_TRACK = L_ROWS-2
+SB_DELAY = 20
+SB_REP   = 3
+PG_PLAY  = 0                    ; the pages
+PG_SOUND = 1
+NPAGES   = 2
+NPK      = 34                   ; the note keys of these layouts
+KM_LSHIFT = 15                  ; SHIFT LOCK's switch
+KM_RSHIFT = 52
+KM_CTRL  = 58
+KM_CBM   = 61
+KM_CRSRR = 2                    ; (the CRSR keys)
+KM_CRSRD = 7
+KM_PLUS  = 40
+KM_MINUS = 43
+RPT_WAIT = 80                   ; ticks before a held key repeats, then
+RPT_RATE = 16                   ;  between
+MSG_TIME = 150                  ; frames a message stays
+
+NLAY     = 2                    ; the layouts
+LAY_PIANO = 0
+LAY_MAN  = 1
+; a setup, 32 bytes (the file's too)
+S_LAY    = 0                    ; the layout
+S_FLAGS  = 1                    ; bit 0 COUPLE, bit 1 UNISON
+S_SPLIT  = 2                    ; PIANO: keys from C left of it, the left
+                                ;  hand's sound (0: not split)
+S_MAN    = 4                    ; a manual (0 the lower, 1 the upper), 8
+SM_SND   = 0                    ;  bytes: the instrument, the octave, the
+SM_OCT   = 1                    ;  volume, the SIDs (a bit each; $FF all)
+SM_VOL   = 2
+SM_SIDS  = 3
+S_N      = 32                   ; (20-31: the steps to come)
+FL_COUPLE = 1
+FL_UNISON = 2
+NSET     = 8
+ORG_HEAD = 24                   ; an .ORG file: "ORG1", 8, 3 x 0, the
+ORG_N    = ORG_HEAD+(NSET+1)*S_N ;  library's name, what plays, the setups
+
+LF_FILE  = 2
+LF_CMD   = 15
+NAME_MAX = 16
+
+        .segment "ZEROPAGE"
+ch_p:   .res 2
+ch_q:   .res 2
+ch_t:   .res 2
+ch_c:   .res 2
+cp = ch_p                       ; (puts: the text)
+dp = ch_q                       ; (the screen, the colour RAM: at)
+ep = ch_t
+lp = ch_t                       ; (read_file)
+ip = ch_c                       ; (the library)
+
+        .segment "ZPFREE": zeropage
+zt:     .res 2                  ; the engine's (the tick's)
+wp:     .res 2
+rp = wp
+        .segment "ZPSID": zeropage
+sidp:   .res 2
+sid_at_z = sidp
+sid_of_z = zt
+
+        .segment "LOADADDR"
+        .word $0801
+        .include "orgel.r64.inc"
+        .segment "EXEHDR"
+        prog_info "+PNCEIDAGKJ #TE"
+        jmp start
+
+        .segment "INIT"         ; (run once; then the piano's characters)
+start:  lda #<__BSS_RUN__       ; the variables 0
+        sta cp
+        lda #>__BSS_RUN__
+        sta cp+1
+        ldx #>__BSS_SIZE__+1
+        ldy #0
+        tya
+:       sta (cp),y
+        iny
+        bne :-
+        inc cp+1
+        dex
+        bne :-
+        lda #<__BSS2_RUN__
+        sta cp
+        lda #>__BSS2_RUN__
+        sta cp+1
+        ldx #>__BSS2_SIZE__+1
+        lda #0
+:       sta (cp),y
+        iny
+        bne :-
+        inc cp+1
+        dex
+        bne :-
+        jsr sys_init
+        jsr take_args           ; (BUF first)
+        lda FA
+        cmp #8
+        bcs :+
+        lda #8
+:       sta drive
+        sta libdrv
+        lda adrive
+        beq :+
+        sta drive
+:       lda #$80                ; SHIFT + C= does not switch the font
+        sta MODE
+        lda #0
+        sta NDX
+        sta VIC_SPREN
+        lda #FONT_MEM
+        sta VIC_MEMSETUP
+        lda #COL_INK
+        sta VIC_BG0
+        jsr detect_system
+        lda app_caps
+        and #CM_C128
+        jsr sid_find
+        ldx #0                  ; the engine's chips
+:       lda sid_lo,x
+        sta chip_lo,x
+        lda sid_hi,x
+        sta chip_hi,x
+        lda #15
+        sta f_vol,x
+        inx
+        cpx nsid
+        bne :-
+        lda #0                  ; a bit for each
+:       sec
+        rol a
+        dex
+        bne :-
+        sta have
+        ldx nsid
+        jsr voices_setup
+        lda #$0F
+        jsr sids_clear
+        jsr voices_reset
+        ldx #63                 ; no key sounds
+        lda #$FF
+:       sta pl_sn,x
+        sta pl_s2,x
+        dex
+        bpl :-
+        sta mnote
+        sta ms_note
+        sta rp_key
+        ldx #0                  ; the setups built in; the first to start
+:       lda org_def,x
+        sta setups,x
+        inx
+        bne :-
+        .assert NSET*S_N = 256, error, "org_def: 256 bytes"
+        ldx #S_N-1
+:       lda org_def,x
+        sta cur,x
+        sta lay_keep,x
+        lda org_def+S_N,x
+        sta lay_keep+S_N,x
+        dex
+        bpl :-
+        inc curset
+        jmp start2
+
+        .segment "CODE"
+start2: jsr kb_glyphs           ; (over the start's code)
+        jsr lib_builtin         ; (until the library is read)
+        jsr irq_on
+        jsr wait_frame
+        jsr wait_frame
+        jsr mouse_init
+        jsr hold
+        jsr changed
+        jsr draw_screen
+        lda flen                ; the setups given
+        beq @lib
+        ldx #NAME_MAX-1
+:       lda fname,x
+        sta oname,x
+        dex
+        bpl :-
+        lda flen
+        sta olen
+        jsr load_org
+        lda lib_ok              ; (it named a library: read already)
+        bne loop
+@lib:   jsr gm_name
+        jsr load_lib
+
+; the main loop, once a frame (50 a second): the mouse, the picture, a key
+loop:   jsr wait_frame
+        jsr mouse_get
+        jsr joy_keys
+        jsr held
+        jsr status
+        jsr pedal_show
+        jsr mouse
+        bcs @key
+        lda redraw
+        beq :+
+        jsr draw_list
+:       jsr GETIN
+        beq loop
+@key:
+.ifdef FEEDBACK
+        cmp #FB_KEY
+        beq @fb
+        cmp #FB_KEY2
+        bne :+
+@fb:    jsr io_begin
+        jsr fb_open
+        jsr io_end
+        jsr draw_screen
+        jmp loop
+:
+.endif
+        ldx #NKEYS-1
+:       cmp keys,x
+        beq @do
+        dex
+        bpl :-
+        bmi loop
+@do:    stx kx
+        lda armed               ; KEEP waits for a number: another key
+        beq @go                 ;  ends it
+        cpx #8
+        bcc @go
+        lda #0
+        sta armed
+        jsr draw_modes
+        jsr msg_off
+        ldx kx
+        cpx #K_CANCEL
+        bcc @go
+        jmp loop
+@go:    txa
+        asl a
+        tax
+        lda key_acts+1,x
+        pha
+        lda key_acts,x
+        pha
+        rts
+
+wait_frame:
+        lda frame
+:       cmp frame
+        beq :-
+        rts
+
+keys:   .byte $81, $95, $96, $97, $98, $99, $9A, $9B    ; C= + 1 to 8
+        .byte KEY_F1, KEY_F2, KEY_F3, KEY_F5, KEY_F7
+        .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT
+        .byte '+', '-', KEY_SPLUS, KEY_SMINUS, KEY_HOME, KEY_RETURN
+        .byte ' ', KEY_SUST, KEY_CBM_O, KEY_CBM_S, KEY_CBM_K
+        .repeat NPAGES, i
+        .byte KEY_TAB+i
+        .endrep
+K_CANCEL = * - keys
+        .byte KEY_STOP, KEY_ARROW, KEY_CBM_Q, KEY_CLOSE
+NKEYS = * - keys
+key_acts:
+        .repeat 8
+        .word k_set-1
+        .endrep
+        .word k_lay-1, k_layb-1, k_page-1, k_couple-1, k_unison-1
+        .word k_fnext-1, k_fprev-1, k_right-1, k_left-1
+        .word k_plus-1, k_minus-1, k_pplus-1, k_pminus-1, k_home-1, k_ret-1
+        .word k_silence-1, k_sust-1, k_open-1, k_save-1, k_keep-1
+        .repeat NPAGES
+        .word k_tab-1
+        .endrep
+        .word k_quit-1, loop-1, k_quit-1, k_quit-1
+
+; ---------------------------------------------------------------------------
+; The commands
+
+; k_set: C= + 1 to 8 (kx 0-7): the setup taken; KEEP armed: kept there
+k_set:  lda kx
+        jsr set_at
+        lda armed
+        bne @keep
+        jsr hold
+        jsr cur_get
+        jsr changed
+        lda kx
+        sta curset
+        inc curset
+        jsr draw_screen
+        jmp loop
+@keep:  jsr cur_put
+        lda #0
+        sta armed
+        ldx kx
+        inx
+        stx curset
+        inc dirty
+        jsr draw_modes
+        lda kx
+        clc
+        adc #'1'
+        sta txt_kept_n
+        lda #<txt_kept
+        ldy #>txt_kept
+        jsr msg
+        jmp loop
+
+; set_at, keep_at: cp: setup A, layout A's own setting; cur_get, cur_put:
+; what plays from there, to there
+keep_at:
+        ldx #<lay_keep
+        ldy #>lay_keep
+        bne set_x
+set_at: ldx #<setups
+        ldy #>setups
+set_x:  stx cp
+        sty cp+1
+        asl a                   ; x 32
+        asl a
+        asl a
+        asl a
+        asl a
+        clc
+        adc cp
+        sta cp
+        bcc :+
+        inc cp+1
+:       rts
+cur_get:
+        ldy #S_N-1
+:       lda (cp),y
+        sta cur,y
+        dey
+        bpl :-
+        rts
+cur_put:
+        ldy #S_N-1
+:       lda cur,y
+        sta (cp),y
+        dey
+        bpl :-
+        rts
+
+; k_lay: F1: the next layout, as it was last (each keeps its own setting);
+; k_layb: F2, the one before
+k_lay:  ldx cur+S_LAY
+        inx
+        cpx #NLAY
+        bcc lay_go
+        ldx #0
+        beq lay_go
+k_layb: ldx cur+S_LAY
+        dex
+        bpl lay_go
+        ldx #NLAY-1
+lay_go: txa
+        pha
+        jsr hold
+        lda cur+S_LAY
+        jsr keep_at
+        jsr cur_put
+        pla
+        jsr keep_at
+        jsr cur_get
+        lda #0
+        sta curset
+        jsr changed
+        jsr draw_screen
+        jmp loop
+
+k_couple:
+        lda #FL_COUPLE
+        bne tg
+k_unison:
+        lda #FL_UNISON
+tg:     eor cur+S_FLAGS
+        sta cur+S_FLAGS
+        jsr hold
+        jsr changed
+        jsr draw_body
+        jsr draw_modes
+        jmp loop
+
+k_sust: lda pedal2
+        eor #$80
+        sta pedal2
+        jmp loop
+
+; k_silence: every voice silent at once, the pedal's too
+k_silence:
+        jsr silence
+        jmp loop
+silence:
+        jsr hold
+        jsr voices_reset
+        jsr vols
+        ldx #63
+        lda #$FF
+:       sta pl_sn,x
+        sta pl_s2,x
+        dex
+        bpl :-
+        sta mnote
+        sta ms_note
+        jmp unhold
+
+k_page: ldx page                ; F3: the next page
+        inx
+        cpx #NPAGES
+        bcc page_go
+        ldx #0
+        beq page_go
+k_tab:  tya                     ; a tab clicked (kx)
+        lda kx
+        sec
+        sbc #K_CANCEL-NPAGES
+        tax
+        jmp page_go
+k_ret:  ldx #PG_SOUND           ; RETURN: the list for the sound, and back
+        lda page
+        beq page_go
+        ldx #PG_PLAY
+page_go:
+        cpx page
+        beq :+
+        stx page
+        jsr draw_screen
+:       jmp loop
+
+k_fnext:
+        ldx fsel
+:       inx
+        cpx #NFIELDS
+        bcc :+
+        ldx #0
+:       jsr fld_there
+        beq :--
+        bne fld_go
+k_fprev:
+        ldx fsel
+:       dex
+        bpl :+
+        ldx #NFIELDS-1
+:       jsr fld_there
+        beq :--
+fld_go: jsr fld_sel
+        jmp loop
+fld_sel:                        ; field X chosen
+        lda fsel
+        stx fsel
+        tax
+        jsr draw_field
+        ldx fsel
+        jsr draw_field
+        lda page
+        cmp #PG_SOUND
+        bne :+
+        jmp list_cur            ; (another manual's sound)
+:       rts
+
+k_right:
+        lda #0
+        beq chg
+k_left: lda #1
+chg:    sta fdir
+        jsr change
+        jmp loop
+
+k_home: lda #0
+        jsr snd_set_a
+        jmp loop
+k_plus: lda #1
+        bne k_snd
+k_minus:
+        lda #$FF
+k_snd:  jsr snd_step
+        jmp loop
+k_pplus:
+        lda #L_ROWS-1
+        bne k_snd
+k_pminus:
+        lda #<(1-L_ROWS)
+        bne k_snd
+
+k_keep: lda #1
+        sta armed
+        jsr draw_modes
+        lda #<txt_keep
+        ldy #>txt_keep
+        jsr msg
+        lda #0                  ; (until it is answered)
+        sta msg_t
+        jmp loop
+
+k_quit: jsr ask_dirty
+        bcs :+
+        jmp loop
+:       jsr io_begin
+        jmp sys_quit
+
+k_open: jsr ask_dirty
+        bcs :+
+        jmp loop
+:       jsr choose
+        bcs @r
+        ldx ch_olen
+        beq @r
+        cpx #NAME_MAX+1
+        bcs @long
+        jsr is_org
+        bcs @org
+        lda ch_drive
+        sta libdrv
+        ldx #0
+        jsr take_name
+        jsr load_lib
+        jmp loop
+@org:   lda ch_drive
+        sta drive
+        ldx #oname-lname
+        jsr take_name
+        lda ch_olen
+        sta olen
+        jsr load_org
+@r:     jmp loop
+@long:  lda #<txt_name
+        ldy #>txt_name
+        jsr msg_e
+        jmp loop
+
+k_save: jsr save_org
+        jmp loop
+
+; take_name: the chooser's name into lname + X (NAME_MAX, 0s after it)
+take_name:
+        ldy #0
+:       lda #0
+        cpy ch_olen
+        bcs :+
+        lda ch_out,y
+:       sta lname,x
+        inx
+        iny
+        cpy #NAME_MAX
+        bne :--
+        rts
+
+; is_org: carry set when ch_out ends in .ORG
+is_org: ldy #3
+        ldx ch_olen
+        cpx #4
+        bcc @no
+@l:     dex
+        lda ch_out,x
+        cmp txt_org,y
+        bne @no
+        dey
+        bpl @l
+        sec
+        rts
+@no:    clc
+        rts
+
+; ask_dirty: carry set to go on: nothing kept since the last save, or the
+; user says so
+ask_dirty:
+        sec
+        lda dirty
+        beq @r
+        lda #<txt_dirty
+        ldy #>txt_dirty
+        jsr msg_e
+        jsr type_on
+@w:     jsr GETIN
+        cmp #'Y'
+        beq @yes
+        cmp #'N'
+        beq @no
+        cmp #KEY_ARROW
+        beq @no
+        cmp #KEY_STOP
+        bne @w
+@no:    clc
+@yes:   php                     ; (Y: carry set by the compare)
+        jsr type_off
+        jsr msg_off
+        plp
+@r:     rts
+
+; type_on, type_off: the keys are typed (the KERNAL's scan), not played;
+; what they held sounding is let go
+type_on:
+        jsr silence
+        lda #1
+        sta typing
+        lda #0
+        sta NDX
+        rts
+type_off:
+        ldx #100                ; the key let go first (two seconds)
+:       lda SFDX
+        cmp #$40
+        beq :+
+        jsr wait_frame
+        dex
+        bne :-
+:       lda #0
+        sta typing
+        sta NDX
+        rts
+
+; ---------------------------------------------------------------------------
+; Fields: a manual's sound, octave, volume and SIDs (0-3 the upper's, 4-7
+; the lower's), the split (8)
+
+NFIELDS = 9
+F_SPLIT = 8
+
+; fld_there: Z set when field X is not on the screen now (X kept)
+fld_there:
+        cpx #F_SPLIT
+        beq @split
+        cpx #4
+        bcs @low
+        lda #1
+        rts
+@low:   lda two
+        rts
+@split: lda cur+S_LAY
+        eor #1                  ; (PIANO only)
+        rts
+
+; fld_man: Y = the setting's place in cur of field X's manual, A the
+; manual (0, 1)
+fld_man:
+        ldy #S_MAN
+        cpx #4
+        lda #0
+        bcs :+
+        ldy #S_MAN+8
+        lda #1
+:       rts
+
+; the chosen manual: the field's (the split: the upper, the right hand)
+cur_man:
+        ldx fsel
+        cpx #F_SPLIT
+        bcc fld_man
+        ldx #0
+        beq fld_man
+
+; change: the chosen field up (fdir 0) or down (1), with C= a bigger step
+change: lda mat+7
+        and #$20                ; (C=)
+        sta fbig
+        ldx fsel
+        cpx #F_SPLIT
+        beq @split
+        txa
+        and #3
+        beq @snd
+        cmp #SM_OCT
+        beq @oct
+        cmp #SM_VOL
+        beq @vol
+        jmp ch_sids
+@snd:   lda #1
+        ldx fbig
+        beq :+
+        lda #16
+:       ldx fdir
+        beq :+
+        eor #$FF
+        clc
+        adc #1
+:       jmp snd_step
+@oct:   jsr fld_man
+        iny
+        ldx #7                  ; (PIANO: 6, its keys go higher)
+        lda cur+S_LAY
+        bne :+
+        dex
+:       stx fmax
+        jmp @step
+@vol:   jsr fld_man
+        iny
+        iny
+        lda #15
+        sta fmax
+@step:  lda cur,y
+        ldx fdir
+        bne @dn
+        cmp fmax
+        bcs @r
+        adc #1
+        bne @put
+@dn:    sec
+        sbc #1
+        bmi @r
+@put:   sta cur,y
+        jmp ch_done
+@r:     rts
+@split: ldx cur+S_SPLIT
+        lda fdir
+        bne :+
+        inx
+        cpx #29
+        bcc @sp
+        ldx #0
+        beq @sp
+:       dex
+        bpl @sp
+        ldx #28
+@sp:    stx cur+S_SPLIT
+        jsr hold
+        jsr changed
+        jmp draw_body
+ch_done:
+        jsr hold
+        jsr changed
+        ldx fsel
+        jmp draw_field
+
+; ch_sids: the SIDs of the manual: all, the odd ones (the left ones, as
+; a U64 is usually set), the even ones, then each alone; with C= every
+; set in turn
+ch_sids:
+        jsr fld_man
+        iny
+        iny
+        iny
+        sty fy
+        lda fbig
+        beq @pre
+        lda cur,y
+        and have
+        ldx fdir
+        bne :+
+        clc
+        adc #1
+        and have
+        bne @put
+        lda #1
+        bne @put
+:       sec
+        sbc #1
+        bne @put
+        lda have
+@put:   ldy fy
+        sta cur,y
+        jmp ch_done
+@pre:   lda cur,y               ; which of the presets it is now
+        jsr sid_first
+        cpx #NPRE
+        bcc :+
+        ldx #0
+:       stx fmax
+@nx:    lda fdir                ; the next that is a set not met before
+        beq :+
+        dex
+        bpl :++
+        ldx #NPRE-1
+        bne :++
+:       inx
+        cpx #NPRE
+        bcc :+
+        ldx #0
+:       cpx fmax
+        beq @r
+        stx fi
+        lda sid_pre,x
+        jsr sid_first
+        cpx fi
+        beq @got
+        ldx fi
+        jmp @nx
+@got:   lda sid_pre,x
+        jmp @put
+@r:     rts
+sid_pre: .byte $FF, $55, $AA, 1, 2, 4, 8, 16, 32, 64, 128
+NPRE = * - sid_pre
+
+; sid_first: X = the first preset that is the set A here (none: NPRE; an
+; empty set too)
+sid_first:
+        and have
+        sta fset
+        ldx #NPRE
+        lda fset
+        beq @r
+        ldx #0
+:       lda sid_pre,x
+        and have
+        cmp fset
+        beq @r
+        inx
+        cpx #NPRE
+        bne :-
+@r:     rts
+
+; sid_tog: SID A (0-7) clicked in field X: in or out of its manual's set
+; (the last one stays)
+sid_tog:
+        cmp nsid
+        bcs @r
+        tay
+        lda chip_bit,y
+        pha
+        jsr fld_man
+        pla
+        eor cur+SM_SIDS,y
+        and have
+        beq @r
+        sta cur+SM_SIDS,y
+        jmp ch_done
+@r:     rts
+
+; snd_step: the chosen manual's sound A on (signed); snd_set_a: sound A
+snd_step:
+        sta fstep
+        jsr cur_man
+        tax
+        lda m_snd,x             ; (the one that plays)
+        clc
+        adc fstep
+        ldx fstep
+        bmi @dn
+        bcs @wrap0
+        cmp lib_n
+        bcc snd_set_a
+@wrap0: lda #0
+        beq snd_set_a
+@dn:    bcs snd_set_a
+        lda lib_n
+        sec
+        sbc #1
+snd_set_a:
+        bit lib_ok              ; (a built-in one: kept as GM's number)
+        bvs :+
+        asl a
+        asl a
+        asl a
+:       pha
+        jsr cur_man
+        pla
+        sta cur+SM_SND,y
+        jsr hold
+        jsr changed
+        jsr cur_man             ; its field
+        eor #1
+        asl a
+        asl a
+        tax
+        jsr draw_field
+        lda page
+        cmp #PG_SOUND
+        bne :+
+        jmp list_cur
+:       rts
+
+; ---------------------------------------------------------------------------
+; The setting made what plays
+
+; hold: the tick leaves the sounds alone (the main loop changes what it
+; reads, or uses the engine itself); unhold
+hold:   lda #1
+        sta t_hold
+        rts
+unhold: lda #0
+        sta t_hold
+        rts
+
+; changed: from the setting (cur): each manual's sound, SIDs and first
+; note, the SIDs' volumes, each key's note, the pianos' keys and letters.
+; Called held; unheld after
+changed:
+        lda cur+S_LAY           ; is the lower manual there?
+        bne @two
+        lda cur+S_SPLIT
+        bne @two
+        lda cur+S_FLAGS
+        and #FL_COUPLE
+        beq @one
+@two:   lda #1
+@one:   sta two
+@fs:    ldx fsel                ; (the field chosen gone: the first)
+        jsr fld_there
+        bne :+
+        sta fsel
+:       ldx #1
+@m:     txa
+        asl a
+        asl a
+        asl a
+        tay
+        lda cur+S_MAN+SM_SND,y  ; the sound (not in this library: its
+        bit lib_ok              ;  family among the built-in)
+        bvc @fam
+        cmp lib_n
+        bcc @snd
+@fam:   cmp #128
+        lda #2                  ; (an organ)
+        bcs :+
+        lda cur+S_MAN+SM_SND,y
+        lsr a
+        lsr a
+        lsr a
+:       cmp lib_n
+        bcc @snd
+        lda #0
+@snd:   sta m_snd,x
+        lda cur+S_MAN+SM_SIDS,y
+        and have
+        bne :+
+        lda have
+:       sta m_set,x
+        lda cur+S_MAN+SM_VOL,y
+        and #$0F
+        sta m_vol,x
+        lda cur+S_MAN+SM_OCT,y
+        and #7
+        pha
+        sta c_t                 ; x 12, + 12
+        asl a
+        adc c_t
+        asl a
+        asl a
+        adc #12
+        sta m_z,x
+        pla                     ; the piano's first note: C-2 while the
+        cmp #2                  ;  octave is on it, else a C below or above
+        bcs :+
+        lda m_z,x
+        bne @base
+:       cmp #6
+        lda #36
+        bcc @base
+        lda #48
+@base:  sta kb_base,x
+        dex
+        bmi :+
+        jmp @m
+:       jsr vols
+        ldx #63                 ; the keys: none a note, then the 34
+        lda #$FF
+:       sta pl_note,x
+        sta pl_cpl,x
+        dex
+        bpl :-
+        ldx #KB_NOTES*2-1
+        lda #0
+:       sta kb_lw,x
+        dex
+        cpx #$FF
+        bne :-
+        ldx #0
+@k:     lda pk_semi,x
+        ldy cur+S_LAY
+        beq @pia
+        ldy #0                  ; MANUALS: the Z row the lower, the Q row
+        cpx #17                 ;  the upper, both from C
+        bcc @got
+        sbc #12
+        iny
+        bne @got
+@pia:   ldy #1                  ; PIANO: left of the split the lower
+        cmp cur+S_SPLIT
+        bcs @got
+        dey
+@got:   sta c_s                 ; (the key's place from C; Y the manual)
+        sty c_m
+        clc
+        adc m_z,y
+        pha
+        sec                     ; the letter on the piano
+        sbc kb_base,y
+        jsr letter
+        pla
+        ldy pk_place,x
+        sta pl_note,y
+        lda c_m
+        sta pl_man,y
+        lda cur+S_FLAGS         ; COUPLE: the lower manual's key takes the
+        and #FL_COUPLE          ;  upper's down with it; a PIANO not split:
+        beq @n                  ;  both sounds on every key
+        lda cur+S_LAY
+        ora cur+S_SPLIT
+        beq :+
+        lda c_m
+        bne @n
+:       lda c_m
+        eor #1
+        tay
+        lda c_s
+        clc
+        adc m_z,y
+        ldy pk_place,x
+        sta pl_cpl,y
+@n:     inx
+        cpx #NPK
+        bne @k
+        lda #1                  ; the pianos: two low ones, or a tall one
+        ldx two
+        bne :+
+        lda #2
+:       sta kb_mode+1
+        lda two
+        sta kb_mode
+        lda #KB_TOP
+        sta kb_row+1
+        lda #KB_TOP+4
+        sta kb_row
+        lda #1
+        sta kb_dirty
+        jmp unhold
+
+; letter: the letter of key X at place A of piano Y (carry clear: before
+; the first; X, Y kept)
+letter: bcc @r
+        cmp #KB_NOTES
+        bcs @r
+        cpy #0
+        beq :+
+        clc
+        adc #KB_NOTES
+:       tay
+        txa
+        clc
+        adc #1
+        sta kb_lw,y
+        ldy c_m
+@r:     rts
+
+; vols: the SIDs' volumes: each the loudest of the manuals that play on
+; it; a manual softer than its SID has its sustain made less (snd_vol)
+vols:   ldx nsid
+        dex
+@c:     lda #0
+        sta f_vol,x
+        ldy #1
+@m:     lda chip_bit,x
+        and m_set,y
+        beq @n
+        tya                     ; (the lower: only when it is there)
+        ora two
+        beq @n
+        lda m_vol,y
+        cmp f_vol,x
+        bcc @n
+        sta f_vol,x
+@n:     dey
+        bpl @m
+        txa
+        tay
+        jsr filt_write
+        dex
+        bpl @c
+        rts
+chip_bit: .byte 1, 2, 4, 8, 16, 32, 64, 128
+
+; ---------------------------------------------------------------------------
+; The tick
+
+; irq_on: timer A at 200 a second, its interrupt ours
+irq_on: sei
+        lda #$7F
+        sta CIA1_ICR
+        lda CIA1_ICR
+        lda #<irq
+        sta CINV
+        lda #>irq
+        sta CINV+1
+        ldx #<TICK_PAL
+        ldy #>TICK_PAL
+        lda ntsc
+        beq :+
+        ldx #<TICK_NTSC
+        ldy #>TICK_NTSC
+:       jsr ta_set
+        lda #0
+        sta t_busy
+        cli
+        rts
+
+; irq_off: the KERNAL's interrupt again
+irq_off:
+        sei
+        lda #$7F
+        sta CIA1_ICR
+        lda qu_cinv
+        sta CINV
+        lda qu_cinv+1
+        sta CINV+1
+        ldx #<JIFFY_PAL
+        ldy #>JIFFY_PAL
+        lda ntsc
+        beq :+
+        ldx #<JIFFY_NTSC
+        ldy #>JIFFY_NTSC
+:       jsr ta_set
+        cli
+        rts
+ta_set: stx CIA1_TALO
+        sty CIA1_TAHI
+        lda #$11
+        sta CIA1_CRA
+        lda CIA1_ICR
+        lda #$81
+        sta CIA1_ICR
+        rts
+
+irq:    lda CIA1_ICR
+        and #1
+        bne tick
+        jmp kb_split            ; (the raster's: the piano's splits)
+tick:   lda t_busy              ; the last one not done yet: this one lost
+        beq :+
+        inc t_lost
+        jmp irq_x
+:       inc t_busy
+        cli                     ; the splits may come in between
+        ldx phase
+        inx
+        cpx #4
+        bcc :+
+        ldx #0
+:       stx phase
+        cpx #0
+        bne :+
+        inc frame
+        jsr mouse_frame         ; (the POT lines: 5 ms after the last scan)
+:       lda t_hold
+        bne tk_end
+        lda typing
+        bne tk_type
+        jsr kscan
+        jsr play                ; the keys: notes, the pedal, commands
+        lda phase
+        jsr voices_slice
+        lda phase               ; a voice kept ready for each manual
+        cmp #2
+        bcc tk_clk
+        and #1
+        tax
+        lda m_set,x
+        jsr voices_ready
+tk_clk: lda clk                 ; the KERNAL's clock, 60 a second, and
+        clc                     ;  RUN/STOP
+        adc #60
+        cmp #200
+        bcc :+
+        sbc #200
+        sta clk
+        jsr UDTIM
+        jmp tk_end
+:       sta clk
+tk_end: lda #0
+        sta t_busy
+irq_x:  pla
+        tay
+        pla
+        tax
+        pla
+        rti
+tk_type:
+        lda phase               ; typing: the KERNAL's scan, once a frame
+        bne :+
+        lda #$FF                ; (not while port 1 has a line down: the
+        sta CIA1_PRA            ;  mouse's buttons read as keys)
+        lda CIA1_PRB
+        cmp #$FF
+        bne @no
+        jsr SCNKEY
+@no:    lda #$7F
+        sta CIA1_PRA
+:       lda phase
+        jsr voices_slice
+        jmp tk_clk
+
+; ---------------------------------------------------------------------------
+; Playing
+
+; kscan: mnew, a bit set for each key down (mnew+column, bit row); the
+; lines a mouse or joystick holds low with no column chosen are not keys.
+; (Tests: a RTS here, mnew set.)
+kscan:  lda #$FF
+        sta CIA1_PRA
+        lda CIA1_PRB
+        sta jfree
+        ldx #7
+@col:   lda col_sel,x
+        sta CIA1_PRA
+        lda CIA1_PRB
+        eor #$FF
+        and jfree
+        sta mnew,x
+        dex
+        bpl @col
+        lda #$7F                ; port 1 for the POT registers
+        sta CIA1_PRA
+        rts
+col_sel: .byte $FE, $FD, $FB, $F7, $EF, $DF, $BF, $7F
+
+; play: what changed in the matrix. A key is down when a scan sees it, up
+; after two that do not (its contacts bounce: 5 ms). mat: the keys as
+; taken; msup: those held back as phantoms (ghost)
+play:   ldx #7
+@c:     lda mnew,x
+        cmp mprev,x
+        bne @new
+        cmp mat,x
+        bne @new
+        dex
+        bpl @c
+        bmi @same               ; (as it was)
+@new:   ldx #7
+:       lda mnew,x
+        tay
+        ora mprev,x
+        sta mcur,x
+        tya
+        sta mprev,x
+        lda mat,x
+        sta mold,x
+        lda msup,x              ; (a key held back and let go: forgotten)
+        and mcur,x
+        sta msup,x
+        dex
+        bpl :-
+        ldx #7
+@col:   lda mcur,x
+        eor mat,x
+        bne @chg
+@next:  dex
+        bpl @col
+@same:  jsr play_mouse
+        jsr pedal
+        jmp repeat
+@chg:   sta p_chg
+        stx p_c
+        ldy #7
+@bit:   lda p_chg
+        and chip_bit,y
+        beq @nb
+        sty p_r
+        sta p_b
+        txa                     ; the key's place
+        asl a
+        asl a
+        asl a
+        ora p_r
+        sta p_k
+        lda p_b
+        and mat,x
+        bne @up
+        jsr ghost               ; pressed: a phantom?
+        ldx p_c
+        lda p_b
+        bcc :+
+        ora msup,x
+        sta msup,x
+        bne @bn
+:       ora mat,x
+        sta mat,x
+        lda p_b                 ; (no longer held back)
+        eor #$FF
+        and msup,x
+        sta msup,x
+        jsr key_dn
+        jmp @bn
+@up:    eor mat,x
+        sta mat,x
+        jsr key_up
+@bn:    ldx p_c
+        ldy p_r
+@nb:    dey
+        bpl @bit
+        bmi @next
+
+; ghost: the key p_k (column p_c, row p_r, its bit p_b), just seen: carry
+; set when it is to be held back. Three keys held in an L make the matrix
+; show a fourth, the corner opposite, and both new keys look alike: the one
+; that sounds better with the two held is played (both when it is close,
+; or sounds well too: both hands may play the same chord);
+; a key that is no note is held back (F keys, SHIFT LOCK, RUN/STOP never
+; come from a chord)
+ghost:  ldx p_c                 ; (alone in its column: no)
+        lda mcur,x
+        cmp p_b
+        beq @no0
+        ldx #7
+@c2:    cpx p_c
+        beq @n
+        lda mcur,x              ; the other column has this row,
+        and p_b
+        beq @n
+        ldy p_c
+        lda mcur,x
+        and mcur,y              ;  and both another one
+        eor p_b
+        bne @rect
+@n:     dex
+        bpl @c2
+@no0:   clc
+        rts
+@sup:   ldx p_c                 ; seen with three there: held back if it
+        lda msup,x              ;  was
+        and p_b
+        bne @yes
+        clc
+        rts
+@yes:   sec
+        rts
+@rect:  stx g_c
+        ldy #7                  ; that row
+:       cmp chip_bit,y
+        bcs :+
+        dey
+        bpl :-
+:       sty g_r
+        lda chip_bit,y
+        sta g_b
+        ldy p_k                 ; no note: held back
+        lda pl_note,y
+        cmp #$FF
+        beq @yes
+        sta g_n
+        lda mat+7               ; (C= held: a command)
+        and #$20
+        bne @yes
+        ldx p_c                 ; its rival: the corner that is new too,
+        lda mold,x              ;  beside it in the column,
+        and g_b
+        beq @m1
+        ldx g_c                 ;  in the row,
+        lda mold,x
+        and p_b
+        beq @m2
+        lda mold,x              ;  or opposite
+        and g_b
+        bne @sup                ; (none: all three were there)
+        ldx g_c                 ; opposite: held are the two beside
+        ldy g_r
+        jsr @place
+        sta g_m
+        ldx p_c
+        ldy g_r
+        jsr @place
+        sta g_1
+        ldx g_c
+        ldy p_r
+        jmp @two
+@m1:    ldx p_c                 ; in the column: held are the two of the
+        ldy g_r                 ;  other
+        jsr @place
+        sta g_m
+        ldx g_c
+        ldy p_r
+        jsr @place
+        sta g_1
+        ldx g_c
+        ldy g_r
+        jmp @two
+@m2:    ldx g_c
+        ldy p_r
+        jsr @place
+        sta g_m
+        ldx p_c
+        ldy g_r
+        jsr @place
+        sta g_1
+        ldx g_c
+        ldy g_r
+@two:   jsr @place
+        sta g_2
+        lda g_m                 ; the rival no note: this one plays
+        cmp #$FF
+        beq @no
+        jsr @score
+        sta g_s
+        lda g_n
+        jsr @score
+        cmp #6                  ; (it sounds well: played)
+        bcc @no
+        sec                     ; worse by two or more: held back
+        sbc g_s
+        bcc @no
+        cmp #2                  ; (carry set: so)
+        rts
+@no:    clc
+        rts
+@place: txa                     ; the note of the key at column X, row Y
+        asl a
+        asl a
+        asl a
+        sty g_t
+        ora g_t
+        tay
+        lda pl_note,y
+        rts
+@score: sta g_t                 ; how note A sounds with g_1 and g_2: 0
+        lda g_1                 ;  best
+        jsr @int
+        sta g_u
+        lda g_2
+        jsr @int
+        clc
+        adc g_u
+        rts
+@int:   cmp #$FF                ; (a key that is no note: nothing)
+        beq @i0
+        sec
+        sbc g_t
+        bcs :+
+        eor #$FF
+        adc #1
+:       cmp #12
+        bcc :+
+        sbc #12
+        bcs :-
+:       tay
+        lda g_rank,y
+        rts
+@i0:    lda #0
+        rts
+g_rank: .byte 1, 9, 6, 3, 2, 1, 8, 0, 3, 4, 5, 7        ; by semitones
+
+; key_dn: the key at place p_k pressed
+key_dn: ldx p_k
+        lda mat+7               ; with C= held no notes
+        and #$20
+        bne @cmd
+        lda pl_note,x
+        cmp #$FF
+        beq @cmd
+        sta pl_sn,x
+        ldy pl_man,x
+        tya
+        sta pl_sm,x
+        lda pl_cpl,x
+        sta pl_s2,x
+        lda pl_note,x           ; its note
+        jsr man_on
+        ldx p_k                 ; the coupled one
+        lda pl_s2,x
+        cmp #$FF
+        beq @r
+        pha
+        lda pl_sm,x
+        eor #1
+        ora #2
+        tay
+        pla
+        jmp man_on
+@r:     rts
+@cmd:   cpx #KM_LSHIFT          ; (SHIFT LOCK: pedal)
+        beq @r
+        cpx #KM_RSHIFT
+        beq @r
+        cpx #KM_CTRL
+        beq @r
+        cpx #KM_CBM
+        beq @r
+        stx rp_key
+        lda #RPT_WAIT
+        sta rp_cnt
+key_cmd:                        ; the key X as GETIN gives it (the right
+        lda mat+7               ;  SHIFT, C=; SHIFT LOCK is the pedal)
+        and #$20
+        beq :+
+        cpx #KM_CRSRR           ; (C= + CRSR: the CRSR keys)
+        beq :+
+        cpx #KM_CRSRD
+        beq :+
+        lda KBD_CBM,x
+        jmp @put
+:       lda mat+6
+        and #$10                ; (the right SHIFT)
+        bne :+
+        lda KBD_NORM,x
+        jmp @put
+:       lda KBD_SHIFT,x
+@put:   ldx NDX
+        cpx #4                  ; (a busy main loop: no more)
+        bcs :+
+        sta KEYD,x
+        inc NDX
+:       rts
+
+; key_up: the key at p_k let go: the notes it plays off
+key_up: ldx p_k
+        cpx rp_key
+        bne :+
+        lda #$FF
+        sta rp_key
+:       lda pl_sn,x
+        cmp #$FF
+        beq @r
+        pha
+        lda #$FF
+        sta pl_sn,x
+        ldy pl_sm,x
+        pla
+        jsr man_off
+        ldx p_k
+        lda pl_s2,x
+        cmp #$FF
+        beq @r
+        pha
+        lda #$FF
+        sta pl_s2,x
+        lda pl_sm,x
+        eor #1
+        ora #2
+        tay
+        pla
+        jmp man_off
+@r:     rts
+
+; repeat: the CRSR keys, + and - held: again
+repeat: ldx rp_key
+        cpx #KM_CRSRR
+        beq @do
+        cpx #KM_CRSRD
+        beq @do
+        cpx #KM_PLUS
+        beq @do
+        cpx #KM_MINUS
+        bne @r
+@do:    dec rp_cnt
+        bne @r
+        lda #RPT_RATE
+        sta rp_cnt
+        jmp key_cmd
+@r:     rts
+
+; play_mouse: the note the main loop asks for (ms_note, ms_man: $FF none)
+; when it is another than the one sounding for the mouse
+play_mouse:
+        lda ms_note
+        cmp mnote
+        beq @r
+        lda mnote
+        cmp #$FF
+        beq :+
+        ldy mman
+        jsr man_off
+:       lda ms_man
+        sta mman
+        lda ms_note
+        sta mnote
+        cmp #$FF
+        beq @r
+        ldy mman
+        jmp man_on
+@r:     rts
+
+; pedal: SHIFT LOCK (or SUSTAIN clicked) let up: the notes it held let go
+pedal:  lda mat+KM_LSHIFT/8
+        ora pedal2
+        and #$80
+        cmp ped
+        beq @r
+        sta ped
+        cmp #0
+        bne @r
+        ldx vlast
+:       lda v_sus,x
+        beq @n
+        lda v_state,x
+        cmp #1
+        bne @n
+        jsr voice_off
+@n:     dex
+        bpl :-
+@r:     rts
+
+; man_on: note A on for channel Y: the manual (bit 0), coupled (bit 1)
+man_on: sta d1
+        sta vnote
+        sty chan
+        tya
+        and #1
+        tax
+        lda m_snd,x
+        sta vins
+        lda m_set,x
+        sta vsetm
+        jmp note_play
+
+; man_off: note A of channel Y off; the pedal down: held by it
+man_off:
+        sta d1
+        sty chan
+        lda ped
+        bne :+
+        jmp note_off
+:       ldx vlast
+@v:     lda v_state,x
+        cmp #1
+        bne @n
+        lda v_ch,x
+        cmp chan
+        bne @n
+        lda v_key,x
+        cmp d1
+        bne @n
+        lda #1
+        sta v_sus,x
+@n:     dex
+        bpl @v
+        rts
+
+; note_more: (instr.inc, after a note and its layers) UNISON: the note
+; again on a voice of each other SID of the manual, each detuned a little
+; (one SID: on another voice of it). They are as layers: let go with the
+; note, taken from it when voices run out
+note_more:
+        lda cur+S_FLAGS
+        and #FL_UNISON
+        beq @r
+        ldx vmain
+        lda v_cbit,x
+        eor vsetm
+        bne :+
+        lda v_cbit,x            ; (one SID: itself)
+:       sta u_set
+        lda v_hd,x
+        sta u_ins
+        lda v_fbh,x             ; about 6 cents: the frequency / 256
+        cmp #2
+        bcs :+
+        lda #2
+:       cmp #64
+        bcc :+
+        lda #63
+:       sta u_d
+        lda #0
+        sta u_i
+@c:     lda u_set               ; the next SID's bit
+        beq @r
+        sec
+        sbc #1
+        and u_set
+        tay
+        eor u_set
+        sta vsetm
+        sty u_set
+        lda #0
+        jsr oldest
+        bpl @take
+        jsr drop
+        jmp @c
+@r:     rts
+@take:  stx u_v
+        lda u_ins
+        sta vins
+        jsr ins_zt
+        ldy #I_RS
+        lda (zt),y
+        sta vrs
+        lda u_i                 ; + - +1/2 -1/2 +1 1/2 -1 1/2 +1/4
+        inc u_i
+        lsr a
+        php
+        tay
+        lda u_d
+        cpy #0
+        beq @d
+        lsr a
+        cpy #1
+        beq @d
+        cpy #3
+        beq @q
+        clc
+        adc u_d
+        bne @d
+@q:     lsr a
+@d:     plp
+        bcc :+
+        eor #$FF
+        adc #0                  ; (carry set)
+:       sta vdet
+        lda #0
+        sta vltr
+        sta vdly
+        sta vgl
+        sta vleg
+        lda vnote0
+        sta vnote
+        ldx vmain
+        inx
+        stx vlay
+        ldx u_v
+        jsr voice_take
+        jmp @c
+
+; snd_vol: (instr.inc, a voice's sound set) voice X's sustain less when its
+; manual is softer than its SID (the SID has one volume for its voices)
+snd_vol:
+        lda v_ch,x
+        and #1
+        tay
+        lda m_vol,y
+        ldy v_chip_t,x
+        cmp f_vol,y
+        bcs @r
+        sta sv_v                ; sustain x volume / the SID's
+        lda f_vol,y
+        sta sv_c
+        lda v_sr,x
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        tay
+        lda #0
+        cpy #0
+        beq @div
+:       clc
+        adc sv_v
+        dey
+        bne :-
+@div:   ldy #$FF
+        sec
+:       iny
+        sbc sv_c
+        bcs :-
+        tya
+        asl a
+        asl a
+        asl a
+        asl a
+        sta sv_v
+        lda v_sr,x
+        and #$0F
+        ora sv_v
+        sta v_sr,x
+@r:     rts
+
+; the note keys' places in the matrix (column x 8 + row) and their
+; semitones from C, as KLANG's: Z S X D C V G B H N J M , L . ; / then Q 2
+; W 3 E R 5 T 6 Y 7 U I 9 O 0 P. (A layout to come fills pl_note, pl_man
+; and pl_cpl from a table of its own: changed)
+pk_place:
+        .byte 12, 13, 23, 18, 20, 31, 26, 28, 29, 39, 34, 36
+        .byte 47, 42, 44, 50, 55
+        .byte 62, 59, 9, 8, 14, 17, 16, 22, 19, 25, 24, 30, 33
+        .byte 32, 38, 35, 41
+        .assert * - pk_place = NPK, error, "pk_place: NPK keys"
+pk_semi:
+        .byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16
+        .byte 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28
+
+        .include "instr.inc"
+        rts                     ; (voices_reset's end)
+
+; ---------------------------------------------------------------------------
+; What is held, on the pianos and the status line
+
+; held: (once a frame) each piano's lit keys as the voices are; what
+; changed drawn again
+held:   lda page                ; (the other pages have no piano)
+        ora t_hold
+        beq :+
+        rts
+:       lda kb_dirty            ; drawn whole after a change
+        beq :+
+        jsr kb_draw
+        lda #0
+        sta kb_dirty
+:       ldx #KB_NOTES*2-1
+        lda #0
+:       sta litn,x
+        dex
+        cpx #$FF
+        bne :-
+        ldx vlast
+@v:     lda v_state,x
+        cmp #1
+        bne @n
+        lda v_lay,x             ; (a layer lights nothing of its own)
+        bne @n
+        lda v_ch,x
+        and #1
+        tay
+        lda v_key,x
+        sec
+        sbc kb_base,y
+        bcc @n
+        cmp #KB_NOTES
+        bcs @n
+        cpy #0
+        beq :+
+        clc
+        adc #KB_NOTES
+:       tay
+        lda litn,y              ; (held wins over the pedal's)
+        cmp #1
+        beq @n
+        lda v_sus,x
+        clc
+        adc #1
+        sta litn,y
+@n:     dex
+        bpl @v
+        lda #0
+        sta h_chg
+        ldx #KB_NOTES*2-1
+@k:     lda litn,x
+        cmp kb_lit,x
+        beq @s
+        sta kb_lit,x
+        inc h_chg
+        stx h_x
+        ldy #0
+        txa
+        cmp #KB_NOTES
+        bcc :+
+        sbc #KB_NOTES
+        iny
+:       sty kb_k
+        pha
+        lda kb_mode,y
+        beq @hid
+        pla
+        jsr kb_note
+        jsr kb_cell
+        jmp :+
+@hid:   pla
+:       ldx h_x
+@s:     dex
+        cpx #$FF
+        bne @k
+        lda h_chg
+        beq @r
+        lda msg_t               ; (a message stays its time)
+        ora armed
+        beq draw_held
+@r:     rts
+
+; draw_held: the notes held on the status line
+draw_held:
+        jsr msg_blank
+        ldx #STA_ROW
+        ldy #1
+        jsr at
+        lda #0
+        sta h_n
+        ldx #0
+@l:     stx h_x
+        lda kb_lit,x
+        beq @n
+        lda h_n                 ; (eight at most)
+        cmp #8
+        bcs @r
+        cmp #0
+        bne :+
+        lda #<txt_held
+        ldy #>txt_held
+        jsr puts
+:       inc h_n
+        ldy #0
+        lda h_x
+        cmp #KB_NOTES
+        bcc :+
+        sbc #KB_NOTES
+        iny
+:       clc
+        adc kb_base,y
+        jsr put_note
+@n:     ldx h_x
+        inx
+        cpx #KB_NOTES*2
+        bne @l
+        lda h_n
+        bne @r
+        lda #<txt_ready
+        ldy #>txt_ready
+        jmp puts
+@r:     rts
+
+; put_note: note A (12-127) as C-3 and a space
+put_note:
+        ldx #<-1
+        sec
+:       inx
+        sbc #12
+        bcs :-
+        adc #12
+        asl a
+        tay
+        dex                     ; (MIDI 12 is C-0)
+        lda txt_notes,y
+        jsr putc
+        iny
+        lda txt_notes,y
+        jsr putc
+        txa
+        ora #'0'
+        jsr putc
+        lda #' '
+        jmp putc
+
+; status: a message's time over: the notes held again
+status: lda msg_t
+        beq :+
+        dec msg_t
+        beq msg_off
+:       rts
+msg_off:
+        lda #0
+        sta msg_t
+        jmp draw_held
+
+; pedal_show: SUSTAIN lit while the pedal is down
+pedal_show:
+        lda ped
+        cmp ped_s
+        beq :+
+        sta ped_s
+        jmp draw_sust
+:       rts
+
+; ---------------------------------------------------------------------------
+; The screen
+
+draw_screen:
+        jsr kb_hide
+        ldx #0
+:       lda #CH_BLOCK
+        sta SCREEN,x
+        sta SCREEN+$100,x
+        sta SCREEN+$200,x
+        sta SCREEN+$2E8,x
+        lda #COL_PAPER
+        sta COLRAM,x
+        sta COLRAM+$100,x
+        sta COLRAM+$200,x
+        sta COLRAM+$2E8,x
+        inx
+        bne :-
+        lda #COL_FRAME
+        sta VIC_BORDER
+        ldx #39
+:       lda #CH_STRIPES
+        sta SCREEN,x
+        dex
+        bpl :-
+        lda #CH_CLOSE
+        sta SCREEN
+        lda #CH_BLOCK
+        sta SCREEN+1
+        ldx #0
+        ldy #2
+        lda #<txt_title
+        sta cp
+        lda #>txt_title
+        jsr putsat
+.ifdef FEEDBACK
+        jsr fb_icon
+.endif
+        lda #<bar2
+        ldy #>bar2
+        ldx #BAR2_ROW
+        jsr draw_bar
+        ldx #HELP_ROW
+        ldy #1
+        lda #<txt_help
+        sta cp
+        lda #>txt_help
+        jsr putsat
+        lda #<tabs
+        ldy #>tabs
+        ldx #TAB_ROW
+        jsr draw_bar
+        ldx page                ; the page's tab lit
+        ldy tab_s,x
+        lda tab_n,x
+        tax
+        lda #COL_SEL
+:       sta COLRAM+TAB_ROW*40,y
+        iny
+        dex
+        bne :-
+        ldx #TAB_ROW            ; the SIDs
+        ldy #33
+        jsr at
+        lda nsid
+        ora #'0'
+        jsr putc
+        lda #<txt_sids
+        ldy #>txt_sids
+        ldx nsid
+        dex
+        bne :+
+        lda #<txt_sid
+        ldy #>txt_sid
+:       jsr puts
+        jsr draw_modes
+        jsr draw_body
+        lda msg_t
+        ora armed
+        beq :+
+        jmp msg_draw
+:       jmp draw_held
+
+; draw_modes: the setups' row and the toggles'
+draw_modes:
+        lda #<bar1
+        ldy #>bar1
+        ldx #BAR_ROW
+        jsr draw_bar
+        lda curset              ; the setup taken lit
+        beq :+
+        asl a
+        tax
+        lda #COL_SEL
+        sta COLRAM+BAR_ROW*40+19,x
+:       lda armed
+        beq @lay
+        ldx #3
+        lda #COL_ON
+:       sta COLRAM+BAR_ROW*40+15,x
+        dex
+        bpl :-
+@lay:   lda #<bar_pia
+        ldy #>bar_pia
+        ldx cur+S_LAY
+        beq :+
+        lda #<bar_man
+        ldy #>bar_man
+:       ldx #MODE_ROW
+        jsr draw_bar
+        lda cur+S_FLAGS
+        and #FL_COUPLE
+        beq @nc
+        ldx #8
+        lda #COL_ON
+:       sta COLRAM+MODE_ROW*40+12,x
+        dex
+        bpl :-
+@nc:    lda cur+S_FLAGS
+        and #FL_UNISON
+        beq draw_sust
+        ldx #8
+        lda #COL_ON
+:       sta COLRAM+MODE_ROW*40+22,x
+        dex
+        bpl :-
+draw_sust:
+        ldx #6
+        lda #COL_BTN
+        ldy ped
+        beq :+
+        lda #COL_ON
+:       sta COLRAM+MODE_ROW*40+32,x
+        dex
+        bpl :-
+        rts
+
+; draw_body: the page: the manuals and the pianos, or the list and the
+; fields
+draw_body:
+        ldx #F_ROW              ; the rows blank
+@r:     ldy #0
+        jsr at
+        ldy #39
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        dey
+        bpl :-
+        inx
+        cpx #KB_TOP
+        bne @r
+        lda page
+        beq @play
+        jsr kb_hide
+        ldx #0                  ; SOUND: the words
+@w:     stx d_i
+        cpx #4                  ; (the lower's, the split: when there)
+        bcc @wd
+        cpx #8
+        bcc @wl
+        lda cur+S_LAY
+        beq @wd
+        bne @wn
+@wl:    lda two
+        beq @wn
+@wd:    lda sw_t,x
+        pha
+        lda sw_row,x
+        tax
+        ldy #20
+        pla
+        jsr @word
+@wn:    ldx d_i
+        inx
+        cpx #9
+        bne @w
+        jsr draw_fields
+        jmp list_cur
+@play:  ldx #0                  ; PLAY: the words
+@p:     stx d_i
+        cpx #6                  ; (the split's)
+        bne :+
+        lda cur+S_LAY
+        bne @pn
+:       cpx #5                  ; (the lower manual's)
+        bne :+
+        lda two
+        beq @pn
+:       lda pw_t,x
+        pha
+        ldy pw_col,x
+        lda pw_row,x
+        tax
+        pla
+        jsr @word
+@pn:    ldx d_i
+        inx
+        cpx #7
+        bne @p
+        jsr draw_fields
+        jsr kb_draw
+        lda #0
+        sta kb_dirty
+        lda kb_on
+        bne :+
+        jsr kb_show
+:       rts
+; the word A at row X, column Y; words 0 and 1 the manuals' names as the
+; layout has them
+@word:  sta d_w
+        jsr at
+        lda d_w
+        cmp #2
+        bcs @wt
+        asl a                   ; the upper (0): PIANO, RIGHT, UPPER; the
+        adc d_w                 ;  lower (1): WITH, LEFT, LOWER (x 3)
+        ldx cur+S_LAY
+        beq :+
+        adc #2
+        bne :++
+:       ldx cur+S_SPLIT
+        beq :+
+        adc #1
+:       adc #2
+@wt:    tax
+        lda w_lo,x
+        ldy w_hi,x
+        jmp puts
+
+draw_fields:
+        ldx #0
+:       txa
+        pha
+        jsr fld_there
+        beq :+
+        jsr draw_field
+:       pla
+        tax
+        inx
+        cpx #NFIELDS
+        bne :--
+        rts
+
+; draw_field: field X's value, lit when it is the chosen one
+draw_field:
+        stx d_f
+        jsr fld_there
+        bne :+
+        rts
+:       lda #COL_PAPER
+        cpx fsel
+        bne :+
+        lda #COL_SEL
+:       sta d_c
+        lda page                ; its place
+        beq :+
+        txa
+        clc
+        adc #NFIELDS
+        tax
+:       lda f_col,x
+        tay
+        lda f_row,x
+        tax
+        jsr at
+        ldx d_f
+        cpx #F_SPLIT
+        beq @split
+        txa
+        and #3
+        tay
+        lda f_w,y
+        cpy #SM_SIDS
+        bne :+
+        lda nsid
+:       jsr @paint
+        ldx d_f
+        jsr fld_man
+        sta d_m
+        lda d_f
+        and #3
+        beq @snd
+        cmp #SM_OCT
+        beq @oct
+        cmp #SM_VOL
+        beq @vol
+        ldy #0                  ; the SIDs: a digit each, lit when in
+@s:     lda chip_bit,y
+        ldx d_m
+        and m_set,x
+        beq :+
+        lda d_c
+        cmp #COL_SEL
+        beq @sc
+        lda #COL_ON
+        bne @sc
+:       lda #COL_BTN
+@sc:    sta (ep),y
+        tya
+        clc
+        adc #$B1                ; (1)
+        sta (dp),y
+        iny
+        cpy nsid
+        bne @s
+        rts
+@oct:   lda cur+SM_OCT,y
+        ora #'0'
+        jmp putc
+@vol:   lda cur+SM_VOL,y
+        jmp put2
+@snd:   ldx d_m
+        lda m_snd,x
+        pha
+        jsr put3
+        lda #' '
+        jsr putc
+        pla
+        jmp put_name
+@split: lda #9
+        jsr @paint
+        lda cur+S_SPLIT
+        bne :+
+        lda #<txt_off
+        ldy #>txt_off
+        jmp puts
+:       lda #<txt_left          ; LEFT OF Q: the key's letter
+        ldy #>txt_left
+        jsr puts
+        ldx #NPK
+:       dex
+        lda pk_semi,x
+        cmp cur+S_SPLIT
+        bne :-
+        lda pk_let,x
+        jmp putc
+@paint: tay                     ; A cells in the colour, blank
+        dey
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda d_c
+        sta (ep),y
+        dey
+        bpl :-
+        rts
+
+        .pushseg
+        .segment "RODATA"
+; the fields' places, PLAY's then SOUND's
+f_row:  .byte 6, 6, 6, 6, 8, 8, 8, 8, 10
+        .byte 6, 7, 8, 9, 12, 13, 14, 15, 17
+f_col:  .byte 7, 24, 28, 32, 7, 24, 28, 32, 7
+        .byte 20, 28, 28, 28, 20, 28, 28, 28, 28
+f_w:    .byte 16, 1, 2, 8
+; the words: PLAY's (row, column, word), SOUND's (column 20)
+pw_row: .byte 5, 5, 5, 5, 6, 8, 10
+pw_col: .byte 7, 24, 28, 32, 1, 1, 1
+pw_t:   .byte 8, 9, 10, 11, 0, 1, 12
+sw_row: .byte 5, 7, 8, 9, 11, 13, 14, 15, 17
+sw_t:   .byte 0, 13, 14, 11, 1, 13, 14, 11, 12
+.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu
+w_lo:   .lobytes WORDS
+w_hi:   .hibytes WORDS
+w_pia:  .byte "PIANO", 0
+w_rgt:  .byte "RIGHT", 0
+w_upp:  .byte "UPPER", 0
+w_wth:  .byte "WITH", 0
+w_lft:  .byte "LEFT", 0
+w_low:  .byte "LOWER", 0
+w_snd:  .byte "SOUND", 0
+w_oct:  .byte "OCT", 0
+w_vol:  .byte "VOL", 0
+w_sids: .byte "SIDS", 0
+w_spl:  .byte "SPLIT", 0
+w_octv: .byte "OCTAVE", 0
+w_volu: .byte "VOLUME", 0
+pk_let: .byte "ZSXDCVGBHNJM,L.;/Q2W3ER5T6Y7UI9O0P"
+        .popseg
+
+; draw_bar: the text at A/Y as buttons on row X (KLANG's): ^K the key K
+; (shown, in the key's colour), {K the key K (the next letter in the key's
+; colour), ~K the key K (not shown); a space the paper, no key; | a space
+; of the button; letters with no key on the paper. The keys by column in
+; bar_key, 40 for each of the rows bar_rows
+draw_bar:
+        sta cp
+        sty cp+1
+        stx bi
+        ldy #3
+:       lda bar_rows,y
+        cmp bi
+        beq :+
+        dey
+        bne :-
+:       lda bar_off,y
+        sta bko
+        ldy #0
+        jsr at
+        lda #0
+        sta bi
+        sta bcol
+        sta key
+        sta kcol
+@n:     ldy bi
+        lda (cp),y
+        beq @rest
+        inc bi
+        cmp #'^'
+        bne :+
+        ldy bi
+        lda (cp),y
+        sta key
+        lda #COL_KEY
+        sta kcol
+        bne @n
+:       cmp #'{'
+        bne :+
+        lda #COL_KEY
+        sta kcol
+        bne @kb
+:       cmp #'~'
+        bne :+
+@kb:    ldy bi
+        lda (cp),y
+        sta key
+        inc bi
+        jmp @n
+:       cmp #' '
+        bne :+
+        jsr @blank
+        jmp @n
+:       cmp #'|'
+        bne :+
+        lda #' '
+:       jsr scr_rev
+        ldy bcol
+        sta (dp),y
+        lda key                 ; (no key: a word on the paper)
+        beq @pap
+        lda kcol
+        bne @col
+        lda #COL_BTN
+        bne @col
+@pap:   lda #COL_PAPER
+@col:   sta (ep),y
+        lda #0
+        sta kcol
+        jsr @k
+        jmp @n
+@rest:  ldy bcol
+        cpy #40
+        bcs @r
+        jsr @blank
+        jmp @rest
+@blank: ldy bcol
+        lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        lda #0
+        sta key
+@k:     lda bcol
+        clc
+        adc bko
+        tax
+        lda key
+        sta bar_key,x
+        inc bcol
+@r:     rts
+bar_rows: .byte BAR_ROW, MODE_ROW, BAR2_ROW, TAB_ROW
+bar_off:  .byte 0, 40, 80, 120
+
+; ---------------------------------------------------------------------------
+; The SOUND page's list
+
+; list_cur: the list follows the chosen manual's sound, and is drawn
+list_cur:
+        jsr cur_man
+        tax
+        lda m_snd,x
+        sta l_cur
+        cmp l_top
+        bcs :+
+        sta l_top
+:       sec
+        sbc #L_ROWS-1
+        bcc draw_list
+        cmp l_top
+        bcc draw_list
+        sta l_top
+draw_list:
+        lda #0
+        sta redraw
+        lda page
+        cmp #PG_SOUND
+        beq :+
+        rts
+:       ldx #0
+@row:   stx li
+        txa
+        clc
+        adc #L_ROW
+        tax
+        ldy #L_COL
+        jsr at
+        lda li
+        clc
+        adc l_top
+        bcs @none
+        cmp lib_n
+        bcc @snd
+@none:  lda #COL_PAPER
+        jsr @bl
+        jmp @n
+@snd:   sta li2
+        ldx #COL_PAPER
+        cmp l_cur
+        bne :+
+        ldx #COL_SEL
+:       txa
+        jsr @bl
+        lda li2
+        jsr put3
+        lda #' '
+        jsr putc
+        lda li2
+        jsr put_name
+@n:     ldx li
+        inx
+        cpx #L_ROWS
+        bne @row
+        jmp sb_draw
+@bl:    sta d_c
+        ldy #15
+:       lda #CH_BLOCK
+        sta (dp),y
+        lda d_c
+        sta (ep),y
+        dey
+        bpl :-
+        rts
+
+; put_name: the name of instrument A (12 characters) at dp
+put_name:
+        sta m1
+        lda #0
+        sta m1+1
+        lda #12
+        jsr mul8
+        lda prod
+        clc
+        adc p_names
+        sta ip
+        lda prod+1
+        adc p_names+1
+        sta ip+1
+        ldy #0
+:       lda (ip),y
+        jsr putc
+        iny
+        cpy #12
+        bne :-
+        rts
+
+; ---------------------------------------------------------------------------
+; The mouse
+
+; mouse: the pointer follows the mouse. A click on a button: carry set, A
+; its key; on a field, the list, the scroll bar or a piano: done here,
+; carry clear. A key of the piano sounds until the button is let go, and
+; the next ones as the pointer goes over them
+mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
+        ora mdy
+        beq :+
+        lda mouse_on
+        bne :+
+        inc mouse_on
+        jsr pointer_on
+:       lda in_p1               ; the left button: pressed, let go, held
+        and #MB_LEFT
+        tax
+        eor mb_prev
+        stx mb_prev
+        bne @chg
+        txa
+        beq @no
+        jsr mouse_cell
+        lda sb_m                ; held: the scroll bar, each frame
+        beq :+
+        jsr sb_hold
+        clc
+        rts
+:       lda ms_note             ;  a note: the one it is on now
+        cmp #$FF
+        beq @no
+        jsr kb_hit
+        bcs @no
+        bcc @note
+@chg:   txa
+        bne @down
+        sta sb_m                ; let go
+        lda #$FF
+        sta ms_note
+@no:    clc
+        rts
+@note:  adc kb_base,y           ; (carry clear)
+        sty ms_man
+        sta ms_note
+        clc
+        rts
+@down:  lda mouse_on
+        beq @no
+        jsr mouse_cell
+        ldy mc_col
+        lda mc_row
+        bne @bars
+        cpy #0                  ; the title bar: the close box, the @
+        beq @close
+.ifdef FEEDBACK
+        cpy #39
+        bne @no
+        lda #FB_KEY
+        sec
+        rts
+.else
+        bne @no
+.endif
+@close: lda #KEY_CLOSE
+        sec
+        rts
+@bars:  ldx #3                  ; a row of buttons
+:       cmp bar_rows,x
+        beq @bar
+        dex
+        bpl :-
+        ldx page
+        bne @list
+        jsr kb_hit              ; the piano
+        bcc @note
+        bcs @fld
+@bar:   tya
+        clc
+        adc bar_off,x
+        tax
+        lda bar_key,x
+        beq @no
+        sec
+        rts
+@list:  cpx #PG_SOUND
+        bne @fld
+        sec                     ; the list, its scroll bar
+        sbc #L_ROW
+        bcc @fld
+        cmp #L_ROWS
+        bcs @fld
+        cpy #SB_COL
+        beq @sb
+        bcs @fld
+        adc l_top               ; (carry clear)
+        bcs @no
+        cmp lib_n
+        bcs @no
+        jsr snd_set_a
+        clc
+        rts
+@sb:    tay
+        lda lib_n
+        cmp #L_ROWS+1
+        bcc @r
+        jsr sb_press
+@r:     clc
+        rts
+@fld:   ldx #NFIELDS-1          ; a field
+@f:     stx fi
+        jsr fld_there
+        beq @fn
+        jsr fld_at
+        cmp mc_row
+        bne @fn
+        sty fmax
+        lda mc_col
+        sec
+        sbc fmax
+        bcc @fn
+        sta fset                ; (the place in it)
+        jsr fld_w
+        sta fmax
+        lda fset
+        cmp fmax
+        bcc @hit
+@fn:    ldx fi
+        dex
+        bpl @f
+@none:  clc
+        rts
+@hit:   ldx fi
+        cpx fsel
+        beq @again
+        jsr fld_sel
+        jsr @sid
+        clc
+        rts
+@again: jsr @sid
+        bcs @none
+        lda page                ; the chosen sound clicked: the list
+        bne @none
+        lda fi
+        and #3
+        bne @none
+        lda fi
+        cmp #F_SPLIT
+        beq @none
+        lda #KEY_RETURN
+        sec
+        rts
+@sid:   lda fi                  ; a SID's digit: in or out (carry set)
+        cmp #F_SPLIT
+        bcs @sn
+        and #3
+        cmp #SM_SIDS
+        bne @sn
+        ldx fi
+        lda fset
+        jsr sid_tog
+        sec
+        rts
+@sn:    clc
+        rts
+
+; fld_at: A, Y: field X's row and column on this page (X kept); fld_w: A
+; its cells
+fld_at: stx d_w
+        lda page
+        beq :+
+        txa
+        clc
+        adc #NFIELDS
+        tax
+:       lda f_col,x
+        tay
+        lda f_row,x
+        ldx d_w
+        rts
+fld_w:  lda #9
+        cpx #F_SPLIT
+        beq :+
+        txa
+        and #3
+        tay
+        lda f_w,y
+        cpy #SM_SIDS
+        bne :+
+        lda nsid
+:       rts
+
+; ---------------------------------------------------------------------------
+; Files
+
+; io_begin: before a drive is used, or another screen: nothing sounds, no
+; splits, no sprites, the KERNAL's interrupt; io_end: ours again (the
+; program draws its screen)
+io_begin:
+        jsr silence
+        jsr kb_hide
+        lda #0
+        sta VIC_SPREN
+        jmp irq_off
+io_end: lda #COL_INK
+        sta VIC_BG0
+        ldx #7                  ; (the keys held meanwhile are new)
+        lda #0
+        sta NDX
+        sta mb_prev
+        sta sb_m
+:       sta mat,x
+        sta mprev,x
+        sta msup,x
+        dex
+        bpl :-
+        jsr irq_on
+        jsr wait_frame
+        jsr wait_frame
+        jsr mouse_init
+        lda mouse_on
+        beq :+
+        jsr pointer_on
+:       rts
+
+; choose: the file chooser; carry set: cancelled. The screen drawn again
+choose: jsr io_begin
+        lda drive
+        sta ch_drive
+        jsr chooser             ; (in our font: its skin is ours)
+        php
+        jsr io_end
+        jsr draw_screen
+        plp
+        rts
+
+; name_lib, name_org: the name into nbuf, nlen; dr its drive
+name_lib:
+        ldx libdrv
+        stx dr
+        ldx #0
+        beq nm_put
+name_org:
+        ldx drive
+        stx dr
+        ldx #oname-lname
+nm_put: ldy #0
+:       lda lname,x
+        beq :+
+        sta nbuf,y
+        inx
+        iny
+        cpy #NAME_MAX
+        bne :-
+:       sty nlen
+        rts
+
+gm_name:
+        ldx #NAME_MAX-1
+:       lda txt_gm,x
+        sta lname,x
+        dex
+        bpl :-
+        rts
+
+        .segment "HICODE"
+; load_lib: the library lname read into LIB and checked; else the built-in
+; sounds
+load_lib:
+        lda #<txt_loading
+        ldy #>txt_loading
+        jsr msg
+        jsr io_begin
+        jsr ll_load
+        pha
+        jsr io_end
+        jsr hold
+        jsr changed
+        jsr draw_screen
+        pla
+        beq @ok
+        cmp #1
+        beq @bad
+        ldy stlen               ; "62,FILE NOT FOUND: BUILT-IN"
+        ldx #0
+:       lda txt_nolib,x
+        sta stbuf,y
+        beq :+
+        iny
+        inx
+        bne :-
+:       lda #<stbuf
+        ldy #>stbuf
+        jmp msg_e
+@ok:    lda #<txt_libok
+        ldy #>txt_libok
+        jmp msg
+@bad:   lda #<txt_libbad
+        ldy #>txt_libbad
+        jmp msg_e
+ll_load:                        ; A: 0 read, 1 not a library, 2 the drive's
+        jsr name_lib            ;  error (stbuf)
+        lda #8                  ; its first bytes alone first (another
+        ldy #>LIB               ;  file, long, refused at once)
+        jsr @rd
+        bcc @nl
+        beq @err
+        ldx #3
+:       lda LIB,x
+        cmp txt_in64,x
+        bne @nl
+        dex
+        bpl :-
+        lda #0
+        ldy #>LIB_END
+        jsr @rd
+        bcc @all
+        beq @err
+        bne @nl                 ; (too long)
+@rd:    sta lim                 ; the file read into LIB as far as A/Y;
+        sty lim+1               ;  carry set: Z the drive's error, else too
+        lda #<LIB               ;  long
+        sta lp
+        lda #>LIB
+        sta lp+1
+        jmp read_file
+@all:        jsr lib_check
+        bcs @nl
+        lda #$40
+        sta lib_ok
+        lda #0
+        sta l_top
+        rts
+@nl:    jsr lib_builtin
+        lda #1
+        rts
+@err:   ldy stlen               ; (its words, not the track and sector)
+        cpy #20
+        bcc :+
+        lda #17
+        sta stlen
+:       jsr lib_builtin
+        lda #2
+        rts
+
+; load_org: the setups oname: what plays, the eight, the library they name
+load_org:
+        lda #<txt_loading
+        ldy #>txt_loading
+        jsr msg
+        jsr io_begin
+        jsr name_org
+        lda #<rbuf
+        sta lp
+        lda #>rbuf
+        sta lp+1
+        lda #<(rbuf+ORG_N+1)
+        sta lim
+        lda #>(rbuf+ORG_N+1)
+        sta lim+1
+        jsr read_file
+        php
+        pha
+        jsr io_end
+        pla
+        plp
+        bcc @read
+        cmp #1
+        beq @bad
+        jsr draw_screen
+        jmp status_msg
+@bad:   jsr draw_screen
+        lda #<txt_orgbad
+        ldy #>txt_orgbad
+        jmp msg_e
+@read:  lda lp                  ; its length, its first five bytes
+        cmp #<(rbuf+ORG_N)
+        bne @bad
+        lda lp+1
+        cmp #>(rbuf+ORG_N)
+        bne @bad
+        ldx #4
+:       lda rbuf,x
+        cmp txt_org1,x
+        bne @bad
+        dex
+        bpl :-
+        jsr hold
+        ldx #S_N-1
+:       lda rbuf+ORG_HEAD,x
+        sta cur,x
+        dex
+        bpl :-
+        inx
+:       lda rbuf+ORG_HEAD+S_N,x
+        sta setups,x
+        inx
+        bne :-
+@ly:    lda setups+S_LAY,x      ; (a layout to come: PIANO)
+        cmp #NLAY
+        bcc :+
+        lda #0
+        sta setups+S_LAY,x
+:       txa
+        clc
+        adc #S_N
+        tax
+        bne @ly
+        lda cur+S_LAY
+        cmp #NLAY
+        bcc :+
+        lda #0
+        sta cur+S_LAY
+:       lda rbuf+5
+        cmp #NSET+1
+        bcc :+
+        lda #0
+:       sta curset
+        lda #0
+        sta dirty
+        jsr changed
+        ldx #NAME_MAX-1         ; the library: another than this one?
+        ldy lib_ok
+@lb:    lda rbuf+8,x
+        cmp lname,x
+        beq :+
+        ldy #0
+:       sta lname,x
+        dex
+        bpl @lb
+        tya
+        bne @same
+        lda drive
+        sta libdrv
+        jmp load_lib
+@same:  jsr draw_screen
+        lda #<txt_loaded
+        ldy #>txt_loaded
+        jmp msg
+
+        .segment "MIDCODE"
+; save_org: the name asked for, then written: the old file scratched
+; first, then a USR file
+save_org:
+        jsr ask_name
+        bcc :+
+        rts
+:       lda #<txt_saving
+        ldy #>txt_saving
+        jsr msg
+        jsr io_begin
+        ldx #7                  ; the head
+:       lda txt_org1,x
+        sta orgf,x
+        dex
+        bpl :-
+        lda curset
+        sta orgf+5
+        ldx #NAME_MAX-1
+:       lda lname,x
+        sta orgf+8,x
+        dex
+        bpl :-
+        jsr @save
+        php
+        jsr io_end
+        jsr draw_screen
+        plp
+        bcc :+
+        jmp status_msg
+:       lda #0
+        sta dirty
+        lda #<txt_saved
+        ldy #>txt_saved
+        jmp msg
+@save:  jsr name_org
+        lda #'S'                ; "S0:NAME": scratched (62: not there)
+        sta cmdbuf
+        ldx #1
+        ldy #0
+        jsr name_at
+        ldx #<cmdbuf
+        ldy #>cmdbuf
+        jsr SETNAM
+        jsr cmd_open
+        bcs @err
+        jsr read_status
+        bcc @open
+        cmp #62
+        beq @open
+        jsr cmd_close
+@err:   sec
+        rts
+@open:  lda #1                  ; "0:NAME,U,W"
+        sta try_usr
+        sta wmode
+        jsr set_name
+        lda #LF_FILE
+        ldx dr
+        ldy #LF_FILE
+        jsr SETLFS
+        jsr OPEN
+        bcs @kerr
+        jsr read_status
+        bcs @bad
+        ldx #LF_FILE
+        jsr CHKOUT
+        bcs @kerr
+        lda #<orgf
+        sta lp
+        lda #>orgf
+        sta lp+1
+@wr:    lda lp
+        cmp #<(orgf+ORG_N)
+        lda lp+1
+        sbc #>(orgf+ORG_N)
+        bcs @end
+        ldy #0
+        lda (lp),y
+        jsr CHROUT
+        inc lp
+        bne @wr
+        inc lp+1
+        bne @wr
+@end:   jmp close_file          ; (carry: the drive's answer)
+@kerr:  jsr read_status
+@bad:   jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jsr cmd_close
+        sec
+        rts
+
+; ask_name: the setups' name typed on the status line (oname, olen),
+; .ORG put after it when it is not there; carry set: cancelled
+ask_name:
+        jsr type_on
+        ldx #NAME_MAX-1
+:       lda oname,x
+        sta ebuf,x
+        dex
+        bpl :-
+        lda olen
+        sta le_len
+        lda #NAME_MAX
+        sta le_max
+        lda #<ebuf
+        ldy #>ebuf
+        jsr le_init
+@draw:  jsr msg_blank
+        ldx #STA_ROW
+        ldy #1
+        lda #<txt_saveas
+        sta cp
+        lda #>txt_saveas
+        jsr putsat
+        lda dp                  ; (the colours too)
+        sta ep
+        lda dp+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta ep+1
+        ldy #0
+@c:     lda #COL_EDIT
+        cpy le_pos
+        bne :+
+        lda #COL_SEL
+:       sta (ep),y
+        lda #' '
+        cpy le_len
+        bcs :+
+        lda ebuf,y
+:       jsr scr_rev
+        sta (dp),y
+        iny
+        cpy #NAME_MAX+1
+        bne @c
+@w:     jsr GETIN
+        cmp #0
+        beq @w
+        cmp #KEY_RETURN
+        beq @ok
+        cmp #KEY_STOP
+        beq @no
+        cmp #KEY_ARROW
+        beq @no
+        jsr le_key
+        bcc @draw
+        ldx #NBADCH-1           ; the characters a name may have
+:       cmp txt_badch,x
+        beq @w
+        dex
+        bpl :-
+        cmp #' '
+        bcc @w
+        cmp #$5F
+        bcs @w
+        jsr le_type
+        jmp @draw
+@no:    jsr type_off
+        jsr msg_off
+        sec
+        rts
+@ok:    ldx le_len
+        beq @no
+        cpx #5                  ; .ORG at its end?
+        bcc @add
+        ldy #3
+:       lda ebuf-1,x
+        cmp txt_org,y
+        bne @add
+        dex
+        dey
+        bpl :-
+        bmi @has
+@add:   ldx le_len
+        cpx #NAME_MAX-4
+        bcc :+
+        ldx #NAME_MAX-4
+:       ldy #0
+:       lda txt_org,y
+        sta ebuf,x
+        inx
+        iny
+        cpy #4
+        bne :-
+        stx le_len
+@has:   ldx #0
+:       lda #0
+        cpx le_len
+        bcs :+
+        lda ebuf,x
+:       sta oname,x
+        inx
+        cpx #NAME_MAX
+        bne :--
+        lda le_len
+        sta olen
+        jsr type_off
+        clc
+        rts
+
+        .segment "CODE"
+; read_file: the file nbuf (nlen) on drive dr read from lp up to lim; carry
+; clear: read, lp past its end. Carry set: A = 0 the drive's error (stbuf),
+; 1 too long (read as far as lim). (As KLANG's)
+read_file:
+        lda #0
+        sta wmode
+        jsr SETNAM              ; the command channel
+        jsr cmd_open
+        bcc :+
+        lda #0
+        rts
+:       lda #0                  ; as named (PRG, SEQ), then as a USR file
+        sta try_usr
+@open:  jsr set_name
+        lda #LF_FILE
+        ldx dr
+        ldy #LF_FILE
+        jsr SETLFS
+        jsr OPEN
+        bcs @kerr
+        jsr read_status         ; there? (62: not found)
+        bcc @found
+        cmp #64                 ; 64, FILE TYPE MISMATCH: USR
+        bne @bad
+        lda try_usr
+        bne @bad
+        inc try_usr
+        jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jmp @open
+@found: ldx #LF_FILE
+        jsr CHKIN
+        bcs @kerr
+@rd:    lda lp                  ; full: too long
+        cmp lim
+        lda lp+1
+        sbc lim+1
+        bcs @long
+        jsr CHRIN
+        ldy #0
+        sta (lp),y
+        inc lp
+        bne :+
+        inc lp+1
+:       jsr READST
+        beq @rd
+        and #$BF                ; anything but the end: an error
+        bne @kerr
+        jsr close_file
+        lda #0
+        rts                     ; (carry from close_file)
+@long:  jsr close_file
+        lda #1
+        sec
+        rts
+@kerr:  jsr read_status
+@bad:   jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jsr cmd_close
+        lda #0
+        sec
+        rts
+
+; close_file: the file closed, the drive's answer read; carry set when
+; it is an error
+close_file:
+        jsr CLRCHN
+        lda #LF_FILE
+        jsr CLOSE
+        jsr read_status
+        php
+        jsr cmd_close
+        plp
+        rts
+
+; set_name: SETNAM with "0:" (unless the name has a colon: a path), the
+; name, and ",U" on the second try (",U,W" to write: wmode)
+set_name:
+        ldx #0
+        ldy #0
+        jsr name_at
+        lda try_usr
+        beq :+
+        lda #','
+        sta cmdbuf,x
+        inx
+        lda #'U'
+        sta cmdbuf,x
+        inx
+        lda wmode
+        beq :+
+        lda #','
+        sta cmdbuf,x
+        inx
+        lda #'W'
+        sta cmdbuf,x
+        inx
+:       txa
+        ldx #<cmdbuf
+        ldy #>cmdbuf
+        jmp SETNAM
+
+; name_at: "0:" and the name (nbuf, nlen) into cmdbuf from X (with a
+; colon in the name, a path: the name alone); A, X = the length
+name_at:
+        ldy #0
+:       cpy nlen
+        beq :+
+        lda nbuf,y
+        iny
+        cmp #':'
+        bne :-
+        ldy #0                  ; (a colon: as it is)
+        beq @name
+:       lda #'0'
+        sta cmdbuf,x
+        inx
+        lda #':'
+        sta cmdbuf,x
+        inx
+        ldy #0
+@name:  cpy nlen
+        beq :+
+        lda nbuf,y
+        sta cmdbuf,x
+        inx
+        iny
+        bne @name
+:       txa
+        rts
+
+; cmd_open: channel 15 opened (the name set before); carry set: no drive
+cmd_open:
+        lda #LF_CMD
+        ldx dr
+        ldy #15
+        jsr SETLFS
+        jsr OPEN
+        bcs nodev
+        jsr READST
+        bmi nodev
+        clc
+        rts
+
+cmd_close:
+        jsr CLRCHN
+        lda #LF_CMD
+        jmp CLOSE
+
+; read_status: the drive's status line into stbuf; A = its number,
+; carry set when it is an error (20 or more; 99: no drive)
+read_status:
+        ldx #LF_CMD
+        jsr CHKIN
+        bcs nodev
+        ldy #0
+@rd:    sty st_y
+        jsr CHRIN
+        ldy st_y
+        cmp #$0D
+        beq @end
+        cpy #38
+        bcs :+
+        sta stbuf,y
+        iny
+:       sty st_y
+        jsr READST
+        ldy st_y
+        and #$80                ; no drive
+        bne nodev
+        jsr READST
+        ldy st_y
+        and #$40                ; the end of the line
+        beq @rd
+@end:   sty stlen
+        jsr CLRCHN
+        lda stbuf               ; "nn,..." -> nn
+        and #$0F
+        asl a
+        sta st_y
+        asl a
+        asl a
+        adc st_y
+        sta st_y
+        lda stbuf+1
+        and #$0F
+        adc st_y
+        cmp #20
+        rts
+nodev:  jsr cmd_close
+        ldx #txt_nodrive_len-1
+:       lda txt_nodrive,x
+        sta stbuf,x
+        dex
+        bpl :-
+        lda #txt_nodrive_len
+        sta stlen
+        lda #99
+        sec
+        rts
+
+; status_msg: the drive's status line on the status line
+status_msg:
+        ldy stlen
+        lda #0
+        sta stbuf,y
+        lda #<stbuf
+        ldy #>stbuf
+        jmp msg_e
+
+        .segment "MIDCODE2"
+; ---------------------------------------------------------------------------
+; The library (docs/SOUND.md, Instrument libraries), as KLANG's
+
+; lib_check: LIB holds a library (as far as lp): the pointers set, its
+; end (lib_endp), carry clear; else carry set
+lib_check:
+        ldx #3                  ; "IN64", version 2, 3 (layers) or 4
+:       lda LIB,x               ;  (chains)
+        cmp txt_in64,x
+        bne @bad0
+        dex
+        bpl :-
+        lda LIB+4
+        cmp #2
+        bcc @bad0
+        cmp #5
+        bcs @bad0
+        lda LIB+6               ; b banks, k kits: 1 and more
+        beq @bad0
+        sta lib_b
+        lda LIB+7
+        beq @bad0
+        sta lib_k
+        lda LIB+5               ; n: 1-255
+        bne :+
+@bad0:  sec
+        rts
+:       sta lib_n
+        lda #<(LIB+8)           ; the instruments
+        sta p_ins
+        lda #>(LIB+8)
+        sta p_ins+1
+        lda lib_n               ; the wave table: after 16 n bytes
+        ldx #0
+        stx ip+1
+        asl a
+        rol ip+1
+        asl a
+        rol ip+1
+        asl a
+        rol ip+1
+        asl a
+        rol ip+1
+        clc
+        adc p_ins
+        sta ip
+        lda ip+1
+        adc p_ins+1
+        sta ip+1
+        jsr @inside             ; (its length byte there?)
+        bcc :+
+        jmp @bad
+:
+        ldy #0                  ; 1 + 2 w bytes
+        lda (ip),y
+        sta lib_w
+        lda ip
+        clc
+        adc #1
+        sta p_waves
+        lda ip+1
+        adc #0
+        sta p_waves+1
+        lda (ip),y
+        asl a
+        tax
+        lda #0
+        rol a
+        tay
+        txa
+        sec                     ; (+1)
+        adc ip
+        sta ip
+        tya
+        adc ip+1
+        sta ip+1
+        ldx lib_b               ; the banks: b x 130
+@bk:    lda #130
+        jsr @add
+        bcs @bad
+        dex
+        bne @bk
+        ldx lib_k               ; the kits: k x 257
+@kt:    inc ip+1
+        lda #1
+        jsr @add
+        bcs @bad
+        dex
+        bne @kt
+        lda ip                  ; the names: 12 n bytes
+        sta p_names
+        lda ip+1
+        sta p_names+1
+        lda lib_n               ; their end
+        sta m1
+        lda #0
+        sta m1+1
+        lda #12
+        jsr mul8
+        lda p_names
+        clc
+        adc prod
+        sta ip
+        sta lib_endp
+        lda p_names+1
+        adc prod+1
+        sta ip+1
+        jsr @inside2
+        bcs @bad
+        lda LIB+4               ; the layers (version 3), the chains (4)
+        jsr lib_layers
+        bcs @bad
+        lda LIB+4               ; version 2: no layers, 3: no chains: an
+        cmp #3                  ;  empty section added for each (saved as
+        bcs :+                  ;  version 4)
+        jsr @empty
+        sta p_lay
+        sty p_lay+1
+:       lda LIB+4
+        cmp #4
+        bcs @end
+        jsr @empty
+        sta p_chn
+        sty p_chn+1
+        lda #4
+        sta LIB+4
+@end:   lda ip                  ; the end (SAVE)
+        sta lib_endp
+        lda ip+1
+        sta lib_endp+1
+        clc
+        rts
+@bad:   sec
+        rts
+@add:                           ; ip += A; carry set: past the library's
+        clc                     ;  room
+        adc ip
+        sta ip
+        bcc :+
+        inc ip+1
+:       lda ip+1
+        cmp #>LIB_END
+        rts
+@empty:                         ; a count of 0 at ip, ip past it; A/Y:
+        ldy #0                  ;  where its entries would be
+        tya
+        sta (ip),y
+        inc ip
+        bne :+
+        inc ip+1
+:       lda ip
+        ldy ip+1
+        rts
+@inside:                        ; carry clear: ip < lp (a byte there)
+        lda ip
+        cmp lp
+        lda ip+1
+        sbc lp+1
+        rts
+@inside2:                       ; carry clear: ip <= lp
+        lda lp
+        cmp ip
+        lda lp+1
+        sbc ip+1
+        bcc :+
+        clc
+        rts
+:       sec
+        rts
+
+; lib_builtin: the built-in library in LIB (MIDIPLAY's): a sound for each
+; General MIDI family, and the drums
+lib_builtin:
+        ldx #4
+:       lda txt_in64,x
+        sta LIB,x
+        dex
+        bpl :-
+        lda #BI_N
+        sta LIB+5
+        lda #1                  ; a bank, a kit
+        sta LIB+6
+        sta LIB+7
+        ldx #BI_N*8             ; the instruments (two halves)
+:       lda bi_ins-1,x
+        sta LIB+8-1,x
+        lda bi_ins+BI_N*8-1,x
+        sta LIB+8+BI_N*8-1,x
+        dex
+        bne :-
+        lda #0
+        sta BI_W                ; no wave table
+        sta BI_B                ; bank 0 0
+        sta BI_B+1
+        sta BI_K                ; kit 0
+        ldx #127                ; the maps
+:       txa
+        lsr a
+        lsr a
+        lsr a
+        sta BI_B+2,x            ; a program: its family
+        lda #$FF
+        sta BI_K+1,x
+        txa
+        clc
+        adc #12
+        bpl :+
+        lda #127
+:       sta BI_K+129,x
+        cpx #35                 ; GM's drums: keys 35-81
+        bcc :+
+        cpx #82
+        bcs :+
+        lda #BI_N-1
+        sta BI_K+1,x
+:       dex
+        bpl :---
+        ldx #BI_N*12            ; the names
+:       lda bi_names-1,x
+        sta BI_NM-1,x
+        dex
+        bne :-
+        stx BI_NM+BI_N*12       ; no layers
+        lda #<(BI_NM+BI_N*12+1)
+        sta lp
+        lda #>(BI_NM+BI_N*12+1)
+        sta lp+1
+        jsr lib_check           ; (the pointers)
+        dec lib_n               ; (not the drums)
+        lda #0
+        sta lib_ok
+        sta l_top
+        rts
+
+BI_W  = LIB+8+BI_N*16           ; the built-in library: its wave table,
+BI_B  = BI_W+1                  ;  its bank,
+BI_K  = BI_B+130                ;  its kit,
+BI_NM = BI_K+257                ;  its names
+
+        .pushseg
+        .segment "RODATA"
+; the built-in sounds: AD, SR, waveform, wave table, pulse width (low,
+; high), pulse sweep, vibrato, its delay, glide, transpose, detune,
+; filter, cutoff, its sweep, restart (docs/SOUND.md)
+bi_ins: .byte $09,$48,$40,0, $00,$04, 0,0,0,0, 0,0, 0,0,0, $81 ; piano
+        .byte $0A,$08,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; chromatic perc.
+        .byte $00,$F3,$40,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; organ
+        .byte $09,$28,$20,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; guitar
+        .byte $06,$A6,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; bass
+        .byte $86,$A9,$20,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; strings
+        .byte $66,$C8,$20,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; ensemble
+        .byte $55,$B6,$20,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; brass
+        .byte $44,$C6,$40,0, $00,$03, 0,0,0,0, 0,0, 0,0,0, $81 ; reed
+        .byte $55,$C6,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; pipe
+        .byte $03,$D6,$40,0, $00,$05, 0,0,0,0, 0,0, 0,0,0, $81 ; synth lead
+        .byte $A9,$CA,$20,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; synth pad
+        .byte $5A,$8A,$20,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; synth effects
+        .byte $08,$48,$40,0, $00,$02, 0,0,0,0, 0,0, 0,0,0, $81 ; ethnic
+        .byte $08,$08,$10,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; percussive
+        .byte $0A,$08,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; sound effects
+        .byte $06,$00,$80,0, $00,$08, 0,0,0,0, 0,0, 0,0,0, $81 ; drums
+bi_names:
+        .byte "PIANO       CHROM. PERC.ORGAN       GUITAR      "
+        .byte "BASS        STRINGS     ENSEMBLE    BRASS       "
+        .byte "REED        PIPE        SYNTH LEAD  SYNTH PAD   "
+        .byte "SYNTH FX    ETHNIC      PERCUSSIVE  SOUND FX    "
+        .byte "DRUMS       "
+        .assert * - bi_names = BI_N*12, error, "bi_names: 12 each"
+
+        .popseg
+
+        .segment "HICODE"
+; ---------------------------------------------------------------------------
+; The scroll bar, as KLANG's
+
+; sb_geom: sb_max (the highest top), sb_size, sb_room (where the thumb
+; can move), sb_pos (its first cell in the track)
+sb_geom:
+        lda lib_n
+        sec
+        sbc #L_ROWS
+        bcc @none
+        beq @none
+        sta sb_max
+        lda #<(SB_TRACK*L_ROWS) ; the size: the track x the screen's
+        sta dv                  ;  share of the list (at least 1)
+        lda #>(SB_TRACK*L_ROWS)
+        sta dv+1
+        lda lib_n
+        jsr sb_div
+        bne :+
+        lda #1
+:       sta sb_size
+        lda #SB_TRACK
+        sec
+        sbc sb_size
+        sta sb_room
+        lda #0                  ; the place: room x top / max
+        sta dv
+        sta dv+1
+        ldx sb_room
+        beq @div
+:       lda dv
+        clc
+        adc l_top
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@div:   lda sb_max
+        jsr sb_div
+        cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_pos
+        rts
+@none:  lda #0
+        sta sb_max
+        sta sb_pos
+        lda #SB_TRACK
+        sta sb_size
+        rts
+
+; sb_div: A = dv / A (the answer under 256)
+sb_div: sta dvd2
+        ldx #0
+:       lda dv
+        sec
+        sbc dvd2
+        tay
+        lda dv+1
+        sbc #0
+        bcc :+
+        sta dv+1
+        sty dv
+        inx
+        bne :-
+:       txa
+        rts
+
+; sb_draw: the bar, when the list is longer than the screen
+sb_draw:
+        lda lib_n
+        cmp #L_ROWS+1
+        bcs :+
+        ldx #L_ROWS-1           ; shorter: the column blank
+@clr:   txa
+        pha
+        clc
+        adc #L_ROW
+        tax
+        ldy #SB_COL
+        jsr at
+        ldy #0
+        lda #CH_BLOCK
+        sta (dp),y
+        lda #COL_PAPER
+        sta (ep),y
+        pla
+        tax
+        dex
+        bpl @clr
+        rts
+:       jsr sb_geom
+        ldx #0                  ; X: the row in the list
+@row:   stx li
+        txa
+        clc
+        adc #L_ROW
+        tax
+        ldy #SB_COL
+        jsr at
+        ldx li
+        lda #CH_UP
+        cpx #0
+        beq @put
+        lda #CH_DOWN
+        cpx #L_ROWS-1
+        beq @put
+        txa                     ; the track: the thumb where it is
+        sec
+        sbc #1
+        sec
+        sbc sb_pos
+        cmp sb_size
+        lda #CH_SB_TRACK
+        bcs @put
+        lda #CH_SB_THUMB
+@put:   ldy #0
+        sta (dp),y
+        lda #COL_BTN
+        sta (ep),y
+        ldx li
+        inx
+        cpx #L_ROWS
+        bne @row
+        rts
+
+; sb_press: the button down on the bar, Y its row in the list
+sb_press:
+        lda #SB_DELAY
+        sta sb_r
+        tya
+        bne :+
+        lda #1                  ; the up arrow
+        bne @go
+:       cpy #L_ROWS-1
+        bne :+
+        lda #2                  ; the down arrow
+        bne @go
+:       dey                     ; the track: above the thumb, below it,
+        tya                     ;  on it
+        sec
+        sbc sb_pos
+        bcs :+
+        lda #3
+        bne @go
+:       cmp sb_size
+        bcc :+
+        lda #4
+        bne @go
+:       sta sb_grab             ; the thumb: where it was taken
+        lda #5
+        sta sb_m
+        rts
+@go:    sta sb_m
+        jmp sb_step
+
+; sb_hold: each frame while the button is held after sb_press
+sb_hold:
+        lda sb_m
+        cmp #5
+        bne :+
+        jmp sb_drag
+:       dec sb_r
+        bne @r
+        lda #SB_REP
+        sta sb_r
+        lda sb_m                ; the track: until the thumb is there
+        cmp #3
+        bcc sb_step
+        jsr sb_ptr
+        bcc @r
+        sec
+        sbc sb_pos
+        ldx sb_m
+        cpx #4
+        beq :+
+        bcs @r                  ; (3: the pointer above the thumb)
+        bcc sb_step
+:       bcc @r                  ; (4: below it)
+        cmp sb_size
+        bcs sb_step
+@r:     rts
+
+; sb_step: a step of sb_m: 1 a line up, 2 down, 3 a page up, 4 down
+sb_step:
+        lda l_top
+        ldx sb_m
+        cpx #3
+        bcs @page
+        cpx #1
+        bne @dn
+        cmp #0
+        beq @r
+        sec
+        sbc #1
+        jmp sb_set
+@dn:    cmp sb_max
+        bcs @r
+        clc
+        adc #1
+        jmp sb_set
+@page:  bne @pdn
+        sec
+        sbc #L_ROWS-1
+        bcs sb_set
+        lda #0
+        beq sb_set
+@pdn:   clc
+        adc #L_ROWS-1
+        bcs :+
+        cmp sb_max
+        bcc sb_set
+:       lda sb_max
+        jmp sb_set
+@r:     rts
+
+; sb_set: the list's top = A (redraw: it moved)
+sb_set: cmp l_top
+        beq :+
+        sta l_top
+        inc redraw
+        jsr sb_geom
+:       rts
+
+; sb_ptr: A = the pointer's cell in the track (carry set), or carry
+; clear when it is not on it
+sb_ptr: lda mc_row
+        sec
+        sbc #L_ROW+1
+        bcc @no
+        cmp #SB_TRACK
+        bcs @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; sb_drag: the thumb follows the pointer (as far as it goes), the list
+; with it
+sb_drag:
+        lda mc_row              ; the thumb's first cell: the pointer's
+        sec                     ;  row less where it was taken
+        sbc #L_ROW+1
+        bcs :+
+        lda #0
+:       sec
+        sbc sb_grab
+        bcs :+
+        lda #0
+:       cmp sb_room
+        bcc :+
+        lda sb_room
+:       sta sb_tt               ; top: the cell x max / room, the nearest
+        lda #0
+        sta dv
+        sta dv+1
+        ldx sb_tt
+        beq @div
+:       lda dv
+        clc
+        adc sb_max
+        sta dv
+        bcc :+
+        inc dv+1
+:       dex
+        bne :--
+@div:   lda sb_room
+        beq :+
+        lsr a
+        clc
+        adc dv
+        sta dv
+        bcc :+
+        inc dv+1
+:       lda sb_room
+        beq :+
+        jsr sb_div
+        cmp sb_max
+        bcc :++
+:       lda sb_max
+:       jmp sb_set
+
+        .segment "MIDCODE"
+; ---------------------------------------------------------------------------
+; Text
+
+; mul8: prod (16 bits) = m1 (8 bits; m1+1 0) x A
+mul8:   sta m2
+        lda #0
+        sta prod
+        sta prod+1
+        ldx #8
+:       asl prod
+        rol prod+1
+        asl m2
+        bcc :+
+        lda prod
+        clc
+        adc m1
+        sta prod
+        bcc :+
+        inc prod+1
+:       dex
+        bne :--
+        rts
+
+; at: dp = the screen at row X, column Y; ep its colour RAM
+at:     tya
+        clc
+        adc row_lo,x
+        sta dp
+        sta ep
+        lda row_hi,x
+        adc #0
+        sta dp+1
+        clc
+        adc #>(COLRAM-SCREEN)
+        sta ep+1
+        rts
+
+; puts: the text at A/Y ($00 at its end) at dp, reversed; dp moves on
+puts:   sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        beq :+
+        jsr putc
+        inc cp
+        bne :-
+        inc cp+1
+        bne :-
+:       rts
+
+; putc: A (ASCII, or a screen code from $A0) at dp, reversed; dp moves on
+putc:   cmp #$A0
+        bcs :+
+        jsr scr_rev
+:       sty pc_y
+        ldy #0
+        sta (dp),y
+        ldy pc_y
+        inc dp
+        bne :+
+        inc dp+1
+:       rts
+
+; put2: A (0-99) as two digits
+put2:   ldx #'0'-1
+        sec
+:       inx
+        sbc #10
+        bcs :-
+        adc #'0'+10
+        pha
+        txa
+        jsr putc
+        pla
+        jmp putc
+
+; putsat: the text at cp (low), A (high) at row X, column Y
+putsat: pha
+        jsr at
+        pla
+        tay
+        lda cp
+        jmp puts
+
+; put3: A (0-255) as three digits
+put3:   ldx #'0'-1
+        sec
+:       inx
+        sbc #100
+        bcs :-
+        adc #100
+        pha
+        txa
+        jsr putc
+        pla
+        jmp put2
+
+; scr_rev: ASCII (PETSCII) to a reversed screen code
+scr_rev:
+        cmp #$40
+        bcc :+
+        and #$3F
+:       ora #$80
+        rts
+
+        .segment "MIDCODE2"
+; msg: the text at A/Y on the status line for MSG_TIME (msg_e: as an error,
+; in COL_EDIT); kept, so draw_screen draws it again
+msg:    ldx #COL_BTN
+        .byte $2C               ; (skips the next ldx)
+msg_e:  ldx #COL_EDIT
+        stx msg_col
+        sta cp
+        sty cp+1
+        ldy #0
+:       lda (cp),y
+        sta msg_txt,y
+        beq :+
+        iny
+        cpy #38
+        bcc :-
+        lda #0
+        sta msg_txt,y
+:       lda #MSG_TIME
+        sta msg_t
+msg_draw:
+        lda msg_col
+        jsr msg_bl
+        ldx #STA_ROW
+        ldy #1
+        lda #<msg_txt
+        sta cp
+        lda #>msg_txt
+        jmp putsat
+msg_blank:
+        lda #COL_PAPER
+msg_bl: ldx #39
+        sta d_c
+:       lda #CH_BLOCK
+        sta SCREEN+STA_ROW*40,x
+        lda d_c
+        sta COLRAM+STA_ROW*40,x
+        dex
+        bpl :-
+        rts
+
+        .segment "CODE"
+; quit_hook: (sys_back) the SIDs silent
+quit_hook:
+        lda #0
+        jmp sids_clear
+
+; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
+; as KLING finds it)
+detect_system:
+        lda #0
+        sta ntsc
+@w1:    lda VIC_RASTER
+        bne @w1
+@w2:    lda VIC_CTRL1
+        bpl @w2                 ; line 256 or more
+@w3:    lda VIC_RASTER
+        cmp #$20
+        bcs @pal
+        lda VIC_CTRL1
+        bmi @w3
+        inc ntsc
+@pal:   rts
+
+; take_args: the command line (SHELL.md, Arguments): ORGEL ["]NAME["]
+; [,U] [/Dn] -> fname, flen (0: none); /Dn the drive, adrive (0: none),
+; as MIDIPLAY takes it
+take_args:
+        lda #0
+        sta flen
+        sta adrive
+        lda BUF                 ; run from BASIC: none
+        bmi @r
+        ldy COUNT
+:       lda BUF,y               ; spaces
+        cmp #' '
+        bne :+
+        iny
+        bne :-
+:       ldx #0
+        cmp #'"'
+        bne @plain
+        iny
+:       lda BUF,y               ; "NAME"
+        beq @got
+        cmp #'"'
+        beq @got
+        jsr @add
+        iny
+        bne :-
+@plain: lda BUF,y               ; NAME up to a space or a comma
+        beq @got
+        cmp #' '
+        beq @got
+        cmp #','
+        beq @got
+        jsr @add
+        iny
+        bne @plain
+@got:   stx flen
+@sl:    lda BUF,y               ; then /Dn: the drive
+        beq @r
+        iny
+        cmp #'/'
+        bne @sl
+        lda BUF,y
+        cmp #'D'
+        bne @sl
+        iny
+        ldx #0                  ; X: the number
+@dig:   lda BUF,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @dn
+        sta ta_d
+        txa                     ; X x 10 + the digit
+        asl a
+        sta ta_t
+        asl a
+        asl a
+        clc
+        adc ta_t
+        adc ta_d
+        tax
+        iny
+        bne @dig
+@dn:    cpx #8                  ; 8-30
+        bcc @r
+        cpx #31
+        bcs @r
+        stx adrive
+@r:     rts
+@add:   cpx #NAME_MAX
+        bcs :+
+        sta fname,x
+        inx
+:       rts
+
+
+; ---------------------------------------------------------------------------
+; Texts and tables
+
+        .segment "RODATA"
+txt_title:  .byte "ORGEL V", ORGEL_VERSION, " ", 0
+ch_t_title: .byte "ORGEL V", ORGEL_VERSION, " OPEN .ORG .IN64   DRIVE", 0
+        .assert .strlen("ORGEL V") + .strlen(ORGEL_VERSION) + 19 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+bar1:   .byte " C=+ {", KEY_CBM_O, "OPEN {", KEY_CBM_S, "SAVE {", KEY_CBM_K, "KEEP  {"
+        .byte $81, "1 {", $95, "2 {", $96, "3 {", $97, "4 {", $98, "5 {"
+        .byte $99, "6 {", $9A, "7 {", $9B, "8", 0
+bar_pia: .byte " {", KEY_F1, "F{", KEY_F1, "1|PIANO   "
+        .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
+bar_man: .byte " {", KEY_F1, "F{", KEY_F1, "1|MANUALS "
+        .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
+bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   { S{ P{ A{ C{ E|SILENCE", 0
+tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+1, "SOUND", 0
+tab_s:  .byte 4, 9              ; the tabs' columns, their lengths
+tab_n:  .byte 4, 5
+txt_help:   .byte "CRSR CHOOSE CHANGE  SHIFT LOCK SUSTAIN", 0
+txt_sids:   .byte " SIDS", 0
+txt_sid:    .byte " SID", 0
+txt_held:   .byte "HELD ", 0
+txt_ready:  .byte "READY", 0
+txt_off:    .byte "OFF", 0
+txt_left:   .byte "LEFT OF ", 0
+txt_keep:   .byte "KEEP IT AS WHICH? 1-8", 0
+txt_kept:   .byte "KEPT AS "
+txt_kept_n: .byte "1, C= + S SAVES THE FILE", 0
+txt_dirty:  .byte "SETUPS NOT SAVED: GO ON? Y/N", 0
+txt_name:   .byte "NAME TOO LONG", 0
+txt_loading: .byte "LOADING", 0
+txt_loaded: .byte "SETUPS LOADED", 0
+txt_saving: .byte "SAVING", 0
+txt_saved:  .byte "SAVED", 0
+txt_saveas: .byte "SAVE AS ", 0
+txt_orgbad: .byte "NOT ORGEL'S SETUPS", 0
+txt_libok:  .byte "SOUNDS LOADED", 0
+txt_libbad: .byte "NOT A LIBRARY: BUILT-IN SOUNDS", 0
+txt_nolib:  .byte ": BUILT-IN", 0
+txt_nodrive: .byte "NO DRIVE"
+txt_nodrive_len = * - txt_nodrive
+txt_in64:   .byte "IN64", 3
+txt_org:    .byte ".ORG"
+txt_org1:   .byte "ORG1", NSET, 0, 0, 0
+txt_badch:  .byte $22, ",:*?="
+NBADCH = * - txt_badch
+txt_gm:     .byte "GM.IN64", 0, 0, 0, 0, 0, 0, 0, 0, 0
+txt_notes:  .byte "C-C#D-D#E-F-F#G-G#A-A#B-"
+row_lo: .repeat 25, i
+        .byte <(SCREEN + i*40)
+        .endrep
+row_hi: .repeat 25, i
+        .byte >(SCREEN + i*40)
+        .endrep
+; the setups built in (GM.IN64's sounds)
+.macro setup lay, flags, split, s0, o0, v0, c0, s1, o1, v1, c1
+        .byte lay, flags, split, 0
+        .byte s0, o0, v0, c0, 0, 0, 0, 0
+        .byte s1, o1, v1, c1, 0, 0, 0, 0
+        .res 12, 0
+.endmacro
+org_def:
+        setup LAY_PIANO, 0, 0, 173, 4, 15, $FF, 170, 3, 15, $FF ; PIPE ORGAN (ORGAN FLUTE)
+        setup LAY_MAN, 0, 0, 170, 3, 15, $55, 173, 4, 15, $AA   ; PIPE ORGAN, ORGAN FLUTE
+        setup LAY_MAN, 0, 0, 138, 3, 15, $55, 16, 4, 15, $AA    ; ORGAN SAW, DRAWBAR ORGAN
+        setup LAY_PIANO, 0, 12, 33, 2, 15, $FF, 4, 3, 15, $FF   ; FINGERED BASS, E PIANO 1
+        setup LAY_PIANO, FL_UNISON, 0, 89, 3, 15, $FF, 48, 3, 15, $FF ; STRING ENS 1
+        setup LAY_MAN, 0, 0, 39, 2, 15, $55, 81, 4, 15, $AA     ; SYNTH BASS 2, SAW LEAD
+        setup LAY_PIANO, 0, 0, 173, 4, 15, $FF, 180, 3, 15, $FF ; ACCORD
+        setup LAY_PIANO, FL_COUPLE, 0, 88, 4, 15, $FF, 89, 3, 15, $FF ; WARM PAD, NEW AGE PAD
+        .include "notes_tab.inc"
+
+        .segment "HICODE"
+        .include "piano.inc"
+        .include "lineed.inc"
+PORTS_JOY = 1                   ; joy_keys: fire is RETURN
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ_HI = 2                ;  (its code in HICODE)
+        .segment "CODE"
+        .include "ports.inc"
+
+        .segment "HICODE"
+QUIT_HOOK  = 1                  ; (app.inc: quit_hook)
+QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
+QUIT_ZP_N  = 4
+        .include "prefs.inc"
+APP_INIT_HI = 1
+APP_QUITFX = LIB                ; the TV off on quitting: 6 pages lent
+        .include "app.inc"
+        .segment "HICODE"
+CH_STAY = 1                     ; the drive left in the file's directory
+FS_FNLEN = FNLEN
+FS_DIR  = 1
+        .include "fstub.inc"
+FC_NONE = fs_call
+FC_DIR  = 1
+        .pushseg
+        .segment "FONT2"
+        .include "fcall.inc"
+        .popseg
+FDR_NOTYPE = 1
+FDR_BSS = 1
+        .include "fdir.inc"
+CH_FDIR = 1
+CH_FFIND = 1
+        .include "chooser.inc"
+        .segment "HICODE"
+.ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
+.define FB_ID "ORGEL V", ORGEL_VERSION
+        .include "feedback.inc"
+        .segment "HICODE"
+.endif
+        .include "sidfind.inc"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= LIB, lderror, "the variables run into LIB"
+
+        .segment "SOLID"
+        .res 8, $FF
+        .assert * = KB_SOLID+8, lderror, "KB_SOLID"
+        .segment "FONT"         ; chars14_mac, where the VIC-II sees RAM
+font:   .incbin "chars14_mac.bin", 0, $E0*8
+FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
+
+        .segment "BSS"
+drive:     .res 1               ; the setups' drive
+libdrv:    .res 1               ; the library's
+dr:        .res 1               ; (the files' code: the one used)
+adrive:    .res 1               ; the drive from /Dn (0: none)
+ta_d:      .res 1               ; (take_args)
+ta_t:      .res 1
+ntsc:      .res 1
+nsid:      .res 1
+have:      .res 1               ; the SIDs there are, a bit each
+sf_v:      .res SF_VARS         ; (sidfind.inc)
+fname:     .res NAME_MAX        ; the argument
+flen:      .res 1
+lname:     .res NAME_MAX        ; the library (0s after it)
+oname:     .res NAME_MAX        ; the setups' file
+olen:      .res 1
+ebuf:      .res NAME_MAX+1
+nbuf:      .res NAME_MAX        ; (read_file's name)
+nlen:      .res 1
+lim:       .res 2
+try_usr:   .res 1
+wmode:     .res 1               ; 1: set_name for writing
+stlen:     .res 1
+st_y:      .res 1
+; the library
+lib_ok:    .res 1               ; $40: read; 0: the built-in sounds
+lib_n:     .res 1
+p_ins:     .res 2
+lib_b:     .res 1
+lib_w:     .res 1
+p_waves:   .res 2
+lib_k:     .res 1
+p_names:   .res 2
+lib_endp:  .res 2
+; the setting: what plays, the eight (an .ORG file as it is), each
+; layout's own
+orgf:      .res ORG_HEAD
+cur:       .res S_N
+setups:    .res NSET*S_N
+lay_keep:  .res NLAY*S_N
+curset:    .res 1               ; the setup taken (1-8; 0 none)
+dirty:     .res 1               ; 1: a setup kept, not saved
+armed:     .res 1               ; 1: KEEP waits for its number
+        .segment "BSS2"
+; made from it (changed)
+two:       .res 1               ; 1: the lower manual is there
+m_snd:     .res 2               ; each manual's instrument, SIDs, volume,
+m_set:     .res 2               ;  its keys' first note
+m_vol:     .res 2
+m_z:       .res 2
+pl_note:   .res 64              ; each key's note ($FF none), its manual,
+pl_man:    .res 64              ;  the coupled one's note ($FF none)
+pl_cpl:    .res 64
+c_t:       .res 1
+c_s:       .res 1
+c_m:       .res 1
+; the tick
+frame:     .res 1               ; 50 a second
+phase:     .res 1
+clk:       .res 1
+t_busy:    .res 1
+t_hold:    .res 1
+t_lost:    .res 1               ; ticks lost (the last not done yet)
+typing:    .res 1
+jfree:     .res 1
+mnew:      .res 8               ; the matrix: read now, the last time, both,
+mprev:     .res 8               ;  as taken, before, held back
+mcur:      .res 8
+mat:       .res 8
+mold:      .res 8
+msup:      .res 8
+p_chg:     .res 1
+p_c:       .res 1
+p_r:       .res 1
+p_b:       .res 1
+p_k:       .res 1
+g_c:       .res 1               ; (ghost)
+g_r:       .res 1
+g_b:       .res 1
+g_n:       .res 1
+g_m:       .res 1
+g_1:       .res 1
+g_2:       .res 1
+g_s:       .res 1
+g_t:       .res 1
+g_u:       .res 1
+pl_sn:     .res 64              ; each key's note sounding ($FF none), its
+pl_sm:     .res 64              ;  manual, the coupled one's note
+pl_s2:     .res 64
+rp_key:    .res 1               ; the key that may repeat
+rp_cnt:    .res 1
+ped:       .res 1               ; the pedal: $80 down
+pedal2:    .res 1               ;  by the mouse
+ped_s:     .res 1               ;  as shown
+ms_note:   .res 1               ; the mouse's note asked for, sounding
+ms_man:    .res 1
+mnote:     .res 1
+mman:      .res 1
+u_set:     .res 1               ; (UNISON)
+u_ins:     .res 1
+u_d:       .res 1
+u_i:       .res 1
+u_v:       .res 1
+sv_v:      .res 1               ; (snd_vol)
+sv_c:      .res 1
+; the engine's (instr.inc)
+chan:      .res 1
+d1:        .res 1
+        instr_vars
+rbuf:      .res ORG_N+1         ; (a file read)
+; the picture's
+cmdbuf:    .res NAME_MAX+8
+stbuf:     .res 52
+litn:      .res KB_NOTES*2
+bar_key:   .res 160
+msg_txt:   .res 40
+        .segment "BSS"
+; the main loop's
+kx:        .res 1
+page:      .res 1
+fsel:      .res 1               ; the chosen field
+fdir:      .res 1
+fbig:      .res 1
+fstep:     .res 1
+fmax:      .res 1
+fset:      .res 1
+fy:        .res 1
+fi:        .res 1
+d_f:       .res 1
+d_c:       .res 1
+d_m:       .res 1
+d_i:       .res 1
+d_w:       .res 1
+redraw:    .res 1
+l_top:     .res 1
+l_cur:     .res 1
+li:        .res 1
+li2:       .res 1
+kb_dirty:  .res 1
+h_chg:     .res 1
+h_x:       .res 1
+h_n:       .res 1
+m1:        .res 2
+m2:        .res 1
+prod:      .res 2
+pc_y:      .res 1
+dv:        .res 2
+dvd2:      .res 1
+bi:        .res 1
+bcol:      .res 1
+bko:       .res 1
+key:       .res 1
+kcol:      .res 1
+mb_prev:   .res 1
+msg_col:   .res 1
+msg_t:     .res 1
+sb_max:    .res 1               ; the scroll bar
+sb_size:   .res 1
+sb_room:   .res 1
+sb_pos:    .res 1
+sb_m:      .res 1
+sb_r:      .res 1
+sb_grab:   .res 1
+sb_tt:     .res 1
+pc_t:      .res 1               ; (ports.inc)
+pc_w:      .res 1
