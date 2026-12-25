@@ -1,0 +1,403 @@
+; CADENCE: the eighth stack of lessons (docs/LESSONS.md), the last of the
+; curriculum's disk 1: one phrase and its four ends: V to I, stopping on V,
+; IV to I, V to vi; the minor; an end for the user's own motif.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK CADENCE
+
+INST LEAD AD=09 SR=98 WAVE=PUL PULSE=40%
+INST MID  AD=1A SR=78 WAVE=PUL PULSE=20%
+INST BASS AD=0A SR=98 WAVE=TRI
+
+; ---- one phrase: C, F and Dm, G; then its end
+
+PHRASE OPENING
+  A: T116 L4 O4 EFG2 AGF2 DED2
+  B: @"MID" L2 O3 GE >C<A B1
+  C: @"BASS" L1 O3 C F2D2 <G
+PHRASE PHOME
+  A: T116 L4 O4 EFG2 AGF2 DED2 C1
+  B: @"MID" L2 O3 GE >C<A BF E1
+  C: @"BASS" L1 O3 C F2D2 <G >C
+PHRASE PHALF
+  A: T116 L4 O4 EFG2 AGF2 DED2 D1
+  B: @"MID" L2 O3 GE >C<A BG B1
+  C: @"BASS" L1 O3 C F2D2 <G G
+PHRASE PAMEN
+  A: T116 L4 O4 EFG2 AGF2 FGF2 E1
+  B: @"MID" L2 O3 GE >C<A A1 G1
+  C: @"BASS" L1 O3 C F2D2 <F >C
+PHRASE PSURPR
+  A: T116 L4 O4 EFG2 AGF2 DED2 C1
+  B: @"MID" L2 O3 GE >C<A BF E1
+  C: @"BASS" L1 O3 C F2D2 <G A
+
+; ---- the last two chords alone
+
+PHRASE EHOME
+  A: T100 O3 B2>C1
+  B: @"MID" O3 F2E1
+  C: @"BASS" O2 G2>C1
+PHRASE EHALF
+  A: T100 O4 F2D1
+  B: @"MID" O3 A2B1
+  C: @"BASS" O3 D2<G1
+PHRASE EAMEN
+  A: T100 O4 F2E1
+  B: @"MID" O3 A2G1
+  C: @"BASS" O2 F2>C1
+PHRASE ESURPR
+  A: T100 O3 B2>C1
+  B: @"MID" O3 F2E1
+  C: @"BASS" O2 G2A1
+
+; ---- why: two notes that pull; one tune, two basses
+
+PHRASE PULL
+  A: T80 O4 B2>C1
+  B: @"MID" O4 F2E1
+PHRASE LEAN    T80 O4 L4 CDEFGAB1
+PHRASE TUNE    T116 L4 O4 DED2 C1
+PHRASE TUNEC
+  A: T116 L4 O4 DED2 C1
+  C: @"BASS" L1 O2 G >C
+PHRASE TUNEA
+  A: T116 L4 O4 DED2 C1
+  C: @"BASS" L1 O2 G A
+
+; ---- a song of two halves: a comma, then a full stop
+
+PHRASE SONG
+  A: T126 L4 O4 EFG2 AGF2 DED2 D1 EFG2 AGF2 DED2 C1
+  B: @"MID" L2 O3 GE >C<A BG B1 GE >C<A BF E1
+  C: @"BASS" L1 O3 C F2D2 <G G >C F2D2 <G >C
+
+; ---- minor: the chord before home as the scale gives it, and lifted
+
+PHRASE MINEM
+  A: T104 L4 O4 AB>C<B A2G2 A1
+  B: @"MID" L1 O4 E D C
+  C: @"BASS" L1 O2 A E A
+PHRASE MINE7
+  A: T104 L4 O4 AB>C<B A2G#2 A1
+  B: @"MID" L1 O4 E D C
+  C: @"BASS" L1 O2 A E A
+
+; ---- the questions: four chords, half a bar each
+
+PHRASE QHOME1 =HOME
+  A: T112 L2 O4 EFDC
+  B: @"MID" L2 O3 GAFE
+  C: @"BASS" L2 O3 C<FG>C
+PHRASE QHOME2 =HOME
+  A: T112 L2 O4 GF<B>C
+  B: @"MID" L2 O3 EAFE
+  C: @"BASS" L2 O3 CD<G>C
+PHRASE QHALF1 =HALF
+  A: T112 L2 O4 EFED
+  B: @"MID" L2 O3 GAGB
+  C: @"BASS" L2 O3 C<F>C<G
+PHRASE QHALF2 =HALF
+  A: T112 L2 O4 ECFD
+  B: @"MID" L2 O3 GEAB
+  C: @"BASS" L2 O3 C<A>D<G
+PHRASE QAMEN1 =AMEN
+  A: T112 L2 O4 EDFE
+  B: @"MID" L2 O3 GBAG
+  C: @"BASS" L2 O3 C<GF>C
+PHRASE QAMEN2 =AMEN
+  A: T112 L2 O4 GEFE
+  B: @"MID" L2 O3 E>C<AG
+  C: @"BASS" L2 O3 C<AF>C
+PHRASE QSURP1 =SURPRISE
+  A: T112 L2 O4 EFDC
+  B: @"MID" L2 O3 GAFE
+  C: @"BASS" L2 O3 C<FGA
+PHRASE QSURP2 =SURPRISE
+  A: T112 L2 O4 GF<B>C
+  B: @"MID" L2 O3 EAFE
+  C: @"BASS" L2 O3 CD<GA
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "How does it end?"
+  TEXT 4 3 35
+  | One tune, four endings. All the rest
+  | of it stays the same:
+  BUTTON 7 3 1 "One": PLAY PHOME
+  BUTTON 7 12 2 "Two": PLAY PHALF
+  BUTTON 7 21 3 "Three": PLAY PAMEN
+  BUTTON 9 3 4 "Four": PLAY PSURPR
+  TEXT 11 3 35
+  | Which of them is finished? Which one
+  | waits? Which one pulls your leg?
+  |
+  | The last two chords decide it. They
+  | are called the *cadence*, from the
+  | Latin for falling: how the voice
+  | falls at the end of a sentence.
+  ON OPEN: WAIT 0.5; PLAY PHOME; WAIT; WAIT 0.5; PLAY PHALF
+
+CARD HOME "The full stop"
+  TEXT 4 3 35
+  | From the chord on 5 to the chord on
+  | 1. In C: *G7*, then *C*.
+  BUTTON 7 3 1 "The phrase": PLAY PHOME
+  BUTTON 7 19 2 "The end": PLAY EHOME
+  TEXT 9 3 35
+  | Nothing says *home* more clearly. It
+  | is written *V I* and called an
+  | authentic cadence.
+  |
+  | You have heard it at the end of
+  | nearly every song you know.
+  ON OPEN: WAIT 0.5; PLAY PHOME; WAIT; WAIT 0.5; PLAY EHOME
+
+CARD WHY "Why it pulls"
+  TEXT 4 3 35
+  | Sing up the scale and stop on 7. Can
+  | you bear it?
+  BUTTON 7 3 1 "Up to 7": PLAY LEAN
+  BUTTON 7 16 2 "Two notes": PLAY PULL
+  BUTTON 9 3 3 "Both chords": PLAY EHOME
+  TEXT 11 3 35
+  | 7 lies a semitone below home and
+  | wants *up*. 4 lies a semitone above 3
+  | and wants *down*.
+  |
+  | G7 holds both, B and F, and between
+  | them the rough *tritone*. In C they
+  | step to C and E, and all is smooth.
+  ON OPEN: WAIT 0.5; PLAY LEAN; WAIT; WAIT 0.5; PLAY PULL
+
+CARD HALF "The comma"
+  TEXT 4 3 35
+  | Now stop *on* the chord of 5 and go
+  | no further:
+  BUTTON 7 3 1 "The phrase": PLAY PHALF
+  BUTTON 7 19 2 "The end": PLAY EHALF
+  TEXT 9 3 35
+  | The door stays open. Something has
+  | to come after it, and the listener
+  | waits for it.
+  |
+  | It is a *half* cadence: the sentence
+  | is not over, somebody only takes a
+  | breath.
+  ON OPEN: WAIT 0.5; PLAY PHALF; WAIT; WAIT 0.5; PLAY EHALF
+
+CARD OVER QUIZ "Is it over?"
+  QUESTION
+  TEXT 4 3 35
+  | Four chords, the first one is home.
+  | Does the last one come back to it?
+  BUTTON 7 3 1 "Full stop": ANSWER HOME
+  BUTTON 7 19 2 "Comma": ANSWER HALF
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QHOME1 QHALF1 QHOME2 QHALF2
+  TEXT 13 3 35
+  | Hum the first bass note and keep it.
+  | Does it fit the end?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QHOME1 QHALF1 QHOME2 QHALF2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD AMEN "The soft one"
+  TEXT 4 3 35
+  | Home again, but from the chord on 4.
+  | In C: *F*, then *C*.
+  BUTTON 7 3 1 "The phrase": PLAY PAMEN
+  BUTTON 7 19 2 "The end": PLAY EAMEN
+  BUTTON 9 3 3 "The strong one": PLAY EHOME
+  TEXT 11 3 35
+  | No 7 in it, so nothing pushes. It
+  | settles, like a cat. Church music
+  | sings *Amen* on it, rock songs love
+  | it for the same calm.
+  |
+  | It is written *IV I*: a plagal
+  | cadence.
+  ON OPEN: WAIT 0.5; PLAY PAMEN; WAIT; WAIT 0.5; PLAY EAMEN
+
+CARD PUSH QUIZ "Strong or soft?"
+  QUESTION
+  TEXT 4 3 35
+  | Both come home. Was it pushed there,
+  | or did it settle?
+  BUTTON 7 3 1 "Strong, V I": ANSWER HOME
+  BUTTON 7 20 2 "Soft, IV I": ANSWER AMEN
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QAMEN1 QHOME1 QAMEN2 QHOME2
+  TEXT 13 3 35
+  | Listen to the chord *before* the last
+  | one: does it itch?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QAMEN1 QHOME1 QAMEN2 QHOME2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD SURPRISE "The trick"
+  TEXT 4 3 35
+  | G7 again. You know what comes:
+  BUTTON 6 3 1 "The phrase": PLAY PSURPR
+  BUTTON 6 19 2 "The end": PLAY ESURPR
+  BUTTON 8 3 3 "As expected": PLAY PHOME
+  TEXT 10 3 35
+  | but it is *Am*, not C. A trapdoor:
+  | the *deceptive* cadence, *V vi*.
+  |
+  | It works because you were so sure.
+  | And it is useful: the song can not
+  | stop here, so you may say the last
+  | line once more, and then come home.
+  ON OPEN: WAIT 0.5; PLAY PSURPR; WAIT; WAIT 0.5; PLAY ESURPR
+
+CARD ONENOTE "One note does it"
+  TEXT 4 3 35
+  | Here is the end of the tune alone,
+  | then with two different basses:
+  BUTTON 7 3 1 "Alone": PLAY TUNE
+  BUTTON 7 14 2 "C below": PLAY TUNEC
+  BUTTON 7 27 3 "A below": PLAY TUNEA
+  TEXT 9 3 35
+  | The tune ends on C every time. Above
+  | the bass note C it is home. Above A
+  | the same C is the 3 of A minor.
+  |
+  | The tune believes it has arrived.
+  | The *bass* knows better.
+  ON OPEN: WAIT 0.5; PLAY TUNEC; WAIT; WAIT 0.5; PLAY TUNEA
+
+CARD FOUR QUIZ "Which of the four?"
+  QUESTION
+  TEXT 4 3 35
+  | Now all of them, in any key.
+  BUTTON 6 3 1 "Full stop": ANSWER HOME
+  BUTTON 6 20 2 "Comma": ANSWER HALF
+  BUTTON 8 3 3 "Amen": ANSWER AMEN
+  BUTTON 8 20 4 "Trick": ANSWER SURPRISE
+  BUTTON 11 3 5 "Another": SAY ""; KEY ANY; ASK QHOME1 QSURP1 QHALF1 QAMEN1 QSURP2 QHOME2 QAMEN2 QHALF2
+  TEXT 14 3 35
+  | Ask two things. Is it *home*? If yes:
+  | pushed, or settled? If not: does it
+  | wait, or did it turn sad?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QHOME1 QSURP1 QHALF1 QAMEN1 QSURP2 QHOME2 QAMEN2 QHALF2
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD TABLE "All four"
+  TEXT 4 3 11 GREEN
+  | V I\
+  | V\
+  | IV I\
+  | V vi
+  TEXT 4 15 23
+  | authentic: full stop\
+  | half: a comma\
+  | plagal: Amen\
+  | deceptive: but...
+  BUTTON 9 3 1 "V I": PLAY EHOME
+  BUTTON 9 12 2 "V": PLAY EHALF
+  BUTTON 9 19 3 "IV I": PLAY EAMEN
+  BUTTON 9 29 4 "V vi": PLAY ESURPR
+  TEXT 11 3 35
+  | The Roman numbers count the steps of
+  | the scale: the chord on 1 is *I*, on 5
+  | *V*. Small letters are minor: *vi*.
+  |
+  | Written so, a cadence is the same in
+  | every key.
+  ON OPEN: WAIT 0.5; PLAY EHOME; WAIT; PLAY EHALF; WAIT; PLAY EAMEN; WAIT; PLAY ESURPR
+
+CARD BRING QUIZ "Bring it home"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The phrase stops on G. You end it:
+  | hold *C*, and make it a full stop.
+  BUTTON 15 3 F1 "The phrase": SAY ""; PLAY OPENING; WAIT; HOLD C
+  TEXT 17 3 35
+  | C E G, in any order.
+  ON OPEN: SET NAMES ON; SET KEYS ON; WAIT 0.5; PLAY OPENING; WAIT; HOLD C
+  ON RIGHT: SAY "Home. > is the next card."
+
+CARD TRICK QUIZ "Now play the trick"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | The same phrase. Everybody waits for
+  | C: give them *Am*.
+  BUTTON 15 3 F1 "The phrase": SAY ""; PLAY OPENING; WAIT; HOLD Am
+  TEXT 17 3 35
+  | A C E: two of its notes are those of
+  | C. Only one finger moves.
+  ON OPEN: SET NAMES ON; SET KEYS ON; WAIT 0.5; PLAY OPENING; WAIT; HOLD Am
+  ON RIGHT: SAY "Got them! > is the next card."
+
+CARD SONG "Comma, full stop"
+  TEXT 4 3 35
+  | Two halves with the same beginning.
+  | The first ends with a comma, the
+  | second with a full stop:
+  BUTTON 8 3 1 "Both": PLAY SONG
+  BUTTON 8 13 2 "Comma": PLAY EHALF
+  BUTTON 8 24 3 "Stop": PLAY EHOME
+  TEXT 10 3 35
+  | It is question and answer again, now
+  | with chords. The comma makes you
+  | wait, so the end is worth more.
+  |
+  | Eight bars like that are half a
+  | song. Many are built from nothing
+  | else.
+  ON OPEN: WAIT 0.5; PLAY SONG
+
+CARD MINOR "In minor"
+  TEXT 4 3 35
+  | Home is A minor. Its scale has a G,
+  | so the chord on 5 is a minor one, and
+  | it hardly pulls:
+  BUTTON 8 3 1 "With G": PLAY MINEM
+  BUTTON 8 15 2 "With G#": PLAY MINE7
+  TEXT 10 3 35
+  | So composers lift the 7: G becomes
+  | *G#*, a semitone below home, and the
+  | pull is back.
+  |
+  | That one borrowed note is the sound
+  | of a tango, and of every villain on
+  | the stage.
+  ON OPEN: WAIT 0.5; PLAY MINEM; WAIT; WAIT 0.5; PLAY MINE7
+
+CARD YOURS "Your tune, four ends"
+  PIANO 2
+  BUTTON 10 3 F1 "Record": RECORD
+  BUTTON 10 16 F7 "Play": MINE
+  BUTTON 12 3 F2 "Full stop": MINE; WAIT; PLAY EHOME
+  BUTTON 12 19 F4 "Comma": MINE; WAIT; PLAY EHALF
+  BUTTON 14 3 F6 "Amen": MINE; WAIT; PLAY EAMEN
+  BUTTON 14 19 F8 "Trick": MINE; WAIT; PLAY ESURPR
+  TEXT 16 3 35
+  | *F1*, then a few notes in C, up to 8,
+  | on the white keys. Then give them an
+  | end.
+  |
+  | Try the comma first, then the stop.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR
+
+CARD END "That is a cadence"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *V I* ends it. *V* alone waits. *IV I*\
+  | settles. *V vi* tricks you.
+  |
+  | The bass decides, and the 7 pulls.
+  |
+  | Eight lessons: from one note to a\
+  | tune with chords and an end. The\
+  | rest is playing.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Yours": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY SONG

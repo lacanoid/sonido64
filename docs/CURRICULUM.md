@@ -1,6 +1,6 @@
 # The music curriculum: 40 lessons on five disks
 
-The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM), 3 (SCALES), 4 (INTERVALS), 5 (CHORDS), 6 (ARPEGGIO) and 7 (MOTIF). Under each disk: what CARDS still needs for it.
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM), 3 (SCALES), 4 (INTERVALS), 5 (CHORDS), 6 (ARPEGGIO), 7 (MOTIF) and 8 (CADENCE): disk 1 is complete. Under each disk: what CARDS still needs for it.
 
 ## Disk 1: foundations and the ear
 
@@ -15,7 +15,7 @@ From the SID's raw sound and playing by ear to named building blocks. Needs: STA
 | 5 | Triads (**CHORDS**, built) | major, minor, diminished, augmented, on the SID's three voices |
 | 6 | Arpeggios as harmony (**ARPEGGIO**, built) | broken chords, triads implied; the SID's shimmer against slow rolls |
 | 7 | Motif and contour (**MOTIF**, built) | a hook's shape: repeated, in sequence, inverted, backwards |
-| 8 | Cadences | authentic, plagal, deceptive, half: four ends for one phrase |
+| 8 | Cadences (**CADENCE**, built) | authentic, plagal, deceptive, half: four ends for one phrase |
 
 ## Disk 2: chords, inversions, voice leading
 
