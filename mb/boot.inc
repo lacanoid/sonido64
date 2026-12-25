@@ -111,7 +111,7 @@ boot_2:                         ; (A the speed)
         .endif
         jmp (RESETV)            ; (sys_back: the KERNAL in)
 
-txt_noboot: stext "BOOT: A PRG"
+txt_noboot: stext "BOOT: A PRG OR A DISK IMAGE"
 
 ; ---------------------------------------------------------------------------
 ; The stub, at CART_COLD on the fresh machine; its loader in the tape buffer
