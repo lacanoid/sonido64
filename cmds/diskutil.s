@@ -6,21 +6,25 @@
 ;
 ;   DISKUTIL              from a shell or BASIC; no arguments
 ;
-; 0.01 (step 2): the drives 8-11 on the left, each one's kind as it says
-; (common/drive_id.inc); the chosen drive's disk on the right (INFO: DUP
-; INFO's numbers, a bar, a map of the BAM); FIRST AID's check (DUP CHECK,
-; read only: its findings listed); LABEL and FORMAT, each asked (naming the
-; drive and the disk; FORMAT twice), the undo copy first (dupcore's
-; undo_keep: the REU). Built with DEV=1, PROBE: DRVPROBE's checks
+; The window: the drives 8-11 on the left, each one's kind as it says
+; (common/drive_id.inc); the chosen drive's disk on the right (DUP INFO's
+; numbers, a bar, a map of the BAM, BOOT, the undo copy); FIRST AID (DUP
+; CHECK and more) and its repairs; LABEL, FORMAT, VALIDATE, UNDO: each
+; asked in a box naming the drive and the disk, the undo copy first
+; (dupcore's undo_keep: the REU). DIR, the directory's window:
+; diskutil_dir.inc. PROFILE, what the drive understands (DU_PROFILE = 1):
+; diskutil_prof.inc. Built with DEV=1, PROBE: DRVPROBE's checks
 ; (common/drvprobe.inc) on the chosen drive, in the ROM font.
 ;
-; Keys: CRSR up/down or 8 9 0 1 the drive; I INFO, A FIRST AID, L LABEL,
-; F FORMAT, R ask again (a disk was changed), P PROBE (DEV); SHIFT + RETURN
-; or the right button the menu; Q, RUN/STOP, C= + Q or the close box quit.
+; Keys: CRSR up/down or 8 9 0 1 the drive; D or RETURN its directory, A
+; FIRST AID, I INFO again, L LABEL, F FORMAT, U UNDO, V VALIDATE, P PROFILE,
+; R ask again (a disk was changed), X PROBE (DEV); SHIFT + RETURN or the
+; right button the menu; Q, RUN/STOP, C= + Q or the close box quit.
 ; ===========================================================================
 
         .include "sys.inc"
         .import __BSS_RUN__, __BSS_SIZE__
+        .import __OVL_LOAD__, __OVL_RUN__, __OVL_SIZE__
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
@@ -31,16 +35,27 @@ ULT_XDOS = 1                    ; (xcall: rx_put, the undo copy)
         .include "devset.inc"   ; DEVBUILD: make DEV=1 (PROBE)
 .if .xmatch(DEVBUILD, "1")
 DU_PROBE = 1
+.endif
+.ifndef DU_PROFILE
+DU_PROFILE = 1                  ; PROFILE (make DU_PROFILE=0: not a byte)
+.endif
+.ifdef DU_PROBE
         .include "caps.inc"
-        .include "release.inc"  ; (drvprobe.inc's report's name)
+        .include "release.inc"  ; (the report's name)
 US_HAVEREL = 1
-DP_RPT     = $6000              ; its report and its LOAD and SAVE buffer:
-DP_RPT_END = $7800              ;  over the disk's blocks (read again
-DP_BUF     = $7800              ;  after it), below the variables (at
-DP_BUF_END = $C000              ;  $C000 in this build: the Makefile)
+DP_RPT     = $8900              ; drvprobe.inc's report, its LOAD and SAVE
+DP_RPT_END = $A100              ;  buffer: over the disk's blocks (read
+DP_BUF     = $A100              ;  again after it)
+DP_BUF_END = $C000
+DP_TMPBLK  = 31                 ; (PROBE.TMP's blocks: DP_BUF's room)
 .endif
 
-.define DU_VERSION "0.01"
+.define DU_VERSION "0.02"
+
+.macro dlgs s                   ; a line of a box (dlg)
+        jsr dlg_s
+        .byte s, 0
+.endmacro
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -51,6 +66,7 @@ VIC_IRR    = $D019
 VIC_IMR    = $D01A
 VIC_BORDER = $D020
 VIC_BG0    = $D021
+TB_REG     = $D031              ; the U64's turbo (turbo.inc's; 0: 1 MHz)
 CIA1_PRA   = $DC00              ; (ports.inc: CIA1_PRB)
 CIA1_ICR   = $DC0D
 SPR_DATA   = $27C0              ; the pointer's sprite (ports.inc)
@@ -66,6 +82,12 @@ KEY_DOWN   = $11
 KEY_BACK   = $5F                ; <-
 KEY_CBM_Q  = $AB                ; C= + Q, as GETIN gives it
 KEY_CLOSE  = $FF                ; (the close box, the menu's QUIT)
+KEY_F3     = $86                ; a page up, down
+KEY_F5     = $87
+KEY_RIGHT  = $1D
+KEY_LEFT   = $9D
+KEY_HOME   = $13
+KEY_DEL    = $14
 KEY_RMENU  = $FE                ; (the right button: the menu at the pointer)
 
 HEAD_ROW = 1                    ; the header: DRIVES, the chosen disk
@@ -75,10 +97,14 @@ PAN_COL  = 13                   ; the panel, columns 13-39
 PAN_ROW  = 3                    ;  rows 3-20
 PAN_W    = 27
 AID_ROW  = 5                    ; FIRST AID's findings, rows 5-20
-AID_ROWS = 16
-MAP_ROW  = 11                   ; the BAM's map, 20 tracks a row
+AID_ROWS = 14
+MAP_ROW  = 13                   ; the BAM's map, 20 tracks a row
 MAP_COL  = 17
-BAR_ROW  = 22                   ; the button bar
+BAR_ROW  = 20                   ; the buttons, two rows
+BAR2_ROW = 22
+DLG_C    = 1                    ; a box: columns 1-38
+DLG_W    = 38
+DBL_T    = 25                   ; a double click's frames
 ASK_ROW  = 23                   ; a question, a name typed
 STA_ROW  = 24                   ; the status line
 NDRV     = 4
@@ -110,17 +136,19 @@ ep:     .res 2                  ;  and its colour RAM
 pu_zp:  .res 6                  ; (popup.inc)
 BITS = $68                      ; BASIC's (docs/ROM.md): ep+1 here
 PU_ZP = pu_zp
+FR_ZP = dp                      ; (frame.inc: dp, ep)
 
         .segment "LOADADDR"
         .word $0801
 
         .include "diskutil.r64.inc"     ; (its resource lines: DISKUTIL.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIG #T"
+        prog_info "+PNCEIGKXH #TBER"
 
         .segment "CODE"
 
-start:  lda #<__BSS_RUN__       ; the variables 0
+start:
+        lda #<__BSS_RUN__       ; the variables 0
         sta cp
         lda #>__BSS_RUN__
         sta cp+1
@@ -134,6 +162,11 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         dex
         bne :-
         jsr sys_init            ; (app.inc: the machine kept)
+        jsr ovl_move            ; the overlay to its place
+        jsr fc_find             ; (the file API: xdos64's, else the stub)
+        lda #$36                ; BASIC's ROM out: the disk's blocks there
+        sta R6510               ;  (sys_quit puts it back)
+        jsr ovl_keep            ; (an REU: the overlay kept in it)
         lda FA                  ; the drive we came from, 8 if lower
         cmp #8
         bcs :+
@@ -147,35 +180,53 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         sta pu_hook+1           ; (popup.inc: no hook)
         jsr gui_on
         jsr irq_on
-        lda frame
-:       cmp frame
+        lda fcount
+:       cmp fcount
         beq :-
         jsr mouse_init
         jsr draw_screen
         jsr scan                ; the drives, the chosen one read
 
-; the main loop, once a frame: the mouse, the keys, the message's time
+; the main loop, once a frame: the mouse, the keys, the message's time,
+; the disk read a moment after the drive was chosen (rd_wait: CRSR past a
+; drive does not wait for it)
 loop:   jsr wait_frame
         jsr msg_tick
-        jsr ui_frame
-        bcc :+
-        jsr do_key
+        lda rd_wait
+        beq :+
+        dec rd_wait
+        bne :+
+        jsr read_panel
         jmp loop
-:       jsr GETIN
+:       jsr ui_frame
+        bcs @k
+        jsr GETIN
 .ifdef FEEDBACK
         jsr fb_key              ; C= + B, a click on the @: feedback
 .endif
         beq loop
-        jsr do_key
+@k:     jsr do_key
         jmp loop
 
-; do_key: the key A
-do_key: ldx #NKEYS-1
+; do_key: the key A, in the window shown (wmode)
+do_key: sta dk_k
+        lda wmode
+        cmp #1
+        bne :+
+        lda dk_k
+        jsr dw_key              ; (an entry being moved)
+        bcs @r
+:       lda dk_k
+        ldy wmode
+        ldx key_end,y
 :       cmp keys,x
         beq @do
         dex
-        bpl :-
-        rts
+        txa                     ; (A lost: kept in dk_k)
+        cmp key_beg,y
+        bmi @r
+        lda dk_k
+        jmp :-
 @do:    txa
         asl a
         tax
@@ -183,17 +234,7 @@ do_key: ldx #NKEYS-1
         pha
         lda key_acts,x
         pha
-        rts
-
-keys:   .byte KEY_UP, KEY_DOWN, '8', '9', '0', '1', 'I', KEY_RETURN, 'A'
-        .byte 'L', 'F', 'R', 'P', KEY_MENU, KEY_RMENU
-        .byte 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-NKEYS = * - keys
-key_acts:
-        .word k_up-1, k_down-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
-        .word k_info-1, k_info-1, k_aid-1, k_label-1, k_format-1, scan-1
-        .word k_probe-1, menu_key-1, menu_ptr-1
-        .word quit-1, quit-1, quit-1, quit-1
+@r:     rts
 
 k_up:   ldx cur
         dex
@@ -216,14 +257,43 @@ k_d11:  ldx #3
 go_drv: stx cur
         lda #0
         sta pmode
-        jsr draw_list
-        jmp read_panel
+        sta pstate
+        jsr set_drv
+        ldx cur
+        lda dr_kind,x
+        beq :+
+        lda #4                  ; (to be read)
+        sta pstate
+:       jsr draw_main
+        lda #1
+        ldx cur
+        ldy dr_kind,x
+        beq :+
+        lda #15
+:       sta rd_wait
+        rts
 
 k_info: lda #0
         sta pmode
         jmp read_panel
+k_scan: lda #0
+        sta pmode
+        jmp scan
 
-quit:   lda #0                  ; BASIC's BITS (ep+1 here) 0 again, as
+; need_disk: before an action: a drive just chosen is read now; A pstate
+need_disk:
+        lda rd_wait
+        beq :+
+        jsr read_panel
+:       lda pstate
+        rts
+
+k_quit: jsr dw_leave            ; (changes not written: asked)
+        bcc quit
+        rts
+quit:
+        jsr dr_back             ; (a 1571 back as it was)
+        lda #0                  ; BASIC's BITS (ep+1 here) 0 again, as
         sta BITS                ;  FADD and LOAD's numbers need it
         jmp sys_quit
 
@@ -242,8 +312,8 @@ gui_on: lda #FONT_MEM
 ; Frames: the IRQ counts them (as NETWORK's)
 
 wait_frame:
-        lda frame
-:       cmp frame
+        lda fcount
+:       cmp fcount
         beq :-
         rts
 
@@ -268,7 +338,7 @@ irq_on: sei
 
 irq:    lda #1
         sta VIC_IRR             ; acknowledged
-        inc frame
+        inc fcount
         jsr UDTIM               ; the clock (and the STOP flag)
         lda #$FF                ; anything pressed in port 1 (the mouse's
         sta CIA1_PRA            ;  buttons, a joystick)? It would read as
@@ -324,6 +394,7 @@ mouse_mv:
 
 ui_frame:
         jsr mouse_mv
+        jsr dw_wheel
         lda mouse_on
         bne :+
         clc
@@ -353,34 +424,60 @@ ui_frame:
 @no:    clc
         rts
 
-; click: the left button at mc_row, mc_col
-click:  lda mc_row
+; click: the left button at mc_row, mc_col: carry set and A its key
+click:  lda dl_on               ; a box: its buttons alone
+        beq :+
+        lda mc_row
+        cmp ask_row
+        bne @no0
+        ldx mc_col
+        lda ask_key,x
+        beq @no0
+        sec
+        rts
+@no0:   clc
+        rts
+:       lda mc_row
         bne @rows
         lda mc_col              ; the close box
         bne @no
         lda #KEY_CLOSE
         sec
         rts
-@rows:  cmp #BAR_ROW
-        bcc @list
-        ldx mc_col
-        cmp #STA_ROW            ; a question's answers
+@rows:  ldx mc_col
+        ldy wmode
+        beq @main
+        dey
+        bne @back
+        jmp dw_click            ; (the directory's window)
+@back:  cmp #HEAD_ROW           ; (PROFILE's: its back button, its own)
         bne :+
-        lda ask_key,x
-        bne @key
-        beq @no
-:       cmp #BAR_ROW
-        bne @no
-        lda bar_key,x           ; a button (0: none)
-        beq @no
+        cpx #7
+        bcs @no
+        lda #KEY_BACK
 @key:   sec
         rts
-@list:  sec
+:
+.if DU_PROFILE
+        jmp pf_click
+.else
+        bne @no
+.endif
+@main:  cmp #BAR_ROW
+        bne :+
+        lda bar_key,x           ; a button (0: none)
+        bne @key
+        beq @no
+:       cmp #BAR2_ROW
+        bne :+
+        lda bar_key+40,x
+        bne @key
+        beq @no
+:       sec
         sbc #LST_ROW
         bcc @no
         cmp #NDRV
         bcs @no
-        ldx mc_col
         cpx #LST_W
         bcs @no
         clc
@@ -397,11 +494,14 @@ click:  lda mc_row
 ; under the button bar's start
 
 menu_ptr:
-        lda #MB_RIGHT
+        lda wmode               ; (a row under the pointer: chosen first)
+        cmp #1
+        bne :+
+        jsr dw_point
+:       lda #MB_RIGHT
         sta pu_btn
+        jsr mn_which
         ldy #$FF
-        lda #<mn_data
-        ldx #>mn_data
         jsr popup_ptr
         jmp mn_done
 menu_key:
@@ -411,14 +511,32 @@ menu_key:
         sta pu_r
         lda #1
         sta pu_c
+        jsr mn_which
         ldy #0
-        lda #<mn_data
-        ldx #>mn_data
         jsr popup
 mn_done:
+        jsr pu_done
+        bcs @r
+        tax
+        lda mn_act,x
+        ldy wmode
+        beq :+
+        lda mn_act2,x
+:       jmp do_key
+@r:     rts
+mn_which:
+        lda #<mn_data
+        ldx #>mn_data
+        ldy wmode
+        beq :+
+        lda #<mn_data2
+        ldx #>mn_data2
+:       rts
+; pu_done: after a menu: the buttons as they are now (A, carry kept)
+pu_done:
         php
         tax
-        lda in_p1               ; (the buttons as they are now)
+        lda in_p1
         and #MB_LEFT
         sta mb_prev
         lda in_p1
@@ -426,11 +544,7 @@ mn_done:
         sta rb_prev
         txa
         plp
-        bcs @r
-        tax
-        lda mn_act,x
-        jmp do_key
-@r:     rts
+        rts
 
 pu_tick:
         jsr wait_frame
@@ -450,9 +564,10 @@ pu_tick:
 scan:   lda #<txt_asking
         ldy #>txt_asking
         jsr smsg_now
+        jsr bus_on
         ldx #0
 @d:     stx di_i
-        txa
+                txa
         clc
         adc #8
         jsr di_id
@@ -460,7 +575,11 @@ scan:   lda #<txt_asking
         lda di_kind
         sta dr_kind,x
         lda di_len
-        sta dr_len,x
+        cmp #DI_MAX+1
+        bcc :+
+        lda #DI_MAX
+        sta di_len
+:       sta dr_len,x
         lda dr_off,x
         tay
         ldx #0
@@ -470,12 +589,12 @@ scan:   lda #<txt_asking
         sta dr_txt,y
         iny
         inx
-        cpx #DI_MAX
-        bcc :-
+        bne :-
 :       ldx di_i
         inx
         cpx #NDRV
         bcc @d
+        jsr bus_off
         lda scanned             ; the first time: the drive to start on
         bne @list
         inc scanned
@@ -497,52 +616,117 @@ scan:   lda #<txt_asking
 @set:   stx cur
 @list:  lda #0
         sta pmode
-        jsr draw_list
         ; (falls into read_panel)
 
-; read_panel: the chosen drive's disk read (pstate), the panel drawn
+; read_panel: the chosen drive's disk read (pstate), the window drawn
 read_panel:
-        ldx cur
-        txa
-        clc
-        adc #8
-        sta udrv
         lda #0
+        sta rd_wait
         sta pstate
+        sta pundo
+        sta pparts
+        jsr set_drv
         lda dr_kind,x
         beq @draw               ; (no drive)
+        lda #4                  ; (nothing old shown while it reads)
+        sta pstate
+        jsr draw_main
         lda #<txt_reading
         ldy #>txt_reading
         jsr smsg_now
         jsr log_clear
-        ldx cur
-        lda dr_kind,x           ; a 1541, 1571, 1581: its blocks (U1)
-        cmp #DK_1541
-        bcc @head
-        cmp #DK_1581+1
+        jsr cbm_ok              ; its blocks (U1), when it may have them
         bcs @head
         lda #<rd_cbm
         ldx #>rd_cbm
         jsr act
-        bcs @head
         lda #1
-        bne @st
+        bcc @st
+        lda stop_f              ; (RUN/STOP: no more tries)
+        bne @none
+        ldx #0                  ; no disk in it (74): that is the answer
+        jsr lg_at
+        ldy #0
+        lda (cp),y
+        cmp #'7'
+        bne @head
+        iny
+        lda (cp),y
+        cmp #'4'
+        beq @none
 @head:  jsr log_clear           ; else (or not a CBM disk) the directory's
         lda #<dir_head          ;  header and blocks free
         ldx #>dir_head
         jsr act
         lda #2
         bcc @st
-        lda #3                  ; nothing read: the drive's answer
+@none:  lda #3                  ; nothing read: the drive's answer
 @st:    sta pstate
-@draw:  jsr draw_head
-        jsr draw_bar
-        jsr draw_panel
+@draw:  jsr draw_main
         jmp status_back
+
+; set_drv: udrv the chosen drive; X = cur
+set_drv:
+        ldx cur
+        txa
+        clc
+        adc #8
+        sta udrv
+        rts
+
+; cbm_ok: carry clear when the drive's blocks may be asked for (U1): a
+; 1541, 1571, 1581, one that did not say what it is, or (PROFILE) one
+; that answered U1
+cbm_ok: ldx cur
+.if DU_PROFILE
+        lda pf_u1,x             ; (1 yes, 2 no)
+        beq :+
+        lsr a                   ; (carry: yes)
+        lda #0
+        bcs @y
+        sec
+        rts
+@y:     clc
+        rts
+:
+.endif
+        lda dr_kind,x
+        cmp #DK_OTHER
+        beq fk_y
+; fmt_ok: carry clear on a 1541, 1571 or 1581
+fmt_ok: ldx cur
+        lda dr_kind,x
+        cmp #DK_1541
+        bcc fk_n
+        cmp #DK_1581+1
+        rts
+fk_y:   clc
+        rts
+fk_n:   sec
+        rts
 
 ; rd_cbm: the disk (dupcore: prep_dir) and its numbers, as DUP INFO's;
 ; the BAM's tracks into pmap
-rd_cbm: jsr prep_dir
+rd_cbm: jsr prep
+        ldx cur                 ; a 1571 starts as a 1541 on a C64, and
+        lda dr_kind,x           ;  reads one side: both for a disk of two
+        cmp #DK_1571
+        bne @k
+        lda kind
+        cmp #1
+        bne @k
+        lda HDR+3
+        bpl @k
+        lda dr_m1,x
+        bne @k
+        inc dr_m1,x
+        jsr shut_dat            ; (the switch closes the drive's channels)
+        ldx #c_m1-t_cmds
+        jsr sendt
+        jsr open_dat
+        jsr detect
+        jsr chk
+@k:     jsr rd_dir
         ldx #17
 :       lda cn,x
         sta pcn,x
@@ -602,6 +786,7 @@ rd_cbm: jsr prep_dir
         lda maxtrk
         cmp bt
         bcs @t
+        jsr undo_look
                                 ; (on to rd_boot)
 ; rd_boot: track 1, sector 0, the C128's boot block (the user: "disk
 ; utility should probably indicate if there is c128/run64 bootblock"):
@@ -644,6 +829,119 @@ rd_boot:
         inc pboot
 @r:     rts
 
+; rd_dir: the directory (after prep) into ENT, in its order, the used
+; entries first; its blocks' sums (dw_sum: a disk changed meanwhile is
+; found out before a write)
+rd_dir: lda #0
+        sta ent_ok
+        jsr dir_load
+        jsr ord_used
+        ldx #0
+:       cpx nblk
+        bcs :+
+        txa
+        clc
+        adc #>ENT
+        jsr pg_sum
+        sta sum_lo,x
+        tya
+        sta sum_hi,x
+        inx
+        bne :-
+:       lda #1
+        sta ent_ok
+        rts
+
+; pg_sum: page A's sum (A low, Y high), the entries' first two bytes (the
+; link, our flags) left out; X kept
+pg_sum: sta bp+1
+        lda #0
+        sta bp
+        sta ps_v
+        sta ps_v+1
+        ldy #2
+@l:     lda ps_v+1              ; (turned a bit, added)
+        asl a
+        lda ps_v
+        rol a
+        rol ps_v+1
+        clc
+        adc (bp),y
+        sta ps_v
+        bcc :+
+        inc ps_v+1
+:       iny
+        beq @e
+        tya
+        and #$1F
+        bne @l
+        iny
+        iny
+        bne @l
+@e:     lda ps_v
+        ldy ps_v+1
+        rts
+
+; undo_look: is the undo copy this disk's? pundo 0 no, 1 yes, 2 no REU
+; (or no xdos64); the copy is looked at in UB (the disk's blocks stay)
+undo_look:
+        lda #2
+        sta pundo
+        jsr rx_ok
+        bne @r
+        lda #0
+        sta pundo
+        jsr uk_name
+        jsr uk_mark
+        xcall "rx_get"
+        bcs @r
+        lda UB
+        cmp #'D'
+        bne @r
+        lda UB+1
+        cmp #'U'
+        bne @r
+        lda UB+2
+        cmp #1
+        bne @r
+        lda UB+U_KIND
+        cmp kind
+        bne @r
+        ldx #>UB
+        jsr un_same
+        bcs @r
+        lda #1
+        sta pundo
+@r:     rts
+
+; un_same: carry clear when the copy at page X is of the disk pcn: the
+; same name and ID, or our last write (lw_cn, on this drive) changed them
+un_same:
+        stx np+1
+        lda #U_CN
+        sta np
+        ldy #17
+:       lda (np),y
+        cmp pcn,y
+        bne @lw
+        dey
+        bpl :-
+        clc
+        rts
+@lw:    lda lw_drv
+        cmp udrv
+        bne @no
+        ldy #17
+:       lda lw_cn,y
+        cmp pcn,y
+        bne @no
+        dey
+        bpl :-
+        clc
+        rts
+@no:    sec
+        rts
+
 ; t_free: track bt's free blocks, as free_n counts them (A)
 t_free: jsr bam_at
         lda kind
@@ -665,149 +963,204 @@ t_free: jsr bam_at
         rts
 
 ; dir_head: a drive with no CBM blocks (or a disk that is not one): its
-; directory's header (the name and ID in quotes) and its last line (blocks
-; free), of a directory of no files ($0: and a name no file has)
+; directory's header and blocks free (diskutil_dir.inc's reader), of a
+; directory of no files ($0: and a name no file has); its partition (G-P)
 dir_head:
-        lda udrv
-        ldy #LF_CMD
-        jsr copen
-        ldx #17                 ; (no name: blanks)
-        lda #$A0
-:       sta pcn,x
-        dex
-        bpl :-
-        lda #0
-        sta dh_n
-        sta dh_end
+        jsr dd_chan
         lda #txt_dir_len
         ldx #<txt_dir
         ldy #>txt_dir
-        jsr SETNAM
-        lda #LF_DIR
-        ldx udrv
-        ldy #0
-        jsr SETLFS
-        jsr OPEN
-        bcs @end
-        ldx #LF_DIR
-        jsr CHKIN
-        bcs @end
-        jsr dbyte               ; the load address
-        jsr dbyte
-@line:  jsr dbyte               ; the link: 0 0 at the end
-        sta dh_v
-        jsr dbyte
-        bcs @end
-        ora dh_v
-        beq @done
-        jsr dbyte               ; the line's number
-        sta pfree
-        jsr dbyte
-        bcs @end
-        sta pfree+1
-        ldx #0                  ; its text, to a 0 (the first: the header)
-:       jsr dbyte
-        bcs @end
-        cmp #0
-        beq :+
-        sta dh_txt,x
-        cpx #39
-        bcs :-
-        inx
-        bne :-
-:       lda dh_n
-        bne :+
-        jsr dh_name
-:       inc dh_n
-        lda dh_n
-        cmp #60                 ; (a drive that does not filter: enough)
-        bcc @line
-        bcs @end
-@done:  inc dh_end
-@end:   jsr CLRCHN
-        lda #LF_DIR
-        jsr CLOSE
-        ldx #LF_CMD             ; its answer (the LED stops flashing)
-        jsr st_get
-        bcc :+
-        jsr pr_st
-        jmp abort
-:       lda dh_end              ; to its end: a header and a last line
-        beq :+
-        lda dh_n
-        cmp #2
-        bcs @r
-:       ldx #t_nodir-t_msg
+        jsr dd_open
+@l:     jsr fdr_next
+        bcs @e
+        lda fdr_rec+DE_KIND
+        cmp #DEK_FREE
+        beq @free
+        cmp #DEK_HEAD
+        bne @l
+        jsr dd_name             ; the header: its name and ID
+        jmp @l
+@free:  jsr dd_free
+        jsr dd_shut
+        jmp dd_part
+@e:     jsr dd_shut             ; (its answer; else no BLOCKS FREE line)
+        ldx #t_nodir-t_msg
         jsr msg
         jmp abort
+
+; ---------------------------------------------------------------------------
+; The overlay (diskutil.cfg): the directory's window, FIRST AID, PROFILE at
+; $6000, where the undo copy goes too (DUP's place). With an REU the
+; overlay is kept in it (DU.OVL) and act brings it back after an undo
+; copy came over it; without one no undo copy is made, and it stays
+
+ovl_move:
+.ifdef DU_PROBE
+        jsr ovp_keep            ; (PROBE's first: then below it)
+.endif
+        lda #>__OVL_SIZE__+1
+        sta tmp
+        lda #<__OVL_LOAD__
+        sta cp
+        lda #<__OVL_RUN__
+        sta dp
+        lda #>__OVL_LOAD__+>__OVL_SIZE__
+        sta cp+1
+        lda #>__OVL_RUN__+>__OVL_SIZE__
+        sta dp+1
+        ; (falls into ov_copy)
+; ov_copy: tmp pages from cp to dp, the last first (cp, dp: the last's)
+ov_copy:
+        ldy #0
+@p:     dey
+        lda (cp),y
+        sta (dp),y
+        tya
+        bne @p
+        dec cp+1
+        dec dp+1
+        dec tmp
+        bne @p
+        rts
+
+; ovl_keep: the overlay kept in the REU; no room there: no undo copies
+; (uk_off), or it would be lost
+ovl_keep:
+        jsr rx_ok
+        bne @r
+        jsr ov_name
+        xcall "rx_put"
+        lda #0
+        rol a
+        sta uk_off
 @r:     rts
-
-; dh_name: the header's name (in quotes) and its ID (after it) into pcn
-dh_name:
-        ldx #0
-:       lda dh_txt,x
-        cmp #'"'
+; ovl_in: it back, after UB was used
+ovl_in: lda ov_out
         beq :+
-        inx
-        cpx #39
-        bcc :-
-        rts
-:       ldy #0
-@n:     inx
-        lda dh_txt,x
-        cmp #'"'
-        beq @id
-        cpy #16
-        bcs @n
-        sta pcn,y
-        iny
-        cpx #39
-        bcc @n
-        rts
-@id:    inx                     ; '" ID'
-        inx
-        lda dh_txt,x
-        sta pcn+16
-        lda dh_txt+1,x
-        sta pcn+17
-        rts
-
-; dbyte: a byte of the directory; carry set at its end (or no answer)
-dbyte:  jsr READST
-        bne @e
-        jsr CHRIN
-        clc
-        rts
-@e:     lda #0
-        sec
+        jsr ov_name
+        xcall "rx_get"
+        lda #0
+        sta ov_out
+:       rts
+ov_name:
+        ldx #5
+:       lda t_ovname,x
+        sta rx_name,x
+        dex
+        bpl :-
+        lda #6
+        sta rx_nlen
+        lda #<__OVL_RUN__
+        sta rx_start
+        lda #>__OVL_RUN__
+        sta rx_start+1
+        lda #<(__OVL_RUN__+__OVL_SIZE__)
+        sta rx_end
+        lda #>(__OVL_RUN__+__OVL_SIZE__)
+        sta rx_end+1
         rts
 
 ; ---------------------------------------------------------------------------
 ; Doing: an action of dupcore's, its text (out) into the findings; abort
 ; and stopped come back from any depth, the channels closed
 
-; act: the routine at A/X; carry set when it aborted
+; act: the routine at A/X; carry set when it aborted. The bus at 1 MHz
+; meanwhile (a U64's turbo: common/turbo.inc), the pointer busy
 act:    sta act_v
         stx act_v+1
+        lda #0
+        sta stop_f
+        sta wa_x
         tsx
         stx act_sp
-        jsr @call
-        jsr close_all
+        jsr bus_on
+        jsr act_go
         clc
+act_end:
+        php
+        jsr close_all
+        jsr bus_off
+        jsr ovl_in
+        plp
         rts
-@call:  jmp (act_v)
+act_go: jmp (act_v)
 
 abort:  ldx act_sp
         txs
-        jsr close_all
         sec
-        rts
+        bcs act_end
 
 stopped:
+        inc stop_f
         jsr CLRCHN
         ldx #t_stop-t_msg
         jsr msg
         jmp abort
+
+bus_on: lda TB_REG
+        sta tb_sp
+        lda #0
+        sta TB_REG
+        jmp busy_on
+bus_off:
+        lda tb_sp
+        sta TB_REG
+        jsr busy_off
+        lda stop_f              ; RUN/STOP stopped it: let go, not a key
+        beq @r                  ;  that quits too
+:       jsr STOP
+        beq :-
+        lda #0
+        sta NDX
+@r:     rts
+
+; dc_hook: (dupcore, before each block) which one, on the status line
+dc_hook:
+        lda dl_on
+        bne @r
+        ldx #STA_ROW
+        ldy #30
+        jsr at
+        lda #COL_EDIT
+        sta pcol
+        lda #'T'
+        jsr putch
+        lda bt
+        jsr pn3
+        lda #' '
+        jsr putch
+        lda #'S'
+        jsr putch
+        lda bs
+        jmp pn3
+@r:     rts
+; pn3: A right-aligned in 3 columns
+pn3:    ldx #0
+        ldy #3
+; pnr: A/X right-aligned in Y columns
+pnr:    sty pn_w
+        sta pn_v
+        stx pn_v+1
+        ldy #1
+@c:     lda pn_v                ; how many digits
+        cmp pn_10-1,y
+        lda pn_v+1
+        sbc pn_10h-1,y
+        bcc @n
+        iny
+        cpy #5
+        bne @c
+@n:     sty pn_n
+:       lda pn_n
+        cmp pn_w
+        bcs :+
+        lda #' '
+        jsr putch
+        inc pn_n
+        bne :-
+:       lda pn_v
+        ldx pn_v+1
+        jmp pnum
 
 close_all:
         jsr CLRCHN
@@ -822,8 +1175,18 @@ close_all:
         lda #LF_CMD
         jmp CLOSE
 
-; ask: (dir_save's, before its first write: not used in 0.01)
+; ask: (dir_save's, before its first write: asked before it here)
 ask:    rts
+; uk_mark: (dupcore's, before UB is used) the overlay is to be brought back
+uk_mark:
+        lda #1
+        sta ov_out
+        rts
+; uk_fail: (undo_keep's) the REU has no room: nothing is written
+uk_fail:
+        ldx #t_ukf-t_msg
+        jsr msg
+        jmp abort
 
 ; msg: the text at t_msg + X out (dosch.inc's ?NO DRIVE too)
 msg:    lda t_msg,x
@@ -831,6 +1194,12 @@ msg:    lda t_msg,x
         jsr out
         inx
         bne msg
+:       rts
+msg2:   lda t_msg2,x
+        beq :+
+        jsr out
+        inx
+        bne msg2
 :       rts
 
 ; ---------------------------------------------------------------------------
@@ -983,102 +1352,414 @@ pr_line:
 @r:     rts
 
 ; ---------------------------------------------------------------------------
-; FIRST AID: DUP CHECK's tests, read only; the findings in the panel
+; FIRST AID: DUP CHECK's tests and ours, read only; the findings in the
+; panel, the repairs as buttons under them (each asked)
 
-k_aid:  lda pstate
-        cmp #1
+        .segment "OVL"
+k_aid:  lda pmode               ; (again: INFO back)
         beq :+
-        jmp no_cbm
-:       lda #<txt_check
+        lda #0
+        sta pmode
+        jsr draw_main
+        jmp status_back
+:       jsr need_cbm
+        bcs ai_r
+ai_run: lda #<txt_check
         ldy #>txt_check
         jsr smsg_now
         jsr log_clear
+        lda #0
+        sta ai_rep
         lda #<ck_go
         ldx #>ck_go
         jsr act
         lda #1
         sta pmode
-        jsr draw_bar
-        jsr draw_panel
-        jmp status_back
-ck_go:  jsr prep_dir
-        jmp dc_check
-
-no_cbm: lda #<txt_nocbm
+        jsr draw_main
+        jsr status_back
+        lda ai_rep
+        beq ai_r
+        lda #<txt_canval        ; (kept on the status line)
+        ldy #>txt_canval
+        jmp smsg_now
+ai_r:   rts
+; need_cbm: a CBM disk read, else said: carry set
+need_cbm:
+        jsr need_disk
+        cmp #1
+        beq @y
+        jsr need_say
+        sec
+        rts
+@y:     clc
+        rts
+; need_say: why not: no drive, no disk, another kind
+need_say:
+        lda #<txt_nodrive
+        ldy #>txt_nodrive
+        ldx pstate
+        beq @s
+        lda #<txt_noread
+        ldy #>txt_noread
+        cpx #3
+        beq @s
+        lda #<txt_nocbm
         ldy #>txt_nocbm
-        jmp smsg
+@s:     jmp smsg
+
+ck_go:  jsr prep
+        jsr rd_dir
+        lda #0
+        sta nbad
+        sta ai_nrel
+        sta ai_sum
+        sta ai_sum+1
+        jsr p1_first
+@e:     beq @done
+        ldy #R_FL
+        lda (p1),y
+        and #F_USED
+        beq @nx
+        ldy #R_SIZE             ; the blocks its files say they have
+        lda ai_sum
+        clc
+        adc (p1),y
+        sta ai_sum
+        iny
+        lda ai_sum+1
+        adc (p1),y
+        sta ai_sum+1
+        ldy #R_TYP
+        lda (p1),y
+        bmi :+                  ; not closed: a splat
+        lda #2
+        jsr ai_bad
+        ldx #t_splat-t_msg
+        jsr msg
+        jsr pr_name
+        jsr crlf
+        ldy #R_TYP
+:       lda (p1),y
+        and #7
+        cmp #4
+        bne @nx
+        inc ai_nrel
+@nx:    jsr p1_next
+        jmp @e
+@done:  jsr free_n              ; the BAM's used against the files'
+        lda ptotal
+        sec
+        sbc n24
+        sta ai_u
+        lda ptotal+1
+        sbc n24+1
+        sta ai_u+1
+        lda pboot               ; (the boot block is in no file)
+        beq :+
+        lda #1
+        sta bt
+        lda #0
+        sta bs
+        jsr is_free
+        bne :+
+        lda ai_u
+        bne @d1
+        dec ai_u+1
+@d1:    dec ai_u
+:       lda ai_u
+        sec
+        sbc ai_sum
+        tax
+        lda ai_u+1
+        sbc ai_sum+1
+        bcc @less
+        bne @lost
+        cpx #0
+        beq @notes
+@lost:  jsr ai_num              ; blocks used that no file has: lost
+        ldx #t_lost-t_msg
+        jmp @v
+@less:  pha                     ; the files have more than the BAM says
+        txa
+        eor #$FF
+        clc
+        adc #1
+        tax
+        pla
+        eor #$FF
+        adc #0
+        jsr ai_num
+        ldx #t_more-t_msg
+@v:     jsr msg
+        lda #2
+        jsr ai_bad
+@notes: lda pboot
+        beq :+
+        ldx #t_nboot-t_msg
+        jsr msg
+:       jsr is_geos
+        bne :+
+        ldx #t_ngeos-t_msg
+        jsr msg
+:       lda ai_nrel
+        beq :+
+        jsr pr8
+        ldx #t_nrel-t_msg
+        jsr msg
+:       lda nbad
+        pha
+        jsr dc_check
+        pla                     ; (a directory block free in the BAM, two
+        cmp nbad                ;  entries on a block: VALIDATE's too)
+        beq :+
+        lda ai_rep
+        ora #2
+        sta ai_rep
+:       rts
+ai_bad: ora ai_rep
+        sta ai_rep
+        inc nbad
+        rts
+; ai_num: "?" and the number X (low) A (high)
+ai_num: stx n24
+        sta n24+1
+        lda #0
+        sta n24+2
+        lda #'?'
+        jsr out
+        jmp pr24
+
+; is_geos: Z set on a GEOS disk ("GEOS format" at $AD in the header)
+is_geos:
+        ldx #3
+:       lda HDR+$AD,x
+        cmp bb_geos,x
+        bne :+
+        dex
+        bpl :-
+        lda #0
+:       rts
+
+        .segment "HICODE"
+; need_undo: carry set, and said, when there is no undo copy to be had
+; (docs/DISKUTIL.md: the directory is not written then)
+need_undo:
+        jsr rx_ok
+        clc
+        beq :+
+        lda #<txt_needreu
+        ldy #>txt_needreu
+        jsr smsg
+        sec
+:       rts
+
+; ---------------------------------------------------------------------------
+; VALIDATE: the drive's V0, never unasked; the undo copy first; a boot
+; block marked used again (B-A) after it
+
+k_valid:
+        jsr need_cbm
+        bcs @r
+        jsr need_undo
+        bcs @r
+        jsr log_clear
+        lda #<va_go
+        ldx #>va_go
+        jmp write_act
+@r:     rts
+va_go:  jsr prep
+        jsr same_disk
+        jsr is_geos             ; (its lines)
+        php
+        lda #3
+        plp
+        bne :+
+        lda #4
+:       ldx pboot
+        beq :+
+        clc
+        adc #2
+:       ldx #dt_valid-dl_txt
+        jsr dlg
+        jsr dlg_disk
+        dlgs "THE DRIVE MAKES THE BAM AGAIN FROM"
+        dlgs "ITS FILES, OPEN FILES ARE REMOVED"
+        jsr is_geos
+        bne :+
+        dlgs "A GEOS DISK: THIS BREAKS ITS FILES!"
+:       lda pboot
+        beq :+
+        dlgs "THE BOOT BLOCK IS FREED, THEN MARKED"
+        dlgs "AS USED AGAIN"
+:       lda #<btn_valid
+        ldy #>btn_valid
+        jsr dlg_ask
+        cmp #'V'
+        beq :+
+        jmp ask_no
+:       jsr undo_keep
+        jsr shut_dat
+        ldx #c_v0-t_cmds
+        jsr sendt
+        jsr chk
+        lda pboot
+        beq :+
+        jsr open_dat
+        ldx #c_ba-t_cmds
+        jsr sendt
+        jsr shut_dat
+        ldx #c_i0-t_cmds
+        jsr sendt
+        jsr chk
+:       ldx #t_valid-t_msg2
+        jmp msg2
+
+; shut_dat: the "#" channel closed (the drive's commands want it free)
+shut_dat:
+        lda #1
+        sta dc_dch
+        lda c_dat
+        jmp CLOSE
+
+; same_disk: the disk in the drive (cn) is the one shown (pcn), else
+; nothing is written
+same_disk:
+        ldx #17
+:       lda cn,x
+        cmp pcn,x
+        bne @no
+        dex
+        bpl :-
+        rts
+@no:    ldx #t_other-t_msg2
+        jsr msg2
+        jmp abort
+
+; ---------------------------------------------------------------------------
+; UNDO: the undo copy written back, asked; the disk as it is kept first,
+; so UNDO again puts it back
+
+k_undo: lda wmode
+        beq :+
+        lda #<txt_noord
+        ldy #>txt_noord
+        ldx dw_dos
+        bne @say
+        lda #<txt_wfirst
+        ldy #>txt_wfirst
+        ldx dw_ch
+        bne @say
+:       jsr need_cbm
+        bcs @r
+        jsr need_undo
+        bcs @r
+        lda pundo
+        bne :+
+        lda #<txt_noundo
+        ldy #>txt_noundo
+@say:   jmp smsg
+:       jsr log_clear
+        lda #<un_go
+        ldx #>un_go
+        jmp write_act
+@r:     rts
+un_go:  jsr prep
+        jsr same_disk
+        lda #0                  ; (the copy goes over ENT)
+        sta ent_ok
+        jsr undo_get
+        php
+        jsr ovl_in              ; (the box's: over UB, RB has the copy)
+        plp
+        bcs @no
+        lda RB+U_KIND
+        cmp kind
+        bne @no
+        ldx #>RB
+        jsr un_same
+        bcc @ok
+@no:    ldx #t_noun-t_msg2
+        jsr msg2
+        jmp abort
+@ok:
+        lda #5
+        ldx #dt_undo-dl_txt
+        jsr dlg
+        jsr dlg_disk
+        dlgs "THE DIRECTORY AS IT WAS KEPT BEFORE"
+        dlgs "THE LAST CHANGE IS PUT BACK, OF:"
+        jsr dlg_nl
+        ldx #17                 ; its name then
+:       lda RB+U_CN,x
+        sta nw_cn,x
+        dex
+        bpl :-
+        ldx #nw_cn-cn_base
+        jsr pr_dsk
+        dlgs "UNDO AGAIN PUTS THIS ONE BACK"
+        lda #<btn_undo
+        ldy #>btn_undo
+        jsr dlg_ask
+        cmp #'U'
+        beq :+
+        jmp ask_no
+:       jsr undo_keep
+        jsr undo_put
+        ldx #t_undone-t_msg2
+        jmp msg2
 
 ; ---------------------------------------------------------------------------
 ; LABEL: the disk renamed (its header block), asked, the undo copy first
 
 k_label:
-        lda pstate
-        cmp #1
-        beq :+
-        jmp no_cbm
-:       jsr nm_fill
+        jsr need_cbm
+        bcs @r
+        jsr nm_fill
         lda #<txt_lname
         ldy #>txt_lname
-        jsr get_name
-        bcc :+
-        jmp cancelled
+        jsr get_nid
+        bcs @r
+        lda nm_id               ; (no ID typed: the disk's own)
+        bne :+
+        lda pcn+16
+        sta nw_cn+16
+        lda pcn+17
+        sta nw_cn+17
 :       jsr log_clear
         lda #<lb_go
         ldx #>lb_go
         jmp write_act
+@r:     rts
 
 lb_go:  jsr prep                ; the disk as it is now
-        jsr qb_start
-        ldx #q_label-q_txt      ; LABEL DRIVE 8, "NAME" ID?
-        jsr qb_str
-        jsr qb_drv
-        lda #'?'
-        jsr qb_c
-        jsr ask_yn
-        bcc :+
-        jmp ask_no
-:       ldx noff                ; the name typed, to "," (16), $A0 after
-        ldy #0
-        lda #16
-        sta tmp
-@n:     cpy nm_len
-        bcs @pad
-        lda nm_buf,y
-        cmp #','
-        beq @pad
-        sta HDR,x
-        iny
-        inx
-        dec tmp
-        bne @n
-@pad:   lda tmp
-        beq @id
-        lda #$A0
-:       sta HDR,x
-        inx
-        dec tmp
-        bne :-
-@id:    cpy nm_len              ; ",ID": the two characters after it
-        bcs @w
-        lda nm_buf,y
-        cmp #','
-        bne @w
-        iny
-        lda noff
-        clc
-        adc #$12
-        tax
+        jsr same_disk
         lda #2
-        sta tmp
-:       cpy nm_len
-        bcs @w
-        lda nm_buf,y
-        sta HDR,x
+        ldx #dt_label-dl_txt
+        jsr dlg_n
+        jsr dlg_disk
+        jsr dlg_new
+        jsr dlg_note
+        lda #<btn_label
+        ldy #>btn_label
+        jsr dlg_ask
+        cmp #'L'
+        beq :+
+        jmp ask_no
+:       ldy noff
+        ldx #0
+:       lda nw_cn,x
+        sta HDR,y
         iny
         inx
-        dec tmp
-        bne :-
-@w:     jsr undo_keep           ; the directory's track kept (an REU)
+        cpx #16
+        bcc :-
+        iny
+        iny
+        lda nw_cn+16
+        sta HDR,y
+        lda nw_cn+17
+        sta HDR+1,y
+        jsr undo_keep           ; the directory's track kept (an REU)
         lda dtrk
         sta bt
         lda #0
@@ -1087,102 +1768,194 @@ lb_go:  jsr prep                ; the disk as it is now
         jsr bp_set
         jsr wr_blk
         jsr chk
+        lda #>BLK2              ; read again, compared
+        jsr bp_set
+        jsr rd_blk
+        jsr chk
+        ldx #0
+:       lda HDR,x
+        cmp BLK2,x
+        bne @vf
+        inx
+        bne :-
         ldx #c_i0-t_cmds
         jsr sendt
         jsr chk
-        ldx #t_named-t_msg      ; NAMED "NAME" ID
-        jsr msg
-        jmp pr_dname
+        ldx #t_named-t_msg
+        jmp msg
+@vf:    ldx #t_vfail-t_msg2
+        jsr msg2
+        jmp abort
 
 ; ---------------------------------------------------------------------------
-; FORMAT: N0:NAME,ID (DUP NEW), asked twice, the undo copy first
+; FORMAT: N0:NAME,ID, or QUICK (N0:NAME: the directory only, the ID kept);
+; asked, the undo copy first (after a full one it is of no use: made void)
 
 k_format:
-        ldx cur
-        lda dr_kind,x
-        cmp #DK_1541
-        bcc @no
-        cmp #DK_1581+1
+        jsr need_disk
+        jsr fmt_ok
         bcc :+
-@no:    lda #<txt_nofmt
+        lda #<txt_nofmt
         ldy #>txt_nofmt
         jmp smsg
 :       jsr nm_fill
         lda #<txt_fname
         ldy #>txt_fname
-        jsr get_name
-        bcc :+
-        jmp cancelled
-:       lda nm_len
-        bne :+
-        jmp cancelled
-:       jsr log_clear
+        jsr get_nid
+        bcs fm_r
+        lda #0
+        sta fm_quick
+        lda nm_id
+        bne @go
+        inc fm_quick
+        lda pstate              ; (no ID: only on a disk that has one)
+        cmp #1
+        beq @go
+        lda #<txt_needid
+        ldy #>txt_needid
+        jmp smsg
+@go:    jsr log_clear
         lda #<fm_go
         ldx #>fm_go
         jmp write_act
+fm_r:   rts
 
 fm_go:  lda udrv                ; the drive opened, its disk's name read
         sta s_drv
         ldx #0
         jsr open_dr
         jsr dname
-        jsr qb_start            ; FORMAT DRIVE 9, "NAME" ID?
-        ldx #q_format-q_txt
-        jsr qb_str
-        jsr qb_drv
-        lda #'?'
-        jsr qb_c
-        jsr ask_yn
-        bcs ask_no
-        jsr qb_start            ; 9, "NAME" ID: ALL FILES GO?
-        lda c_drv
-        jsr qb_dec
-        jsr qb_name
-        ldx #q_gone-q_txt
-        jsr qb_str
-        jsr ask_yn
-        bcs ask_no
-        jsr undo_keep           ; the directory's track kept (an REU)
+@ask:   lda dn_ok               ; (a disk not read has nothing to keep)
+        bne :+
+        sta fm_quick
+:       lda fm_quick
+        beq :+
+        lda cn+16               ; quick: the ID stays
+        sta fm_id
+        lda cn+17
+        sta fm_id+1
+        jmp :++
+:       lda nw_cn+16
+        sta fm_id
+        lda nw_cn+17
+        sta fm_id+1
+:       lda #4
+        ldx #dt_format-dl_txt
+        jsr dlg_n
+        jsr dlg_disk
+        ldx #1                  ; (the new name with the ID it will have)
+:       lda nw_cn+16,x
+        pha
+        lda fm_id,x
+        sta nw_cn+16,x
+        dex
+        bpl :-
+        jsr dlg_new
+        pla
+        sta nw_cn+16
+        pla
+        sta nw_cn+17
+        dlgs "ALL FILES ON THIS DISK ARE LOST"
+        lda fm_quick
+        beq :+
+        dlgs "QUICK: THE DIRECTORY ONLY"
+        jmp :++
+:       dlgs "FULL: EVERY TRACK, A MINUTE OR TWO"
+:       jsr dlg_note
+        lda #<btn_fmt
+        ldy #>btn_fmt
+        ldx dn_ok
+        beq :+
+        ldx nm_id               ; (no ID typed: QUICK it is)
+        beq :+
+        lda #<btn_fmtq
+        ldy #>btn_fmtq
+:       jsr dlg_ask
+        cmp #'Q'
+        bne :+
+        lda fm_quick
+        eor #1
+        sta fm_quick
+        jmp @ask
+:       cmp #'F'
+        beq :+
+        jmp ask_no
+:       jsr undo_keep           ; the directory's track kept (an REU)
+        lda #<txt_fmtg
+        ldy #>txt_fmtg
+        jsr smsg_now
         jsr cb0
         ldx #c_n0-t_cmds
         jsr cbt
-        ldx #0
-:       cpx nm_len
-        bcs :+
-        lda nm_buf,x
-        stx tmp
+        ldy #0
+@n:     lda nw_cn,y
+        cmp #$A0
+        beq :+
         jsr cbc
-        ldx tmp
-        inx
-        bne :-
+        iny
+        cpy #16
+        bcc @n
+:       lda fm_quick
+        bne :+
+        lda #','
+        jsr cbc
+        lda nw_cn+16
+        jsr cbc
+        lda nw_cn+17
+        jsr cbc
 :       jsr send
-        jmp pr_st
+        jsr chk
+        lda fm_quick
+        bne :+
+        jsr un_void
+:       ldx #t_fmtd-t_msg
+        jmp msg
 
-ask_no: ldx #t_cancel-t_msg
-        jsr msg
+; un_void: the undo copy is of files that are gone: marked as none
+un_void:
+        lda #0
+        sta lw_drv
+        jsr rx_ok
+        bne :+
+        lda dn_ok
+        beq :+
+        lda #0
+        sta UB+2
+        jsr uk_name
+        xcall "rx_put"
+:       rts
+
+; ask_no: (in an action) cancelled
+ask_no: inc wa_x
         jmp abort
 
-cancelled:
-        jsr clear_ask
-        lda #<txt_cancel
-        ldy #>txt_cancel
-        jmp smsg
-
+        .segment "CODE"
 ; write_act: act on A/X (a write, asked in it), then the disk read again
-; and the action's last line (the drive's answer, CANCELLED) shown
+; and the action's last line (the drive's answer) shown; cancelled:
+; nothing read. Our write is remembered (lw_cn): UNDO knows the disk again
 write_act:
         jsr act
-        jsr clear_ask
-        jsr lg_last             ; kept: read_panel clears them
-        ldy #LOG_W-1
-:       lda (cp),y
-        sta wa_txt,y
-        dey
-        bpl :-
+        ror wa_c                ; (bit 7: it failed)
+        lda wa_x
+        beq wa_done
+        lda wmode               ; (UNDO's copy went over the entries)
+        beq :+
+        lda ent_ok
+        bne :+
+        jsr read_panel
+        jsr dw_again
+:       lda #<txt_cancel
+        ldy #>txt_cancel
+        jmp smsg
+wa_done:
+        jsr wa_keep
         lda #0
         sta pmode
         jsr read_panel
-        lda #<wa_txt
+        jsr lw_set
+        jsr dw_again
+wa_show:
+        lda #<wa_txt            ; its last line
         sta cp
         lda #>wa_txt
         sta cp+1
@@ -1193,7 +1966,40 @@ write_act:
         lda #COL_EDIT
         sta pcol
         jsr pr_line
-        jmp msg_time
+        bit wa_c                ; (an error stays until the next key)
+        bpl :+
+        lda #0
+        sta msg_t
+        rts
+:       jmp msg_time
+; wa_keep: the last line of the findings kept (read_panel clears them)
+wa_keep:
+        jsr lg_last
+        ldy #LOG_W-1
+:       lda (cp),y
+        sta wa_txt,y
+        dey
+        bpl :-
+        rts
+; lw_set: after a write of ours that went well: the disk's name now
+lw_set: bit wa_c
+        bmi @r
+        lda pstate
+        cmp #1
+        bne @r
+        ldx #17
+:       lda pcn,x
+        sta lw_cn,x
+        dex
+        bpl :-
+        lda udrv
+        sta lw_drv
+        lda pundo
+        bne @r
+        jsr undo_look
+        jsr ovl_in
+        jmp draw_main
+@r:     rts
 
 ; nm_fill: the name typed starts as the disk's: NAME,ID (none read: empty)
 nm_fill:
@@ -1222,139 +2028,318 @@ nm_fill:
         stx nm_len
 @r:     rts
 
-; ---------------------------------------------------------------------------
-; Asking: a question on rows 23 (the question) and 24 (YES, NO); a name
-; typed on row 23
-
-; qb_start, qb_c, qb_str (q_txt + X), qb_dec (A), qb_drv (" 8, "NAME" ID"
-; with dn_ok), qb_name (", "NAME" ID" with dn_ok): the question built in qb
-qb_start:
-        lda #0
-        sta qb_n
-        rts
-qb_c:   ldx qb_n
-        cpx #39
-        bcs :+
-        sta qb,x
-        inc qb_n
-:       rts
-qb_str: lda q_txt,x
-        beq :+
-        stx qb_x
-        jsr qb_c
-        ldx qb_x
-        inx
-        bne qb_str
-:       rts
-qb_dec: ldy #0                  ; (8-30)
-:       cmp #10
+; get_nid: a disk's name typed (get_name), taken apart: nw_cn the name
+; ($A0 after it) and the ID, nm_id 1 when one was typed. Carry set:
+; cancelled, or not a name (said)
+get_nid:
+        ldx #NM_MAX
+        stx le_max
+        jsr get_name
         bcc :+
-        sbc #10
+@can:   lda #<txt_cancel
+        ldy #>txt_cancel
+        jmp @say
+:       ldx #15
+        lda #$A0
+:       sta nw_cn,x
+        dex
+        bpl :-
+        lda #0
+        sta nm_id
+        ldx #0
+@n:     cpx nm_len
+        bcs @e
+        lda nm_buf,x
+        cmp #','
+        beq @id
+        cpx #16
+        bcs @bad
+        sta nw_cn,x
+        inx
+        bne @n
+@e:     txa
+        beq @can                ; (nothing typed)
+        clc
+        rts
+@id:    txa
+        beq @bad
+        inx                     ; ",ID": two characters
+        lda nm_buf,x
+        sta nw_cn+16
+        inx
+        lda nm_buf,x
+        sta nw_cn+17
+        inx
+        cpx nm_len
+        bne @bad
+        inc nm_id
+        clc
+        rts
+@bad:   lda #<txt_badid
+        ldy #>txt_badid
+@say:   jsr smsg
+        sec
+        rts
+
+; ---------------------------------------------------------------------------
+; Asking: a box (frame.inc) in the middle of the window: its title VERB and
+; the drive, lines of text, its buttons; a name typed on row 23
+
+        .segment "HICODE"
+; dlg_n: dlg with one line more when there is no undo copy (dlg_note)
+dlg_n:  pha
+        txa
+        pha
+        jsr rx_ok
+        beq :+
+        pla
+        tax
+        pla
+        clc
+        adc #1
+        bne dlg
+:       pla
+        tax
+        pla
+        ; (falls into dlg)
+; dlg: a box with A lines, its title the text at dl_txt + X and DRIVE n
+dlg:    sta fr_h
+        txa
+        pha
+        jsr clear_status
+        pla
+        tax
+        ldy #0
+:       lda dl_txt,x
+        beq :+
+        jsr asc2f
+        sta dl_t,y
+        iny
+        inx
+        bne :-
+:       ldx #0
+:       lda txt_dlgd,x          ; " DRIVE "
+        beq :+
+        jsr asc2f
+        sta dl_t,y
+        iny
+        inx
+        bne :-
+:       ldx udrv
+        lda #'1'
+        cpx #10
+        bcc :+
+        jsr asc2f
+        sta dl_t,y
+        iny
+:       lda dl_num-8,x
+        jsr asc2f
+        sta dl_t,y
+        lda #0
+        sta dl_t+1,y
+        lda fr_h
+        clc
+        adc #5
+        sta fr_h
+        eor #$FF                ; (25 - its height) / 2
+        sec
+        adc #25
+        lsr a
+        sta fr_r
+        clc
+        adc #1
+        sta dl_row
+        lda #DLG_C
+        sta fr_c
+        lda #DLG_W
+        sta fr_w
+        lda #1
+        sta dl_on
+        lda #<dl_t
+        ldx #>dl_t
+        jsr frame
+        inc dl_row
+        lda #DLG_C+DLG_W-1
+        sta clip
+        rts
+; dlg_s: the text after the JSR on a line (the macro dlgs)
+dlg_s:  jsr dlg_nl
+        pla
+        sta cp
+        pla
+        sta cp+1
+        ldy #1
+:       lda (cp),y
+        beq :+
+        jsr putch
         iny
         bne :-
-:       pha
+:       tya
+        clc
+        adc cp
+        tay
+        lda cp+1
+        adc #0
+        pha
         tya
-        beq :+
-        ora #'0'
-        jsr qb_c
-:       pla
-        ora #'0'
-        jmp qb_c
-qb_drv: lda c_drv
-        jsr qb_dec
-qb_name:
+        pha
+        rts
+; dlg_nl: its next line
+dlg_nl: inc dl_row
+        ldx dl_row
+        dex
+        ldy #DLG_C+1
+        jsr at
+        jmp paper
+; dlg_disk: the disk as read just now; dlg_new: TO BE "NAME" ID
+dlg_disk:
+        jsr dlg_nl
         lda dn_ok
-        beq @r
-        lda #','
-        jsr qb_c
-        lda #' '
-        jsr qb_c
-        lda #'"'
-        jsr qb_c
-        ldx #0
+        bne :+
+        lda #<txt_nonam
+        ldy #>txt_nonam
+        jmp pr
+:       ldx #17
 :       lda cn,x
+        sta dl_cn,x
+        dex
+        bpl :-
+        inx                     ; (dl_cn: 0)
+        lda cn
+        cmp #$A0                ; (a folder of no name: VICE's)
+        bne pr_dsk
+        rts
+pr_dsk: lda #COL_SEL            ; (lit: what it is about)
+        sta pcol
+        lda #'"'
+        jsr putch
+        ldy #0
+:       lda cn_base,x
+        inx
+        iny
         cmp #$A0
         beq :+
-        stx qb_y
-        jsr qb_c
-        ldx qb_y
-        inx
-        cpx #16
-        bcc :-
-:       lda #'"'
-        jsr qb_c
+        jsr putch
+:       cpy #16
+        bcc :--
+        lda #'"'
+        jsr putch
         lda #' '
-        jsr qb_c
-        lda cn+16
-        jsr qb_c
-        lda cn+17
-        jmp qb_c
-@r:     rts
-
-; ask_yn: the question in qb; YES (Y, a click on it) carry clear, anything
-; else (a key, a click elsewhere) carry set. The undo copy's note when
-; there is no REU
-ask_yn: jsr clear_ask
-        ldx #ASK_ROW
-        ldy #1
-        jsr at
+        jsr putch
+        lda cn_base,x
+        jsr putch
+        lda cn_base+1,x
+        jsr putch
+        jmp paper
+dlg_new:
+        jsr dlg_nl
+        lda #<txt_becom
+        ldy #>txt_becom
+        jsr pr
+        ldx #nw_cn-cn_base
+        jmp pr_dsk
+; dlg_note: without an REU: no undo copy
+dlg_note:
+        jsr rx_ok
+        beq :+
+        jsr dlg_nl
         lda #COL_EDIT
         sta pcol
-        ldx #0
-:       cpx qb_n
-        bcs :+
-        lda qb,x
-        jsr putch
-        inx
-        bne :-
-:       jsr clear_status
-        ldx #STA_ROW            ; YES  NO
-        ldy #1
-        jsr at
-        lda #<btn_yn
-        ldy #>btn_yn
-        jsr btns
-        jsr rx_ok               ; no REU: no undo copy, said
-        beq :+
-        lda #<txt_noundo
-        ldy #>txt_noundo
-        jsr pr
-:       lda #0
+        lda #<txt_nound
+        ldy #>txt_nound
+        jmp pr
+:       rts
+
+; dlg_ask: the buttons at A/Y (btns); A the key of the one chosen: its
+; letter, a click, CRSR left/right and RETURN; Y the first one's; another
+; key: C (CANCEL). The window drawn again, WORKING said
+dlg_ask:
+        sta dl_b
+        sty dl_b+1
+        lda fr_r
+        clc
+        adc fr_h
+        sbc #1                  ; (the row above the bottom line)
+        sta ask_row
+        lda #0
         sta NDX
+        sta bt_n
+        jsr dl_btns
+        ldx bt_n                ; the focus: the last, CANCEL
+        dex
+        stx dl_f
+@draw:  jsr dl_btns
 @w:     jsr wait_frame
         jsr ui_frame
         bcs @k
         jsr GETIN
         beq @w
-@k:     pha
-        ldx #0                  ; (the answer buttons gone)
-        txa
+        cmp #$1D                ; CRSR right, left
+        bne :+
+        inc dl_f
+        lda dl_f
+        cmp bt_n
+        bcc @draw
+        lda #0
+        sta dl_f
+        beq @draw
+:       cmp #$9D
+        bne :+
+        dec dl_f
+        bpl @draw
+        ldx bt_n
+        dex
+        stx dl_f
+        bpl @draw
+:       cmp #KEY_UP
+        beq @w
+        cmp #KEY_DOWN
+        beq @w
+        cmp #KEY_RETURN
+        bne :+
+        ldx dl_f
+        lda bt_ks,x
+        bne @k
+:       cmp #'Y'
+        bne @k
+        lda bt_ks
+@k:     ldx bt_n                ; one of the buttons', else CANCEL
+:       dex
+        bmi :+
+        cmp bt_ks,x
+        beq :++
+        bne :-
+:       lda #'C'
+:       pha
+        lda #0
+        sta dl_on
+        ldx #39
 :       sta ask_key,x
-        inx
-        cpx #40
-        bcc :-
-        jsr clear_ask
-        pla
-        cmp #'Y'
-        beq :+
-        jsr status_back
-        sec
-        rts
-:       lda #<txt_working       ; (the undo copy, the writes: a while)
+        dex
+        bpl :-
+        lda #40
+        sta clip
+        jsr draw_win
+        lda #<txt_working
         ldy #>txt_working
         jsr smsg_now
-        clc
+        pla
         rts
+dl_btns:
+        ldx ask_row
+        ldy #DLG_C+1
+        jsr at
+        lda dl_b
+        ldy dl_b+1
+        jmp btns
 
 ; get_name: row 23: the text at A/Y, then the name (nm_buf, nm_len) typed
-; (lineed.inc): RETURN carry clear; RUN/STOP or <- carry set
+; (lineed.inc, le_max at most): RETURN carry clear; RUN/STOP or <- carry set
 get_name:
         sta gn_p
         sty gn_p+1
         lda nm_len
         sta le_len
-        lda #NM_MAX
-        sta le_max
         jsr le_init
         jsr clear_status
         ldx #STA_ROW
@@ -1384,8 +2369,9 @@ get_name:
         lda nm_buf,x
 :       jsr putch
         inx
-        cpx #NM_MAX+1
+        cpx le_max
         bcc @c
+        beq @c
 @w:     jsr wait_frame
         jsr mouse_mv
         jsr GETIN
@@ -1421,15 +2407,16 @@ clear_ask:
         ldx #ASK_ROW
         jmp clear_row
 
-; btns: the buttons at A/Y on the row at dp (at): "^K" the key of the one
-; that follows (its first letter in the key's colour), "_" a space of the
-; button, " " a paper cell; their keys into ask_key by column
+; btns: the buttons at A/Y on the row at dp (at): "^K" a button of key K
+; (its first letter in the key's colour; the one with the focus, dl_f,
+; lit; QUICK in COL_ON when it is on), "_" a space of the button, " " a
+; paper cell; their keys into ask_key by column and bt_ks (bt_n of them)
 btns:   sta cp
         sty cp+1
         lda #0
         sta bt_i
         sta bt_k
-        sta bt_c
+        sta bt_n
 @n:     ldy bt_i
         lda (cp),y
         bne :+
@@ -1441,8 +2428,24 @@ btns:   sta cp
         lda (cp),y
         sta bt_k
         inc bt_i
-        lda #1                  ; the next letter: the key's colour
-        sta bt_c
+        ldx bt_n
+        sta bt_ks,x
+        ldy #COL_BTN            ; its colour, its key's
+        sty bt_col
+        ldy #COL_KEY
+        cpx dl_f
+        bne :+
+        ldy #COL_SEL
+        sty bt_col
+        bne @t
+:       cmp #'Q'
+        bne @t
+        lda fm_quick
+        beq @t
+        ldy #COL_ON
+        sty bt_col
+@t:     sty bt_c
+        inc bt_n
         jmp @n
 @ch:    cmp #' '
         bne @btn
@@ -1452,15 +2455,16 @@ btns:   sta cp
         lda #' '
         jsr putch
         jmp @n
-@btn:   ldx #COL_BTN
+@btn:   ldx bt_col
         cmp #'_'
         bne :+
         lda #' '
         bne @put
-:       ldy bt_c
+:       ldy bt_c                ; the first letter: the key's
         beq @put
-        ldx #COL_KEY
-        dec bt_c
+        ldx bt_c
+        ldy #0
+        sty bt_c
 @put:   stx pcol
         pha
         lda acol
@@ -1476,11 +2480,39 @@ btns:   sta cp
 ; ---------------------------------------------------------------------------
 ; The screen
 
+; draw_win: the window there is, whole; draw_main: the drives' window
+; (nothing in another), the frame left as it is
+draw_win:
+        lda wmode
+        beq draw_screen
+        cmp #1
+        bne :+
+        jmp dw_draw
+:
+.if DU_PROFILE
+        jmp pf_draw
+.else
+        rts
+.endif
+draw_main:
+        lda wmode
+        bne :+
+        jsr draw_head
+        jsr draw_list
+        jsr draw_bar
+        jmp draw_panel
+:       rts
+
 ; draw_screen: everything
 draw_screen:
-        ldx #0
+        jsr cls
+        jsr draw_main
+        jmp status_back
+
+; cls: paper, the title bar
+cls:    ldx #0
 :       lda #CH_BLOCK
-        sta SCREEN,x
+        sta SCREEN+40,x
         sta SCREEN+$100,x
         sta SCREEN+$200,x
         sta SCREEN+$2E8,x
@@ -1508,13 +2540,10 @@ draw_screen:
         ldy #>txt_title
         jsr puts
 .ifdef FEEDBACK
-        jsr fb_icon             ; the @ in the title bar's corner
+        jmp fb_icon             ; the @ in the title bar's corner
+.else
+        rts
 .endif
-        jsr draw_head
-        jsr draw_list
-        jsr draw_bar
-        jsr draw_panel
-        jmp status_back
 
 ; draw_head: row 1: DRIVES, the chosen drive and its disk's name and ID
 draw_head:
@@ -1545,7 +2574,10 @@ draw_head:
 @r:     rts
 
 ; pr_pcn: "NAME" ID (pcn)
-pr_pcn: lda #'"'
+pr_pcn: lda pcn                 ; (VICE's host folder: no name)
+        cmp #$A0
+        beq @r
+        lda #'"'
         jsr putch
         ldx #0
 :       lda pcn,x
@@ -1563,6 +2595,7 @@ pr_pcn: lda #'"'
         jsr putch
         lda pcn+17
         jmp putch
+@r:     rts
 
 ; draw_list: the drives, the chosen one lit: " 8  1581"
 draw_list:
@@ -1617,23 +2650,27 @@ draw_list:
         bcc @d
         rts
 
-; draw_bar: the button bar: INFO AID LABEL FORMAT (PROBE); the panel's
-; button lit, those that do not apply greyed (the word on the paper, no
-; key)
+; draw_bar: the buttons, two rows: DIR AID LABEL FORMAT UNDO, VALIDATE
+; REREAD PROFILE; one that does not apply greyed (the word on the
+; paper; pressed, it says why)
 draw_bar:
         ldx #BAR_ROW
         jsr clear_row
-        ldx #39
+        ldx #BAR2_ROW
+        jsr clear_row
+        ldx #79
         lda #0
 :       sta bar_key,x
         dex
         bpl :-
-        ldx #BAR_ROW
-        ldy #1
+        ldx #0
+@b:     stx bb_i
+        lda bb_col0,x           ; its place
+        tay
+        lda bb_row,x
+        tax
         jsr at
-        lda #0
-        sta bb_i
-@b:     ldx bb_i
+        ldx bb_i
         lda bb_txt_lo,x
         sta cp
         lda bb_txt_hi,x
@@ -1641,77 +2678,97 @@ draw_bar:
         jsr bb_on               ; A: 0 greyed, else its colour
         sta bt_col
         ldy #0
-        sty bb_n
-@c:     ldy bb_n
-        lda (cp),y
+@c:     lda (cp),y
         beq @nx
-        inc bb_n
         ldx bt_col
         bne :+
-        jsr paper               ; greyed: no key, no button
-        lda (cp),y
-        jmp @put
-:       stx pcol
-        cpy #1                  ; the key letter (after its space)
-        bne :+
-        ldx bb_i
-        lda bb_col,x            ; (lit: the whole button lit)
-        cmp #COL_SEL
-        beq :+
-        lda #COL_KEY
-        sta pcol
-:       lda acol
+        ldx #COL_PAPER
+        bne @put
+:       cpy #1                  ; the key letter (after its space)
+        bne @put
+        cpx #COL_SEL            ; (lit: the whole button lit)
+        beq @put
+        ldx #COL_KEY
+@put:   stx pcol
+        pha
+        lda acol                ; its key by the column
         clc
         adc cx
-        tax
+        ldx bb_i
+        cpx #NBB1
+        bcc :+
+        adc #39                 ; (carry set: 40)
+:       tax
+        sty bb_n
         ldy bb_i
         lda bb_key,y
         sta bar_key,x
         ldy bb_n
-        dey
-        lda (cp),y
-@put:   jsr putch
-        jmp @c
-@nx:    jsr paper               ; a paper cell between buttons
-        lda #' '
+        pla
         jsr putch
-        inc bb_i
-        lda bb_i
-        cmp #NBB
+        iny
+        bne @c
+@nx:    ldx bb_i
+        inx
+        cpx #NBB
         bcc @b
         rts
 
-; bb_on: button bb_i: A its colour (COL_SEL lit, COL_BTN, 0 greyed), also
-; in bb_col. INFO, PROBE: a drive; AID (lit: its panel), LABEL: a CBM
-; disk; FORMAT: a 1541, 1571 or 1581
+; bb_on: button bb_i: A its colour (COL_SEL lit, COL_BTN, 0 greyed), by
+; what the disk (pstate) and the drive are
 bb_on:  ldx bb_i
-        lda pstate
-        beq @grey
-        cpx #0
-        beq @pan
-        cpx #3
-        beq @fmt
-        cpx #4
+        ldy cur
+        lda bb_key,x
+        cmp #'R'                ; REREAD: always
         beq @btn
-        cmp #1                  ; AID, LABEL
+        cmp #'D'
+        bne :+
+        lda pstate              ; DIR: a disk read
+        cmp #1
+        beq @btn
+        cmp #2
+        beq @btn
         bne @grey
-        cpx #1
+:       cmp #'F'
+        beq @fmt
+        cmp #'P'
+        bne :+
+        lda dr_kind,y           ; PROFILE: a drive
+        beq @grey
         bne @btn
-@pan:   lda pmode
-        cmp bb_i
+:       ldy pstate              ; the others: a CBM disk
+        cpy #1
+        bne @grey
+        ldy pundo
+        cmp #'U'                ; UNDO: a copy of this disk's
+        bne :+
+        dey
+        beq @btn
+        bne @grey
+:       cmp #'V'                ; VALIDATE: the REU; lit when FIRST AID
+        bne :+                  ;  says so
+        cpy #2
+        beq @grey
+        lda pmode
+        beq @btn
+        lda ai_rep
+        beq @btn
+        lda #COL_ON
+        rts
+:       cmp #'A'
         bne @btn
+        lda pmode
+        beq @btn
         lda #COL_SEL
-        bne @set
-@fmt:   ldy cur
-        lda dr_kind,y
-        cmp #DK_1541
-        bcc @grey
-        cmp #DK_1581+1
+        rts
+@fmt:   jsr fmt_ok
         bcs @grey
+        lda pstate
+        cmp #4
+        beq @btn
 @btn:   lda #COL_BTN
-        bne @set
+        rts
 @grey:  lda #0
-@set:   sta bb_col,x
         rts
 
         .segment "HICODE"
@@ -1771,7 +2828,11 @@ draw_panel:
         inx
         dey
         bne :-
-@dos:   ldx #PAN_ROW+1          ; DOS: what the drive says it is
+@dos:   lda pstate              ; (being read: no more yet)
+        cmp #4
+        bne :+
+        rts
+:       ldx #PAN_ROW+1          ; DOS: what the drive says it is
         lda #<txt_dosl
         ldy #>txt_dosl
         jsr pan_label
@@ -1803,20 +2864,50 @@ draw_panel:
         lda #<txt_free
         ldy #>txt_free
         jsr pan_label
-        lda pfree
-        ldx pfree+1
-        jsr pnum
         lda pstate
         cmp #1
+        beq @cbm
+        jsr pr_free
+        lda pparts              ; PART  1 "NAME"
         beq :+
-        jsr pan_boot            ; BOOT  -
-        ldx #PAN_ROW+4          ; (not a CBM disk: no more)
+        ldx #PAN_ROW+3
+        lda #<txt_part
+        ldy #>txt_part
+        jsr pan_label
+        lda ppnum
+        jsr pdec8
+        lda #' '
+        jsr putch
+        lda #<ppnam
+        ldy #>ppnam
+        jsr pr
+:       ldx #PAN_ROW+5          ; (not a CBM disk: no more)
         ldy #PAN_COL
         jsr at
-        lda #<txt_notcbm
-        ldy #>txt_notcbm
+        jsr fmt_ok              ; (a CBM drive: not formatted, or not by
+        bcs :+                  ;  its DOS)
+        lda #<txt_unfmt
+        ldy #>txt_unfmt
+        jsr pr
+        ldx #PAN_ROW+6
+        ldy #PAN_COL
+        jsr at
+        lda #<txt_unfm2
+        ldy #>txt_unfm2
         jmp pr
-:       lda #<txt_of
+:       lda #<txt_notcbm
+        ldy #>txt_notcbm
+        jsr pr
+        ldx #PAN_ROW+6
+        ldy #PAN_COL
+        jsr at
+        lda #<txt_notcb2
+        ldy #>txt_notcb2
+        jmp pr
+@cbm:   lda pfree
+        ldx pfree+1
+        jsr pnum
+        lda #<txt_of
         ldy #>txt_of
         jsr pr
         lda ptotal
@@ -1866,20 +2957,27 @@ draw_panel:
         ldy #>txt_efree
         jsr pr
         jsr pan_boot
+        jsr pan_undo
         jmp pan_map
 
-; pan_boot: BOOT  RUN64, C128 "NAME", NONE; - when not read (no blocks)
+; pan_undo: UNDO  A COPY IS KEPT, NONE, NO REU
+pan_undo:
+        ldx #PAN_ROW+7
+        lda #<txt_undol
+        ldy #>txt_undol
+        jsr pan_label
+        ldx pundo
+        lda pun_lo,x
+        ldy pun_hi,x
+        jmp pr
+
+; pan_boot: BOOT  RUN64, C128 "NAME", NONE
 pan_boot:
         ldx #PAN_ROW+6
         lda #<txt_bootl
         ldy #>txt_bootl
         jsr pan_label
-        lda pstate
-        cmp #1
-        beq :+
-        lda #'-'
-        jmp putch
-:       ldx pboot
+        ldx pboot
         lda bb_txt,x            ; (its text's offset)
         ldy #>bb_txt0
         clc
@@ -2015,7 +3113,7 @@ pan_map:
 :       cmp #0
         bne @cell
         jmp @row
-@leg:   ldx #MAP_ROW+5          ; the legend
+@leg:   ldx #MAP_ROW+4          ; the legend
         ldy #PAN_COL
         jsr at
         ldx #0
@@ -2143,6 +3241,16 @@ clear_row:
 ; The status line: the drive and its blocks free; a message for 3 seconds
 
 status_back:
+        lda wmode
+        cmp #1
+        bne :+
+        jmp dw_status
+:
+.if DU_PROFILE
+        bcc :+
+        jmp pf_stat
+:
+.endif
         lda #0
         sta msg_t
         jsr clear_status
@@ -2168,12 +3276,10 @@ status_back:
         lda #<txt_noread
         ldy #>txt_noread
         jmp pr
-:       lda pfree
-        ldx pfree+1
-        jsr pnum
-        lda #<txt_bfree
-        ldy #>txt_bfree
-        jmp pr
+:       cmp #4                  ; (about to be read)
+        bne :+
+        rts
+:       jmp pr_free
 
 ; smsg: the text at A/Y (ASCII) on the status line, in COL_EDIT, for a
 ; while; smsg_now: the same, kept (until status_back)
@@ -2353,10 +3459,58 @@ k_probe:
 ; The pieces
 
         .segment "HICODE"
+DC_HOOK = 1                     ; (dc_hook, uk_mark, uk_off, uk_fail)
         .include "dupcore.inc"  ; the disk: blocks, kind, BAM, directory
         .include "dosch.inc"    ; f_open, st_get, pr_st, crlf, copen
         .include "fakedir.inc"  ; fd_sep (dupcore's labels)
         .include "drive_id.inc" ; the drives' kinds
+        .include "frame.inc"    ; a box
+        .segment "HICODE"
+FC_DIR = 1                      ; the file API: f_dir (the DOS drives'
+FC_NONE = fs_call               ;  listing)
+FS_DIR = 1
+FS_NOAS = 1
+FS_FNLEN = FNLEN
+        .include "fstub.inc"
+        .include "fcall.inc"
+FDR_NMAX = 17                   ; (one more: a name too long is seen)
+FDR_LFN = LF_DIR
+FDR_BSS = 1
+        .include "fdir.inc"
+PT_ANS = sbuf
+PT_ZP = np
+        .include "parts.inc"
+        .include "diskutil_dir.inc"
+        .segment "HICODE"
+
+; dr_back: at the end: the 1571s put in their two-sided mode by us
+; (rd_cbm) back in the 1541's a C64 finds them in
+dr_back:
+        ldx #0
+@d:     lda dr_m1,x
+        beq @n
+        stx di_i
+        txa
+        clc
+        adc #8
+        sta udrv
+        lda #<db_go
+        ldx #>db_go
+        jsr act
+        ldx di_i
+@n:     inx
+        cpx #NDRV
+        bcc @d
+        rts
+db_go:  jsr dd_chan
+        ldx #c_m0-t_cmds
+        jmp sendt
+.if DU_PROFILE
+        .include "diskutil_prof.inc"
+        .segment "HICODE"
+.else
+k_prof: rts
+.endif
 .ifdef DU_PROBE
         .include "drvprobe.inc" ; PROBE
 
@@ -2440,10 +3594,15 @@ pr24:   lda #0
         .segment "CODE"
 
         .include "app.inc"
+PORTS_BUSY = 1                  ; the busy pointer (bus_on)
+PORTS_BUSY_HI = 1
+PORTS_WHEEL = 1
+PORTS_WHEEL_HI = 1
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
         .include "ports.inc"
         .segment "CODE"
 PU_MODE = PU_HYBRID
+PU_MAX = 180                    ; (the longest: 12 x 15 cells)
         .include "popup.inc"
         .segment "CODE"
 LE_BUF = nm_buf
@@ -2478,10 +3637,11 @@ txt_bfree:   .byte " BLOCKS FREE", 0
 txt_nocbm:   .byte "NOT A 1541, 1571 OR 1581 DISK", 0
 txt_nofmt:   .byte "FORMAT: ONLY ON A 1541, 1571, 1581", 0
 txt_cancel:  .byte "CANCELLED", 0
-txt_noundo:  .byte "  NO UNDO COPY (NO REU)", 0
-txt_lname:   .byte "LABEL: ", 0
-txt_fname:   .byte "FORMAT: ", 0
-txt_nmhint:  .byte "NAME,ID  RETURN OK  STOP CANCELS", 0
+txt_noundo:  .byte "NO UNDO COPY OF THIS DISK", 0
+txt_nound:   .byte "NO UNDO COPY (NO REU)", 0
+txt_lname:   .byte "NEW NAME,ID: ", 0
+txt_fname:   .byte "NAME,ID: ", 0
+txt_nmhint:  .byte "RETURN OK, RUN/STOP CANCELS", 0
 txt_kind:    .byte "KIND", 0
 txt_dosl:    .byte "DOS", 0
 txt_free:    .byte "FREE", 0
@@ -2502,7 +3662,28 @@ txt_disk:    .byte " DISK, DOS ", 0
 txt_dblk:    .byte " BLOCK", 0
 txt_comma:   .byte ", ", 0
 txt_efree:   .byte " FREE", 0
-txt_notcbm:  .byte "(NO CBM BLOCKS: INFO ONLY)", 0
+txt_unfmt:   .byte "NO CBM DIRECTORY ON IT", 0
+txt_unfm2:   .byte "(FORMAT MAKES A NEW ONE)", 0
+txt_notcbm:  .byte "FILES AND FOLDERS: DIR", 0
+txt_notcb2:  .byte "(NO CBM BLOCKS TO SHOW)", 0
+txt_16mb:    .byte "16 MB OR MORE FREE", 0
+txt_part:    .byte "PART", 0
+txt_undol:   .byte "UNDO", 0
+txt_un0:     .byte "NONE", 0
+txt_un1:     .byte "A COPY IS KEPT", 0
+txt_un2:     .byte "- (NO REU)", 0
+pun_lo:      .byte <txt_un0, <txt_un1, <txt_un2
+pun_hi:      .byte >txt_un0, >txt_un1, >txt_un2
+t_ovname:    .byte "DU.OVL"
+txt_needreu: .byte "NEEDS AN REU (THE UNDO COPY)", 0
+txt_canval:  .byte "VALIDATE (V) CAN REPAIR THIS", 0
+txt_needid:  .byte "TYPE AN ID TOO: NAME,ID", 0
+txt_badid:   .byte "NAME (1-16), THEN ,ID (2)", 0
+txt_fmtg:    .byte "FORMATTING: A MINUTE OR TWO", 0
+txt_becom:   .byte "TO BE ", 0
+txt_nonam:   .byte "(NO DISK READ)", 0
+txt_dlgd:    .byte " DRIVE ", 0
+dl_num:      .byte "8901"
 txt_aidh:    .byte "FIRST AID: CHECK", 0
 txt_dkinds:  .byte "1541", "1571", "1581"
 txt_lfree:   .byte "FREE ", 0
@@ -2517,24 +3698,89 @@ txt_dir_len = * - txt_dir
 dr_off:      .byte 0, DI_MAX, DI_MAX*2, DI_MAX*3
 ag_bits:     .byte $01, $02, $04, $08, $10, $20, $40, $80   ; (dupcore's bam_at)
 
-; the button bar
-NBB = 4 + .defined(DU_PROBE)
-bb_txt_lo:   .byte <bb0, <bb1, <bb2, <bb3, <bb4
-bb_txt_hi:   .byte >bb0, >bb1, >bb2, >bb3, >bb4
-bb_key:      .byte 'I', 'A', 'L', 'F', 'P'
-bb0:         .byte " INFO ", 0
+; the buttons
+NBB1 = 5                        ; on the first row
+NBB = 7 + DU_PROFILE
+bb_txt_lo:   .byte <bb0, <bb1, <bb2, <bb3, <bb4, <bb5, <bb6
+.if DU_PROFILE
+             .byte <bb7
+.endif
+bb_txt_hi:   .byte >bb0, >bb1, >bb2, >bb3, >bb4, >bb5, >bb6
+.if DU_PROFILE
+             .byte >bb7
+.endif
+bb_key:      .byte 'D', 'A', 'L', 'F', 'U', 'V', 'R', 'P'
+bb_col0:     .byte 1, 7, 13, 21, 30, 1, 12, 20
+bb_row:      .byte BAR_ROW, BAR_ROW, BAR_ROW, BAR_ROW, BAR_ROW
+             .byte BAR2_ROW, BAR2_ROW, BAR2_ROW
+bb0:         .byte " DIR ", 0
 bb1:         .byte " AID ", 0
 bb2:         .byte " LABEL ", 0
 bb3:         .byte " FORMAT ", 0
-bb4:         .byte " PROBE ", 0
-btn_yn:      .byte "^Y_YES_ ^N_NO_", 0
+bb4:         .byte " UNDO ", 0
+bb5:         .byte " VALIDATE ", 0
+bb6:         .byte " REREAD ", 0
+.if DU_PROFILE
+bb7:         .byte " PROFILE ", 0
+.endif
+btn_valid:   .byte "^V_VALIDATE_ ^C_CANCEL_", 0
+btn_undo:    .byte "^U_UNDO_ ^C_CANCEL_", 0
+btn_label:   .byte "^L_LABEL_ ^C_CANCEL_", 0
+btn_fmt:     .byte "^F_FORMAT_ ^C_CANCEL_", 0
+btn_fmtq:    .byte "^Q_QUICK_ ^F_FORMAT_ ^C_CANCEL_", 0
+btn_yn:      .byte "^Y_YES_ ^N_NO_ ^C_CANCEL_", 0
+; the boxes' titles (dl_txt + X)
+dl_txt:
+dt_valid:  .byte "VALIDATE", 0
+dt_undo:   .byte "UNDO", 0
+dt_label:  .byte "LABEL", 0
+dt_format: .byte "FORMAT", 0
+dt_write:  .byte "WRITE", 0
+dt_chg:    .byte "LEAVE", 0
+dt_scr:    .byte "SCRATCH ON", 0
+dt_ren:    .byte "RENAME ON", 0
+dt_md:     .byte "NEW FOLDER ON", 0
+.if DU_PROFILE
+dt_prof:   .byte "PROFILE OF", 0
+dt_save:   .byte "SAVE ON", 0
+.endif
+pn_10:     .byte <10, <100, <1000, <10000
+pn_10h:    .byte >10, >100, >1000, >10000
+bb_geos:   .byte $47, $45, $4F, $53
 
-; the questions' pieces (qb_str)
-q_txt:
-q_label:  .byte "LABEL DRIVE ", 0
-q_format: .byte "FORMAT DRIVE ", 0
-q_gone:   .byte ": ALL FILES GO?", 0
-q_probe:  .byte "PROBE: WRITE TESTS (MD, PROBE.TMP)?", 0
+; the keys, by window (wmode): keys, key_acts; key_beg, key_end
+keys:
+k0_:    .byte KEY_UP, KEY_DOWN, '8', '9', '0', '1', 'D', KEY_RETURN
+        .byte 'A', 'I', 'L', 'F', 'U', 'V', 'P', 'R', 'X'
+        .byte KEY_MENU, KEY_RMENU, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
+k1_:    .byte KEY_UP, KEY_DOWN, KEY_F3, KEY_F5, KEY_LEFT, KEY_RIGHT
+        .byte KEY_HOME, KEY_RETURN, ' ', 'M', 'S', 'T', 'L', 'R', 'C'
+        .byte KEY_DEL, 'F', 'N', 'W', 'U', 'P', KEY_BACK, KEY_STOP
+        .byte KEY_MENU, KEY_RMENU, 'Q', KEY_CBM_Q, KEY_CLOSE
+k2_:    .byte KEY_BACK, KEY_STOP, KEY_DEL, KEY_RETURN, 'P', 'S', 'M'
+        .byte 'Q', KEY_CBM_Q, KEY_CLOSE
+k3_:
+key_beg: .byte k0_-keys, k1_-keys, k2_-keys
+key_end: .byte k1_-keys-1, k2_-keys-1, k3_-keys-1
+key_acts:
+        .word k_up-1, k_down-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
+        .word k_dir-1, k_dir-1, k_aid-1, k_info-1, k_label-1, k_format-1
+        .word k_undo-1, k_valid-1, k_prof-1, k_scan-1, k_probe-1
+        .word menu_key-1, menu_ptr-1, k_quit-1, k_quit-1, k_quit-1
+        .word k_quit-1
+        .assert (* - key_acts)/2 = k1_ - k0_, error, "keys, key_acts"
+k1a_:   .word kd_up-1, kd_dn-1, kd_pgu-1, kd_pgd-1, kd_pgu-1, kd_pgd-1
+        .word kd_home-1, kd_open-1, kd_spc-1, kd_move-1, kd_sort-1
+        .word kd_type-1, kd_lock-1, kd_ren-1, kd_scr-1, kd_scr-1
+        .word kd_fold-1, kd_fold-1, kd_write-1, k_undo-1, kd_parts-1
+        .word k_back-1, k_back-1, menu_key-1, menu_ptr-1, k_quit-1
+        .word k_quit-1, k_quit-1
+        .assert (* - k1a_)/2 = k2_ - k1_, error, "keys, key_acts"
+.if DU_PROFILE
+k2a_:   .word pf_back-1, pf_back-1, pf_back-1, pf_back-1, k_prof-1
+        .word pf_save-1, pf_more-1, k_quit-1, k_quit-1, k_quit-1
+        .assert (* - k2a_)/2 = k3_ - k2_, error, "keys, key_acts"
+.endif
 
 ; dupcore's commands (t_cmds + X)
 t_cmds:
@@ -2542,37 +3788,91 @@ c_bp:   .byte "B-P", 0
 c_d0:   .byte " 0", 0
 c_i0:   .byte "I0", 0
 c_n0:   .byte "N0:", 0
+c_v0:   .byte "V0", 0
+c_ba:   .byte "B-A 0 1 0", 0
+c_m1:   .byte "U0>M1", 0
+c_m0:   .byte "U0>M0", 0
+c_s0:   .byte "S0:", 0
+c_s:    .byte "S:", 0
+c_r0:   .byte "R:", 0
+c_rd:   .byte "RD:", 0
+c_md:   .byte "MD:", 0
+c_cd:   .byte "CD:", 0
+c_cdup: .byte "CD", $5F, 0
+c_cdd:  .byte "CD:..", 0
+c_gp:   .byte "G-P", 0
 ; the findings' texts (msg: t_msg + X)
 t_msg:
 t_nodrv:  .byte "?NO DRIVE", $0D, 0
 t_stop:   .byte "STOPPED", $0D, 0
-t_cancel: .byte "CANCELLED", $0D, 0
-t_named:  .byte "NAMED ", 0
+t_named:  .byte "NAMED", $0D, 0
+t_fmtd:   .byte "FORMATTED", $0D, 0
 t_nodir:  .byte "?NO DIRECTORY", $0D, 0
+t_ukf:    .byte "?NOT DONE: NO ROOM FOR UNDO", $0D, 0
+t_splat:  .byte "?NOT CLOSED: ", 0
+t_lost:   .byte " BLOCKS IN NO FILE", $0D, 0
+t_more:   .byte " BLOCKS TOO FEW IN THE BAM", $0D, 0
+t_nboot:  .byte "NOTE: A BOOT BLOCK", $0D, 0
+t_ngeos:  .byte "NOTE: A GEOS DISK", $0D, 0
+t_nrel:   .byte " REL FILES (NOTE)", $0D, 0
+t_msg2:                         ; (msg2: past 256)
+t_vfail:  .byte "?VERIFY FAILED", $0D, 0
+t_valid:  .byte "VALIDATED", $0D, 0
+t_other:  .byte "?ANOTHER DISK IS IN THE DRIVE", $0D, 0
+t_dirch:  .byte "?THE DISK CHANGED MEANWHILE", $0D, 0
+t_undone: .byte "THE COPY PUT BACK", $0D, 0
+t_noun:   .byte "?NO UNDO COPY OF THIS DISK", $0D, 0
+t_scrd:   .byte "SCRATCHED", $0D, 0
+t_nosc:   .byte "?NOT SCRATCHED", $0D, 0
+t_attop:  .byte "AT THE TOP ALREADY", $0D, 0
+t_rend:   .byte "RENAMED", $0D, 0
+t_made:   .byte "FOLDER MADE", $0D, 0
+.if DU_PROFILE
+t_saved:  .byte "PROFILE.TXT WRITTEN", $0D, 0
+.endif
 
-; the menu (popup.inc's form: codes, a 0 each)
-mn_data: .byte 6 + .defined(DU_PROBE), 13
-        fcode "INFO"
+; the menus (popup.inc's form: codes, a 0 each)
+.macro mn_ t
+        fcode t
         .byte 0
-        fcode "FIRST AID"
-        .byte 0
-        fcode "LABEL..."
-        .byte 0
-        fcode "FORMAT..."
-        .byte 0
-        fcode "ASK AGAIN"
-        .byte 0
-.ifdef DU_PROBE
-        fcode "PROBE..."
-        .byte 0
+.endmacro
+mn_data: .byte mn_acte-mn_act, 15
+        mn_ "DIRECTORY"
+        mn_ "INFO"
+        mn_ "FIRST AID"
+        mn_ "LABEL..."
+        mn_ "FORMAT..."
+        mn_ "UNDO..."
+        mn_ "VALIDATE..."
+.if DU_PROFILE
+        mn_ "PROFILE"
 .endif
-        fcode "QUIT"
-        .byte 0
 .ifdef DU_PROBE
-mn_act: .byte 'I', 'A', 'L', 'F', 'R', 'P', KEY_CLOSE
-.else
-mn_act: .byte 'I', 'A', 'L', 'F', 'R', KEY_CLOSE
+        mn_ "PROBE..."
 .endif
+        mn_ "REREAD DRIVES"
+        mn_ "QUIT"
+mn_act: .byte 'D', 'I', 'A', 'L', 'F', 'U', 'V'
+.if DU_PROFILE
+        .byte 'P'
+.endif
+.ifdef DU_PROBE
+        .byte 'X'
+.endif
+        .byte 'R', KEY_CLOSE
+mn_acte:
+mn_data2: .byte 10, 12
+        mn_ "RENAME..."
+        mn_ "LOCK"
+        mn_ "TYPE..."
+        mn_ "SCRATCH..."
+        mn_ "MOVE"
+        mn_ "SORT..."
+        mn_ "NEW FOLDER"
+        mn_ "WRITE..."
+        mn_ "BACK"
+        mn_ "QUIT"
+mn_act2: .byte 'R', 'L', 'T', 'C', 'M', 'S', 'F', 'W', KEY_BACK, KEY_CLOSE
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
@@ -2590,17 +3890,25 @@ FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "CODE"
 
         .segment "BSS"
-frame:     .res 1               ; frames (the IRQ counts)
+fcount:    .res 1               ; frames (the IRQ counts)
 ld_drive:  .res 1               ; the drive we came from
 scanned:   .res 1
 cur:       .res 1               ; the chosen drive (0-3: 8-11)
+wmode:     .res 1               ; the window: 0 the drives, 1 a directory,
+                                ;  2 PROFILE
+rd_wait:   .res 1               ; frames to the chosen disk's reading
+dk_k:      .res 1
 pmode:     .res 1               ; the panel: 0 INFO, 1 FIRST AID
 dr_kind:   .res NDRV            ; the drives: kinds (DK_), texts
 dr_len:    .res NDRV
+dr_m1:     .res NDRV            ; 1: a 1571 we put in two-sided mode
+.if DU_PROFILE
+pf_u1:     .res NDRV            ; PROFILE's: U1 taken (1), not (2)
+.endif
 dr_txt:    .res NDRV*DI_MAX
 di_i:      .res 1
 pstate:    .res 1               ; the disk: 0 no drive, 1 a CBM disk read,
-pkind:     .res 1               ;  2 its header only, 3 nothing read
+pkind:     .res 1               ;  2 its header only, 3 nothing read, 4 not yet
 pcn:       .res 18              ; its name and ID
 pdos:      .res 2
 pboot:     .res 1               ; the boot block: 0 none, 1 C128, 2 run64's
@@ -2619,10 +3927,39 @@ pb_r:      .res 2
 pm_t:      .res 1
 pa_i:      .res 1
 pa_n:      .res 1
-dh_n:      .res 1               ; dir_head
-dh_end:    .res 1
-dh_v:      .res 1
-dh_txt:    .res 40
+pundo:     .res 1               ; the undo copy: 0 none, 1 kept, 2 no REU
+pparts:    .res 1               ; it has partitions
+ent_ok:    .res 1               ; ENT is the chosen disk's directory
+sum_lo:    .res 37              ;  its blocks' sums
+sum_hi:    .res 37
+ps_v:      .res 2
+ai_rep:    .res 1               ; FIRST AID: 2 VALIDATE would help
+ai_nrel:   .res 1
+ai_sum:    .res 2
+ai_u:      .res 2
+lw_drv:    .res 1               ; our last write: the drive, the disk's
+lw_cn:     .res 18              ;  name after it
+cn_base:                        ; (pr_dsk: cn_base + X)
+dl_cn:     .res 18              ; the disk a box is about
+nw_cn:     .res 18              ; a new name and ID
+nm_id:     .res 1
+fm_quick:  .res 1
+fm_id:     .res 2
+stop_f:    .res 1
+wa_x:      .res 1
+wa_c:      .res 1
+ov_out:    .res 1               ; UB went over the overlay
+uk_off:    .res 1               ; no undo copies: the REU has no room
+tb_sp:     .res 1
+dl_on:     .res 1               ; a box is shown
+dl_row:    .res 1
+dl_b:      .res 2
+dl_f:      .res 1               ; its button with the focus
+dl_t:      .res 24
+ask_row:   .res 1
+bt_n:      .res 1
+bt_ks:     .res 4
+pn_w:      .res 1
 act_v:     .res 2               ; act
 act_sp:    .res 1
 lg_ln:     .res 1               ; the findings: the line, its column
@@ -2638,19 +3975,14 @@ pl_n:      .res 1
 nm_buf:    .res NM_MAX+1        ; the name typed
 nm_len:    .res 1
 gn_p:      .res 2
-qb:        .res 40              ; the question
-qb_n:      .res 1
-qb_x:      .res 1
-qb_y:      .res 1
 ask_key:   .res 40              ; its answers' keys by column
-bar_key:   .res 40              ; the button bar's
+bar_key:   .res 80              ; the button bars'
 bt_i:      .res 1
 bt_k:      .res 1
 bt_c:      .res 1
 bt_col:    .res 1
 bb_i:      .res 1
 bb_n:      .res 1
-bb_col:    .res 5
 dl_i:      .res 1
 msg_t:     .res 1
 pr_wr:     .res 1
@@ -2689,11 +4021,10 @@ HDR:    .res 256                ; the header block
 BAM:    .res 512                ; the BAM, 2 blocks
 BLK:    .res 256
 BLK2:   .res 256
-ORD:    .res 768                ; the order (296 entries); RB, UNDO's
-ORD2:   .res 768                ;  copy (not used here)
-ENT = $6000                     ; the directory (37 pages), the undo copy
-UB  = ENT                       ;  over it (41: kept before a write, which
-                                ;  does not need ENT), where DUP keeps its
-                                ;  own (rx_get: back where it was)
-RB = ORD                        ; (UNDO's copy: not used here)
-        .assert UB_PAGES = 41, error, "diskutil: ENT's 41 pages, to $88FF"
+ORD:    .res 768                ; the order (296 entries)
+ORD2:   .res 768
+UB  = $6000                     ; the undo copy, where DUP keeps its own
+                                ;  (rx_get: back where it was); the overlay
+ENT = $8900                     ; the directory (37 pages)
+RB  = ENT                       ; UNDO's copy of the copy (41 pages)
+        .assert UB_PAGES = 41, error, "diskutil: UB's 41 pages, to $88FF"

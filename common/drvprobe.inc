@@ -78,7 +78,10 @@ BUFA     = DP_BUF
 BUFA_END = DP_BUF_END
 .endif
 MAXBLK   = (BUFA_END - BUFA) / 254
-TMPLEN   = 64 * 254 - 2         ; PROBE.TMP: 64 blocks, its address too
+.ifndef DP_TMPBLK
+DP_TMPBLK = 64
+.endif
+TMPLEN   = DP_TMPBLK * 254 - 2  ; PROBE.TMP: 64 blocks, its address too
         .assert MAXBLK < 256 && TMPLEN < BUFA_END - BUFA, error, "drvprobe.inc: DP_BUF"
 
 LF_CMD  = 15                    ; the drive's command channel
