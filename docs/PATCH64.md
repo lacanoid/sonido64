@@ -10,16 +10,16 @@ The first run64's `patch64` (`tools/patch64.s`) copies BASIC and the KERNAL to t
 
 | Form | Does |
 | --- | --- |
-| `PATCH64 COLOURS PROMPT GERMAN` | the ROMs copied to RAM (unless they are there already), each `.PAT` loaded with LOAD and applied in turn, then the RAM switched in |
+| `PATCH64 COLOURS PROMPT GERMAN` | the ROMs copied to RAM (unless they are there already), each `.PATCH` loaded with LOAD and applied in turn, then the RAM switched in |
 | `PATCH64` | what is patched: each range that differs from the ROM, the bytes used of each free area |
-| `/G NAME` | **genpatch**: RAM compared with the ROM, the differences saved as `NAME.PAT` |
+| `/G NAME` | **genpatch**: RAM compared with the ROM, the differences saved as `NAME.PATCH` |
 | `/L NAME` | what a patch file does, nothing applied |
 | `/R` | the ROMs again |
 | `/F` | apply a patch though the ROM is not the one it was made for |
 
 genpatch is an option, not a program: it shares the copying, the compare and the format, so it costs about 0.5 KB. Patches can thus be made by hand: `POKE` the RAM (or assemble there), try it, `PATCH64 /G NAME`.
 
-## The patch file (`NAME.PAT`)
+## The patch file (`NAME.PATCH`)
 
 A BASIC-format PRG at $0801 of [REMX lines](RESOURCES.md#the-line-format-remx), so one LOAD brings it in, `LIST` shows it, and BASIC's screen editor, CEDIT and txed64 edit it.
 
@@ -42,7 +42,7 @@ A patch that writes over one of our entry points (below) is refused too, unless 
 ## Memory and the reset
 
 - **`$01`'s bits 0-2 = %101**: both ROMs out, the I/O in. The patched KERNAL's reset sets the same value (IOINIT's, $FDD6), so `SYS 64738` comes up patched, as the old one did.
-- **The reset button** resets the 6510's port too, so the real ROM starts, and its IOINIT puts the ROMs in. It does test for `CBM80` at $8004 first. So surviving it needs the stub KICK64 already has (`common/cartstub.inc`, [CARTRIDGE.md](CARTRIDGE.md)): a mark and a sum checked, the RAM switched in, then the patched KERNAL's own reset. It costs BASIC its memory above $8000 (30719 bytes free, not 38911), so it is a patch of its own, `STAY.PAT`; with KICK64 in the cartridge port it costs nothing.
+- **The reset button** resets the 6510's port too, so the real ROM starts, and its IOINIT puts the ROMs in. It does test for `CBM80` at $8004 first. So surviving it needs the stub KICK64 already has (`common/cartstub.inc`, [CARTRIDGE.md](CARTRIDGE.md)): a mark and a sum checked, the RAM switched in, then the patched KERNAL's own reset. It costs BASIC its memory above $8000 (30719 bytes free, not 38911), so it is a patch of its own, `STAY.PATCH`; with KICK64 in the cartridge port it costs nothing.
 - **RAMTAS** must stop at $A000 (it takes the RAM it finds there for BASIC's): always patched.
 - **xdos64's library is in the same RAM** ($E000-$EF7B), and txed64, MIDIPLAY and CHOOSE use the RAM under BASIC. So a patched machine and xdos64 exclude each other at any one moment:
   - without an REU: PATCH64 says that xdos64 goes, and Bench, CLI and imon run on without it, as they do today; a program that needs that RAM takes it, and the ROMs are back after it;
@@ -56,7 +56,7 @@ Checked in the ROM images (901226-01, 901227-03): every JSR and JMP into each ar
 | --- | --- | --- | --- |
 | $BF53-$BF70 | 30 | always (unused, $AA) | |
 | $E4B7-$E4D2 | 28 | always (unused, $AA) | |
-| **tape**, $F72C-$FB8D | 1122 | no datassette | OPEN, CLOSE, LOAD, SAVE, CHRIN and CHROUT jump in for device 1: `NOTAPE.PAT` makes those ILLEGAL DEVICE NUMBER |
+| **tape**, $F72C-$FB8D | 1122 | no datassette | OPEN, CLOSE, LOAD, SAVE, CHRIN and CHROUT jump in for device 1: `NOTAPE.PATCH` makes those ILLEGAL DEVICE NUMBER |
 | tape, $FB97-$FCD0 | 314 | as above | **not** $FB8E-$FB96 and $FCD1-$FCE1: SAVE's pointer, used for the drives too |
 | **RS-232**, $EEBB-$F0A3 | 489 | no RS-232 | device 2 cut off the same way; **not** $F0A4-$F0BC: the wait before every serial bus transfer |
 | RS-232, $FE72-$FEBB, $FEC2-$FF42 | 203 | as above | the NMI's exit at $FEBC stays |
@@ -88,12 +88,12 @@ The jump table $FF81-$FFF3 is official. **Semi-official: every ROM routine our p
 
 | Step | What |
 | --- | --- |
-| 1 | PATCH64: the copy, `.PAT` read and applied, the check, `/R`, `/L`; COLOURS, PROMPT, BANNER, DEVICE8; `tools/patfile.py` makes and checks the files on the PC |
+| 1 | PATCH64: the copy, `.PATCH` read and applied, the check, `/R`, `/L`; COLOURS, PROMPT, BANNER, DEVICE8; `tools/patfile.py` makes and checks the files on the PC |
 | 2 | `/G`, packed lines; PATCH64 without a name lists the changes |
 | 3 | NOTAPE, NORS232, KEYS, STAY |
-| 4 | with an REU: beside xdos64, switched by the launcher |
+| 4 | later, if missed: with an REU, beside xdos64, switched by the launcher |
 
-## Open
+## Decided (the user, 2026-12-25)
 
-- **The extension**: `.PAT` here.
-- **Beside xdos64** (step 4): worth the REU's 16 KB and the launcher's bytes, or is a patched machine a BASIC machine, without xdos64?
+- **The extension**: `.PATCH` (names of at most 10 letters, the disk's 16 in all).
+- **Plain patched BASIC first**: a patched machine is a BASIC machine, without xdos64. Step 4 (beside xdos64, with an REU) only if that turns out to be missed.

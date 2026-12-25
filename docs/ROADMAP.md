@@ -59,7 +59,7 @@ Designed or ideas, not built:
 | **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
 | **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | designed ([LESSONS.md](LESSONS.md)) | step 1: the small shell, PIANO, the phrase player, a PITCH stack |
 | **ORGEL**, the C64 as a live instrument | designed ([ORGEL.md](ORGEL.md)) | step 1: PIANO, MANUALS, every SID, keys read on the timer |
-| **PATCH64**, the ROMs in RAM, patched | designed ([PATCH64.md](PATCH64.md)) | step 1: the copy, patch files, the check, `/R` |
+| **PATCH64**, the ROMs in RAM, patched | designed ([PATCH64.md](PATCH64.md)): `.PATCH` files, plain patched BASIC first | step 1: the copy, patch files, the check, `/R` |
 | the C128 (VDC, 80 columns) | ideas ([C128.md](C128.md)) | |
 
 ## Three main disks (built in 0.76; the user, 2026-12-18)
