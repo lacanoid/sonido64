@@ -1291,9 +1291,9 @@ detect_sid:
 
         .include "builtin_init.s" ; (bi_rows, bi_names, bi_count: INIT)
 .ifdef FEEDBACK                 ; INIT's bytes (sys_init's in them since 0.81;
-INIT_MAX = $5B2                 ;  the plain disk's, no feedback line: 11 less)
+INIT_MAX = $5B1                 ;  the plain disk's, no feedback line: 11 less)
 .else
-INIT_MAX = $5A7
+INIT_MAX = $5A6
 .endif                          ; (filebuf's first part; FBUF the rest)
         .assert __INIT_SIZE__ >= INIT_MAX, lderror, "INIT: less than INIT_MAX (filebuf short)"
         .segment "FBUF"

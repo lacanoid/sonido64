@@ -59,8 +59,8 @@ Designed or ideas, not built:
 | **MML**, music as text | designed ([MML.md](MML.md)) | step 1: `tools/mml.py`, `.MML` to `.MID` for MIDIPLAY |
 | **XBASE**, dBase III at a dot prompt | designed, preliminary ([XBASE.md](XBASE.md)) | step 1: `languages/dbf.inc` with COBOL's `.DBF` support |
 | **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
-| **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.01 ([ORGEL.md](ORGEL.md)): PIANO, MANUALS, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer | step 5: pitch bend and modulation; out as MML and `.MID` |
-| **PATCH64**, the ROMs in RAM, patched | designed ([PATCH64.md](PATCH64.md)): `.PATCH` files, plain patched BASIC first | step 1: the copy, patch files, the check, `/R` |
+| **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.01 ([ORGEL.md](ORGEL.md)): PIANO, MANUALS, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
+| **PATCH64**, the ROMs in RAM, patched | 0.01 ([PATCH64.md](PATCH64.md)): `.PATCH` files, genpatch, plain patched BASIC | step 3: NOTAPE, NORS232, KEYS, STAY |
 | the C128 (VDC, 80 columns) | ideas ([C128.md](C128.md)) | |
 
 ## Three main disks (built in 0.76; the user, 2026-12-18)

@@ -49,7 +49,7 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 | **uname** | already in INFO and the capabilities; add the $FFFE byte to name other machines | – |
 | **vdc64** | bring for the C128 plan ([C128.md](C128.md)): 80 columns in C64 mode for txed64 (its text width `tw` is ready) and the shells | the 128's own editor, already adapted to $C000; it would take the EDITOR area ([MEMORY.md](MEMORY.md)) |
 | **sjload** | bring as a choice for machines without JiffyDOS; it would need a place outside $CB00 (ours: the CORE) | a plain 1541 is very slow; but it is drive code (`D` in the letters) |
-| **patch64**, **mtop** | designed as our own: [PATCH64.md](PATCH64.md) | patch files instead of fixed patches; beside xdos64 only with an REU, as both need the RAM under the KERNAL |
+| **patch64**, **mtop** | our own: [PATCH64.md](PATCH64.md) (0.84) | patch files instead of fixed patches; beside xdos64 only with an REU, as both need the RAM under the KERNAL |
 | **itools** | take ideas: `xy.s`'s 16-bit macros for `common/`; `imenu`'s menus from tables as a model for the button bar ([NEEDS.md](NEEDS.md), 10); `idump` for CLI's disassembler | a shared library of macros is what NEEDS.md asks for |
 | **fifth** | leave in the first run64 | a language of its own; not the system's |
 | **Three disk formats** | a 1571 image (`.d71`) beside the .d81 and .d64, if wanted (the C128 disk is a .d81 now) | – |

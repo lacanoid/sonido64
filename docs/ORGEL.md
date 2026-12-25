@@ -84,7 +84,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 | 2 (built, 0.01) | the arpeggiator; the chord named |
 | 3 (built, 0.01) | the sequencer: step time, patterns, live transpose, chains |
 | 4 (built, 0.01) | BASSES, JANKO, HARMONY, with their phantom tables |
-| 5 | pitch bend and modulation from the mouse or paddles; out as MML and `.MID` |
+| 5 (delayed: the user, 2026-12-25) | pitch bend and modulation from the mouse or paddles; out as MML and `.MID` |
 
 ## Step 1 as built
 

@@ -64,7 +64,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 5 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 8 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 41 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 42 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What KLING builds for itself | Part, In KLING, Shared now, Who else has one | 17 | [NEEDS](NEEDS.md#what-kling-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -173,7 +173,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 109 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
 | 110 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
 | 111 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 112 | Commands | Command, What | 20 | [CLI](CLI.md#commands) |
+| 112 | Commands | Command, What | 21 | [CLI](CLI.md#commands) |
 | 113 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
 | 114 | Built-in commands: letters, a guideline | kmon64, Does, Ours now | 14 | [COMMANDS](COMMANDS.md#built-in-commands-letters-a-guideline) |
 | 115 | Defined commands | Written, The word typed, Put in as | 5 | [COMMANDS](COMMANDS.md#defined-commands) |
@@ -341,7 +341,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 277 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
 | 278 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
 | 279 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 280 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 39 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 280 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 40 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
 | 281 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
 | 282 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
 | 283 | Modules | Routine, Bytes, For, What it does | 38 | [SIZES](SIZES.md#modules) |
@@ -360,7 +360,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 296 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
 | 297 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
 | 298 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 299 | The command | Form, Does | 6 | [PATCH64](PATCH64.md#the-command) |
+| 299 | The command | Form, Does | 7 | [PATCH64](PATCH64.md#the-command) |
 | 300 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
 | 301 | The first patch files | File, Changes | 7 | [PATCH64](PATCH64.md#the-first-patch-files) |
 | 302 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |

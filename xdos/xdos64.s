@@ -156,6 +156,11 @@ n:
         .endif
 
 start:
+        .if !XDOS_EMBED
+        lda R6510               ; the ROMs, if PATCH64's were on: this RAM
+        ora #$07                ;  is ours too (docs/PATCH64.md)
+        sta R6510
+        .endif
         .if XDOS_EMBED
         jsr det_reu             ; CLI's: only for an REU; without one
         bcc :+                  ;  nothing is put (the shells' launcher

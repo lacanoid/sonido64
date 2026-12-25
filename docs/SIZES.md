@@ -9,22 +9,22 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1675 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 21122 | 84 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 20528 | 81 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 16696 | 66 | Minibench in the ROM font, the library from xdos64 |
-| KLING | 23248 | 92 | the effect editor |
-| IMON | 2052 | 9 | the command-line shell |
-| AMON | 8227 | 33 | CLI: imon with defined commands, and xdos64's REU part |
-| CHOOSE | 6154 | 25 | the file chooser command |
+| UBENCH | 21126 | 84 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 20532 | 81 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 16700 | 66 | Minibench in the ROM font, the library from xdos64 |
+| KLING | 23245 | 92 | the effect editor |
+| IMON | 2058 | 9 | the command-line shell |
+| AMON | 8233 | 33 | CLI: imon with defined commands, and xdos64's REU part |
+| CHOOSE | 6152 | 25 | the file chooser command |
 | INFO | 7756 | 31 | the system report |
-| ALARMCLOCK | 9058 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
-| BOXES | 8638 | 35 | a demo: boxes as fast as possible |
+| ALARMCLOCK | 9056 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
+| BOXES | 8636 | 34 | a demo: boxes as fast as possible |
 | UILAB | 23231 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
-| PLANETS | 11691 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 14631 | 58 | the core: the nucleus, the Ultimate library and its stub |
+| PLANETS | 11689 | 47 | a demo: the planets, the moon, the earth now |
+| XDOS64 | 14637 | 58 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 15561 | 62 | the text and BASIC editor |
 | CHECKLIST | 19688 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 14946 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| READ | 14945 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14302 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
@@ -51,7 +51,7 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12919 | 12938 | 12844 |  |  |  |
+| mb/mb64.s | 12931 | 12950 | 12856 |  |  |  |
 | common/ports.inc | 1246 | 1246 | 1246 |  |  |  |
 | mb/apps.inc | 1234 | 1234 | 1234 |  |  |  |
 | mb/persist.inc | 1204 | 1204 | 234 |  |  |  |
@@ -60,14 +60,14 @@ By file (bytes in the program file):
 | mb/menu.inc | 669 | 669 | 637 |  |  |  |
 | mb/boot.inc | 589 | 555 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 |  |
-| common/font.inc | 465 | 498 | 398 |  |  |  |
+| common/font.inc | 459 | 492 | 392 |  |  |  |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
 | common/ult.inc | 332 |  |  |  |  | 314 |
 | common/fdir.inc | 320 | 320 | 320 |  |  |  |
 | common/uci.inc | 279 |  |  |  |  | 279 |
-| common/app.inc | 270 | 270 | 270 |  |  |  |
+| common/app.inc | 268 | 268 | 268 |  |  |  |
 | common/bootstub.inc | 267 | 267 |  |  |  |  |
 | common/fstub.inc | 244 | 244 | 244 |  |  | 254 |
 | common/home.inc | 162 | 162 | 162 | 162 |  |  |
@@ -79,18 +79,18 @@ By file (bytes in the program file):
 | other | 23 | 23 | 23 | 24 | 24 |  |
 | xdosemb.bin |  |  |  | 2753 |  |  |
 | imon/amon.inc |  |  |  | 2486 |  |  |
-| imon/imon.s |  |  |  | 1478 | 1268 |  |
+| imon/imon.s |  |  |  | 1484 | 1274 |  |
 | build/amon_info.inc |  |  |  | 515 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 11266 |
+| xdos/xdos64.s |  |  |  |  |  | 11272 |
 | common/clip.inc |  |  |  |  |  | 951 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26341 | 25747 | 21915 | 8370 | 2050 | 14692 |
-| BSS | 9692 | 9266 | 9266 | 308 | 103 | 79 |
+| **in the file** | 26345 | 25751 | 21919 | 8376 | 2056 | 14698 |
+| BSS | 9691 | 9265 | 9265 | 308 | 103 | 79 |
 
 ## Minibench's build options
 
@@ -98,10 +98,10 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 20757 | 82 | 11994 | 2048 | 9690 |
-| BENCH | 0 | 0 | 0 | 20163 | 80 | 11401 | 2048 | 9264 |
-| MB64 | 1 | 1 | 0 | 16331 | 65 | 11190 | 0 | 9264 |
-| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17666 | 70 | 11277 | 2048 | 9690 |
+| UBENCH | 0 | 0 | 1 | 20761 | 82 | 11998 | 2048 | 9689 |
+| BENCH | 0 | 0 | 0 | 20167 | 80 | 11405 | 2048 | 9263 |
+| MB64 | 1 | 1 | 0 | 16335 | 65 | 11194 | 0 | 9263 |
+| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17670 | 70 | 11281 | 2048 | 9689 |
 
 What each option costs in the file, from the table:
 
@@ -113,7 +113,7 @@ What each option costs in the file, from the table:
 | Module | Bytes | Where it runs | In |
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 208 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
-| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 335 (16 in BSS); -5485 with a zero-page range and a hook (KLING) | in the program | KLING, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
+| the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 333 (16 in BSS); -5484 with a zero-page range and a hook (KLING) | in the program | KLING, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
 | transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 426; zoom 285, fade 94, blinds 108, dissolve 113, tv 318, the two slides 195, their REU part 364 and its pages found 178 (70 in BSS, all built) | in the program | UILAB |
 | pop-up menus, pull-downs, select controls (`common/popup.inc`) | 886 (283 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
 | a dialog's frame (`common/frame.inc`) | 325 | in the program | UILAB |

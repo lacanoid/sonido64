@@ -36,6 +36,9 @@ r64 cards
 each %.crd %.crd pitch rhythm scales intervals chords arpeggio motif cadence
 folder bin
 include bin.group
+# PATCHES: PATCH64's patch files (docs/PATCH64.md)
+folder patches
+each %.patch %.patch colours prompt banner device8
 include c128.group
 # TOOLS (the user's feedback on 0.73: "CALC GOES TO TOOLS", "READ GOES TO
 # TOOLS", and 2026-12-13: "TXED GOES INTO TOOLS")

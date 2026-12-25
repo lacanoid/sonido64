@@ -12,6 +12,8 @@ include texts.group
 include help.group
 folder bin
 include bin.group
+folder patches
+each %.patch %.patch colours prompt banner device8
 include c128.group
 folder tools
 r64 read diskutil

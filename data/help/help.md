@@ -13,6 +13,7 @@
 - [CLIP](CLIP.MD): the clipboard
 - [ASSIGN](ASSIGN.MD): names for drives and folders
 - [BOOT](BOOT.MD): a program or a disk, on an empty machine
+- [PATCH64](PATCH64.MD): BASIC's ROMs in RAM, changed
 - [TASKS](TASKS.MD): the suspended programs
 - [CEDIT](CEDIT.MD): BASIC's editor, scrolling, texts
 - [UPDATEDB](UPDATEDB.MD): Bench's apps

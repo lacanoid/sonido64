@@ -84,6 +84,11 @@ q:      .res 2                  ; (xd_put: where it copies to)
 
 start:  tsx                     ; X returns to BASIC from here
         stx sp_save
+.ifndef C128
+        lda R6510               ; the ROMs, if PATCH64's were on: this RAM
+        ora #$07                ;  is ours too (docs/PATCH64.md)
+        sta R6510
+.endif
 .ifdef C128
         lda #0                  ; file names in bank 0 (BASIC's RUN leaves
         tax                     ;  FNBANK at 1: OPEN, as T's and HELP's,

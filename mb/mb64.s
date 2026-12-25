@@ -106,6 +106,9 @@ start:
         .assert start = PI_START, error, "SYS address in the BASIC stub is wrong"
         sei
         cld
+        lda R6510               ; the ROMs, if PATCH64's were on: this RAM
+        ora #$07                ;  is ours too (docs/PATCH64.md)
+        sta R6510
         lda VIC_BORDER          ; black while Bench sets itself up (back
         sta scr                 ;  from a program's TV switched off: not
         lda VIC_BG0             ;  BASIC's colours between it and the TV

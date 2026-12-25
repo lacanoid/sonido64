@@ -1,0 +1,6 @@
+1 ?RUN64'S COLOURS, LOWER CASE
+2 !E535=0E,ECD1=14,ECD9=0E06
+# the text's colour, $D018, the border and the background
+$E535 $00
+$ECD1 $17
+$ECD9 $0C01

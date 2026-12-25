@@ -128,7 +128,9 @@ qu_vic:   .res QU_NREG          ; the VIC-II's registers (qu_regs)
 qu_color: .res 1
 qu_mode:  .res 1
 qu_cinv:  .res 2
+.ifdef C128
 qu_r6510: .res 1
+.endif
 qu_t:     .res 1                ; (the keys: port 1 alone; the needs)
 app_caps: .res 1                ; the machine, as CAP_MACH (caps.inc)
 app_known: .res 1               ; its bits that were tested
@@ -191,8 +193,13 @@ sys_init:
         sta qu_cinv
         lda CINV+1
         sta qu_cinv+1
+.ifdef C128
         lda R6510
         sta qu_r6510
+.else                           ; the ROMs in, also when PATCH64's RAM was
+        lda #$37                ;  (it may be the program's: docs/PATCH64.md)
+        sta R6510
+.endif
 .ifdef FEEDBACK
         lda FA                  ; the drive it came from (8 if lower)
         cmp #8
@@ -392,7 +399,11 @@ sys_back:
         jsr prefs_colours       ; the system's colours, if KEEP has them
         lda qu_mode
         sta MODE                ; SHIFT + C= as it was
+.ifdef C128
         lda qu_r6510            ; (BASIC's ROM back: last)
+.else
+        lda #$37                ; (BASIC's ROM back: last)
+.endif
         sta R6510
         lda #0
         sta NDX                 ; no keys waiting
