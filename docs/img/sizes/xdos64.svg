@@ -11,10 +11,10 @@
 <rect x="322.9" y="44" width="7.5" height="26" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
 <rect x="330.4" y="44" width="6.7" height="26" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
 <rect x="337.1" y="44" width="6.6" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="343.7" y="44" width="6.1" height="26" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
+<rect x="343.7" y="44" width="6.1" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
 <rect x="349.7" y="44" width="5.7" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="355.5" y="44" width="4.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="359.9" y="44" width="3.4" height="26" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="359.9" y="44" width="3.4" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
 <rect x="363.3" y="44" width="2.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="365.7" y="44" width="5.0" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="370.7" y="44" width="1.9" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
@@ -30,13 +30,13 @@
 <text x="472.8" y="92" fill="#222222">uci.inc 279</text>
 <rect x="559.4" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="575.4" y="92" fill="#222222">detect.inc 276</text>
-<rect x="681.8" y="82" width="12" height="12" fill="#d4a6c8" stroke="#777777" stroke-width="0.5"/>
+<rect x="681.8" y="82" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
 <text x="697.8" y="92" fill="#222222">fstub.inc 254</text>
 <rect x="20.0" y="100" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="110" fill="#222222">ui.s 240</text>
 <rect x="102.8" y="100" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="118.8" y="110" fill="#222222">machine.inc 185</text>
-<rect x="231.8" y="100" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
+<rect x="231.8" y="100" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
 <text x="247.8" y="110" fill="#222222">turbo.inc 143</text>
 <rect x="347.6" y="100" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="363.6" y="110" fill="#222222">decimal.inc 100</text>

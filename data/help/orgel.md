@@ -8,6 +8,7 @@ The C64 as an instrument: its keys play every SID found.
 - SHIFT LOCK the sustain pedal: down, the notes go on; or click SUSTAIN
 - `F5` COUPLE: the lower plays the upper's sound too (PIANO: two sounds on every key)
 - `F7` UNISON: each note on every SID, a little apart
+- C= + `L` SLIDE: each note slides from the one before it
 - C= + `A` ARP: the keys held played one after another; C= + `H` HOLD: they go on when let go, until a new chord
 - `SPACE` silence, also the arpeggio and the sequencer
 - `F3` the page: PLAY, ARP (its order, octaves, rate, gate, tempo), SEQ (the sequencer) or SOUND (the list; RETURN goes there and back)

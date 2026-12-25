@@ -10,7 +10,7 @@
 <rect x="356.3" y="44" width="29.5" height="26" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
 <rect x="385.7" y="44" width="23.5" height="26" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
 <rect x="409.2" y="44" width="20.8" height="26" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="430.1" y="44" width="15.2" height="26" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="430.1" y="44" width="15.2" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
 <rect x="445.3" y="44" width="11.9" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
 <rect x="457.2" y="44" width="9.5" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="466.7" y="44" width="9.3" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
@@ -18,12 +18,12 @@
 <rect x="485.2" y="44" width="8.3" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
 <rect x="493.5" y="44" width="7.6" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
 <rect x="501.2" y="44" width="6.4" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="507.6" y="44" width="6.4" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="514.0" y="44" width="5.8" height="26" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
+<rect x="507.6" y="44" width="6.4" height="26" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="514.0" y="44" width="5.8" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
 <rect x="519.8" y="44" width="5.6" height="26" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<rect x="525.4" y="44" width="3.9" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
-<rect x="529.3" y="44" width="3.4" height="26" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<rect x="532.7" y="44" width="3.0" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="525.4" y="44" width="3.9" height="26" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="529.3" y="44" width="3.4" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="532.7" y="44" width="3.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="535.7" y="44" width="2.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="538.1" y="44" width="4.4" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="542.5" y="44" width="0.5" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
@@ -39,7 +39,7 @@
 <text x="383.4" y="92" fill="#222222">mbparts.inc 985</text>
 <rect x="496.4" y="82" width="12" height="12" fill="#d37295" stroke="#777777" stroke-width="0.5"/>
 <text x="512.4" y="92" fill="#222222">popup.inc 873</text>
-<rect x="612.2" y="82" width="12" height="12" fill="#ff9da7" stroke="#777777" stroke-width="0.5"/>
+<rect x="612.2" y="82" width="12" height="12" fill="#499894" stroke="#777777" stroke-width="0.5"/>
 <text x="628.2" y="92" fill="#222222">menu.inc 637</text>
 <rect x="721.4" y="82" width="12" height="12" fill="#a0cbe8" stroke="#777777" stroke-width="0.5"/>
 <text x="737.4" y="92" fill="#222222">launcher.inc 498</text>
@@ -55,17 +55,17 @@
 <text x="505.8" y="110" fill="#222222">fdir.inc 320</text>
 <rect x="599.0" y="100" width="12" height="12" fill="#b6992d" stroke="#777777" stroke-width="0.5"/>
 <text x="615.0" y="110" fill="#222222">app.inc 270</text>
-<rect x="701.6" y="100" width="12" height="12" fill="#499894" stroke="#777777" stroke-width="0.5"/>
+<rect x="701.6" y="100" width="12" height="12" fill="#ff9da7" stroke="#777777" stroke-width="0.5"/>
 <text x="717.6" y="110" fill="#222222">boot.inc 269</text>
-<rect x="20.0" y="118" width="12" height="12" fill="#d4a6c8" stroke="#777777" stroke-width="0.5"/>
+<rect x="20.0" y="118" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="128" fill="#222222">fstub.inc 244</text>
 <rect x="135.8" y="118" width="12" height="12" fill="#76b7b2" stroke="#777777" stroke-width="0.5"/>
 <text x="151.8" y="128" fill="#222222">persist.inc 234</text>
-<rect x="264.8" y="118" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
+<rect x="264.8" y="118" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
 <text x="280.8" y="128" fill="#222222">home.inc 162</text>
-<rect x="374.0" y="118" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
+<rect x="374.0" y="118" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
 <text x="390.0" y="128" fill="#222222">turbo.inc 143</text>
-<rect x="489.8" y="118" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
+<rect x="489.8" y="118" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="505.8" y="128" fill="#222222">parts.inc 127</text>
 <rect x="605.6" y="118" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="621.6" y="128" fill="#222222">fcall.inc 97</text>

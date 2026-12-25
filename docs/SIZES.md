@@ -14,7 +14,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | MB64 | 16696 | 66 | Minibench in the ROM font, the library from xdos64 |
 | KLING | 23248 | 92 | the effect editor |
 | IMON | 2052 | 9 | the command-line shell |
-| AMON | 8206 | 33 | CLI: imon with defined commands, and xdos64's REU part |
+| AMON | 8227 | 33 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 6154 | 25 | the file chooser command |
 | INFO | 7756 | 31 | the system report |
 | ALARMCLOCK | 9058 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
@@ -57,10 +57,10 @@ By file (bytes in the program file):
 | mb/persist.inc | 1204 | 1204 | 234 |  |  |  |
 | mb/mbparts.inc | 1019 | 1019 | 985 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
-| mb/boot.inc | 822 | 822 | 269 |  |  |  |
-| mb/menu.inc | 669 | 673 | 637 |  |  |  |
+| mb/menu.inc | 669 | 669 | 637 |  |  |  |
+| mb/boot.inc | 589 | 555 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 |  |
-| common/font.inc | 499 | 494 | 398 |  |  |  |
+| common/font.inc | 465 | 498 | 398 |  |  |  |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
@@ -68,6 +68,7 @@ By file (bytes in the program file):
 | common/fdir.inc | 320 | 320 | 320 |  |  |  |
 | common/uci.inc | 279 |  |  |  |  | 279 |
 | common/app.inc | 270 | 270 | 270 |  |  |  |
+| common/bootstub.inc | 267 | 267 |  |  |  |  |
 | common/fstub.inc | 244 | 244 | 244 |  |  | 254 |
 | common/home.inc | 162 | 162 | 162 | 162 |  |  |
 | common/turbo.inc | 143 | 143 | 143 |  |  | 143 |
@@ -79,7 +80,7 @@ By file (bytes in the program file):
 | xdosemb.bin |  |  |  | 2753 |  |  |
 | imon/amon.inc |  |  |  | 2486 |  |  |
 | imon/imon.s |  |  |  | 1478 | 1268 |  |
-| build/amon_info.inc |  |  |  | 494 |  |  |
+| build/amon_info.inc |  |  |  | 515 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
 | xdos/xdos64.s |  |  |  |  |  | 11266 |
 | common/clip.inc |  |  |  |  |  | 951 |
@@ -88,7 +89,7 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26341 | 25747 | 21915 | 8349 | 2050 | 14692 |
+| **in the file** | 26341 | 25747 | 21915 | 8370 | 2050 | 14692 |
 | BSS | 9692 | 9266 | 9266 | 308 | 103 | 79 |
 
 ## Minibench's build options

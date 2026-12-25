@@ -81,6 +81,8 @@
 ; after its time, to 1/8 of a frame, whatever the frame's work. Every
 ; frame, on NTSC too (its sixth frame skips the engine, not the gates).
 ;
+; INSTR_SLIDE = n: a note slides in n frames from the note sl_src ($FF:
+; none), the program's byte; an instrument's own glide goes before it
 ; Live playing (INSTR_LIVE, ORGEL; docs/ORGEL.md): a note's gate is written
 ; at once, inside note_play, when its voice is ready (free: live_on), not
 ; at the next frame; voices_slice, called 200 times a second with 0-3 in
@@ -708,7 +710,35 @@ voice_take:
         beq @nogl
         jsr glide_init
         jmp @vib
-@nogl:  lda vf
+.ifndef INSTR_SLIDE
+@nogl:
+.else
+@nogl:  lda sl_src              ; (ORGEL's SLIDE: from the note before)
+        cmp #$FF
+        beq @nosl
+        clc
+        adc vltr
+        jsr clamp_note
+        sta v_bn,x
+        jsr note_set
+        lda vf
+        sta v_fcl,x
+        lda vf+1
+        sta v_fch,x
+        lda vnote
+        sta v_bn,x
+        jsr note_set
+        lda vgl
+        pha
+        lda #INSTR_SLIDE
+        sta vgl
+        jsr glide_init
+        pla
+        sta vgl
+        jmp @vib
+@nosl:
+.endif
+        lda vf
         sta v_fcl,x
         lda vf+1
         sta v_fch,x

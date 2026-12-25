@@ -42,7 +42,7 @@ CLI adds `T` (TYPE), `!`, `.` (a batch file) and the switches ([CLI.md](CLI.md#c
 | `.` | a batch file | `.` (CLI, [below](#batch-files)) |
 | `K`, `'` | typeahead | designed ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)) |
 | `N`, `O` | NEW, OLD | redone as memory operations (2026-12-13, [MEMORY.md](MEMORY.md#new-and-old-a-clean-tpa-and-back)); OLD's other meaning, Dartmouth BASIC's "load a program and edit it", becomes `LOAD NAME` |
-| `B` | boot | – |
+| `B` | boot | CLI's defined command `BOOT` (`B` is enough; [CLI.md](CLI.md#commands)) |
 | `M`, `I`, `H`, `>`, `G`, `J` | memory: dump, ASCII, hunt, alter, go, JSR (Supermon) | – |
 | `L`, `S`, `V` | load, save, verify (Supermon) | – |
 | `$ + & %` | numbers: hex, decimal, octal, binary | – |

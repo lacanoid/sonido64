@@ -66,6 +66,7 @@ KB_ROWS  = 7
 BI_N     = 17                   ; the built-in sounds
 INSTR_CHIPS = 8                 ; (instr.inc)
 INSTR_LIVE  = 1
+INSTR_SLIDE = 6                 ; SLIDE's frames: 120 ms
 DRUM_CH  = $FF
 
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
@@ -76,6 +77,7 @@ KEY_CBM_A = $B0
 KEY_CBM_H = $B4
 KEY_CBM_P = $AF
 KEY_CBM_R = $B2
+KEY_CBM_L = $B6
 KEY_DEL   = $14
 KEY_CLR   = $93
 KEY_SIL   = $FD                 ; (SILENCE clicked)
@@ -138,7 +140,7 @@ LAY_JAN  = 3
 LAY_HAR  = 4
 ; a setup, 32 bytes (the file's too)
 S_LAY    = 0                    ; the layout
-S_FLAGS  = 1                    ; bit 0 COUPLE, bit 1 UNISON
+S_FLAGS  = 1                    ; bit 0 COUPLE, bit 1 UNISON ... (FL_)
 S_SPLIT  = 2                    ; PIANO: keys from C left of it, the left
                                 ;  hand's sound (0: not split)
 S_MAN    = 4                    ; a manual (0 the lower, 1 the upper), 8
@@ -171,7 +173,10 @@ Q_DATA   = NSONG+NPAT+NPAT*NSTEP
 FL_COUPLE = 1
 FL_UNISON = 2
 FL_ARP   = 4
+CH_ALL   = 16                   ; the channels (CH_)
 FL_HOLD  = 8
+FL_SLIDE = 16
+SL_GROUP = 8                    ; notes within so many ticks: one chord
 AO_UP    = 0
 AO_DOWN  = 1
 AO_UPDN  = 2
@@ -311,6 +316,7 @@ start:  ldx #0                  ; more of the start's code, from where the
         sta ms_key
         sta rp_key
         jsr nc_clr
+        jsr slide_clr
         ldx #0                  ; the setups built in; the first to start
 :       lda org_def,x
         sta setups,x
@@ -426,7 +432,7 @@ keys:   .byte $81, $95, $96, $97, $98, $99, $9A, $9B    ; C= + 1 to 8
         .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT
         .byte '+', '-', KEY_SPLUS, KEY_SMINUS, KEY_HOME, KEY_RETURN
         .byte KEY_SIL, KEY_SUST, KEY_CBM_O, KEY_CBM_S, KEY_CBM_K
-        .byte KEY_CBM_A, KEY_CBM_H
+        .byte KEY_CBM_A, KEY_CBM_H, KEY_CBM_L
         .byte KEY_CBM_P, KEY_CBM_R, ' ', '=', KEY_DEL, KEY_CLR
         .repeat NPAGES, i
         .byte KEY_TAB+i
@@ -442,7 +448,7 @@ key_acts:
         .word k_fnext-1, k_fprev-1, k_right-1, k_left-1
         .word k_plus-1, k_minus-1, k_pplus-1, k_pminus-1, k_home-1, k_ret-1
         .word k_silence-1, k_sust-1, k_open-1, k_save-1, k_keep-1
-        .word k_arp-1, k_hold-1
+        .word k_arp-1, k_hold-1, k_slide-1
         .word k_seq-1, k_rec-1, k_sil-1, k_tie-1, k_del-1, k_clr-1
         .repeat NPAGES
         .word k_tab-1
@@ -552,6 +558,9 @@ k_arp:  lda #FL_ARP
         bne tg
 k_hold: lda #FL_HOLD
         bne tg
+k_slide:
+        lda #FL_SLIDE
+        bne tg
 k_unison:
         lda #FL_UNISON
 tg:     eor cur+S_FLAGS
@@ -586,6 +595,7 @@ silence:
         sta mkey
         sta ms_key
         jsr nc_clr
+        jsr slide_clr
         lda #0                  ; (no arpeggio)
         sta a_n
         sta a_n+1
@@ -1447,6 +1457,9 @@ irq:    lda CIA1_ICR
         bne tick
         jmp kb_split            ; (the raster's: the piano's splits)
 tick:   inc tkn                 ; (the arpeggiator's clock: none lost)
+        bne @tk
+        inc tkh
+@tk:
         lda t_busy              ; the last one not done yet: this one lost
         beq :+
         inc t_lost
@@ -2020,6 +2033,7 @@ pedal:  lda mat+KM_LSHIFT/8
 man_on: sta d1
         sta vnote
         sty chan
+        jsr slide_src
         tya
         and #1
         tax
@@ -2053,6 +2067,47 @@ man_off:
         rts
 
         .segment "HICODE"
+; slide_src: (man_on) sl_src, the note that note vnote of channel Y slides
+; from: SLIDE on, the last one before it on its channel, held or not; a
+; chord's notes (SL_GROUP) all from the one before the chord. Y kept
+slide_src:
+        lda tkn
+        sec
+        sbc sl_tl,y
+        tax
+        lda tkh
+        sbc sl_th,y
+        bne @new
+        cpx #SL_GROUP
+        bcc @same
+@new:   lda sl_last,y
+        sta sl_from,y
+        lda tkn
+        sta sl_tl,y
+        lda tkh
+        sta sl_th,y
+@same:  lda vnote
+        sta sl_last,y
+        ldx #$FF
+        lda cur+S_FLAGS
+        and #FL_SLIDE
+        beq @r
+        lda sl_from,y
+        cmp vnote
+        beq @r
+        tax
+@r:     stx sl_src
+        rts
+; slide_clr: no note before
+slide_clr:
+        ldx #CH_ALL-1
+        lda #$FF
+:       sta sl_last,x
+        sta sl_from,x
+        dex
+        bpl :-
+        rts
+
 ; ---------------------------------------------------------------------------
 ; The arpeggiator: each manual in a_on has its own, both on one clock. A
 ; list of the notes held (a_srt in order, a_cnt the keys on each; a_ord as
@@ -3242,7 +3297,15 @@ draw_modes:
 :       sta COLRAM+HELP_ROW*40+19,x
         dex
         bpl :-
-@nr:    lda cur+S_LAY           ; the layout's name into its button
+@nr:    lda cur+S_FLAGS
+        and #FL_SLIDE
+        beq @ns
+        ldx #4
+        lda #COL_ON
+:       sta COLRAM+HELP_ROW*40+23,x
+        dex
+        bpl :-
+@ns:    lda cur+S_LAY           ; the layout's name into its button
         asl a
         asl a
         asl a
@@ -5673,7 +5736,7 @@ bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   {", KEY
 tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_SOUND, "SOUND", 0
 tab_s:  .byte 4, 9, 13, 17      ; the tabs' columns, their lengths
 tab_n:  .byte 4, 3, 3, 5
-bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD {", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC SHIFT LOCK PEDAL", 0
+bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD {", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE LOCK PEDAL", 0
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
 txt_held:   .byte "HELD ", 0
@@ -5912,6 +5975,7 @@ c_t:       .res 1
 c_s:       .res 1
 c_m:       .res 1
 ; the arpeggiator
+tkh:       .res 1               ; (SLIDE: tkn's high byte)
 tkn:       .res 1               ; the ticks counted, as last seen
 tkd:       .res 1
 a_on:      .res 1               ; its manuals, a bit each
@@ -5929,6 +5993,11 @@ a_pos:     .res 2
 a_srt:     .res 2*NA            ;  in order,
 a_cnt:     .res 2*NA            ;  the keys down on each,
 a_ord:     .res 2*NA            ;  as played
+sl_last:   .res CH_ALL          ; (SLIDE) each channel's last note, the one
+sl_from:   .res CH_ALL          ;  its chord slides from, when it began
+sl_tl:     .res CH_ALL
+sl_th:     .res CH_ALL
+sl_src:    .res 1
 a_m:       .res 1
 a_b:       .res 1
 a_e:       .res 1

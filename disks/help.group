@@ -1,4 +1,4 @@
 # HELP: the help pages, data/help/NAME.md as NAME.MD (docs/CLI.md, HELP):
 # CLI's HELP NAME opens NAME.MD in READ, HELP alone HELP.MD
 folder help
-each help_%.pet %.md,s help cli commands imon pip dup diskutil info choose updatedb clip assign cedit read vi128 regex netutil cli128 tasks cards orgel
+each help_%.pet %.md,s help cli commands imon pip dup diskutil info choose updatedb clip assign boot cedit read vi128 regex netutil cli128 tasks cards orgel

@@ -11,19 +11,20 @@
 <rect x="388.0" y="44" width="28.7" height="26" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
 <rect x="416.7" y="44" width="24.3" height="26" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
 <rect x="441.0" y="44" width="20.8" height="26" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="461.9" y="44" width="19.6" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="481.5" y="44" width="16.1" height="26" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
-<rect x="497.6" y="44" width="11.9" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="509.5" y="44" width="11.8" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="521.3" y="44" width="9.3" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="530.5" y="44" width="9.3" height="26" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
-<rect x="539.8" y="44" width="8.3" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
-<rect x="548.1" y="44" width="7.6" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="555.7" y="44" width="6.4" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="562.2" y="44" width="5.8" height="26" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
-<rect x="568.0" y="44" width="3.9" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
-<rect x="571.9" y="44" width="3.4" height="26" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<rect x="575.3" y="44" width="3.0" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="461.9" y="44" width="16.0" height="26" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="477.8" y="44" width="13.2" height="26" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="491.1" y="44" width="11.9" height="26" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="503.0" y="44" width="11.9" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="514.9" y="44" width="9.3" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="524.2" y="44" width="9.3" height="26" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
+<rect x="533.4" y="44" width="8.3" height="26" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="541.7" y="44" width="7.6" height="26" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
+<rect x="549.4" y="44" width="6.4" height="26" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
+<rect x="555.8" y="44" width="6.4" height="26" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
+<rect x="562.2" y="44" width="5.8" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
+<rect x="568.0" y="44" width="3.9" height="26" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="571.9" y="44" width="3.4" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="575.3" y="44" width="3.0" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="578.3" y="44" width="2.3" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="580.6" y="44" width="4.4" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
 <rect x="585.1" y="44" width="48.9" height="26" fill="#79706e" stroke="#ffffff" stroke-width="1"/>
@@ -44,13 +45,13 @@
 <rect x="638.6" y="82" width="12" height="12" fill="#d37295" stroke="#777777" stroke-width="0.5"/>
 <text x="654.6" y="92" fill="#222222">popup.inc 873</text>
 <rect x="754.4" y="82" width="12" height="12" fill="#499894" stroke="#777777" stroke-width="0.5"/>
-<text x="770.4" y="92" fill="#222222">boot.inc 822</text>
+<text x="770.4" y="92" fill="#222222">menu.inc 669</text>
 <rect x="20.0" y="100" width="12" height="12" fill="#ff9da7" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="110" fill="#222222">menu.inc 673</text>
+<text x="36.0" y="110" fill="#222222">boot.inc 555</text>
 <rect x="129.2" y="100" width="12" height="12" fill="#a0cbe8" stroke="#777777" stroke-width="0.5"/>
 <text x="145.2" y="110" fill="#222222">launcher.inc 499</text>
 <rect x="264.8" y="100" width="12" height="12" fill="#edc948" stroke="#777777" stroke-width="0.5"/>
-<text x="280.8" y="110" fill="#222222">font.inc 494</text>
+<text x="280.8" y="110" fill="#222222">font.inc 498</text>
 <rect x="374.0" y="100" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
 <text x="390.0" y="110" fill="#222222">prefs.inc 389</text>
 <rect x="489.8" y="100" width="12" height="12" fill="#b07aa1" stroke="#777777" stroke-width="0.5"/>
@@ -62,15 +63,17 @@
 <rect x="20.0" y="118" width="12" height="12" fill="#b6992d" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="128" fill="#222222">app.inc 270</text>
 <rect x="122.6" y="118" width="12" height="12" fill="#d4a6c8" stroke="#777777" stroke-width="0.5"/>
-<text x="138.6" y="128" fill="#222222">fstub.inc 244</text>
-<rect x="238.4" y="118" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
-<text x="254.4" y="128" fill="#222222">home.inc 162</text>
-<rect x="347.6" y="118" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
-<text x="363.6" y="128" fill="#222222">turbo.inc 143</text>
-<rect x="463.4" y="118" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
-<text x="479.4" y="128" fill="#222222">parts.inc 127</text>
-<rect x="579.2" y="118" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
-<text x="595.2" y="128" fill="#222222">fcall.inc 97</text>
+<text x="138.6" y="128" fill="#222222">bootstub.inc 267</text>
+<rect x="258.2" y="118" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
+<text x="274.2" y="128" fill="#222222">fstub.inc 244</text>
+<rect x="374.0" y="118" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
+<text x="390.0" y="128" fill="#222222">home.inc 162</text>
+<rect x="483.2" y="118" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
+<text x="499.2" y="128" fill="#222222">turbo.inc 143</text>
+<rect x="599.0" y="118" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
+<text x="615.0" y="128" fill="#222222">parts.inc 127</text>
+<rect x="714.8" y="118" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
+<text x="730.8" y="128" fill="#222222">fcall.inc 97</text>
 <rect x="20.0" y="136" width="12" height="12" fill="#c9a227" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="146" fill="#222222">LAUNCH (the launcher, copied away) 186</text>
 <rect x="300.8" y="136" width="12" height="12" fill="#79706e" stroke="#777777" stroke-width="0.5"/>
