@@ -377,7 +377,7 @@ CARD END "These are intervals"
   |
   | The *tritone* wants to move.
   |
-  | Next: three notes at once, *chords*.
+  | Next: *CHORDS*, on F5.
   BUTTON 21 3 1 "From the start": GO FIRST
   BUTTON 21 24 2 "All": GO ALL
   ON OPEN: WAIT 0.3; PLAY HI

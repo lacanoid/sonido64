@@ -24,9 +24,12 @@ VERSION = 1
 MAX_CARDS, MAX_BUTTONS = 42, 12
 ROW0, ROW1 = 2, 22              # the rows a card may use
 OPS = {n: i for i, n in enumerate(
-    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE'.split())}
-T_TEXT, T_BUTTON, T_PIANO, T_NOTE = 1, 2, 3, 4
-FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4, INTERVAL=5)
+    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE HOLD SPEED'.split())}
+T_TEXT, T_BUTTON, T_PIANO, T_NOTE, T_CHORD = 1, 2, 3, 4, 5
+FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4, INTERVAL=5, ARP=6)
+# common/chordname.inc's types, in its order: the name, how many notes
+CHORDS = [('', 3), ('m', 3), ('dim', 3), ('aug', 3), ('sus4', 3), ('sus2', 3), ('7', 4), ('maj7', 4), ('m7', 4),
+          ('m7b5', 4), ('dim7', 4), ('6', 4), ('m6', 4), ('m(maj7)', 4), ('7', 3), ('add9', 4), ('7sus4', 4)]
 SCALES = dict(MAJOR=(0, 2, 4, 5, 7, 9, 11), MINOR=(0, 2, 3, 5, 7, 8, 10), PENTA=(0, 2, 4, 7, 9))
 COLOURS = dict(PLAIN=0, CYAN=1, GREEN=2, YELLOW=3, GREY=4)
 FKEYS = dict(F1=0x85, F5=0x87, F7=0x88, F2=0x89, F4=0x8A, F6=0x8B, F8=0x8C)
@@ -85,6 +88,7 @@ class Stack:
     def __init__(self, path):
         self.path, self.title, self.where = path, None, (path, 1)
         self.insts, self.inst_b = [], []
+        self.waves = [(0, 0)]                   # (row 0: none)
         self.phr, self.tags = {}, []         # name -> (n, tag, where, lines, header)
         self.cards, self.backs = [], []
         self.used = set()
@@ -168,6 +172,13 @@ class Stack:
                 elif k == 'PULSE':
                     p = round(4096 * int(v[:-1]) / 100) if v.endswith('%') else int(v, 16)
                     b[4], b[5] = p & 255, p >> 8 & 15
+                elif k == 'ARP':                # ARP=0,4,7 a frame each, or 0,4,7/2: two
+                    v, _, each = v.partition('/')
+                    b[3] = at = len(self.waves)
+                    self.waves += [(0, int(x) & 255) for x in v.split(',') for _ in range(int(each or 1))]
+                    self.waves.append((0xFF, at))
+                    if len(self.waves) > 250:
+                        raise ValueError
                 elif k in ('P.SWEEP', 'V.DELAY', 'GLIDE', 'TRANSP', 'DETUNE', 'C.SWEEP'):
                     n = int(v)
                     if not -128 <= n <= 127:
@@ -229,8 +240,8 @@ class Stack:
                 fail(w, f'the key {it.key}: a digit, a letter or F1 F2 F4 to F8 (F3 is the map)')
             it.width = 3 + len(it.key) + len(it.label)
             it.acts = acts
-        elif word in ('PIANO', 'NOTE'):
-            it = Item(w, T_PIANO if word == 'PIANO' else T_NOTE, group)
+        elif word in ('PIANO', 'NOTE', 'CHORD'):
+            it = Item(w, dict(PIANO=T_PIANO, NOTE=T_NOTE, CHORD=T_CHORD)[word], group)
             (it.row,), _ = nums(head, 1)
             it.col, it.width = (2, 35) if word == 'PIANO' else (0, 40)
             if group:
@@ -347,6 +358,11 @@ class Stack:
                 if sum(u) > 32:
                     fail(w, f'TAP {a[0]}: {sum(u)} units long, 32 at most')
                 out += bytes([len(u), sum(u)] + u)
+            elif word == 'SPEED':
+                need(1)
+                if not a[0].isdigit() or not 1 <= int(a[0]) <= 60:
+                    fail(w, f'SPEED {a[0]}: frames a note, 1 to 60')
+                out.append(int(a[0]))
             elif word == 'SCALE':
                 need(0, 2)
                 if not a:
@@ -359,6 +375,13 @@ class Stack:
                         fail(w, f'SCALE {a[0]}: a note without its octave')
                     m = sum(1 << x for x in SCALES[a[1].upper()])
                     out += bytes([root & 0x7F, m & 255, m >> 8])
+            elif word == 'HOLD':
+                need(1)
+                m = re.fullmatch(r'([A-G]#?)(.*)', a[0])
+                t = [i for i, (n, _) in enumerate(CHORDS) if m and n == m[2]]
+                if not t:
+                    fail(w, f'HOLD {a[0]}: a note, then one of {" ".join(n for n, _ in CHORDS[1:14])}, or nothing: major')
+                out += bytes([note(w, m[1], True) & 0x7F, t[0], CHORDS[t[0]][1]])
             elif word == 'SET':
                 need(2)
                 v = a[1].upper()
@@ -471,6 +494,9 @@ class Stack:
                 for r in range(7):
                     claim(it, it.row + r, it.col, it.width)
                 add(T_PIANO, it, bytes([it.row]))
+            elif it.kind == T_CHORD:
+                claim(it, it.row, it.col, it.width)
+                add(T_CHORD, it, bytes([it.row]))
             else:
                 claim(it, it.row, it.col, it.width)
                 claim(it, it.row + 1, it.col, it.width)
@@ -504,6 +530,9 @@ class Stack:
         ins = pos()
         for b in self.inst_b:
             body.extend(b)
+        wav = pos()
+        if len(self.waves) > 1:
+            body.extend(bytes(x for r in self.waves for x in r))
         title = pos()
         body.extend(fstr(w, self.title, 16))
         seen = {}
@@ -546,7 +575,7 @@ class Stack:
                         fail(x.where, f'the key {x.key} plays the piano on this card: a digit or F1 to F8')
                 words = [(wh, a) for wh, did in c.did for a in did]
                 for wh, (op, a) in words:
-                    if op in ('WANT', 'MARK', 'SCALE') and not piano:
+                    if op in ('WANT', 'MARK', 'SCALE', 'HOLD') and not piano:
                         fail(wh, f'{op}: no PIANO on this card')
                 self.check_question(c, words)
                 for x in btn:               # (docs/GUI.md: room between things)
@@ -583,9 +612,10 @@ class Stack:
             fail(w, f'{len(body)} bytes: {ROOM} at most')
         body[0:4] = b'CRD' + bytes([VERSION])
         body[4:6] = word(len(body))
-        body[6:12] = bytes([len(self.cards), len(self.backs), len(self.phr), len(self.insts), 0,
+        body[6:12] = bytes([len(self.cards), len(self.backs), len(self.phr), len(self.insts),
+                            len(self.waves) if len(self.waves) > 1 else 0,
                             sum(c.question for c in self.cards)])
-        for i, v in enumerate((tab['cards'], tab['backs'], tab['phr'], ins, 0, title)):
+        for i, v in enumerate((tab['cards'], tab['backs'], tab['phr'], ins, wav, title)):
             body[12 + 2 * i:14 + 2 * i] = word(v)
         self.sizes = size
         return bytes(body)
@@ -615,8 +645,8 @@ class Stack:
                 last = compile_mml(self.phr[x][3], self.insts)[2]
                 if not P_LOW + low <= last + n <= P_HIGH - high:
                     fail(c.where, f'{c.name}: {x} may end outside the piano, C-3 to E-5')
-        if c.question and not ops & {'RIGHT', 'ANSWER', 'WANT', 'TAP'}:
-            fail(c.where, f'{c.name}: a QUESTION with no right answer (RIGHT, ANSWER, WANT or TAP)')
+        if c.question and not ops & {'RIGHT', 'ANSWER', 'WANT', 'TAP', 'HOLD'}:
+            fail(c.where, f'{c.name}: a QUESTION with no right answer (RIGHT, ANSWER, WANT, TAP or HOLD)')
 
 
 def main():

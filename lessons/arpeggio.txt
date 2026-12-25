@@ -1,0 +1,325 @@
+; ARPEGGIO: the sixth stack of lessons (docs/LESSONS.md): a chord one note
+; at a time: its shapes, its speeds, from a slow roll to the SID's shimmer,
+; a line that hides two, and one voice doing the work of three.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK ARPEGGIO
+
+INST KEYS  AD=09 SR=68 WAVE=PUL PULSE=35%
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=45% VIBRATO=22 V.DELAY=14
+INST BASS  AD=0A SR=68 WAVE=PUL PULSE=20%
+; a chord on one voice: a note a frame, or two frames each
+INST SMAJ  AD=0A SR=A8 WAVE=PUL PULSE=30% ARP=0,4,7
+INST SMIN  AD=0A SR=A8 WAVE=PUL PULSE=30% ARP=0,3,7
+INST SMAJ4 AD=0A SR=A8 WAVE=PUL PULSE=30% ARP=0,4,7/4
+INST SMAJ8 AD=0A SR=A8 WAVE=PUL PULSE=30% ARP=0,4,7/8
+INST KICK  AD=07 SR=00 WAVE=TRI
+
+; ---- a chord, broken
+
+PHRASE BLOCK   T100 @"SAW" O4 (CEG)1
+PHRASE BROKEN  T100 O4 L8 CEG>C<GEC4
+PHRASE BOTHW   T100 @"SAW" O4 (CEG)2 @"KEYS" L8 CEG>C<GEC2
+PHRASE UP      T112 O4 L8 CEG>C< CEG>C< CEG>C< C2
+PHRASE DOWN    T112 O5 L8 C<GEC> C<GEC> C<GEC C2
+PHRASE UPDOWN  T112 O4 L8 CEG>C<GE CEG>C<GE C2
+PHRASE ROCK    T112 O4 L8 CGEG CGEG CGEG C2
+
+PHRASE SP1     T60  O4 L4 CEG>C<GEC2
+PHRASE SP2     T112 O4 L8 [CEG]5 C4
+PHRASE SP3     T112 O4 L16 [CEG]10 C4
+PHRASE SP4     T60 @"SMAJ8" O4 C1
+PHRASE SP5     T60 @"SMAJ4" O4 C1
+PHRASE SP6     T60 @"SMAJ" O4 C1
+
+; ---- one voice, a chord
+
+PHRASE SHIM    T108 L1 O4 @"SMAJ" C @"SMIN" <A> @"SMAJ" <F G> C
+PHRASE BASSON
+  A: T108 @"BASS" L8 O2 CC>C<C CC>C<C <AA>A<A AA>A<A FF>F<F FF>F<F GG>G<G GG>G<G >C2
+PHRASE WHOLE
+  A: T108 @"BASS" L8 O2 CC>C<C CC>C<C <AA>A<A AA>A<A FF>F<F FF>F<F GG>G<G GG>G<G >C1
+  B: L1 O4 @"SMAJ" C @"SMIN" <A> @"SMAJ" <F G> C
+  C: @"LEAD" L4 O5 G2EG A2EC <A>CFA G2D<B> C1
+
+; ---- hidden lines
+
+PHRASE WIDE    T92 O3 L8 CG>E<G CG>E<G <F>C>A<C <F>C>A<C C2
+PHRASE NARROW  T92 O4 L8 CEGE CEGE CFAF CFAF C2
+PHRASE HIDDEN  T104 O3 L8 C>GEG< <B>>GDG< <A>>ECE< <G>>DFD< C2
+PHRASE UNDER   T104 @"BASS" O3 L2 C<BAG>C
+PHRASE OVER    T104 O4 L8 RGEG RGDG RECE RDFD
+PHRASE BASSLN  T120 @"BASS" L8 O2 CGCEGECG <A>EAECE<A>E <F>CFCACFC< GDGDBDGD> C2
+
+; ---- questions
+
+PHRASE QU1     =UP   T112 O4 L8 CEG>C< CEG>C< C4
+PHRASE QU2     =UP   T112 O4 L8 CD#G>C< CD#G>C< C4
+PHRASE QD1     =DOWN T112 O5 L8 C<GEC> C<GEC C4
+PHRASE QD2     =DOWN T112 O5 L8 C<GD#C> C<GD#C C4
+PHRASE QR1     =ROCK T112 O4 L8 CGEG CGEG C4
+PHRASE QR2     =ROCK T112 O4 L8 CGD#G CGD#G C4
+PHRASE QA1     =MA T112 O4 L8 CEG>C<GEC4
+PHRASE QA2     =MA T112 O4 L8 CGEG CGE4
+PHRASE QI1     =MI T112 O4 L8 CD#G>C<GD#C4
+PHRASE QI2     =MI T112 O4 L8 CGD#G CGD#4
+PHRASE QS1     =MA T80 @"SMAJ" O4 C1
+PHRASE QS2     =MI T80 @"SMIN" O4 C1
+PHRASE QSAME1  =SAME T112 O4 L8 CEGE GECE >C<GEG C4
+PHRASE QSAME2  =SAME T112 O4 L8 EGEC EG>C<G ECEG E4
+PHRASE QMOVE1  =MOVES T112 O4 L8 CEGE CFAF <B>DGD C4
+PHRASE QMOVE2  =MOVES T112 O4 L8 CEGE <A>CEC <A>DFD< B4
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Arpeggio"
+  TEXT 4 3 35
+  | The same chord twice: all at once,
+  | then one note *after the other*.
+  BUTTON 7 3 1 "Together": PLAY BLOCK
+  BUTTON 7 17 2 "One by one": PLAY BROKEN
+  TEXT 9 3 35
+  | Nobody would call the second one
+  | anything but the same chord. The ear
+  | collects the notes and keeps them.
+  |
+  | It is called an *arpeggio*, from the
+  | harp. It needs one voice, not three.
+  | On this computer that is a gift.
+  ON OPEN: WAIT 0.5; PLAY BOTHW
+
+CARD SHAPES "Shapes"
+  TEXT 4 3 35
+  | The order of the notes gives each
+  | arpeggio its walk:
+  BUTTON 7 3 1 "Up": PLAY UP
+  BUTTON 7 17 2 "Down": PLAY DOWN
+  BUTTON 9 3 3 "Up, down": PLAY UPDOWN
+  BUTTON 9 17 4 "Rocking": PLAY ROCK
+  TEXT 11 6 9
+  | up\
+  | down\
+  | rocking
+  TEXT 11 16 10 GREEN
+  | 1 3 5 1\
+  | 1 5 3 1\
+  | 1 5 3 5
+  TEXT 15 3 35
+  | The rocking one, low high middle
+  | high, has carried tunes for three
+  | hundred years. Up runs ahead, down
+  | falls back, rocking stays and waits.
+  ON OPEN: WAIT 0.3; PLAY UP; WAIT; PLAY DOWN; WAIT; PLAY ROCK
+
+CARD WHICHWAY QUIZ "Which shape?"
+  QUESTION
+  TEXT 4 3 35
+  | How does it walk?
+  BUTTON 6 3 1 "Up": ANSWER UP
+  BUTTON 8 3 2 "Down": ANSWER DOWN
+  BUTTON 10 3 3 "Rocking": ANSWER ROCK
+  BUTTON 13 3 4 "Another": SAY ""; KEY ANY; ASK QU1 QD1 QR1 QU2 QD2 QR2
+  TEXT 16 3 35
+  | Listen for the lowest note: what
+  | comes right after it?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QU1 QD1 QR1 QU2 QD2 QR2
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD HEARIT QUIZ "Which chord is it?"
+  QUESTION
+  TEXT 4 3 35
+  | Broken up, but still a chord. Major
+  | or minor?
+  BUTTON 7 3 1 "Major": ANSWER MA
+  BUTTON 7 15 2 "Minor": ANSWER MI
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QA1 QI1 QA2 QI2
+  TEXT 13 3 35
+  | Let the notes pile up in your head,
+  | then ask it: bright or dark?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QA1 QI1 QA2 QI2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD FASTER "Faster and faster"
+  TEXT 4 3 35
+  | One voice, C E G, round and round.
+  | How many notes a second?
+  BUTTON 7 3 1 "1": PLAY SP1
+  BUTTON 7 9 2 "4": PLAY SP2
+  BUTTON 7 15 3 "6": PLAY SP4
+  BUTTON 9 3 4 "7": PLAY SP3
+  BUTTON 9 9 5 "12": PLAY SP5
+  BUTTON 9 16 6 "50": PLAY SP6
+  TEXT 11 3 35
+  | Up to about ten you can follow the
+  | notes. Beyond that they melt, and a
+  | *new sound* comes out: a chord that
+  | shimmers, as if water ran over it.
+  |
+  | Somewhere there it flips from rhythm
+  | to *colour*. Find the place for you.
+  ON OPEN: WAIT 0.3; PLAY SP2; WAIT; PLAY SP5; WAIT; PLAY SP6
+
+CARD SHIMMER "The sound of the C64"
+  TEXT 4 3 35
+  | The fast one is *the* sound of games
+  | on this computer. Three voices were
+  | too few, so its composers put whole
+  | chords on one:
+  BUTTON 9 3 1 "One voice, 4 chords": PLAY SHIM
+  BUTTON 11 3 2 "The bass alone": PLAY BASSON
+  BUTTON 13 3 3 "Bass, chords, tune": PLAY WHOLE
+  TEXT 15 3 35
+  | The last one sounds like five
+  | instruments. Count again: a bass, a
+  | shimmer, a tune. Three voices.
+  ON OPEN: WAIT 0.3; PLAY SHIM; WAIT; PLAY WHOLE
+
+CARD HOW "How it is made"
+  TEXT 4 3 35
+  | A sound here may bring a little
+  | table. 50 times a second the next
+  | row is read:
+  TEXT 8 6 7
+  | row 1\
+  | row 2\
+  | row 3\
+  | row 4
+  TEXT 8 14 19 GREEN
+  | the note\
+  | 4 semitones up\
+  | 7 semitones up\
+  | back to row 1
+  BUTTON 13 3 1 "0 4 7, major": PLAY QS1
+  BUTTON 13 21 2 "0 3 7": PLAY QS2
+  TEXT 15 3 35
+  | The tune only says "C". The table
+  | makes it C major, or minor: 4 and
+  | 3, or 3 and 4.
+  ON OPEN: WAIT 0.3; PLAY QS1; WAIT; PLAY QS2
+
+CARD SHIMQ QUIZ "In the shimmer"
+  QUESTION
+  TEXT 4 3 35
+  | The notes go by too fast to count,
+  | but the colour is there. Major or
+  | minor?
+  BUTTON 8 3 1 "Major": ANSWER MA
+  BUTTON 8 15 2 "Minor": ANSWER MI
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK QS1 QS2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QS1 QS2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD YOURS "Your own"
+  PIANO 2
+  CHORD 10
+  BUTTON 12 3 F1 "Arpeggio" LIT ARP: SET ARP FLIP
+  BUTTON 12 18 F7 "Bass": PLAY UNDER
+  BUTTON 14 3 F2 "Slow": SPEED 14
+  BUTTON 14 14 F4 "Fast": SPEED 7
+  BUTTON 14 25 F6 "Shimmer": SPEED 1
+  TEXT 16 3 35
+  | Hold *three keys* or more: they are
+  | played one after another, upwards.
+  | Try Q E T, then let go of T and take
+  | Y. Then the same with Shimmer.
+  |
+  | Keys far apart make it wide.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET ARP ON; SPEED 7
+
+CARD PLAYDM QUIZ "Roll a D minor"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Hold *Dm* and let it roll: D, skip a
+  | white key, F, skip one, A.
+  |
+  | You will hear it before you have
+  | read its name.
+  ON OPEN: SET NAMES ON; SET KEYS ON; SET ARP ON; SPEED 7; HOLD Dm
+  ON RIGHT: SAY "Dm. Hold on, it goes round."
+
+CARD WIDE "Close and wide"
+  TEXT 4 3 35
+  | The same two chords. First all the
+  | notes lie close together, then the
+  | 3 is moved up an octave:
+  BUTTON 8 3 1 "Close": PLAY NARROW
+  BUTTON 8 15 2 "Wide": PLAY WIDE
+  TEXT 10 3 35
+  | Close is cosy, wide has air in it.
+  | Pianists play wide ones with the
+  | left hand all evening.
+  |
+  | Low notes need room more than high
+  | ones: down there, a close third only
+  | growls.
+  ON OPEN: WAIT 0.3; PLAY NARROW; WAIT; PLAY WIDE
+
+CARD HIDDEN "Two lines in one"
+  TEXT 4 3 35
+  | One voice only. But listen to its
+  | *lowest* notes:
+  BUTTON 7 3 1 "The line": PLAY HIDDEN
+  BUTTON 9 3 2 "Only its bass": PLAY UNDER
+  BUTTON 11 3 3 "Only the rest": PLAY OVER
+  TEXT 13 3 35
+  | C B A G, a bass walking down, and
+  | above it a chord for each step. The
+  | ear splits high from low and hears
+  | *two* players.
+  |
+  | Bach wrote whole pieces that way for
+  | a single violin.
+  ON OPEN: WAIT 0.3; PLAY HIDDEN; WAIT; PLAY UNDER
+
+CARD MOVES QUIZ "One chord or more?"
+  QUESTION
+  TEXT 4 3 35
+  | A broken line. Does it stay on *one*
+  | chord, or does the chord change on
+  | the way?
+  BUTTON 8 3 1 "It stays": ANSWER SAME
+  BUTTON 8 18 2 "It changes": ANSWER MOVES
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK QSAME1 QMOVE1 QSAME2 QMOVE2
+  TEXT 14 3 35
+  | Hum the first note all through. If
+  | it begins to rub, something moved.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QSAME1 QMOVE1 QSAME2 QMOVE2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD BASS "In the bass"
+  TEXT 4 3 35
+  | An arpeggio down below is a bass
+  | line that says the chord by itself:
+  BUTTON 7 3 1 "C Am F G": PLAY BASSLN
+  TEXT 9 3 35
+  | No chord is played here at all, yet
+  | you could write down all four.
+  |
+  | That frees two voices. Put a tune on
+  | one, and something that only *you*
+  | would think of on the other.
+  ON OPEN: WAIT 0.3; PLAY BASSLN
+
+CARD END "These are arpeggios"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | An *arpeggio* is a chord in time. The\
+  | ear puts it together again.
+  |
+  | Slow, it is rhythm. Fast, it is\
+  | *colour*.
+  |
+  | One voice can be a chord, or a bass\
+  | and a tune.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 24 2 "Your own": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY WHOLE

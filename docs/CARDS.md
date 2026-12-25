@@ -14,13 +14,14 @@ A line a thing; `;` a comment. Rows are 2-22, columns 0-39.
 | Line | What |
 | --- | --- |
 | `STACK TITLE` | the title, 16 characters at most |
-| `INST NAME AD=0A SR=99 WAVE=TRI ...` | an instrument ([SOUND.md](SOUND.md)): WAVE TRI SAW PUL NOI, PULSE, P.SWEEP, VIBRATO, V.DELAY, GLIDE, TRANSP, DETUNE, FILTER, CUTOFF, C.SWEEP, RESTART. The first is the piano's |
+| `INST NAME AD=0A SR=99 WAVE=TRI ...` | an instrument ([SOUND.md](SOUND.md)): WAVE TRI SAW PUL NOI, PULSE, P.SWEEP, VIBRATO, V.DELAY, GLIDE, TRANSP, DETUNE, FILTER, CUTOFF, C.SWEEP, RESTART; `ARP=0,4,7` a chord on one voice, a note a frame (`/4`: four frames each). The first is the piano's |
 | `PHRASE NAME [=TAG] T100 L4 CEG` | music in MML, a part of [MML.md](MML.md)'s (head of `tools/mml.py`); more lines indented, `A:` to `D:` its tracks. TAG: what ANSWER compares |
 | `CARD NAME [BACKGROUND] "Title"` | a card, 42 at most; `BACK NAME` a background: its things and scripts are on every card that names it |
 | `TEXT ROW COLUMN WIDTH [COLOUR]` | then `\| ` lines, wrapped at WIDTH; an empty one a gap, `\` at the end a new line; `*lit*`; `{RIGHT}` `{QUESTIONS}` the score. PLAIN CYAN GREEN YELLOW GREY |
 | `BUTTON ROW COLUMN KEY "Label" [LIT FLAG]: actions` | 12 a card at most; KEY a digit, a letter (not with a piano) or F1 F2 F4-F8; LIT: a toggle, lit while the flag is on |
 | `PIANO ROW` | C-3 to E-5, 7 rows; played by the keys and the mouse, the sounding keys lit |
 | `NOTE ROW` | the last note's name, Hz and SID number; then the semitones from the one before and about their ratio; 2 rows |
+| `CHORD ROW` | the notes sounding, three or more, by their chord's name (`Cm`, `C/E`, `?`), then the notes; 1 row |
 | `ON OPEN:`, `ON RIGHT:`, `ON WRONG:` actions | when the card opens, after an answer (none: the background's) |
 | `QUESTION` | the card counts in the score |
 
@@ -39,19 +40,21 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `SHOW GROUP`, `HIDE GROUP` | what is IN GROUP |
 | `SAY "text"` | on the status line, 38 characters |
 | `MARK C-4 E-4`, `MARK` | names on the piano coloured; none |
-| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes named 1-7), INTERVAL (NOTE gives the interval's name, not the ratio): off again at each card |
+| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes named 1-7), INTERVAL (NOTE gives the interval's name, not the ratio), ARP (the keys held are played one after another, upwards): off again at each card |
+| `SPEED 7` | ARP: frames a note, 1-60; from 5 down only the pitch moves, no new attack (8 at each card) |
 | `SCALE C MAJOR`, `MINOR`, `PENTA`; `SCALE` | a scale, from any note: its keys marked, what SNAP and STEPS go by; none |
 | `ASK P1 P2 ...` | one of them by chance, not the one before; `HEAR` it again (SPACE too) |
 | `ANSWER TAG` | right when the phrase asked has that tag |
 | `WANT C-5`, `WANT C`, `WANT HEARD`, `WANT +7` | the next notes played are judged: that note, in any octave, the last one asked, so many semitones from it; a miss says which way to go |
+| `HOLD Am` | a chord held on the piano, in any octave or inversion: a note, then nothing (major), `m dim aug sus4 sus2 7 maj7 m7 m7b5 dim7 6 m6 m(maj7)`; another one is named |
 | `TAP PHRASE` | the phrase's rhythm to be tapped back on SPACE (or RETURN, fire): 2-9 taps. Only the times between them count, as parts of the whole, so any tempo will do; each may be half a unit off (the unit: the longest that divides them all). A miss names the tap, too soon or too late; no tap for 3 s: from the start |
 | `RIGHT`, `WRONG` | the answer itself; the first answer on a QUESTION card is the one that counts |
 
-GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after SCALE (18), items after NOTE (4): an older CARDS skips an item it does not know and ends a script at such an action.
+GO, ANSWER, RIGHT and WRONG end their script. `PLAY X; WAIT; TAP X` is the usual way: a phrase playing takes no taps. The next steps add actions after SPEED (20), items after CHORD (5): an older CARDS skips an item it does not know and ends a script at such an action.
 
 ## The file
 
-A PRG for $7000, 12 KB at most, words low byte first, places counted from its start: `CRD`, the version (1), the size; the counts of cards, backgrounds, phrases, instruments, wave table rows (0), questions; at 12 the places of the cards', backgrounds', phrases' tables, the instruments, the wave table, the title; 32 bytes. The rest is at the head of `cmds/cards.s` and in `stack.py`'s `build`.
+A PRG for $7000, 12 KB at most, words low byte first, places counted from its start: `CRD`, the version (1), the size; the counts of cards, backgrounds, phrases, instruments, wave table rows, questions; at 12 the places of the cards', backgrounds', phrases' tables, the instruments, the wave table, the title; 32 bytes. The rest is at the head of `cmds/cards.s` and in `stack.py`'s `build`.
 
 ## Memory
 

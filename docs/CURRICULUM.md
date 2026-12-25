@@ -1,10 +1,10 @@
 # The music curriculum: 40 lessons on five disks
 
-The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM), 3 (SCALES) and 4 (INTERVALS). Under each disk: what CARDS still needs for it.
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: 1 (PITCH), 2 (RHYTHM), 3 (SCALES), 4 (INTERVALS), 5 (CHORDS) and 6 (ARPEGGIO). Under each disk: what CARDS still needs for it.
 
 ## Disk 1: foundations and the ear
 
-From the SID's raw sound and playing by ear to named building blocks. Needs: STAFF, CHORD, a recorder for 7.
+From the SID's raw sound and playing by ear to named building blocks. Needs: STAFF, a recorder for 7.
 
 | # | Lesson | In it |
 | --- | --- | --- |
@@ -12,14 +12,14 @@ From the SID's raw sound and playing by ear to named building blocks. Needs: STA
 | 2 | Pulse, metre, rests (**RHYTHM**, built) | the beat, its parts, silence as structure, the gate on the timer's steps |
 | 3 | Scales as moods (**SCALES**, built) | major, minor, pentatonic; the tonic against the notes that lean; a quantizer toggle |
 | 4 | Intervals and pull (**INTERVALS**, built) | fifths, thirds, tritones, octave doubling; A/B drills, consonant or dissonant |
-| 5 | Triads | major, minor, diminished, augmented, on the SID's three voices |
-| 6 | Arpeggios as harmony | broken chords, triads implied; the SID's shimmer against slow rolls |
+| 5 | Triads (**CHORDS**, built) | major, minor, diminished, augmented, on the SID's three voices |
+| 6 | Arpeggios as harmony (**ARPEGGIO**, built) | broken chords, triads implied; the SID's shimmer against slow rolls |
 | 7 | Motif and contour | a hook's shape: repeated, in sequence, inverted, backwards |
 | 8 | Cadences | authentic, plagal, deceptive, half: four ends for one phrase |
 
 ## Disk 2: chords, inversions, voice leading
 
-Stacked notes turned into smooth three-voice writing. Needs: CHORD with inversions, two versions compared (A/B).
+Stacked notes turned into smooth three-voice writing. Needs: two versions compared (A/B).
 
 | # | Lesson | In it |
 | --- | --- | --- |

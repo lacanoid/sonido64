@@ -33,7 +33,7 @@ each %.cal %.cal fact quad bits
 # LESSONS: CARDS and its stacks (docs/CARDS.md)
 folder lessons
 r64 cards
-each %.crd %.crd pitch rhythm scales intervals
+each %.crd %.crd pitch rhythm scales intervals chords arpeggio
 folder bin
 include bin.group
 include c128.group

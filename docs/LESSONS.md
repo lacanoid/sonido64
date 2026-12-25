@@ -40,8 +40,8 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 | 2, built | **RHYTHM** | the beat, the bar, subdivisions, syncopation, swing; staccato and legato as the envelope | the GRID with a drum kit; the rhythm on the staff as it is edited | tap the rhythm back (SPACE) |
 | 3, built | **SCALES** | major, minor, pentatonic, the modes as colours; the tonic, tension and rest | play freely, SNAP on and off; the key signature on the staff | which scale |
 | 4, built | **INTERVALS** | unison to octave by name; consonance and dissonance | two notes on the staff and the piano, the interval's name and ratio | name the interval |
-| 5 | **CHORDS** | triads by name: major, minor, diminished, augmented, sus; sevenths; inversions; the bass | the CHORD object names what you hold; the chord on the staff | name the chord heard; play the chord named |
-| 6 | **ARPEGGIO** | a chord broken in time; implied harmony | the chord of lesson 5 rolled, slow to the SID's shimmer | which chord |
+| 5, built | **CHORDS** | triads by name: major, minor, diminished, augmented, sus; sevenths; inversions; the bass | the CHORD object names what you hold; the chord on the staff | name the chord heard; play the chord named |
+| 6, built | **ARPEGGIO** | a chord broken in time; implied harmony | the chord of lesson 5 rolled, slow to the SID's shimmer | which chord |
 | 7 | **KEYS** | the chords of a key (I ii iii IV V vi vii°), common progressions (I-V-vi-IV, ii-V-I, the blues) | a progression on the staff, its names and numerals; play along | name the next chord |
 | 8 | **MOTIF** | a short idea, repeated, moved, answered; contour | record two bars; TRANSPOSE, INVERT, BACKWARDS, SEQUENCE | find the wrong note |
 | 9 | **CADENCE** | V to I; plagal, deceptive, half; a song's form | one phrase, four endings; a song's parts as blocks | which ending |
@@ -120,6 +120,14 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 ## INTERVALS as built
 
 20 cards, 50 phrases, six questions, 8.2 KB (2026-12-25): why a third is a third, octave (doubling), fifth, thirds, fourth and sixth, the rough ones, the tritone and its two ways out, tension and release, turning over, all twelve on a free piano that names them, a second voice in thirds or fifths. The questions: which third, octave fifth or third, smooth or rough, fourth tritone or fifth, play a fifth and a minor third above a note. New in CARDS: `WANT +7`, the flag INTERVAL.
+
+## CHORDS as built
+
+18 cards, 32 phrases, six questions, 7.2 KB (2026-12-25): every other note, major and minor, diminished and augmented, the seven chords of a key, chords in a row, any order (inversions, in short), a chord from three voices. Questions: major or minor, which of the four, home or waiting, and three to play (Am, G, A minor made major). New in CARDS: the CHORD line and `HOLD`, both on `common/chordname.inc` (17 types, the bass tried as the root first), shared with ORGEL. Sevenths and sus chords are named but not taught yet (disk 2); no numerals (I ii V) yet.
+
+## ARPEGGIO as built
+
+15 cards, 38 phrases, five questions, 7.6 KB (2026-12-25): shapes, speeds from one note a second to 50, the SID's shimmer and how it is made, close and wide, two lines in one voice, a bass that says its chords. Questions: which shape, major or minor (slow, then shimmering), one chord or more, roll a Dm. New in CARDS: instruments with `ARP=` (the stack's wave table), the flag ARP and `SPEED`: the keys held roll.
 
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 

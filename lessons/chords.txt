@@ -1,0 +1,339 @@
+; CHORDS: the fifth stack of lessons (docs/LESSONS.md): three notes at
+; once, major, minor, diminished, augmented, the chords of a key, their
+; names, playing them on the piano, and a chord from only three voices.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK CHORDS
+
+INST ORGAN AD=18 SR=A7 WAVE=PUL PULSE=30%
+INST SAW   AD=2A SR=A8 WAVE=SAW
+INST LEAD  AD=09 SR=88 WAVE=PUL PULSE=45%
+INST BASS  AD=0A SR=88 WAVE=TRI
+
+; ---- chords
+
+PHRASE HELLO  T92 @"SAW" O4 L1 (CEG) (<A>CE) (<A>CF) (<GB>D) (CEG)
+PHRASE STACK  T92 @"SAW" O4 L4 CEG(CEG)1
+PHRASE MAJ    T92 @"SAW" O4 (CEG)1
+PHRASE MIN    T92 @"SAW" O4 (CD#G)1
+PHRASE DIM    T92 @"SAW" O4 (CD#F#)1
+PHRASE AUG    T92 @"SAW" O4 (CEG#)1
+PHRASE MAJT   T108 @"SAW" L4 O4 CEG(CEG)2.
+PHRASE MINT   T108 @"SAW" L4 O4 CD#G(CD#G)2.
+PHRASE BOTH   T92 @"SAW" L2 O4 (CEG)(CD#G)(CEG)1
+PHRASE DIMT   T108 @"SAW" L4 O3 B>DF(<B>DF)2.
+PHRASE DIMGO  T92 @"SAW" O3 (B>DF)2 (CE)1
+PHRASE AUGT   T108 @"SAW" L4 O4 CEG#(CEG#)2.
+PHRASE AUGGO  T92 @"SAW" O4 (CEG#)2 (CFA)1
+
+PHRASE KEYC   T116 @"SAW" L2 O3 (CEG)(DFA)(EGB)(FA>C)<(GB>D)(CE<A)(DF<B)>(CEG)1
+PHRASE LOOPA  T108 @"SAW" L1 O4 (CEG)(CFA)(<GB>D)(CEG)
+PHRASE LOOPB  T108 @"SAW" L1 O4 (CEG)(<A>CE)(<A>DF)(<GB>D)
+PHRASE LOOPC  T108 @"SAW" L1 O3 (A>CE)(<A>DF)(<G#B>E)(<A>CE)
+
+; ---- three voices only
+
+PHRASE FULL   T104 @"SAW" L2 O4 (CEG)(CEG)(CFA)(<B>DG)
+PHRASE THIN
+  A: T104 @"LEAD" O5 L8 E4DCG4E4 F4EDD2
+  B: @"SAW" O4 L2 EEAB
+  C: @"BASS" O2 L4 CGCGFFGG
+PHRASE FASTC  T150 @"LEAD" O4 L16 [CEG]10 C4
+
+; ---- questions
+
+PHRASE A1     =MA T92 @"SAW" L4 O4 CEG(CEG)2
+PHRASE I1     =MI T92 @"SAW" L4 O4 CD#G(CD#G)2
+PHRASE A2     =MA T92 @"SAW" O4 (CEG)1
+PHRASE I2     =MI T92 @"SAW" O4 (CD#G)1
+PHRASE W1     =MA T92 @"SAW" L4 O4 CEG(CEG)2
+PHRASE W2     =MI T92 @"SAW" L4 O4 CD#G(CD#G)2
+PHRASE W3     =DI T92 @"SAW" L4 O4 CD#F#(CD#F#)2
+PHRASE W4     =AU T92 @"SAW" L4 O4 CEG#(CEG#)2
+PHRASE HOME1  =HOME T100 @"SAW" L2 O4 (CEG)(CFA)(<GB>D)(CEG)1
+PHRASE HOME2  =HOME T100 @"SAW" L2 O4 (CEG)(<A>CE)(<GB>D)(CEG)1
+PHRASE AWAY1  =AWAY T100 @"SAW" L2 O4 (CEG)(<A>CE)(CFA)(<GB>D)1
+PHRASE AWAY2  =AWAY T100 @"SAW" L2 O4 (CEG)(<GB>D)(CEG)(CFA)1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Chords"
+  TEXT 4 3 35
+  | Two notes make an interval. *Three*
+  | make a *chord*, and with chords music
+  | gets its colours.
+  BUTTON 9 3 1 "Listen": PLAY HELLO
+  TEXT 11 3 35
+  | Five chords, and already it sounds
+  | like the beginning of a song.
+  |
+  | The computer has three voices in its
+  | sound chip: just enough for one
+  | chord. Lucky, or clever.
+  ON OPEN: WAIT 0.5; PLAY HELLO
+
+CARD STACKED "Every other note"
+  PIANO 2
+  TEXT 10 3 35
+  | Take a note of the scale, skip one,
+  | take the next, skip one, take the
+  | next: *1 3 5*. Two thirds on top of
+  | each other. That is a *triad*.
+  BUTTON 15 3 F1 "1, 3, 5, all": PLAY STACK
+  CHORD 17
+  TEXT 19 3 35
+  | The line above shows its name and
+  | its notes.
+  ON OPEN: SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY STACK
+
+CARD MAJOR "Major and minor"
+  PIANO 2
+  TEXT 10 3 35
+  | Major: 4 semitones, then 3. Minor: 3,
+  | then 4. The outer two stay, a fifth.
+  | Only the *middle* one moves.
+  BUTTON 14 3 F1 "Major": MARK C-4 E-4 G-4; PLAY MAJT
+  BUTTON 14 15 F7 "Minor": MARK C-4 D#4 G-4; PLAY MINT
+  BUTTON 14 27 F2 "Both": MARK C-4 D#4 E-4 G-4; PLAY BOTH
+  CHORD 16
+  TEXT 18 3 35
+  | A major chord is written with its
+  | first note alone, *C*. Minor gets a
+  | small m: *Cm*.
+  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4; WAIT 0.3; PLAY MAJT; WAIT; MARK C-4 D#4 G-4; PLAY MINT
+
+CARD BRIGHT QUIZ "Major or minor chord?"
+  QUESTION
+  TEXT 4 3 35
+  | A chord. Bright or dark?
+  BUTTON 7 3 1 "Major": ANSWER MA
+  BUTTON 7 15 2 "Minor": ANSWER MI
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK A1 I1 A2 I2
+  TEXT 13 3 35
+  | Sing the lowest note, then the
+  | middle one: it knows the answer.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK A1 I1 A2 I2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD YOURS "Now you"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Hold *three keys*, and the line above
+  | tells you what you have. Try Q E T
+  | first: that is C.
+  |
+  | Now move all three one white key to
+  | the right, and again. The shape
+  | stays, the colour changes.
+  |
+  | A chord without a name shows ?
+  ON OPEN: SET NAMES OFF; SET KEYS ON
+
+CARD PLAYAM QUIZ "Play A minor"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Hold down *Am*: start on A, skip a
+  | white key, take one, skip one, take
+  | one. White keys are enough here.
+  |
+  | Any A will do.
+  ON OPEN: SET NAMES ON; SET KEYS ON; HOLD Am
+  ON RIGHT: SAY "Am it is! > is the next card."
+
+CARD DIM "Diminished"
+  PIANO 2
+  TEXT 10 3 35
+  | Two small thirds, 3 and 3. The outer
+  | notes are now the *tritone*, and you
+  | know what it wants.
+  BUTTON 14 3 F1 "B dim": PLAY DIMT
+  BUTTON 14 15 F7 "Let it go": PLAY DIMGO
+  CHORD 16
+  TEXT 18 3 35
+  | Written *Bdim*. It is a chord to pass
+  | through, on the way home.
+  ON OPEN: SET NAMES OFF; MARK B-3 D-4 F-4; WAIT 0.3; PLAY DIMT; WAIT; PLAY DIMGO
+
+CARD AUG "Augmented"
+  PIANO 2
+  TEXT 10 3 35
+  | Two big thirds, 4 and 4. All its
+  | steps are alike, so it has no top
+  | and no bottom. It floats.
+  BUTTON 14 3 F1 "C aug": PLAY AUGT
+  BUTTON 14 15 F7 "Let it land": PLAY AUGGO
+  CHORD 16
+  TEXT 18 3 35
+  | Written *Caug*, or C+. Good for dreams
+  | and for doors that open slowly.
+  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G#4; WAIT 0.3; PLAY AUGT; WAIT; PLAY AUGGO
+
+CARD FOUR "The four"
+  TEXT 4 3 13
+  | Major\
+  | Minor\
+  | Diminished\
+  | Augmented
+  TEXT 4 16 21 GREEN
+  | 1 . . . 3 . . 5 .\
+  | 1 . . 3 . . . 5 .\
+  | 1 . . 3 . . 5 . .\
+  | 1 . . . 3 . . . 5
+  BUTTON 9 3 1 "Major": PLAY MAJ
+  BUTTON 9 16 2 "Minor": PLAY MIN
+  BUTTON 11 3 3 "Dim": PLAY DIM
+  BUTTON 11 16 4 "Aug": PLAY AUG
+  CHORD 13
+  TEXT 15 3 35
+  | A dot is a semitone left out. Play
+  | them in any order until each has a
+  | face:
+  |
+  | bright, dark, tense, floating. Or
+  | your own four words.
+  ON OPEN: WAIT 0.3; PLAY MAJ; WAIT; PLAY MIN; WAIT; PLAY DIM; WAIT; PLAY AUG
+
+CARD WHICH QUIZ "Which of the four?"
+  QUESTION
+  TEXT 4 3 35
+  | Note by note, then together.
+  BUTTON 6 3 1 "Major, bright": ANSWER MA
+  BUTTON 8 3 2 "Minor, dark": ANSWER MI
+  BUTTON 10 3 3 "Diminished, tense": ANSWER DI
+  BUTTON 12 3 4 "Augmented, floating": ANSWER AU
+  BUTTON 15 3 5 "Another": SAY ""; KEY ANY; ASK W1 W2 W3 W4
+  TEXT 18 3 35
+  | First the lower third, big or small.
+  | Then the upper.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK W1 W2 W3 W4
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD FAMILY "The seven of a key"
+  PIANO 2
+  TEXT 10 3 35
+  | Build one on every note of C major,
+  | from white keys only:
+  TEXT 13 3 35 GREEN
+  | C  Dm  Em  F  G  Am  Bdim
+  BUTTON 15 3 F1 "All of them": PLAY KEYC
+  CHORD 17
+  TEXT 19 3 35
+  | Three major, three minor, one
+  | diminished. They belong together, as
+  | the notes do.
+  ON OPEN: SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY KEYC
+
+CARD PLAYG QUIZ "Play G major"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | One of the three major chords of the
+  | key. Find *G* and build it: hold all
+  | three down.
+  |
+  | A guess is fine. The line above says
+  | what you caught.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; HOLD G
+  ON RIGHT: SAY "G, and it wants to go to C."
+
+CARD LOOPS "Chords in a row"
+  TEXT 4 3 35
+  | A row of chords is a *progression*.
+  | The same few make a thousand songs:
+  BUTTON 7 3 1 "C  F  G  C": PLAY LOOPA
+  BUTTON 9 3 2 "C  Am  Dm  G": PLAY LOOPB
+  BUTTON 11 3 3 "Am  Dm  E  Am": PLAY LOOPC
+  CHORD 13
+  TEXT 15 3 35
+  | The first ends where it began. The
+  | second ends on G and wants to go
+  | round again. The third lives in A
+  | minor, but its *E* is major: G#, from
+  | outside, leans up to A.
+  ON OPEN: WAIT 0.3; PLAY LOOPA; WAIT; PLAY LOOPB
+
+CARD ISHOME QUIZ "Is it home?"
+  QUESTION
+  TEXT 4 3 35
+  | Four chords. Does the last one come
+  | home, or does it leave you waiting?
+  BUTTON 7 3 1 "Home": ANSWER HOME
+  BUTTON 7 14 2 "Waiting": ANSWER AWAY
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK HOME1 AWAY1 HOME2 AWAY2
+  TEXT 13 3 35
+  | Home is the chord on 1, as home was
+  | the note 1.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK HOME1 AWAY1 HOME2 AWAY2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD TURNED "Any order will do"
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | C E G is C. So is E G C, and G C E:
+  | the same notes, another one at the
+  | bottom. Try it: *E T I*, then *T I P*.
+  |
+  | It is written *C/E*, C over E. These
+  | are called *inversions*. They let a
+  | chord move to the next by small
+  | steps. A lesson of its own, later.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK C-4 E-4 G-4 C-5 E-5
+
+CARD MAKEIT QUIZ "Make it major"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | A minor is marked: A C E. Change
+  | *one* note so that it becomes *A* major,
+  | and hold all three.
+  |
+  | Which one was it that moves?
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK A-3 C-4 E-4; HOLD A
+  ON RIGHT: MARK A-3 C#4 E-4; SAY "A major: the middle one, up to C#."
+
+CARD VOICES "Only three voices"
+  TEXT 4 3 35
+  | A chord takes all three voices of
+  | the SID. Nothing is left for a tune
+  | or a bass:
+  BUTTON 8 3 1 "Chords alone": PLAY FULL
+  BUTTON 10 3 2 "Tune, bass, one note": PLAY THIN
+  BUTTON 12 3 3 "One voice, very fast": PLAY FASTC
+  TEXT 14 3 35
+  | So you leave notes out. The bass
+  | plays 1, one voice the *3*, and the
+  | ear adds the rest. The 5 is missed
+  | least.
+  |
+  | Or one voice plays 1 3 5 so fast that
+  | they blur into a chord. The next
+  | lesson is about that.
+  ON OPEN: WAIT 0.3; PLAY FULL; WAIT; PLAY THIN; WAIT; PLAY FASTC
+
+CARD END "These are chords"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | A *triad* is 1 3 5, two thirds.
+  |
+  | *Major* 4 and 3, *minor* 3 and 4,\
+  | *dim* 3 and 3, *aug* 4 and 4.
+  |
+  | A key has seven of its own. The one\
+  | on 1 is home.
+  |
+  | Next: *ARPEGGIO*, on F5.
+  BUTTON 21 3 1 "From the start": GO FIRST
+  BUTTON 21 24 2 "Now you": GO YOURS
+  ON OPEN: WAIT 0.3; PLAY HELLO

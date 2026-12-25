@@ -1,6 +1,6 @@
 # CARDS
 
-Lessons as stacks of cards. PITCH is the first: what a note is, octaves, why there are twelve, and finding a note by ear. RHYTHM is the second: the beat, the bar, rests, and rhythms to tap back on `SPACE`. SCALES is the third: major, minor, five notes, where home is, and a piano that cannot go wrong. INTERVALS is the fourth: two notes at a time, their names, smooth and rough, and where the tritone pulls.
+Lessons as stacks of cards. PITCH is the first: what a note is, octaves, why there are twelve, and finding a note by ear. RHYTHM is the second: the beat, the bar, rests, and rhythms to tap back on `SPACE`. SCALES is the third: major, minor, five notes, where home is, and a piano that cannot go wrong. INTERVALS is the fourth: two notes at a time, their names, smooth and rough, and where the tritone pulls. CHORDS is the fifth: three notes at once, by name, and the chord you hold is named. ARPEGGIO is the sixth: a chord one note at a time, slow or shimmering; hold keys and they roll.
 
 `CARDS NAME` opens NAME.CRD; `CARDS` alone PITCH.
 

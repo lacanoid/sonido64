@@ -80,6 +80,7 @@ T_TEXT   = 1
 T_BUTTON = 2
 T_PIANO  = 3
 T_NOTE   = 4
+T_CHORD  = 5
 ; a phrase
 P_TAG    = 0
 P_LAST   = 2                    ; its last note
@@ -90,14 +91,16 @@ NTRK     = 4
 
 MAX_CARDS = 42
 MAX_BTN  = 12
-NFLAG    = 6                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS,
-                                ;  INTERVAL
+NFLAG    = 7                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS,
+                                ;  INTERVAL, ARP
 FL_NAMES = 0
 FL_KEYS  = 1
 FL_LIGHTS = 2
 FL_SNAP  = 3                    ; only the SCALE's notes from the piano
 FL_STEPS = 4                    ; its steps, 1-7, as the keys' names
 FL_IVAL  = 5                    ; NOTE: the interval's name, not its ratio
+FL_ARP   = 6                    ; the keys held played one after another
+ARP_SOFT = 6                    ;  faster than so many frames: no new attack
 ; ct_st: a card's state
 CS_SEEN  = $80
 CS_FIRST = $01                  ; right the first time
@@ -273,8 +276,10 @@ loop:   lda frame
         jsr pointer
         jsr kscan               ; the keyboard matrix,
         jsr piano               ;  the notes from it
+        jsr arp_step
         jsr lights
         jsr note_show
+        jsr chord_show
         jsr script_step
         jsr tap_step
         jsr click               ; a click: done, or its key
@@ -376,10 +381,13 @@ go_card:
         sta sc_on
         sta want_on
         sta tp_on
+        sta hold_on
+        sta cs_low
         sta trans
         sta fl+FL_SNAP
         sta fl+FL_STEPS
         sta fl+FL_IVAL
+        sta fl+FL_ARP
         ldx #11                 ; no scale
 :       sta deg,x
         dex
@@ -388,6 +396,9 @@ go_card:
         sta nr_n
         lda #1
         sta shown               ; (only what is always shown)
+        sta arp_sp+1            ; (at the next key at once)
+        ldx #8
+        stx arp_sp
         sta fl+FL_LIGHTS
         lda #$FF
         sta ask_ph
@@ -573,7 +584,7 @@ script_step:
 ops:    .word 0, op_play, sq_stop, op_wait, op_go, op_show, op_hide, op_say
         .word op_mark, op_key, op_ask, again, op_answer, op_want
         .word is_right, is_wrong, op_set, op_tap
-        .word op_scale
+        .word op_scale, op_hold, op_speed
 NOPS = (* - ops) / 2
 
 ; sc_byte: A = the script's next byte; sc_next: past it (A kept)
@@ -716,6 +727,19 @@ snap:   ldx fl+FL_SNAP
         bcs :-
 :       lda jd_n
 @r:     rts
+op_speed:
+        jsr sc_byte
+        sta arp_sp
+        rts
+op_hold:
+        ldx #0                  ; HOLD: its root, its type, its notes
+:       jsr sc_byte
+        sta hd_root,x
+        inx
+        cpx #3
+        bcc :-
+        stx hold_on
+        rts
 op_key: jsr sc_byte
         cmp #$80
         bne :+
@@ -789,6 +813,7 @@ is_right:
         sta ct_st,x
         ldx #0
         stx want_on
+        stx hold_on
         stx sc_on
         lda #<txt_right
         ldy #>txt_right
@@ -1364,6 +1389,8 @@ piano:  lda #KM_CBM
         jsr snap
         ldx pk_i
         sta pk_note,x
+        ldx fl+FL_ARP           ; (arp_step plays it)
+        bne @n
         jsr note_down
         jmp @n
 @up:    ldx pk_i
@@ -1373,11 +1400,100 @@ piano:  lda #KM_CBM
         lda #$FF
         sta pk_note,x
         pla
-        jsr note_up
+        jsr note_up             ; (ARP: none such sounds, or it stops)
 @n:     ldx pk_i
         dex
         bpl @k
         rts
+
+; arp_step: ARP: once a frame: the next of the keys held, upwards and
+; round, arp_sp frames each; faster than ARP_SOFT the pitch alone moves
+arp_step:
+        lda fl+FL_ARP
+        jeq arp_off
+        lda #$FF                ; the lowest held, the next above
+        sta arp_lo
+        sta arp_nx
+        ldx #NPK-1
+@k:     lda pk_note,x
+        bmi @n
+        cmp arp_lo
+        bcs :+
+        sta arp_lo
+:       cmp arp_cur
+        bcc @n
+        beq @n
+        cmp arp_nx
+        bcs @n
+        sta arp_nx
+@n:     dex
+        bpl @k
+        lda arp_lo
+        jmi arp_off             ; (none held)
+        dec arp_sp+1
+        beq @go
+        bpl @r
+@go:    lda arp_sp
+        sta arp_sp+1
+        lda arp_nx
+        bpl :+
+        lda arp_lo
+:       sta arp_nx
+        cmp arp_cur
+        beq @r                  ; (one key: it goes on)
+        lda arp_sp
+        cmp #ARP_SOFT
+        bcs @new
+        lda arp_cur
+        beq @new
+        sei                     ; the voice of it goes to the next
+        ldx nvoices
+@v:     dex
+        bmi @none
+        lda v_ch,x
+        bne @v
+        lda v_state,x
+        cmp #1
+        bne @v
+        lda v_key,x
+        cmp arp_cur
+        bne @v
+        stx vx
+        lda arp_nx
+        sta arp_cur
+        sta v_key,x
+        sta v_note,x
+        sta v_wn,x
+        ldy v_ipl,x
+        sty zt
+        ldy v_iph,x
+        sty zt+1
+        jsr note_freq
+        ldx vx
+        lda vf
+        sta v_fbl,x
+        sta v_fcl,x
+        lda vf+1
+        sta v_fbh,x
+        sta v_fch,x
+        lda #0
+        sta v_gn,x
+        cli
+@r:     rts
+@none:  cli
+@new:   jsr arp_up
+        lda arp_nx
+        sta arp_cur
+        jmp note_down
+arp_off:
+        lda #1
+        sta arp_sp+1
+arp_up: lda arp_cur             ; its note off
+        beq :+
+        ldx #0
+        stx arp_cur
+        jmp note_up
+:       rts
 
 ; held: Z clear when the key at matrix place A is held
 held:   pha
@@ -1829,6 +1945,7 @@ draw_items:
         sta bt_n
         sta p_on
         sta n_on
+        sta c_on
         ldx #NPK-1
 :       sta pk_off,x
         dex
@@ -1869,7 +1986,7 @@ draw_items:
         lda (ip),y              ; its group shown?
         and shown
         beq @nx
-        cpx #T_NOTE+1
+        cpx #T_CHORD+1
         bcs @nx                 ; (a newer stack's)
         lda it_hi-1,x
         sta sc_jmp+1
@@ -1888,8 +2005,8 @@ draw_items:
         bne @i
 @r:     rts
 @do:    jmp (sc_jmp)
-it_lo:  .byte <it_text, <it_btn, <it_piano, <it_note
-it_hi:  .byte >it_text, >it_btn, >it_piano, >it_note
+it_lo:  .byte <it_text, <it_btn, <it_piano, <it_note, <it_chord
+it_hi:  .byte >it_text, >it_btn, >it_piano, >it_note, >it_chord
 
 ; it_text: row, column, colour, the text: 0 its end, 1 a new line, 2 the
 ; highlight on or off, 3 and 4 the right answers, the questions
@@ -2499,6 +2616,204 @@ iv_lo:  .lobytes IVS
 iv_hi:  .hibytes IVS
 
 ; ---------------------------------------------------------------------------
+        .segment "HICODE"
+
+; CHORD: the notes held (the phrase's too), three or more, by their name;
+; HOLD: is it the one wanted? Seen CS_STILL frames after the last change
+
+CS_STILL = 5
+it_chord:
+        sta c_row
+        lda #1
+        sta c_on
+        rts
+
+chord_show:
+        lda c_on
+        ora hold_on
+        beq @r
+        lda map_on
+        bne @r
+        sta cs_me
+        jsr crd_clear
+        php
+        sei
+        lda fl+FL_ARP           ; (ARP: the keys held)
+        beq @voc
+        inc cs_me
+        ldx #NPK-1
+:       lda pk_note,x
+        bmi :+
+        jsr crd_add
+:       dex
+        bpl :--
+        bmi @all
+@voc:   ldx nvoices
+@v:     dex
+        bmi @all
+        lda v_state,x
+        cmp #1
+        bne @v
+        lda v_lay,x
+        bne @v
+        lda v_key,x
+        jsr crd_add
+        lda v_ch,x
+        bne @v
+        inc cs_me               ; (one of them the user's)
+        bne @v
+@all:   plp
+        lda crd_low
+        cmp cs_low
+        bne @new
+        lda crd_m
+        cmp cs_m
+        bne @new
+        lda crd_m+1
+        cmp cs_m+1
+        bne @new
+        lda cs_cnt
+        cmp #CS_STILL
+        bcs @r
+        inc cs_cnt
+        cmp #CS_STILL-1
+        beq @see
+@r:     rts
+@new:   lda crd_low
+        sta cs_low
+        lda crd_m
+        sta cs_m
+        lda crd_m+1
+        sta cs_m+1
+        lda #0
+        sta cs_cnt
+        rts
+@see:   jsr crd_find
+        ror cs_no               ; bit 7: it has no name
+        lda crd_n
+        cmp #3
+        bcc @r
+        jsr cs_name
+        lda c_on
+        beq :+
+        jsr cs_draw
+:       lda hold_on
+        beq @r
+        lda cs_me
+        beq @r
+        bit cs_no
+        bmi @no
+        lda crd_type
+        cmp hd_type
+        bne @no
+        lda crd_root
+        cmp hd_root
+        bne @no
+        jmp is_right
+@no:    lda crd_n                ; (not all fingers down yet?)
+        cmp hd_n
+        bcc @r
+        lda #<txt_nochord
+        ldy #>txt_nochord
+        bit cs_no
+        bmi :+
+        lda #<cs_that
+        ldy #>cs_that
+:       jmp wrong_a
+
+; cs_name: the name into cs_nm: "Cm", "C/E", "?"
+cs_name:
+        ldy #0
+        bit cs_no
+        bpl :+
+        lda #fbyte '?'
+        jsr @put
+        bne @end
+:       ldx crd_root
+        jsr @note
+        ldx crd_type
+        lda crd_txt_lo,x
+        sta cp
+        lda crd_txt_hi,x
+        sta cp+1
+        sty cs_y
+        ldy #0
+:       lda (cp),y
+        beq :+
+        sty cs_z
+        ldy cs_y
+        jsr @put
+        sty cs_y
+        ldy cs_z
+        iny
+        bne :-
+:       ldy cs_y
+        ldx crd_bass
+        cpx crd_root
+        beq @end
+        lda #fbyte '/'
+        jsr @put
+        jsr @note
+@end:   lda #0
+@put:   sta cs_nm,y
+        iny
+        rts
+@note:  lda sm_nam,x
+        jsr @put
+        lda sm_blk,x
+        beq :+
+        lda #fbyte '#'
+        jsr @put
+:       rts
+
+; cs_draw: the name, then its notes from the root up
+cs_draw:
+        ldx c_row
+        jsr blank_row
+        ldx c_row
+        ldy #2
+        jsr at
+        lda #COL_ON
+        sta pcol
+        lda #CH_BLOCK
+        jsr putc
+        lda #<cs_nm
+        ldy #>cs_nm
+        jsr puts
+        lda #CH_BLOCK
+        jsr putc
+        lda #COL_PAPER
+        sta pcol
+        lda crd_m
+        sta cs_t
+        lda crd_m+1
+        sta cs_t+1
+        ldx crd_root
+        lda #12
+        sta cs_y
+@n:     lsr cs_t+1
+        ror cs_t
+        bcc @x
+        inc cx
+        inc cx
+        lda sm_nam,x
+        jsr putc
+        lda sm_blk,x
+        beq @x
+        lda #fbyte '#'
+        jsr putc
+@x:     inx
+        cpx #12
+        bcc :+
+        ldx #0
+:       dec cs_y
+        bne @n
+        rts
+
+        .include "chordname.inc"
+        .segment "CODE"
+
+; ---------------------------------------------------------------------------
 ; The map: the cards by name, those done ticked; two columns past 21
 
         .segment "HICODE"
@@ -2925,11 +3240,15 @@ stk_open:
         sta lib_c
         lda STK+H_TINS
         sta p_ins
-        sta p_waves
         lda STK+H_TINS+1
         clc
         adc #>STK
         sta p_ins+1
+        lda STK+H_TWAVE
+        sta p_waves
+        lda STK+H_TWAVE+1
+        clc
+        adc #>STK
         sta p_waves+1
         sei                     ; (the voices: none on the old instruments)
         jsr voices_reset
@@ -3025,6 +3344,7 @@ stk_open:
         sta bt_n
         sta p_on
         sta n_on
+        sta c_on
         lda #$FF
         sta last_ph
         lda #<txt_cut
@@ -3391,6 +3711,10 @@ iv11:        fcode "MAJOR SEVENTH"
              .byte 0
 iv12:        fcode "OCTAVE"
              .byte 0
+txt_nochord: fcode "That one has no name here"
+             .byte 0
+cs_that:     fcode "That is "
+cs_nm:       .res 16             ; (cs_name)
 txt_same:    fcode "THE SAME NOTE"
              .byte 0
 txt_reading: fcode "READING"
@@ -3564,6 +3888,24 @@ lt_en:     .res 1               ; (lights)
 lt_hi:     .res 1
 lt_x:      .res 1
 lt_t:      .res 1
+c_on:      .res 1               ; CHORD on the card, its row
+c_row:     .res 1
+cs_m:      .res 2               ;  the notes last seen, the lowest,
+cs_low:    .res 1
+cs_cnt:    .res 1               ;  frames since
+cs_me:     .res 1               ;  the user's among them
+cs_no:     .res 1               ;  bit 7: no name
+cs_y:      .res 1
+cs_z:      .res 1
+cs_t:      .res 2
+hold_on:   .res 1               ; HOLD: a chord wanted
+hd_root:   .res 1
+hd_type:   .res 1
+hd_n:      .res 1
+arp_sp:    .res 2               ; ARP: frames a note, those left
+arp_cur:   .res 1               ;  the note sounding (0: none)
+arp_lo:    .res 1               ;  the lowest key held, the next
+arp_nx:    .res 1
 n_on:      .res 1               ; a readout on the card, its row
 n_row:     .res 1
 nr_a:      .res 1               ; the last note, the one before, how many
