@@ -26,7 +26,7 @@ ROW0, ROW1 = 2, 22              # the rows a card may use
 OPS = {n: i for i, n in enumerate(
     'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE'.split())}
 T_TEXT, T_BUTTON, T_PIANO, T_NOTE = 1, 2, 3, 4
-FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4)
+FLAGS = dict(NAMES=0, KEYS=1, LIGHTS=2, SNAP=3, STEPS=4, INTERVAL=5)
 SCALES = dict(MAJOR=(0, 2, 4, 5, 7, 9, 11), MINOR=(0, 2, 3, 5, 7, 8, 10), PENTA=(0, 2, 4, 7, 9))
 COLOURS = dict(PLAIN=0, CYAN=1, GREEN=2, YELLOW=3, GREY=4)
 FKEYS = dict(F1=0x85, F5=0x87, F7=0x88, F2=0x89, F4=0x8A, F6=0x8B, F8=0x8C)
@@ -328,6 +328,11 @@ class Stack:
                 out.append(self.tags.index(a[0].upper()) + 1)
             elif word == 'WANT':
                 need(1)
+                if re.fullmatch(r'[+-]\d+', a[0]):      # so far from the last note asked
+                    if abs(int(a[0])) > 12:
+                        fail(w, f'WANT {a[0]}: 12 semitones at most')
+                    out.append(0xCC + int(a[0]))
+                    continue
                 out.append(0xFF if a[0].upper() == 'HEARD' else note(w, a[0], True))
                 if a[0].upper() != 'HEARD' and out[-1] < 0x80 and not P_LOW <= out[-1] <= P_HIGH:
                     fail(w, f'WANT {a[0]}: the piano goes from C-3 to E-5')
@@ -600,13 +605,15 @@ class Stack:
             for x in sorted(asked):
                 if self.phr[x][1] not in can:
                     fail(c.where, f'{c.name}: {x} is ={self.phr[x][1]}, and no button answers that')
-        if any(op == 'WANT' and a[0].upper() == 'HEARD' for _, (op, a) in words) and not asked:
-            fail(c.where, f'{c.name}: WANT HEARD without an ASK')
-        if any(op == 'WANT' and a[0].upper() == 'HEARD' for _, (op, a) in words):
+        far = {0 if a[0].upper() == 'HEARD' else int(a[0]) for _, (op, a) in words
+               if op == 'WANT' and (a[0].upper() == 'HEARD' or a[0][0] in '+-')}
+        if far and not asked:
+            fail(c.where, f'{c.name}: WANT {"HEARD" if 0 in far else "+-n"} without an ASK')
+        for n in far:
             low, high = (5, 6) if any(op == 'KEY' for _, (op, _) in words) else (0, 0)
             for x in sorted(asked):         # (KEY ANY: 5 down to 6 up)
                 last = compile_mml(self.phr[x][3], self.insts)[2]
-                if not P_LOW + low <= last <= P_HIGH - high:
+                if not P_LOW + low <= last + n <= P_HIGH - high:
                     fail(c.where, f'{c.name}: {x} may end outside the piano, C-3 to E-5')
         if c.question and not ops & {'RIGHT', 'ANSWER', 'WANT', 'TAP'}:
             fail(c.where, f'{c.name}: a QUESTION with no right answer (RIGHT, ANSWER, WANT or TAP)')

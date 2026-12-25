@@ -39,7 +39,7 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 | 1, built | **PITCH** | semitones, octaves, why 12; equal steps against simple ratios | a note's name, Hz and the SID's number; a second note: the ratio, and the beats when it is near a simple ratio | higher or lower, by how many semitones |
 | 2, built | **RHYTHM** | the beat, the bar, subdivisions, syncopation, swing; staccato and legato as the envelope | the GRID with a drum kit; the rhythm on the staff as it is edited | tap the rhythm back (SPACE) |
 | 3, built | **SCALES** | major, minor, pentatonic, the modes as colours; the tonic, tension and rest | play freely, SNAP on and off; the key signature on the staff | which scale |
-| 4 | **INTERVALS** | unison to octave by name; consonance and dissonance | two notes on the staff and the piano, the interval's name and ratio | name the interval |
+| 4, built | **INTERVALS** | unison to octave by name; consonance and dissonance | two notes on the staff and the piano, the interval's name and ratio | name the interval |
 | 5 | **CHORDS** | triads by name: major, minor, diminished, augmented, sus; sevenths; inversions; the bass | the CHORD object names what you hold; the chord on the staff | name the chord heard; play the chord named |
 | 6 | **ARPEGGIO** | a chord broken in time; implied harmony | the chord of lesson 5 rolled, slow to the SID's shimmer | which chord |
 | 7 | **KEYS** | the chords of a key (I ii iii IV V vi vii°), common progressions (I-V-vi-IV, ii-V-I, the blues) | a progression on the staff, its names and numerals; play along | name the next chord |
@@ -116,6 +116,10 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 ## SCALES as built
 
 20 cards, 37 phrases, six questions, 9.0 KB (2026-12-25): seven notes of twelve, the major pattern, steps by number, home and the notes that lean, the scale from G, minor, one tune in both, relative keys, five notes, free playing with SNAP over a bass, the three side by side. The questions: finish a tune (twice, by playing its home), major or minor, make a chord minor, name the scale, find the stranger. New in CARDS: the action SCALE, the flags SNAP and STEPS. The modes wait for disk 5, the key signature for STAFF.
+
+## INTERVALS as built
+
+20 cards, 50 phrases, six questions, 8.2 KB (2026-12-25): why a third is a third, octave (doubling), fifth, thirds, fourth and sixth, the rough ones, the tritone and its two ways out, tension and release, turning over, all twelve on a free piano that names them, a second voice in thirds or fifths. The questions: which third, octave fifth or third, smooth or rough, fourth tritone or fifth, play a fifth and a minor third above a note. New in CARDS: `WANT +7`, the flag INTERVAL.
 
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 

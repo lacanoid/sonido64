@@ -90,12 +90,14 @@ NTRK     = 4
 
 MAX_CARDS = 42
 MAX_BTN  = 12
-NFLAG    = 5                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS
+NFLAG    = 6                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS,
+                                ;  INTERVAL
 FL_NAMES = 0
 FL_KEYS  = 1
 FL_LIGHTS = 2
 FL_SNAP  = 3                    ; only the SCALE's notes from the piano
 FL_STEPS = 4                    ; its steps, 1-7, as the keys' names
+FL_IVAL  = 5                    ; NOTE: the interval's name, not its ratio
 ; ct_st: a card's state
 CS_SEEN  = $80
 CS_FIRST = $01                  ; right the first time
@@ -377,6 +379,7 @@ go_card:
         sta trans
         sta fl+FL_SNAP
         sta fl+FL_STEPS
+        sta fl+FL_IVAL
         ldx #11                 ; no scale
 :       sta deg,x
         dex
@@ -812,8 +815,11 @@ judge:  ldx want_on
         beq @r
         sta jd_n
         lda want
+        ldx #0                  ; (that note itself)
         cmp #$FF
         beq @heard
+        cmp #$C0
+        bcs @from
         cmp #$80
         bcc @cmp
         and #$7F                ; a note in any octave
@@ -826,13 +832,18 @@ judge:  ldx want_on
         cmp jd_w
         beq is_right
         bne is_wrong
-@heard: ldx ask_ph              ; the last note asked
+@from:  sbc #$CC                ; so many semitones from it (carry set)
+        tax
+@heard: stx jd_w
+        ldx ask_ph              ; the last note asked
         bmi @r
         jsr phr_at
         ldy #P_LAST
         lda (cp),y
         clc
         adc trans
+        clc
+        adc jd_w
 @cmp:   cmp jd_n
         jeq is_right
         lda #<txt_low
@@ -2453,6 +2464,8 @@ note_show:
         ldx ns_d                ; about its ratio
         cpx #13
         bcs @end
+        lda fl+FL_IVAL          ; (or its name)
+        bne @name
         lda rat_a,x
         beq @end
         lda #<txt_ratio
@@ -2466,6 +2479,13 @@ note_show:
         ldx ns_d
         lda rat_b,x
         jmp put_dec
+@name:  lda #fbyte ':'
+        jsr putc
+        inc cx
+        ldx ns_d
+        lda iv_lo-1,x
+        ldy iv_hi-1,x
+        jmp puts
 @same:  lda #<txt_same
         ldy #>txt_same
         jsr puts
@@ -2474,6 +2494,9 @@ note_show:
         ;     0  1   2  3  4  5  6  7  8  9  10  11  12
 rat_a:  .byte 0, 16, 9, 6, 5, 4, 0, 3, 8, 5, 16, 15, 2
 rat_b:  .byte 0, 15, 8, 5, 4, 3, 0, 2, 5, 3, 9,  8,  1
+        .define IVS iv1, iv2, iv3, iv4, iv5, iv6, iv7, iv8, iv9, iv10, iv11, iv12
+iv_lo:  .lobytes IVS
+iv_hi:  .hibytes IVS
 
 ; ---------------------------------------------------------------------------
 ; The map: the cards by name, those done ticked; two columns past 21
@@ -3343,6 +3366,30 @@ txt_up:      fcode " UP"
 txt_down:    fcode " DOWN"
              .byte 0
 txt_ratio:   fcode ", ABOUT "
+             .byte 0
+iv1:         fcode "MINOR SECOND"
+             .byte 0
+iv2:         fcode "MAJOR SECOND"
+             .byte 0
+iv3:         fcode "MINOR THIRD"
+             .byte 0
+iv4:         fcode "MAJOR THIRD"
+             .byte 0
+iv5:         fcode "FOURTH"
+             .byte 0
+iv6:         fcode "TRITONE"
+             .byte 0
+iv7:         fcode "FIFTH"
+             .byte 0
+iv8:         fcode "MINOR SIXTH"
+             .byte 0
+iv9:         fcode "MAJOR SIXTH"
+             .byte 0
+iv10:        fcode "MINOR SEVENTH"
+             .byte 0
+iv11:        fcode "MAJOR SEVENTH"
+             .byte 0
+iv12:        fcode "OCTAVE"
              .byte 0
 txt_same:    fcode "THE SAME NOTE"
              .byte 0

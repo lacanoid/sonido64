@@ -381,6 +381,8 @@ CARD END "These are scales"
   | The 7 leans up to 1, the 4 down to 3.
   |
   | With *five* notes nothing leans.
-  BUTTON 20 3 1 "From the start": GO FIRST
-  BUTTON 20 24 2 "Snap": GO SNAP
+  |
+  | Next: *INTERVALS*, on F5.
+  BUTTON 21 3 1 "From the start": GO FIRST
+  BUTTON 21 24 2 "Snap": GO SNAP
   ON OPEN: WAIT 0.3; PLAY TUNE

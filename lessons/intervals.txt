@@ -1,0 +1,383 @@
+; INTERVALS: the fourth stack of lessons (docs/LESSONS.md): the distances
+; between two notes and their names, which are smooth and which rough, the
+; tritone and where it pulls, thirds, turning one over, doubling a tune.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK INTERVALS
+
+INST TONE AD=0A SR=99 WAVE=TRI
+INST SAW  AD=2A SR=A8 WAVE=SAW
+INST LEAD AD=09 SR=88 WAVE=PUL PULSE=40%
+INST BASS AD=0A SR=88 WAVE=TRI
+
+; ---- one after the other, then together
+
+PHRASE HI       T100 @"SAW" O4 L4 (CE)(DF)(EG)(FA) (GB)(EG)(CE)2
+PHRASE COUNT3   T100 L4 O4 CDE2
+PHRASE COUNT5   T120 L4 O4 CDEFG2
+PHRASE OCT      T92 @"SAW" L4 O4 C>C<(C>C)2
+PHRASE OCTA     T116 @"LEAD" O4 L8 C4EGA4G4 F4DFE2
+PHRASE OCTB
+  A: T116 @"LEAD" O4 L8 C4EGA4G4 F4DFE2
+  B: @"LEAD" O5 L8 C4EGA4G4 F4DFE2
+PHRASE BASSA    T116 @"BASS" O2 L8 CCCC FFGG CCCC FFGG
+PHRASE BASSB    T116 @"BASS" O2 L8 C>C<C>C< F>F<G>G< C>C<C>C< F>F<G>G<
+PHRASE FIFTH    T92 @"SAW" L4 O4 CG(CG)2
+PHRASE FOURTH   T92 @"SAW" L4 O4 CF(CF)2
+PHRASE DRONE
+  A: T84 @"BASS" O3 Q8 C1^1
+  B: @"BASS" O3 Q8 G1^1
+  C: @"LEAD" O4 L8 C4EGA4G4 E4DEC2
+PHRASE MAJ3     T92 @"SAW" L4 O4 CE(CE)2
+PHRASE MIN3     T92 @"SAW" L4 O4 CD#(CD#)2
+PHRASE SIXTHS   T92 @"SAW" L4 O4 CA(CA)2
+PHRASE SEC1     T92 @"SAW" L4 O4 CC#(CC#)2
+PHRASE SEC2     T92 @"SAW" L4 O4 CD(CD)2
+PHRASE SEV1     T92 @"SAW" L4 O4 CB(CB)2
+PHRASE SEV2     T92 @"SAW" L4 O4 CA#(CA#)2
+PHRASE TRI      T92 @"SAW" L4 O4 CF#(CF#)2
+PHRASE TRIPULL  T92 @"SAW" L2 O4 (FB)(E>C)
+PHRASE TRIOTHER T92 @"SAW" L2 O4 (FB)(F#A#)
+PHRASE PULL2    T92 @"SAW" L2 O4 (CD)(<B>D)
+PHRASE PULL7    T92 @"SAW" L2 O4 (CB)(C>C)
+PHRASE PULL4    T92 @"SAW" L2 O4 (CF)(CE)
+PHRASE TURNA    T92 @"SAW" L2 O4 (CE)(E>C)
+PHRASE TURNB    T92 @"SAW" L2 O4 (CG)(G>C)
+
+; ---- questions
+
+PHRASE SM1      =SMOOTH T90 @"SAW" O4 (CG)1
+PHRASE SM2      =SMOOTH T90 @"SAW" O4 (CE)1
+PHRASE SM3      =SMOOTH T90 @"SAW" O4 (CA)1
+PHRASE SM4      =SMOOTH T90 @"SAW" O4 (C>C)1
+PHRASE RO1      =ROUGH  T90 @"SAW" O4 (CC#)1
+PHRASE RO2      =ROUGH  T90 @"SAW" O4 (CF#)1
+PHRASE RO3      =ROUGH  T90 @"SAW" O4 (CB)1
+PHRASE RO4      =ROUGH  T90 @"SAW" O4 (CD)1
+PHRASE Q8       =IS8 T92 @"SAW" L4 O4 C>C<(C>C)2
+PHRASE Q5       =IS5 T92 @"SAW" L4 O4 CG(CG)2
+PHRASE Q3       =IS3 T92 @"SAW" L4 O4 CE(CE)2
+PHRASE M1       =BIG   T92 @"SAW" L4 O4 CE(CE)2
+PHRASE M2       =BIG   T92 @"SAW" L4 O4 GB(GB)2
+PHRASE N1       =SMALL T92 @"SAW" L4 O4 EG(EG)2
+PHRASE N2       =SMALL T92 @"SAW" L4 O4 A>C(<A>C)2
+PHRASE T1       =TRIT  T92 @"SAW" L4 O4 FB(FB)2
+PHRASE T2       =FIF   T92 @"SAW" L4 O4 EB(EB)2
+PHRASE T3       =FOUR  T92 @"SAW" L4 O4 F#B(F#B)2
+PHRASE START1   T92 O3 A2
+PHRASE START2   T92 O4 C2
+PHRASE START3   T92 O4 D2
+
+; ---- the same tune, three ways
+
+PHRASE THIN     T112 @"LEAD" O4 L8 E4EFG4E4 D4FED2 E4EFG4>C4< B4AGA2
+PHRASE THIRDS
+  A: T112 @"LEAD" O4 L8 E4EFG4E4 D4FED2 E4EFG4>C4< B4AGA2
+  B: @"LEAD" O4 L8 C4CDE4C4 <B4>DC<B2 >C4CDE4A4 G4FEF2
+PHRASE FIFTHS
+  A: T112 @"LEAD" O4 L8 E4EFG4E4 D4FED2 E4EFG4>C4< B4AGA2
+  B: @"LEAD" O3 L8 A4AA#>C4<A4 G4A#AG2 A4AA#>C4F4 E4DCD2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Intervals"
+  TEXT 4 3 35
+  | You know single notes, and the scale
+  | they come from. Now *two* at a time.
+  |
+  | The distance between two notes is an
+  | *interval*. Each has a sound of its
+  | own, whichever note you start from.
+  BUTTON 13 3 1 "Listen": PLAY HI
+  TEXT 15 3 35
+  | You hear them already: some pairs
+  | are smooth, some rough, some want to
+  | move. This lesson gives them names.
+  ON OPEN: WAIT 0.5; PLAY HI
+
+CARD COUNT "Why a third is a third"
+  PIANO 2
+  TEXT 10 3 35
+  | Count the notes of the scale, the
+  | first one too: C D E, one two
+  | *three*. So C to E is a *third*. And C
+  | D E F G makes a *fifth*.
+  BUTTON 15 3 F1 "Third": PLAY COUNT3
+  BUTTON 15 15 F7 "Fifth": PLAY COUNT5
+  TEXT 17 3 35
+  | The first note counts as 1, always.
+  NOTE 19
+  ON OPEN: SET INTERVAL ON; SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY COUNT3; WAIT; PLAY COUNT5
+
+CARD OCTAVE "The octave, doubling"
+  TEXT 4 3 35
+  | 12 semitones, 2:1. You know it: so
+  | smooth that the two notes melt.
+  |
+  | So it makes a sound bigger without
+  | adding a new note:
+  BUTTON 10 3 1 "Tune": PLAY OCTA
+  BUTTON 10 16 2 "Tune doubled": PLAY OCTB
+  BUTTON 12 3 3 "Bass": PLAY BASSA
+  BUTTON 12 16 4 "Bass jumping": PLAY BASSB
+  TEXT 15 3 35
+  | The jumping bass needs only one
+  | voice of the SID. That is why so
+  | many games on this computer have it.
+  ON OPEN: WAIT 0.3; PLAY OCTA; WAIT; PLAY OCTB
+
+CARD FIFTH "The fifth"
+  PIANO 2
+  TEXT 10 3 35
+  | 7 semitones, 3:2. Open and strong,
+  | neither bright nor dark.
+  BUTTON 13 3 F1 "A fifth": PLAY FIFTH
+  BUTTON 13 17 F7 "Under a tune": PLAY DRONE
+  TEXT 15 3 35
+  | Bagpipes hold one under every tune.
+  | A guitar's power chord is one, too.
+  NOTE 18
+  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 G-4; WAIT 0.3; PLAY FIFTH; WAIT; PLAY DRONE
+
+CARD THIRDS "Two thirds"
+  PIANO 2
+  TEXT 10 3 35
+  | C to E is 4 semitones, a *major* third:
+  | bright. C to D# is 3, a *minor* third:
+  | dark.
+  BUTTON 14 3 F1 "Major": PLAY MAJ3
+  BUTTON 14 15 F7 "Minor": PLAY MIN3
+  TEXT 16 3 35
+  | They are what makes a scale major or
+  | minor, and soon a chord.
+  NOTE 19
+  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 D#4 E-4; WAIT 0.3; PLAY MAJ3; WAIT; PLAY MIN3
+
+CARD SWEET "Fourth and sixth"
+  PIANO 2
+  TEXT 10 3 35
+  | C to F is a *fourth*, 5 semitones and
+  | 4:3. Clear, a little stern.
+  |
+  | C to A is a *sixth*, 9 semitones and
+  | 5:3. Wide and warm, a kind of third
+  | with more room.
+  BUTTON 17 3 F1 "Fourth": PLAY FOURTH
+  BUTTON 17 16 F7 "Sixth": PLAY SIXTHS
+  NOTE 19
+  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 F-4 A-4; WAIT 0.3; PLAY FOURTH; WAIT; PLAY SIXTHS
+
+CARD ISTHIRD QUIZ "Which third?"
+  QUESTION
+  TEXT 4 3 35
+  | A third, first one note after the
+  | other, then both. Bright or dark?
+  BUTTON 7 3 1 "Major third": ANSWER BIG
+  BUTTON 9 3 2 "Minor third": ANSWER SMALL
+  BUTTON 12 3 3 "Another": SAY ""; KEY ANY; ASK M1 N1 M2 N2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK M1 N1 M2 N2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD BIGTHREE QUIZ "Octave, fifth, third"
+  QUESTION
+  TEXT 4 3 35
+  | Which of the three is it?
+  BUTTON 6 3 1 "Octave, one note": ANSWER IS8
+  BUTTON 8 3 2 "Fifth, open": ANSWER IS5
+  BUTTON 10 3 3 "Third, sweet": ANSWER IS3
+  BUTTON 13 3 4 "Another": SAY ""; KEY ANY; ASK Q8 Q5 Q3
+  TEXT 16 3 35
+  | Hum the first note, then slide up to
+  | the second. How far was it?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK Q8 Q5 Q3
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD PLAYFIVE QUIZ "Play a fifth"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | A note sounds and its key lights up.
+  | Play the note a *fifth above* it: 7
+  | semitones, black keys counted.
+  BUTTON 14 3 F1 "Another": SAY ""; KEY ANY; ASK START1 START2 START3; WANT +7
+  NOTE 17
+  ON OPEN: SET NAMES OFF; KEY ANY; WAIT 0.5; ASK START1 START2 START3; WANT +7
+  ON RIGHT: SET INTERVAL ON; SAY "A fifth! F1 plays another."
+
+CARD ROUGH "The rough ones"
+  TEXT 4 3 35
+  | Seconds are neighbours, and rub.
+  | Sevenths nearly reach the octave,
+  | and rub against it.
+  BUTTON 8 3 1 "Minor second": PLAY SEC1
+  BUTTON 8 21 2 "Major": PLAY SEC2
+  BUTTON 10 3 3 "Minor seventh": PLAY SEV2
+  BUTTON 10 22 4 "Major": PLAY SEV1
+  NOTE 12
+  TEXT 15 3 35
+  | Smooth is called *consonant*, rough is
+  | *dissonant*. Rough is not wrong: food
+  | needs salt. It only does not want to
+  | be the end.
+  ON OPEN: SET INTERVAL ON; WAIT 0.3; PLAY SEC1; WAIT; PLAY SEV1
+
+CARD ISROUGH QUIZ "Smooth or rough?"
+  QUESTION
+  TEXT 4 3 35
+  | Two notes together. Do they rest, or
+  | do they rub?
+  BUTTON 7 3 1 "Smooth": ANSWER SMOOTH
+  BUTTON 7 16 2 "Rough": ANSWER ROUGH
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK SM1 RO1 SM2 RO2 SM3 RO3 SM4 RO4
+  TEXT 13 3 35
+  | SPACE plays it again.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK SM1 RO1 SM2 RO2 SM3 RO3 SM4 RO4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD TRITONE "The tritone"
+  PIANO 2
+  TEXT 10 3 35
+  | 6 semitones: *half* an octave, the
+  | furthest two notes can be from each
+  | other. It never sits still.
+  BUTTON 14 3 F1 "C and F#": PLAY TRI
+  BUTTON 14 19 F7 "Between them": SET NAMES OFF; MARK C-4 F#4 C-5; PLAY OCT
+  TEXT 16 3 35
+  | From C up to F#, and from F# up to
+  | the next C: the same distance.
+  NOTE 19
+  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 F#4 C-5; WAIT 0.3; PLAY TRI
+
+CARD PULLS "Where it pulls"
+  PIANO 2
+  TEXT 10 3 35
+  | F and B are a tritone, and both
+  | lean, you know them: *4* down to 3, *7*
+  | up to 1. Let them:
+  BUTTON 14 3 F1 "It opens out": PLAY TRIPULL
+  BUTTON 14 22 F7 "Or closes": PLAY TRIOTHER
+  TEXT 16 3 35
+  | The first way ends in C major. The
+  | second ends far away, in F#. One
+  | tritone, two doors.
+  NOTE 20
+  ON OPEN: SET INTERVAL ON; SCALE C MAJOR; SET STEPS ON; WAIT 0.3; PLAY TRIPULL; WAIT; PLAY TRIOTHER
+
+CARD RELEASE "Tension, release"
+  TEXT 4 3 35
+  | Every rough pair has a smooth one
+  | next door. Move one note by a step,
+  | and it lets go:
+  BUTTON 8 3 1 "Second to third": PLAY PULL2
+  BUTTON 10 3 2 "Seventh to octave": PLAY PULL7
+  BUTTON 12 3 3 "Fourth to third": PLAY PULL4
+  BUTTON 14 3 4 "Tritone to sixth": PLAY TRIPULL
+  TEXT 17 3 35
+  | The third one, the *fourth*, is smooth
+  | by itself, yet over a bass it wants
+  | to fall. You will meet it again.
+  ON OPEN: WAIT 0.3; PLAY PULL2; WAIT; PLAY PULL7; WAIT; PLAY PULL4
+
+CARD NEAR QUIZ "Tritone or neighbour?"
+  QUESTION
+  TEXT 4 3 35
+  | Fourth, tritone and fifth: 5, 6 and
+  | 7 semitones. The middle one is the
+  | restless one.
+  BUTTON 8 3 1 "Fourth": ANSWER FOUR
+  BUTTON 8 16 2 "Tritone": ANSWER TRIT
+  BUTTON 8 30 3 "Fifth": ANSWER FIF
+  BUTTON 11 3 4 "Another": SAY ""; KEY ANY; ASK T1 T2 T3
+  TEXT 14 3 35
+  | A fifth stands firm. A fourth sounds
+  | like the start of a march.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK T1 T2 T3
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD TURN "Turned over"
+  PIANO 2
+  TEXT 10 3 35
+  | Lift the lower note an octave: C E
+  | becomes E C. A third turns into a
+  | *sixth*, a fifth into a *fourth*.
+  BUTTON 14 3 F1 "Third, sixth": PLAY TURNA
+  BUTTON 14 21 F7 "Fifth, 4th": PLAY TURNB
+  TEXT 16 3 35
+  | The two always make 12 semitones, 4
+  | and 8, 7 and 5. And what was smooth
+  | stays smooth.
+  NOTE 20
+  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 E-4 C-5; WAIT 0.3; PLAY TURNA; WAIT; PLAY TURNB
+
+CARD ALL "All twelve"
+  TEXT 3 3 16
+  | 1 minor second\
+  | 2 major second\
+  | 3 minor third\
+  | 4 major third\
+  | 5 fourth\
+  | 6 tritone
+  TEXT 3 21 18
+  | 7 fifth\
+  | 8 minor sixth\
+  | 9 major sixth\
+  | 10 minor seventh\
+  | 11 major seventh\
+  | 12 octave
+  PIANO 10
+  NOTE 18
+  TEXT 21 3 35
+  | Play two keys and read the name.
+  ON OPEN: SET INTERVAL ON; SET NAMES OFF
+
+CARD PLAYTHIRD QUIZ "Play a minor third"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | A note again. This time the *minor*
+  | third above it: 3 semitones, the
+  | dark one.
+  BUTTON 14 3 F1 "Another": SAY ""; KEY ANY; ASK START1 START2 START3; WANT +3
+  NOTE 17
+  ON OPEN: SET NAMES OFF; KEY ANY; WAIT 0.5; ASK START1 START2 START3; WANT +3
+  ON RIGHT: SET INTERVAL ON; SAY "A minor third! F1 plays another."
+
+CARD TWOVOICES "A second voice"
+  TEXT 4 3 35
+  | One tune, and a second voice walking
+  | beside it:
+  BUTTON 7 3 1 "Alone": PLAY THIN
+  BUTTON 9 3 2 "A third below": PLAY THIRDS
+  BUTTON 11 3 3 "A fifth below": PLAY FIFTHS
+  TEXT 14 3 35
+  | In *thirds* it is two people singing.
+  | They stay in the scale, so some are
+  | major and some minor.
+  |
+  | In *fifths*, all alike, it is one
+  | sound, hollow and old, like a pipe
+  | organ.
+  ON OPEN: WAIT 0.3; PLAY THIN; WAIT; PLAY THIRDS; WAIT; PLAY FIFTHS
+
+CARD END "These are intervals"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | An *interval* is counted with both\
+  | ends: C to E is a third.
+  |
+  | Octave and fifth are firm, thirds\
+  | and sixths sweet, seconds and\
+  | sevenths rough.
+  |
+  | The *tritone* wants to move.
+  |
+  | Next: three notes at once, *chords*.
+  BUTTON 21 3 1 "From the start": GO FIRST
+  BUTTON 21 24 2 "All": GO ALL
+  ON OPEN: WAIT 0.3; PLAY HI
