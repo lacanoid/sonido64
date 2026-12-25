@@ -2,7 +2,7 @@
 
 The user, 2026-12-19: "some kind of GUI "disk utility" would be nice. see also DUP, there is a lot of disk stuff there already."
 
-**State: a design (2026-12-19); step 1 built (DUP 0.05: `common/dupcore.inc` and the undo copy); step 2 built (DISKUTIL 0.01, [below](#built-diskutil-001)).** It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
+**State: a design (2026-12-19); step 1 built (DUP 0.05: `common/dupcore.inc` and the undo copy); steps 2 and 3 built (DISKUTIL 0.02, [below](#built-diskutil-002)).** Where the design and the built app differ, the built section is right. It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
 
 ## What it is for
 
@@ -130,32 +130,39 @@ The window lists the chosen drive's partitions: number, name, type, size where t
 - **Sizes** (estimates): code about 10-12 KB (dupcore 3, the window and dialogs 5-6, the shared GUI pieces 2.5, parts and drive_id 1.5). With the font, the file is about 16 KB, 64 blocks. In memory: the code to about $3800, DUP's entries buffer (ENT, 37 pages, 9.5 KB: a 1581's 296 entries), and a track buffer. Everything fits in the TPA with BASIC's ROM in.
 - **The letters**: `+PNCEIG #T`, without `D`: it changes disks, and Bench reads them again when it comes back.
 
-## Built: DISKUTIL 0.01
+## Built: DISKUTIL 0.02
 
-Step 2, `DISKUTIL.R64` in TOOLS on the main and CLI .d81s (`cmds/diskutil.s`, help `DISKUTIL.MD`): 14.9 KB, 59 blocks (code 10.6 KB, the font 2 KB); in memory: the code to $423C, ENT and the undo copy $6000-$88FF (where DUP keeps its own: xdos64's `rx_get` puts `DU.UNDO` back where it was, so DUP UNDO undoes DISKUTIL's writes), the blocks and variables $8900-$9FFF. DEV build (`make DEV=1`): 21.7 KB, 86 blocks; its variables at $C000 (PROBE's buffers $6000-$BFFF, as DRVPROBE's went to $CBFF).
+`DISKUTIL.R64` in TOOLS on the main and CLI .d81s, help `DISKUTIL.MD`. The user, 2026-12-25: "diskutil doesn't seem to do much or work very well yet. improve it."
 
 ```
- x DISK UTILITY  V0.01 =================@
-  DRIVES      8: "RUN64 2612200103" S6
-   8 1581     KIND  1581 DISK, DOS 3D
-   9 1541     DOS   CBM DOS V10 1581
-  10 OTHER    FREE  728 OF 3160
-  11 -        USED  2432
-              ##########..............
-              DIR   14 BLOCKS, 6 FREE
-              BOOT  RUN64
-              BAM    1 ....####..##....##..
-                    21 ...
-   INFO   AID   LABEL   FORMAT
-  DRIVE 8: 728 BLOCKS FREE
+ x DISK UTILITY  V0.02 =================@
+ DRIVES      8: "DEMO DISK" D1
+  8 1541     KIND  1541 DISK, DOS 2A
+  9 -        DOS   CBM DOS V2.6 1541
+ 10 OTHER    FREE  609 OF 664
+ 11 -        USED  55
+             ##......................
+             DIR   2 BLOCKS, 7 FREE
+             BOOT  NONE
+             UNDO  A COPY IS KEPT
+             BAM
+              1  ....#..#
+  DIR   AID   LABEL   FORMAT   UNDO
+  VALIDATE   REREAD  PROFILE
 ```
 
-- **The drives**: 8-11, the numbers right-aligned (the user: "align device numbers 8,9,10,11 on the right side"), by `common/drive_id.inc` (SYSINFO's way without `UI`: the 73 message, M-R of the DOS's signature and name, the Ultimate's `IEC_ID` register, the names in the text, CMD's signature). SYSINFO keeps its own (it does more: `UI`, the clock, the Ultimate's A and B): sharing would change it. U and REU rows: with step 5.
-- **The panel**: a 1541, 1571 or 1581 is read by dupcore (`prep_dir`): DUP INFO's numbers (the same, checked), the total, a bar, the BAM's map (free, some used, full, the directory's track). Any other drive (sd2iec, CMD, the Ultimate's software IEC, VICE's host folder) gets its directory's header and blocks free only: no block commands there until PROBE says so. Read again on each choice (no cache): some seconds a disk through the KERNAL's serial bus, in VICE without a fast loader (the user's JiffyDOS: to see). **BOOT** (the user: "disk utility should probably indicate if there is c128/run64 bootblock"): track 1, sector 0 read (a C128 looks there on a 1541, 1571 and 1581 alike): `RUN64` for ours (`data/boot`: `CBM`, then `JMP $0B22` and `:*` in their places, whatever the shell its preferences name), `C128 "MESSAGE"` for another C128 boot block, `NONE`; `-` on drives with no block commands. Read only: writing or removing one is for later.
-- **FIRST AID** is DUP CHECK (dupcore's `dc_check`), its lines in the panel (a `?` line lit); the repairs are step 3. Not in a dialog yet.
-- **LABEL** and **FORMAT**: the name typed on row 23 (`NAME,ID`, the disk's own to start with; FORMAT without `,ID` is DUP's quick `N0:NAME`, in place of the QUICK toggle); the questions on rows 23-24 with YES and NO buttons, naming the drive and the disk as read just then (`FORMAT DRIVE 9, "OLD NAME" T9?`, then `9, "OLD NAME" T9: ALL FILES GO?`); Y or YES goes on (`WORKING` on the status line while the undo copy is kept and the disk written), anything else cancels. The undo copy first (`undo_keep`, DUP UNDO takes it back; without an REU the question says `NO UNDO COPY (NO REU)`). FORMAT only for drives that are 1541, 1571 or 1581.
-- **PROBE** (DEV build, P): `WRITE TESTS?` asked, then drvprobe.inc's run on the chosen drive in the ROM font, as DRVPROBE showed it; a key comes back (its buffers were the disk's blocks: read again).
-- Not yet (step 3 on): the directory window, the repairs, UNDO in the app, VALIDATE, writing or removing a boot block, the U and REU rows, tooltips.
+**Wrong in 0.01, fixed:** the bus was not at 1 MHz while reading or writing; a two-sided 1571 disk was read as one side (467 of 664 blocks for 1131 of 1328: a 1571 starts as a 1541 on a C64, so `U0>M1` is sent, and `U0>M0` at the end); the last disk's numbers stayed while the next was read; each CRSR step read a disk at once (now a moment later); no sign of progress (now the track and sector); RUN/STOP while reading quit the app (now it stops the reading); 65535 blocks free shown as such (`16 MB OR MORE`); FORMAT without an ID on an unformatted disk.
+
+- **The panel**: a CBM disk's numbers and BAM map by dupcore; other drives their header, blocks free and partition (`G-P`). BOOT: track 1, sector 0 (`RUN64`, `C128 "MESSAGE"`, `NONE`), read only.
+- **Boxes** ask every write, naming the drive and the disk as read just then; only the action's own key or button goes on. FORMAT has QUICK, a toggle.
+- **DIR, the directory window**, a CBM disk: MOVE (M, CRSR, RETURN; or drag), SORT, TYPE, LOCK, RENAME, FOLDER (fake), collected; WRITE writes them after one undo copy, each block verified, only the blocks that changed; leaving asks WRITE, DISCARD or CANCEL. SCRATCH goes through the drive, asked. SPACE or the triangle closes a folder; a closed one moves with its files, over whole folders. Another disk in the drive: refused (`?ANOTHER DISK IS IN THE DRIVE`). Without an REU: a viewer.
+- **DIR on other drives** (sd2iec, CMD, the software IEC drive): the listing by `$`, RETURN into a folder or partition, RENAME, SCRATCH, FOLDER (`MD:`; a folder removed by `RD:`), PARTS. The rest is greyed.
+- **UNDO** puts the kept directory track back, asked; UNDO again puts this one back. The same block as DUP's (`DU.UNDO`).
+- **FIRST AID**: DUP CHECK, and files not closed, blocks in no file, blocks used but free in the BAM, notes for a boot block, GEOS and REL. The only repair is **VALIDATE** (lit when it would help), asked, with what it breaks; a C128 boot block it frees is marked used again.
+- **PROFILE** (the user, 2026-12-25: "this could contain profile stuff (as a build option, build it for now), which shows which commands the drive understands."): 19 commands and features, YES, NO or `?`. Asked at once: those that only read (`U1`, `B-P`, `M-R`, `T-RA`, `G-P`, `$=T`). By the drive's kind: the rest, `N0:` and `V` only so (never tried). MORE, asked, tries `R:` `C:` `S:` `MD` `CD` `RD` on a small file and folder it makes and removes, then `UI`. SAVE writes `PROFILE.TXT` on the drive DISK UTILITY came from. What a drive turns out not to have is refused with the reason; a drive that answers `U1` is read by its blocks. `cmds/diskutil_prof.inc`; `make DU_PROFILE=0` leaves it out. It uses drive_id.inc and parts.inc; drvprobe.inc's checks print as they go, so not those.
+- **PROBE** (DEV build, X or the menu): as before, now an overlay in the REU, which it needs.
+- **Sizes**: 29.8 KB, 118 blocks (PROFILE 3.0 KB of it); DEV 37.2 KB. `cmds/diskutil.cfg`: code to $1FFF, font $2000, code and texts $2800-$5807, an **overlay** $6000-$8471 (the directory window, FIRST AID, PROFILE) where the undo copy goes too: kept in the REU as `DU.OVL` and brought back after each copy; the entries $8900, the disk's blocks $B200-$BFFF (BASIC's ROM out), variables $C000-$CB13. No room in the REU for the overlay: no undo copies, so as without an REU.
+- **Not yet**: DISK COPY, PARTITIONS and MOUNT, the U and REU rows, scratching one unclosed file from FIRST AID, writing a boot block, tooltips.
 
 ## In order
 
@@ -165,7 +172,7 @@ Each step is one release.
 | --- | --- | --- |
 | 1 | **built (DUP 0.05)**: `common/dupcore.inc` out of DUP (DUP's behaviour the same, its version up); the undo copy and `DUP UNDO` ([DUP.md](DUP.md#the-undo-copy)) | nothing |
 | 2 | **built (DISKUTIL 0.01)**: the drive list, the panel (INFO), FIRST AID's check (read only), LABEL, FORMAT; PROBE in the DEV build | step 1; `drive_id` in `common/` |
-| 3 | the directory window: moving, folders, types, locks, renames, WRITE, scratch, UNDO; the repairs | step 2; DIRLIST's `listview.inc` (or its own list) |
+| 3 | **built (0.02)**, PROFILE with it: the directory window: moving, folders, types, locks, renames, WRITE, scratch, UNDO; the repairs | step 2; DIRLIST's `listview.inc` (or its own list) |
 | 4 | DISK COPY, with the REU, verify | step 3 |
 | 5 | PARTITIONS: the 1581's and the REU's (`rx_settab` in xdos64); the drives' lists; MOUNT | step 2; xdos64 |
 | 6 | the Ultimate's partitions (create and delete, if the firmware allows), the big drives through `f_dir`, the RAM disk | PROBE's answers; FILEAPI steps 3 and 5 |
@@ -186,4 +193,4 @@ The roadmap said "after the file API's directories and assigns". Only step 6 wai
 
 PROBE/DRVPROBE (DRVPROBE 0.01 built: [INSTALL.md](INSTALL.md#to-find-out-on-the-u64-latest-firmware)) tells which of `U1`/`U2`, `B-P`, `N0:`, `$=P`, `G-P` and `/0:` the software IEC drive and the emulated drives A and B take, and how they answer. **Answered for the software IEC drive** (2026-12-19, [INSTALL.md](INSTALL.md#answered-on-the-u64-drvprobe-001-2026-12-19-probe-081-001)): it speaks CMD's partition commands, so **listing and selecting the Ultimate's partitions works** (`$=P`, `CP n`, `G-P`; the PARTITIONS row above can be built as for sd2iec). Still unknown: **making or deleting a partition** from the C64, and the block commands (`U1`, `U2`, `B-P`: not probed), so DUP's verbs and FIRST AID stay off that drive until a probe says so.
 
-**PROBE as a DEV build option** (the user, 2026-12-19: "perhaps you can add the drive probe stuff to disk utility, as a dev build option.", "so we have less tools."): the checks live in `common/drvprobe.inc`; DISK UTILITY built with `DEV=1` has a PROBE item that runs them and saves the report as FBLINE does. Built: DISKUTIL 0.01's DEV build has it ([above](#built-diskutil-001)), and DRVPROBE is on no disk now. The include's entry points: `dp::default` (the drive to offer), `dp::present`, `dp::run` (A the drive, X $80 the write tests, Y the home drive: the checks, then the report); its text through CHROUT, about 6.6 KB with what it includes, 8 bytes of zero page.
+**PROBE as a DEV build option** (the user, 2026-12-19: "perhaps you can add the drive probe stuff to disk utility, as a dev build option.", "so we have less tools."): the checks live in `common/drvprobe.inc`; DISK UTILITY built with `DEV=1` has a PROBE item that runs them and saves the report as FBLINE does. Built: DISKUTIL's DEV build has it ([above](#built-diskutil-002)), and DRVPROBE is on no disk now. The include's entry points: `dp::default` (the drive to offer), `dp::present`, `dp::run` (A the drive, X $80 the write tests, Y the home drive: the checks, then the report); its text through CHROUT, about 6.6 KB with what it includes, 8 bytes of zero page.
