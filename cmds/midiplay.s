@@ -22,10 +22,10 @@
 ; family, and the drums).
 ;
 ; In the button bar: OPEN (O, C= + O: the file chooser), PLAY (P; from
-; where it stopped, from the start after the end), STOP (S; a second STOP
-; goes back to the start), LIB (L: an instrument library chosen), QUIT (Q,
+; where it stopped, from the start after the end; a lit STOP while it plays,
+; 0.35), REWIND (W, HOME), LIB (L: an instrument library chosen), QUIT (Q,
 ; C= + Q, the close box). SPACE and RETURN (fire in port 2) play and stop,
-; RUN/STOP stops. The mouse (1351, port 1) clicks the buttons.
+; S and RUN/STOP stop, twice: to the start. The mouse (1351, port 1) clicks the buttons.
 ;
 ; Timing, exact: the IRQ adds FRAME_US x TPQ (the frame in microseconds:
 ; 19950 PAL, 16716 NTSC, times the file's ticks a quarter note) to a 32-bit
@@ -76,7 +76,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.34"
+.define MIDIPLAY_VERSION "0.35"
 .macro ov_init_seg              ; (0.33) code run once at the start: with
 .if MP_VIS                      ;  MP_VIS in OVINIT (st_init), else where
         .pushseg                ;  it is
@@ -154,6 +154,9 @@ KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_O = $B9                 ; C= + O
 KEY_STOP  = $03                 ; RUN/STOP
 KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_HOME  = $13                 ; HOME: REWIND
+KEY_F3    = $86                 ; the list of sounds: a page up, down
+KEY_F5    = $87
 KEY_UP    = $91                 ; CRSR up, down
 KEY_DOWN  = $11
 KEY_RIGHT = $1D                 ; CRSR right, left
@@ -190,10 +193,9 @@ TL_HELP  = 21                   ;  the keys
 NM_LEN   = 10                   ; a track's name: its first 10 letters
 TL_SCOL  = 15                   ;  the sound's column; the voices'
 TL_VCOL  = 28
-PK_HEAD  = 3                    ; the list of sounds (I): its head, 3
-PK_ROW   = 4                    ;  columns of 19 rows (4-22) of names
-PK_H     = 19
-PK_N     = 3*PK_H
+PK_ROW   = 4                    ; the list of sounds (I): a panel beside the
+PK_H     = 16                   ;  tracks (0.35): 16 names, columns 28-39
+PK_COL   = 28
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
@@ -420,15 +422,15 @@ da_back:                        ; (tests: draw_all's time)
         rts                     ; (the action returns to the loop)
 
 keys:   .byte 'O', KEY_CBM_O, 'P', 'S', ' ', $0D, KEY_STOP
-        .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T', 'G'
+        .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T', 'G', 'W', KEY_HOME
         .byte '+', '-', ',', '.', '<', '>'      ; (0.33: VOL, SPEED)
 NK_ALL = * - keys
         .byte KEY_UP, KEY_DOWN, 'M', 'X', 'F'
 NKEYS = * - keys
 key_acts:
-        .word k_open-1, k_open-1, k_play-1, k_stop-1, k_toggle-1
+        .word k_open-1, k_open-1, k_pp-1, k_stop-1, k_toggle-1
         .word k_toggle-1, k_stop-1, k_lib-1, quit-1, quit-1, quit-1
-        .word k_voices-1, k_tracks-1, k_vis-1
+        .word k_voices-1, k_tracks-1, k_vis-1, k_rewind-1, k_rewind-1
         .word k_plus-1, k_minus-1, k_slow-1, k_fast-1, k_slow-1, k_fast-1
         .word k_up-1, k_down-1, k_mute-1, k_solo-1, k_file-1
 
@@ -468,7 +470,9 @@ k_vis:  inc vis                 ; (0.27) the next visualizer, or none
         bcc :+
         lda #0
         sta vis
-:       jsr draw_screen
+:       lda #0                  ; (VOICES' keys while one is on)
+        sta view
+        jsr draw_screen
         jmp loop
 .else
 k_vis = loop                    ; (MP_VIS 0: G does nothing)
@@ -477,11 +481,22 @@ k_stop: jsr stop
         jmp loop
 k_toggle:
         lda view                ; (the track list: mute)
-        beq :+
+        beq k_pp
         jmp k_mute
-:       lda playing
-        bne k_stop
-        beq k_play
+k_pp:   lda playing             ; P, PLAY: one toggle (0.35, the user:
+        bne k_stop              ;  "play button should work like in
+        beq k_play              ;  deepnote")
+k_rewind:                       ; W, HOME, REWIND: from the start, played
+        lda loaded              ;  on if it plays (0.35)
+        beq k_play              ; (no file: PLAY says so)
+        lda playing
+        pha
+        jsr halt
+        jsr rewind
+        pla
+        bne k_play
+        jsr stop                ; (AT THE START)
+        jmp loop
 
 ; ---------------------------------------------------------------------------
 ; Playing and stopping (the main loop's side)
@@ -2945,49 +2960,21 @@ rq_head:
 ; BARS: a bar a channel (2 columns, from column 4), up to the top at its
 ; note on, falling a row every second frame (drawn then only: half the
 ; time)
-bars_fr:
-        lda vf_n                ; (every second frame: the bars fall a
-        lsr a                   ;  row, drawn)
-        bcs :+
-        rts
-:       ldx #15
+bars_fr:                        ; each bar a row lower
+        lda #0
+        sta vcol
+        ldx #15
 @f:     lda lev,x
         beq :+
         dec lev,x
+        jsr bar_put
 :       dex
         bpl @f
-@d:     lda #0                  ; vf_k: the row from the bottom
-        sta vf_k
-        ldx #VS_ROW+VS_N-1
-@r:     jsr vrow
-        ldy #4
-        ldx #0
-@c:     lda chcol,x
-        sta vcol
-        lda vf_k
-        cmp lev,x
-        lda #CH_BLOCK
-        bcc :+
-        lda #CH_LIT
-:       jsr vput
-        iny
-        jsr vput
-        iny
-        inx
-        cpx #16
-        bcc @c
-        inc vf_k
-        lda #VS_ROW+VS_N-1
-        sec
-        sbc vf_k
-        tax
-        cpx #VS_ROW
-        bcs @r
         rts
 
-; SPARKS: a note on throws 3 sparks up from its pitch (the column), in
+; SPARKS: a note on throws 2 sparks up from its pitch (the column), in
 ; its channel's colour; they fall back and fade (* then .)
-spk_on: lda #3
+spk_on: lda #2
         sta vf_t
 @s:     ldx #NSPK-1             ; a free one
 :       lda sl,x
@@ -2995,7 +2982,7 @@ spk_on: lda #3
         dex
         bpl :-
         rts
-@f:     lda #20                 ; its life, in frames
+@f:     lda #34                 ; its life, in frames
         sta sl,x
         lda vf_k                ; x in half columns: the pitch
         sec
@@ -3008,8 +2995,9 @@ spk_on: lda #3
 :       sta sx,x
         lda #VS_N*8-1           ; y in eighths of a row: the bottom
         sta sy,x
-        jsr vrnd                ; up 2-5 eighths a frame, sideways -1..1
-        and #3
+        jsr vrnd                ; up 10-17 eighths a frame, sideways -1..1
+        and #7
+        ora #8
         adc #2
         eor #$FF
         sta sdy,x
@@ -3053,7 +3041,7 @@ spk_fr: ldx #NSPK-1
         lda #'*'
         ldx vf_x
         ldy sl,x
-        cpy #8
+        cpy #12
         bcs :+
         lda #'.'
 :       ldy vf_t
@@ -3069,8 +3057,6 @@ spk_at: lda sy,x                ; dp/lp its row, Y (and vf_t) its column
         lsr a
         lsr a
         lsr a
-        clc
-        adc #VS_ROW
         pha
         lda sx,x
         lsr a
@@ -3469,22 +3455,36 @@ div32:  lda #0
 
 ; draw_screen: the paper, the title bar, the buttons, the labels, the
 ; keyboard
-draw_screen:
+; scr_fill: every cell CH_BLOCK, in the colour Y
+scr_fill:
         ldx #0
 :       lda #CH_BLOCK
         sta SCREEN,x
         sta SCREEN+$100,x
         sta SCREEN+$200,x
         sta SCREEN+$2E8,x
-        lda #COL_PAPER
+        tya
         sta COLRAM,x
         sta COLRAM+$100,x
         sta COLRAM+$200,x
         sta COLRAM+$2E8,x
         inx
         bne :-
+        rts
+
+draw_screen:
+.if MP_VIS
+        lda vis                 ; (0.35) a visualizer: all of it
+        beq :+
+        jmp vis_init
+:       lda #COL_INK            ; (black while one was on)
+        sta VIC_BG0
+.endif
+        ldy #COL_PAPER
+        jsr scr_fill
         lda #COL_FRAME
         sta VIC_BORDER
+        sta border_back+1
         ldx #39
 :       lda #CH_STRIPES
         sta SCREEN,x
@@ -3513,15 +3513,7 @@ draw_screen:
         dex
         bpl :-
         jsr draw_bar
-.if MP_VIS
-        lda vis                 ; (0.27) GFX lit while a visualizer is on
-        beq :+
-        lda #COL_ON
-        sta COLRAM+BAR_ROW*40+30
-        sta COLRAM+BAR_ROW*40+31
-        sta COLRAM+BAR_ROW*40+32
-:
-.endif
+        jsr draw_pp
         jsr draw_tabs
 .if MP_VIS
         jsr scope_off           ; (0.30: the scopes in VOICES only)
@@ -3563,9 +3555,6 @@ draw_screen:
         jsr kb_draw
 .if MP_VIS
         jsr scope_on            ; (0.30) the scopes
-        lda vis                 ; (0.27) a visualizer there instead
-        beq @msg
-        jsr vis_init
 .endif
 @msg:   inc tempo_new
         lda msg_len             ; the message again
@@ -3705,12 +3694,6 @@ draw_play:
         jsr puts
 @lay:   jsr draw_prog
 @vo:
-.if MP_VIS
-        lda vis                 ; (0.27) a visualizer instead
-        beq :+
-        jmp vis_frame
-:
-.endif
         jsr draw_voices
         jmp kb_update
 
@@ -4206,6 +4189,10 @@ msg_e:  ldx #COL_EDIT
         sta msg_txt,y
 :       sty msg_len
 msg_draw:
+.if MP_VIS
+        lda vis                 ; (0.35: kept, shown when the window is back)
+        bne msg_r
+.endif
         ldx #39
 :       lda #CH_BLOCK
         sta SCREEN+STA_ROW*40,x
@@ -4219,6 +4206,9 @@ msg_draw:
         lda #<msg_txt
         ldy #>msg_txt
         jmp puts
+.if MP_VIS
+msg_r:  rts
+.endif
 
 ; ---------------------------------------------------------------------------
 ; The mouse; quitting; the machine
@@ -4251,6 +4241,11 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         txa
         and tmp
         beq @no
+.if MP_VIS
+        lda #KEY_BACK           ; (0.35: a visualizer: the window back)
+        ldx vis
+        bne @wk
+.endif
         lda mouse_on
         beq @no
         jsr mouse_cell
@@ -4622,54 +4617,31 @@ ev_slot:
 .if MP_VIS
         .segment "VISOV"        ; (0.30: in the overlay)
 ; The visualizers (0.27, docs/MIDI.md: Visualizers): G (or GFX) shows the
-; next in the VOICES tab in place of the voices and the keyboard (rows
-; 11-21): OFF (the voices, the keyboard), BARS, ROLL, SPARKS. Drawn
+; next, on the whole screen: OFF (the window), BARS, ROLL, SPARKS. Drawn
 ; by the main loop from the voices' state (v_state, v_ch, v_key, v_age):
 ; a voice sounding whose stamp changed is a note on (vis_on); the IRQ is not
-; touched. The stage: rows 12-21, columns 1-38, the ink's colour
+; touched
 VIS_N   = 4
-VS_ROW  = 12                    ; the stage's top row, its rows
-VS_N    = 10
+VS_N    = 25                    ; the stage: the whole screen (0.35, the
+                                ;  user: "gfx should run full screen")
 NSPK    = 16                    ; sparks
 
-; vis_init: (draw_screen, VOICES, vis not 0) the head and the stage; the
-; visualizers' variables 0 (they are over the chooser's)
+; vis_init: (draw_screen, vis not 0) the stage: black cells, the ink black
+; too; the pointer off until the mouse moves; the visualizers' variables
+; 0 (they are over the chooser's)
 vis_init:
         ldx #vis_d_n
         lda #0
 :       sta vis_d-1,x
         dex
         bne :-
-        ldx #R_VHEAD            ; the head: its name
-        jsr vrow
-        ldy #39
-        lda #CH_BLOCK
-:       sta (dp),y
-        dey
-        bpl :-
-        ldx #R_VHEAD
-        ldy #1
-        jsr at
-        lda vis
-        asl a
-        asl a
-        asl a
-        adc #<(txt_vis-8)
-        ldy #>(txt_vis-8)
-        bcc :+
-        iny
-:       jsr puts
-        ldx #VS_ROW+VS_N-1      ; the stage
-@r:     jsr vrow
-        ldy #38
-:       lda #CH_LIT
-        sta (dp),y
-        dey
-        bne :-
-        dex
-        cpx #VS_ROW
-        bcs @r
-        rts
+        stx VIC_BORDER
+        stx border_back+1
+        stx VIC_BG0
+        stx VIC_SPREN
+        stx mouse_on
+        ldy #0                  ; (black)
+        jmp scr_fill
 
 ; vis_frame: (draw_play, VOICES) the notes on since the last frame, then
 ; the frame of the one shown
@@ -4710,37 +4682,56 @@ vis_rts:
 vis_t:  .word bars_fr-1, bars_on-1, roll_fr-1, vis_rts-1
         .word spk_fr-1, spk_on-1
 
-bars_on:
+bars_on:                        ; the channel's bar up to the top
         ldx vf_c
-        lda #VS_N
-        sta lev,x
+        lda lev,x
+        cmp #VS_N
+        bcs vis_rts
+        jsr bar_put
+        inc lev,x
+        bne bars_on
+; bar_put: channel X's bar at its row lev,x from the bottom, in vcol (X kept)
+bar_put:
+        stx vf_k
+        txa
+        asl a
+        adc #4
+        sta vf_t
+        lda #VS_N-1
+        sec
+        sbc lev,x
+        tax
+        jsr vrow
+        ldy vf_t
+        lda vcol
+        sta (lp),y
+        iny
+        sta (lp),y
+        ldx vf_k
         rts
-; ROLL: every second frame the stage one column left, then in the last
-; column each voice held at its pitch (a row 4 semitones, from C2), its channel's
-; colour
+; ROLL: every second frame the screen's colours one column left (all cells
+; are CH_BLOCK: about 11000 cycles), then in the last column each voice held
+; at its pitch (a row 2 semitones, from C2), in its channel's colour
 roll_fr:
         lda vf_n
         lsr a
         bcs @r
-        ldx #VS_ROW+VS_N-1
-@s:     jsr vrow
-        ldy #1
-:       iny
-        lda (dp),y
-        pha
-        lda (lp),y
-        dey
+        ldx #0
+@s:                             ; (five rows each: the last column, taken
+        .repeat 5, i            ;  from the next row, is written below)
+        lda COLRAM+200*i+1,x
+        sta COLRAM+200*i,x
+        .endrep
+        inx
+        cpx #200
+        bcc @s
+        ldx #VS_N-1
+:       jsr vrow
+        ldy #39
+        lda #0
         sta (lp),y
-        pla
-        sta (dp),y
-        iny
-        cpy #38
-        bcc :-
-        lda #CH_LIT
-        sta (dp),y
         dex
-        cpx #VS_ROW
-        bcs @s
+        bpl :-
         ldx vlast
 @v:     lda v_state,x
         cmp #1
@@ -4751,33 +4742,31 @@ roll_fr:
         sta vcol
         lda v_key,x
         jsr vpitch
-        ldy #38
-        lda #CH_BLOCK
-        jsr vput
+        ldy #39
+        lda vcol
+        sta (lp),y
         ldx vf_x
 @n:     dex
         bpl @v
 @r:     rts
 
-; vpitch: A the key: X its row on the stage (4 semitones a row, from
+; vpitch: A the key: X its row on the stage (2 semitones a row, from
 ; key 36), dp/lp set
 vpitch: sec
         sbc #36
         bcs :+
         lda #0
 :       lsr a
-        lsr a
         cmp #VS_N
         bcc :+
         lda #VS_N-1
 :       eor #$FF                ; (the bottom row the lowest)
         sec
-        adc #VS_ROW+VS_N-1
+        adc #VS_N-1
         tax
         jmp vrow
 
 chcol:  .byte 3, 5, 14, 7, 10, 13, 4, 8, 15, 12, 6, 2, 9, 11, 3, 5
-txt_vis: .byte "BARS   ", 0, "ROLL   ", 0, "SPARKS ", 0
         .segment "HICODE"
 .endif
 
@@ -4827,43 +4816,53 @@ tab_hi:  .byte >txt_tab_v, >txt_tab_t
 
 ; tl_screen: the track list's head and keys (draw_screen's part)
 tl_screen:
-        lda view
-        cmp #2
-        bne :+
-        jmp pk_screen
-:       ldx #TL_HEAD
+        ldx #TL_HEAD
         ldy #1
         jsr at
         lda #<txt_tl_head
         ldy #>txt_tl_head
         jsr puts
+        lda view                ; (0.35) the panel's head over VOICES
+        cmp #2
+        bcc tl_help
+        ldx #TL_HEAD
+        ldy #PK_COL
+        jsr at
+        lda #<txt_pk1
+        ldy #>txt_pk1
+        jsr puts
+tl_help:                        ; the keys: the tracks', or the panel's
+        inc tl_dirty
         ldx #TL_HELP
         ldy #1
         jsr at
         lda #<txt_tl_help
         ldy #>txt_tl_help
-        jsr puts
-        inc tl_dirty
-        rts
+        ldx view
+        cpx #2
+        bne :+
+        lda #<txt_pk2
+        ldy #>txt_pk2
+:       jmp puts
 
 ; draw_tracks: once a frame in the TRACKS tab (draw_play's place): the
 ; voices on each row's channel (0.19; a mark before); the rows all again
 ; after a change, and every 8 frames (the file's program changes)
 draw_tracks:
-        lda view                ; (the list of sounds: nothing)
-        cmp #2
-        bcc :+
-        rts
-:
         lda tl_dirty
-        bne :+
-        lda frame
+        beq :+
+        jsr pk_draw             ; (0.35: the panel, if it is there)
+        jmp @all
+:       lda frame
         and #7
         bne @lit
-:       lda #0
+@all:   lda #0
         sta tl_dirty
         jsr tl_rows
-@lit:   ldx tl_n                ; each row: the voices on its channel
+@lit:   lda view                ; (the panel over the voices)
+        cmp #2
+        bcs @r
+        ldx tl_n                ; each row: the voices on its channel
 @l:     dex
         bmi @r
         stx tl_i
@@ -4936,14 +4935,19 @@ tl_rows:
         cpx tl_sel
         bne @col
         lda #COL_SEL
-@col:   ldy #38
+@col:   ldy view                ; (to the panel, if it is there)
+        cpy #2
+        ldy #38
+        bcc :+
+        ldy #PK_COL-2
+:       sty tl_w
 :       sta (lp),y
         dey
         bne :-
         cpx tl_n                ; (a row in use: each cell written over,
         bcc :++                 ;  none blank between: no flicker)
         lda #CH_BLOCK
-        ldy #38
+        ldy tl_w
 :       sta (dp),y
         dey
         bne :-
@@ -5003,7 +5007,10 @@ tl_rows:
         jmp @fl
 :       lda ch_ins,x
         jsr put_iname
-@fl:    lda dp                  ; the voices' 6 cells skipped (draw_tracks')
+@fl:    lda view                ; (the panel there)
+        cmp #2
+        bcs @nx
+        lda dp                  ; the voices' 6 cells skipped (draw_tracks')
         clc
         adc #8
         sta dp
@@ -5059,15 +5066,23 @@ tl_click:
         rts
 @l:     ldx view
         beq @no
-        cpx #2
-        beq pk_click
         sec
         sbc #TL_ROW
         bcc @no
-        cmp tl_n
+        cpx #2                  ; the panel (0.35)
+        bcc :+
+        ldy mc_col
+        cpy #PK_COL-1
+        bcs pk_click
+:       cmp tl_n
         bcs @no
         sta tl_sel
-        lda mc_col              ; on its sound: the list of sounds
+        cpx #2                  ; (the panel there: the row chosen, no more)
+        bcc :+
+        jsr pk_tracks
+        clc
+        rts
+:       lda mc_col              ; on its sound: the list of sounds
         cmp #TL_SCOL
         bcc :+
         cmp #TL_SCOL+12
@@ -5077,38 +5092,21 @@ tl_click:
 :       lda #' '
         bne @k
 
-; pk_click: a click on row A in the list: the one there taken (as RETURN)
+; pk_click: a click on the panel's row A: the sound there taken
 pk_click:
-        sec
-        sbc #PK_ROW
-        bcc @no
         cmp #PK_H
-        bcs @no
-        sta pk_r
-        lda mc_col              ; the column (the gap before one its)
-        ldx #0
-        cmp #14
-        bcc :+
-        inx
-        cmp #27
-        bcc :+
-        inx
-:       lda pk_r
-        clc
+        bcs pc_no
         adc pk_top
-:       dex
-        bmi :+
-        adc #PK_H
-        bcc :-
-        bcs @no
-:       cmp lib_n
-        bcs @no
+        cmp lib_n
+        bcs pc_no
+        pha
+        jsr pk_sync             ; (the row's channel; drums: none)
+        pla
+        bcs pc_no
         sta pk_i
         jsr pk_set
-        lda #$0D
-        sec
-        rts
-@no:    clc
+        jsr pk_tracks
+pc_no:  clc
         rts
 
 ; tl_build: the list's rows: the channels with notes (after a load)
@@ -5280,8 +5278,10 @@ vol_put:
 :       cli
         rts
 
-        .pushseg                ; (CODE: room since st_init's move)
+        .pushseg                ; (CODE: room since st_init's move; not in
+.if MP_VIS                      ;  the plain disk's build)
         .segment "CODE"
+.endif
 NSPD    = 11                    ; the speeds: 0.50 to 2.00, in twentieths
 SPD_ONE = 5                     ;  (1.00: as before, to the bit)
 spd_m:  .byte 10, 12, 14, 16, 18, 20, 22, 25, 30, 35, 40
@@ -5433,7 +5433,7 @@ irq_play:
         sta rt_peak
 :
 border_back:                    ; (0.29: the loading's border put back)
-        lda #COL_FRAME
+        lda #COL_FRAME          ; (vis_init, draw_screen: written here)
         sta VIC_BORDER
 ip_r:   rts
 
@@ -5492,9 +5492,45 @@ cut_end:
         rts
 cp_ch:  .res NCUTP, $FF         ; (loaded $FF: none; again at each frame's end)
 
+; draw_pp: PLAY, or lit STOP while it plays (0.35)
+PP_COL = 7
+draw_pp:
+        ldy #7                  ; (txt_pp's: STOP, PLAY)
+        ldx #COL_BTN
+        lda playing
+        sta pp_shown
+        beq :+
+        ldy #3
+        ldx #COL_ON
+:       stx pp_c+1
+        ldx #3
+:       lda txt_pp,y
+        sta SCREEN+BAR_ROW*40+PP_COL,x
+pp_c:   lda #0
+        sta COLRAM+BAR_ROW*40+PP_COL,x
+        dey
+        dex
+        bpl :-
+        lda #COL_KEY            ; (P, S: its key's letter)
+        sta COLRAM+BAR_ROW*40+PP_COL
+        rts
+txt_pp: .byte 'S'&$3F|$80, 'T'&$3F|$80, 'O'&$3F|$80, 'P'&$3F|$80
+        .byte 'P'&$3F|$80, 'L'&$3F|$80, 'A'&$3F|$80, 'Y'&$3F|$80
+
 ; draw_all: once a frame (the main loop): the raster's lines, every 16
 ; frames, then draw_play
 draw_all:
+.if MP_VIS
+        lda vis                 ; (0.35) a visualizer: the whole screen its
+        beq :+
+        jmp vis_frame
+:
+.endif
+        lda playing             ; PLAY's look (0.35)
+        cmp pp_shown
+        beq :+
+        jsr draw_pp
+:
 .if MP_VIS
         lda view                ; (0.30) the scopes: a frame's step
         bne :+
@@ -5527,22 +5563,48 @@ draw_all:
 ; the list of sounds' keys (another key closes it, then as usual).
 ; Carry set: done
 key_pre:
+.if MP_VIS
+        ldx vis                 ; (0.35) a visualizer: its keys and the
+        beq @w                  ;  player's; any other, a click, the wheel:
+        ldx #VK_N-1             ;  the window back, then as usual
+:       cmp vk_keys,x
+        beq @no
+        dex
+        bpl :-
+        pha
+        lda #0
+        sta vis
+        jsr draw_screen
+        pla
+        cmp #KEY_BACK
+        bne @w
+        sec
+        rts
+@w:
+.endif
         cmp #'R'
-        beq k_raster
+        bne :+
+        jmp k_raster
+:
         ldx view
         beq @no
         cpx #2
-        bcs @pk
+        beq @pk
         cmp #'I'
+        beq @in
+        cmp #KEY_RIGHT          ; (0.35: into the panel; <- closes it)
+        beq @in
+        cmp #KEY_BACK
         bne @no
-        jmp pk_open
+        jmp pk_close
+@in:    jmp pk_open
 @pk:    ldx #PK_NK-1
 :       cmp pk_keys,x
         beq @do
         dex
         bpl :-
-        pha                     ; another: the list closed, then the key
-        jsr pk_close
+        pha                     ; another: the tracks', the panel stays
+        jsr pk_tracks
         pla
 @no:    clc
         rts
@@ -5576,16 +5638,22 @@ pk_move:
         ldx #0
 @ok:    stx pk_i
         jsr pk_set
-        jsr pk_draw
+        inc tl_dirty
         sec
         rts
 
-pk_keys: .byte KEY_DOWN, '+', KEY_UP, '-', KEY_RIGHT, KEY_LEFT
+pk_keys: .byte KEY_DOWN, '+', KEY_UP, '-', KEY_F5, KEY_F3
 PK_NMOVE = * - pk_keys
-        .byte $0D, ' ', KEY_STOP, KEY_BACK, 'F'
+        .byte $0D, ' ', KEY_LEFT, KEY_STOP, KEY_BACK, 'F'
 PK_NK = * - pk_keys
 pk_delta: .byte 1, 1, <-1, <-1, PK_H, <-PK_H
-pk_acts: .word pk_take-1, pk_take-1, pk_back-1, pk_back-1, pk_file-1
+pk_acts: .word pk_take-1, pk_take-1, pk_take-1, pk_back-1, pk_back-1, pk_file-1
+
+.if MP_VIS
+vk_keys: .byte 'G', 'P', 'S', 'W', ' ', $0D, KEY_STOP, KEY_HOME
+        .byte ',', '.', '<', '>', 'R', KEY_CBM_Q, KEY_CLOSE
+VK_N = * - vk_keys
+.endif
 
 ; k_raster: R, the raster's lines on or off
 k_raster:
@@ -5607,27 +5675,34 @@ k_raster:
 
 ; ---------------------------------------------------------------------------
 ; The list of sounds (I in the track list, or a click on a row's sound;
-; 0.19): the library's instruments, 3 columns of 19, the whole screen
-; between the bars; CRSR up and down (+ -) one, left and right a column;
-; each one chosen heard at once (as + -). RETURN, SPACE or a click on one
-; takes it; RUN/STOP or <- gives the one before back; F the file's own
+; 0.19; a panel at the right of the tracks, 0.35, the user: "two panel mode
+; where on the right one selects instrument(s) from the list"): 16 names;
+; view 2: CRSR in it (F3, F5 a page), each sound chosen heard at once;
+; RETURN, SPACE or a click on one takes it, RUN/STOP or <- gives the one
+; before back, F the file's own. CRSR left: view 3, the panel stays and
+; CRSR is the tracks', the panel showing the row's; right, I: back in it
 
-; pk_open: the list for the row chosen (not the drums)
+; pk_open: into the panel, for the row chosen (not the drums)
 pk_open:
-        jsr tl_cur
-        bcs @r
-        cpx #DRUM_CH
-        beq @r
-        stx pk_ch
+        jsr pk_sync
+        bcs pk_r1
         lda ch_ovr,x
         sta pk_old
-        lda ch_ins,x
-        sta pk_i
+        ldy view
         lda #2
+pk_view:                        ; the view A; Y the one before: 1, all drawn
         sta view
-        jsr draw_screen
-@r:     sec
+        cpy #2
+        bcc pk_all
+        jsr tl_help
+pk_r1:  sec
         rts
+
+; pk_tracks: the keys the tracks' again, the panel staying
+pk_tracks:
+        ldy view
+        lda #3
+        bne pk_view
 
 ; pk_set: the channel's instrument the one chosen
 pk_set: lda pk_i
@@ -5647,56 +5722,68 @@ pk_file:
         lda #0                  ; the file's own
         jsr pk_ovr
 pk_take:
-        jsr pk_close
-        sec
-        rts
+        jmp pk_tracks
 
-; pk_close: back to the track list
+; pk_close: the panel gone
 pk_close:
         lda #1
         sta view
-        jmp draw_screen
+pk_all: jsr draw_screen
+        sec
+        rts
 
-; pk_screen: the list's head and its page (draw_screen's part)
-pk_screen:
-        ldx #PK_HEAD
-        ldy #1
-        jsr at
-        lda #<txt_pk1
-        ldy #>txt_pk1
-        jsr puts
-        lda pk_ch
-        clc
-        adc #1
-        jsr put2
-        lda #<txt_pk2
-        ldy #>txt_pk2
-        jsr puts
-
-; pk_draw: the page with the one chosen (cyan)
-pk_draw:
-        lda #0                  ; the page: PK_N names from pk_top
-@t:     sta pk_top
-        clc
-        adc #PK_N
+        .segment "CODE"
+; pk_sync: X, pk_ch the channel of the row chosen, pk_i its sound; carry
+; set: none, or the drums
+pk_sync:
+        jsr tl_cur
         bcs :+
-        cmp pk_i
-        beq @t
-        bcc @t
-:       lda pk_top
+        stx pk_ch
+        lda ch_ins,x
+        sta pk_i
+        cpx #DRUM_CH
+        sec
+        beq :+
+        clc
+:       rts
+
+.if MP_VIS
+        .segment "VISOV"        ; (0.35: in the overlay; HICODE is full)
+.endif
+; pk_draw: the panel, if it is there: the page with the sound chosen
+; (cyan; the keys the tracks': as a button lit; the drums: none)
+pk_draw:
+        lda view
+        cmp #2
+        bcc @r
+        lda #COL_SEL
+        sta pk_c
+        lda view
+        lsr a                   ; (3: the row's own)
+        bcc @pg
+        lda #COL_ON
+        sta pk_c
+        jsr pk_sync
+        bcc @pg
+        lda #COL_PAPER
+        sta pk_c
+        lda #0
+        sta pk_i
+@pg:    lda pk_i                ; the page: PK_H names
+        and #<~(PK_H-1)
+        .assert PK_H = 16, error, "pk_draw: PK_H a power of 2"
+        sta pk_top
         sta pk_k
-        lda #1
-        sta pk_cx
-@c:     lda #PK_ROW
+        lda #PK_ROW
         sta pk_r
 @n:     ldx pk_r
-        ldy pk_cx
+        ldy #PK_COL
         jsr at_lp
         lda #COL_PAPER
         ldx pk_k
         cpx pk_i
         bne :+
-        lda #COL_SEL
+        lda pk_c
 :       ldy #11
 :       sta (lp),y
         dey
@@ -5714,17 +5801,12 @@ pk_draw:
         lda pk_r
         cmp #PK_ROW+PK_H
         bcc @n
-        lda pk_cx
-        clc
-        adc #13
-        sta pk_cx
-        cmp #40
-        bcc @c
-        rts
+@r:     rts
+        .segment "HICODE"
 
 txt_rt:     .byte " RASTER LINES ", 0
-txt_pk1:    .byte "CH ", 0
-txt_pk2:    .byte "   RETURN TAKE   STOP BACK", 0
+txt_pk1:    .byte "SOUND ", 0
+txt_pk2:    .byte "CRSR RETURN TAKE  STOP BACK  F FILE   ", 0
 
 txt_tab_v:  .byte "   VOICES   ", 0
 txt_tab_t:  .byte "   TRACKS   ", 0
@@ -5744,9 +5826,9 @@ txt_title:  .byte "MIDIPLAY  V", MIDIPLAY_VERSION, " ", 0
 ch_t_title: .byte "MIDIPLAY  V", MIDIPLAY_VERSION, "               DRIVE", 0
         .assert .strlen("MIDIPLAY  V") + .strlen(MIDIPLAY_VERSION) + 15 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
 .if MP_VIS
-bar:        .byte " ^OPEN  ^PLAY  ^STOP  ^LIB  ^QUIT  ^GFX", 0
+bar:        .byte " ^OPEN  ^PLAY  RE^WIND  ^LIB  ^QUIT  ^GFX", 0
 .else
-bar:        .byte " ^OPEN  ^PLAY  ^STOP  ^LIB  ^QUIT", 0
+bar:        .byte " ^OPEN  ^PLAY  RE^WIND  ^LIB  ^QUIT", 0
 .endif
 txt_help:   .byte "O OPEN  SPACE PLAY/STOP  Q QUIT", 0
 txt_l_file: .byte "FILE", 0
@@ -5781,10 +5863,10 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 19 KB, ABOUT 4800 NOTES", 0
+txt_long:   .byte "TOO LONG: 19 KB AT MOST", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
 txt_notrk:  .byte "NO TRACK IN THE FILE", 0
-txt_many:   .byte "TOO MANY TRACKS: 16 AT MOST", 0
+txt_many:   .byte "OVER 16 TRACKS", 0
 txt_type2:  .byte "TYPE 2: NOT PLAYED", 0
 txt_smpte:  .byte "SMPTE TIME: NOT YET", 0
 txt_libok:  .byte "SOUNDS LOADED", 0
@@ -5960,10 +6042,11 @@ key:       .res 1
 tl_i:      .res 1
 tl_c:      .res 1
 tl_d:      .res 1
+tl_w:      .res 1               ; a row's last column (tl_rows)
 tl_k:      .res 1
 pk_k:      .res 1
 pk_r:      .res 1
-pk_cx:     .res 1
+pk_c:      .res 1               ; the chosen one's colour
 
 pf_x:      .res 1               ; (play_frame, ev_slot)
 pf_y:      .res 1
@@ -6007,13 +6090,14 @@ kb_lit:    .res INSTR_NV               ; each voice's key lit ($FF: none)
 tl_ch:     .res 16              ;  its rows' channels
 tl_n:      .res 1               ;  rows
 tl_sel:    .res 1               ;  the row chosen
+pp_shown:  .res 1               ; playing, as PLAY shows it
 tl_dirty:  .res 1               ;  not 0: all drawn again
 .if MP_VIS
 vis:       .res 1               ; the visualizer shown (0.27; 0: none)
 .endif
 solo:      .res 1               ; 1 + the channel played alone (0: none)
-view:      .res 1               ; the tab: 0 VOICES, 1 TRACKS, 2 the
-                                ;  list of sounds (in TRACKS)
+view:      .res 1               ; the tab: 0 VOICES, 1 TRACKS; its panel of
+                                ;  sounds there: 2 the keys its, 3 not
 pk_ch:     .res 1               ; the list of sounds: the channel,
 pk_old:    .res 1               ;  its ch_ovr before
 pk_i:      .res 1               ;  the instrument chosen

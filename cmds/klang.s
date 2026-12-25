@@ -48,7 +48,7 @@ CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
 CH_HALF_INK_L = $E1             ; (not used)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.31"
+.define KLANG_VERSION "0.32"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3053,7 +3053,15 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         inc mouse_on
         jsr pointer_on
 @move:
-@still: lda in_p1               ; the left button: pressed, let go, held
+@still: jsr wheel_poll          ; (0.32) the wheel: the list, 3 rows a notch
+        lda wheel               ;  (the choice stays, as with the scroll bar)
+        beq :+
+        lda l_top
+        ldx sb_max
+        jsr wheel_top
+        beq :+
+        jsr sb_set
+:       lda in_p1               ; the left button: pressed, let go, held
         and #MB_LEFT
         tax
         eor mb_prev
@@ -4156,6 +4164,8 @@ row_hi: .repeat 25, i           ; (0.11-0.?: in RODATA, CODE was full
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_WHEEL = 1                 ; the wheel (0.32)
+PORTS_WHEEL_HI = 1
 PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
         .include "ports.inc"
 
