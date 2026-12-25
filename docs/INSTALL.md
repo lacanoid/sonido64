@@ -20,6 +20,15 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 **Tried in VICE 3.10** (2026-12-18): the .d81's files extracted into a host folder, drive 10 that folder (`-drive10type 0 -devicebackend10 1 -busdevice10 -fs10 DIR`), `CD:RUN64` and `LOAD"RUN64",10`: RUN64, XDOS64 and UBENCH 0.73 started, Bench in `10:RUN64` with its 88 files. Then into a folder `DEMOS` and HELLO run: **without an REU, READY** (UBENCH not found in DEMOS); with one, back in Bench (from the REU). Bench wrote `MB64.CFG` into `DEMOS` (VICE drops the `//` path and uses the current directory). VICE's host-folder drive: `MD:`, `CD:NAME`, `CD←` work, `RUN64/A` opens a file in a folder; `CD//` answers 30 SYNTAX ERROR and `//RUN64/:A` ignores the path; `..` goes above the folder given to `-fs10`; the CBM file types are not kept (every file a PRG) unless `-fs10savep00` (P00/S00/U00 files).
 
+## Missing today (checked in the code, 0.83)
+
+- **Built since the design**: `SYS:` and `PROG:` (xdos64 with an REU, [FILEAPI.md](FILEAPI.md#as-built-083-step-4)): names through `f_open` only, and `SYS:` has a drive, no path. The REU's shell (`xl_shell`) comes back from any folder.
+- **No path anywhere**: KEEP has the shell's drive and name (12); nothing knows the folder.
+- **`//:NAME` is the partition's root, not home**: the launcher (`l_hook`; then the bare name), Bench (`MB64.CFG`, `-APPS`, GETINFO, TXED64, KLING, MIDIPLAY, every app of its table), GETINFO (`-APPS`, its EDIT), READ (TXED64), CHOOSE's swap (KLANG, READ, KLING), PREFS SCAN and UPDATEDB (`-APPS`).
+- **The bare name is the current folder**: CLI's `CLI.APP` and its `*:NAME` commands, Bench's `XDOS64`, MIDIPLAY's `GM.IN64`, HELP's pages.
+- **Bench started from a folder shows the root**: its first listing sends `CD//` (`ps_root`).
+- **Without an REU** the way back is the disk: lost when a program was run from another folder.
+
 ## Decided (the user, 2026-12-18)
 
 The home (below) it is, not the disk image ("not so nice"). Two helps to look at with it: **KICK64 finding the system** itself (the cartridge looks for RUN64 on the drives and partitions, then boots it from its home), and **assigns, logical names** (`SYS:`, `HELP:`, as AmigaDOS's), so a program names `SYS:UBENCH` and the home is said once. Fake folders only where a drive has no real ones.
