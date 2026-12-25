@@ -514,8 +514,8 @@ def main():
         c = C64([topet(l) for l in lines] + [topet('bye')], keys=[0x86], disk=disk, max_steps=300_000_000)
         c.load_prg(prg)
         c.run(sys_address(prg))
-        parts = fromp(c.out).split('\n> ')[1:]
-        for l, p, w in zip(lines, parts, want):
+        outs = fromp(c.out).split('\n> ')[1:]      # (not parts: 3 to 5 were skipped)
+        for l, p, w in zip(lines, outs, want):
             check('USE: ' + l, p.split('\n', 1)[1].rstrip('\n') if '\n' in p else '', w)
     if 3 in parts:                      # factor, sqrt, solve against Python
         rnd = random.Random(3)
