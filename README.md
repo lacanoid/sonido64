@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **Lessons 25 to 32, TEXTURE, BASSLINES, MOTION, CANON, ROOM, HOCKET, SUSPEND and ARRANGE: the course's disk 4, Lines** ([docs/CURRICULUM.md](docs/CURRICULUM.md); the user: "make lessons for volume 4"): the SID's three voices as an ensemble. One tune in six dresses; what a bass does; voices that go against each other; a round for three; room by octave, sound, filter and turns; one line shared by three voices, and bass and drums on one; a note held too long; seven parts put on three voices.
 - **Lessons 17 to 24, OFFBEAT, SIXEIGHT, SWING, TRIPLETS, CROSSING, RIFFS, BREATH and BUILDS: the course's disk 3, Groove** ([docs/CURRICULUM.md](docs/CURRICULUM.md); the user: "make lessons for volume 3"): not which note, but when. The ands between the beats; six as two threes or three twos; swing, in the C64's frames; three where two were; three against two and four against three; a riff kept alive by gate and filter; room to breathe; builds, holes and drops. Thirteen rhythms to tap.
 - **CARDS: `HOME` goes to the home stack** (the user: "cards should have an option to return to home stack"), the key or the button on the bar; SHIFT+HOME is the stack's first card.
 - **The lessons disk has CHECKLIST**, with the course as a list to tick (COURSE.CHK), **and SYSINFO**.

@@ -53,6 +53,16 @@ GROOVE
 23 BREATH     room for air
 24 BUILDS     here it comes
 
+LINES
+25 TEXTURE    thin and full
+26 BASSLINES  down below
+27 MOTION     which way
+28 CANON      say it again
+29 ROOM       not in the way
+30 HOCKET     one line, shared
+31 SUSPEND    a note too long
+32 ARRANGE    seven into three
+
 More will follow.
 
 Also here: ORGEL and KLANG, to play

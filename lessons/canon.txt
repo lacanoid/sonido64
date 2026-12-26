@@ -1,0 +1,274 @@
+; CANON: the twenty-eighth stack of lessons (docs/CURRICULUM.md, imitation
+; and canon): an echo, a call and its answer, the answer a fifth higher, a
+; round for three voices built bar on bar over C F G C, and why it fits.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK CANON
+
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST TWO   AD=0A SR=98 WAVE=TRI
+INST THREE AD=1A SR=76 WAVE=SAW
+INST FAR   AD=09 SR=33 WAVE=PUL PULSE=35%
+
+; ---- a round: three lines of two bars, over C F | G C
+
+PHRASE LINE1  T126 @"LEAD" O4 L4 EGFA GFE2
+PHRASE LINE2  T126 @"LEAD" O5 L4 C2DC <B>DC2
+PHRASE LINE3  T126 @"LEAD" O3 L2 CF<G>C
+PHRASE WHOLE  T126 @"LEAD" O4 L4 EGFA GFE2 >C2DC <B>DC2 O3 C2F2 <G2>C2
+PHRASE ROUND2
+  A: T126 @"LEAD" O4 L4 EGFA GFE2 >C2DC <B>DC2 O3 C2F2 <G2>C2 R1R1
+  B: R1R1 @"TWO" O4 L4 EGFA GFE2 >C2DC <B>DC2 O3 C2F2 <G2>C2
+PHRASE ROUND3
+  A: T126 @"LEAD" O4 L4 EGFA GFE2 >C2DC <B>DC2 O3 C2F2 <G2>C2 O4 EGFA GFE2 >C2DC <B>DC2
+  B: R1R1 @"TWO" O4 L4 EGFA GFE2 >C2DC <B>DC2 O3 C2F2 <G2>C2 O4 EGFA GFE2
+  C: R1R1 R1R1 @"THREE" O4 L4 EGFA GFE2 >C2DC <B>DC2 O3 C2F2 <G2>C2
+PHRASE STACKED
+  A: T126 @"LEAD" O5 L4 C2DC <B>DC2 C2DC <B>DC2
+  B: @"TWO" O4 L4 EGFA GFE2 EGFA GFE2
+  C: @"THREE" O3 L2 CF<G>C CF<G>C
+
+; ---- an echo
+
+PHRASE DRY
+  A: T108 @"LEAD" O4 L8 CEG4R2 DFA4R2 GECDE4R4 C1
+  B: @"FAR" L1 RRRR
+PHRASE ECHOED
+  A: T108 @"LEAD" O4 L8 CEG4R2 DFA4R2 GECDE4R4 C1
+  B: @"FAR" O4 L8 R4.CEG4R8 R4.DFA4R8 R4.GECDE R4.C8^2
+
+; ---- a call and an answer
+
+PHRASE CALLS
+  A: T116 @"LEAD" O4 L8 C4EGA4G4 R1 D4FAG4F4 R1
+  B: @"TWO" R1 O3 L8 C4EGA4G4 R1 D4FAG4F4
+PHRASE CHATS
+  A: T116 @"LEAD" O4 L8 C4EGA4G4 R1 D4FAG4F4 R1 C1
+  B: @"TWO" R1 O4 L8 E4DCD4<G4> R1 F4EDC4<B4> C1
+
+; ---- the answer higher
+
+PHRASE HIGH5
+  A: T112 @"LEAD" O4 L4 CDEC GFE2 DEDD <B2>C2
+  B: @"TWO" R1 O4 L4 GAB G >DC<B2 G2E2
+PHRASE CALL5  T92 @"LEAD" O4 L4 CEGR
+
+; ---- the questions
+
+PHRASE K1     =COPY
+  A: T126 @"LEAD" O4 L4 CDEG R1 AGEC R1
+  B: @"TWO" R1 O4 L4 CDEG R1 AGEC
+PHRASE K2     =COPY
+  A: T126 @"LEAD" O4 L4 EGG2 R1 FAA2 R1
+  B: @"TWO" R1 O3 L4 EGG2 R1 FAA2
+PHRASE K3     =OWN
+  A: T126 @"LEAD" O4 L4 CDEG R1 AGEC R1
+  B: @"TWO" R1 O4 L4 GFED R1 CDC2
+PHRASE K4     =OWN
+  A: T126 @"LEAD" O4 L4 EGG2 R1 FAA2 R1
+  B: @"TWO" R1 O4 L4 CCEC R1 DCC2
+
+PHRASE L1     =ONEB
+  A: T116 @"LEAD" O4 L4 CEGE >C<GEC R1
+  B: R4 @"TWO" O4 L4 CEGE >C<GEC R2.
+PHRASE L2     =TWOB
+  A: T116 @"LEAD" O4 L4 CEGE >C<GEC R1
+  B: R2 @"TWO" O4 L4 CEGE >C<GEC R2
+PHRASE L4     =FOURB
+  A: T116 @"LEAD" O4 L4 CEGE >C<GEC R1
+  B: R1 @"TWO" O4 L4 CEGE >C<GEC
+
+PHRASE TCALL
+  A: T104 @"CLICK" O5 C4C8C8C4C4C2C4
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Say it again"
+  TEXT 4 3 35
+  | One voice begins. Another one comes
+  | in, and then a third:
+  BUTTON 7 3 1 "Listen": PLAY ROUND3
+  BUTTON 7 16 2 "Only the tune": PLAY WHOLE
+  TEXT 9 3 35
+  | They all sing the *same* tune. They
+  | only start at different times, and it
+  | makes chords all by itself.
+  |
+  | It is a *round*. Children sing them,
+  | and the strictest composers wrote
+  | them for fun.
+  |
+  | At the end of this lesson you will
+  | know how to make one.
+  ON OPEN: WAIT 0.5; PLAY ROUND3
+
+CARD ECHOES "An echo"
+  TEXT 4 3 35
+  | Press *1* while it plays:
+  BUTTON 6 3 1 "Echo" LIT B: SET B FLIP
+  BUTTON 6 15 2 "Stop": STOP
+  BUTTON 6 27 3 "Play": AB DRY ECHOED
+  TEXT 8 3 35
+  | The smallest canon: the same notes, a
+  | beat and a half later, and *softer*.
+  | One voice more, and there is a whole
+  | valley around the tune.
+  |
+  | The SID has no echo built in. Games
+  | made one like this: a second voice,
+  | *late*.
+  ON OPEN: WAIT 0.5; AB DRY ECHOED
+
+CARD CALLING "Call and answer"
+  TEXT 4 3 35
+  | They take turns:
+  BUTTON 6 3 1 "The same": PLAY CALLS
+  BUTTON 6 18 2 "A reply": PLAY CHATS
+  TEXT 8 3 35
+  | First the low one *repeats* what the
+  | high one said. That is an *imitation*.
+  |
+  | Then it says something of its own,
+  | with the same rhythm: a *reply*. Work
+  | songs, gospel and blues live on it.
+  |
+  | You need not write twice as much. You
+  | only let somebody else say it.
+  ON OPEN: WAIT 0.3; PLAY CALLS; WAIT; PLAY CHATS
+
+CARD COPYQ QUIZ "Does it copy?"
+  QUESTION
+  TEXT 4 3 35
+  | The first voice, then the second.
+  | Does it say the same, or its own?
+  BUTTON 7 3 1 "It copies": ANSWER COPY
+  BUTTON 7 19 2 "Its own": ANSWER OWN
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK K1 K3 K2 K4
+  TEXT 13 3 35
+  | An octave lower is a copy, too.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK K1 K3 K2 K4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD HIGHER "The answer, higher"
+  TEXT 4 3 35
+  | A copy may start on *another* note:
+  BUTTON 6 3 1 "A fifth higher": PLAY HIGH5
+  TEXT 8 3 35
+  | The first voice starts on C, the
+  | second one on *G*. The steps are the
+  | same, so you know it at once. And
+  | since it is higher, you can tell them
+  | apart.
+  |
+  | A *fugue* begins like this, every one
+  | of them.
+  ON OPEN: WAIT 0.3; PLAY HIGH5
+
+CARD FIFTHQ QUIZ "Answer it"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | The call is *C E G*. Answer it a *fifth*
+  | higher: start on the marked G, and
+  | make the same jumps.
+  BUTTON 14 3 F1 "The call": PLAY CALL5; WAIT; ECHO G-4 B-4 D-5
+  TEXT 17 3 35
+  | Three notes. Up four semitones, then
+  | up three.
+  ON OPEN: SET NAMES ON; SET KEYS ON; SET LIGHTS OFF; MARK G-4; WAIT 0.5; PLAY CALL5; WAIT; ECHO G-4 B-4 D-5
+
+CARD LATEQ QUIZ "How late is it?"
+  QUESTION
+  TEXT 4 3 35
+  | The second voice has the same tune.
+  | How many beats after the first does
+  | it start?
+  BUTTON 8 3 1 "One": ANSWER ONEB
+  BUTTON 8 14 2 "Two": ANSWER TWOB
+  BUTTON 8 25 3 "Four": ANSWER FOURB
+  BUTTON 11 3 4 "Another": SAY ""; ASK L1 L2 L4
+  TEXT 14 3 35
+  | Count the notes of the first one till
+  | the second comes in.
+  ON OPEN: WAIT 0.5; ASK L1 L2 L4
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD MAKING "How a round is made"
+  TEXT 4 3 35
+  | Three lines of two bars each:
+  BUTTON 6 3 1 "First": PLAY LINE1
+  BUTTON 6 15 2 "Second": PLAY LINE2
+  BUTTON 6 28 3 "Third": PLAY LINE3
+  BUTTON 8 3 4 "All at once": PLAY STACKED
+  TEXT 10 3 35
+  | They were not written one after the
+  | other, but *on top* of each other, over
+  | the chords C F, G C.
+  |
+  | Then they were put in a row. That is
+  | the trick: a round is a *stack* laid on
+  | its side. Whoever comes in, there is
+  | always a line that fits.
+  ON OPEN: WAIT 0.3; PLAY LINE1; WAIT; PLAY LINE2; WAIT; PLAY LINE3; WAIT; PLAY STACKED
+
+CARD TAPCALL QUIZ "Answer with a tap"
+  QUESTION
+  TEXT 4 3 35
+  | The computer calls. You answer on
+  | *SPACE*, the same rhythm:
+  BUTTON 7 3 1 "The call": SAY ""; PLAY TCALL; WAIT; TAP TCALL
+  TEXT 10 6 28 CYAN
+  | X . X X X . X . X . . . X
+  TEXT 12 3 35
+  | Seven taps. The last one comes after
+  | a long note.
+  ON OPEN: WAIT 0.5; PLAY TCALL; WAIT; TAP TCALL
+
+CARD WHYQ QUIZ "Why does it fit?"
+  QUESTION
+  TEXT 4 3 35
+  | You want to write a round of your
+  | own. What must its lines share?
+  BUTTON 7 3 1 "The same rhythm": WRONG
+  BUTTON 9 3 2 "The same chords": RIGHT
+  BUTTON 11 3 3 "The same notes": WRONG
+  ON RIGHT: SAY "Right: C F G C under every line."
+  ON WRONG: SAY "They sound at the same time."
+
+CARD LAB "Two, then three"
+  BUTTON 4 3 1 "Two voices": PLAY ROUND2
+  BUTTON 4 20 2 "Three": PLAY ROUND3
+  TEXT 6 3 35
+  | Sing along: start with the first
+  | voice and keep to it when the second
+  | one comes in. It will try to pull you
+  | over.
+  |
+  | Then make one. Take *C F G C*, half a
+  | bar each. Write a line in the middle,
+  | one above it, one below. Put them in
+  | a row.
+  |
+  | ORGEL, on this disk, can play a loop
+  | while you play on top.
+  ON OPEN: WAIT 0.3; PLAY ROUND2
+
+CARD END "That is a canon"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | An *echo* is a voice that comes late.\
+  | *Call* and *answer*: take turns.\
+  | The answer may start *higher*.\
+  | A *round* is a stack on its side.
+  |
+  | Next: *ROOM*. Press *HOME*.
+  BUTTON 17 3 1 "From the start": GO FIRST
+  BUTTON 17 22 2 "The round": GO LAB
+  ON OPEN: WAIT 0.3; PLAY ROUND3

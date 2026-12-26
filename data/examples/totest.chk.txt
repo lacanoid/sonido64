@@ -22,6 +22,8 @@ By release, the newest first.
 [ ] CARDS SEVENTHS: READS WELL?
 [ ] CARDS: HOME KEY AND BUTTON
 [ ] CARDS SWING, RIFFS: READ, SOUND?
+[ ] CARDS ROOM: DARK BASS FREES TUNE?
+[ ] CARDS HOCKET, ARRANGE: SOUND?
 [ ] SEVENTHS 3: HOLD Q E T U, TAKEN?
 [ ] CARDS FUNCTIONS: READS WELL?
 [ ] FUNCTIONS 8: 1 SWAPS THE CHORDS
@@ -160,8 +162,6 @@ By release, the newest first.
 [ ] COBOL: BENCH RUN .CBL, LOADING...
 [ ] FORTRAN /R: LOADING, COMPILING
 
-0.78:
-[ ] BENCH: B ON 10'S IMAGE MOUNTS IT
 
 Fixed: you reported it
 ----------------------

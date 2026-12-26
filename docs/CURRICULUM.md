@@ -1,6 +1,6 @@
 # The music curriculum: 40 lessons on five disks
 
-The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: disks 1 to 3, lessons 1 to 24. All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has CARDS alone. Under each disk: what CARDS still needs for it.
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: disks 1 to 4, lessons 1 to 32. All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has CARDS alone. Under each disk: what CARDS still needs for it.
 
 ## Disk 1: foundations and the ear
 
@@ -49,18 +49,18 @@ When notes land. Built without new parts of CARDS. Could still come: GRID, a ste
 
 ## Disk 4: counterpoint, three-voice texture
 
-The three oscillators as an ensemble, not a lead and two fillers. Needs: phrases with voices muted one by one, the filter in scripts.
+The three oscillators as an ensemble, not a lead and two fillers. Built without new parts of CARDS. Could still come: voices of a phrase muted one by one, the filter in scripts.
 
 | # | Lesson | In it |
 | --- | --- | --- |
-| 25 | Texture and density | one voice, chords, melody and accompaniment, many voices |
-| 26 | Bass lines | pedal points, walking, octave jumps, root and fifth |
-| 27 | Contrary and oblique motion | two voices kept apart, one still |
-| 28 | Imitation and canon | delayed answers, call and response |
-| 29 | Avoiding collisions | registers, masking, pulse width and filter to make room |
-| 30 | Hocketing, voice cycling | one line traded across voices, for speed |
-| 31 | Suspension, resolution | 4-3 and 7-6, by gates and ties |
-| 32 | Arrangement lab | a dense piece cut down to its two or three strongest lines |
+| 25 | Texture and density (**TEXTURE**, built) | one voice, chords, melody and accompaniment, many voices |
+| 26 | Bass lines (**BASSLINES**, built) | pedal points, walking, octave jumps, root and fifth |
+| 27 | Contrary and oblique motion (**MOTION**, built) | two voices kept apart, one still |
+| 28 | Imitation and canon (**CANON**, built) | delayed answers, call and response |
+| 29 | Avoiding collisions (**ROOM**, built) | registers, masking, pulse width and filter to make room |
+| 30 | Hocketing, voice cycling (**HOCKET**, built) | one line traded across voices, for speed |
+| 31 | Suspension, resolution (**SUSPEND**, built) | 4-3 and 7-6, by gates and ties |
+| 32 | Arrangement lab (**ARRANGE**, built) | a dense piece cut down to its two or three strongest lines |
 
 ## Disk 5: modes, modulation, form
 

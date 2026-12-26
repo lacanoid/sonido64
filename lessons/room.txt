@@ -1,0 +1,286 @@
+; ROOM: the twenty-ninth stack of lessons (docs/CURRICULUM.md, avoiding
+; collisions): voices in one another's way: the same height, the same
+; sound, the same moment; room made by octaves, by pulse width and wave, by
+; the filter, by rests; wide chords low down.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK ROOM
+
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST THIN  AD=09 SR=88 WAVE=PUL PULSE=8%
+INST SAME  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST SOFT  AD=0A SR=86 WAVE=TRI
+INST BASS  AD=0A SR=98 WAVE=TRI
+INST BUZZ  AD=09 SR=A8 WAVE=SAW
+INST DARK  AD=09 SR=A8 WAVE=SAW FILTER=94 CUTOFF=14
+INST PAD   AD=4A SR=88 WAVE=TRI
+
+; ---- a tune, and a busy voice: in its way, below it
+
+PHRASE CROWDED
+  A: T112 @"LEAD" O4 L4 E2GE F2AF G2BG A4G4E2
+  B: @"SAME" O4 L8 GEGCGEGC AFACAFAC BGBDBGBD >C<GEG>C2<
+PHRASE CLEARED
+  A: T112 @"LEAD" O5 L4 E2GE F2AF G2BG A4G4E2
+  B: @"SAME" O3 L8 GEGCGEGC AFACAFAC BGBDBGBD >C<GEG>C2<
+PHRASE TUNE
+  A: T112 @"LEAD" O4 L4 E2GE F2AF G2BG A4G4E2
+PHRASE COLOURED
+  A: T112 @"LEAD" O4 L4 E2GE F2AF G2BG A4G4E2
+  B: @"SOFT" O4 L8 GEGCGEGC AFACAFAC BGBDBGBD >C<GEG>C2<
+
+; ---- low chords: close and wide
+
+PHRASE CLOSE1 =MUD
+  A: T80 @"BUZZ" O2 L2 (CEG)(FA>C) (<B>DG)(CEG)
+PHRASE CLOSE2 =MUD
+  A: T80 @"BUZZ" O2 L2 (DFA)(CEG) (DGB)(CEG)
+PHRASE WIDE1  =CLEAN
+  A: T80 @"BUZZ" O2 L2 (CG>E)(F>CA) (<G>D>B)(CG>E)
+PHRASE WIDE2  =CLEAN
+  A: T80 @"BUZZ" O2 L2 (DA>F)(CG>E) (<G>D>B)(CG>E)
+
+; ---- the filter: a bright bed, a dark one
+
+PHRASE BRIGHTB
+  A: T108 @"THIN" O4 L4 EGAG E2D2 EGAB >C1
+  B: @"BUZZ" O3 L8 CGCGCGCG <A>E<A>E<G>D<G>D CGCGFCGD C1
+PHRASE DARKB
+  A: T108 @"THIN" O4 L4 EGAG E2D2 EGAB >C1
+  B: @"DARK" O3 L8 CGCGCGCG <A>E<A>E<G>D<G>D CGCGFCGD C1
+
+; ---- the time: both at once, or in turns
+
+PHRASE BOTHAT =TALKS
+  A: T112 @"LEAD" O4 L8 EGAGE4D4 EGAGC2 EGAGE4D4 EDC2.
+  B: @"SOFT" O3 L8 GEGAG4B4 GEGFE2 GEGAG4B4 GFE2.
+PHRASE INTURN =LISTENS
+  A: T112 @"LEAD" O4 L8 EGAGE2 EGAGC2 EGAGE2 EDC2.
+  B: @"SOFT" O3 L8 R2GAB>C< R2GFED R2GAB>C< R1
+PHRASE BOTH2  =TALKS
+  A: T112 @"LEAD" O4 L8 G4E4GAG4 F4D4FGF4 E4C4EFE4 D1
+  B: @"SOFT" O3 L8 E4GEE4EG D4FDD4DF C4ECC4CE <B1
+PHRASE TURN2  =LISTENS
+  A: T112 @"LEAD" O4 L8 GAG4E2 FGF4D2 EFE4C2 D1
+  B: @"SOFT" O3 L8 R2CEG4 R2<GB>D4 R2CEG4 <B1
+
+; ---- can you hear the tune?
+
+PHRASE V1     =HIDDEN
+  A: T116 @"LEAD" O4 L4 C2ED G2E2
+  B: @"SAME" O4 L8 GECEGECE BGEGBGEG
+PHRASE V2     =PLAIN
+  A: T116 @"LEAD" O5 L4 C2ED G2E2
+  B: @"SOFT" O3 L8 GECEGECE BGEGBGEG
+PHRASE V3     =HIDDEN
+  A: T116 @"LEAD" O4 L4 G2FE D2C2
+  B: @"SAME" O4 L8 CEGECEGE <GB>DF<GB>EC
+PHRASE V4     =PLAIN
+  A: T116 @"LEAD" O5 L4 G2FE D2C2
+  B: @"SOFT" O3 L8 CEGECEGE <GB>DF<GB>EC
+
+; ---- the end: everything in its place
+
+PHRASE PLACED
+  A: T112 @"LEAD" O5 L4 E2GE F2D2 L8 EGAGE4D4 C2.R4
+  B: @"THIN" O4 L8 R2.CD R2AGFD C2<B2 R4GEC4R4
+  C: @"BASS" O3 L4 CR<G>R FR<G>R CR<G>R C2.R4
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "In each other's way"
+  TEXT 4 3 35
+  | Two voices, and one is the tune. Can
+  | you follow it? Now press *1*:
+  BUTTON 7 3 1 "Make room" LIT B: SET B FLIP
+  BUTTON 7 19 2 "Stop": STOP
+  BUTTON 7 29 3 "Play": AB CROWDED CLEARED
+  TEXT 9 3 35
+  | The notes have the same names. Only
+  | the *octaves* are others, and suddenly
+  | there is a tune.
+  |
+  | Two people who speak at once, in the
+  | same voice, are noise. This lesson is
+  | about *room*.
+  ON OPEN: WAIT 0.5; AB CROWDED CLEARED
+
+CARD HEIGHT "Room above and below"
+  BUTTON 4 3 1 "The tune alone": PLAY TUNE
+  BUTTON 6 3 2 "In its way": PLAY CROWDED
+  BUTTON 6 20 3 "An octave off": PLAY CLEARED
+  TEXT 8 3 35
+  | The first and best way: give every
+  | voice its own *height*.
+  |
+  | The bass below C-3, the middle from
+  | there to C-5, the tune above. They
+  | may visit, but they do not live
+  | there.
+  |
+  | On a small speaker the lowest octave
+  | is hardly there at all. Do not hide
+  | anything important in it.
+  ON OPEN: WAIT 0.3; PLAY TUNE; WAIT; PLAY CROWDED; WAIT; PLAY CLEARED
+
+CARD HEARQ QUIZ "Can you hear the tune?"
+  QUESTION
+  TEXT 4 3 35
+  | A slow tune, and quick notes. Is the
+  | tune hidden, or free?
+  BUTTON 7 3 1 "Hidden": ANSWER HIDDEN
+  BUTTON 7 16 2 "Free": ANSWER PLAIN
+  BUTTON 10 3 3 "Another": SAY ""; ASK V1 V2 V3 V4
+  ON OPEN: WAIT 0.5; ASK V1 V2 V3 V4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD SOUND "Another voice"
+  TEXT 4 3 35
+  | Sometimes both must stay where they
+  | are. Then change the *sound*:
+  BUTTON 7 3 1 "Both alike": PLAY CROWDED
+  BUTTON 7 19 2 "Two sounds": PLAY COLOURED
+  TEXT 9 3 35
+  | The tune keeps its pulse wave. The
+  | quick notes are a *triangle* now, soft
+  | and round, and they step back.
+  |
+  | A rule of thumb: the tune has the
+  | brightest sound. A wide pulse is
+  | full, a narrow one is thin and cuts
+  | through, a triangle never fights.
+  ON OPEN: WAIT 0.3; PLAY CROWDED; WAIT; PLAY COLOURED
+
+CARD LOWDOWN "Low chords"
+  TEXT 4 3 35
+  | The same four chords, low down:
+  BUTTON 6 3 1 "Close": PLAY CLOSE1
+  BUTTON 6 15 2 "Wide": PLAY WIDE1
+  TEXT 8 3 35
+  | *Close*, a third in the cellar growls.
+  | That is no wrong note: low notes need
+  | more *room* than high ones.
+  |
+  | *Wide*, the low two are a fifth or an
+  | octave apart, and the third sings on
+  | top.
+  |
+  | So: big steps below, small ones
+  | above. Like a staircase that gets
+  | easier.
+  ON OPEN: WAIT 0.3; PLAY CLOSE1; WAIT; PLAY WIDE1
+
+CARD LOWQ QUIZ "Close or wide?"
+  QUESTION
+  TEXT 4 3 35
+  | How do the chords stand?
+  BUTTON 6 3 1 "Close": ANSWER MUD
+  BUTTON 6 15 2 "Wide": ANSWER CLEAN
+  BUTTON 9 3 3 "Another": SAY ""; ASK CLOSE1 WIDE1 CLOSE2 WIDE2
+  ON OPEN: WAIT 0.5; ASK CLOSE1 WIDE1 CLOSE2 WIDE2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD PUTTHIRD QUIZ "Where does the E go?"
+  QUESTION
+  TEXT 4 3 35
+  | You have a low C and the G above it.
+  | The chord needs its E. Where do you
+  | put it?
+  BUTTON 8 3 1 "Between them": WRONG
+  BUTTON 10 3 2 "High above": RIGHT
+  BUTTON 12 3 3 "Below the C": WRONG
+  ON RIGHT: SAY "Right: C, G, and E on top."; PLAY WIDE1
+  ON WRONG: SAY "Low notes need room."
+
+CARD FILTERS "Under a blanket"
+  TEXT 4 3 35
+  | The bass is a buzzing saw, and the
+  | tune is thin:
+  BUTTON 7 3 1 "Bright bass": PLAY BRIGHTB
+  BUTTON 7 20 2 "Dark bass": PLAY DARKB
+  TEXT 9 3 35
+  | The *filter* takes the top off the
+  | bass. It is as strong as before, but
+  | the bright part of the room is free
+  | now, and the tune moves in.
+  |
+  | The SID has one filter. The voice you
+  | spend it on should be the one that is
+  | in the way.
+  ON OPEN: WAIT 0.3; PLAY BRIGHTB; WAIT; PLAY DARKB
+
+CARD TIMING "Room in time"
+  TEXT 4 3 35
+  | The last way is the cheapest: do not
+  | talk at the same time.
+  BUTTON 7 3 1 "Both at once": PLAY BOTHAT
+  BUTTON 7 21 2 "In turns": PLAY INTURN
+  TEXT 9 3 35
+  | When the tune holds a long note, the
+  | second voice has its say. When the
+  | tune goes on, it is quiet.
+  |
+  | It plays *half* the notes, and you hear
+  | twice as many of them.
+  ON OPEN: WAIT 0.3; PLAY BOTHAT; WAIT; PLAY INTURN
+
+CARD TURNQ QUIZ "Does it listen?"
+  QUESTION
+  TEXT 4 3 35
+  | Does the second voice talk all the
+  | time, or does it wait for its turn?
+  BUTTON 7 3 1 "It talks": ANSWER TALKS
+  BUTTON 7 18 2 "It waits": ANSWER LISTENS
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK BOTHAT INTURN BOTH2 TURN2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK BOTHAT INTURN BOTH2 TURN2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD REPAIR QUIZ "You cannot hear the tune"
+  QUESTION
+  TEXT 4 3 35
+  | In your piece the tune gets lost.
+  | What do you try *first*?
+  BUTTON 7 3 1 "Turn it up": WRONG
+  BUTTON 9 3 2 "Move what covers it": RIGHT
+  BUTTON 11 3 3 "Double it": WRONG
+  ON RIGHT: SAY "Right: make room, not noise."
+  ON WRONG: SAY "Something is standing before it."
+
+CARD LAB "The workbench"
+  TEXT 4 3 35
+  | Four ways to make room:
+  BUTTON 6 3 1 "The crowd": PLAY CROWDED
+  BUTTON 6 20 2 "Height": PLAY CLEARED
+  BUTTON 8 3 3 "Sound": PLAY COLOURED
+  BUTTON 8 20 4 "Filter": PLAY DARKB
+  BUTTON 10 3 5 "Turns": PLAY INTURN
+  BUTTON 10 20 6 "All of it": PLAY PLACED
+  TEXT 12 3 35
+  | In the last one there are three
+  | voices, and none of them ever has to
+  | shout. Follow each one in turn: you
+  | can.
+  |
+  | KLANG, on this disk, shows what each
+  | wave and pulse width does.
+  ON OPEN: WAIT 0.3; PLAY PLACED
+
+CARD END "That is room"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | Every voice has its own *height*,\
+  | its own *sound*,\
+  | and its own *moment*.\
+  | Low chords stand *wide*.\
+  | The *filter* clears the top.
+  |
+  | Next: *HOCKET*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "All of it": PLAY PLACED
+  ON OPEN: WAIT 0.3; PLAY PLACED

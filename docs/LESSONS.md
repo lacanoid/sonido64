@@ -170,6 +170,15 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 - **CROSSING**: 3 on 2 and 4 on 3 on their grids, said and tapped; a cell of three in bars of four. **RIFFS**: gate, filter, one note changed; the riff stays, the chords move.
 - **BREATH**: commas, short, long and tied, attack, a bar of nothing. **BUILDS**: fuller, higher, nearer, joined; the hole; fills; a pedal without drums.
 
+### The eight of Lines, as built
+
+(2026-12-26; the user: "make lessons for volume 4".) 11 to 13 cards and four or five questions each, 5-8 KB, with today's CARDS.
+
+- **TEXTURE**: a tune alone, in octaves, over a drone, in chords, carried, against another; thin, then full. **BASSLINES**: root, fifth, octaves, a walk, the leading note, a pedal, with the kick.
+- **MOTION**: parallel, contrary, oblique; octaves and fifths melt. **CANON**: echo, call and answer, the answer a fifth higher, a round over C F G C.
+- **ROOM**: height, sound, filter, turns; low chords wide. **HOCKET**: a line dealt to two and three voices (the same notes, checked), bells that ring, bass and drums on one voice.
+- **SUSPEND**: ready, rub, rest; 4-3, 7-6, 9-8; a chain; Gsus4 and G held. **ARRANGE**: seven parts on three voices, a chord on one (`ARP=`), what may go, a song laid out.
+
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 
 | Question | Decided |

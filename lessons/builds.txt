@@ -315,8 +315,7 @@ CARD END "The end of Groove"
   | A *pedal* does it without a drum.\
   | Big needs small before it.
   |
-  | Eight lessons: well done! *HOME* shows
-  | where stars are missing.
+  | Next: *TEXTURE*. Press *HOME*.
   BUTTON 19 3 1 "From the start": GO FIRST
   BUTTON 19 22 2 "The workbench": GO LAB
   ON OPEN: WAIT 0.3; PLAY WHOLE

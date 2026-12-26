@@ -1,0 +1,263 @@
+; HOCKET: the thirtieth stack of lessons (docs/CURRICULUM.md, hocketing,
+; voice cycling): one line shared out among the voices, note by note: two
+; who take turns, three in a circle, notes that ring on because the voice is
+; not needed yet; two jobs for one voice (bass and drums).
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK HOCKET
+
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST LEAD  AD=09 SR=66 WAVE=PUL PULSE=35%
+INST BELL  AD=0B SR=0A WAVE=TRI
+INST ROUND AD=09 SR=66 WAVE=TRI
+INST EDGE  AD=09 SR=66 WAVE=SAW
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=06 SR=00 WAVE=NOI
+INST BASS  AD=08 SR=66 WAVE=PUL PULSE=40%
+
+; ---- a line of eighths: one voice, two, three
+
+PHRASE SOLO
+  A: T116 @"LEAD" O4 L8 CEGEAGEC DFAFGFD<B >CEGE>C<GEG C1
+  B: @"ROUND" L1 RRRR
+PHRASE DUO
+  A: T116 @"LEAD" O4 L8 CRGRARER DRARGRDR CRGR>CR<ER C1
+  B: @"ROUND" O4 L8 RERERGRC RFRFRFR<B> RERERGRG R1
+PHRASE LEFTH  T116 @"LEAD" O4 L8 CRGRARER DRARGRDR CRGR>CR<ER C1
+PHRASE RIGHTH T116 @"ROUND" O4 L8 RERERGRC RFRFRFR<B> RERERGRG R1
+PHRASE TRIO
+  A: T116 @"LEAD" O4 L8 CRRERRER RFRRGRR<B> RRGRRGRR C1
+  B: @"ROUND" O4 L8 RERRARRC RRARRFRR CRRERRER R1
+  C: @"EDGE" O4 L8 RRGRRGRR DRRFRRDR RERR>CRR<G R1
+
+; ---- a run in sixteenths: one voice, three that ring
+
+PHRASE CUT
+  A: T100 @"BELL" O4 L16 CEG>CEC<GE G>CEGEC<GE FA>CFAFC<A >CFAFC<AFA O4 C1
+PHRASE RINGS
+  A: T100 @"BELL" O4 L16 CRR>CRR<GR R>CRRERR<E RR>CRRFRR CRRFRR<FR O4 C1
+  B: @"BELL" O4 L16 RERR>ERR<E RR>ERRCRR <FRR>FRRCR RFRRCRR<A R1
+  C: @"BELL" O4 L16 RRGRR>CRR <GRR>GRR<GR RARR>ARR<A RR>ARR<ARR R1
+
+; ---- the questions
+
+PHRASE H1     =SHARED
+  A: T112 @"LEAD" O4 L8 CRERGRER CRERGRR4
+  B: @"EDGE" O4 L8 RGRCRCRG RGRCRCR4
+PHRASE H2     =SHARED
+  A: T112 @"LEAD" O4 L8 GRFRERDR CRERC4R4
+  B: @"ROUND" O3 L8 RBRARGRB RGRBR4R4
+PHRASE H3     =SINGLE
+  A: T112 @"LEAD" O4 L8 CGECGCEG CGECGCR4
+PHRASE H4     =SINGLE
+  A: T112 @"ROUND" O4 L8 G<B>F<A>E<G>D<B >C<G>E<B>C4R4
+
+PHRASE R1     =LONGR
+  A: T96 @"BELL" O4 L8 CRRCRRCR RCRRC2^8
+  B: @"BELL" O4 L8 RERRERRE RRE2^8R4
+  C: @"BELL" O4 L8 RRGRRGRR GRRG2^8R8
+PHRASE R2     =SHORTR
+  A: T96 @"BELL" O4 L8 CEGCEGCE GCEGC2
+
+; ---- two jobs for one voice
+
+PHRASE JUSTB  T112 @"BASS" O3 L8 [CRCCRCRC <ARAARARA>]2
+PHRASE JUSTD  T112 [@"KICK" O2 C8R8R8R8 @"SNARE" O5 C8R8 @"KICK" O2 C8R8]4
+PHRASE ONEV
+  A: T112 [@"KICK" O2 C8 @"BASS" O3 R8C8C8 @"SNARE" O5 C8 @"BASS" O3 C8 @"KICK" O2 C8 @"BASS" O3 C8 @"KICK" O2 C8 @"BASS" O2 R8A8A8 @"SNARE" O5 C8 @"BASS" O2 A8 @"KICK" O2 C8 @"BASS" O2 A8]2
+PHRASE ONEVS
+  A: T112 [@"KICK" O2 C8 @"BASS" O3 R8C8C8 @"SNARE" O5 C8 @"BASS" O3 C8 @"KICK" O2 C8 @"BASS" O3 C8 @"KICK" O2 C8 @"BASS" O2 R8A8A8 @"SNARE" O5 C8 @"BASS" O2 A8 @"KICK" O2 C8 @"BASS" O2 A8]2
+  B: @"LEAD" O4 L8 E4GRA4GR E4CRD4ER E4GR>C4<BR A4GRE2
+  C: @"ROUND" O4 L8 [RCRCRCRC RCRCRCRC]2
+
+; ---- to tap
+
+PHRASE THALF
+  A: T96 @"CLICK" O5 L8 RCRCRCRC R C4
+  B: @"KICK" O2 L4 CCCCC8
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "One line, shared"
+  TEXT 4 3 35
+  | A quick line. Now press *1*:
+  BUTTON 6 3 1 "Share it" LIT B: SET B FLIP
+  BUTTON 6 18 2 "Stop": STOP
+  BUTTON 6 28 3 "Play": AB SOLO DUO
+  TEXT 8 3 35
+  | Not a note is added or taken away.
+  | But now *two* play it, note for note
+  | in turn, and it starts to glitter.
+  |
+  | Singers in the Middle Ages did it and
+  | called it a *hocket*: a hiccup. Bell
+  | ringers do it because nobody has more
+  | than two hands.
+  ON OPEN: WAIT 0.5; AB SOLO DUO
+
+CARD HALVES "Half a line each"
+  BUTTON 4 3 1 "The first": PLAY LEFTH
+  BUTTON 4 19 2 "The second": PLAY RIGHTH
+  BUTTON 6 3 3 "Both": PLAY DUO
+  TEXT 8 7 26 GREEN
+  | X . X . X . X .
+  TEXT 10 7 26 CYAN
+  | . X . X . X . X
+  TEXT 12 3 35
+  | Alone, each half limps. Nobody has
+  | the tune: it is *between* them.
+  |
+  | The first is on the beat, the second
+  | on the *ands*. You know those from
+  | OFFBEAT. This is harder than it
+  | looks, so try it.
+  ON OPEN: WAIT 0.3; PLAY LEFTH; WAIT; PLAY RIGHTH; WAIT; PLAY DUO
+
+CARD TAPH QUIZ "Be the second one"
+  QUESTION
+  TEXT 4 3 35
+  | The low drum is the first voice. Be
+  | the *second*, between its beats:
+  TEXT 7 9 24 CYAN
+  | . X . X . X . X . X
+  BUTTON 9 3 1 "Hear it": SAY ""; PLAY THALF; WAIT; TAP THALF
+  TEXT 12 3 35
+  | Five even taps on *SPACE*. The drum is
+  | silent then: hear it in your head.
+  ON OPEN: WAIT 0.5; PLAY THALF; WAIT; TAP THALF
+
+CARD SHAREQ QUIZ "One player or two?"
+  QUESTION
+  TEXT 4 3 35
+  | Is it one voice, or do two of them
+  | share the line? Listen to the *sound*
+  | of every second note.
+  BUTTON 8 3 1 "One": ANSWER SINGLE
+  BUTTON 8 14 2 "They share": ANSWER SHARED
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK H1 H3 H2 H4
+  ON OPEN: KEY ANY; WAIT 0.5; ASK H1 H3 H2 H4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD RINGING "Let it ring"
+  TEXT 4 3 35
+  | A run of bells, on one voice and on
+  | three:
+  BUTTON 7 3 1 "One voice": PLAY CUT
+  BUTTON 7 19 2 "Three": PLAY RINGS
+  TEXT 9 3 35
+  | A SID voice plays one note at a time.
+  | The next note *cuts off* the last one,
+  | and a bell must not be cut.
+  |
+  | With three in a *circle*, each has two
+  | notes' time to ring, while the others
+  | play. A harp, a piano with its pedal
+  | down: that is how you get them.
+  |
+  | It is called *voice cycling*.
+  ON OPEN: WAIT 0.3; PLAY CUT; WAIT; PLAY RINGS
+
+CARD RINGQ QUIZ "Cut off, or ringing?"
+  QUESTION
+  TEXT 4 3 35
+  | Do the notes ring into each other, or
+  | does each one stop the last?
+  BUTTON 7 3 1 "They ring": ANSWER LONGR
+  BUTTON 7 18 2 "Cut off": ANSWER SHORTR
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK R1 R2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK R1 R2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD CIRCLEQ QUIZ "Go round"
+  QUESTION
+  TEXT 4 3 35
+  | Three voices share a run, one after
+  | the other. Which one plays the
+  | *seventh* note?
+  BUTTON 8 3 1 "The first": RIGHT
+  BUTTON 10 3 2 "The second": WRONG
+  BUTTON 12 3 3 "The third": WRONG
+  ON RIGHT: SAY "Right: it plays 1, 4, 7, 10."
+  ON WRONG: SAY "1 2 3, 1 2 3, and then?"
+
+CARD THREEUP "Three in a line"
+  TEXT 4 3 35
+  | The first tune once more, in a circle
+  | of three sounds:
+  BUTTON 7 3 1 "Two": PLAY DUO
+  BUTTON 7 13 2 "Three": PLAY TRIO
+  BUTTON 7 25 3 "One": PLAY SOLO
+  TEXT 9 3 35
+  | Three into eight does not go. So the
+  | *colours* move against the beat, like
+  | the figures of three in CROSSING.
+  | One simple line, and it never sounds
+  | the same twice.
+  ON OPEN: WAIT 0.3; PLAY TRIO
+
+CARD TWOJOBS "Two jobs, one voice"
+  TEXT 4 3 35
+  | The other way round: *one* voice does
+  | the work of two.
+  BUTTON 7 3 1 "Bass": PLAY JUSTB
+  BUTTON 7 14 2 "Drums": PLAY JUSTD
+  BUTTON 7 26 3 "In one": PLAY ONEV
+  BUTTON 9 3 4 "And two more voices": PLAY ONEVS
+  TEXT 11 3 35
+  | A drum needs its voice for a few
+  | hundredths of a second. The rest of
+  | the time the voice is free, so the
+  | *bass* moves in between.
+  |
+  | Your ear fills in what was left out.
+  | Nearly every C64 tune is built on
+  | this: now two voices are free.
+  ON OPEN: WAIT 0.3; PLAY ONEV; WAIT; PLAY ONEVS
+
+CARD FREEQ QUIZ "What have you won?"
+  QUESTION
+  TEXT 4 3 35
+  | Bass, kick and snare share one voice.
+  | How many are left for the tune and
+  | its company?
+  BUTTON 8 3 1 "None": WRONG
+  BUTTON 10 3 2 "One": WRONG
+  BUTTON 12 3 3 "Two": RIGHT
+  ON RIGHT: SAY "Right: three less one."; PLAY ONEVS
+  ON WRONG: SAY "The SID has three."
+
+CARD LAB "The workbench"
+  BUTTON 4 3 1 "One voice": PLAY SOLO
+  BUTTON 4 20 2 "Two": PLAY DUO
+  BUTTON 6 3 3 "Three": PLAY TRIO
+  BUTTON 6 20 4 "Bells": PLAY RINGS
+  BUTTON 8 3 5 "Bass and drums": PLAY ONEV
+  BUTTON 10 3 6 "The whole band": PLAY ONEVS
+  TEXT 12 3 35
+  | The band has a tune, chords' ends on
+  | the ands, a bass, a kick and a snare.
+  | *Five* parts on *three* voices.
+  |
+  | Listen to a C64 game you like, and
+  | count its parts. Then count the
+  | voices again.
+  ON OPEN: WAIT 0.3; PLAY ONEVS
+
+CARD END "That is a hocket"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | A line can be *shared*, note by note.\
+  | In a *circle* the notes can ring.\
+  | The colours go against the beat.\
+  | One voice may have *two* jobs.
+  |
+  | Next: *SUSPEND*. Press *HOME*.
+  BUTTON 17 3 1 "From the start": GO FIRST
+  BUTTON 17 22 2 "The band": PLAY ONEVS
+  ON OPEN: WAIT 0.3; PLAY ONEVS

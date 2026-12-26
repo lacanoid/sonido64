@@ -1,0 +1,311 @@
+; SUSPEND: the thirty-first stack of lessons (docs/CURRICULUM.md,
+; suspension, resolution): a note held over into the next chord, where it
+; rubs, and its step down: 4-3, 7-6, 9-8; ready, rub, rest; a chain of them;
+; sus chords as a colour. Notes are held by ties, as the SID's gate is.
+; The lines: docs/CARDS.md. All of it written for this.
+; The chords to be held: keys that give no phantom key.
+
+STACK SUSPEND
+
+INST PLAIN AD=1A SR=A8 WAVE=PUL PULSE=35%
+INST LEAD  AD=1A SR=B8 WAVE=PUL PULSE=35%
+INST MID   AD=2A SR=78 WAVE=TRI
+INST BASS  AD=0A SR=A8 WAVE=TRI
+
+; ---- C to G, with and without the C held over; home again
+
+PHRASE SMOOTH
+  A: T84 @"LEAD" O5 Q8 L2 C1 <B1 >C1
+  B: @"MID" O4 L1 EDE
+  C: @"BASS" O3 L1 C<G>C
+PHRASE HELD
+  A: T84 @"LEAD" O5 Q8 L2 C1^2 <B2 >C1
+  B: @"MID" O4 L1 EDE
+  C: @"BASS" O3 L1 C<G>C
+
+; ---- the three steps
+
+PHRASE READY  T84 @"MID" O4 L1 (EG>C)
+PHRASE RUB    T84 @"MID" O4 L1 (DG>C)
+PHRASE REST   T84 @"MID" O4 L1 (DGB)
+PHRASE THREE
+  A: T84 @"LEAD" O5 Q8 C1^2<B2^1
+  B: @"MID" O4 Q8 G1^1^1
+  C: @"BASS" O4 Q8 E1D1^1
+
+; ---- 4-3, 7-6, 9-8
+
+PHRASE SFOUR
+  A: T80 @"LEAD" O5 Q8 C1^2<B2
+  B: @"MID" O4 Q8 E1D1
+  C: @"BASS" O3 Q8 C1<G1
+PHRASE SSEVEN
+  A: T80 @"LEAD" O5 Q8 C1^2<B2
+  B: @"MID" O4 Q8 E1F1
+  C: @"BASS" O3 Q8 A1D1
+PHRASE SNINE
+  A: T80 @"LEAD" O4 Q8 B1^2A2
+  B: @"MID" O4 Q8 D1C1
+  C: @"BASS" O3 Q8 G1A1
+
+; ---- a chain
+
+PHRASE CHAIN
+  A: T88 @"LEAD" O5 Q8 C2.<B2A2G2F2E4^2
+  B: @"BASS" O4 Q8 E2D2C2<B2A2G2>C2
+PHRASE UNCHAIN
+  A: T88 @"LEAD" O5 Q8 C2<B2A2G2F2E2^2
+  B: @"BASS" O4 Q8 E2D2C2<B2A2G2>C2
+
+; ---- the questions: held over or not
+
+PHRASE U1     =HOLDS
+  A: T100 @"LEAD" O5 Q8 C1^2<B2 >C1
+  B: @"MID" O4 L1 EDE
+  C: @"BASS" O3 L1 C<G>C
+PHRASE U2     =HOLDS
+  A: T100 @"LEAD" O4 Q8 F1^2E2 F1
+  B: @"MID" O3 L1 B>C<A
+  C: @"BASS" O2 L1 G>CF
+PHRASE U3     =GOES
+  A: T100 @"LEAD" O5 Q8 C1<B1 >C1
+  B: @"MID" O4 L1 EDE
+  C: @"BASS" O3 L1 C<G>C
+PHRASE U4     =GOES
+  A: T100 @"LEAD" O4 Q8 F1E1 F1
+  B: @"MID" O3 L1 B>C<A
+  C: @"BASS" O2 L1 G>CF
+
+; ---- does it come to rest?
+
+PHRASE V1     =RESTS
+  A: T96 @"LEAD" O5 Q8 C1^2<B2^1
+  B: @"MID" O4 Q8 E1D1^1
+  C: @"BASS" O3 Q8 C1<G1^1
+PHRASE V2     =RESTS
+  A: T96 @"LEAD" O4 Q8 F1^2E2^1
+  B: @"MID" O3 Q8 B1>C1^1
+  C: @"BASS" O2 Q8 G1>C1^1
+PHRASE V3     =HANGS
+  A: T96 @"LEAD" O5 Q8 C1^1^1
+  B: @"MID" O4 Q8 E1D1^1
+  C: @"BASS" O3 Q8 C1<G1^1
+PHRASE V4     =HANGS
+  A: T96 @"LEAD" O4 Q8 F1^1^1
+  B: @"MID" O3 Q8 B1>C1^1
+  C: @"BASS" O2 Q8 G1>C1^1
+
+; ---- sus as a colour
+
+PHRASE SUSPOP
+  A: T116 @"LEAD" O4 L8 [(DG>C)(DG>C)R(DG>C)R4(DGB)4 (DGB)(DGB)R(DGB)R4(DGB)4]2
+PHRASE OPENS
+  A: T92 @"MID" O4 L1 (CFG)(CDG)(CFG)(CEG)
+
+; ---- a slow song
+
+PHRASE SONG
+  A: T84 @"LEAD" O5 Q8 E2D2 C2.<B4 >C2.<B4 >D2F2^4E4^2^1
+  B: @"MID" O4 Q8 G2G2 A2E2 F2F2 D2<B2 >C1 C1
+  C: @"BASS" O3 Q8 C2<B2 A2G2 F2D2 G2G2 >C1<C1
+
+PHRASE RUBLOW T84 @"MID" O3 L1 (G>CD)
+PHRASE STEP2  T84 @"PLAIN" O4 L2 CO3BR1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "A note too long"
+  TEXT 4 3 35
+  | C, G, C. Press *1* while they go
+  | round:
+  BUTTON 7 3 1 "Hold on" LIT B: SET B FLIP
+  BUTTON 7 17 2 "Stop": STOP
+  BUTTON 7 27 3 "Play": AB SMOOTH HELD
+  TEXT 9 3 35
+  | The chord has changed, and one voice
+  | has *not*. It stays on its old note, it
+  | rubs, and then it gives in.
+  |
+  | That is a *suspension*. It is made of
+  | nothing: one note, a little too long.
+  | It is one of the loveliest things in
+  | music.
+  ON OPEN: WAIT 0.5; AB SMOOTH HELD
+
+CARD STEPS "Ready, rub, rest"
+  BUTTON 4 3 1 "Ready": PLAY READY
+  TEXT 4 16 21
+  | C fits: C, E and G
+  BUTTON 6 3 2 "Rub": PLAY RUB
+  TEXT 6 16 21
+  | C stays; G is here
+  BUTTON 8 3 3 "Rest": PLAY REST
+  TEXT 8 16 21
+  | down to B: it is G
+  BUTTON 10 3 4 "In a row": PLAY THREE
+  TEXT 12 3 35
+  | *Ready*: the note belongs to the chord,
+  | and nobody thinks about it.\
+  | *Rub*: the others move and it does not.
+  | On the beat, so you notice.\
+  | *Rest*: one step *down*, and all is well.
+  |
+  | Leave out one of the three, and it
+  | is only a wrong note.
+  ON OPEN: WAIT 0.3; PLAY READY; WAIT; PLAY RUB; WAIT; PLAY REST
+
+CARD HOLDQ QUIZ "Does one hold on?"
+  QUESTION
+  TEXT 4 3 35
+  | Three chords. Do all the voices move
+  | on, or is one of them late?
+  BUTTON 7 3 1 "One holds on": ANSWER HOLDS
+  BUTTON 7 21 2 "All move": ANSWER GOES
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK U1 U3 U2 U4
+  TEXT 13 3 35
+  | Listen to the highest one when the
+  | bass moves.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK U1 U3 U2 U4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD HOLDSUS QUIZ "Hold the rub"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | G with a C in the place of its B is
+  | called *Gsus4*: the fourth note, C, is
+  | suspended. Hold *G C D*: B, Q and W.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK G-3 C-4 D-4; HOLD Gsus4
+  ON RIGHT: SAY "Gsus4. It wants to go on, and so: >"
+
+CARD HOLDREST QUIZ "And let it rest"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | Now the C goes one step down, to *B*:
+  | the key M. Hold *G B D*, plain G.
+  |
+  | Then go from one to the other, and
+  | leave the two outer fingers where
+  | they are.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK G-3 B-3 D-4; HOLD G
+  ON RIGHT: SAY "Right! Now to and fro: Q, M."
+
+CARD NUMBERS "Three kinds"
+  BUTTON 4 3 1 "4 - 3": PLAY SFOUR
+  TEXT 4 14 24
+  | over G: C, then B
+  BUTTON 6 3 2 "7 - 6": PLAY SSEVEN
+  TEXT 6 14 24
+  | over D: C, then B
+  BUTTON 8 3 3 "9 - 8": PLAY SNINE
+  TEXT 8 14 24
+  | over A: B, then A
+  TEXT 10 3 35
+  | The numbers count from the *bass* up:
+  | how far the held note is, and where
+  | it goes.
+  |
+  | 4 - 3 is the big one, at the end of
+  | every hymn. 7 - 6 is sad and gentle.
+  | 9 - 8 comes home to the bass's own
+  | note.
+  |
+  | All of them go *down*.
+  ON OPEN: WAIT 0.3; PLAY SFOUR; WAIT; PLAY SSEVEN; WAIT; PLAY SNINE
+
+CARD RESTQ QUIZ "Is it at rest?"
+  QUESTION
+  TEXT 4 3 35
+  | One note holds on. Does it give in,
+  | or does it hang there to the end?
+  BUTTON 7 3 1 "It rests": ANSWER RESTS
+  BUTTON 7 17 2 "It hangs": ANSWER HANGS
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK V1 V3 V2 V4
+  ON OPEN: KEY ANY; WAIT 0.5; ASK V1 V3 V2 V4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD STEPQ QUIZ "Play the way out"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | The chord is G, and the C hangs over
+  | it, marked. Play it, and then the
+  | note it goes to.
+  BUTTON 14 3 F1 "The rub": PLAY RUBLOW; WAIT; ECHO C-4 B-3
+  TEXT 17 3 35
+  | One step, and you know which way.
+  ON OPEN: SET NAMES ON; SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY RUBLOW; WAIT; ECHO C-4 B-3
+  ON RIGHT: PLAY STEP2; SAY "Down to B. > is the next card."
+
+CARD CHAINS "A chain"
+  TEXT 4 3 35
+  | A scale down, in two voices. In the
+  | second one the upper voice is always
+  | a bit *late*:
+  BUTTON 8 3 1 "In step": PLAY UNCHAIN
+  BUTTON 8 17 2 "Late": PLAY CHAIN
+  TEXT 10 3 35
+  | The rest of one is the *ready* of the
+  | next. So it goes on by itself: rub,
+  | rest, rub, rest, down the stairs.
+  |
+  | Two voices, no chords, a plain scale.
+  | And it sounds like a church.
+  ON OPEN: WAIT 0.3; PLAY UNCHAIN; WAIT; PLAY CHAIN
+
+CARD COLOUR "Never mind the rest"
+  TEXT 4 3 35
+  | Today a sus chord may also just stay
+  | a sus chord:
+  BUTTON 7 3 1 "A guitar's trick": PLAY SUSPOP
+  BUTTON 9 3 2 "Open doors": PLAY OPENS
+  TEXT 11 3 35
+  | It has no third, so it is neither
+  | glad nor sad. It floats.
+  |
+  | *sus4* leans a little, *sus2* is wide
+  | open. The second example ends on a
+  | plain C: hear how the sun comes in.
+  ON OPEN: WAIT 0.3; PLAY SUSPOP; WAIT; PLAY OPENS
+
+CARD LAB "A slow song"
+  TEXT 4 3 35
+  | Three voices, three suspensions:
+  BUTTON 6 3 1 "Play": PLAY SONG
+  BUTTON 6 13 2 "The chain": PLAY CHAIN
+  TEXT 8 3 35
+  | Whenever the bass moves and the tune
+  | does not, wait for it: there it
+  | comes.
+  |
+  | On the SID you do *nothing* to make
+  | one. The gate stays open, the voice
+  | sings on, and only the other two get
+  | a new note.
+  |
+  | Next time a chord change sounds too
+  | plain, be late with one voice.
+  ON OPEN: WAIT 0.3; PLAY SONG
+
+CARD END "That is a suspension"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Ready*, *rub*, *rest*.\
+  | It rests one step *down*.\
+  | *4 - 3*, *7 - 6*, *9 - 8*, from the bass.\
+  | One can lead to the next: a *chain*.\
+  | *sus* may also stay, and float.
+  |
+  | Next: *ARRANGE*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "A slow song": GO LAB
+  ON OPEN: WAIT 0.3; PLAY SONG

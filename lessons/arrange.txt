@@ -1,0 +1,280 @@
+; ARRANGE: the thirty-second stack of lessons, the end of the curriculum's
+; disk 4 (docs/CURRICULUM.md, arrangement lab): too many parts for three
+; voices, and what to do: leave out, take turns, put a chord on one voice
+; (the wave table's ARP), bass and drums on one; which parts matter; a song
+; laid out in thin and full.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK ARRANGE
+
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=0A SR=66 WAVE=PUL PULSE=20%
+INST BASS  AD=08 SR=88 WAVE=PUL PULSE=45%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=06 SR=00 WAVE=NOI
+INST MAJ   AD=09 SR=55 WAVE=PUL PULSE=25% ARP=0,4,7
+INST MIN   AD=09 SR=55 WAVE=PUL PULSE=25% ARP=0,3,7
+INST PAD   AD=2A SR=67 WAVE=TRI
+
+; ---- the parts, over Am F C G
+
+PHRASE PTUNE
+  A: T120 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2> G4ECE4DC D4<B>DC<B G4>
+PHRASE PCOUNTER
+  A: T120 @"MID" O4 L4 A2>C2 <F2A2 G2>C2 <B2G2
+PHRASE PBASS
+  A: T120 @"BASS" O2 L8 A4.AR4AA F4.FR4FF >C4.CR4CC <G4.GR4GB
+PHRASE PDRUMS
+  A: T120 [@"KICK" O2 C4 @"SNARE" O5 C4]8
+PHRASE PCHORDS
+  A: T120 @"PAD" O4 L1 (CEA)(CFA)(CEG)(<B>DG)
+PHRASE PARP
+  A: T120 @"MIN" O4 L8 [A8R8A8A8R8A8R8A8] @"MAJ" F8R8F8F8R8F8R8F8 >C8R8C8C8R8C8R8C8 <G8R8G8G8R8G8R8G8
+PHRASE PBD
+  A: T120 L8 @"KICK" O2 C8 @"BASS" O2 A8 A8 A8 @"SNARE" O5 C8 @"BASS" O2 R8 A8 A8 @"KICK" O2 C8 @"BASS" O2 F8 F8 F8 @"SNARE" O5 C8 @"BASS" O2 R8 F8 F8 @"KICK" O2 C8 @"BASS" O3 C8 C8 C8 @"SNARE" O5 C8 @"BASS" O3 R8 C8 C8 @"KICK" O2 C8 @"BASS" O2 G8 G8 G8 @"SNARE" O5 C8 @"BASS" O2 R8 G8 B8
+
+; ---- put together: first come first served, then with a plan
+
+PHRASE MESS
+  A: T120 @"LEAD" O4 L8 E4DCD4C<A> C4<AG A2> G4ECE4DC D4<B>DC<B G4>
+  B: @"LEAD" O4 L8 CEAECEAE CFAFCFAF CEGECEGE DGBGDGBG
+  C: @"LEAD" O4 L8 AEAEAEAE AFAFAFAF GEGEGEGE GDGDGDGD
+PHRASE PLAN
+  A: T120 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2> G4ECE4DC D4<B>DC<B G4>
+  B: @"MIN" O4 L8 A8R8A8A8R8A8R8A8 @"MAJ" F8R8F8F8R8F8R8F8 >C8R8C8C8R8C8R8C8 <G8R8G8G8R8G8R8G8
+  C: L8 @"KICK" O2 C8 @"BASS" O2 A8 A8 A8 @"SNARE" O5 C8 @"BASS" O2 R8 A8 A8 @"KICK" O2 C8 @"BASS" O2 F8 F8 F8 @"SNARE" O5 C8 @"BASS" O2 R8 F8 F8 @"KICK" O2 C8 @"BASS" O3 C8 C8 C8 @"SNARE" O5 C8 @"BASS" O3 R8 C8 C8 @"KICK" O2 C8 @"BASS" O2 G8 G8 G8 @"SNARE" O5 C8 @"BASS" O2 R8 G8 B8
+
+; ---- only two
+
+PHRASE TB
+  A: T120 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2> G4ECE4DC D4<B>DC<B G4>
+  C: @"BASS" O2 L8 A4.AR4AA F4.FR4FF >C4.CR4CC <G4.GR4GB
+PHRASE TC
+  A: T120 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2> G4ECE4DC D4<B>DC<B G4>
+  B: @"MIN" O4 L8 A8R8A8A8R8A8R8A8 @"MAJ" F8R8F8F8R8F8R8F8 >C8R8C8C8R8C8R8C8 <G8R8G8G8R8G8R8G8
+PHRASE CB
+  A: T120 @"MIN" O4 L8 A8R8A8A8R8A8R8A8 @"MAJ" F8R8F8F8R8F8R8F8 >C8R8C8C8R8C8R8C8 <G8R8G8G8R8G8R8G8
+  B: @"BASS" O2 L8 A4.AR4AA F4.FR4FF >C4.CR4CC <G4.GR4GB
+
+; ---- what is missing (two bars)
+
+PHRASE W0     =NONE
+  A: T120 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2
+  B: @"MIN" O4 L8 ARAARARA @"MAJ" FRFFRFRF
+  C: @"BASS" O2 L8 A4.AR4AA F4.FR4FF
+PHRASE W1     =TUNEW
+  A: T120 @"MIN" O4 L8 ARAARARA @"MAJ" FRFFRFRF
+  B: @"BASS" O2 L8 A4.AR4AA F4.FR4FF
+PHRASE W2     =BASSW
+  A: T120 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2
+  B: @"MIN" O4 L8 ARAARARA @"MAJ" FRFFRFRF
+PHRASE W3     =CHORDW
+  A: T120 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2
+  B: @"BASS" O2 L8 A4.AR4AA F4.FR4FF
+
+; ---- a chord on three voices, on one
+
+PHRASE C3     =THREEV T96 @"MID" O4 L2 (CEG)(CFA)(<B>DG)(CEG)
+PHRASE C1     =ONEV   T96 @"MAJ" O4 L2 CFGC
+
+; ---- a song: thin, fuller, full, and out
+
+PHRASE SONG
+  A: T120 R1R1R1R1 @"LEAD" O5 L8 E4DCD4C<A> C4<AG A2> G4ECE4DC D4<B>DC<B G4> E4DCD4C<A> C4<AG A2> G4ECE4DC D4<B>DC<B G4 A1
+  B: @"MIN" O4 L8 ARAARARA @"MAJ" FRFFRFRF >CRCCRCRC <GRGGRGRG @"PAD" L1 R1R1R1R1 @"MIN" L8 ARAARARA @"MAJ" FRFFRFRF >CRCCRCRC <GRGGRGRG @"PAD" (CE)1
+  C: R1R1 R1R1 @"BASS" O2 L8 A4.AR4AA F4.FR4FF >C4.CR4CC <G4.GR4GB @"KICK" O2 C8 @"BASS" O2 A8 A8 A8 @"SNARE" O5 C8 @"BASS" O2 R8 A8 A8 @"KICK" O2 C8 @"BASS" O2 F8 F8 F8 @"SNARE" O5 C8 @"BASS" O2 R8 F8 F8 @"KICK" O2 C8 @"BASS" O3 C8 C8 C8 @"SNARE" O5 C8 @"BASS" O3 R8 C8 C8 @"KICK" O2 C8 @"BASS" O2 G8 G8 G8 @"SNARE" O5 C8 @"BASS" O2 R8 G8 B8 R1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Too much of everything"
+  TEXT 4 3 35
+  | A tune and its company. Press *1* and
+  | somebody tidies up:
+  BUTTON 7 3 1 "Tidy up" LIT B: SET B FLIP
+  BUTTON 7 17 2 "Stop": STOP
+  BUTTON 7 27 3 "Play": AB MESS PLAN
+  TEXT 9 3 35
+  | Three voices, both times. The first
+  | has three busy lines in one place.
+  | The second has a *tune*, *chords*, a *bass*
+  | and *drums*.
+  |
+  | Fitting a big piece onto few voices
+  | is *arranging*. You have learned all
+  | it takes in this part. Now use it.
+  ON OPEN: WAIT 0.5; AB MESS PLAN
+
+CARD PARTS "What there is"
+  TEXT 4 3 35
+  | Somebody brings you this:
+  BUTTON 6 3 1 "Tune": PLAY PTUNE
+  BUTTON 6 20 2 "Bass": PLAY PBASS
+  BUTTON 8 3 3 "Chords": PLAY PCHORDS
+  BUTTON 8 20 4 "Drums": PLAY PDRUMS
+  BUTTON 10 3 5 "Second tune": PLAY PCOUNTER
+  TEXT 12 3 35
+  | One, one, three, one and one: *seven*
+  | voices. You have *three*.
+  |
+  | First question: which of them would
+  | you hum to a friend? That one stays,
+  | whatever happens. Then what carries
+  | it. Then the rest, if there is room.
+  ON OPEN: WAIT 0.3; PLAY PTUNE; WAIT; PLAY PCHORDS
+
+CARD TWO "The strongest two"
+  TEXT 4 3 35
+  | The tune, and one more. Which one?
+  BUTTON 6 3 1 "Tune and bass": PLAY TB
+  BUTTON 8 3 2 "Tune and chords": PLAY TC
+  BUTTON 10 3 3 "Without the tune": PLAY CB
+  TEXT 12 3 35
+  | *Tune and bass* say nearly everything.
+  | Your ear puts the chords in by
+  | itself.
+  |
+  | Tune and chords float: nice for a
+  | verse. Without the tune it is a
+  | background, and it waits for somebody
+  | to sing.
+  ON OPEN: WAIT 0.3; PLAY TB; WAIT; PLAY TC; WAIT; PLAY CB
+
+CARD MISSING QUIZ "Who is missing?"
+  QUESTION
+  TEXT 4 3 35
+  | A tune, chords and a bass, or one of
+  | them has gone out:
+  BUTTON 7 3 1 "The tune": ANSWER TUNEW
+  BUTTON 7 19 2 "The bass": ANSWER BASSW
+  BUTTON 9 3 3 "Chords": ANSWER CHORDW
+  BUTTON 9 19 4 "Nobody": ANSWER NONE
+  BUTTON 12 3 5 "Another": SAY ""; KEY ANY; ASK W1 W0 W2 W3
+  ON OPEN: KEY ANY; WAIT 0.5; ASK W1 W0 W2 W3
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD ONECH "A chord on one voice"
+  TEXT 4 3 35
+  | Three notes of a chord, on three
+  | voices and on *one*:
+  BUTTON 7 3 1 "On three": PLAY C3
+  BUTTON 7 18 2 "On one": PLAY C1
+  BUTTON 9 3 3 "In the song": PLAY PARP
+  TEXT 11 3 35
+  | The one voice runs through the three
+  | notes, 50 times a second. It is the
+  | shimmer from ARPEGGIO, and *the* sound
+  | of the C64.
+  |
+  | It came from having too few voices.
+  | Two of them are free again.
+  ON OPEN: WAIT 0.3; PLAY C3; WAIT; PLAY C1
+
+CARD ONEQ QUIZ "Three voices or one?"
+  QUESTION
+  TEXT 4 3 35
+  | How is the chord played?
+  BUTTON 6 3 1 "By three": ANSWER THREEV
+  BUTTON 6 17 2 "By one": ANSWER ONEV
+  BUTTON 9 3 3 "Another": SAY ""; KEY ANY; ASK C3 C1
+  ON OPEN: KEY ANY; WAIT 0.5; ASK C3 C1
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD ONEBD "The bass with the drums"
+  TEXT 4 3 35
+  | From HOCKET: bass and drums share a
+  | voice.
+  BUTTON 7 3 1 "Together": PLAY PBD
+  BUTTON 7 18 2 "All three": PLAY PLAN
+  TEXT 9 3 35
+  | Now count: the tune is one voice, the
+  | chords are one, bass and drums are
+  | one. *Three*.
+  |
+  | And the second tune? It has no room.
+  | It may come in where the first one
+  | *rests*, or it stays at home. It was
+  | good, too. That is what hurts in
+  | arranging.
+  ON OPEN: WAIT 0.3; PLAY PBD; WAIT; PLAY PLAN
+
+CARD DROPQ QUIZ "One has to go"
+  QUESTION
+  TEXT 4 3 35
+  | Four parts, three voices, and nothing
+  | can share. Which one do you leave
+  | out?
+  BUTTON 8 3 1 "The tune": WRONG
+  BUTTON 10 3 2 "The bass": WRONG
+  BUTTON 12 3 3 "What doubles the tune": RIGHT
+  BUTTON 14 3 4 "The chords": WRONG
+  ON RIGHT: SAY "Right: it says nothing new."
+  ON WRONG: SAY "Which one would nobody miss?"
+
+CARD LAYOUT "Not all at once"
+  TEXT 4 3 35
+  | A song is laid out in time, too:
+  BUTTON 6 3 1 "A small song": PLAY SONG
+  TEXT 8 3 35
+  | Four bars of *chords* only: come in.\
+  | Four bars of *tune and bass*.\
+  | Four bars of *everything*.\
+  | One chord, and out.
+  |
+  | It is the same bass and the same tune
+  | each time. What is new is who *plays*.
+  |
+  | Think of BUILDS: big needs small
+  | before it.
+  ON OPEN: WAIT 0.3; PLAY SONG
+
+CARD ORDERQ QUIZ "Where do you begin?"
+  QUESTION
+  TEXT 4 3 35
+  | You have a tune in your head and an
+  | empty SID. What comes second?
+  BUTTON 7 3 1 "A bass": RIGHT
+  BUTTON 9 3 2 "An echo": WRONG
+  BUTTON 11 3 3 "A drum fill": WRONG
+  ON RIGHT: SAY "Right: tune and bass, then the rest."
+  ON WRONG: SAY "What were the strongest two?"
+
+CARD LAB "The workbench"
+  TEXT 4 3 35
+  | Put it together, piece by piece:
+  BUTTON 6 3 1 "Tune": PLAY PTUNE
+  BUTTON 6 20 2 "and bass": PLAY TB
+  BUTTON 8 3 3 "Chords": PLAY PARP
+  BUTTON 8 20 4 "and bass": PLAY CB
+  BUTTON 10 3 5 "Bass, drums": PLAY PBD
+  BUTTON 10 20 6 "All": PLAY PLAN
+  BUTTON 12 3 7 "The song": PLAY SONG
+  BUTTON 12 20 8 "The mess": PLAY MESS
+  TEXT 14 3 35
+  | Take a song you know by heart. Write
+  | down its parts. Cross out until three
+  | are left, and hum them one by one.
+  |
+  | Still the same song? Then it is a
+  | good arrangement.
+  ON OPEN: WAIT 0.3; PLAY SONG
+
+CARD END "The end of Lines"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | The *tune* stays, on top of a *bass*.\
+  | A *chord* fits on one voice.\
+  | *Bass and drums* fit on one, too.\
+  | What says nothing new may go.\
+  | Not everybody plays all the time.
+  |
+  | Eight lessons: well done! *HOME* shows
+  | where stars are missing.
+  BUTTON 19 3 1 "From the start": GO FIRST
+  BUTTON 19 22 2 "The workbench": GO LAB
+  ON OPEN: WAIT 0.3; PLAY SONG

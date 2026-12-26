@@ -4,6 +4,8 @@ Lessons as stacks of cards. PITCH is the first: what a note is, octaves, why the
 
 From the seventeenth on it is about when: OFFBEAT, between the beats; SIXEIGHT, two threes or three twos; SWING, the late half of a beat; TRIPLETS, three where two were; CROSSING, two counts at once; RIFFS, one bar kept alive; BREATH, room between the phrases; BUILDS, what makes a drop big.
 
+From the twenty-fifth on it is about three voices: TEXTURE, thin and full; BASSLINES, what a bass does; MOTION, two voices the same way or against each other; CANON, echo, answer and round; ROOM, so that the tune is heard; HOCKET, one line shared out; SUSPEND, a note held too long; ARRANGE, a big piece on three voices.
+
 They are on the lessons disk. `CARDS` alone opens HOME, all the lessons with your stars; `CARDS NAME` opens NAME.CRD.
 
 A question right the first time earns 50 points, up to 50 more when you are quick, and 10 more for each right one in a row. The last card keeps your best score, in CARDS.SAV on the disk.

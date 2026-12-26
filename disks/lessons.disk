@@ -16,6 +16,8 @@ folder voices
 each %.crd %.crd inversions voices sevenths functions visitors borrowed loops reharm
 folder groove
 each %.crd %.crd offbeat sixeight swing triplets crossing riffs breath builds
+folder lines
+each %.crd %.crd texture basslines motion canon room hocket suspend arrange
 folder tools
 r64 read
 folder system

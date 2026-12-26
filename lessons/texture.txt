@@ -1,0 +1,270 @@
+; TEXTURE: the twenty-fifth stack of lessons, the first of the curriculum's
+; disk 4 (docs/CURRICULUM.md, texture and density): one tune alone, in
+; octaves, over a drone, in chords, with an accompaniment, against another
+; tune; how many voices; thin and full in turn.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK TEXTURE
+
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=0A SR=77 WAVE=PUL PULSE=20%
+INST BASS  AD=0A SR=98 WAVE=TRI
+INST PAD   AD=4A SR=78 WAVE=TRI
+
+; ---- one tune, EG>C<B AGE FAGE DEC, in six dresses
+
+PHRASE MONO
+  A: T112 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2
+  B: @"MID" L1 RRRR
+  C: @"BASS" L1 RRRR
+PHRASE OCTS
+  A: T112 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2
+  B: @"BASS" O3 L4 EG>C<B AGE2 FAGE DEC2
+PHRASE DRONE
+  A: T112 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2
+  B: @"PAD" O3 (CG)1^1^1^1
+PHRASE BLOCKS
+  A: T112 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2
+  B: @"MID" O4 L4 CEGG FEC2 CFEC <B>C<G2
+  C: @"BASS" O3 L4 CCC<G >FCC2 FFCC <GG>C2
+PHRASE ACCOMP
+  A: T112 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2
+  B: @"MID" O3 L8 CGEGCGEG FA>C<ACGEG FA>C<ACGEG <G>DGDCGEC
+  C: @"BASS" O2 L2 CC FC FC GC
+PHRASE TWOTUNES
+  A: T112 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2
+  B: @"BASS" O4 L4 C2<AG FE L8 AB>CD L4 DC<B>C <BGC2
+  C: @"MID" L1 RRRR
+
+PHRASE OTHERONE
+  A: T112 @"BASS" O4 L4 C2<AG FE L8 AB>CD L4 DC<B>C <BGC2
+
+; ---- a second tune, for the questions
+
+PHRASE Q1     =ONE
+  A: T116 @"LEAD" O4 L4 G2EC D2F2 E4D4C2
+PHRASE Q1B    =ONE
+  A: T116 @"MID" O4 L4 CDEG A2G2 E4D4C2
+PHRASE Q2     =CHORDS
+  A: T116 @"LEAD" O4 L4 G2EC D2F2 E4D4C2
+  B: @"MID" O4 L4 E2C<G B2>D2 C4<B4G2
+  C: @"BASS" O3 L4 C2CC <G2B2 >C4<G4>C2
+PHRASE Q2B    =CHORDS
+  A: T116 @"LEAD" O4 L4 EGGE F2A2 G4F4E2
+  B: @"MID" O4 L4 CEEC C2F2 E4D4C2
+  C: @"BASS" O3 L4 CCCC F2F2 C4<G4>C2
+PHRASE Q3     =UNDER
+  A: T116 @"LEAD" O4 L4 G2EC D2F2 E4D4C2
+  B: @"MID" O3 L8 CGEGCGEG <G>DGD<G>DGD CGEGCGE4
+PHRASE Q3B    =UNDER
+  A: T116 @"LEAD" O4 L4 EGGE F2A2 G4F4E2
+  B: @"MID" O3 L8 CGEGCGEG FA>C<AFA>C<A CGEGCGE4
+PHRASE Q4     =TUNES
+  A: T116 @"LEAD" O4 L4 G2EC D2F2 E4D4C2
+  B: @"BASS" O3 L4 EF GA L8 BAGFG4B4 >C4<G4C2
+PHRASE Q4B    =TUNES
+  A: T116 @"LEAD" O4 L4 EGGE F2A2 G4F4E2
+  B: @"BASS" O4 L4 C2<B>C <L8 AB>CD F4D4 C4<B4>C2
+
+; ---- how many voices sound
+
+PHRASE N1     =VONE   T100 @"PAD" O4 L2 CFGC
+PHRASE N2     =VTWO   T100 @"PAD" O4 L2 (CE)(FA)(DG)(CE)
+PHRASE N3     =VTHREE T100 @"PAD" O4 L2 (CEG)(CFA)(<B>DG)(CEG)
+
+; ---- thin, full, thin
+
+PHRASE FORM
+  A: T120 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2 GAB>D CD<A2 GAB>D C1<
+  B: @"MID" L1 RRRR O3 L8 GBDB >D<BGB >C<GEG FA>C<A GBDB >D<BGB L4 >C1
+  C: @"BASS" L1 RRRR O2 L2 GG CF GG >C1
+PHRASE ALLFULL
+  A: T120 @"LEAD" O4 L4 EG>C<B AGE2 FAGE DEC2 GAB>D CD<A2 GAB>D C1<
+  B: @"MID" O3 L8 CGEGCGEG FA>C<ACGEG FA>C<ACGEG <G>DGDCGEC GBDB >D<BGB >C<GEG FA>C<A GBDB >D<BGB L4 >C1
+  C: @"BASS" O2 L2 CC FC FC GC GG CF GG >C1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Three voices"
+  TEXT 4 3 35
+  | A tune alone. Press *1* and it gets
+  | company:
+  BUTTON 7 3 1 "Company" LIT B: SET B FLIP
+  BUTTON 7 17 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB MONO ACCOMP
+  TEXT 9 3 35
+  | The SID has *three* voices. No more:
+  | no big orchestra to hide in.
+  |
+  | So each one has to know what it is
+  | there for. This part of the course is
+  | about that: *lines*, and how they get
+  | on together.
+  ON OPEN: WAIT 0.5; AB MONO ACCOMP
+
+CARD ALONE "One line"
+  BUTTON 4 3 1 "Alone": PLAY MONO
+  BUTTON 4 16 2 "In octaves": PLAY OCTS
+  BUTTON 6 3 3 "Over a drone": PLAY DRONE
+  TEXT 8 3 35
+  | A tune can stand by itself. All eyes
+  | are on it, so it had better be good.
+  |
+  | In *octaves* two voices sing the same,
+  | and it is still *one* line, only
+  | bigger.
+  |
+  | A *drone* is a note that stays. The
+  | bagpipe has one: the oldest company a
+  | tune ever had.
+  ON OPEN: WAIT 0.3; PLAY MONO; WAIT; PLAY OCTS; WAIT; PLAY DRONE
+
+CARD BLOCK "All together"
+  TEXT 4 3 35
+  | Three voices that move at the same
+  | moment:
+  BUTTON 7 3 1 "Listen": PLAY BLOCKS
+  TEXT 9 3 35
+  | You hear *chords*, and the tune is the
+  | top of them. A choir sings a hymn
+  | this way.
+  |
+  | It is strong and a little stiff.
+  | Everybody speaks, and everybody says
+  | the same words.
+  ON OPEN: WAIT 0.3; PLAY BLOCKS
+
+CARD UNDER "One in front"
+  TEXT 4 3 35
+  | One voice sings, two carry it:
+  BUTTON 6 3 1 "Listen": PLAY ACCOMP
+  TEXT 8 3 35
+  | A tune and its *accompaniment*. Most
+  | songs are made this way.
+  |
+  | The middle voice plays the chord one
+  | note at a time, as in ARPEGGIO: *one*
+  | voice does the work of three, and
+  | that is why the SID likes it.
+  ON OPEN: WAIT 0.3; PLAY ACCOMP
+
+CARD TWOOF "Two tunes at once"
+  BUTTON 4 3 1 "The tune": PLAY MONO
+  BUTTON 4 19 2 "The other": PLAY OTHERONE
+  BUTTON 6 3 3 "Together": PLAY TWOTUNES
+  TEXT 8 3 35
+  | Neither is there to serve the other.
+  | Each could be sung alone, and they
+  | fit.
+  |
+  | This is *counterpoint*, note against
+  | note. When one of them rests on a
+  | long note, the other one moves.
+  |
+  | It takes only two voices, and it is
+  | never empty.
+  ON OPEN: WAIT 0.3; PLAY MONO; WAIT; PLAY OTHERONE; WAIT; PLAY TWOTUNES
+
+CARD WHICH QUIZ "Which one is it?"
+  QUESTION
+  TEXT 4 3 35
+  | A new tune. How is it dressed?
+  BUTTON 6 3 1 "Alone": ANSWER ONE
+  BUTTON 8 3 2 "In chords": ANSWER CHORDS
+  BUTTON 10 3 3 "With something under it": ANSWER UNDER
+  BUTTON 12 3 4 "Two tunes": ANSWER TUNES
+  BUTTON 15 3 5 "Another": SAY ""; KEY ANY; ASK Q1 Q2 Q3 Q4 Q1B Q2B Q3B Q4B
+  ON OPEN: KEY ANY; WAIT 0.5; ASK Q1 Q2 Q3 Q4 Q1B Q2B Q3B Q4B
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD COUNTQ QUIZ "How many voices?"
+  QUESTION
+  TEXT 4 3 35
+  | They start together and stop
+  | together. How many are there?
+  BUTTON 7 3 1 "One": ANSWER VONE
+  BUTTON 7 14 2 "Two": ANSWER VTWO
+  BUTTON 7 25 3 "Three": ANSWER VTHREE
+  BUTTON 10 3 4 "Another": SAY ""; KEY ANY; ASK N1 N2 N3
+  TEXT 13 3 35
+  | Hum the lowest, then the highest. Is
+  | there anything left between them?
+  ON OPEN: KEY ANY; WAIT 0.5; ASK N1 N2 N3
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD OCTQ QUIZ "Two voices, one line?"
+  QUESTION
+  TEXT 4 3 35
+  | The bass plays exactly what the tune
+  | plays, an octave lower. How many
+  | *lines* are there?
+  BUTTON 8 3 1 "One": RIGHT
+  BUTTON 10 3 2 "Two": WRONG
+  BUTTON 12 3 3 "None": WRONG
+  ON RIGHT: SAY "Right: one line, twice as big."; PLAY OCTS
+  ON WRONG: SAY "Does the bass say anything new?"
+
+CARD DENSITY "Thin and full"
+  TEXT 4 3 35
+  | Four bars, and four more:
+  BUTTON 6 3 1 "Full all the way": PLAY ALLFULL
+  BUTTON 8 3 2 "Thin, then full": PLAY FORM
+  TEXT 10 3 35
+  | The second half is the *same* in both.
+  | In the second one you notice it.
+  |
+  | How many voices play, and how busily,
+  | is the *density*. It is a colour like
+  | any other: change it, and a new part
+  | of the song begins.
+  ON OPEN: WAIT 0.3; PLAY FORM
+
+CARD FULLQ QUIZ "The refrain is weak"
+  QUESTION
+  TEXT 4 3 35
+  | All three voices play in the verse,
+  | and in the refrain too. The refrain
+  | does not lift off. What helps?
+  BUTTON 8 3 1 "A fourth voice": WRONG
+  BUTTON 10 3 2 "A thinner verse": RIGHT
+  BUTTON 12 3 3 "A louder refrain": WRONG
+  ON RIGHT: SAY "Right: you can only add what was away."
+  ON WRONG: SAY "Look at what comes before it."
+
+CARD LAB "The wardrobe"
+  TEXT 4 3 35
+  | One tune, six dresses:
+  BUTTON 6 3 1 "Alone": PLAY MONO
+  BUTTON 6 20 2 "Octaves": PLAY OCTS
+  BUTTON 8 3 3 "Drone": PLAY DRONE
+  BUTTON 8 20 4 "Chords": PLAY BLOCKS
+  BUTTON 10 3 5 "Carried": PLAY ACCOMP
+  BUTTON 10 20 6 "Two tunes": PLAY TWOTUNES
+  TEXT 12 3 35
+  | Say for each one what every voice is
+  | *for*. If you cannot, that voice may
+  | go home.
+  |
+  | Which one would you take for the
+  | first verse, and which for the last?
+  ON OPEN: WAIT 0.3; PLAY TWOTUNES
+
+CARD END "That is texture"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Alone*, in *octaves*, over a *drone*.\
+  | In *chords*, all at once.\
+  | A tune *carried* by the others.\
+  | Two tunes: *counterpoint*.\
+  | Thin first makes full sound full.
+  |
+  | Next: *BASSLINES*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "The wardrobe": GO LAB
+  ON OPEN: WAIT 0.3; PLAY FORM

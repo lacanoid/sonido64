@@ -1,0 +1,247 @@
+; MOTION: the twenty-seventh stack of lessons (docs/CURRICULUM.md, contrary
+; and oblique motion): how two voices move: the same way, in opposite ways,
+; one still; parallel octaves and fifths, and why they melt into one; a
+; bass that goes against the tune.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK MOTION
+
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST LOW   AD=0A SR=98 WAVE=TRI
+
+; ---- CDEF EDC above, and what the lower one does
+
+PHRASE UPPER
+  A: T100 @"LEAD" O4 L4 CDEF EDC2
+PHRASE PARA
+  A: T100 @"LEAD" O4 L4 CDEF EDC2
+  B: @"LOW" O3 L4 AB>CD C<BA2
+PHRASE CONTRA
+  A: T100 @"LEAD" O4 L4 CDEF EDC2
+  B: @"LOW" O3 L4 EDC<A >C<B>C2
+PHRASE OBLI
+  A: T100 @"LEAD" O4 L4 CDEF EDC2
+  B: @"LOW" O3 L1 CC
+
+; ---- the wedge: out from one note and back
+
+PHRASE WEDGE
+  A: T92 @"LEAD" O4 L4 CDEF GAB>C C1
+  B: @"LOW" O4 L4 C<BAG FEDC C1
+
+; ---- the questions
+
+PHRASE S1     =SAME
+  A: T108 @"LEAD" O4 L4 EFGA GFE2
+  B: @"LOW" O4 L4 CDEF EDC2
+PHRASE S2     =SAME
+  A: T108 @"LEAD" O4 L4 GFED EFG2
+  B: @"LOW" O3 L4 BAGF GAB2
+PHRASE O1     =AGAINST
+  A: T108 @"LEAD" O4 L4 EFGA >C2C2
+  B: @"LOW" O4 L4 C<BGF E2C2
+PHRASE O2     =AGAINST
+  A: T108 @"LEAD" O4 L4 GFED C2C2
+  B: @"LOW" O3 L4 CDEG A2A2
+PHRASE I1     =STILL
+  A: T108 @"LEAD" O4 L4 EFGA GFE2
+  B: @"LOW" O3 L1 CC
+PHRASE I2     =STILL
+  A: T108 @"LEAD" O5 L1 CC
+  B: @"LOW" O3 L4 CDEF GFE2
+
+; ---- octaves, fifths, sixths
+
+PHRASE POCT   =MELT
+  A: T100 @"LEAD" O4 L4 CDEG FED2 EGFD C1
+  B: @"LOW" O3 L4 CDEG FED2 EGFD C1
+PHRASE PFIF
+  A: T100 @"LEAD" O4 L4 GAB>D C<BA2 B>DC<A G1
+  B: @"LOW" O4 L4 CDEG FED2 EGFD C1
+PHRASE SIXTHS =APART
+  A: T100 @"LEAD" O4 L4 AB>CE DC<B2 >CEDC <A1
+  B: @"LOW" O4 L4 CDEG FED2 EGFE C1
+PHRASE FREE   =APART
+  A: T100 @"LEAD" O4 L4 CDEG FED2 EGFD C1
+  B: @"LOW" O3 L4 EDC<B> D<AB2 >C<BAG >C1
+
+; ---- a song: the bass along with the tune, and against it
+
+PHRASE ALONG
+  A: T108 @"LEAD" O4 L4 EFG2 AB>C2 <BAG2 FDC2
+  B: @"LOW" O3 L4 CDE2 FGA2 GFE2 D<B>C2
+PHRASE AGAINST
+  A: T108 @"LEAD" O4 L4 EFG2 AB>C2 <BAG2 FDC2
+  B: @"LOW" O4 L4 C<BG2 FDC2 DFG2 DGC2
+
+PHRASE LOWER4  T84 @"LOW" O3 L4 GFEC
+PHRASE UPPER4  T84 @"LEAD" O4 L4 CDEG
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Which way?"
+  TEXT 4 3 35
+  | A tune and a bass. Press *1* while they
+  | play:
+  BUTTON 7 3 1 "Turn the bass" LIT B: SET B FLIP
+  BUTTON 7 23 2 "Stop": STOP
+  BUTTON 9 3 3 "Play": AB ALONG AGAINST
+  TEXT 11 3 35
+  | First the bass runs after the tune,
+  | up when it goes up, down when it goes
+  | down. Then it goes its *own* way.
+  |
+  | The tune is the same. But now there
+  | are two people in the room.
+  ON OPEN: WAIT 0.5; AB ALONG AGAINST
+
+CARD WAYS "Three ways to move"
+  BUTTON 4 3 1 "The same way": PLAY PARA
+  TEXT 4 23 14
+  | *parallel*
+  BUTTON 6 3 2 "Against": PLAY CONTRA
+  TEXT 6 23 14
+  | *contrary*
+  BUTTON 8 3 3 "One stays": PLAY OBLI
+  TEXT 8 23 14
+  | *oblique*
+  TEXT 10 3 35
+  | The upper voice is always this one:
+  BUTTON 12 3 4 "C D E F, E D C": PLAY UPPER
+  TEXT 14 3 35
+  | *Parallel* is friendly: two who hold
+  | hands. *Contrary* is the strongest: you
+  | hear each of them clearly. *Oblique* is
+  | a drone, and it is easy.
+  ON OPEN: WAIT 0.3; PLAY PARA; WAIT; PLAY CONTRA; WAIT; PLAY OBLI
+
+CARD WAYQ QUIZ "How do they move?"
+  QUESTION
+  TEXT 4 3 35
+  | Two voices. Follow them with your two
+  | hands in the air:
+  BUTTON 7 3 1 "The same way": ANSWER SAME
+  BUTTON 9 3 2 "Against each other": ANSWER AGAINST
+  BUTTON 11 3 3 "One stays": ANSWER STILL
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK S1 O1 I1 S2 O2 I2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK S1 O1 I1 S2 O2 I2
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD OPENING "The wedge"
+  SHAPE 4
+  BUTTON 13 3 1 "Listen": PLAY WEDGE
+  TEXT 15 3 35
+  | Both start on the *same* C. One climbs
+  | the scale, the other goes down, and
+  | they end two octaves apart.
+  |
+  | The picture shows the upper one. Hum
+  | the lower: it is the mirror.
+  ON OPEN: WAIT 0.3; PLAY WEDGE
+
+CARD PLAYIT QUIZ "Play the other voice"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | The tune goes *up*: C D E G. The voice
+  | below goes against it, from the
+  | marked G: *G F E C*.
+  BUTTON 14 3 F1 "The tune": PLAY UPPER4; WAIT; ECHO G-3 F-3 E-3 C-3
+  BUTTON 14 19 F7 "Below": PLAY LOWER4; WAIT; ECHO G-3 F-3 E-3 C-3
+  TEXT 17 3 35
+  | Play the lower one, note by note.
+  ON OPEN: SET NAMES ON; SET KEYS ON; SET LIGHTS OFF; MARK G-3; WAIT 0.5; PLAY UPPER4; WAIT; ECHO G-3 F-3 E-3 C-3
+
+CARD MELTING "When two become one"
+  TEXT 4 3 35
+  | All the way in parallel, at three
+  | distances:
+  BUTTON 7 3 1 "Octaves": PLAY POCT
+  BUTTON 7 17 2 "Fifths": PLAY PFIF
+  BUTTON 9 3 3 "Sixths": PLAY SIXTHS
+  TEXT 11 3 35
+  | In *octaves* the second voice is gone:
+  | you hear one, a bit fatter. *Fifths*
+  | are nearly as bad, and hollow too.
+  | Rock guitars like just that.
+  |
+  | In *sixths* and *thirds* they stay two.
+  | So for two singers take those, and
+  | keep octaves for when you want *one*
+  | big voice.
+  ON OPEN: WAIT 0.3; PLAY POCT; WAIT; PLAY PFIF; WAIT; PLAY SIXTHS
+
+CARD MELTQ QUIZ "One, or two?"
+  QUESTION
+  TEXT 4 3 35
+  | Two voices. Do they melt into one
+  | line, or do you hear them both?
+  BUTTON 7 3 1 "They melt": ANSWER MELT
+  BUTTON 7 19 2 "They are two": ANSWER APART
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK POCT SIXTHS POCT FREE
+  ON OPEN: KEY ANY; WAIT 0.5; ASK POCT SIXTHS POCT FREE
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD FREELY "Mix them"
+  TEXT 4 3 35
+  | Nobody goes against for ever. A good
+  | second voice does all three:
+  BUTTON 7 3 1 "Listen": PLAY FREE
+  TEXT 9 3 35
+  | A plan that seldom fails:
+  |
+  | The tune *jumps*: the other one moves a
+  | step, against it.\
+  | The tune *runs*: the other one waits.\
+  | The tune *rests*: now it is your turn.
+  ON OPEN: WAIT 0.3; PLAY FREE
+
+CARD PLANQ QUIZ "The tune jumps up"
+  QUESTION
+  TEXT 4 3 35
+  | The tune leaps from C to A. What is
+  | best for the bass?
+  BUTTON 7 3 1 "Leap up with it": WRONG
+  BUTTON 9 3 2 "A step down": RIGHT
+  BUTTON 11 3 3 "Play the same notes": WRONG
+  ON RIGHT: SAY "Right: small, and the other way."
+  ON WRONG: SAY "Then the two would be one."
+
+CARD LAB "Side by side"
+  TEXT 4 3 35
+  | The song from the first card, and all
+  | the ways to move:
+  BUTTON 7 3 1 "Bass along": PLAY ALONG
+  BUTTON 7 21 2 "Against": PLAY AGAINST
+  BUTTON 9 3 3 "Parallel": PLAY PARA
+  BUTTON 9 21 4 "Contrary": PLAY CONTRA
+  BUTTON 11 3 5 "Oblique": PLAY OBLI
+  BUTTON 11 21 6 "Wedge": PLAY WEDGE
+  TEXT 13 3 35
+  | Sing the *lower* voice along with each.
+  | In which one is it hardest not to
+  | slip onto the tune?
+  |
+  | That is the one where the two are
+  | most alike.
+  ON OPEN: WAIT 0.3; PLAY AGAINST
+
+CARD END "That is motion"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Parallel*: hand in hand.\
+  | *Contrary*: two you can tell apart.\
+  | *Oblique*: one moves, one stays.\
+  | Parallel *octaves* melt into one.\
+  | Move when the other one rests.
+  |
+  | Next: *CANON*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "Side by side": GO LAB
+  ON OPEN: WAIT 0.3; PLAY AGAINST

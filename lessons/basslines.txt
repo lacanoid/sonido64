@@ -1,0 +1,281 @@
+; BASSLINES: the twenty-sixth stack of lessons (docs/CURRICULUM.md, bass
+; lines): four chords, C Am F G, and what may go on under them: the roots,
+; root and fifth, octaves, a walk, a pedal; the note that leads to the next
+; chord; the bass and the kick.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK BASSLINES
+
+INST PLAIN AD=0A SR=99 WAVE=TRI
+INST CLICK AD=06 SR=06 WAVE=PUL PULSE=50%
+INST KICK  AD=07 SR=00 WAVE=TRI
+INST SNARE AD=07 SR=00 WAVE=NOI
+INST BASS  AD=09 SR=88 WAVE=PUL PULSE=40%
+INST PAD   AD=3A SR=67 WAVE=TRI
+
+; ---- C Am F G, two notes of each above
+
+PHRASE ROOTS
+  A: T112 @"BASS" O3 L1 C<AFG
+  B: @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)
+PHRASE FIFTHS
+  A: T112 @"BASS" O3 L2 C<G A>E <F>C <G>D
+  B: @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)
+PHRASE OCTS
+  A: T112 @"BASS" O2 L8 [C>C<]4 [A>A<]4 [F>F<]4 [G>G<]4
+  B: @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)
+PHRASE WALK
+  A: T112 @"BASS" O3 L4 CEGB AGEG FAFA GFED
+  B: @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)
+PHRASE PEDAL
+  A: T112 @"BASS" O3 L4 CCCC CCCC CCCC CCCC
+  B: @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)
+PHRASE NOBASS
+  A: T112 @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)
+  B: @"BASS" L1 RRRR
+
+; ---- the way to the next chord
+
+PHRASE JUMPY
+  A: T112 @"BASS" O3 L4 CCCC <AAAA FFFF GGGG >C1
+  B: @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)(CE)
+PHRASE LEADING
+  A: T112 @"BASS" O3 L4 CCC<B AAAG FFFF# GGGB >C1
+  B: @"PAD" O4 L1 (EG)(CE)(CF)(<B>D)(CE)
+
+; ---- the questions
+
+PHRASE QR     =ROOT
+  A: T120 @"BASS" O3 L4 CCCC FFFF <GGGG >C1
+PHRASE QF     =FIFTH
+  A: T120 @"BASS" O3 L4 C<G>C<G >FCFC <G>D<G>D C1
+PHRASE QO     =OCT
+  A: T120 @"BASS" O2 L4 C>C<C>C< F>F<F>F< G>G<G>G< >C1
+PHRASE QW     =WALKS
+  A: T120 @"BASS" O3 L4 CDEG FEDF <GAB>D C1
+PHRASE QP     =STAYS
+  A: T120 @"BASS" O3 L4 CCCC CCCC CCCC C1
+  B: @"PAD" O4 L1 (EG)(FA)(DG)(EG)
+PHRASE QM     =MOVES
+  A: T120 @"BASS" O3 L4 CCCC FFFF <GGGG >C1
+  B: @"PAD" O4 L1 (EG)(FA)(DG)(EG)
+PHRASE QM2    =MOVES
+  A: T120 @"BASS" O3 L4 C<G>C<G >FCFC <G>D<G>D C1
+  B: @"PAD" O4 L1 (EG)(FA)(DG)(EG)
+
+PHRASE FOUR5   T92 @"PLAIN" O3 L2 CG FC
+
+; ---- with the kick, and past it
+
+PHRASE LOCKED
+  A: T108 @"BASS" O3 L8 [CR4CRCR4]2 [FR4FRFR4]2
+  B: [@"KICK" O2 C4.C8 @"SNARE" O5 C8 @"KICK" O2 C4.]4
+PHRASE LOOSE
+  A: T108 @"BASS" O3 L8 [RCR4CR4C]2 [RFR4FR4F]2
+  B: [@"KICK" O2 C4.C8 @"SNARE" O5 C8 @"KICK" O2 C4.]4
+PHRASE TBASS
+  A: T100 @"CLICK" O5 C4.C4C4.C4
+  B: @"KICK" O2 C4.C4C4.C4
+
+; ---- a band of three
+
+PHRASE SONG
+  A: T116 @"BASS" O3 L8 CR4CG4B4 <A4.AE4G4 F4.F>C4<F#4 G4.GA4B4 >C1
+  B: @"PAD" O5 L4 E2DC <B>CE2 D2C<A B>D<B2 >C1
+  C: [@"KICK" O2 C4 @"SNARE" O5 C4]8 @"KICK" O2 C1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Down below"
+  TEXT 4 3 35
+  | Four chords. Press *1* while they go
+  | round:
+  BUTTON 7 3 1 "Bass" LIT B: SET B FLIP
+  BUTTON 7 15 2 "Stop": STOP
+  BUTTON 7 27 3 "Play": AB NOBASS WALK
+  TEXT 9 3 35
+  | You may not listen to the bass, but
+  | you miss it when it is gone.
+  |
+  | It says what the chord *is*, it keeps
+  | the time, and it is a tune of its
+  | own. Three jobs for one voice.
+  ON OPEN: WAIT 0.5; AB NOBASS WALK
+
+CARD ROOTCARD "Roots, and fifths"
+  TEXT 4 3 35
+  | C, Am, F and G. The bass has the
+  | *root*, which gives them their name:
+  BUTTON 7 3 1 "Roots": PLAY ROOTS
+  BUTTON 7 16 2 "Root and fifth": PLAY FIFTHS
+  TEXT 9 3 35
+  | Roots are always right. Begin with
+  | them.
+  |
+  | The *fifth* is the next best: C has G,
+  | F has C. It belongs to the chord and
+  | changes nothing, so you may go to and
+  | fro. Marches and country songs do it
+  | all day.
+  ON OPEN: WAIT 0.3; PLAY ROOTS; WAIT; PLAY FIFTHS
+
+CARD PLAYIT QUIZ "Play one"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | Root and fifth: under *C*, then under
+  | *F*. The first note is marked.
+  BUTTON 13 3 F1 "Hear it": PLAY FOUR5; WAIT; ECHO C-3 G-3 F-3 C-3
+  TEXT 16 3 35
+  | Four notes, one after another. After
+  | a wrong one, start again.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-3; WAIT 0.5; PLAY FOUR5; WAIT; ECHO C-3 G-3 F-3 C-3
+
+CARD JUMPS "Octaves, and a walk"
+  BUTTON 4 3 1 "Octaves": PLAY OCTS
+  BUTTON 4 18 2 "A walk": PLAY WALK
+  TEXT 6 3 35
+  | *Octaves*: the same note, low and high.
+  | One voice does it, and it sounds like
+  | two. Disco lived on it, and so did
+  | half of all C64 games.
+  |
+  | A *walk*: a note on every beat, mostly
+  | by steps. The first in the bar is the
+  | root, and the others are on their way
+  | to the next one.
+  ON OPEN: WAIT 0.3; PLAY OCTS; WAIT; PLAY WALK
+
+CARD WHICHQ QUIZ "What does it do?"
+  QUESTION
+  TEXT 4 3 35
+  | The bass alone:
+  BUTTON 6 3 1 "Only the root": ANSWER ROOT
+  BUTTON 8 3 2 "Root and fifth": ANSWER FIFTH
+  BUTTON 10 3 3 "Octaves": ANSWER OCT
+  BUTTON 12 3 4 "It walks": ANSWER WALKS
+  BUTTON 15 3 5 "Another": SAY ""; KEY ANY; ASK QR QF QO QW
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QR QF QO QW
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD LEAD "The last beat"
+  TEXT 4 3 35
+  | Only the *fourth* beat is different:
+  BUTTON 6 3 1 "Straight on": PLAY JUMPY
+  BUTTON 6 21 2 "Leading": PLAY LEADING
+  TEXT 8 3 35
+  | The last note of the bar stands right
+  | next to the first of the next one: B
+  | before C, or before A; F# before G.
+  |
+  | It need not belong to any chord. It
+  | is over in a moment, and it *points*.
+  |
+  | That is the whole art of a walking
+  | bass.
+  ON OPEN: WAIT 0.3; PLAY JUMPY; WAIT; PLAY LEADING
+
+CARD LEADQ QUIZ "Lead to F"
+  QUESTION
+  TEXT 4 3 35
+  | The next chord is F. Which note do
+  | you play just before it?
+  BUTTON 7 3 1 "B": WRONG
+  BUTTON 9 3 2 "E": RIGHT
+  BUTTON 11 3 3 "C#": WRONG
+  ON RIGHT: SAY "Right: E is right below F."
+  ON WRONG: SAY "One that stands next to F."
+
+CARD STAYING "It stays"
+  TEXT 4 3 35
+  | The chords move, and the bass does
+  | not:
+  BUTTON 7 3 1 "Listen": PLAY PEDAL
+  BUTTON 7 16 2 "And moving": PLAY ROOTS
+  TEXT 9 3 35
+  | A *pedal*, from the organ's: a foot
+  | left on one key. You met it in
+  | BUILDS, on G, where it pulls.
+  |
+  | On C it does the opposite. It is
+  | calm: whatever goes on above, you
+  | never left home.
+  ON OPEN: WAIT 0.3; PLAY PEDAL
+
+CARD PEDALQ QUIZ "Does it stay?"
+  QUESTION
+  TEXT 4 3 35
+  | Four chords and a bass. Does the bass
+  | go with them?
+  BUTTON 7 3 1 "It stays": ANSWER STAYS
+  BUTTON 7 18 2 "It moves": ANSWER MOVES
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QP QM QP QM2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QP QM QP QM2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD KICKS "With the kick"
+  TEXT 4 3 35
+  | The same bass note, the same drums:
+  BUTTON 6 3 1 "Together": PLAY LOCKED
+  BUTTON 6 18 2 "Past it": PLAY LOOSE
+  TEXT 8 3 35
+  | When the bass and the kick fall on
+  | the same moment, they are *one* big
+  | instrument. Past each other they are
+  | two small ones, and busy.
+  |
+  | So write the kick first, and put the
+  | bass on it. Then take away what is
+  | too much.
+  ON OPEN: WAIT 0.3; PLAY LOCKED; WAIT; PLAY LOOSE
+
+CARD TAPB QUIZ "Tap the bass"
+  QUESTION
+  TEXT 4 3 35
+  | Bass and kick, together:
+  TEXT 6 9 24 CYAN
+  | X . . X . X . . X
+  BUTTON 8 3 1 "Hear it": SAY ""; PLAY TBASS; WAIT; TAP TBASS
+  TEXT 11 3 35
+  | Three, two, three: four taps on
+  | *SPACE*.
+  ON OPEN: WAIT 0.5; PLAY TBASS; WAIT; TAP TBASS
+
+CARD LAB "The workbench"
+  TEXT 4 3 35
+  | Under C, Am, F and G:
+  BUTTON 6 3 1 "Roots": PLAY ROOTS
+  BUTTON 6 20 2 "Fifths": PLAY FIFTHS
+  BUTTON 8 3 3 "Octaves": PLAY OCTS
+  BUTTON 8 20 4 "Walk": PLAY WALK
+  BUTTON 10 3 5 "Pedal": PLAY PEDAL
+  BUTTON 10 20 6 "Leading": PLAY LEADING
+  BUTTON 12 3 7 "A band of three": PLAY SONG
+  TEXT 14 3 35
+  | In the last one the bass does a bit
+  | of everything: the root on *one*, a
+  | fifth, and a note that leads on.
+  |
+  | Sing the bass of a song you like. It
+  | is harder than the tune.
+  ON OPEN: WAIT 0.3; PLAY SONG
+
+CARD END "That is a bass"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | The *root* on one is always right.\
+  | *Fifths* and *octaves* change nothing.\
+  | A *walk* points to the next chord.\
+  | A *pedal* stays at home.\
+  | Bass and kick are one instrument.
+  |
+  | Next: *MOTION*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "The workbench": GO LAB
+  ON OPEN: WAIT 0.3; PLAY SONG
