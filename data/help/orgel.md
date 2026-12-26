@@ -12,6 +12,7 @@ The C64 as an instrument: its keys play every SID found.
 - C= + `A` ARP: the keys held played one after another; C= + `H` HOLD: they go on when let go, until a new chord
 - `SPACE` silence, also the arpeggio and the sequencer
 - `F3` the page: PLAY, ARP (its order, octaves, rate, gate, tempo), SEQ (the sequencer) or SOUND (the list; RETURN goes there and back)
+- CTRL the list of sounds, from any page; again: back to that page
 - CRSR up and down choose a value, left and right change it (with C= in big steps); `+` and `-` the sound
 - SPLIT (PIANO): the keys left of it play another sound
 - C= + `1` to `8` a setup; C= + `K`, then a number keeps this one there
@@ -46,7 +47,7 @@ In MUSIC: ACID, BERLIN, BOOGIE, FUNK, SEVEN, FAIR, ARCADE, RAIN. C= + `O` opens 
 
 The mouse does it all too and plays the keys, its wheel scrolls the sounds; a joystick in port 2 works as the CRSR keys.
 
-The chord held is named: Cm7, C/E.
+The chord held is named: Cm7, C/E. The staff at the right shows the notes that sound, middle C between its two halves; a small 8 above or below: a note there is really an octave (or more) further out.
 
 Some chords of four keys cannot be told apart by the C64's keyboard: ORGEL leaves out a phantom note that would sound wrong.
 

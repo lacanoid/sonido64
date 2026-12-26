@@ -103,7 +103,7 @@ CARD MAJOR "Major and minor"
   | A major chord is written with its
   | first note alone, *C*. Minor gets a
   | small m: *Cm*.
-  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4; WAIT 0.3; PLAY MAJT; WAIT; MARK C-4 D#4 G-4; PLAY MINT
+  ON OPEN: MARK C-4 E-4 G-4; WAIT 0.3; PLAY MAJT; WAIT; MARK C-4 D#4 G-4; PLAY MINT
 
 CARD BRIGHT QUIZ "Major or minor chord?"
   QUESTION
@@ -131,7 +131,7 @@ CARD YOURS "Now you"
   | stays, the colour changes.
   |
   | A chord without a name shows ?
-  ON OPEN: SET NAMES OFF; SET KEYS ON
+  ON OPEN: SET KEYS ON
 
 CARD PLAYAM QUIZ "Play A minor"
   QUESTION
@@ -158,7 +158,7 @@ CARD DIM "Diminished"
   TEXT 18 3 35
   | Written *Bdim*. It is a chord to pass
   | through, on the way home.
-  ON OPEN: SET NAMES OFF; MARK B-3 D-4 F-4; WAIT 0.3; PLAY DIMT; WAIT; PLAY DIMGO
+  ON OPEN: MARK B-3 D-4 F-4; WAIT 0.3; PLAY DIMT; WAIT; PLAY DIMGO
 
 CARD AUG "Augmented"
   PIANO 2
@@ -172,7 +172,7 @@ CARD AUG "Augmented"
   TEXT 18 3 35
   | Written *Caug*, or C+. Good for dreams
   | and for doors that open slowly.
-  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G#4; WAIT 0.3; PLAY AUGT; WAIT; PLAY AUGGO
+  ON OPEN: MARK C-4 E-4 G#4; WAIT 0.3; PLAY AUGT; WAIT; PLAY AUGGO
 
 CARD FOUR "The four"
   TEXT 4 3 13
@@ -240,7 +240,7 @@ CARD PLAYG QUIZ "Play G major"
   |
   | A guess is fine. The line above says
   | what you caught.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; HOLD G
+  ON OPEN: SET KEYS ON; HOLD G
   ON RIGHT: SAY "G, and it wants to go to C."
 
 CARD LOOPS "Chords in a row"
@@ -285,7 +285,7 @@ CARD TURNED "Any order will do"
   | are called *inversions*. They let a
   | chord move to the next by small
   | steps. A lesson of its own, later.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK C-4 E-4 G-4 C-5 E-5
+  ON OPEN: SET KEYS ON; MARK C-4 E-4 G-4 C-5 E-5
 
 CARD MAKEIT QUIZ "Make it major"
   QUESTION
@@ -297,7 +297,7 @@ CARD MAKEIT QUIZ "Make it major"
   | and hold all three.
   |
   | Which one was it that moves?
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK A-3 C-4 E-4; HOLD A
+  ON OPEN: SET KEYS ON; MARK A-3 C-4 E-4; HOLD A
   ON RIGHT: MARK A-3 C#4 E-4; SAY "A major: the middle one, up to C#."
 
 CARD VOICES "Only three voices"

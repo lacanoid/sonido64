@@ -107,13 +107,13 @@ The user's words, taken out of the pages they shaped when the docs were made sho
 - 2026-12-14, [MIDI.md, Visualizers (0.27)](MIDI.md#visualizers-027): "MIDIPLAY a few fun graphic visualizers"
 - 2026-12-18, [MIDI.md, The test disk](MIDI.md#the-test-disk): "a traditional commodore 64 song" (INVENT13)
 - 2026-12-18, [MIDI.md, The test disk](MIDI.md#the-test-disk): "also use tracks found on the internet" (ELECTRO, the four arranged)
-- 2026-12-18, [MIDI.md, The scopes (0.30)](MIDI.md#the-scopes-030): "put oscilloscopes in MIDIPLAY", "i really meant small, sprite based oscilloscopes like the ones in klang and sonido"
+- 2026-12-18, [MIDI.md, now The staff](MIDI.md#the-staff): "put oscilloscopes in MIDIPLAY", "i really meant small, sprite based oscilloscopes like the ones in klang and sonido"
 - undated (0.19), [MIDI.md, The track list: mute, solo, another sound](MIDI.md#the-track-list-mute-solo-another-sound): "IN TRACK VIEW SHOW WHICH VOICES", "SHOW PLAYING VOICES WITH CHARS, COMPACT"
 - undated (0.19), [MIDI.md, The track list: mute, solo, another sound](MIDI.md#the-track-list-mute-solo-another-sound): "LET ME PICK VOICES FROM A LIST", "CAN BE WHOLE SCREEN"
 - undated (0.19), [MIDI.md, The raster's lines (R, 0.19)](MIDI.md#the-rasters-lines-r-019): "SHOW RASTER TIME"
 - undated (0.29), [MIDI.md, The raster's lines (R, 0.19)](MIDI.md#the-rasters-lines-r-019): "border should indicate when play routine runs, basically"
 - undated (0.29), [MIDI.md, Timing (0.27)](MIDI.md#timing-027): "and we might try to reduce the frequency of the routine somewhat"
-- undated (0.31), [MIDI.md, The scopes (0.30)](MIDI.md#the-scopes-030): "oscilloscopes in midiplay are slow. can we make something faster?", "if you can't draw oscilloscopes them exactly perhaps you can fake them a bit"
+- undated (0.31), [MIDI.md, now The staff](MIDI.md#the-staff): "oscilloscopes in midiplay are slow. can we make something faster?", "if you can't draw oscilloscopes them exactly perhaps you can fake them a bit"
 
 ## SOUND.md
 

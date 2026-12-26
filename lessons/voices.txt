@@ -150,7 +150,7 @@ CARD STAYS "What can stay, stays"
   | share *C*. C and G share *G*.
   |
   | Rule one: *keep the common notes*.
-  ON OPEN: SET NAMES OFF; MARK C-4 E-4 A-4; WAIT 0.3; PLAY CTOAM
+  ON OPEN: MARK C-4 E-4 A-4; WAIT 0.3; PLAY CTOAM
 
 CARD PLAYAM QUIZ "One finger"
   QUESTION
@@ -193,7 +193,7 @@ CARD STEPS "The others take a step"
   |
   | Rule two: *who has to move, goes to*
   | *the nearest note*.
-  ON OPEN: SET NAMES OFF; SET B ON; WAIT 0.3; AB JUMP STEP
+  ON OPEN: SET B ON; WAIT 0.3; AB JUMP STEP
 
 CARD CONTRA "When nothing can stay"
   TEXT 4 3 35
@@ -334,7 +334,7 @@ CARD YOURS "Now you"
   TEXT 19 3 35
   | Then put Dm or Em between them. Ask
   | each finger: can you stay?
-  ON OPEN: SET NAMES OFF; SET KEYS ON
+  ON OPEN: SET KEYS ON
 
 CARD END "That is voice leading"
   TEXT 4 3 35

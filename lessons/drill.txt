@@ -140,7 +140,7 @@ CARD HAND1 QUIZ "5  Four notes"
   | Play it back. It begins on the marked
   | C, and all keys are white.
   BUTTON 13 3 F1 "Hear it": PLAY D1; WAIT; ECHO C-4 E-4 D-4 G-4
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY D1; WAIT; ECHO C-4 E-4 D-4 G-4
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY D1; WAIT; ECHO C-4 E-4 D-4 G-4
 
 CARD HAND2 QUIZ "6  Five, in minor"
   QUESTION
@@ -149,7 +149,7 @@ CARD HAND2 QUIZ "6  Five, in minor"
   | From the marked A. Hum it first, then
   | look for it.
   BUTTON 13 3 F1 "Hear it": PLAY D2; WAIT; ECHO A-4 C-5 B-4 A-4 E-4
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK A-4; WAIT 0.5; PLAY D2; WAIT; ECHO A-4 C-5 B-4 A-4 E-4
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK A-4; WAIT 0.5; PLAY D2; WAIT; ECHO A-4 C-5 B-4 A-4 E-4
 
 CARD HAND3 QUIZ "7  Six"
   QUESTION
@@ -161,7 +161,7 @@ CARD HAND3 QUIZ "7  Six"
   TEXT 16 3 35
   | Too long? Learn three, then the other
   | three. Everybody does it so.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK G-4; WAIT 0.5; PLAY D3; WAIT; ECHO G-4 E-4 D-4 E-4 A-3 C-4
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK G-4; WAIT 0.5; PLAY D3; WAIT; ECHO G-4 E-4 D-4 E-4 A-3 C-4
 
 CARD FIX1 QUIZ "8  A wrong note"
   QUESTION
@@ -173,7 +173,7 @@ CARD FIX1 QUIZ "8  A wrong note"
   BUTTON 14 3 F1 "Hear it": PLAY BAD
   TEXT 17 3 35
   | It is the highest one.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; WAIT 0.3; PLAY BAD; WAIT; WANT A
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; WAIT 0.3; PLAY BAD; WAIT; WANT A
   ON RIGHT: PLAY GOOD; SAY "A. > is the next card."
 
 CARD FIX2 QUIZ "9  It does not pull"
@@ -214,7 +214,7 @@ CARD RULES "With your hands tied"
   |
   | When everything is allowed, nothing
   | comes. A rule makes you clever.
-  ON OPEN: SET NAMES OFF; SET KEYS ON
+  ON OPEN: SET KEYS ON
 
 CARD END "How was it?"
   TEXT 4 3 35

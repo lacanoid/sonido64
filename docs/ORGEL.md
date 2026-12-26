@@ -104,7 +104,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Voices**: voice *v* on SID *v* mod *n*, so notes alternate between the SIDs. A new note takes a free voice of its manual's SIDs, else one let go, else one held by the pedal, else a layer, else the oldest. A voice let go rests two frames after its release; when none is free, the longest let go is cut (after 0.2 s) so that one is ready.
 
-**Keys**: F1, F2 the layout, on the page PLAY; F3 the page; RETURN the sounds' list and back; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + L SLIDE; C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
+**Keys**: F1, F2 the layout, on the page PLAY; F3 the page; CTRL the sounds' list from any page, and back to it (from SEQ: the sound the sequencer plays); RETURN the list, back to PLAY; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + L SLIDE; C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
 **A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start). **An `.ORG64` file** (USR, 848 bytes; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 8, the setup taken, the pattern shown, 0, the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
 
@@ -186,7 +186,9 @@ Each has a rhythm that suits it (C= + D). C= + 1 to 8 mean the same in each: 1, 
 
 **SLIDE** (C= + L or its button; the user: "add slide on/off button, like one on synths"): each note begins at the pitch of the one before it on its manual and slides to its own in 120 ms (6 frames), whether or not that one is still held; the notes of a chord (within 40 ms) all slide from the note before the chord. The arpeggiator and the sequencer slide too, each on its own. A sound's own glide goes before it; SPACE forgets the note before. In a setup: flag 16. `INSTR_SLIDE` in `common/instr.inc`.
 
-Known limit: HELD, on the status line, leaves out what is more than five octaves above its lowest key (HARMONY's last keys at the right). **Memory**: 121 blocks (30.6 KB); left about 2 KB below the library, 0.8 KB in the main code.
+**The staff** (`common/staff.inc`, shared with MIDIPLAY; `cmds/orgelstaff.inc`; the user: "it needn't be very wide, but it likely tall. just do the noteheads"): treble and bass at the right of PLAY's and ARP's fields, 24 x 63 pixels in sprites 0-2 ($3A00), a line every 4 pixels, middle C in the middle, B-1 to D-6; a note beyond is moved by octaves, with an 8. The notes are the pianos' lit ones, so also the pedal's, the arpeggiator's and the sequencer's. Two heads a step apart stand side by side; two sharps that close touch. Made in the file list's memory, only when the notes change.
+
+Known limit: HELD, on the status line, leaves out what is more than five octaves above its lowest key (HARMONY's last keys at the right). **Memory**: 121 blocks (30.6 KB); left then about 2 KB below the library, 0.8 KB in the main code; since the drum machine and CTRL (2026-12-26) a few bytes in each: the next addition needs room made first.
 
 ## Decisions (the user, 2026-12-25)
 

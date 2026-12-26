@@ -132,7 +132,7 @@ CARD PLAYIT QUIZ "Play one"
   TEXT 16 3 35
   | Four notes, one after another. After
   | a wrong one, start again.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-3; WAIT 0.5; PLAY FOUR5; WAIT; ECHO C-3 G-3 F-3 C-3
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK C-3; WAIT 0.5; PLAY FOUR5; WAIT; ECHO C-3 G-3 F-3 C-3
 
 CARD JUMPS "Octaves, and a walk"
   BUTTON 4 3 1 "Octaves": PLAY OCTS

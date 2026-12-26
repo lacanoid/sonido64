@@ -140,7 +140,7 @@ CARD FIFTH "The fifth"
   | Bagpipes hold one under every tune.
   | A guitar's power chord is one, too.
   NOTE 18
-  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 G-4; WAIT 0.3; PLAY FIFTH; WAIT; PLAY DRONE
+  ON OPEN: SET INTERVAL ON; MARK C-4 G-4; WAIT 0.3; PLAY FIFTH; WAIT; PLAY DRONE
 
 CARD THIRDS "Two thirds"
   PIANO 2
@@ -154,7 +154,7 @@ CARD THIRDS "Two thirds"
   | They are what makes a scale major or
   | minor, and soon a chord.
   NOTE 19
-  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 D#4 E-4; WAIT 0.3; PLAY MAJ3; WAIT; PLAY MIN3
+  ON OPEN: SET INTERVAL ON; MARK C-4 D#4 E-4; WAIT 0.3; PLAY MAJ3; WAIT; PLAY MIN3
 
 CARD SWEET "Fourth and sixth"
   PIANO 2
@@ -168,7 +168,7 @@ CARD SWEET "Fourth and sixth"
   BUTTON 17 3 F1 "Fourth": PLAY FOURTH
   BUTTON 17 16 F7 "Sixth": PLAY SIXTHS
   NOTE 19
-  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 F-4 A-4; WAIT 0.3; PLAY FOURTH; WAIT; PLAY SIXTHS
+  ON OPEN: SET INTERVAL ON; MARK C-4 F-4 A-4; WAIT 0.3; PLAY FOURTH; WAIT; PLAY SIXTHS
 
 CARD ISTHIRD QUIZ "Which third?"
   QUESTION
@@ -204,7 +204,7 @@ CARD PLAYFIVE QUIZ "Play a fifth"
   | semitones, black keys counted.
   BUTTON 14 3 F1 "Another": SAY ""; KEY ANY; ASK START1 START2 START3; WANT +7
   NOTE 17
-  ON OPEN: SET NAMES OFF; KEY ANY; WAIT 0.5; ASK START1 START2 START3; WANT +7
+  ON OPEN: KEY ANY; WAIT 0.5; ASK START1 START2 START3; WANT +7
   ON RIGHT: SET INTERVAL ON; SAY "A fifth! F1 plays another."
 
 CARD ROUGH "The rough ones"
@@ -244,12 +244,12 @@ CARD TRITONE "The tritone"
   | furthest two notes can be from each
   | other. It never sits still.
   BUTTON 14 3 F1 "C and F#": PLAY TRI
-  BUTTON 14 19 F7 "Between them": SET NAMES OFF; MARK C-4 F#4 C-5; PLAY OCT
+  BUTTON 14 19 F7 "Between them": MARK C-4 F#4 C-5; PLAY OCT
   TEXT 16 3 35
   | From C up to F#, and from F# up to
   | the next C: the same distance.
   NOTE 19
-  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 F#4 C-5; WAIT 0.3; PLAY TRI
+  ON OPEN: SET INTERVAL ON; MARK C-4 F#4 C-5; WAIT 0.3; PLAY TRI
 
 CARD PULLS "Where it pulls"
   PIANO 2
@@ -310,7 +310,7 @@ CARD TURN "Turned over"
   | and 8, 7 and 5. And what was smooth
   | stays smooth.
   NOTE 20
-  ON OPEN: SET INTERVAL ON; SET NAMES OFF; MARK C-4 E-4 C-5; WAIT 0.3; PLAY TURNA; WAIT; PLAY TURNB
+  ON OPEN: SET INTERVAL ON; MARK C-4 E-4 C-5; WAIT 0.3; PLAY TURNA; WAIT; PLAY TURNB
 
 CARD ALL "All twelve"
   TEXT 3 3 16
@@ -331,7 +331,7 @@ CARD ALL "All twelve"
   NOTE 18
   TEXT 21 3 35
   | Play two keys and read the name.
-  ON OPEN: SET INTERVAL ON; SET NAMES OFF
+  ON OPEN: SET INTERVAL ON
 
 CARD PLAYTHIRD QUIZ "Play a minor third"
   QUESTION
@@ -342,7 +342,7 @@ CARD PLAYTHIRD QUIZ "Play a minor third"
   | dark one.
   BUTTON 14 3 F1 "Another": SAY ""; KEY ANY; ASK START1 START2 START3; WANT +3
   NOTE 17
-  ON OPEN: SET NAMES OFF; KEY ANY; WAIT 0.5; ASK START1 START2 START3; WANT +3
+  ON OPEN: KEY ANY; WAIT 0.5; ASK START1 START2 START3; WANT +3
   ON RIGHT: SET INTERVAL ON; SAY "A minor third! F1 plays another."
 
 CARD TWOVOICES "A second voice"

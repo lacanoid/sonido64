@@ -8,7 +8,8 @@
 ; long keyboard (Z S X D ... and Q 2 W 3 ...), ORGAN, two manuals, one
 ; above the other, or BASSES, JANKO, HARMONY (orgellay.inc); each manual its own instrument of the library (.IN64, KLANG's),
 ; octave, volume and SIDs. F5 COUPLE, F7 UNISON; SHIFT LOCK the sustain
-; pedal. F3 the page: PLAY, SOUND (the library's list). C= + 1 to 8 the
+; pedal. F3 the page: PLAY, SOUND (the library's list); CTRL to it and
+; back. C= + 1 to 8 the
 ; setups, C= + K and a number keeps one, C= + O and S the files. C= + A the
 ; arpeggiator, C= + H its HOLD, its page ARP; the chord held is named.
 ; C= + D the drums (orgeldrum.inc), C= + F a fill, their page DRUMS.
@@ -66,7 +67,7 @@ KB_TOP   = 12                   ;  its rows of the screen
 KB_ROWS  = 7
 BI_N     = 17                   ; the built-in sounds
 INSTR_CHIPS = 8                 ; (instr.inc)
-CH_MAX   = 128                  ; (chooser.inc: files listed, as MIDIPLAY)
+CH_MAX   = 72                   ; (chooser.inc: files listed, ch_mask's)
 INSTR_LIVE  = 1
 INSTR_SLIDE = 6                 ; SLIDE's frames: 120 ms
 DRUM_CH  = $FF
@@ -88,6 +89,7 @@ KEY_SIL   = $FD                 ; (SILENCE clicked)
 KEY_STOP  = $03
 KEY_CLOSE = $FF                 ; (the close box clicked)
 KEY_SUST  = $FE                 ; (SUSTAIN clicked)
+KEY_CTRL  = $F7                 ; (CTRL by itself)
 KEY_TAB   = $F8                 ; (a tab clicked: its page + this)
 KEY_DOWN  = $11
 KEY_UP    = $91
@@ -444,6 +446,7 @@ keys:   .byte $81, $95, $96, $97, $98, $99, $9A, $9B    ; C= + 1 to 8
         .byte KEY_SIL, KEY_SUST, KEY_CBM_O, KEY_CBM_S, KEY_CBM_K
         .byte KEY_CBM_A, KEY_CBM_H, KEY_CBM_L, KEY_CBM_D, KEY_CBM_F
         .byte KEY_CBM_P, KEY_CBM_R, ' ', '=', KEY_DEL, KEY_CLR
+        .byte KEY_CTRL
         .repeat NPAGES, i
         .byte KEY_TAB+i
         .endrep
@@ -460,6 +463,7 @@ key_acts:
         .word k_silence-1, k_sust-1, k_open-1, k_save-1, k_keep-1
         .word k_arp-1, k_hold-1, k_slide-1, k_drum-1, k_fill-1
         .word k_seq-1, k_rec-1, k_sil-1, k_tie-1, k_del-1, k_clr-1
+        .word k_ctrl-1
         .repeat NPAGES
         .word k_tab-1
         .endrep
@@ -583,15 +587,7 @@ tg:     eor cur+S_FLAGS
         jsr draw_modes
         jmp loop
 
-k_sust: lda pedal2
-        eor #$80
-        sta pedal2
-        jmp loop
-
 ; k_silence: every voice silent at once, the pedal's too
-k_silence:
-        jsr silence
-        jmp loop
 silence:
         jsr hold
         jsr drum_off
@@ -622,23 +618,73 @@ k_page: ldx page                ; F3: the next page
         bcc page_go
         ldx #0
         beq page_go
-k_tab:  tya                     ; a tab clicked (kx)
-        lda kx
-        sec
-        sbc #K_CANCEL-NPAGES
-        tax
-        jmp page_go
 k_ret:  ldx #PG_SOUND           ; RETURN: the list for the sound, and back
         lda page
         beq page_go
         ldx #PG_PLAY
+        beq page_go
 page_go:
-        cpx page
+        jsr page_new
+        jmp loop
+
+        .segment "MIDCODE2"             ; (what room is left there)
+k_ctrl: ldx #PG_SOUND           ; CTRL: the list, and back to the page it
+        cpx page                ;  was pressed on, its field too (PLAY has
+        bne :+                  ;  SOUND's fields: the one chosen now)
+        ldx pg_back
         beq :+
+        lda pg_fld
+        sta fsel
+:       jmp page_go
+k_tab:  lda kx                  ; a tab clicked
+        sec
+        sbc #K_CANCEL-NPAGES
+        tax
+        jmp page_go
+k_sust: lda pedal2
+        eor #$80
+        sta pedal2
+        jmp loop
+        .segment "CODE"
+; page_new: the page X
+page_new:
+        cpx page
+        beq @r
+        cpx #PG_SOUND
+        bne @g
+        lda fsel
+        sta pg_fld
+        lda page
+        sta pg_back
+        cmp #PG_SEQ             ; (from SEQ: the sound it plays)
+        bne @g
+        ldy #4
+        lda q_man
+        beq @f
+        ldy #0
+@f:     sty fsel
+@g:
         stx page
         jsr fld_fix
-        jsr draw_screen
-:       jmp loop
+        jmp draw_screen
+@r:     rts
+        .segment "MIDCODE"
+k_silence:
+        jsr silence
+        jmp loop
+; key_ctl: (key_dn) CTRL pressed
+key_ctl:
+        lda #$FF                ;  port 1's left, a wheel's pulse, looks
+        sta CIA1_PRA            ;  the same when it comes in mid-scan
+        lda CIA1_PRB
+        ldx #$7F
+        stx CIA1_PRA
+        and #$04
+        beq :+
+        lda #KEY_CTRL
+        jmp key_put
+:       rts
+        .segment "CODE"
 
 k_fnext:
         lda #8                  ; (the steps: a row down)
@@ -1864,7 +1910,9 @@ key_dn: ldx p_k
         cpx #KM_RSHIFT
         beq @r
         cpx #KM_CTRL
-        beq @r
+        bne :+
+        jmp key_ctl
+:
         cpx #KM_CBM
         beq @r
         stx rp_key
@@ -1879,14 +1927,15 @@ key_cmd:                        ; the key X as GETIN gives it (the right
         cpx #KM_CRSRD
         beq :+
         lda KBD_CBM,x
-        jmp @put
+        jmp key_put
 :       lda mat+6
         and #$10                ; (the right SHIFT)
         bne :+
         lda KBD_NORM,x
-        jmp @put
+        jmp key_put
 :       lda KBD_SHIFT,x
-@put:   ldx NDX
+key_put:
+        ldx NDX
         cpx #4                  ; (a busy main loop: no more)
         bcs :+
         sta KEYD,x
@@ -2890,9 +2939,9 @@ pk_semi:
 ; ---------------------------------------------------------------------------
 ; What is held, on the pianos and the status line
 
-; held: (once a frame) each piano's lit keys as the voices are; what
+; held1: (held, once a frame) each piano's lit keys as the voices are; what
 ; changed drawn again
-held:   lda page                ; (SEQ, SOUND have no piano)
+held1:  lda page                ; (SEQ, SOUND have no piano)
         cmp #PG_SEQ
         bcs :+
         lda t_hold
@@ -2904,6 +2953,7 @@ held:   lda page                ; (SEQ, SOUND have no piano)
         jsr pic_draw
         lda #0
         sta kb_dirty
+        inc st_chg
 :       ldx #KB_NOTES*2-1
         lda #0
 :       sta litn,x
@@ -2999,6 +3049,7 @@ held:   lda page                ; (SEQ, SOUND have no piano)
         cmp kb_lit,x
         beq @s
         sta kb_lit,x
+        inc st_chg
         stx h_x
         ldy #0
         txa
@@ -3261,7 +3312,7 @@ draw_screen:
         dex
         bne :-
         ldx #TAB_ROW            ; the SIDs
-        ldy #33
+        ldy #34
         jsr at
         lda nsid
         ora #'0'
@@ -3477,15 +3528,16 @@ draw_body:
         bmi @pe
 @pl:    ldx #0                  ; PLAY: the words
 @p:     stx d_i
-        cpx #6                  ; (the split's)
+        cpx #8                  ; (the split's)
         bne :+
         jsr fld_split
+        bne @pw
         beq @pn
-:       cpx #5                  ; (the lower manual's)
-        bne :+
+:       cpx #4                  ; (the lower manual's)
+        bcc @pw
         lda two
         beq @pn
-:       lda pw_t,x
+@pw:    lda pw_t,x
         pha
         ldy pw_col,x
         lda pw_row,x
@@ -3494,7 +3546,7 @@ draw_body:
         jsr @word
 @pn:    ldx d_i
         inx
-        cpx #7
+        cpx #9
         bne @p
 @pe:    ldx #CS_ROW
         ldy #CS_COL-6
@@ -3774,13 +3826,13 @@ draw_field:
         .pushseg
         .segment "RODATA"
 ; the fields' places, PLAY's then SOUND's
-f_row:  .byte 6, 6, 6, 6, 8, 8, 8, 8, 10
+f_row:  .byte 5, 6, 6, 6, 7, 8, 8, 8, 10
 aw_row: .byte 6, 7, 8, 6, 7, 8          ; (ARP's, its words' too)
         .byte 5, 6, 7, 6, 7, 7, 5, 6, 10, 8     ; SEQ's
         .byte 5, 6, 6                   ; DRUMS'
         .byte 6, 7, 8, 9, 12, 13, 14, 15, 17
         .byte 5, 5                      ; TEMPO on SEQ, DRUMS
-f_col:  .byte 7, 24, 28, 32, 7, 24, 28, 32, 7
+f_col:  .byte 7, 11, 18, 27, 7, 11, 18, 27, 7
         .byte 9, 9, 9, 28, 28, 28
         .byte 20, 20, 20, 33, 6, 33, 9, 9, 4, 6
         .byte 9, 9, 28
@@ -3795,11 +3847,11 @@ f_w:    .byte 16, 1, 2, 8
 aw_col: .byte 1, 1, 1, 21, 21, 21
 CS_ROW = KB_TOP-2                       ; the chord's name
 CS_COL = 24
-CS_W   = 15
+CS_W   = 11                              ; (to the staff)
 ; the words: PLAY's (row, column, word), SOUND's (column 20)
-pw_row: .byte 5, 5, 5, 5, 6, 8, 10
-pw_col: .byte 7, 24, 28, 32, 1, 1, 1
-pw_t:   .byte 8, 9, 10, 11, 0, 1, 12
+pw_row: .byte 5, 6, 6, 6, 7, 8, 8, 8, 10
+pw_col: .byte 1, 7, 14, 22, 1, 7, 14, 22, 1
+pw_t:   .byte 0, 9, 10, 11, 1, 9, 10, 11, 12
 sw_row: .byte 5, 7, 8, 9, 11, 13, 14, 15, 17
 sw_t:   .byte 0, 13, 14, 11, 1, 13, 14, 11, 12
 .define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t, w_patt, w_len, w_swing, w_loop, w_keys, w_song, w_hint, w_play, w_trans, w_bass, w_from
@@ -4586,7 +4638,7 @@ load_org:
         ldy #>txt_loaded
         jmp msg
 
-        .segment "MIDCODE"
+        .segment "HICODE"
 ; save_org: the name asked for, then written: the old file scratched
 ; first, then a USR file
 save_org:
@@ -5822,8 +5874,8 @@ bar_lay_n: .byte "PIANO   "
 lay_nm: .byte "PIANO   ORGAN   BASSES  JANKO   HARMONY "
         .assert * - lay_nm = NLAY*8, error, "lay_nm: 8 a layout"
 bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   {", KEY_SIL, "S{", KEY_SIL, "P{", KEY_SIL, "A{", KEY_SIL, "C{", KEY_SIL, "E|SILENCE", 0
-tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS ~", KEY_TAB+PG_SOUND, "SOUND", 0
-tab_s:  .byte 4, 9, 13, 17, 23      ; the tabs' columns, their lengths
+tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS {", KEY_CTRL, "C{", KEY_CTRL, "T{", KEY_CTRL, "R{", KEY_CTRL, "L|~", KEY_TAB+PG_SOUND, "SOUND", 0
+tab_s:  .byte 4, 9, 13, 17, 28      ; the tabs' columns, their lengths
 tab_n:  .byte 4, 3, 3, 5, 5
 bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD {", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE {", KEY_CBM_D, "DRUMS {", KEY_CBM_F, "FILL", 0
 txt_sids:   .byte " SIDS", 0
@@ -5929,6 +5981,7 @@ FDR_BSS = 1
         .include "fdir.inc"
 CH_FDIR = 1
 CH_FFIND = 1
+CH_MASK = 1
         .include "chooser.inc"
         .segment "HICODE"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
@@ -5939,6 +5992,40 @@ CH_FFIND = 1
         .include "chordname.inc"
         .include "orgelseq.inc"
         .include "orgeldrum.inc"
+        .include "orgelstaff.inc"
+        .segment "HICODE"
+; ch_mask: (chooser.inc) the entry just read: carry set, not listed: folders
+; and disk images are, and names that end in .ORG64 or .IN64 (G64, IN64)
+ch_mask:
+        ldx ch_n
+        lda ch_t1,x
+        cmp #'D'
+        beq @keep
+        cmp #'C'
+        beq @keep
+        ldy ch_len
+        dey
+        lda (ch_p),y
+        cmp #'4'
+        bne @drop
+        dey
+        lda (ch_p),y
+        cmp #'6'
+        bne @drop
+        dey
+        lda (ch_p),y
+        cmp #'G'
+        beq @keep
+        cmp #'N'                ; (not RUN64)
+        bne @drop
+        dey
+        lda (ch_p),y
+        cmp #'I'
+        beq @keep
+@drop:  sec
+        rts
+@keep:  clc
+        rts
         .segment "ONCE"
 ; seq_def: the patterns at the start: a bass line in the first
 seq_def:
@@ -6163,6 +6250,8 @@ msg_txt:   .res 40
 ; the main loop's
 kx:        .res 1
 page:      .res 1
+pg_back:   .res 1               ; the page SOUND was opened from, its field
+pg_fld:    .res 1
 fsel:      .res 1               ; the chosen field
 fdir:      .res 1
 fbig:      .res 1

@@ -361,7 +361,7 @@ CARD YOURS "Now you"
   TEXT 19 3 35
   | Then take a song you know, and one
   | long note in it.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK
+  ON OPEN: SET KEYS ON; MARK
 
 CARD END "The end of Voices"
   TEXT 4 3 35

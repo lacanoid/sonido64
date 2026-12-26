@@ -94,7 +94,7 @@ CARD JOBS "On 1, on 4, on 5"
   |
   | The books call them *tonic*,
   | *subdominant* and *dominant*.
-  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4; WAIT 0.3; PLAY PHOME
+  ON OPEN: MARK C-4 E-4 G-4; WAIT 0.3; PLAY PHOME
 
 CARD JOB QUIZ "Which job?"
   QUESTION
@@ -124,7 +124,7 @@ CARD TWO "Two notes decide"
   | F, but no B: *away*.\
   | B: it *pulls*. With F as well, it
   | pulls hardest: that is G7.
-  ON OPEN: SET NAMES OFF; MARK B-3 F-4
+  ON OPEN: MARK B-3 F-4
 
 CARD SORT QUIZ "Dm: which job?"
   QUESTION
@@ -261,7 +261,7 @@ CARD MINOR "In minor too"
   | The scale gives an Em there, and it
   | does not pull. So its G is raised to
   | *G#*, a semitone below home.
-  ON OPEN: SET NAMES OFF; MARK G#4; WAIT 0.3; PLAY MINOR
+  ON OPEN: MARK G#4; WAIT 0.3; PLAY MINOR
 
 CARD OTHERKEY QUIZ "In another key"
   QUESTION
@@ -298,7 +298,7 @@ CARD YOURS "Now you"
   TEXT 18 3 35
   | Eight different trips, and all of
   | them work. Which one is yours?
-  ON OPEN: SET NAMES OFF; SET KEYS ON
+  ON OPEN: SET KEYS ON
 
 CARD END "That is what they do"
   TEXT 4 3 35

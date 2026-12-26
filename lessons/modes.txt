@@ -158,7 +158,7 @@ CARD WHITE "Only the white keys"
   |
   | From C it is major, from A minor. You
   | knew two of the seven all along.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK D-3 D-4 D-5; WAIT 0.3; PLAY OND
+  ON OPEN: SET KEYS ON; MARK D-3 D-4 D-5; WAIT 0.3; PLAY OND
 
 CARD DORLINE QUIZ "Play it at sea"
   QUESTION
@@ -170,7 +170,7 @@ CARD DORLINE QUIZ "Play it at sea"
   BUTTON 14 3 F1 "Hear it": PLAY DLINE; WAIT; ECHO D-4 F-4 B-4 A-4
   TEXT 17 3 35
   | A wrong one: again from the first.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK D-4; WAIT 0.5; PLAY DLINE; WAIT; ECHO D-4 F-4 B-4 A-4
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK D-4; WAIT 0.5; PLAY DLINE; WAIT; ECHO D-4 F-4 B-4 A-4
 
 CARD LADDER "From bright to dark"
   BUTTON 4 3 1 "Lydian": PLAY LYD

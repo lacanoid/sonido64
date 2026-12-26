@@ -179,7 +179,7 @@ CARD HOLDSUS QUIZ "Hold the rub"
   | G with a C in the place of its B is
   | called *Gsus4*: the fourth note, C, is
   | suspended. Hold *G C D*: B, Q and W.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK G-3 C-4 D-4; HOLD Gsus4
+  ON OPEN: SET KEYS ON; MARK G-3 C-4 D-4; HOLD Gsus4
   ON RIGHT: SAY "Gsus4. It wants to go on, and so: >"
 
 CARD HOLDREST QUIZ "And let it rest"
@@ -193,7 +193,7 @@ CARD HOLDREST QUIZ "And let it rest"
   | Then go from one to the other, and
   | leave the two outer fingers where
   | they are.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK G-3 B-3 D-4; HOLD G
+  ON OPEN: SET KEYS ON; MARK G-3 B-3 D-4; HOLD G
   ON RIGHT: SAY "Right! Now to and fro: Q, M."
 
 CARD NUMBERS "Three kinds"

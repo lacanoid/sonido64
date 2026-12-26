@@ -238,8 +238,10 @@ is_grid:
         cmp #LAY_BAS
         rts
 
-; g_last: the picture's last row, below the pianos', blank
-g_last: ldx #G_TOP+7
+; g_last: the picture's last row, below the pianos', blank; the staff off
+; where it is not
+g_last: jsr st_off
+        ldx #G_TOP+7
         ldy #0
         jsr at
         ldy #39

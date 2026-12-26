@@ -202,7 +202,7 @@ CARD PLAYBACK QUIZ "Play it back"
   TEXT 17 3 35
   | After a wrong one, start again from
   | the first.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY SAY1; WAIT; ECHO C-4 E-4 D-4 G-4
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY SAY1; WAIT; ECHO C-4 E-4 D-4 G-4
   ON RIGHT: SAY "You have it! > is the next card."
 
 CARD TURNIT QUIZ "Turn it over yourself"
@@ -213,7 +213,7 @@ CARD TURNIT QUIZ "Turn it over yourself"
   | *turned over*: from the same C, going
   | down.
   BUTTON 14 3 F1 "Hear C D E": PLAY SAY2; WAIT; ECHO C-4 B-3 A-3
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK C-4; WAIT 0.5; PLAY SAY2; WAIT; ECHO C-4 B-3 A-3
+  ON OPEN: SET KEYS ON; MARK C-4; WAIT 0.5; PLAY SAY2; WAIT; ECHO C-4 B-3 A-3
   ON RIGHT: SAY "C B A. > is the next card."
   ON WRONG: SAY "Start on C, white keys, downwards."
 
@@ -266,7 +266,7 @@ CARD MINE "Your motif"
   BUTTON 12 16 F4 "Turned": MINE INVERT
   BUTTON 12 28 F6 "Back": MINE BACK
   SHAPE 14
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR
+  ON OPEN: SET KEYS ON; SCALE C MAJOR
 
 CARD BUILDER "A tune from it"
   SHAPE 3

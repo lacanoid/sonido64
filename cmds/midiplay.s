@@ -91,7 +91,7 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 .endif
 .endmacro
 .ifndef MP_VIS                  ; (0.30) the visualizers (G, GFX: BARS,
-MP_VIS = 1                      ;  ROLL, SPARKS) and the scopes: 1; 0 none
+MP_VIS = 1                      ;  ROLL, SPARKS) and the staff: 1; 0 none
 .endif                         ;  (the Makefile's MP_VIS: the plain disk's)
 MP_HOME = MP_VIS                ; GM.IN64 from run64's folder too (home.inc): the
                                 ;  plain disk is never installed in one
@@ -176,7 +176,7 @@ R_SIDS   = 8                    ; the SIDs found
 R_PROG   = 9                    ; the bar: how far in the song
 PROG_COL = 1
 .if MP_VIS
-PROG_W   = 33                   ; (0.30: the scopes past it, columns 35-37)
+PROG_W   = 33                   ; (the staff past it, columns 35-37)
 .else
 PROG_W   = 38
 .endif
@@ -250,7 +250,7 @@ tq:     .res 2                  ; (the timer IRQ's: a voice's registers)
 start:
 .if MP_VIS
         jsr ov_put              ; (0.30: the overlay at its place: the
-.endif                          ;  visualizers, the scopes)
+.endif                          ;  visualizers, the staff)
         jsr st_init
         lda flen                ; a name given: load it and play
         beq :+
@@ -351,20 +351,6 @@ st_init:
         bpl :-
         ldx nsid
         jsr voices_setup        ; 3 voices each
-.if MP_VIS
-        ldx nchips              ; the scopes: the first two SIDs'
-        cpx #2
-        bcc :+
-        ldx #2
-:       stx sc_nch
-        ldy nvoices
-        cpy #SC_NV
-        bcc :+
-        ldy #SC_NV
-:       sty sc_nvo
-        dey
-        sty sc_vlast
-.endif
         ldy #20                 ; the voices' columns (dv_more)
         lda nchips
         cmp #5
@@ -1908,7 +1894,7 @@ set_name:
 
 ; cmd_open: channel 15 opened (the name set before); carry set: no drive.
 ; The sprites off until cmd_close (0.32, as KLANG 0.28): three on a
-; badline (the scopes) take so many cycles that the KERNAL's ACPTR misses
+; badline (the staff) take so many cycles that the KERNAL's ACPTR misses
 ; a bit of the drive's (bad bytes, or a wait for ever: docs/SPEED.md).
 ; Every file read goes through here: the .MID, GM.IN64, NAME.IN64
 cmd_open:
@@ -3180,100 +3166,78 @@ vput:   sta (dp),y
         pla
         rts
 
-; The scopes (0.30, docs/MIDI.md: The scopes; the user: "put oscilloscopes
-; in MIDIPLAY", "small, sprite based oscilloscopes like the ones in klang
-; and sonido" (KLING now)): KLANG's, common/scopes.inc, in sprites 4-6 at
-; the right of the information (rows 3-10, columns 35-37), stacked, in
-; COL_TRACE as KLANG's; two SIDs: voice n above, n + 3 below. The main
-; loop's (sc_tick from draw_all), nothing in the IRQ
-SC_SPR   = 4                    ; sprites 4-6 (the pointer: 7)
-SC_BITS  = 7 << SC_SPR
-SC_X     = 24 + 35*8            ; (past 255: the 9th bits set)
-SC_Y     = 50 + R_FILE*8        ; the first's top, the next 21 lines down
-VIC_SPR0   = $D000              ; sprite 0's x, y (then 1's ...)
-VIC_SPREXY = $D017              ; sprites stretched up, in front or behind
-VIC_SPRPRI = $D01B              ;  the text, in multicolour, stretched
-VIC_SPRMC  = $D01C              ;  across
-VIC_SPREXX = $D01D
-VIC_SPRC0  = $D027              ; sprite 0's colour
-        .assert SC_X > 255 .and SC_X < 512, error, "SC_X: the 9th bit"
-
-; scope_on: (draw_screen) the sprites placed, coloured, on; the envelopes
-; and the traces from nothing (the variables are the overlay's)
-scope_on:
-        ldx #2
-        ldy #(SC_SPR+2)*2
-@s:     txa
-        clc
-        adc #<(sc_spr/64)
-        sta SPR_PTRS+SC_SPR,x
-        lda #COL_TRACE          ; (KLANG's colour: the voices' own are
-        sta VIC_SPRC0+SC_SPR,x  ;  not all seen on the paper)
-        lda #<SC_X
-        sta VIC_SPR0,y
-        lda sc_top,x
-        sta VIC_SPR0+1,y
-        dey
-        dey
-        dex
-        bpl @s
+; The staff (docs/MIDI.md: The staff; the user: "these staff images are
+; cool! you should put them into midiplay as well, instead of oscilloscopes"):
+; common/staff.inc in sprites 4-6 at the right of the information (rows
+; 3-10, columns 35-37). Its notes: the voices held, without layers and
+; drums. The main loop's (staff_tick from draw_all), in the overlay
+ST_COL   = 35
+ST_ROW   = R_FILE
+ST_SN    = 4                    ; sprites 4-6 (the pointer: 7)
+ST_SPR   = st_spr
+.define ST_CODE "VISOV"
+.define ST_CODE2 "VISOV"
+.define ST_RODATA "VISOV"
+.define ST_BSS "OVVARS"
+        .pushseg
+        .include "staff.inc"
+        .segment "VISOV"
+; staff_on: (draw_screen) the staff shown, the voices' rows drawn again
+staff_on:
         ldx #INSTR_NV-1
         lda #0
-:       sta dv_ok,x             ; (0.31: the voices' rows drawn again)
+:       sta dv_ok,x
         dex
         bpl :-
-        ldx #SC_NV-1
-:       sta sc_ll,x
-        sta sc_lh,x
-        sta sc_st,x
-        sta sc_flat,x
-        dex
-        bpl :-
-        lda #$FF                ; (0.31: no trace drawn yet, not even
-        ldx #SC_NV-1            ;  flat)
-:       sta sc_ke,x
-        dex
-        bpl :-
-        lda frame
-        sta sc_fr
-        lda #$5A                ; (the noise's shift register: not 0)
-        sta sc_rnd
-        php
-        sei                     ; (the pointer's IRQ sets VIC_SPRXHI too)
-        lda #SC_BITS
-        ora VIC_SPRXHI
-        sta VIC_SPRXHI
-        plp
-        lda #<~SC_BITS
-        and VIC_SPREXY
-        sta VIC_SPREXY
-        lda #<~SC_BITS
-        and VIC_SPRPRI
-        sta VIC_SPRPRI
-        lda #<~SC_BITS
-        and VIC_SPRMC
-        sta VIC_SPRMC
-        lda #<~SC_BITS
-        and VIC_SPREXX
-        sta VIC_SPREXX
-        lda #SC_BITS
-        ora VIC_SPREN
-        sta VIC_SPREN
-        rts
+        jmp st_on
 
-SC_NV    = 6                    ; (0.36: the first two SIDs' voices)
-SC_FAST  = 1                    ; (0.31: the traces only as they change)
-SC_SEGS = 1                     ; (scopes.inc: the tables in the overlay,
-.define SC_RODATA "VISOV"       ;  the variables too)
-.define SC_BSS "OVVARS"
-.define SCOPE_RODATA "VISOV"
-SC_TSEG = 1                     ; (SCOPE_TIME builds: its timing in
-.define SC_TCODE "HICODE"       ;  HICODE)
-        .macro sc_own_tables    ; (scopes.inc: ours, before its own)
-sc_top: .byte SC_Y, SC_Y+21, SC_Y+42            ; the sprites' tops
-sc_hb:  .byte 0, 64, 128, 33, 97, 161           ; each voice's place in sc_spr
-        .endmacro
-        .include "scopes.inc"
+; staff_tick: once a frame: which note each voice plays ($FF none); not as
+; the last time: the staff again
+staff_tick:
+        ldx vlast
+@v:     lda v_state,x
+        cmp #1
+        bne @no
+        lda v_lay,x
+        ora v_drum,x
+        bne @no
+        ldy v_ch,x
+        cpy #9
+        beq @no
+        lda v_key,x
+        bpl :+
+@no:    lda #$FF
+:       cmp st_v,x
+        beq :+
+        sta st_v,x
+        inc st_chg
+:       dex
+        bpl @v
+        lda st_chg
+        beq @r
+        ldx #127                ; the notes: a byte each
+        lda #0
+:       sta st_set,x
+        dex
+        bpl :-
+        ldx vlast
+:       ldy st_v,x
+        bmi :+
+        lda #1
+        sta st_set,y
+:       dex
+        bpl :--
+        jmp staff
+@r:     rts
+
+st_has: ldx st_n                ; (staff.inc)
+        lda st_set,x
+        rts
+        .segment "OVVARS"
+st_buf: .res 256                ; the picture as it is made
+st_set: .res 128
+st_v:   .res INSTR_NV
+        .popseg
 
 ; dv_next: (draw_voices, 0.31) the next voice whose row changed: X;
 ; carry set: none. A row's sum: its state, note, channel, instrument,
@@ -3321,12 +3285,11 @@ dv_next:
 dv_i:   .res 1
         .popseg
 
-        .segment "SCOPES"       ; (midiplay.cfg: $3F00-$3FBF, below the
-sc_spr: .res 192                ;  pointer's) the three sprites
-        .assert (sc_spr & 63) = 0, error, "the scopes' sprites: 64-aligned"
+        .segment "STAFF"        ; (midiplay.cfg: $3F00-$3FBF, below the
+st_spr: .res 192                ;  pointer's) the three sprites
 
 ; ---------------------------------------------------------------------------
-; The overlay (0.29, 0.30): the visualizers and the scopes (VISOV) run at
+; The overlay (0.29, 0.30): the visualizers and the staff (VISOV) run at
 ; $C200, over the chooser's variables, their variables after them
 ; (OVVARS). The program loads them past the tables (over the variables and
 ; MBUF, both empty then): ov_put (the start) puts them at their place.
@@ -3342,13 +3305,13 @@ OV_N     = (OV_END - __VISOV_RUN__ + 15) / 16   ; 16-byte pieces
         .assert OV_END - __VISOV_RUN__ <= $0B00, lderror, "the overlay: more than FBLINE's keep"
         .assert __OVVARS_RUN__ = __VISOV_RUN__ + __VISOV_SIZE__, lderror, "OVVARS: right after VISOV"
         .segment "CODE"
-scope_off:                      ; the scopes' sprites off
-        lda #<~SC_BITS
+staff_off:                      ; the staff's sprites off
+        lda #<~ST_BITS
         and VIC_SPREN
         sta VIC_SPREN
         rts
 ov_save:
-        jsr scope_off
+        jsr staff_off
         ldx #3
         .byte $2C               ; (BIT: past the LDX)
 ov_back:
@@ -3602,7 +3565,7 @@ draw_screen:
         jsr draw_pp
         jsr draw_tabs
 .if MP_VIS
-        jsr scope_off           ; (0.30: the scopes in VOICES only)
+        jsr staff_off           ; (the staff in VOICES only)
 .endif
         lda view                ; the tab: the track list, or the voices
         beq :+
@@ -3645,7 +3608,7 @@ draw_screen:
         jsr draw_lib
         jsr kb_draw
 .if MP_VIS
-        jsr scope_on            ; (0.30) the scopes
+        jsr staff_on
 .endif
 @msg:   inc tempo_new
         lda msg_len             ; the message again
@@ -3716,7 +3679,7 @@ draw_play:
 .if MP_VIS
         lda secs                ; (0.31) the time, the bar: only when a
         cmp dp_secs             ;  second has gone (their sums cost the
-        bne :+                  ;  main loop a frame: the scopes', theirs)
+        bne :+                  ;  main loop a frame)
         jmp @vo
 :       sta dp_secs
 .endif
@@ -3885,8 +3848,8 @@ draw_voices:
 dv_r:   rts
 :
         jsr dv_next             ; (0.31: a row a frame, one that changed:
-        bcc @v                  ;  three or six a frame cost the scopes
-        rts                     ;  theirs)
+        bcc @v                  ;  three or six cost the main
+        rts                     ;  loop frames)
 .else
         ldx #0
 .endif
@@ -4524,7 +4487,7 @@ quit:   jmp sys_quit            ; (app.inc: the keys let go, the machine
 ; quit_hook: (sys_back) both SIDs silent, timer A the KERNAL's again
 quit_hook:
 .if MP_VIS
-        jsr scope_off           ; (0.30)
+        jsr staff_off           ; (0.30)
 .endif
         jsr ta_jiffy
         lda #0
@@ -5788,9 +5751,9 @@ draw_all:
         jsr draw_pp
 :
 .if MP_VIS
-        lda view                ; (0.30) the scopes: a frame's step
+        lda view                ; the staff: its notes
         bne :+
-        jsr sc_tick
+        jsr staff_tick
 :
 .endif
         lda rt_on
@@ -6289,15 +6252,12 @@ d1:        .res 1
 ; the voices
         instr_vars
 dv_h:      .res INSTR_NV        ; (dv_next) the voices' sums as drawn
-dv_ok:     .res INSTR_NV        ;  0: to be drawn (scope_on)
+dv_ok:     .res INSTR_NV        ;  0: to be drawn (staff_on)
 kb_lit:    .res INSTR_NV        ; each voice's key lit ($FF: none)
 dv_w:      .res 1               ; (dv_more) a column's width: 20, 10
 dv_c:      .res 1
 dv_k:      .res 1
 pi_n:      .res 1               ; (put_in)
-sc_vlast:  .res 1               ; (the scopes: scopes.inc)
-sc_nvo:    .res 1
-sc_nch:    .res 1
 
         .segment "BSS2"         ; (0.27: $A600, between MBUF and LIB; cleared at the start)
 prog:      .res 16              ; the channels' programs

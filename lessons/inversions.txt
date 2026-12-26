@@ -118,7 +118,7 @@ CARD NAMED "Three positions"
   |
   | Written C, *C/E*, *C/G*: the chord, and
   | after the line the note under it.
-  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4; WAIT 0.3; PLAY POS0; WAIT; MARK E-4 G-4 C-5; PLAY POS1; WAIT; MARK G-3 C-4 E-4; PLAY POS2
+  ON OPEN: MARK C-4 E-4 G-4; WAIT 0.3; PLAY POS0; WAIT; MARK E-4 G-4 C-5; PLAY POS1; WAIT; MARK G-3 C-4 E-4; PLAY POS2
 
 CARD PLAYCE QUIZ "Play C/E"
   QUESTION
@@ -215,7 +215,7 @@ CARD NEARF "The shortest way"
   | down one.
   |
   | One finger rests, two take a step.
-  ON OPEN: SET NAMES OFF; MARK C-4 F-4 A-4; WAIT 0.3; PLAY CTOF; WAIT; MARK B-3 D-4 G-4; PLAY CTOG
+  ON OPEN: MARK C-4 F-4 A-4; WAIT 0.3; PLAY CTOF; WAIT; MARK B-3 D-4 G-4; PLAY CTOG
 
 CARD PLAYF QUIZ "The nearest F"
   QUESTION
@@ -291,7 +291,7 @@ CARD YOURS "Now you"
   TEXT 19 3 35
   | Then C, Am, F, G the same way, on
   | your own. No jumping!
-  ON OPEN: SET NAMES OFF; SET KEYS ON
+  ON OPEN: SET KEYS ON
 
 CARD END "Chords turned round"
   TEXT 4 3 35

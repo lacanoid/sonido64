@@ -228,7 +228,7 @@ CARD YOURS "Your own"
   | Y. Then the same with Shimmer.
   |
   | Keys far apart make it wide.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET ARP ON; SPEED 7
+  ON OPEN: SET KEYS ON; SET ARP ON; SPEED 7
 
 CARD PLAYDM QUIZ "Roll a D minor"
   QUESTION

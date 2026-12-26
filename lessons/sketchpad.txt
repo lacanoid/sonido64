@@ -97,7 +97,7 @@ CARD CHORDS "1  Some chords"
   |
   | It plays twice. Take your time, and
   | come back here whenever you like.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR; SET SNAP ON
+  ON OPEN: SET KEYS ON; SCALE C MAJOR; SET SNAP ON
 
 CARD MODEL QUIZ "Learn one first"
   QUESTION
@@ -109,7 +109,7 @@ CARD MODEL QUIZ "Learn one first"
   TEXT 17 3 35
   | It climbs a little, and it has a long
   | note at the end. That is enough.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK E-4; WAIT 0.5; PLAY MOT; WAIT; ECHO E-4 G-4 A-4 G-4
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK E-4; WAIT 0.5; PLAY MOT; WAIT; ECHO E-4 G-4 A-4 G-4
 
 CARD YOURS "2  Your motif"
   PIANO 2
@@ -119,7 +119,7 @@ CARD YOURS "2  Your motif"
   SHAPE 12
   TEXT 21 3 35
   | *F1*, three to six notes, then wait.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR
+  ON OPEN: SET KEYS ON; SCALE C MAJOR
 
 CARD PLAN "3  A plan for A"
   TEXT 4 3 35
@@ -200,7 +200,7 @@ CARD BAND "5  The whole piece"
   |
   | Only white keys sound. B begins where
   | the bass goes to *F*.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR; SET SNAP ON
+  ON OPEN: SET KEYS ON; SCALE C MAJOR; SET SNAP ON
 
 CARD LASTQ QUIZ "Three days later"
   QUESTION

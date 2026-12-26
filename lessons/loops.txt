@@ -299,7 +299,7 @@ CARD YOURS "Now you"
   TEXT 19 3 35
   | *ORGEL*, on this disk, has a sequencer:
   | put your loop in, and play over it.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK
+  ON OPEN: SET KEYS ON; MARK
 
 CARD END "Those were loops"
   TEXT 4 3 35

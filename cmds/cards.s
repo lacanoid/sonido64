@@ -232,8 +232,9 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         sta VIC_MEMSETUP
         lda #COL_INK            ; the ink (the font: a set bit is paper)
         sta VIC_BG0
-        lda #1                  ; the keys' letters shown
+        lda #1                  ; the keys' letters shown, and their names
         sta fl+FL_KEYS
+        sta fl+FL_NAMES
         ldx #NPK-1              ; no key held
         lda #$FF
 :       sta pk_note,x
@@ -395,6 +396,7 @@ go_card:
         sta trans
         sta fl+FL_SNAP
         sta fl+FL_STEPS
+        sta pn_und              ; (nothing below the piano yet)
         sta fl+FL_IVAL
         sta fl+FL_ARP
         sta fl+FL_B
@@ -707,7 +709,6 @@ op_scale:
         bpl :-
         jmp pn_labels
 
-        .segment "CODE"
 ; deg_at: A = the scale's step on the piano's key X (from C-3), 0 none
 deg_at: txa
         .assert PK_LOW .mod 12 = 0, error, "deg_at: the piano does not begin at C"
@@ -719,6 +720,7 @@ deg_at: txa
         lda deg,y
         rts
 
+        .segment "CODE"
 ; snap: A a note: with SNAP on and a scale, the scale's next one down
 snap:   ldx fl+FL_SNAP
         beq @r
@@ -2264,7 +2266,8 @@ draw_btns:
 ; ---------------------------------------------------------------------------
 ; The piano: 17 white keys of two columns from P_COL, seven rows from
 ; p_row: the black keys' letters or names, the black keys (3 rows), the
-; white keys' ends (2, a letter on each), their names
+; white keys' ends (2, a letter on each), their names; the row below,
+; with STEPS: the steps' digits
 
 it_piano:
         sta p_row
@@ -2317,12 +2320,17 @@ it_piano:
         bcc @rows
         rts
 
-; pn_labels: the letters and names on it, the marked keys' names in cyan
+; pn_labels: the letters and names on it, the marked keys' names in cyan.
+; The row below the piano is written only when STEPS is on, or was (pn_was)
 pn_labels:
         lda p_on
         jeq @r
         lda map_on
         jne @r
+        lda pn_und
+        sta pn_was
+        lda #0
+        sta pn_und
         ldx #PK_N-1
 @k:     stx pn_i
         lda sm_wh,x             ; the white key at or before it
@@ -2330,7 +2338,7 @@ pn_labels:
         adc #P_COL
         sta pn_c
         lda sm_blk,x
-        bne @blk
+        jne @blk
         lda #4                  ; a white key: its letter, on it
         jsr @at
         ldy #COL_KEY
@@ -2345,15 +2353,8 @@ pn_labels:
         jsr @name
         bcs :+
         jsr @two
-        jmp @n
-:       jsr @step
-        beq :+
-        jsr putc
-        lda #CH_BLOCK
-        jsr putc
-        jmp @n
-:       ldx pn_i
-        lda sm_nam,x
+        jmp @low
+:       lda sm_nam,x
         jsr putc
         ldy #CH_BLOCK
         lda sm_nam,x
@@ -2372,33 +2373,48 @@ pn_labels:
         ldx #COL_PAPER          ; (the letter alone coloured)
         stx pcol
 :       jsr putc
-        jmp @n
-@blk:   inc pn_c                ; a black one, above it: its name, else
-        lda #0                  ;  its letter
+@low:   lda fl+FL_STEPS         ; the row below: its step
+        bne @dig
+        lda pn_was              ; (or no more)
+        jeq @n
+        bne @dig0
+@blk:   inc pn_c                ; a black one, above it: its name when it
+        lda #0                  ;  is marked, else its letter
         jsr @at
-        jsr @name
-        bcs @bn
-        jsr @two
-        lda #0
-        jsr @at
-        ldy #COL_KEY
-        jsr @cap
-        beq @n
-        sty pcol
-        inc cx                  ; (the letter at the right)
-        jsr putc
-        jmp @n
-@bn:    jsr @step
-        beq :+
-        jsr putc
-        lda #CH_BLOCK
-        jsr putc
-        jmp @n
-:       ldx pn_i
+        ldx pn_i
+        lda marks,x
+        beq @bl
+        lda #COL_SEL
+        sta pcol
         lda sm_nam,x
         jsr putc
         lda #fbyte '#'
         jsr putc
+        jmp @low
+@bl:    jsr @two
+        lda #0
+        jsr @at
+        ldy #COL_KEY
+        jsr @cap
+        beq @low
+        sty pcol
+        inc cx                  ; (the letter at the right)
+        jsr putc
+        jmp @low
+@dig:   inc pn_und
+@dig0:  lda #7
+        jsr @at
+        lda #COL_PAPER
+        sta pcol
+        lda fl+FL_STEPS
+        beq :+
+        ldx pn_i
+        jsr deg_at
+        beq :+
+        ora #CH_0
+        bne :++
+:       lda #CH_BLOCK
+:       jsr putc
 @n:     ldx pn_i
         dex
         bmi @r
@@ -2409,13 +2425,6 @@ pn_labels:
         tax
         ldy pn_c
         jmp at
-@step:  lda fl+FL_STEPS         ; Z clear: A the digit of its step
-        beq :+
-        ldx pn_i
-        jsr deg_at
-        beq :+
-        ora #CH_0
-:       rts
 @two:   lda #COL_PAPER          ; blank
         sta pcol
         lda #CH_BLOCK
@@ -4505,6 +4514,8 @@ sc_m:      .res 2
 msnd:      .res 1               ; the note the mouse plays
 pn_i:      .res 1
 pn_c:      .res 1
+pn_und:    .res 1               ; the row below it written; and before
+pn_was:    .res 1
 lt_en:     .res 1               ; (lights)
 lt_hi:     .res 1
 lt_x:      .res 1

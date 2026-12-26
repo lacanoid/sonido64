@@ -19,7 +19,7 @@ A line a thing; `;` a comment. Rows are 2-22, columns 0-39.
 | `CARD NAME [BACKGROUND] "Title"` | a card, 42 at most; `BACK NAME` a background: its things and scripts are on every card that names it |
 | `TEXT ROW COLUMN WIDTH [COLOUR]` | then `\| ` lines, wrapped at WIDTH; an empty one a gap, `\` at the end a new line; `*lit*`; `{RIGHT}` `{QUESTIONS}` how many; `{STARS:NAME}` a stack's stars, `{TOTAL}` all the best scores and the title. PLAIN CYAN GREEN YELLOW GREY |
 | `BUTTON ROW COLUMN KEY "Label" [LIT FLAG]: actions` | 12 a card at most; KEY a digit, a letter (not with a piano) or F1 F2 F4-F8; LIT: a toggle, lit while the flag is on |
-| `PIANO ROW` | C-3 to E-5, 7 rows; played by the keys and the mouse, the sounding keys lit |
+| `PIANO ROW` | C-3 to E-5, 7 rows, and one below for STEPS; played by the keys and the mouse, the sounding keys lit |
 | `NOTE ROW` | the last note's name, Hz and SID number; then the semitones from the one before and about their ratio; 2 rows |
 | `CHORD ROW` | the notes sounding, three or more, by their chord's name (`Cm`, `C/E`, `?`), then the notes; 1 row |
 | `SHAPE ROW` | the notes as they come (the user's and a phrase's first track), left to right, high and low, a row two semitones; 16 across, 8 rows |
@@ -42,7 +42,7 @@ Separated by `;`. A script runs beside the keys and the mouse; pressing another 
 | `SHOW GROUP`, `HIDE GROUP` | what is IN GROUP |
 | `SAY "text"` | on the status line, 38 characters |
 | `MARK C-4 E-4`, `MARK` | names on the piano coloured; none |
-| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the keys' names), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes named 1-7), INTERVAL (NOTE gives the interval's name, not the ratio), ARP (the keys held are played one after another, upwards), B (AB's second phrase sounds): off again at each card |
+| `SET FLAG ON`, `OFF`, `FLIP` | NAMES (the white keys' names under them: on from the start; a black key's is above it when it is marked), KEYS (the C64's keys on them): kept from card to card; LIGHTS (the phrase's keys lit): on again at each card; SNAP (the piano plays only the SCALE's notes, another key the next one below), STEPS (the scale's notes numbered 1-7, below the names), INTERVAL (NOTE gives the interval's name, not the ratio), ARP (the keys held are played one after another, upwards), B (AB's second phrase sounds): off again at each card |
 | `SPEED 7` | ARP: frames a note, 1-60; from 5 down only the pitch moves, no new attack (8 at each card) |
 | `RECORD` | the user's next notes kept, 8 at most, with their times; done 1.5 s after the last. Kept from card to card, till another stack |
 | `MINE`; `MINE STEP 1`, `INVERT`, `BACK`, `SLOW`, `FAST` | them played, as they were or changed: by steps of the SCALE (none: semitones), turned over around the first, from the end, at half or twice the speed; `WAIT` waits for it, SPACE plays it again |

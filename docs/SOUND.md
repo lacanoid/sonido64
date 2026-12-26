@@ -205,7 +205,7 @@ What the sound apps share, in `common/`, each piece a module with its own size i
 4. **Voice allocation**: a note on takes a free voice, else the oldest or the one in its release; a note off releases it. Used by the MIDI player and by playing from the keyboard.
 5. **Playing from the keyboard**: the C64's keys as a piano (two rows, as trackers have: Z S X D C V G B ... and Q 2 W 3 E R 5 ...). `GETIN` gives no key releases, so KLANG reads the keyboard matrix directly, as KEYCAPS does (port 1 masked). Not yet a shared module: ORGEL and LESSONS need it to be one.
 6. **Files**: `.SN64` effects ([FILES.md](FILES.md); KLING exports them as assembler source, so a game can take them), `.IN64` libraries (above), MIDI files read ([MIDI.md](MIDI.md)).
-7. **On screen**: the scopes (KLING's trace, `common/scopedraw.inc`; a voice each in sprites, `common/scopes.inc`, in KLANG and MIDIPLAY), a piano keyboard lit by the notes (KLANG, MIDIPLAY).
+7. **On screen**: the scopes (KLING's trace, `common/scopedraw.inc`; a voice each in sprites, `common/scopes.inc`, in KLANG), the notes on a staff (`common/staff.inc`: ORGEL, MIDIPLAY), a piano keyboard lit by the notes (KLANG, MIDIPLAY).
 
 And from the app layer, which the sound apps are the first to use: the frame and input, the widgets, the chooser told the file types, the disk layer ([NEEDS.md](NEEDS.md#in-order)).
 

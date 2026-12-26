@@ -172,7 +172,7 @@ Instruments need no escape: `@...` and `@{...}` become MIDIPLAY's program change
 
 | From | How |
 | --- | --- |
-| **the app** (name open, below) | the editor and player: the MML at the left, 40 columns (txed64's keys); PLAY from the cursor or the start, STOP, the note being played lit in the text; a track a row at the right (its instrument, its note), MIDIPLAY's piano keyboard and scopes; the C64's keys as a piano (KLANG's) typing notes at the cursor (step entry, the length L); OPEN, SAVE `.MML`, MIDI (saves `.MID`), LIB, QUIT; an error puts the cursor on its place. [GUI.md](GUI.md): the toggles (LOOP, SOLO a track) one lit button, SHIFT+RETURN the pop-up |
+| **the app** (name open, below) | the editor and player: the MML at the left, 40 columns (txed64's keys); PLAY from the cursor or the start, STOP, the note being played lit in the text; a track a row at the right (its instrument, its note), MIDIPLAY's piano keyboard and staff; the C64's keys as a piano (KLANG's) typing notes at the cursor (step entry, the length L); OPEN, SAVE `.MML`, MIDI (saves `.MID`), LIB, QUIT; an error puts the cursor on its place. [GUI.md](GUI.md): the toggles (LOOP, SOLO a track) one lit button, SHIFT+RETURN the pop-up |
 | **MIDIPLAY** | opens `.MML` as `.MID` (the compiler an overlay at $C000, where its chooser goes) |
 | **BASIC** | `SYS` to `MML64` once; then `PLAY "..."` (a wedge on IGONE) in the background; `PLAY STOP`, `PLAY WAIT`; `PLAY(0)`: still playing? `!G` and `!7` strings |
 | **the languages** | FORTRAN `CALL PLAY('T100 CDE')`, COBOL `CALL "PLAY" USING T`, APL `⎕PLAY 'CDE'`; `PLAY('')` stops; `MML64` loaded at the first call (they leave $C000 alone) |

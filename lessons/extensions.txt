@@ -157,7 +157,7 @@ CARD HOLDADD QUIZ "Hold a 9"
   | *D*, all marked.
   |
   | *add9* means: the 9, but no 7.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK C-4 E-4 G-4 D-5; HOLD Cadd9
+  ON OPEN: SET KEYS ON; MARK C-4 E-4 G-4 D-5; HOLD Cadd9
   ON RIGHT: SAY "Cadd9. > is the next card."
 
 CARD ELEVENS "The 11 and the 13"

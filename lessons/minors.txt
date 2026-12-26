@@ -204,7 +204,7 @@ CARD CLIMB QUIZ "Climb home"
   TEXT 16 3 35
   | Two of them are black. A wrong one:
   | again from the first.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK E-4; WAIT 0.5; PLAY LINE4; WAIT; ECHO E-4 F#4 G#4 A-4
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK E-4; WAIT 0.5; PLAY LINE4; WAIT; ECHO E-4 F#4 G#4 A-4
 
 CARD CHOOSEQ QUIZ "Which one do you take?"
   QUESTION

@@ -382,7 +382,7 @@ CARD YOURS "Your tune, four ends"
   | end.
   |
   | Try the comma first, then the stop.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR
+  ON OPEN: SET KEYS ON; SCALE C MAJOR
 
 CARD END "That is a cadence"
   TEXT 4 3 35

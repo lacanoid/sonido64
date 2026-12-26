@@ -141,7 +141,7 @@ CARD STACK "One third more"
   | Four notes: a *seventh chord*. This one
   | is *Cmaj7*: C, and the 7 of its major
   | scale, B.
-  ON OPEN: SET NAMES OFF; MARK C-4 E-4 G-4 B-4; WAIT 0.3; PLAY THREE; WAIT; PLAY FOURTH
+  ON OPEN: MARK C-4 E-4 G-4 B-4; WAIT 0.3; PLAY THREE; WAIT; PLAY FOURTH
 
 CARD PLAYMAJ QUIZ "Hold all four"
   QUESTION
@@ -208,7 +208,7 @@ CARD PULL "Where it pulls"
   |
   | So a *7* chord points: at the chord
   | a fourth above it. G7 says C.
-  ON OPEN: SET NAMES OFF; MARK B-3 F-4; WAIT 0.3; PLAY G7TOC
+  ON OPEN: MARK B-3 F-4; WAIT 0.3; PLAY G7TOC
 
 CARD PLAYG QUIZ "The one that points"
   QUESTION
@@ -359,7 +359,7 @@ CARD YOURS "Now you"
   TEXT 19 3 35
   | One SID sounds three of them. Lift
   | the 5: is anything lost?
-  ON OPEN: SET NAMES OFF; SET KEYS ON
+  ON OPEN: SET KEYS ON
 
 CARD END "These are sevenths"
   TEXT 4 3 35

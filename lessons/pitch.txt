@@ -189,7 +189,7 @@ CARD NAMES "Their names"
   BUTTON 18 3 F1 "White keys": PLAY WHITE
   BUTTON 18 22 F7 "Names" LIT NAMES: SET NAMES FLIP
   NOTE 20
-  ON OPEN: SET NAMES ON; WAIT 0.3; PLAY WHITE
+  ON OPEN: SET NAMES ON; MARK C#3 D#3 F#3 G#3 A#3 C#4 D#4 F#4 G#4 A#4 C#5 D#5; WAIT 0.3; PLAY WHITE
 
 CARD NOBLACK "Two gaps"
   PIANO 2
@@ -317,7 +317,7 @@ CARD OCTUP QUIZ "An octave up"
   | Play the note *an octave higher*.
   BUTTON 14 3 F1 "Hear the C": PLAY C4
   NOTE 17
-  ON OPEN: SET NAMES OFF; MARK C-4; WAIT 0.5; PLAY C4; WANT C-5
+  ON OPEN: MARK C-4; WAIT 0.5; PLAY C4; WANT C-5
   ON RIGHT: SAY "Yes: C again, twice as fast."
 
 CARD COUNT QUIZ "How many?"

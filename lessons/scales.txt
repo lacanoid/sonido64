@@ -96,7 +96,7 @@ CARD CHOOSE "Seven of twelve"
   BUTTON 18 3 F1 "All twelve": PLAY CHROM
   BUTTON 18 20 F7 "The scale": PLAY MAJUP
   NOTE 20
-  ON OPEN: SET NAMES OFF; SCALE C MAJOR; WAIT 0.3; PLAY CHROM; WAIT; PLAY MAJUP
+  ON OPEN: SCALE C MAJOR; WAIT 0.3; PLAY CHROM; WAIT; PLAY MAJUP
 
 CARD BUILD "Its pattern"
   PIANO 2
@@ -169,7 +169,7 @@ CARD FINISH QUIZ "Finish the tune"
   BUTTON 14 3 F1 "The tune again": PLAY ENDC
   TEXT 17 3 35
   | Sing the end first, then look for it.
-  ON OPEN: SET NAMES OFF; SET LIGHTS OFF; WAIT 0.5; PLAY ENDC; WANT C
+  ON OPEN: SET LIGHTS OFF; WAIT 0.5; PLAY ENDC; WANT C
   ON RIGHT: SCALE C MAJOR; SET STEPS ON; SAY "Home! > is the next card."
   ON WRONG: SAY "Not yet at rest. Try another."
 
@@ -199,7 +199,7 @@ CARD FINISH2 QUIZ "Another home"
   TEXT 17 3 35
   | One key here is black. Which one,
   | you will see when you are home.
-  ON OPEN: SET NAMES OFF; SET LIGHTS OFF; WAIT 0.5; PLAY ENDF; WANT F
+  ON OPEN: SET LIGHTS OFF; WAIT 0.5; PLAY ENDF; WANT F
   ON RIGHT: SCALE F MAJOR; SET STEPS ON; SAY "Home is F, and this is F major."
   ON WRONG: SAY "Not yet at rest. Try another."
 
@@ -260,7 +260,7 @@ CARD THIRD QUIZ "Make it minor"
   | On paper it is written *Eb*, E flat:
   | an E made lower. This piano calls the
   | same key D#.
-  ON OPEN: SET NAMES OFF; SET LIGHTS OFF; MARK C-4 E-4 G-4; WANT D#
+  ON OPEN: SET LIGHTS OFF; MARK C-4 E-4 G-4; WANT D#
   ON RIGHT: SCALE C MINOR; SET STEPS ON; SAY "Yes, a semitone down: now it is minor."
   ON WRONG: SAY "One semitone lower than E."
 
@@ -292,7 +292,7 @@ CARD FIVE "Five are enough"
   BUTTON 18 3 F1 "Five from C": SCALE C PENTA; PLAY PENTUP
   BUTTON 18 21 F7 "Black keys": SCALE F# PENTA; PLAY BLACKS
   NOTE 20
-  ON OPEN: SET NAMES OFF; SCALE C PENTA; WAIT 0.3; PLAY PENTUP; WAIT; SCALE F# PENTA; PLAY BLACKS
+  ON OPEN: SCALE C PENTA; WAIT 0.3; PLAY PENTUP; WAIT; SCALE F# PENTA; PLAY BLACKS
 
 CARD SNAP "You cannot go wrong"
   PIANO 2
@@ -311,7 +311,7 @@ CARD SNAP "You cannot go wrong"
   | all over it. Change the scale and
   | play the same again. Then take Snap
   | off, and stay in it by yourself.
-  ON OPEN: SET NAMES OFF; SCALE C PENTA; SET SNAP ON; PLAY BED
+  ON OPEN: SCALE C PENTA; SET SNAP ON; PLAY BED
 
 CARD NAMEIT QUIZ "Which scale?"
   QUESTION

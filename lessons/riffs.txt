@@ -154,7 +154,7 @@ CARD PLAYIT QUIZ "Play one"
   | After a wrong one, start again from
   | the first. When you have it, play it
   | round and round.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-3; WAIT 0.5; PLAY FOURN; WAIT; ECHO C-3 D#3 F-3 C-3
+  ON OPEN: SET KEYS ON; SET LIGHTS OFF; MARK C-3; WAIT 0.5; PLAY FOURN; WAIT; ECHO C-3 D#3 F-3 C-3
 
 CARD GATES "How long it sounds"
   TEXT 4 3 35

@@ -20,7 +20,7 @@ A memory check before adding features. Measured 2026-12-18 (0.79) from `make siz
 | **KLING** (0.83) | MAIN to $36FF; HIGH to $BFFF; EDMEM ($C000-$CBFF) | **3; 1; 10** | INIT is already over `filebuf`; the chooser (CHCODE, 4262) as CHOOSE through the swap with xdos64 and an REU, a small one kept ([GUI.md](GUI.md#choosing-a-file)): about 3 KB |
 | **txed64** | HI $7400-$9FFF; UB (under BASIC); EDITOR | 42; 1343; 1468 | code to UB (1343) |
 | **MIDIPLAY** (0.83) | MAIN to $3EFF | 227 | code used rarely (loading, the track list) to HICODE: TABLES has 325 to $56BF |
-| | the overlay $C200-$CB62, up to `dname` $CBA1 (asserted); parked under the I/O at $D000-$D961 while the chooser runs (inside FBLINE's keep) | 63 (0.31: the fast scopes) | `MP_VIS=0` drops it ([MIDI.md](MIDI.md)) |
+| | the overlay $C200-$C971, up to `dname` $CBA1 (asserted); parked under the I/O at $D000-$D961 while the chooser runs (inside FBLINE's keep) | 560 (0.36: the staff in place of the scopes) | `MP_VIS=0` drops it ([MIDI.md](MIDI.md)) |
 | | VARS; VARS2 | 0; 4 | |
 | **CLI** (amon) | code to $2780; BSS to $28FF (CLI.APP at $2900) | 92; 77 | `xdosemb.bin` (2736) loaded only when xdos64 is not there |
 | **SCREEN** | DRIVER0-2 ($C800-$CAF4) | 11 | |

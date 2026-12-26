@@ -140,7 +140,7 @@ CARD FINGER "One finger up"
   | F# is a semitone below G, and wants
   | up. So D7 pulls to G, just as G7
   | pulls to C.
-  ON OPEN: SET NAMES OFF; MARK D-4 F-4 A-4 C-5; WAIT 0.3; PLAY DMIN; WAIT; MARK D-4 F#4 A-4 C-5; PLAY DDOM
+  ON OPEN: MARK D-4 F-4 A-4 C-5; WAIT 0.3; PLAY DMIN; WAIT; MARK D-4 F#4 A-4 C-5; PLAY DDOM
 
 CARD PLAYD QUIZ "Let one in"
   QUESTION
@@ -215,7 +215,7 @@ CARD NEWNOTE "What it brings"
   |
   | Hear a strange note that at once
   | makes sense? A visitor.
-  ON OPEN: SET NAMES OFF; MARK C#4 D-4; WAIT 0.3; PLAY TODM
+  ON OPEN: MARK C#4 D-4; WAIT 0.3; PLAY TODM
 
 CARD GUEST QUIZ "Was there one?"
   QUESTION
@@ -315,7 +315,7 @@ CARD YOURS "Now you"
   TEXT 19 3 35
   | Send one of them home: R for 5, or Q
   | for 2. What is lost?
-  ON OPEN: SET NAMES OFF; SET KEYS ON
+  ON OPEN: SET KEYS ON
 
 CARD END "Those were visitors"
   TEXT 4 3 35

@@ -301,7 +301,7 @@ CARD YOURS "Now you"
   TEXT 19 3 35
   | Then G# for the last: *H Q 3*, and A#:
   | *J W R*. And home.
-  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK
+  ON OPEN: SET KEYS ON; MARK
 
 CARD END "Those were borrowed"
   TEXT 4 3 35
