@@ -75,9 +75,9 @@ PRG_ROW  = 13                   ; the progress bar's
 TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
-INF      = $3800                ; INSTALL.INF
-INF_END  = $4900
-FBUF     = $4900                ; the file
+INF      = $3D00                ; INSTALL.INF
+INF_END  = $4E00
+FBUF     = $4E00                ; the file
 FBUF_END = $C000                ; (a longer one in parts: more)
 CHUNK    = 4                    ; pages read or written at a time
 
@@ -159,6 +159,7 @@ FS_NOAS = 1
         .include "fstub.inc"
         .include "drive_id.inc"
         .include "instult.inc"
+        .include "instsrc.inc"  ; the disk's image read by it
 
 ; ---------------------------------------------------------------------------
 ; 1. Welcome
@@ -670,6 +671,7 @@ p_copy: lda #<b_copy
         sta cur                 ; the folder now: home
         sta err
         jsr u_find              ; the Ultimate's own drive: fast
+        jsr s_find              ; the disk's image there: fast too
         jsr inf_first
 @l:     jsr inf_line            ; the next one: carry set: all done
         bcs @last
@@ -725,6 +727,7 @@ p_copy: lda #<b_copy
         jmp p_failed
 
 mouse_back:
+        jsr s_end               ; (the image closed)
         lda #0
         sta led
         sta NDX
@@ -786,8 +789,9 @@ cd_home:
 
 ; one: the line's file copied. Carry set: A = 0 the drive's error (stbuf),
 ; 1 not as the build made it, 2 stopped
-one:    say TM_ROW+2, 10, t_blank
+one0:   say TM_ROW+2, 10, t_blank
         jsr u_row               ; (direct, or why not)
+        jsr s_row
         say PRG_ROW+2, 9, t_blank
         lda l_nlen              ; its name, centred
         lsr a
@@ -878,12 +882,19 @@ f_in:   jsr f_part
 src_end:
         lda #0
         sta more
+        ldx s_act
+        beq :+
+        sta s_act
+        rts
+:
         jmp f_close
 
 ; f_part: as f_in, but a file longer than FBUF stays open, more 1: f_next
 ; its next part
 f_part: ldx #0
         stx more
+        jmp s_first
+f_bus:
         ldx #'R'
         jsr f_open
         bcc f_next
@@ -891,7 +902,10 @@ f_part: ldx #0
         lda #0
         sec
         rts
-f_next: lda #0
+f_next: lda s_act
+        beq :+
+        jmp s_next
+:       lda #0
         sta more
         lda #<FBUF
         sta bp
@@ -1412,6 +1426,7 @@ p_done: lda #<b_done
         say 12, 5, t_took
         jsr tm_say
         jsr u_done
+        jsr s_done              ; and how it was read
         say 14, 5, t_d2
         lda flat
         beq :+
@@ -2593,7 +2608,7 @@ t_qthere: .byte "IT IS THERE. REPLACE OUR FILES? (Y/N)", 0
 t_qfull: .byte "NOT ENOUGH ROOM. GO ON? (Y/N)", 0
 t_full:  .byte "NOT ENOUGH ROOM. BLOCKS FREE: ", 0
 t_copying: .byte "COPYING", 0
-t_direct: .byte "ULTIMATE: DIRECT", 0
+t_direct: .byte "WRITING: DIRECT", 0
 t_dir2:  .byte ", ALL CHECKED", 0
 t_bad:   .byte ", TWICE: ", 0
 t_time:  .byte "TIME", 0

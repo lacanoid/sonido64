@@ -738,5 +738,8 @@ run-ntsc: $(PRG)
 run-mb: $(D81)
 	$(X64) -pal -drive8type 1581 -autostart $(D81)
 
+# (not the reports fetched from the Ultimate, build/results: once fetched
+# they are nowhere else)
 clean:
-	rm -rf $(BUILD)
+	@mkdir -p $(BUILD)
+	find $(BUILD) -mindepth 1 -maxdepth 1 ! -name results -exec rm -rf {} +

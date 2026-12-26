@@ -915,7 +915,8 @@ wcl1:   LDY qu_regs,X
         JSR CHROUT
         LDA #14
         JMP CHROUT
-; wsgo: the worksheet (the start, F3 or SHEET at the prompt)
+; wsgo: the worksheet (the start; F3, RUN/STOP or SHEET at the prompt;
+; RUN/STOP + RESTORE)
 wsgo:   LDX qu_sp
         TXS
         JSR wsin
@@ -1670,7 +1671,7 @@ k_help: JSR topr
 topr:   JSR wclose
         JSR rt_prs
         .byte 13,p" RUN64 ALJABR64 V0.01",13
-        .byte p" help  F3 the worksheet",13,32,0
+        .byte p" help  F3 or STOP: the worksheet",13,32,0
         JSR toptr
         JSR ocells
         LDA #13

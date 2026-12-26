@@ -1,0 +1,498 @@
+; ===========================================================================
+; instsrc.inc - INSTALLER's fast reading on an Ultimate (docs/INSTALL.md,
+; Fast reading): the disk it is on is a .d81 in the Ultimate's storage, so
+; its files are read from there by the command interface's DOS target, not
+; over the serial bus. Nothing says which file is mounted: the places make
+; u64 puts it are tried (s_devs, s_names), and it is the one when its
+; INSTALL.INF is, byte for byte, the one read from the disk. Each file's sum
+; is checked as before. Target 1 (instult.inc writes with 2: both open at
+; once); the image stays open; at 1 MHz (u_slow). Anything wrong: s_on 0,
+; that file and the rest over the bus.
+;
+;   s_find   s_on 1 when the image is found
+;   s_part   the file l_name to FBUF, as f_part (more: s_next goes on).
+;            Carry set: A = 1 not read, 2 stopped
+;   s_bad    no more of it (X = why)
+;   s_end    the image closed
+;   s_row    under the time: direct, or over the bus and why
+; s_why: 1 no such file in those places, 2 another disk's, 3 not read, 4 a
+; sum wrong
+; ===========================================================================
+
+S_DOS  = 1                      ; the DOS target
+S_TRKS = 80                     ; a 1581's tracks, 40 blocks each
+S_DIRT = 40                     ; its directory: 40/3 on
+S_DIRS = 3
+
+        .pushseg
+        .segment "HICODE"
+s_find: lda #0
+        sta s_on
+        sta s_act
+        sta s_open
+        sta s_why
+        lda uci_kind
+        beq @r
+        inc s_why
+        lda #15                 ; the places: bits 2-3 the device, bit 1
+        sta s_c                 ;  not in RUN64, bit 0 the other name
+@l:     jsr u_slow
+        jsr s_try
+        jsr u_fast
+        bcs @n
+        ldx #t_inf_n-1          ; its list the disk's?
+:       lda t_inf,x
+        sta l_name,x
+        dex
+        bpl :-
+        lda #t_inf_n
+        sta l_nlen
+        jsr s_part
+        bcs @o
+        lda more
+        bne @o
+        jsr s_same
+        beq @ok
+@o:     lda #2
+        sta s_why
+        lda #0
+        sta more
+        sta s_act
+        jsr s_end
+@n:     dec s_c
+        bpl @l
+@r:     rts
+@ok:    inc s_on
+        rts
+
+; s_same: FBUF to fend the list at INF? Z set: yes
+s_same: lda fend
+        cmp iend
+        bne @r
+        lda fend+1
+        sec
+        sbc #>(FBUF-INF)
+        cmp iend+1
+        bne @r
+        lda #<INF
+        sta cp
+        sta bp
+        lda #>INF
+        sta cp+1
+        lda #>FBUF
+        sta bp+1
+        ldy #0
+@l:     lda cp+1
+        cmp iend+1
+        bne :+
+        cpy iend
+        beq @r
+:       lda (cp),y
+        cmp (bp),y
+        bne @r
+        iny
+        bne @l
+        inc cp+1
+        inc bp+1
+        bne @l
+@r:     rts
+
+; s_try: place s_c's image opened, to read
+s_try:  jsr uci_wait_idle
+        bcs @r
+        lda #S_DOS
+        sta UCI_CMD
+        lda #$02                ; OPEN_FILE, read, the path, $00
+        sta UCI_CMD
+        lda #$01
+        sta UCI_CMD
+        lda s_c
+        eor #15                 ; (the likely ones first)
+        lsr a
+        lsr a
+        tax
+        lda s_devs,x
+        jsr s_put
+        lda s_c
+        and #2
+        beq :+
+        lda #s_fold-s_txt
+        jsr s_put
+:       lda s_c
+        lsr a
+        lda #s_n1-s_txt
+        bcs :+
+        lda #s_n2-s_txt
+:       jsr s_put
+        lda #0
+        sta UCI_CMD
+        jsr s_go
+        bcs @r
+        inc s_open
+        lda #S_DIRT             ; the directory from its start
+        sta s_dt
+        lda #S_DIRS
+        sta s_ds
+        lda #$FF
+        sta s_pos
+        sta s_pos+1
+        clc
+@r:     rts
+
+s_put:  tax
+:       lda s_txt,x
+        beq @r
+        sta UCI_CMD
+        inx
+        bne :-
+@r:     rts
+
+; s_go: the command sent, its answer: carry clear "00", or none
+s_go:   lda #UCI_PUSH
+        sta UCI_CTRL
+        jsr uci_answer
+        bcs :+
+        jmp u_00
+:       rts
+
+s_end:  lda s_open
+        beq @r
+        lda #0
+        sta s_open
+        jsr u_slow
+        jsr uci_wait_idle
+        bcs :+
+        lda #S_DOS
+        sta UCI_CMD
+        lda #$03                ; CLOSE_FILE
+        sta UCI_CMD
+        jsr s_go
+:       jmp u_fast
+@r:     rts
+
+s_bad:  stx s_why
+        lda #0
+        sta s_on
+        sta s_act
+        rts
+
+s_part: jsr u_slow
+        jsr s_look
+        lda #1
+        bcs s_x
+        sta s_act
+        jsr s_file
+s_x:    jmp u_fast
+s_next: jsr u_slow
+        jsr s_file
+        jmp u_fast
+
+; s_file: from the block s_t, s_s on, to FBUF, as much as fits
+s_file: lda #0
+        sta more
+        lda #<FBUF
+        sta bp
+        lda #>FBUF
+        sta bp+1
+@l:     jsr stopped
+        bcs @stop
+        lda bp                  ; its 256 bytes from 2 before: the link,
+        sec                     ;  then the file's; those 2 put back
+        sbc #2
+        sta bp
+        bcs :+
+        dec bp+1
+:       ldy #0
+        lda (bp),y
+        sta s_k
+        iny
+        lda (bp),y
+        sta s_k+1
+        jsr s_block
+        ldy #0
+        lda (bp),y
+        tax
+        lda s_k
+        sta (bp),y
+        iny
+        lda (bp),y
+        sta s_s
+        lda s_k+1
+        sta (bp),y
+        bcs @err
+        stx s_t
+        inc bp+1                ; (2 back, 254 on: a page)
+        cpx #0
+        bne @fw
+        ldx s_s                 ; the last: s_s its last byte's place
+        dec bp+1
+        txa
+        sec
+        adc bp
+        sta bp
+        bcc :+
+        inc bp+1
+:       lda #0
+        sta s_act
+        beq @to
+@fw:    lda bp+1
+        cmp #>FBUF_END-1        ; (room for one more)
+        bcc @l
+        inc more
+@to:    lda bp
+        sta fend
+        lda bp+1
+        sta fend+1
+        clc
+        rts
+@stop:  lda #2
+        .byte $2C
+@err:   lda #1
+        ldx #0
+        stx s_act
+        stx more
+        sec
+        rts
+
+; s_look: l_name in the directory, from where the last one was: s_t, s_s
+; its first block. Carry set: not there
+s_look: lda #S_TRKS/2           ; (a directory: 37 blocks at most)
+        sta s_n
+@blk:   lda #<FBUF
+        sta bp
+        lda #>FBUF
+        sta bp+1
+        lda s_dt
+        sta s_t
+        lda s_ds
+        sta s_s
+        jsr s_block
+        bcs @r
+        lda #0                  ; its 8 entries, 32 bytes each
+@ent:   sta s_e
+        tax
+        lda FBUF+2,x
+        beq @nx
+        ldy #0
+@ch:    lda FBUF+5,x            ; the name, padded with $A0
+        cpy l_nlen
+        beq @end
+        cmp l_name,y
+        bne @nx
+        inx
+        iny
+        cpy #16
+        bcc @ch
+        bcs @hit
+@end:   cmp #$A0
+        bne @nx
+@hit:   ldx s_e
+        lda FBUF+3,x
+        sta s_t
+        lda FBUF+4,x
+        sta s_s
+        clc
+@r:     rts
+@nx:    lda s_e
+        clc
+        adc #32
+        bne @ent
+        ldx FBUF                ; the next block, or the first again
+        ldy FBUF+1
+        txa
+        bne :+
+        ldx #S_DIRT
+        ldy #S_DIRS
+:       stx s_dt
+        sty s_ds
+        dec s_n
+        bne @blk
+        sec
+        rts
+
+; s_block: the block s_t, s_s (256 bytes) to bp. Carry set: not read
+s_block:
+        lda s_t
+        beq @bad
+        cmp #S_TRKS+1
+        bcs @bad
+        lda #0                  ; its place in the file, in pages
+        sta s_l+1
+        lda s_s
+        ldx s_t
+        clc
+:       dex
+        beq :+
+        adc #40
+        bcc :-
+        inc s_l+1
+        clc
+        bcc :-
+:       sta s_l
+        cmp s_pos
+        bne @seek
+        lda s_l+1
+        cmp s_pos+1
+        beq @rd
+        bne @seek
+@bad:   jmp @no
+@seek:  jsr uci_wait_idle
+        bcs @bad
+        lda #S_DOS
+        sta UCI_CMD
+        lda #$06                ; FILE_SEEK, 4 bytes, the low first
+        sta UCI_CMD
+        ldx #0
+        stx UCI_CMD
+        lda s_l
+        sta UCI_CMD
+        lda s_l+1
+        sta UCI_CMD
+        stx UCI_CMD
+        jsr s_go
+        bcs @bad
+@rd:    jsr uci_wait_idle
+        bcs @bad
+        lda #S_DOS
+        sta UCI_CMD
+        lda #$04                ; READ_DATA, 256
+        sta UCI_CMD
+        lda #0
+        sta UCI_CMD
+        sta s_y
+        sta s_full
+        lda #1
+        sta UCI_CMD
+        lda #UCI_PUSH
+        sta UCI_CTRL
+@p:     jsr uci_wait
+        bcs @no
+        ldy s_y
+@b:     lda UCI_STATUS
+        bpl @e
+        lda UCI_DATA
+        ldx s_full              ; (more than asked: not kept)
+        bne @b
+        sta (bp),y
+        iny
+        bne @b
+        inc s_full
+        bne @b
+@e:     sty s_y
+:       bit UCI_STATUS          ; (a text)
+        bvc :+
+        lda UCI_STAT
+        jmp :-
+:       lda UCI_STATUS
+        and #UCI_STATE
+        tax
+        lda #UCI_ACCEPT
+        sta UCI_CTRL
+        cpx #UCI_STATE          ; more parts
+        beq @p
+        lda s_full
+        beq @no
+        lda s_l                 ; the next one follows
+        clc
+        adc #1
+        sta s_pos
+        lda s_l+1
+        adc #0
+        sta s_pos+1
+        clc
+        rts
+@no:    lda #$FF
+        sta s_pos
+        sta s_pos+1
+        sec
+        rts
+
+; one: one0; a sum wrong from the Ultimate's file: A = 3, by the bus again
+one:    jsr one0
+        bcc :+
+        cmp #1                  ; (read by the Ultimate: again, by the bus)
+        sec
+        bne :+
+        ldx s_on
+        beq :+
+        ldx #4
+        jsr s_bad
+        lda #3
+        sec
+:       rts
+
+; s_first: f_part's start: the disk's by the Ultimate, else the bus
+s_first:
+        cmp src
+        bne @bus
+        ldx s_on                ; the disk's, by the Ultimate
+        beq @bus
+        jsr s_part
+        bcc :+
+        cmp #2                  ; (stopped)
+        sec
+        beq :+
+        ldx #3
+        jsr s_bad
+        lda src
+@bus:   jmp f_bus
+:       rts
+
+; s_done: on the last page
+s_done: lda #13
+        ldx #5
+        jsr at
+        jmp s_tell
+
+s_row:  lda uci_kind
+        beq s_r
+        lda #TM_ROW+3
+        ldx #10
+        jsr at
+; s_tell: "READING: DIRECT", or "READING: BUS 1"
+s_tell: lda uci_kind
+        beq s_r
+        lda #<t_sdir
+        ldx #>t_sdir
+        ldy s_on
+        bne :+
+        lda #<t_sbus
+        ldx #>t_sbus
+:       jsr puts
+        lda s_on
+        bne s_r
+        lda s_why
+        ora #'0'
+        jmp putc
+s_r:    rts
+
+t_sdir: .byte "READING: DIRECT", 0
+t_sbus: .byte "READING: BUS ", 0
+s_devs: .byte s_sd-s_txt, s_u0-s_txt, s_u1-s_txt, s_u2-s_txt
+s_txt:                          ; (each under 256 from here)
+s_sd:   .byte "/SD/", 0
+s_u0:   .byte "/USB0/", 0
+s_u1:   .byte "/USB1/", 0
+s_u2:   .byte "/USB2/", 0
+s_fold: .byte "RUN64/", 0
+s_n1:   .byte "RUN64-MAIN.D81", 0       ; (tools/u64name.py)
+s_n2:   .byte "SONIDO64.D81", 0         ; (as built)
+
+        .segment "HIBSS"
+s_on:   .res 1                  ; 1: files are read there
+s_act:  .res 1                  ; 1: a file goes on there (more)
+s_open: .res 1                  ; 1: the image is open
+s_why:  .res 1
+s_c:    .res 1
+s_n:    .res 1
+s_e:    .res 1
+s_dt:   .res 1                  ; the directory's block looked at last
+s_ds:   .res 1
+s_t:    .res 1
+s_s:    .res 1
+s_l:    .res 2                  ; the block's place
+s_pos:  .res 2                  ; the place the file is at ($FFFF: not known)
+s_k:    .res 2
+s_y:    .res 1
+s_full: .res 1
+        .popseg

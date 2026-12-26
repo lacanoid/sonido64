@@ -133,7 +133,10 @@ def files():
 
 def borrowed():
     c = open(os.path.join(D, '..', 'comp.asm')).read()
-    return ''.join(section(c, a, b) for a, b in COMP_PARTS)
+    t = ''.join(section(c, a, b) for a, b in COMP_PARTS)
+    stop = '        JSR rt_hush\n        JMP edwait\n'     # RUN/STOP at the prompt: the worksheet
+    assert t.count(stop) == 1
+    return t.replace(stop, '        JMP edsh\n')
 
 
 def tables():

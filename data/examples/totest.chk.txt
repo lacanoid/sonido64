@@ -12,8 +12,8 @@ Waiting for these
 These first, please: the next steps
 depend on them.
 
-[ ] INSTALLER: UNDER THE TIME: ______
-[ ] AND ITS TIME: __:__
+[ ] INSTALLER: READING: ______________
+[ ] AND ITS TIME (IT WAS 7:04): __:__
 [ ] 10: HELP PIP FROM ANOTHER FOLDER?
 [ ] KICK64: 10 SAYS RUN64 INSTALLED?
 [ ] KICK64: 0, RETURN: BENCH FROM 10?
@@ -158,11 +158,11 @@ By release, the newest first.
 0.80:
 [ ] FORTRAN: CRSR UP/DOWN SCROLLS LIST
 [ ] COBOL128 80 COL: SCROLL, EDIT LINE
-[ ] RUN/STOP AT READY: SOUND OFF
 
 
 Fixed: you reported it
 ----------------------
+[ ] ALJABR: F3, TYPE X, F3: WORKSHEET
 [ ] FORTH, SKETCH: A CLICK DRAWS?
 [ ] DISKUTIL: REREAD, PROFILE APART
 [ ] BOOT 9: STARTS DRIVE 9'S DISK

@@ -165,11 +165,11 @@ warm:   JSR sys_init
         JMP wsgo
 nmset:  LDA #<nmbrk             ; RUN/STOP + RESTORE: a line running: back
         STA NMIGO               ;  to > at the next safe place; at the
-        LDA #>nmbrk             ;  prompt: BYE
+        LDA #>nmbrk             ;  prompt, on the worksheet: the worksheet
         STA NMIGO+1
-        LDA #<shquit
+        LDA #<wsgo
         STA NMIQUIT
-        LDA #>shquit
+        LDA #>wsgo
         STA NMIQUIT+1
         LDA #<CHROUT            ; the output: the screen
         STA OUTV
@@ -297,7 +297,7 @@ c_help: JSR rt_prs
         .byte p" rule f(?a) -> ?a^2 if integer(?a)",13
         .byte p" rule s: ...  use s  use ",$22,p"file",$22,13
         .byte p" trace on  steps(n)  gc()  time(e)",13
-        .byte p" list  sheet  bye",13,0
+        .byte p" list  bye  F3 or STOP: the worksheet",13,0
         JMP ready
 
 getline: JSR edwait             ; the line typed (RUN/STOP: the sounds off)
@@ -317,8 +317,15 @@ gl2:    LDA #13                 ; the KERNAL does not echo RETURN
         LDA #0
         STA BUF,X
         RTS
-edscrl: SEC                     ; (edwait's CRSR scrolling: the editor's)
+; edscrl: a key at the prompt (edwait's hook: C set, to be typed): F3 (fk3)
+; and RUN/STOP, whatever is on the line: the worksheet
+edscrl: CMP #4
+        BEQ edsh
+        SEC
         RTS
+edsh:   LDA #0
+        STA NDX
+        JMP wsgo
 
 ; ---------------- evbuf: a line evaluated (the prompt's, a worksheet's) ----
 ; the text at RDP (0 at its end) read, evaluated, kept in the history and
@@ -10000,7 +10007,7 @@ peqv:   JSR pxargs1
 
 fkeys:  .word fk0,fk0,fk3,fk0,fk0,fk0,fk7,fk0
 fk0:    .byte 0
-fk3:    .byte p"sheet",13,0
+fk3:    .byte 4,0              ; (edscrl)
 fk7:    .byte p"help",13,0
 shname: .byte "ALJABR.R64"
 shname_end:

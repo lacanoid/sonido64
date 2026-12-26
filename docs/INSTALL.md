@@ -49,7 +49,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
 - **A drive without folders** (`CD//` refused: a 1581, 1541): asked (again when the blocks free are too few), then everything in its directory, no home, no starters; start with `RUN64`.
 - **Room**: a new folder needs the blocks free, else it is removed again; over an old one the drive's `72,DISK FULL` tells.
-- **Limits**: a file over 30464 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
+- **Limits**: a file over 29184 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
 
 ## Fast writing on the Ultimate
 
@@ -62,7 +62,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 All of it at 1 MHz: at a U64's 48 single bytes may go wrong ([SYS.md](SYS.md#turbo-h-which-programs)).
 
-Anything refused, wrong or silent: that file again and all the rest over the bus. Firmware before 3.15, a path over 99 letters, a folder with a dot in its name (it may be a disk image) go over the bus from the start. `ULTIMATE: DIRECT` under the time says it works; the last page `ALL CHECKED`, and `TWICE: 2` when two were written again. Else, on an Ultimate, `OVER THE BUS: 5 21`: the step that did not work, then the Ultimate's answer (`-` none):
+Anything refused, wrong or silent: that file again and all the rest over the bus. Firmware before 3.15, a path over 99 letters, a folder with a dot in its name (it may be a disk image) go over the bus from the start. `WRITING: DIRECT` under the time says it works; the last page `ALL CHECKED`, and `TWICE: 2` when two were written again. Else, on an Ultimate, `WRITING: BUS 5 21`: the step that did not work, then the Ultimate's answer (`-` none):
 
 | Step | |
 | --- | --- |
@@ -73,7 +73,17 @@ Anything refused, wrong or silent: that file again and all the rest over the bus
 | 8 | read back |
 | 9 | read back, not the same |
 
-On the user's U64: 6 minutes, 11 before (without the checks). Reading is still the bus's, most of what is left. The .d81 opened as a file on the Ultimate would take that away too: the next step, if this one works. Checked on a simulated Ultimate (each refusal too) and in VICE without one.
+On the user's U64: 7:04, all checked; 11 minutes over the bus. Checked on a simulated Ultimate (each refusal too) and in VICE without one.
+
+## Fast reading on the Ultimate
+
+(0.02; `cmds/instsrc.inc`.) The disk INSTALLER is on is a .d81 in the Ultimate's storage: its files are read from there.
+
+1. Nothing says which file is mounted, so the likely ones are tried: `/SD/`, `/USB0/`, `/USB1/`, `/USB2/`, in `RUN64/` then the root, `RUN64-MAIN.D81` (`make u64`'s) then `SONIDO64.D81`.
+2. It is the one when its `INSTALL.INF` is, byte for byte, the one read from the mounted disk.
+3. The DOS target (1: the image stays open while target 2 writes) reads the directory and the files' blocks: `FILE_SEEK`, `READ_DATA` 256 bytes. The sums of `INSTALL.INF` are checked as before.
+
+Anything wrong: that file again and the rest over the bus. Under the time and on the last page, on an Ultimate: `READING: DIRECT`, or `READING: BUS 1`: 1 no such file in those places, 2 another disk's, 3 not read, 4 a sum wrong. Any other name or folder is not found: rename the .d81, or the bus.
 
 ## Programs in folders
 

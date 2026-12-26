@@ -431,7 +431,7 @@ u_row:  lda u_on
         beq u_bus
         lda u_ok                ; (once one was read back right)
         beq @r
-        say TM_ROW+2, 11, t_direct
+        say TM_ROW+2, 10, t_direct
 @r:     rts
 u_bus:  lda u_why
         cmp #2
@@ -475,7 +475,7 @@ u_tell: lda #<t_bus
         jmp putc
         .segment "RODATA"
 t_com:  .byte ", ", 0
-t_bus:  .byte "OVER THE BUS: ", 0
+t_bus:  .byte "WRITING: BUS ", 0
         .popseg
 u_r:    rts
 
