@@ -84,6 +84,7 @@ Every page here, the most important first within each group and the groups in or
 - [BASICWORDS.md](BASICWORDS.md): BASIC's screen, key and sound words (Sinclair's and V2's) in each language.
 - [XBASE.md](XBASE.md): xBase, a dot prompt and dBase III's language on `.DBF` tables; a simple version built (0.01).
 - [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; designed.
+- [BASCOMP.md](BASCOMP.md): BASCOMP, a compiler for BASIC programs; designed.
 
 ### C128 mode
 

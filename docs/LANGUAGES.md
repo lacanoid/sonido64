@@ -11,7 +11,7 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | RUN64 ALJABR64 0.04 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
 | RUN64 XBASE 0.01 | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs ([XBASE.md](XBASE.md)) | XBASE.R64, 77 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
 
-**Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
+**Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); BASCOMP, a compiler for BASIC programs ([BASCOMP.md](BASCOMP.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
 **The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the six apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
