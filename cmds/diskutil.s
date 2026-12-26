@@ -3783,7 +3783,7 @@ bb_txt_hi:   .byte >bb0, >bb1, >bb2, >bb3, >bb4, >bb5, >bb6
              .byte >bb7
 .endif
 bb_key:      .byte 'D', 'A', 'L', 'F', 'U', 'V', 'R', 'P'
-bb_col0:     .byte 1, 7, 13, 21, 30, 1, 12, 20
+bb_col0:     .byte 1, 7, 13, 21, 30, 1, 12, 21
 bb_row:      .byte BAR_ROW, BAR_ROW, BAR_ROW, BAR_ROW, BAR_ROW
              .byte BAR2_ROW, BAR2_ROW, BAR2_ROW
 bb0:         .byte " DIR ", 0

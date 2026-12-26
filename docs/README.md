@@ -179,8 +179,8 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`SCREEN [FULL\|BITMAP\|MOUSE\|OFF]`](CONSOLE.md) | the console driver: the 1351 pointer for every program, FULL a raster list (splits, the screen dragged down), BITMAP LOW ($2000, BASIC from $4001: with xdos64) or HIGH ($E000); parks itself for CHECKLIST, MIDIPLAY, READ, txed64; MOUSE the mouse alone under the KERNAL, no guard needed; SCRTEST 0.02 tries it | 0.07 | [CONSOLE.md](CONSOLE.md) |
 | [`REGEX`](REGEX.md) | regular expressions (`common/regex.inc`) and their test app | 0.05 | [REGEX.md](REGEX.md) |
 | [`ASSIGN [NAME: [TARGET]]`](FILEAPI.md) | names for drives and folders (`M:` = `10//MUSIC/`; `PROG:`, `SYS:` given): lists, sets, clears; xdos64 and an REU | 0.02 | [FILEAPI.md](FILEAPI.md) |
-| [`BOOT [NAME] [/Dn]`](CLI.md#commands) | a program or a disk image booted on a freshly reset machine, as Bench's B; alone: the disk in drive 8 | 0.01 | [MINIBENCH.md](MINIBENCH.md#booting-a-program) |
-| [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/G` makes one | 0.01 | [PATCH64.md](PATCH64.md) |
+| [`BOOT [NAME] [/Dn]`](CLI.md#commands) | a program or a disk image booted on a freshly reset machine, as Bench's B; alone: the disk in drive 8; `BOOT 9:` in 9 | 0.02 | [MINIBENCH.md](MINIBENCH.md#booting-a-program) |
+| [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/G` makes one | 0.02 | [PATCH64.md](PATCH64.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.02 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.01 | [SUSPEND.md](SUSPEND.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.42 | [EDITOR.md](EDITOR.md) |

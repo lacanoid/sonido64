@@ -3,7 +3,7 @@
 ; (docs/MINIBENCH.md, Booting a program; mb/boot.inc says how it works):
 ; bs_img, BS_N bytes (256-512), copied to CART_COLD; then BS_DEV the drive,
 ; BS_LEN and BS_NAME the program's name (BL_NAME at most; 0: the disk in
-; drive 8), with BS_TURBO not 0 BS_SPD its speed; then JMP (RESETV).
+; drive 8; another: BS_ANYDRV defined, its number written at BS_TXTD), with BS_TURBO not 0 BS_SPD its speed; then JMP (RESETV).
 ; Needs cartstub.inc's cart_hdr.
 ; ===========================================================================
 
@@ -51,6 +51,10 @@ bs_disk:                        ; (X 0)
         ldx #$80                ; as BASIC's cold start ends: READY.
         jmp (IERROR)
 bs_txt: .byte 13, 13, "LOAD", $22, ":*", $22, ",8,1", KEY_UP, KEY_UP, 0
+.ifdef BS_ANYDRV
+        .byte 0                 ; (room for a drive of two digits: BOOT)
+BS_TXTD = bs_txt + 11           ; (the drive in it)
+.endif
 bs_key: .byte 13, "RUN", 13
 BS_KEYN = * - bs_key
 bs_ld:

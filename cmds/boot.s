@@ -7,7 +7,8 @@
 ;                     a disk image: in an Ultimate's IEC drive mounted on
 ;                     its drive 8, in drive 8 (sd2iec) gone into; then the
 ;                     disk's first program loaded and run
-;   BOOT              the disk in drive 8 (Bench's SHIFT + B)
+;   BOOT              the disk in drive 8 (Bench's SHIFT + B); BOOT 9: or
+;                     BOOT /D9 the one in drive 9
 ;
 ; NAME is looked for on the current drive (CLI's; else the one BOOT came
 ; from), on drive n, or as 9:NAME; //PATH/:NAME and patterns as the drive
@@ -24,7 +25,7 @@ ULT_OLDFW = 0
 ULT_LOWDRV = 1
         .include "ultapi.inc"
 
-.define BOOT_VERSION "0.01"
+.define BOOT_VERSION "0.02"
 .define ARGS_TEMPLATE "NAME,/D/N"
 
 KEY_RETURN = $0D
@@ -66,15 +67,14 @@ start:  lda FA                  ; the drive: CLI's current one, else BOOT's
 :       lda arg_given
         lsr a
         bcs named
-        lda #8                  ; BOOT: the disk in drive 8
-        ldx arg_given           ; (/D9 alone: only there)
-        beq :+
-        cmp arg_at+1
-        beq :+
-        ldx #t_on8-t_msg
-        jmp msgr
-:       sta drive
+        ldx arg_given           ; BOOT: the disk in drive 8; /D9: in 9
+        bne @chk
+        lda #8
+        sta drive
+@chk:   jsr drv_ok
+        bcs @br
         jmp disk
+@br:    rts
 
 named:  ldx arg_at              ; the name; "9:" before it the drive
         ldy arg_len
@@ -89,13 +89,11 @@ named:  ldx arg_at              ; the name; "9:" before it the drive
         cpy #NAMEW-5
         bcc :-
 :       sty nl
-        lda drive
-        cmp #8
-        bcc @bd
-        cmp #31
-        bcc :+
-@bd:    ldx #t_drv-t_msg
-        jmp msgr
+        jsr drv_ok
+        bcs @r
+        lda nl                  ; "9:" alone: its disk
+        bne :+
+        jmp disk
 :       jsr find
         bcc @got
         bne @r                  ; (told)
@@ -204,7 +202,7 @@ image:  jsr uci_detect
         bne @w
         lda #8
         sta drive
-; disk: the disk in drive 8: its directory read first
+; disk: the disk in the drive: its directory read first
 disk:   lda #1
         ldx #<t_dir
         ldy #>t_dir
@@ -215,6 +213,17 @@ disk:   lda #1
         lda #0
         sta nl
         beq go
+@r:     rts
+
+; drv_ok: carry set: drive is not 8-30, told
+drv_ok: lda drive
+        cmp #8
+        bcc @bd
+        cmp #31
+        bcc @r
+@bd:    ldx #t_drv-t_msg
+        jsr msgr
+        sec
 @r:     rts
 
 ; go: the program nm (nl; 0: the disk) on drive: booted, as mb/boot.inc's
@@ -238,6 +247,7 @@ go:     jsr uci_detect          ; 1 MHz, as after a reset
         sta CART_COLD+BS_N-256,x
         inx
         bne :-
+        jsr go_drv
         ldx nl
         stx BS_LEN
         beq :++
@@ -248,6 +258,30 @@ go:     jsr uci_detect          ; 1 MHz, as after a reset
 :       lda drive
         sta BS_DEV
         jmp (RESETV)
+
+; go_drv: the drive's number in the stub's LOAD":*",8,1 (two digits: what
+; follows one place on)
+go_drv: lda drive
+        ldx #'0'-1
+        sec
+:       inx
+        sbc #10
+        bcs :-
+        adc #10+'0'             ; (carry clear)
+        cpx #'0'
+        beq @one
+        pha
+        stx BS_TXTD
+        ldx #5                  ; ",1", the cursor up twice, 0
+:       lda BS_TXTD,x
+        sta BS_TXTD+1,x
+        dex
+        bne :-
+        pla
+        sta BS_TXTD+1
+        rts
+@one:   sta BS_TXTD
+        rts
 
 ; keys_up: until no key is held, or about a second
 keys_up:
@@ -605,6 +639,7 @@ t_sz:   .word 683               ; (mb64.s's im_sz)
         .byte 39
 SZ_N = * - t_sz
 BS_TURBO = 0
+BS_ANYDRV = 1
         .include "bootstub.inc"
 
         .segment "BSS"

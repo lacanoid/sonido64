@@ -25,7 +25,7 @@
         .include "keep.inc"
         .include "proginfo.inc"
 
-.define PATCH64_VERSION "0.01"
+.define PATCH64_VERSION "0.02"
 
 KEY_RETURN = $0D
 N_SIG   = $CF00                 ; the nucleus: "XD"
@@ -303,26 +303,41 @@ ram:    lda #RAM_ON
 ; the name, .PATCH added when it has no "."; carry set: told
 name:   lda drive
         sta dv
-        lda BUF+1,x             ; "8:", "9:"
-        cmp #':'
-        bne @two
+        stx t
+        lda #0                  ; digits, then ":": 8-30
+@d:     sta t2
         lda BUF,x
-        and #$0F
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @e1
+        pha
+        lda t2                  ; x 10
+        asl a
+        asl a
+        adc t2
+        asl a
+        sta t2
+        pla
+        adc t2
         inx
-        bne @dv
-@two:   lda BUF+2,x             ; "10:"
-        cmp #':'
-        bne @nm
-        lda BUF,x
-        cmp #'1'
-        bne @nm
-        lda BUF+1,x
-        and #$0F
-        adc #9                  ; (carry set: equal)
+        bne @d
+@e1:    cmp #':'-'0'
+        bne @no
+        cpx t                   ; (":" first: no number)
+        beq @no
         inx
-        inx
-@dv:    inx
+        lda t2
         sta dv
+        cmp #8
+        bcc @bad
+        cmp #31
+        bcc @nm
+@bad:   ldx #t_drv-t_msg
+        jsr msgr
+        sec
+        rts
+@no:    ldx t
 @nm:    ldy #0
         sty t                   ; a "." in it?
 @c:     cpx ag_we
@@ -942,7 +957,9 @@ gen:    lda patched
         ldx #t_name-t_msg
         jmp msgr
 :       jsr name
-        lda #0                  ; none? (before a file is made)
+        bcc :+
+        rts
+:       lda #0                  ; none? (before a file is made)
         sta d
         lda #>BASROM
         sta d+1
@@ -1392,9 +1409,10 @@ t_msg:
 t_ask:  .byte "PATCHES? ", 0
 t_none: .byte "THE ROMS, NOT PATCHED", 0
 t_not:  .byte "?NOT PATCHED", 0
-t_unk:  .byte "?THIS KERNAL'S RESET IS NOT KNOWN", 0
+t_unk:  .byte "?KERNAL'S RESET NOT KNOWN", 0
 t_many: .byte "?TOO MANY PATCHES", 0
 t_dev:  .byte "?DEVICE NOT PRESENT", 0
+t_drv:  .byte "?BAD DRIVE", 0
 t_nopat: .byte "?NOT A PATCH", 0
 t_bad:  .byte "?BAD LINE", 0
 t_addr: .byte "?NOT IN A ROM", 0

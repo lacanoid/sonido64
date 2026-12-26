@@ -3,6 +3,7 @@
 BASIC and the KERNAL copied to the RAM under them, changed by patch files, and started from there. The machine is then a BASIC machine: a shell or a big program puts the ROMs back.
 
 - `PATCH64 COLOURS BANNER` the patches applied, in turn, and the C64 started afresh
+- `PATCH64 9:BANNER` the patch from drive 9 (8 to 30)
 - `PATCH64` what is patched
 - `PATCH64 /L BANNER` what a patch does, nothing changed
 - `PATCH64 /C` the ROMs copied, no patch: change them with POKE
