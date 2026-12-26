@@ -2037,7 +2037,14 @@ ch_vo   .set 0
         chvar ch_t1, CH_MAX
         chvar ch_t2, CH_MAX
         chvar ch_t3, CH_MAX
+.ifdef CH_NAMES3                 ; (HARMONIC: under the ROM)
+        .pushseg
+        .segment "BSS3"
+ch_names: .res CH_MAX*16
+        .popseg
+.else
         chvar ch_names, CH_MAX*16
+.endif
         chvar ch_tdrop, 1               ; (ch_title_rev)
         chvar ch_cok, 1                 ; 1: ch_sel chosen by a click
         chvar ch_follow, 1              ; 1: the list follows ch_sel (a key)

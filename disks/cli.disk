@@ -19,5 +19,8 @@ folder tools
 r64 read diskutil
 folder tests
 prg hello oops tbuf
+# UILAB, to try GUI ideas (from the main disk, 0.85)
+folder demos
+r64 uilab
 include system.group
 folder

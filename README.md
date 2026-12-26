@@ -117,6 +117,9 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **HARMONIC 0.01, a synthesizer of harmonics** (the user: "an additive synthesizer, in the style of electric organs with drawbars", "more for a synthesizer feel than hammond clone", "like RMI harmonic synthesizer"): each SID voice one harmonic; 16 sliders with organ stops' names and their footage, RETURN for 16 more: envelope, BLOOM and FADE (high harmonics later, or gone sooner), bend, filter. ORGEL's keyboards, arpeggiator, sequencer, drums and setups; 32 registrations, eight examples in MUSIC (`docs/HARMONIC.md`).
+- **UILAB is on the CLI disk now**: HARMONIC needed its room on the main disk.
+- **ORGEL: the mouse wheel changes the sound on the page SOUND only**: on the other pages it did too, unseen.
 - **GM.IN64: our own sounds a group a bank** (the user: "Reorder them"): I the drums, the TR-808 kit and the bells, J the fat sounds and variations, K organs, harpsichords, accordions, the chained piano and recorders, L strings and winds. MIDI files play as before; ORGEL gives setups saved before their sounds' new numbers as it opens them. `GM.IN64` and ORGEL go together: copy both.
 - **PRELUDE15MIX on the MIDI disk** (the user: "make a version of bach's prelude 15 ... but change instruments a lot while playing it"): the notes as they are, 44 sounds, a change every three notes near the end.
 - **MIDIPLAY: longer songs with a REU** (the user: "can we support longer song in midiplay with reu?"): 63 KB of events in place of 16 (a file of about 100-200 KB), played from the REU; with xdos64. Without one a song has 16 KB at most (16.75 before).

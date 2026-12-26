@@ -927,6 +927,16 @@ vsid:   pha
 ; clamp_note: A + carry from a signed add -> 0-127 (A: note + signed
 ; offset, both as bytes; vf+1 scratch)
 clamp_note:
+.ifdef NOTE_FOLD                ; (HARMONIC: above it an octave lower)
+        cmp #192
+        bcs :+
+@f:     cmp #NOTE_FOLD+1
+        bcc @r
+        sbc #12
+        bcs @f
+:       lda #0
+@r:     rts
+.else
         cmp #128
         bcc @r
         cmp #192                ; 128-191: above 127; 192-255: below 0
@@ -935,6 +945,7 @@ clamp_note:
         rts
 :       lda #0
 @r:     rts
+.endif
 
 ; note_freq: vf = note A's frequency, detuned by the instrument (zt) and
 ; voice X's layer (v_det)
