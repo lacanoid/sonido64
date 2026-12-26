@@ -117,6 +117,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **Bench: C starts CLI** (the user: "a hotkey to bench to start CLI"), on the drive Bench shows; CLI's `X` comes back. **CLI `/D9`**: started with drive 9 the current one.
+- **ULTSPEED's first report** from the U64: the Ultimate's own file access reads and writes 37 KB a second at 1 MHz, its drive's LOAD 9 KB, SAVE 3 KB; reading at the turbo and straight into the REU gave wrong bytes ([docs/FILEAPI.md](docs/FILEAPI.md#next)).
 - **ORGEL, HARMONIC: HOLD plays no new note when no voice is left** (the user's idea): what is on stays on; take a note off to make room.
 - **ORGEL, HARMONIC: a light for each voice** under the setups (the user: "compact, but lets user see how full the synth is"): empty free, green a held note, cyan its other bars or doubles (they give way to a new note), grey fading out.
 - **ORGEL, HARMONIC: a play triangle** on the buttons that start and stop playing (the user's wish): SPACE PLAY, C= + P PLAY, C= + D DRUM (it was DRUMS: room for the triangle).

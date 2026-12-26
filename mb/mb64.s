@@ -899,18 +899,7 @@ k_open_d:
         bcc :+
         rts
 :                               ; (op_sel: before 0.61 keep_place
-        jsr keep_place          ;  moved sel out of a fake folder)
-        lda op_drv              ; the program from its drive
-        sta k_dev
-        jsr sh_self
-        ldy #0                  ; the command line
-:       lda (ptr3),y
-        beq :+
-        sta BUF,y
-        iny
-        bne :-
-:       sty k_len
-        sty COUNT
+        jsr op_line             ;  moved sel out of a fake folder)
         lda #' '
         sta BUF,y
         iny
@@ -946,8 +935,8 @@ k_open_d:
         iny
         lda drive               ; another drive: /Dn
         cmp op_drv
-        beq @end
-        lda #'D'
+        beq op_end
+op_dn:  lda #'D'
         jsr put_sw
         lda drive
         jsr dec_split
@@ -960,7 +949,7 @@ k_open_d:
 :       pla
         sta BUF,y
         iny
-@end:   lda op_opt              ; the kind's run switch (.FOR/R): " /R"
+op_end: lda op_opt              ; the kind's run switch (.FOR/R): " /R"
         beq :+
         jsr put_sw
 :       lda #0
@@ -968,6 +957,22 @@ k_open_d:
         lda k_dev               ; home's path before the program's name
         jsr hm_line             ;  (common/home.inc)
         jmp run_go
+; op_line: the place kept; the command line begun: the program ptr3 names,
+; from drive op_drv (Y its length)
+op_line:
+        jsr keep_place
+        lda op_drv
+        sta k_dev
+        jsr sh_self
+        ldy #0
+:       lda (ptr3),y
+        beq :+
+        sta BUF,y
+        iny
+        bne :-
+:       sty k_len
+        sty COUNT
+        rts
 ; put_sw: " /" and the switch's letter A at BUF + Y (Y after it)
 put_sw: pha
         lda #' '
@@ -980,6 +985,27 @@ put_sw: pha
         sta BUF,y
         iny
         rts
+
+        .if MB_EDIT
+        .pushseg
+        .segment "HICODE3"
+; k_cli: C: CLI from Minibench's own drive, on the drive shown (/Dn); CLI's
+; X, or its end, comes back here
+k_cli:  lda #SFX_OPEN
+        jsr snd_play
+        lda #<txt_cli
+        sta ptr3
+        lda #>txt_cli
+        sta ptr3+1
+        lda #0
+        sta op_opt
+        lda mb_drive
+        sta op_drv
+        jsr op_line
+        jmp op_dn
+txt_cli: .byte "//:CLI", 0
+        .popseg
+        .endif
 
 ; big_ask: file op_sel about to be opened by the program ptr3 names: when
 ; that keeps the text in memory (TXED64, READ) and the file may not fit,
@@ -4140,6 +4166,9 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte 'T'
         .endif
         .byte 'A', '.', 'M'
+        .if MB_EDIT             ; (not on the small disk: no CLI there)
+        .byte 'C'
+        .endif
         .if MB_BOOT
         .byte 'B', KEY_SRETURN, KEY_SB
         .endif
@@ -4161,6 +4190,9 @@ acts:   .word k_down-1, k_up-1, k_into-1, k_out-1, k_home-1, k_home-1
         .word k_turbo-1
         .endif
         .word k_view-1, k_view-1, k_menu-1
+        .if MB_EDIT
+        .word k_cli-1
+        .endif
         .if MB_BOOT
         .word k_boot-1, k_boot-1, k_bdisk-1
         .endif

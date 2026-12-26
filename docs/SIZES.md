@@ -9,12 +9,12 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1675 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 21129 | 84 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 20535 | 81 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 16703 | 66 | Minibench in the ROM font, the library from xdos64 |
+| UBENCH | 21173 | 84 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 20579 | 82 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 16747 | 66 | Minibench in the ROM font, the library from xdos64 |
 | KLING | 23194 | 92 | the effect editor |
 | IMON | 2058 | 9 | the command-line shell |
-| AMON | 8233 | 33 | CLI: imon with defined commands, and xdos64's REU part |
+| AMON | 8251 | 33 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 6129 | 25 | the file chooser command |
 | INFO | 7867 | 31 | the system report |
 | ALARMCLOCK | 9056 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
@@ -51,7 +51,7 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12921 | 12940 | 12863 |  |  |  |
+| mb/mb64.s | 12987 | 13006 | 12912 |  |  |  |
 | common/ports.inc | 1246 | 1246 | 1246 |  |  |  |
 | mb/apps.inc | 1234 | 1234 | 1234 |  |  |  |
 | mb/persist.inc | 1204 | 1204 | 234 |  |  |  |
@@ -60,7 +60,7 @@ By file (bytes in the program file):
 | mb/menu.inc | 669 | 669 | 637 |  |  |  |
 | mb/boot.inc | 589 | 555 | 269 |  |  |  |
 | common/launcher.inc | 500 | 499 | 498 | 497 | 498 |  |
-| common/font.inc | 472 | 505 | 388 |  |  |  |
+| common/font.inc | 450 | 483 | 383 |  |  |  |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
@@ -79,7 +79,7 @@ By file (bytes in the program file):
 | other | 23 | 23 | 23 | 24 | 24 |  |
 | xdosemb.bin |  |  |  | 2753 |  |  |
 | imon/amon.inc |  |  |  | 2486 |  |  |
-| imon/imon.s |  |  |  | 1484 | 1274 |  |
+| imon/imon.s |  |  |  | 1502 | 1274 |  |
 | build/amon_info.inc |  |  |  | 515 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
 | xdos/xdos64.s |  |  |  |  |  | 11282 |
@@ -89,7 +89,7 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26348 | 25754 | 21922 | 8376 | 2056 | 14708 |
+| **in the file** | 26392 | 25798 | 21966 | 8394 | 2056 | 14708 |
 | BSS | 9691 | 9265 | 9265 | 308 | 103 | 79 |
 
 ## Minibench's build options
@@ -98,10 +98,10 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 20764 | 82 | 12001 | 2048 | 9689 |
-| BENCH | 0 | 0 | 0 | 20170 | 80 | 11408 | 2048 | 9263 |
-| MB64 | 1 | 1 | 0 | 16338 | 65 | 11197 | 0 | 9263 |
-| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17673 | 70 | 11284 | 2048 | 9689 |
+| UBENCH | 0 | 0 | 1 | 20808 | 82 | 12008 | 2048 | 9689 |
+| BENCH | 0 | 0 | 0 | 20214 | 80 | 11415 | 2048 | 9263 |
+| MB64 | 1 | 1 | 0 | 16382 | 65 | 11204 | 0 | 9263 |
+| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17677 | 70 | 11288 | 2048 | 9689 |
 
 What each option costs in the file, from the table:
 

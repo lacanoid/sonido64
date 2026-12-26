@@ -169,7 +169,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 105 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
 | 106 | The tabs | Tab (C= +), Does | 6 | [NETUTIL](NETUTIL.md#the-tabs) |
 | 107 | The format | Word, Entry, Then, Does | 10 | [RASTER](RASTER.md#the-format) |
-| 108 | Use | Key, What it does | 16 | [MINIBENCH](MINIBENCH.md#use) |
+| 108 | Use | Key, What it does | 17 | [MINIBENCH](MINIBENCH.md#use) |
 | 109 | The disks' folders | Where, sonido64.d81, plain.d64 | 10 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
 | 110 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
 | 111 | Our shells | Shell, What, Status | 5 | [SHELL](SHELL.md#our-shells) |

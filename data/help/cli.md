@@ -4,7 +4,7 @@ A program's name and its arguments, `PIP $ /L`, or one of CLI's own:
 
 - `$` the directory, `$A*` a part
 - `@` the drive's status, `@CMD` a command
-- `#9` drive 9 the current one
+- `#9` drive 9 the current one (`CLI /D9` starts with it; Bench's key `C` starts CLI)
 - `T NAME` the file shown
 - `!` the line before again, `X` leave
 - `?` the commands' names

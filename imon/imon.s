@@ -147,6 +147,22 @@ start:  tsx                     ; X returns to BASIC from here
         jmp loop
 @first:
 .ifdef AMON
+.ifndef C128
+        ldy COUNT               ; CLI /Dn (Bench's C): drive n the current
+        lda BUF+1,y             ;  one (sh_drive, CLI's own, stays)
+        cmp #'/'
+        bne @nd
+        ldx #LINE_MAX           ; (where cmd_unit reads)
+:       lda BUF,x
+        sta line,x
+        dex
+        bpl :-
+        iny
+        iny
+        iny
+        jsr cmd_unit
+@nd:
+.endif
         jsr rx_keep             ; CLI in the REU: back from there
         jsr load_info
 .endif
@@ -885,7 +901,7 @@ txt_long:   .byte "?NAME TOO LONG", KEY_RETURN, 0
 txt_unit:   .byte "?DRIVE 8-30", KEY_RETURN, 0
 txt_nodrv:  .byte "?NO DRIVE", KEY_RETURN, 0
 .ifdef HIST
-txt_noprev: .byte "?NO PREVIOUS COMMAND", KEY_RETURN, 0
+txt_noprev: .byte "?NO PREVIOUS", KEY_RETURN, 0
 .endif
 
         .segment "CODE"
