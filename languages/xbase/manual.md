@@ -6,7 +6,7 @@ A table is a list with columns: people, records, plants. XBASE keeps it in a .DB
 
 ## Starting
 
-Choose XBASE in Bench and press RETURN, or a .DBF file to open it in XBASE. In CLI or imon: `XBASE`, `XBASE FRIENDS` (uses FRIENDS.DBF) or `XBASE DECADES.PRG` (runs a program).
+Choose XBASE in Bench and press RETURN, or a .DBF file to open it in XBASE. In CLI or imon: `XBASE`, `XBASE FRIENDS` (uses FRIENDS.DBF) or `XBASE DECADES.XB64` (runs a program).
 
 A dot appears. Type this, with RETURN after each line:
 
@@ -71,7 +71,7 @@ A field and a variable of one name: the field; `M->NAME` is the variable.
 
 ## Programs
 
-A program is a text file, NAME.PRG, written in txed64 (saved as text, not as a BASIC program). DO NAME runs it. TIMES.PRG:
+A program is a text file, NAME.XB64, written in txed64 (saved as text, not as a BASIC program). DO NAME runs it. TIMES.XB64:
 
 ```
 * the table of seven
@@ -88,7 +88,7 @@ An error shows its line: `?NO SUCH NAME IN LINE 12`.
 
 ## On the disk
 
-FRIENDS.PRG, an address book with a menu, on FRIENDS.DBF; DECADES.PRG, a record collection in bars, on RECORDS.DBF; GUESS.PRG, a game. The people and records are made up. In COBOL's folder PEOPLE.DBF, 150 people: `use people`.
+FRIENDS.XB64, an address book with a menu, on FRIENDS.DBF; DECADES.XB64, a record collection in bars, on RECORDS.DBF; GUESS.XB64, a game. The people and records are made up. In COBOL's folder PEOPLE.DBF, 150 people: `use people`.
 
 ## Not in this version
 

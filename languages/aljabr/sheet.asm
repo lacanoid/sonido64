@@ -2113,6 +2113,7 @@ CSL:    .res 1
 JOYO:   .res 1
 JOYD:   .res 1
 MS_OLD: .res 2                ; rt.asm's ms_irq's
+MK_OLD: .res 2
 MS_AX:  .res 1
 MS_AY:  .res 1
 MS_X:   .res 1

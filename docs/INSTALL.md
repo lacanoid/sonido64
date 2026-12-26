@@ -49,7 +49,20 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
 - **A drive without folders** (`CD//` refused: a 1581, 1541): asked (again when the blocks free are too few), then everything in its directory, no home, no starters; start with `RUN64`.
 - **Room**: a new folder needs the blocks free, else it is removed again; over an old one the drive's `72,DISK FULL` tells.
-- **Limits**: a file over 31744 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
+- **Limits**: a file over 30464 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
+
+## Fast writing on the Ultimate
+
+(0.02, release 0.85; `cmds/instult.inc`; the user: "build fast ultimate i/o into installer".) When the destination is the Ultimate's software IEC drive (`UCI_IEC_ID`), with folders:
+
+1. The drive makes the file, over the bus: its name in the Ultimate's file system (`KLING.prg`) is the firmware's business.
+2. `GET_FATNAME` with `NAME,P` (S, U) says where it is. Without the type the answer is a pattern, `NAME.???`.
+3. The DOS target writes it: `OPEN_FILE`, `WRITE_DATA` 512 bytes a command, `CLOSE_FILE`.
+4. The first file is read back over the bus and its sum compared.
+
+Anything refused, wrong or silent: that file again and all the rest over the bus. Firmware before 3.15, a path over 99 letters, a folder with a dot in its name (it may be a disk image) go over the bus from the start. `ULTIMATE: DIRECT` under the time, and on the last page, says it worked.
+
+Reading is still the bus's: about half the time. The .d81 opened as a file on the Ultimate would take that away too: the next step, if this one works. Checked on a simulated Ultimate (each refusal too) and in VICE without one; not on a real one yet.
 
 ## Programs in folders
 

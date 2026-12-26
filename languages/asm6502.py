@@ -343,6 +343,8 @@ class Assembler:
                         out.append(op)
                         if expr is not None:
                             v, _ = self._eval(expr, symbols, True)
+                            if mode == 'ind' and v & 255 == 255:
+                                raise AsmError('JMP (%s): $%04X, the 6502 reads its high byte from the page start' % (expr, v))
                             if mode == 'rel':
                                 off = v - (pc + 2)
                                 if not -128 <= off <= 127:

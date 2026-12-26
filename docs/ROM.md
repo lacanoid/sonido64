@@ -220,6 +220,6 @@ None: dup, fbline, patch64, pip, scrtest, u64probe, ultspeed, updatedb, fxpart, 
 
 Their assembler takes plain addresses; JSR and JMP into $A000-$BFFF, $E000-$E4FF or an undocumented routine of rom.inc:
 
-- **FORTRAN** (languages/comp.asm, languages/rt.asm): CLSR $E544 (languages/rt.asm:2549)
-- **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:2549)
-- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm, languages/apl/build.asm): CLSR $E544 (languages/rt.asm:2549); CLSR $E544 (languages/apl/build.asm:1902)
+- **FORTRAN** (languages/comp.asm, languages/rt.asm): CLSR $E544 (languages/rt.asm:2609)
+- **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:2609)
+- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm, languages/apl/build.asm): CLSR $E544 (languages/rt.asm:2609); CLSR $E544 (languages/apl/build.asm:1960)

@@ -115,14 +115,14 @@ def people():
     open(os.path.join(d, 'people.dbf'), 'wb').write(dbf.write(fields, recs, datetime.date(2026, 12, 19)))
 
 def xbase():
-    """disk/xbase/: XBASE's programs (xbase/examples/*.prg, text) and their
+    """disk/xbase/: XBASE's programs (xbase/examples/*.xb64, text) and their
     tables, made-up people and records; disk/xbase.md its manual"""
     import datetime
     sys.path.insert(0, os.path.join(R, 'tools'))
     import dbf
     d = os.path.join(DISK, 'xbase')
     os.makedirs(d, exist_ok=True)
-    for f in sorted(glob.glob(os.path.join(D, 'xbase', 'examples', '*.prg'))):
+    for f in sorted(glob.glob(os.path.join(D, 'xbase', 'examples', '*.xb64'))):
         open(os.path.join(d, os.path.basename(f)), 'wb').write(asc2pet.convert(open(f, encoding='ascii').read()))
     day = datetime.date(2026, 12, 26)
     friends = [l.split(',') for l in """Ana Koval,Kranj,555-0142,19710403

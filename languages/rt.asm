@@ -76,6 +76,9 @@ GDCOL  = $0A2A
 USER   = $E2          ; (128) the cursor's line's colours
 BITABL = $035E        ; (128) the rows that go on from the row above (a bit each)
 SHFLAG = $D3          ; (128) SHIFT (1), C= (2), CTRL (4) held
+KEYLOG = $033A        ; (128) KEYVEC: the key decoding's vector (A = SFDX)
+SFDX   = $D4          ; (128) the key the scan found
+NOKEY  = $58          ; (128) none
 .else
 BLNON  = $CF          ; the blinking cursor shown now when not 0
 GDBLN  = $CE          ; the character under it
@@ -83,6 +86,9 @@ GDCOL  = $0287        ; its colour
 USER   = $F3          ; the cursor's line's colours (2 bytes)
 LDTB1  = $D9          ; the rows' line links: bit 7, a line starts there
 SHFLAG = $028D        ; SHIFT (1), C= (2), CTRL (4) held
+KEYLOG = $028F        ; the key decoding's vector (after the scan)
+SFDX   = $CB          ; the key the scan found
+NOKEY  = $40          ; none
 AUTODN = $0292        ; not 0: a line grown to a second row pushes the rows below down
 PNT    = $D1          ; the cursor's (logical) line on the screen
 PNTR   = $D3          ; the cursor's column in it
@@ -758,7 +764,8 @@ ms_on:  LDA CINV+1
         LDA CINV
         CMP #<ms_irq
         BEQ mq_mo9
-mq_mo1:    PHP
+mq_mo1:    JSR mk_on
+        PHP
         SEI
         LDA CINV
         STA MS_OLD
@@ -778,7 +785,8 @@ mq_mo1:    PHP
         STA MS_SEEN
         PLP
 mq_mo9:    RTS
-ms_off: LDA CINV+1
+ms_off: JSR mk_off
+        LDA CINV+1
         CMP #>ms_irq
         BNE mq_mf9
         LDA CINV
@@ -864,6 +872,48 @@ mq_msd1:   ORA #$C0
         RTS
 mq_msd0:   LDA #0
         RTS
+; mk_on: a button held is no key (0.85; the user: SKETCH ended at a click):
+; in port 1 it pulls a keyboard line low, which the KERNAL's scan takes for
+; a key. mk_key, in front of the decoding (KEYLOG), says there is none, as
+; run64's ports.inc does. mk_off: the vector as it was.
+mk_on:  LDA KEYLOG+1
+        CMP #>mk_key
+        BEQ mk_9
+        PHP
+        SEI
+        STA MK_OLD+1
+        LDA KEYLOG
+        STA MK_OLD
+        LDA #<mk_key
+        STA KEYLOG
+        LDA #>mk_key
+        STA KEYLOG+1
+        PLP
+mk_9:   RTS
+mk_off: LDA KEYLOG+1
+        CMP #>mk_key
+        BNE mk_9
+        PHP
+        SEI
+        LDA MK_OLD
+        STA KEYLOG
+        LDA MK_OLD+1
+        STA KEYLOG+1
+        PLP
+        RTS
+mk_key: LDA #$FF                ; the lines now, or as the frame began
+        STA CIA1_PRA
+        LDA CIA1_PRB
+        EOR #$FF
+        ORA MS_HELD
+        AND #$11
+        BEQ mk_1
+        LDA #0
+        STA SHFLAG
+        LDA #NOKEY
+        STA SFDX
+mk_1:   LDA SFDX
+        JMP (MK_OLD)
 .endif
 
 ; ---------------- intrinsic subroutines (args in IA) ----------------
@@ -1824,8 +1874,10 @@ rt_fclose: PHA
 ; rt_fclall: every file closed (1-14, then the command channel)
 rt_fclall:
         JSR io_slow
+.ifdef FORTRAN
 .ifdef FMOUSE
         JSR ms_off              ; (MOUSE: the IRQ as it was)
+.endif
 .endif
         JSR CLRCHN
         LDA #14
@@ -2027,8 +2079,10 @@ rt_fclose: JSR rt_fcb
         JMP rt_fdo
 ; rt_fclall: every file closed (1-14, then the command channel)
 rt_fclall:
+.ifdef FORTRAN
 .ifdef FMOUSE
         JSR ms_off              ; (MOUSE: the IRQ as it was)
+.endif
 .endif
         JSR rt_fend
         LDA #14
@@ -2346,6 +2400,9 @@ qnm1:
         STA VIC_IMR
         LDA #$FF
         STA VIC_IRR
+.ifdef MKEYS
+        JSR mk_off              ; (the mouse's: the keys' vector)
+.endif
         LDA qu_cinv
         STA CINV
         LDA qu_cinv+1
@@ -2502,6 +2559,9 @@ sys_back: JSR io_fast            ; (0.19) the speed as it was
         STA VIC_IMR
         LDA #$FF
         STA VIC_IRR
+.ifdef MKEYS
+        JSR mk_off              ; (the mouse's: the keys' vector)
+.endif
         LDA qu_cinv
         STA CINV
         LDA qu_cinv+1
@@ -2705,6 +2765,7 @@ SYSAD:  .res 2                ; rt_sys: the address
 SYSR:   .res 4                ;  A, X, Y in; A, X, Y, P out
 .ifdef FMOUSE
 MS_OLD: .res 2                ; (MOUSE) the IRQ before ms_irq
+MK_OLD: .res 2                ;  and the keys' vector before mk_key
 MS_AX:  .res 1                ;  the movement since asked: x, y
 MS_AY:  .res 1
 MS_X:   .res 1                ;  the POT lines kept: x, y

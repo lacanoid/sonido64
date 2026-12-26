@@ -125,9 +125,9 @@ def setup(c128):
 def assemble():
     src, entry = source()
     if C128:
-        asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE', 'FBANK1'}, names=c128names())
+        asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE', 'MKEYS', 'FBANK1'}, names=c128names())
     else:
-        asm = Assembler(BASE, defines={'FORTRAN', 'FMOUSE'})
+        asm = Assembler(BASE, defines={'FORTRAN', 'FMOUSE', 'MKEYS'})
     return asm.assemble(src)
 
 

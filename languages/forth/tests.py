@@ -613,12 +613,12 @@ def cave(verbose):
         return ''
     files = {b'CAVE' + x + b'.FTH': EX('examples/cave%s.fth' % x.decode().lower()) for x in (b'', b'-ENGINE', b'-WORLD', b'-PLAY')}
     d = Disk(files)
-    text, c = sess(['INCLUDE CAVE'] + [l for l, _ in CAVE_WALK] + ['FREE 1000 U> .', 'TURNKEY "CAVEGAME" CAVE',
+    text, c = sess(['INCLUDE CAVE'] + [l for l, _ in CAVE_WALK] + ['FREE 900 U> .', 'TURNKEY "CAVEGAME" CAVE',
                     'FORGET DUP', '5 DUP * .'], disk=d,
                    keys=[32], steps=400_000_000)
     body = text.split(' F8 SAVE\n', 1)[-1]
     err = play(body, CAVE_WALK)
-    if not err and (c.halt != 'returned' or 'FREE 1000 U> .\n-1 OK' not in body or '\n25 OK' not in body
+    if not err and (c.halt != 'returned' or 'FREE 900 U> .\n-1 OK' not in body or '\n25 OK' not in body
                     or b'CAVEGAME' not in d.files):
         err = c.halt + body[-300:]
     game = body[body.find('FOR A HUNDRED'):body.find('CAVE PLAYS AGAIN')]

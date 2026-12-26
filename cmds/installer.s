@@ -75,9 +75,9 @@ PRG_ROW  = 13                   ; the progress bar's
 TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
-INF      = $3300                ; INSTALL.INF
-INF_END  = $4400
-FBUF     = $4400                ; the file
+INF      = $3800                ; INSTALL.INF
+INF_END  = $4900
+FBUF     = $4900                ; the file
 FBUF_END = $C000                ; (a longer one in parts: more)
 CHUNK    = 4                    ; pages read or written at a time
 
@@ -158,6 +158,7 @@ FS_FNLEN = FNLEN
 FS_NOAS = 1
         .include "fstub.inc"
         .include "drive_id.inc"
+        .include "instult.inc"
 
 ; ---------------------------------------------------------------------------
 ; 1. Welcome
@@ -668,6 +669,7 @@ p_copy: lda #<b_copy
         sta nstart
         sta cur                 ; the folder now: home
         sta err
+        jsr u_find              ; the Ultimate's own drive: fast
         jsr inf_first
 @l:     jsr inf_line            ; the next one: carry set: all done
         bcs @last
@@ -680,7 +682,11 @@ p_copy: lda #<b_copy
         jsr command_n
         jmp @l
 :       jsr one
-        bcs @fail
+        bcc :+
+        cmp #3                  ; (not by the Ultimate: over the bus)
+        beq :-
+        bne @fail
+:
         inc count
         lda blk
         clc
@@ -780,7 +786,12 @@ cd_home:
 
 ; one: the line's file copied. Carry set: A = 0 the drive's error (stbuf),
 ; 1 not as the build made it, 2 stopped
-one:    say PRG_ROW+2, 9, t_blank
+one:    say TM_ROW+2, 11, t_direct
+        lda u_on                ; (once it was read back right)
+        and u_ok
+        bne :+
+        say TM_ROW+2, 11, t_blank
+:       say PRG_ROW+2, 9, t_blank
         lda l_nlen              ; its name, centred
         lsr a
         eor #$FF
@@ -828,7 +839,9 @@ one:    say PRG_ROW+2, 9, t_blank
         jsr sum_ok
         bcs @r
         jsr patch               ; (RUN64's home)
-@out:   jmp f_out
+@out:   jsr f_out
+        bcs @r
+        jmp u_check             ; (the first one: read back)
 @r:     rts
 
 ; sum_ok: sm the line's sum? Carry set, A = 1: not
@@ -932,7 +945,16 @@ f_next: lda #0
 ; f_out: FBUF to fend written as l_name on the destination, over the one
 ; there; then a long one's other parts (more), read in turn, both files
 ; open, and its sum checked. Carry set: A as one's, the file scratched
-f_out:  lda more
+f_out:  jsr f_out1
+        bcc :+
+        cmp #3                  ; the Ultimate would not: the bus, when
+        sec                     ;  all of it is still in FBUF
+        bne :+
+        lda parts
+        beq f_out
+        lda #3
+:       rts
+f_out1: lda more
         sta parts
         lda #LF_OUT
         sta flf
@@ -957,7 +979,13 @@ f_wr:   cmdt c_scr              ; S:NAME (01; 62 on some)
         lda #0
         sec
         rts
-:
+:       lda u_on                ; the Ultimate's: made; its bytes there
+        beq @buf
+        jsr f_close
+        jsr status_get
+        jsr u_begin
+        bcc @buf
+        jmp u_off
 @buf:   lda #<FBUF
         sta bp
         lda #>FBUF
@@ -982,8 +1010,7 @@ f_wr:   cmdt c_scr              ; S:NAME (01; 62 on some)
         lda #0
 :       sta wn
         stx wn+1
-        ldy #FN_WRITE
-        jsr f_rw
+        jsr o_rw
         bcs @err
         lda bp
         clc
@@ -1005,17 +1032,22 @@ f_wr:   cmdt c_scr              ; S:NAME (01; 62 on some)
         jmp @buf
 @src:   pha                     ; (0: its answer in stbuf)
         jsr st_keep
-        jsr f_close
+        jsr o_close
         cmdt c_scr
         jsr command_n
         jsr st_back
         pla
         sec
         rts
-@last:  jsr f_close
+@last:  lda u_act
+        beq :+
+        jsr u_end
+        bcc @pt
+        jmp u_off
+:       jsr f_close
         jsr status_get          ; (72, disk full, comes here)
         bcs @bad
-        lda parts
+@pt:    lda parts
         beq :+
         jsr sum_ok
         bcc :+
@@ -1026,7 +1058,10 @@ f_wr:   cmdt c_scr              ; S:NAME (01; 62 on some)
         rts
 :       clc
         rts
-@err:   jsr f_close
+@err:   lda u_act
+        beq :+
+        jmp u_off
+:       jsr f_close
         jsr status_get
 @bad:   jsr st_keep
         cmdt c_scr
@@ -1035,7 +1070,7 @@ f_wr:   cmdt c_scr              ; S:NAME (01; 62 on some)
         lda #0
         sec
         rts
-@stop:  jsr f_close
+@stop:  jsr o_close
         cmdt c_scr
         jsr command_n
         lda #2
@@ -1379,6 +1414,13 @@ p_done: lda #<b_done
         say 11, 5, t_d1
         say 12, 5, t_took
         jsr tm_say
+        lda u_on
+        and u_ok
+        beq :+
+        lda #<t_dir2
+        ldx #>t_dir2
+        jsr puts
+:
         say 14, 5, t_d2
         lda flat
         beq :+
@@ -2560,6 +2602,8 @@ t_qthere: .byte "IT IS THERE. REPLACE OUR FILES? (Y/N)", 0
 t_qfull: .byte "NOT ENOUGH ROOM. GO ON? (Y/N)", 0
 t_full:  .byte "NOT ENOUGH ROOM. BLOCKS FREE: ", 0
 t_copying: .byte "COPYING", 0
+t_direct: .byte "ULTIMATE: DIRECT", 0
+t_dir2:  .byte ", ULTIMATE DIRECT", 0
 t_time:  .byte "TIME", 0
 t_took:  .byte "TIME: ", 0
 t_blank: .byte "                       ", 0

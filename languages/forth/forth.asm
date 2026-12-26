@@ -4180,8 +4180,8 @@ mkclose: LDX DSP
 ; numbers it needs), mkpix the group at each page's start, mkrts those
 ; mkgo's part needs. MAKE: each group's start at MKGS (above the words'
 ; table at HERE), a mark each at MKMK (1 kept, 2 its needs marked too);
-; every byte pair of a word kept that falls in the runtime keeps its
-; group; then the groups they need, again until none is added.
+; every byte pair of a word kept (its strings' text left out) that falls
+; in the runtime keeps its group; then the groups they need, again until none is added.
 mkall:  STA MKAR2               ; A 0: the table's entries, $80: the bytes
         JSR mkruns
         LDA MKAR2
@@ -4338,6 +4338,8 @@ zrga2:   LDY #0
         JSR mkgof
         BCC zrga3
         JSR mkgm
+        JSR mkstr
+        BCS zrga1
 zrga3:   INC R0
         BNE zrga1
         INC R0+1
@@ -4421,6 +4423,46 @@ zrgk:    LDA MKCH
         BEQ zrgz
         JMP zrgc
 zrgz:    RTS
+; mkstr: R0 at the address of a JSR pdotq, psq or pabq: past its text (two
+; letters can read as an address), C set; else C clear
+mkstr:  LDY #0
+        LDA (R0),Y
+        LDX #2
+zrgs1:  CMP zrgsl,X
+        BEQ zrgs2
+        DEX
+        BPL zrgs1
+        BMI zrgs5
+zrgs2:  INY
+        LDA (R0),Y
+        CMP zrgsh,X
+        BNE zrgs5
+        LDA R0                  ; (a JSR before it?)
+        STA W3
+        LDX R0+1
+        DEX
+        STX W3+1
+        LDY #$FF
+        LDA (W3),Y
+        CMP #$20
+        BNE zrgs5
+        LDY #2
+        LDA (R0),Y              ; its length: on by 3 and that
+        CLC
+        ADC #3
+        BCC zrgs3
+        INC R0+1
+        CLC
+zrgs3:  ADC R0
+        STA R0
+        BCC zrgs4
+        INC R0+1
+zrgs4:  SEC
+        RTS
+zrgs5:  CLC
+        RTS
+zrgsl:  .byte <pdotq,<psq,<pabq
+zrgsh:  .byte >pdotq,>psq,>pabq
 ; mkgof: C set when N0/N1 is in the runtime after mkgo's part: MKG its group
 mkgof:  LDA N0
         CMP #<fixend
@@ -6945,6 +6987,7 @@ w_joy:  LDA SLO,X               ; ( port -- bits ) 1 up 2 down 4 left 8
 ;@ MOUSE
 w_mouse: JSR mktook
         STX XS                 ; ( n -- v ) as FORTRAN's MOUSE(N): 1, 2 X,
+        JSR mk_on               ; (a button is no key)
         JSR fwon                ;  Y moved since, 3 the buttons (1 left, 2
         BIT FWM                 ;  right), 0 seen; a 1351 in port 1 (the
         BMI wm1                 ;  first call turns it on)
@@ -7803,10 +7846,7 @@ GRY:    .res 1
 GD:     .res 2                ;  the pages moved, the page copied, the new start
 GP:     .res 1
 GTMP:   .res 1
-FW_OLD: .res 2                ; the IRQ's part: the IRQ before it,
-FWM:    .res 1                ;   the mouse read,
-FWS:    .res 1                ;   xdos64's sound driver called,
-FWC:    .res 1                ;  (PAL) the sixth left out
+; (FW_OLD, FWM, FWS, FWC, the IRQ's: in the runtime's, fthbuild.py)
 SNDF:   .res 1                ; xdos64's sound: 0 not looked for, 1 there,  not
 RNDS:   .res 2                ; RANDOM's
 ACM:    .res 1                ; ACCEPT's: the most, how many, X

@@ -7,9 +7,9 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | RUN64 FORTRAN 0.25 (C128 0.27) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 73 blocks | FORTRAN128, 77 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.24 (C128 0.26) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 93 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.23 (C128 0.23) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 121 blocks | APL128, 128 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
-| RUN64 FORTH 0.06 (C128 0.06) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 211 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 103 blocks | FORTH128, 106 blocks | [README](../languages/forth/README.md) |
+| RUN64 FORTH 0.07 (C128 0.07) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 211 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 103 blocks | FORTH128, 106 blocks | [README](../languages/forth/README.md) |
 | RUN64 ALJABR64 0.04 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
-| RUN64 XBASE 0.01 | a small dBase III: a dot prompt, `.DBF` tables, `.PRG` programs ([XBASE.md](XBASE.md)) | XBASE.R64, 76 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
+| RUN64 XBASE 0.01 | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs ([XBASE.md](XBASE.md)) | XBASE.R64, 77 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
 
 **Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
@@ -44,9 +44,9 @@ The tops are the same on both ($C000: the C64's $C000-$CFFF is left alone, the 1
 
 | FORTH | C64 | C128 mode |
 | --- | --- | --- |
-| the runtime (what MAKE's programs keep) | $0801-$2D32 | $1C01-$42C9 |
-| the rest of the kernel, 211 words | $2D32-$716A | $42C9-$87E7 |
-| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $716A-$BF00 (19861 free) | $87E7-$BF00 (14104) |
+| the runtime (what MAKE's programs keep) | $0801-$2D6C | $1C01-$4303 |
+| the rest of the kernel, 211 words | $2D6C-$7207 | $4303-$8886 |
+| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $7207-$BF00 (19704 free) | $8886-$BF00 (13945) |
 | the data stack (48 cells, split lo/hi) | $30-$5F, $60-$8F; the return stack the 6502's |
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.

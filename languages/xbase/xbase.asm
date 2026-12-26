@@ -2,7 +2,7 @@
 ; RUN64 XBASE: a small dBase III (docs/XBASE.md; xbase/README.md). The
 ; prompt, the statements and the expressions are read from the text each
 ; time (no tokens). All text inside is ASCII, as in the .DBF: turned at the
-; keyboard, the screen and a .PRG's load (p2a, a2p).
+; keyboard, the screen and a program's load (p2a, a2p).
 ; The open table is whole in memory from TAB up, a blank record after its
 ; last (EOF's, and the next APPEND's); the programs running from TOPMEM
 ; down. xbuild.py: .err "X", .prs "X", .movw A,B, .nil A, JEQ ... far.
@@ -5177,8 +5177,8 @@ fnm5:   STX FNLEN
         BNE fnm9
         .err "WHICH FILE"
 fnm9:   RTS
-xdbf:   .byte ".DBF"
-xprg:   .byte ".PRG"
+xdbf:   .byte ".DBF",0
+xprg:   .byte ".XB64",0
 ; addx: the ending A/X when the name has none
 addx:   STA Z1
         STX Z1+1
@@ -5188,23 +5188,30 @@ adx1:   LDA FNAME-1,X
         BEQ fnm9
         DEX
         BNE adx1
-        LDX FNLEN
-        CPX #13
+        LDY #$FF
+adx3:   INY
+        LDA (Z1),Y
+        BNE adx3
+        TYA                     ; (16 letters in all)
+        CLC
+        ADC FNLEN
+        CMP #17
         BCS fnm9
+        LDX FNLEN
         LDY #0
 adx2:   LDA (Z1),Y
+        BEQ adx4
         STA FNAME,X
         INX
         INY
-        CPY #4
         BNE adx2
-        STX FNLEN
+adx4:   STX FNLEN
         RTS
-; isprg: C set: FNAME ends .PRG
+; isprg: C set: FNAME ends .XB64
 isprg:  LDX FNLEN
-        CPX #5
+        CPX #6
         BCC ipg8
-        LDY #3
+        LDY #4
 ipg1:   LDA FNAME-1,X
         CMP xprg,Y
         BNE ipg8
@@ -5944,7 +5951,7 @@ c_help: JSR rt_prs
         .byte p" STR VAL INT ROUND ABS MOD MAX MIN IIF",13
         .byte p" CHR ASC DATE YEAR MONTH DAY CTOD DTOC",13
         .byte p" RECNO RECCOUNT EOF BOF DELETED FOUND",13
-        .byte p"PROGRAMS: DO NAME (NAME.PRG, A TEXT)",13
+        .byte p"PROGRAMS: DO NAME (NAME.XB64, A TEXT)",13
         .byte p" IF ELSE ENDIF  DO WHILE LOOP EXIT ENDDO",13
         .byte p" DO CASE  PROCEDURE RETURN  ACCEPT INPUT",13
         .byte p" WAIT  @ ROW,COL SAY X  CLEAR  SET ...",13,0

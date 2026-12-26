@@ -194,7 +194,7 @@ def fixmap(make):
     mp = memmap(0x6000)
     for _ in range(6):
         src = make(mp)
-        code, syms = Assembler(fbuild.BASE, defines={'KFILES'}).assemble(src)
+        code, syms = Assembler(fbuild.BASE, defines={'KFILES', 'MKEYS'}).assemble(src)
         new = memmap(syms['kernend'])
         if new == mp:
             return code, src, syms, mp
@@ -207,7 +207,7 @@ def assemble():
     code, src, syms, mp = fixmap(whole)
     SIZES['before'] = syms['kernend'] - syms['boot']
     if '-plain' not in sys.argv:            # squeezed (squeeze.py), all but the head
-        cond = Assembler(fbuild.BASE, defines={'KFILES'})._cond
+        cond = Assembler(fbuild.BASE, defines={'KFILES', 'MKEYS'})._cond
         items = sq.squeeze('\n'.join(cond((source(mp)[1] + source(mp)[3]).split('\n'))), syms, asm6502.OPS, keep=INIT[0])
         for _ in range(3):
             sq.candidates(items)

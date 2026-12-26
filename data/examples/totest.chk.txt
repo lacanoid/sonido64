@@ -12,7 +12,7 @@ Waiting for these
 These first, please: the next steps
 depend on them.
 
-[ ] INSTALLER: TO 10, TIME: __:__
+[ ] INSTALLER TO 10: DIRECT? T: __:__
 [ ] POWER ON, LOAD"BOOT64",10: BENCH
 [ ] 10: HELP PIP FROM ANOTHER FOLDER?
 [ ] KICK64: 10 SAYS RUN64 INSTALLED?
@@ -159,11 +159,11 @@ By release, the newest first.
 [ ] FORTRAN: CRSR UP/DOWN SCROLLS LIST
 [ ] COBOL128 80 COL: SCROLL, EDIT LINE
 [ ] RUN/STOP AT READY: SOUND OFF
-[ ] EDITDBF: A ADD, Q SAVES PEOPLE.DBF
 
 
 Fixed: you reported it
 ----------------------
+[ ] FORTH, SKETCH: A CLICK DRAWS?
 [ ] DISKUTIL: REREAD, PROFILE APART
 [ ] BOOT 9: STARTS DRIVE 9'S DISK
 [ ] 10: RETURN ON A .D64: GOES IN

@@ -56,7 +56,7 @@ Everything in a record is ASCII text: a `.DBF` is easy to read on any machine, w
 
 ### What is worth it
 
-The dot prompt as the shell, **dBase III's language** (with II's STORE), the tables in memory. What makes it fun on a C64: CREATE a table in a minute, APPEND a few records in a form, BROWSE them with the mouse, LIST with a FOR, a ten-line `.PRG` that asks and files. Left out: `.DBT` memos and REPORT FORM at first, SET RELATION later, `&` macros later, networks and locks never.
+The dot prompt as the shell, **dBase III's language** (with II's STORE), the tables in memory. What makes it fun on a C64: CREATE a table in a minute, APPEND a few records in a form, BROWSE them with the mouse, LIST with a FOR, a ten-line `.XB64` that asks and files. Left out: `.DBT` memos and REPORT FORM at first, SET RELATION later, `&` macros later, networks and locks never.
 
 | | run64 xBase | why |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ As COBOL ([cobol/README.md](../languages/cobol/README.md#how-it-works)): a line 
 
 - A command word becomes a byte (dBase takes the first 4 letters: `DISP`, `REPL`, so the table matches 4); field names become field numbers when a table is open (else looked up at run time), variable names a slot, numbers BCD ready, text literals counted.
 - An expression becomes a little postfix code (operands, operators, function numbers): evaluated on a stack without parsing again.
-- In a `.PRG`, `DO NAME` tokenises the file once, linking each `IF` to its `ELSE`/`ENDIF`, each `DO WHILE` to its `ENDDO` and each `CASE` to the next (errors with the line before anything runs: `12 ?ENDDO WITHOUT DO WHILE`). At the dot prompt a line is tokenised and run at once.
+- In a `.XB64`, `DO NAME` tokenises the file once, linking each `IF` to its `ELSE`/`ENDIF`, each `DO WHILE` to its `ENDDO` and each `CASE` to the next (errors with the line before anything runs: `12 ?ENDDO WITHOUT DO WHILE`). At the dot prompt a line is tokenised and run at once.
 - `&name` (later): the line tokenised again with the text in.
 
 ### Memory (guesses)
@@ -119,7 +119,7 @@ As COBOL ([cobol/README.md](../languages/cobol/README.md#how-it-works)): a line 
 | C64 | |
 | --- | --- |
 | the runtime (`rt.asm`: the editor's keys, files, the extras) and the interpreter, `dbf.inc`, BROWSE, the forms | $0801-$5800 (20 KB) |
-| the `.PRG`'s tokens, the variables (256 at most), the record buffers | $5800-$6800 (4 KB) |
+| the `.XB64`'s tokens, the variables (256 at most), the record buffers | $5800-$6800 (4 KB) |
 | the table and its index (or the REU's window) | $6800-$B100 (18.5 KB) |
 | the tables (tokens, functions, messages) | $B100-$BFE3, as COBOL |
 
@@ -150,10 +150,10 @@ MARKO PEC            555-0142      1971
 . BROWSE
 ```
 
-A record collection, `RECORDS.PRG`, entered with a form:
+A record collection, `RECORDS.XB64`, entered with a form:
 
 ```
-* RECORDS.PRG: NEW RECORDS FOR THE COLLECTION
+* RECORDS.XB64: NEW RECORDS FOR THE COLLECTION
 USE RECORDS
 DO WHILE .T.
    CLEAR
@@ -176,7 +176,7 @@ COUNT FOR RPM = 45 TO SINGLES
 A report by decade, with a procedure:
 
 ```
-* DECADES.PRG
+* DECADES.XB64
 USE RECORDS
 D = 1950
 DO WHILE D < 2030
@@ -198,14 +198,14 @@ RETURN
 
 | From | How |
 | --- | --- |
-| **Bench** | `.DBF/R` and `.PRG/R` claimed in XBASE's apps line ([MINIBENCH.md](MINIBENCH.md)): RETURN on a `.DBF` runs `USE` and `BROWSE`; on a `.PRG`, `DO` it; the menu's OPEN on a `.PRG` loads it to edit (`MODIFY COMMAND`), on a `.DBF` stops at the dot prompt with it in use |
+| **Bench** | `.DBF/R` and `.XB64/R` claimed in XBASE's apps line ([MINIBENCH.md](MINIBENCH.md)): RETURN on a `.DBF` runs `USE` and `BROWSE`; on a `.XB64`, `DO` it; the menu's OPEN on a `.XB64` loads it to edit (`MODIFY COMMAND`), on a `.DBF` stops at the dot prompt with it in use |
 | **COBOL** | the same `.DBF` files through `dbf.inc`; a COBOL program and an xBase session share a table |
-| **txed64** | `MODIFY COMMAND NAME` runs txed64 on `NAME.PRG` and comes back (the languages are shells, [LANGUAGES.md](LANGUAGES.md#as-shells)); the dot prompt's own line editor for short ones |
+| **txed64** | `MODIFY COMMAND NAME` runs txed64 on `NAME.XB64` and comes back (the languages are shells, [LANGUAGES.md](LANGUAGES.md#as-shells)); the dot prompt's own line editor for short ones |
 | **the PC** | `tools/dbf.py`: `.DBF` to and from CSV, the example tables built for the disk |
 
 ## As built (0.01)
 
-[README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). Step 2 but for BROWSE's kind of screen, and most of step 3: the dot prompt, `USE CLOSE CREATE LIST DISPLAY GO SKIP LOCATE CONTINUE APPEND EDIT REPLACE DELETE RECALL PACK ZAP COUNT SUM AVERAGE`, variables, 39 functions, `.PRG` programs with `IF`, `DO WHILE`, `DO CASE`, `PROCEDURE`, `ACCEPT INPUT WAIT`, `@ SAY`. 76 blocks, 23,006 bytes for the table and the programs.
+[README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). Step 2 but for BROWSE's kind of screen, and most of step 3: the dot prompt, `USE CLOSE CREATE LIST DISPLAY GO SKIP LOCATE CONTINUE APPEND EDIT REPLACE DELETE RECALL PACK ZAP COUNT SUM AVERAGE`, variables, 39 functions, `.XB64` programs with `IF`, `DO WHILE`, `DO CASE`, `PROCEDURE`, `ACCEPT INPUT WAIT`, `@ SAY`. 76 blocks, 23,006 bytes for the table and the programs.
 
 Other than designed:
 
@@ -213,7 +213,7 @@ Other than designed:
 - **Its own numbers**: 48 bits and a decimal scale (14 digits), not COBOL's 32 bits.
 - **Records to 4,000 bytes**, as dBase's, not 254; N fields to 14 wide in CREATE.
 - **LIST** puts the fields that do not fit in 40 columns on a second row, whole.
-- **Bench** claims `.DBF` only: a program is started with `DO`, or `XBASE NAME.PRG` in a shell.
+- **Bench** claims `.DBF` and `.XB64`: RETURN on a program runs it.
 - Written its own way, not through `dbf.inc` (COBOL's is tied to its items).
 
 **Not yet**: BROWSE, `GET` and `READ`, INDEX and SEEK, SORT, two tables, `PARAMETERS`, macros, memos, the REU, C128 mode.
@@ -224,7 +224,7 @@ Other than designed:
 | --- | --- | --- |
 | **1** | `tools/dbf.py` and `languages/dbf.inc`, first used by **COBOL's `.DBF` support** (`PEOPLE.DBF`, the forms example on it). **Built** (release 0.80, [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080)): no `db_*` calls yet, COBOL's record walk does the fields; written via a temporary file at CLOSE, not memory; EDITDBF, POLYDBF | host; 1.7 KB in COBOL (dbf.inc 1570 bytes) |
 | **2** (**built**, 0.01) | XBASE: the dot prompt, USE/CLOSE, LIST/DISPLAY/`?`, GO/SKIP, APPEND/EDIT (plain forms), REPLACE, DELETE/RECALL/PACK, LOCATE/CONTINUE, COUNT/SUM/AVERAGE, variables, expressions and 25 functions, CREATE; the table in memory | 16 KB with the runtime |
-| **3** (**partly**, 0.01: not PARAMETERS, GET, READ, MODIFY COMMAND) | programs: `.PRG`, DO, IF, DO WHILE, DO CASE, PROCEDURE/PARAMETERS; `@ SAY GET`/READ with COBOL's form module; MODIFY COMMAND | 4 KB |
+| **3** (**partly**, 0.01: not PARAMETERS, GET, READ, MODIFY COMMAND) | programs: `.XB64`, DO, IF, DO WHILE, DO CASE, PROCEDURE/PARAMETERS; `@ SAY GET`/READ with COBOL's form module; MODIFY COMMAND | 4 KB |
 | 4 | BROWSE with the mouse; INDEX ON (`.IX64`), FIND/SEEK, SET FILTER, SORT; the REU for big tables | 3.5 KB |
 | 5 | two work areas and SET RELATION, `&` macros, memos (`.DBT`), dBase II files read, streaming for tables bigger than memory, simple reports | 3 KB |
 
@@ -233,7 +233,7 @@ Other than designed:
 | Question | Recommended |
 | --- | --- |
 | The name | **XBASE** (`XBASE.R64`, XBASE128; "RUN64 XBASE"): dBASE is a trademark; or DOT, after its prompt |
-| The program files' extension: dBase's `.PRG` (as SEQ files, beside the CBM type PRG) or our own | `.PRG`: what dBase users know; Bench tells them apart by the type (SEQ) |
+| The program files' extension | **`.XB64`** (the user, 2026-12-26: ".prg is not a good extension for xbase programs"; it is the C64's word for a program); dBase's own is `.PRG`: rename one that comes from a PC |
 | Indexes: `.NDX` or our own | our own `.IX64` (above); `.NDX` only if a user brings indexes from a PC, which nobody does |
 | Text in `.DBF` files: ASCII or PETSCII | ASCII, converted at the screen: the files then open on a PC as they are |
 | Tables bigger than memory without an REU | refused in steps 2-4 (`?TABLE TOO BIG (REU)`); streaming in step 5 |

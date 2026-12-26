@@ -32,7 +32,7 @@ if DISK=languages
 folder aljabr
 glob languages/disk/aljabr/*.alj %.alj,u
 folder xbase
-glob languages/disk/xbase/*.prg %.prg,u
+glob languages/disk/xbase/*.xb64 %.xb64,u
 glob languages/disk/xbase/*.dbf %.dbf,s
 end
 folder benchmarks

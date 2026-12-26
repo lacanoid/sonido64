@@ -295,9 +295,9 @@ procedure nothing
 
 
 def programs():
-    disk = {b'TEST.PRG': P(PROG), b'OTHER.PRG': P('reply = "yes"\ndo while .t.\n exit\nenddo\n'), b'BAD.PRG': P('? 1\nx = 1 +\n? 2\n'),
-            b'BAD3.PRG': P('if 1=2\n? 3\n'), b'SELF.PRG': P('do self\n'), b'PC.PRG': ('S', b'? "Hi"\r\n? 2\r\n'),
-            b'ASK.PRG': P('accept "name? " to who\ninput "age? " to age\n? trim(who), age+1\n')}
+    disk = {b'TEST.XB64': P(PROG), b'OTHER.XB64': P('reply = "yes"\ndo while .t.\n exit\nenddo\n'), b'BAD.XB64': P('? 1\nx = 1 +\n? 2\n'),
+            b'BAD3.XB64': P('if 1=2\n? 3\n'), b'SELF.XB64': P('do self\n'), b'PC.XB64': ('S', b'? "Hi"\r\n? 2\r\n'),
+            b'ASK.XB64': P('accept "name? " to who\ninput "age? " to age\n? trim(who), age+1\n')}
     session(r'''
 do test => one~three~other 4~in sub~ab~back yes
 do bad => 1~?SYNTAX IN LINE 2~x = 1 +
@@ -308,7 +308,7 @@ do self => ?TOO MANY DOS IN LINE 1~do self
 ''', disk=disk, steps=200_000_000)
     c = run(['do ask', 'Joe', '41'], disk=disk)
     check('ACCEPT, INPUT', 'name? Joe\nage? 41\nJoe 42\n' in c.text, True)
-    c = run([], disk=disk, args='OTHER.PRG')
+    c = run([], disk=disk, args='OTHER.XB64')
     check('a program as the argument', c.halt.split()[0], 'input')
     c = run([], disk={b'P.DBF': ('S', dbf.write(FIELDS, []))}, args='P.DBF /R')
     check('a table as the argument', 'p.dbf: 0 RECORDS' in c.text, True)

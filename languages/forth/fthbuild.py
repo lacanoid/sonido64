@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand, c128names
 import build as fbuild
 
-VERSION = '0.06'
+VERSION = '0.07'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -27,6 +27,11 @@ IF THEN ELSE BEGIN UNTIL AGAIN WHILE REPEAT DO ?DO LOOP +LOOP LEAVE RECURSE CREA
 ." S" ABORT" .( WORD CHAR [CHAR] ['] FORGET SEE EDIT OK LIST RUN LOAD SAVE INCLUDE DIR
 DRIVE NEW RENUM VALUE TO POSTPONE DOS" HELP , C, ALLOT FREE >R R> R@ SAVE-SYSTEM TURNKEY MAKE FIND REFILL'''.split())
 
+FW_VARS = '''FW_OLD: .res 2                ; the IRQ's part: the IRQ before it,
+FWM:    .res 1                ;   the mouse read,
+FWS:    .res 1                ;   xdos64's sound driver called,
+FWC:    .res 1                ;  (PAL) the sixth left out
+'''
 # rt.asm's parts FORTH does not use, cut: each from the first text to the
 # second (a label still used makes the assembly fail)
 RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- output'),
@@ -34,7 +39,7 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
           ('rt_init: PLA', '; ---------------- intrinsic functions'),
           ('rt_abs: CPX', 'rt_tset: PHP'),
           ('rt_key: JSR GETIN', 'rt_joy: CMP #1'),
-          ('rt_mouse: PHA', 'ms_off: LDA CINV+1'),     # (FMOUSE: ms_irq kept, forth.asm's MOUSE)
+          ('rt_mouse: PHA', 'ms_irq: LDA SID_POTX'),     # (FMOUSE: ms_irq kept, forth.asm's MOUSE)
           ('rt_poke: JSR took', 'sndinit: LDA #15'),
           ("; ---------------- FORTRAN 0.18's own", '.endif\n\n; ---------------- start and end'),
           ('rt_fopen: JSR rt_fclose', '.endif\n; qfnam'),
@@ -80,6 +85,10 @@ def section(text, a, b):
 
 def runtime():
     rt = expand(open(os.path.join(D, '..', 'rt.asm')).read())
+    # the IRQ's variables (fwon) below $4000: the C128 has BASIC's ROM above in an interrupt
+    k = 'MK_OLD: .res 2 '
+    assert rt.count(k) == 1
+    rt = rt.replace(k, FW_VARS + k)
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')   # $02-$8F: ours and the stacks
     for a, b in RT_CUT:
         i = rt.index(a)
@@ -351,8 +360,8 @@ def build(c128=False):
     guard line; rt.asm's C128 parts: RAM 0 to $BFFF while it runs)"""
     fbuild.setup(c128)
     src, n, rtpart, pieces = source()
-    asm = lambda: (Assembler(fbuild.BASE, defines={'FMOUSE', 'C128'}, names=c128names()) if c128
-                   else Assembler(fbuild.BASE, defines={'FMOUSE'}))
+    asm = lambda: (Assembler(fbuild.BASE, defines={'FMOUSE', 'MKEYS', 'C128'}, names=c128names()) if c128
+                   else Assembler(fbuild.BASE, defines={'FMOUSE', 'MKEYS'}))
     a = asm()
     src0 = src.replace('\niaend:', '\nMKNG = 1\nMKNG2 = 4\nmkgsz:\nmkgfl:\nmkgdp:\nmkpix:\nmkrts:\niaend:')
     code, syms = a.assemble(src0)
