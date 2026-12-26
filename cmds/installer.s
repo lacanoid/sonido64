@@ -75,9 +75,9 @@ PRG_ROW  = 13                   ; the progress bar's
 TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
-INF      = $3D00                ; INSTALL.INF
-INF_END  = $4E00
-FBUF     = $4E00                ; the file
+INF      = $4700                ; INSTALL.INF
+INF_END  = $5800
+FBUF     = $5800                ; the file
 FBUF_END = $C000                ; (a longer one in parts: more)
 CHUNK    = 4                    ; pages read or written at a time
 
@@ -121,6 +121,7 @@ start:  lda FA                  ; the disk INSTALLER came from
         bcs :+
         lda #8
 :       sta src
+        sta src0
         jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
         and #$F1
@@ -137,6 +138,11 @@ start:  lda FA                  ; the disk INSTALLER came from
         sta dst
         sta more
         sta led
+        sta s_sel
+        sta s_on
+        sta s_act
+        sta s_open
+        sta pk_on
         ldx #LF_FILE
         stx flf
         ldx #t_folder_n-1       ; the folder's name: SYS64
@@ -150,7 +156,7 @@ start:  lda FA                  ; the disk INSTALLER came from
         jsr mouse_irq_on
         jmp p_welcome
 
-APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent
+APP_QUITFX = $5800              ; the TV off on quitting: 6 pages lent
         .include "app.inc"
 quit:   jmp sys_quit
 
@@ -160,14 +166,25 @@ FS_NOAS = 1
         .include "drive_id.inc"
         .include "instult.inc"
         .include "instsrc.inc"  ; the disk's image read by it
+        .include "instpick.inc" ; and chosen
 
 ; ---------------------------------------------------------------------------
 ; 1. Welcome
 
+        .pushseg
+        .segment "HICODE"
 p_welcome:
+        jsr uci_detect          ; (an Ultimate: another disk may be chosen)
         lda #<b_welcome
         ldx #>b_welcome
-        jsr page
+        ldy uci_kind
+        beq :+
+        lda #<b_wdisk
+        ldx #>b_wdisk
+:       jsr page
+        lda #0
+        sta where
+        sta inf_ok
         jsr picture
         say 11, 5, t_w1
         say 12, 5, t_w2
@@ -189,6 +206,10 @@ p_welcome:
         ldx #>t_ishome
         jsr status_e
         jmp @k
+:       lda s_sel
+        beq :+
+        jsr pk_from
+        jmp @sz
 :       say 19, 5, t_from       ; FROM DRIVE 8: RUN64 2612251346
         lda src
         jsr put_dec
@@ -197,7 +218,7 @@ p_welcome:
         lda #' '
         jsr putc
         jsr put_label
-        say 20, 5, t_size       ; 2130 BLOCKS, 111 FILES
+@sz:    say 20, 5, t_size       ; 2130 BLOCKS, 111 FILES
         jsr put_need
         lda #<t_ok
         ldx #>t_ok
@@ -209,12 +230,18 @@ p_welcome:
         beq @go
         cmp #KEY_RETURN
         beq @go
-        jsr is_quit
+        cmp #'D'
+        bne :+
+        ldx uci_kind
+        beq @k
+        jmp p_disk
+:       jsr is_quit
         bcc @k
         jmp quit
 @go:    lda inf_ok
         beq @k
-        ; (on to p_where)
+        jmp p_where
+        .popseg
 
 ; ---------------------------------------------------------------------------
 ; 2. Where to: the drives, the folder
@@ -1535,15 +1562,11 @@ inf_read:
         sta l_nlen
         lda #'S'
         sta l_type
-        lda src                 ; (only the source's command channel)
-        ldx #LF_SRC
-        jsr ch_open
-        jsr stat_s
+        jsr src_on              ; (only the source's command channel)
         lda src
         jsr f_in
         php
-        ldx #LF_SRC
-        jsr ch_close
+        jsr src_off
         plp
         bcs @no
         lda fend+1              ; to INF, its end marked by a 0
@@ -1743,18 +1766,24 @@ HM_NOCODE = 1
 
 bus_on: lda #0
         sta VIC_SPENA
+        lda s_sel               ; (an image: no drive)
+        bne :+
         lda src
         ldx #LF_SRC
         jsr ch_open
-        lda dst
+:       lda dst
         ldx #LF_DST
         jsr ch_open
-        jsr stat_s              ; (what they had to say before)
-        jmp status_get
+        lda s_sel               ; (what they had to say before)
+        bne :+
+        jsr stat_s
+:        jmp status_get
 bus_off:
+        lda s_sel
+        bne :+
         ldx #LF_SRC
         jsr ch_close
-        ldx #LF_DST
+:        ldx #LF_DST
         ; (on to ch_close)
 ch_close:
         stx fcb+FC_LFN
@@ -2116,6 +2145,10 @@ mouse:  jsr mouse_get
         rts
 :       ldx where               ; the drives, on their page
         beq @no
+        cpx #2                  ; (the disk images', on theirs)
+        bne :+
+        jmp pk_click
+:
         cmp #FLD_ROW
         bne :+
         lda #'F'

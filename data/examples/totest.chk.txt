@@ -12,8 +12,7 @@ Waiting for these
 These first, please: the next steps
 depend on them.
 
-[ ] INSTALLER: READING: ______________
-[ ] AND ITS TIME (IT WAS 7:04): __:__
+[ ] INSTALLER: D, CHOOSE A .D81: OK?
 [ ] 10: HELP PIP FROM ANOTHER FOLDER?
 [ ] KICK64: 10 SAYS RUN64 INSTALLED?
 [ ] KICK64: 0, RETURN: BENCH FROM 10?
@@ -163,6 +162,7 @@ By release, the newest first.
 Fixed: you reported it
 ----------------------
 [ ] ALJABR: F3, TYPE X, F3: WORKSHEET
+[ ] ALJABR: STOP+RESTORE: WORKSHEET
 [ ] FORTH, SKETCH: A CLICK DRAWS?
 [ ] DISKUTIL: REREAD, PROFILE APART
 [ ] BOOT 9: STARTS DRIVE 9'S DISK

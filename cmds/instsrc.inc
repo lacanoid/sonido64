@@ -2,8 +2,8 @@
 ; instsrc.inc - INSTALLER's fast reading on an Ultimate (docs/INSTALL.md,
 ; Fast reading): the disk it is on is a .d81 in the Ultimate's storage, so
 ; its files are read from there by the command interface's DOS target, not
-; over the serial bus. Nothing says which file is mounted: the places make
-; u64 puts it are tried (s_devs, s_names), and it is the one when its
+; over the serial bus. Nothing says which file is mounted: the .d81 files
+; in the likely folders (s_folds) are looked at, and it is the one when its
 ; INSTALL.INF is, byte for byte, the one read from the disk. Each file's sum
 ; is checked as before. Target 1 (instult.inc writes with 2: both open at
 ; once); the image stays open; at 1 MHz (u_slow). Anything wrong: s_on 0,
@@ -15,8 +15,9 @@
 ;   s_bad    no more of it (X = why)
 ;   s_end    the image closed
 ;   s_row    under the time: direct, or over the bus and why
-; s_why: 1 no such file in those places, 2 another disk's, 3 not read, 4 a
+; s_why: 1 no .d81 in those folders, 2 none is this disk's, 3 not read, 4 a
 ; sum wrong
+; An image chosen (s_sel, instpick.inc): that one, and no bus to go back to
 ; ===========================================================================
 
 S_DOS  = 1                      ; the DOS target
@@ -34,13 +35,52 @@ s_find: lda #0
         lda uci_kind
         beq @r
         inc s_why
-        lda #15                 ; the places: bits 2-3 the device, bit 1
-        sta s_c                 ;  not in RUN64, bit 0 the other name
-@l:     jsr u_slow
+        lda s_sel               ; chosen: that one
+        beq @look
         jsr s_try
-        jsr u_fast
-        bcs @n
-        ldx #t_inf_n-1          ; its list the disk's?
+        bcs @r
+        inc s_on
+@r:     rts
+@look:  say PRG_ROW+2, 11, t_sfind
+        ldx #0                  ; the folders, one after another
+@f:     ldy #0
+:       lda s_folds,x
+        beq :+
+        sta p_path,y
+        inx
+        iny
+        bne :-
+:       sty p_len
+        tya
+        beq @r                  ; (the last: none of them)
+        inx
+        stx s_c
+        jsr pk_list
+        bcs @nf
+        lda #0
+        sta s_i
+@e:     lda s_i                 ; their .d81 files
+        cmp pk_n
+        bcs @nf
+        jsr pk_ent
+        inc s_i
+        ldy #0
+        lda (cp),y
+        bne @e
+        jsr pk_file
+        bcs @e
+        jsr s_isit
+        bcs @e
+        inc s_on
+        rts
+@nf:    ldx s_c
+        jmp @f
+
+; s_isit: s_path the mounted disk's file (its list the disk's)? Carry
+; clear: yes, open
+s_isit: jsr s_try
+        bcs @r
+        ldx #t_inf_n-1
 :       lda t_inf,x
         sta l_name,x
         dex
@@ -48,22 +88,20 @@ s_find: lda #0
         lda #t_inf_n
         sta l_nlen
         jsr s_part
-        bcs @o
+        bcs @no
         lda more
-        bne @o
+        bne @no
         jsr s_same
-        beq @ok
-@o:     lda #2
+        clc
+        beq @r
+@no:    lda #2                  ; (another release's, another disk's)
         sta s_why
         lda #0
         sta more
         sta s_act
         jsr s_end
-@n:     dec s_c
-        bpl @l
+        sec
 @r:     rts
-@ok:    inc s_on
-        rts
 
 ; s_same: FBUF to fend the list at INF? Z set: yes
 s_same: lda fend
@@ -97,8 +135,11 @@ s_same: lda fend
         bne @l
 @r:     rts
 
-; s_try: place s_c's image opened, to read
-s_try:  jsr uci_wait_idle
+; s_try: the image s_path opened, to read
+s_try:  jsr u_slow
+        jsr @go
+        jmp u_fast
+@go:    jsr uci_wait_idle
         bcs @r
         lda #S_DOS
         sta UCI_CMD
@@ -106,24 +147,12 @@ s_try:  jsr uci_wait_idle
         sta UCI_CMD
         lda #$01
         sta UCI_CMD
-        lda s_c
-        eor #15                 ; (the likely ones first)
-        lsr a
-        lsr a
-        tax
-        lda s_devs,x
-        jsr s_put
-        lda s_c
-        and #2
-        beq :+
-        lda #s_fold-s_txt
-        jsr s_put
-:       lda s_c
-        lsr a
-        lda #s_n1-s_txt
-        bcs :+
-        lda #s_n2-s_txt
-:       jsr s_put
+        ldx #0
+:       lda s_path,x
+        sta UCI_CMD
+        inx
+        cpx s_plen
+        bcc :-
         lda #0
         sta UCI_CMD
         jsr s_go
@@ -137,14 +166,6 @@ s_try:  jsr uci_wait_idle
         sta s_pos
         sta s_pos+1
         clc
-@r:     rts
-
-s_put:  tax
-:       lda s_txt,x
-        beq @r
-        sta UCI_CMD
-        inx
-        bne :-
 @r:     rts
 
 ; s_go: the command sent, its answer: carry clear "00", or none
@@ -256,8 +277,10 @@ s_file: lda #0
 
 ; s_look: l_name in the directory, from where the last one was: s_t, s_s
 ; its first block. Carry set: not there
-s_look: lda #S_TRKS/2           ; (a directory: 37 blocks at most)
-        sta s_n
+s_look: lda s_dt                ; (round to there: not in it)
+        sta s_d0
+        lda s_ds
+        sta s_d0+1
 @blk:   lda #<FBUF
         sta bp
         lda #>FBUF
@@ -305,7 +328,9 @@ s_look: lda #S_TRKS/2           ; (a directory: 37 blocks at most)
         ldy #S_DIRS
 :       stx s_dt
         sty s_ds
-        dec s_n
+        cpx s_d0
+        bne @blk
+        cpy s_d0+1
         bne @blk
         sec
         rts
@@ -413,6 +438,8 @@ one:    jsr one0
         cmp #1                  ; (read by the Ultimate: again, by the bus)
         sec
         bne :+
+        ldx s_sel               ; (chosen: no bus)
+        bne :+
         ldx s_on
         beq :+
         ldx #4
@@ -426,17 +453,24 @@ s_first:
         cmp src
         bne @bus
         ldx s_on                ; the disk's, by the Ultimate
-        beq @bus
+        beq @no
         jsr s_part
         bcc :+
         cmp #2                  ; (stopped)
         sec
         beq :+
+        ldx s_sel
+        bne :+
         ldx #3
         jsr s_bad
         lda src
 @bus:   jmp f_bus
 :       rts
+@no:    ldx s_sel
+        beq @bus
+        lda #1
+        sec
+        rts
 
 ; s_done: on the last page
 s_done: lda #13
@@ -468,15 +502,9 @@ s_r:    rts
 
 t_sdir: .byte "READING: DIRECT", 0
 t_sbus: .byte "READING: BUS ", 0
-s_devs: .byte s_sd-s_txt, s_u0-s_txt, s_u1-s_txt, s_u2-s_txt
-s_txt:                          ; (each under 256 from here)
-s_sd:   .byte "/SD/", 0
-s_u0:   .byte "/USB0/", 0
-s_u1:   .byte "/USB1/", 0
-s_u2:   .byte "/USB2/", 0
-s_fold: .byte "RUN64/", 0
-s_n1:   .byte "RUN64-MAIN.D81", 0       ; (tools/u64name.py)
-s_n2:   .byte "SONIDO64.D81", 0         ; (as built)
+t_sfind: .byte "FINDING THE IMAGE", 0
+s_folds: .byte "/SD/RUN64", 0, "/SD", 0, "/USB0/RUN64", 0, "/USB0", 0
+         .byte "/USB1/RUN64", 0, "/USB1", 0, "/USB2/RUN64", 0, "/USB2", 0, 0
 
         .segment "HIBSS"
 s_on:   .res 1                  ; 1: files are read there
@@ -484,7 +512,8 @@ s_act:  .res 1                  ; 1: a file goes on there (more)
 s_open: .res 1                  ; 1: the image is open
 s_why:  .res 1
 s_c:    .res 1
-s_n:    .res 1
+s_i:    .res 1
+s_d0:   .res 2
 s_e:    .res 1
 s_dt:   .res 1                  ; the directory's block looked at last
 s_ds:   .res 1

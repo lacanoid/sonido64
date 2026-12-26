@@ -1,0 +1,509 @@
+; ===========================================================================
+; instpick.inc - INSTALLER's disk page (docs/INSTALL.md, The disk image):
+; the .d81 to install from, chosen in the Ultimate's folders (the DOS
+; target 2: nothing is written yet). Chosen, it is the source alone: it need
+; not be mounted (s_sel 1, s_path; src 0, no drive); else the disk INSTALLER
+; came from (src0).
+;
+;   p_disk    the page; it ends in p_welcome
+;   pk_list   the folder p_path: its folders and .d81 files at PK_AT, pk_n
+;             of them, PK_E bytes each: 1 a folder, the length, the name.
+;             Carry set: no such folder
+;   pk_ent    cp = entry A
+;   pk_file   s_path = p_path/ and the entry at cp
+; ===========================================================================
+
+PK_AT  = $9000                  ; the list: past what INSTALL.INF takes in FBUF
+PK_E   = 64
+PK_MAX = 128
+PK_LEN = PK_E-3                 ; a name at most
+PK_ROW = 5
+PK_ROWS = 17
+PK_CLICK = $E0                  ; (a row clicked: + n)
+        .assert PK_AT >= FBUF+(INF_END-INF)+$200, error, "the list and INSTALL.INF"
+        .assert PK_AT+PK_E*PK_MAX <= FBUF_END, error, "the list: room"
+
+        .pushseg
+        .segment "HICODE"
+p_disk: lda #<b_disk
+        ldx #>b_disk
+        jsr page
+        lda #2
+        sta where
+        lda pk_on               ; the first time: /SD/RUN64
+        bne @list
+        inc pk_on
+        ldx #pk_t0_n-1
+:       lda pk_t0,x
+        sta p_path,x
+        dex
+        bpl :-
+        lda #pk_t0_n
+        sta p_len
+@list:  lda #<t_wait
+        ldx #>t_wait
+        jsr status
+        jsr pk_list
+        bcc @got
+        lda p_len               ; not there: the one above
+        beq @got
+        jsr pk_cut
+        jmp @list
+@got:   lda #0
+        sta pk_sel
+        sta pk_top
+        lda #<t_pkhelp
+        ldx #>t_pkhelp
+        ldy pk_n
+        bne :+
+        lda #<t_pknone
+        ldx #>t_pknone
+:       jsr status
+@draw:  jsr pk_draw
+@k:     jsr key
+        cmp #KEY_DOWN
+        beq @dn
+        cmp #KEY_UP
+        beq @up
+        cmp #$87                ; F5, F3: a page
+        beq @pgdn
+        cmp #$86
+        beq @pgup
+        cmp #KEY_RETURN
+        beq @op
+        cmp #'O'
+        bne :+
+@op:    jmp @open
+:
+        cmp #'U'
+        beq @above
+        cmp #KEY_LEFT
+        beq @above
+        cmp #KEY_DEL
+        beq @above
+        cmp #'B'
+        bne :+
+        jmp @back
+:       cmp #'D'
+        bne :+
+        jmp @drive
+:
+        cmp #PK_CLICK
+        bcc :+
+        cmp #PK_CLICK+PK_ROWS
+        bcs :+
+        sbc #PK_CLICK-1         ; (carry clear)
+        clc
+        adc pk_top
+        cmp pk_n
+        bcs @k
+        cmp pk_sel              ; (again: opened)
+        beq @op
+        sta pk_sel
+        jmp @draw
+:       jsr is_quit
+        bcc @k
+        jmp quit
+@dn:    lda #1
+        .byte $2C
+@pgdn:  lda #PK_ROWS-1
+        clc
+        adc pk_sel
+        cmp pk_n
+        bcc @set
+        lda pk_n
+        beq @k
+        sbc #1
+@set:   sta pk_sel
+        jmp @draw
+@pgup:  lda pk_sel
+        sbc #PK_ROWS-1          ; (carry set: equal)
+        bcs @set
+        lda #0
+        beq @set
+@up:    lda pk_sel
+        beq @k0
+        dec pk_sel
+        jmp @draw
+@k0:    jmp @k
+@above: lda p_len               ; at the top: back
+        beq @back
+        jsr pk_cut
+        jmp @list
+@back:  jmp p_welcome
+@drive: lda #0                  ; the disk INSTALLER came from
+        sta s_sel
+        lda src0
+        sta src
+        jmp p_welcome
+@open:  lda pk_sel
+        cmp pk_n
+        bcs @k0
+        jsr pk_ent
+        jsr pk_file
+        bcs @k0                 ; (too long a path)
+        ldy #0
+        lda (cp),y
+        beq @img
+        ldx s_plen              ; a folder: into it
+        stx p_len
+:       lda s_path-1,x
+        sta p_path-1,x
+        dex
+        bne :-
+        jmp @list
+@img:   lda #1
+        sta s_sel
+        lda #0
+        sta src
+        jmp p_welcome
+
+; pk_cut: p_path without its last part
+pk_cut: ldx p_len
+:       dex
+        lda p_path,x
+        cmp #'/'
+        bne :-
+        stx p_len
+        rts
+
+; pk_file: carry set: longer than U_PMAX
+pk_file:
+        ldx #0
+:       cpx p_len
+        beq :+
+        lda p_path,x
+        sta s_path,x
+        inx
+        bne :-
+:       lda #'/'
+        sta s_path,x
+        inx
+        ldy #1
+        lda (cp),y
+        sta pk_l
+:       iny
+        cpx #U_PMAX
+        bcs @r
+        lda (cp),y
+        sta s_path,x
+        inx
+        dec pk_l
+        bne :-
+        stx s_plen
+        clc
+@r:     rts
+
+pk_ent: pha                     ; PK_AT + 64 A
+        and #3
+        lsr a
+        ror a
+        ror a
+        sta cp
+        pla
+        lsr a
+        lsr a
+        clc
+        adc #>PK_AT
+        sta cp+1
+        rts
+
+pk_list:
+        jsr u_slow
+        jsr @go
+        jmp u_fast
+@go:    lda #0
+        sta pk_n
+        lda #U_DOS              ; CHANGE_DIR, the path ("/": the top), $00
+        sta u_cb
+        lda #$11
+        sta u_cb+1
+        lda #'/'
+        sta u_cb+2
+        ldx #0
+        ldy #3
+        lda p_len
+        beq @z
+        dey
+:       lda p_path,x
+        sta u_cb+2,x
+        inx
+        iny
+        cpx p_len
+        bne :-
+@z:     lda #0
+        sta u_cb,y
+        iny
+        jsr u_send
+        bcs @r
+        jsr u_00
+        bcs @r
+        lda #$13                ; OPEN_DIR (not "00": nothing in it)
+        jsr @cmd
+        bcs @r
+        jsr u_00
+        bcs @end
+        lda #$14                ; READ_DIR: an entry a part: its
+        jsr @cmd                ;  attributes, its name
+@e:     bcs @r
+        lda uci_n
+        beq @end
+        jsr pk_add
+        lda uci_more
+        beq @end
+        jsr uci_next
+        jmp @e
+@end:   clc
+@r:     rts
+@cmd:   sta u_cb+1
+        ldy #2
+        jmp u_send
+
+; pk_add: uci_buf's entry into the list, when it is a folder or a .d81
+pk_add: lda uci_buf
+        and #$0E                ; (hidden, the system's, the volume's name)
+        bne @r
+        lda uci_buf+1
+        cmp #'.'
+        beq @r
+        ldy uci_n
+        dey
+        beq @r
+        cpy #PK_LEN+1
+        bcs @r
+        sty pk_l
+        lda uci_buf
+        and #$10
+        bne @in
+        cpy #5
+        bcc @r
+        ldx #3                  ; its last 4 letters
+@x:     lda uci_buf,y
+        jsr pk_up
+        cmp pk_ext,x
+        bne @r
+        dey
+        dex
+        bpl @x
+@in:    lda pk_n
+        cmp #PK_MAX
+        bcs @r
+        jsr pk_ent
+        ldy #0
+        lda uci_buf
+        and #$10
+        sta (cp),y
+        iny
+        lda pk_l
+        sta (cp),y
+        ldx #1
+:       iny
+        lda uci_buf,x
+        sta (cp),y
+        inx
+        dec pk_l
+        bne :-
+        inc pk_n
+@r:     rts
+
+; pk_up: a small letter as a capital
+pk_up:  cmp #'a'
+        bcc :+
+        cmp #'z'+1
+        bcs :+
+        sbc #$1F                ; (carry clear: $20)
+:       rts
+
+; pk_draw: the folder's path, the list, the chosen one in its colour
+pk_draw:
+        lda pk_sel              ; pk_top: so that it is on the page
+        cmp pk_top
+        bcs :+
+        sta pk_top
+:       sec
+        sbc pk_top
+        cmp #PK_ROWS
+        bcc :+
+        sbc #PK_ROWS-1
+        adc pk_top              ; (carry set: taken with the - 1)
+        sbc #0
+        sta pk_top
+:       lda #3
+        ldx #2
+        ldy #COL_PAPER
+        jsr row_col
+        lda #3
+        ldx #2
+        jsr at
+        lda #'/'
+        ldx p_len
+        beq @top
+        txa                     ; (its last 35)
+        sec
+        sbc #35
+        bcs :+
+        lda #0
+:       tax
+@p:     lda p_path,x
+        jsr pk_put
+        inx
+        cpx p_len
+        bcc @p
+        bcs @rows
+@top:   jsr pk_put
+@rows:  lda #0
+        sta pk_r
+@row:   ldy #COL_PAPER
+        lda pk_r
+        clc
+        adc pk_top
+        sta pk_i
+        cmp pk_sel
+        bne :+
+        cmp pk_n
+        bcs :+
+        ldy #COL_SEL
+:       lda pk_r
+        clc
+        adc #PK_ROW
+        pha
+        ldx #2
+        jsr row_col
+        pla
+        ldx #3
+        jsr at
+        lda pk_i
+        cmp pk_n
+        bcs @n
+        jsr pk_ent
+        jsr pk_name
+        ldy #0
+        lda (cp),y
+        beq @n
+        lda pk_r                ; a folder: DIR, at the right
+        clc
+        adc #PK_ROW
+        ldx #34
+        jsr at
+        lda #<t_pkdir
+        ldx #>t_pkdir
+        jsr puts
+@n:     inc pk_r
+        lda pk_r
+        cmp #PK_ROWS
+        bcc @row
+        rts
+
+; pk_name: the name at cp, 30 characters of it
+pk_name:
+        ldy #1
+        lda (cp),y
+        cmp #30
+        bcc :+
+        lda #30
+:       sta pk_l
+        iny
+:       lda (cp),y
+        sty pk_y
+        jsr pk_put
+        ldy pk_y
+        iny
+        dec pk_l
+        bne :-
+        rts
+pk_put: stx pk_x
+        jsr pk_up
+        jsr putc
+        ldx pk_x
+        rts
+
+; pk_click: A a row clicked on this page
+pk_click:
+        sec
+        sbc #PK_ROW
+        bcc @no
+        cmp #PK_ROWS
+        bcs @no
+        adc #PK_CLICK
+        sec
+        rts
+@no:    clc
+        rts
+
+; pk_from: on the first page: the image's name (row 18), INSTALL.INF's label
+pk_from:
+        lda #18
+        ldx #5
+        jsr at
+        lda #<t_pkfr
+        ldx #>t_pkfr
+        jsr puts
+        ldx s_plen              ; its last part
+:       dex
+        lda s_path,x
+        cmp #'/'
+        bne :-
+        lda #29                 ; (as much as there is room for)
+        sta pk_l
+:       inx
+        cpx s_plen
+        bcs :+
+        lda s_path,x
+        jsr pk_put
+        dec pk_l
+        bne :-
+:       lda #19
+        ldx #5
+        jsr at
+        jmp put_label
+
+; src_on, src_off: the source for INSTALL.INF: the drive's command channel,
+; or the image opened
+src_on: lda s_sel
+        bne :+
+        lda src
+        ldx #LF_SRC
+        jsr ch_open
+        jmp stat_s
+:       jsr s_try
+        lda #0
+        rol a
+        eor #1
+        sta s_on
+        rts
+src_off:
+        lda s_sel
+        bne :+
+        ldx #LF_SRC
+        jmp ch_close
+:       lda #0
+        sta s_on
+        jmp s_end
+
+b_disk:  .byte " ^OPEN ^UP ^DRIVE'S ^BACK ^QUIT", 0
+b_wdisk: .byte " ^CONTINUE ^DISK ^QUIT", 0
+t_pkhelp: .byte "RETURN: THE DISK TO INSTALL FROM", 0
+t_pknone: .byte "NO FOLDERS, NO .D81 HERE", 0
+t_pkdir: .byte "DIR", 0
+t_pkfr:  .byte "FROM ", 0
+pk_ext:  .byte ".D81"
+pk_t0:   .byte "/SD/RUN64"
+pk_t0_n = * - pk_t0
+
+        .segment "HIBSS"
+src0:    .res 1                 ; the drive INSTALLER came from
+s_sel:   .res 1                 ; 1: an image was chosen,
+s_path:  .res U_PMAX+1          ;  its path; or the one found (s_find)
+s_plen:  .res 1
+pk_on:   .res 1
+p_path:  .res U_PMAX+1          ; the folder; no "/" at its end: the top 0
+p_len:   .res 1
+pk_n:    .res 1
+pk_sel:  .res 1
+pk_top:  .res 1
+pk_l:    .res 1
+pk_r:    .res 1
+pk_i:    .res 1
+pk_x:    .res 1
+pk_y:    .res 1
+        .popseg

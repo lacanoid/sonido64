@@ -49,7 +49,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
 - **A drive without folders** (`CD//` refused: a 1581, 1541): asked (again when the blocks free are too few), then everything in its directory, no home, no starters; start with `RUN64`.
 - **Room**: a new folder needs the blocks free, else it is removed again; over an old one the drive's `72,DISK FULL` tells.
-- **Limits**: a file over 29184 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
+- **Limits**: a file over 26624 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
 
 ## Fast writing on the Ultimate
 
@@ -73,17 +73,21 @@ Anything refused, wrong or silent: that file again and all the rest over the bus
 | 8 | read back |
 | 9 | read back, not the same |
 
-On the user's U64: 7:04, all checked; 11 minutes over the bus. Checked on a simulated Ultimate (each refusal too) and in VICE without one.
+On the user's U64: 7:04 with this alone, all checked; 11 minutes over the bus; 2:17 with the reading below. Checked on a simulated Ultimate (each refusal too) and in VICE without one.
 
 ## Fast reading on the Ultimate
 
 (0.02; `cmds/instsrc.inc`.) The disk INSTALLER is on is a .d81 in the Ultimate's storage: its files are read from there.
 
-1. Nothing says which file is mounted, so the likely ones are tried: `/SD/`, `/USB0/`, `/USB1/`, `/USB2/`, in `RUN64/` then the root, `RUN64-MAIN.D81` (`make u64`'s) then `SONIDO64.D81`.
-2. It is the one when its `INSTALL.INF` is, byte for byte, the one read from the mounted disk.
+1. Nothing says which file is mounted, so the .d81 files in `RUN64/` and the root of `/SD`, `/USB0`, `/USB1` and `/USB2` are looked at, whatever their names.
+2. It is the one whose `INSTALL.INF` is, byte for byte, the one read from the mounted disk.
 3. The DOS target (1: the image stays open while target 2 writes) reads the directory and the files' blocks: `FILE_SEEK`, `READ_DATA` 256 bytes. The sums of `INSTALL.INF` are checked as before.
 
-Anything wrong: that file again and the rest over the bus. Under the time and on the last page, on an Ultimate: `READING: DIRECT`, or `READING: BUS 1`: 1 no such file in those places, 2 another disk's, 3 not read, 4 a sum wrong. Any other name or folder is not found: rename the .d81, or the bus.
+Anything wrong: that file again and the rest over the bus. Under the time and on the last page, on an Ultimate: `READING: DIRECT`, or `READING: BUS 1`: 1 no .d81 in those folders, 2 none of them is this disk, 3 not read, 4 a sum wrong.
+
+### The disk image
+
+(0.02; `cmds/instpick.inc`.) On an Ultimate the first page has **DISK** (D): its folders and .d81 files, from `/SD/RUN64` on (128 at most, names of 61 letters at most, not the hidden ones). RETURN or a second click opens a folder or takes a disk, UP (U, ←, DEL) the folder above, F3 and F5 a page, DRIVE'S (D) the disk INSTALLER came from again, BACK (B). A disk taken is the only source, mounted or not: the first page says its name, its release and size, or `NO INSTALL.INF ON THIS DISK`. There is no bus to go back to then: a file read wrong ends the copy (TRY AGAIN).
 
 ## Programs in folders
 
