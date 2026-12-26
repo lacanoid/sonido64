@@ -1,0 +1,240 @@
+; MODES: the thirty-third stack of lessons, the first of the curriculum's
+; disk 5 (docs/CURRICULUM.md, church modes): Lydian, Mixolydian, Dorian and
+; Phrygian as major or minor with one note changed, over a drone; the white
+; keys from D, E, F and G; which is brighter.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK MODES
+
+INST PLAIN AD=0A SR=99 WAVE=PUL PULSE=35%
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST PAD   AD=6A SR=88 WAVE=TRI
+
+; ---- all from C, over C and G: up, and down again
+
+PHRASE MAJ    =MAJOR
+  A: T120 @"LEAD" O4 L8 CDEFGAB>C<BAGFEDC4
+  B: @"PAD" O3 (CG)1^1
+PHRASE LYD    =LYDIAN
+  A: T120 @"LEAD" O4 L8 CDEF#GAB>C<BAGF#EDC4
+  B: @"PAD" O3 (CG)1^1
+PHRASE MIX    =MIXO
+  A: T120 @"LEAD" O4 L8 CDEFGAA#>C<A#AGFEDC4
+  B: @"PAD" O3 (CG)1^1
+PHRASE DOR    =DORIAN
+  A: T120 @"LEAD" O4 L8 CDD#FGAA#>C<A#AGFD#DC4
+  B: @"PAD" O3 (CG)1^1
+PHRASE MIN    =MINOR
+  A: T120 @"LEAD" O4 L8 CDD#FGG#A#>C<A#G#GFD#DC4
+  B: @"PAD" O3 (CG)1^1
+PHRASE PHR    =PHRYG
+  A: T120 @"LEAD" O4 L8 CC#D#FGG#A#>C<A#G#GFD#C#C4
+  B: @"PAD" O3 (CG)1^1
+
+; ---- a little tune in each place
+
+PHRASE TLYD   =FLOATS
+  A: T108 @"LEAD" O4 L4 C2EF# G2.B A2F#E G1 EF#G>D C2<BA F#2GE C1
+  B: @"PAD" O3 (CG)1^1^1^1 ^1^1^1^1
+PHRASE TMIX   =ROADS
+  A: T126 @"LEAD" O4 L4 CEGA A#AG2 FGFE D2C2 CEGA A#2>C2 <A#GFD C1
+  B: @"PAD" O3 (CG)1(CG)1(<A#>F)1(CG)1 (CG)1(<A#>F)1(<A#>F)1(CG)1
+PHRASE TDOR   =SEA
+  A: T116 @"LEAD" O4 L4 D2FG A2BA G2FE D1 A2>C<B A2GF G2EC D1
+  B: @"PAD" O3 (DA)1^1(CG)1(DA)1 (DA)1^1(CG)1(DA)1
+PHRASE TPHR   =SOUTH
+  A: T104 @"LEAD" O4 L4 E2FE G2FE L8 FGFEF4G4 E1 L4 B2>C<B A2GF L8 GFEFG4F4 E1
+  B: @"PAD" O3 (EB)1^1(FA)1(EB)1 (EB)1(FA)1(FA)1(EB)1
+
+; ---- drones, to play over
+
+PHRASE OND    T60 @"PAD" O3 (DA)1^1^1^1^1^1
+PHRASE ONE    T60 @"PAD" O3 (EB)1^1^1^1^1^1
+PHRASE ONF    T60 @"PAD" O3 (F>C)1^1^1^1^1^1
+PHRASE ONG    T60 @"PAD" O3 (G>D)1^1^1^1^1^1
+PHRASE ONC    T60 @"PAD" O3 (CG)1^1^1^1
+
+PHRASE DLINE  T92 @"PLAIN" O4 L4 DFBA2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Other places"
+  TEXT 4 3 35
+  | You know major and minor. Press *1*
+  | while it plays, and one note moves:
+  BUTTON 7 3 1 "One note" LIT B: SET B FLIP
+  BUTTON 7 18 2 "Stop": STOP
+  BUTTON 7 28 3 "Play": AB MAJ LYD
+  TEXT 9 3 35
+  | It is only F and *F#*. But the floor is
+  | gone, and you float.
+  |
+  | There are more scales than two, and
+  | each is a *place*. They are called
+  | *modes*. Church singers used them long
+  | before major and minor, and film and
+  | game composers never stopped.
+  ON OPEN: WAIT 0.5; AB MAJ LYD
+
+CARD BRIGHT "Two near major"
+  BUTTON 4 3 1 "Major": PLAY MAJ
+  BUTTON 6 3 2 "Lydian": PLAY LYD
+  TEXT 6 18 20
+  | the 4 is *higher*
+  BUTTON 8 3 3 "Mixolydian": PLAY MIX
+  TEXT 8 22 16
+  | the 7 is *lower*
+  TEXT 10 3 35
+  | *Lydian* is major with a raised 4. It
+  | is brighter than bright: wonder,
+  | space, a first look at a new world.
+  |
+  | *Mixolydian* is major with a lowered 7.
+  | It is easy going: folk, rock, a road
+  | and a car.
+  BUTTON 18 3 4 "It floats": PLAY TLYD
+  BUTTON 18 20 5 "On the road": PLAY TMIX
+  ON OPEN: WAIT 0.3; PLAY MAJ; WAIT; PLAY LYD; WAIT; PLAY MIX
+
+CARD MAKELYD QUIZ "Make it Lydian"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | C major is marked. For *C Lydian* one
+  | note goes up to the next key. Which
+  | key do you need now? Play it.
+  TEXT 14 3 35
+  | It is the *fourth* note that moves.
+  ON OPEN: SET NAMES ON; SET KEYS ON; SCALE C MAJOR; PLAY ONC; WANT F#
+  ON RIGHT: SCALE; PLAY LYD; SAY "F#. > is the next card."
+
+CARD DARK "Two near minor"
+  BUTTON 4 3 1 "Minor": PLAY MIN
+  BUTTON 6 3 2 "Dorian": PLAY DOR
+  TEXT 6 18 20
+  | the 6 is *higher*
+  BUTTON 8 3 3 "Phrygian": PLAY PHR
+  TEXT 8 20 18
+  | the 2 is *lower*
+  TEXT 10 3 35
+  | *Dorian* is minor with a raised 6. Sad
+  | but on its feet: sea songs, jazz.
+  |
+  | *Phrygian* is minor with a lowered 2.
+  | The step above home is as small
+  | as can be: heat, danger, Spain.
+  BUTTON 18 3 4 "At sea": PLAY TDOR
+  BUTTON 18 17 5 "In the south": PLAY TPHR
+  ON OPEN: WAIT 0.3; PLAY MIN; WAIT; PLAY DOR; WAIT; PLAY PHR
+
+CARD PLACEQ QUIZ "Where are we?"
+  QUESTION
+  TEXT 4 3 35
+  | A little tune. Which place is it?
+  BUTTON 6 3 1 "Floating (Lydian)": ANSWER FLOATS
+  BUTTON 8 3 2 "A road (Mixolydian)": ANSWER ROADS
+  BUTTON 10 3 3 "At sea (Dorian)": ANSWER SEA
+  BUTTON 12 3 4 "The south (Phrygian)": ANSWER SOUTH
+  BUTTON 15 3 5 "Another": SAY ""; KEY ANY; ASK TLYD TPHR TMIX TDOR
+  ON OPEN: KEY ANY; WAIT 0.5; ASK TLYD TPHR TMIX TDOR
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD WHITE "Only the white keys"
+  PIANO 2
+  BUTTON 10 3 F1 "D": MARK D-3 D-4 D-5; PLAY OND; SAY "From D: Dorian"
+  BUTTON 10 12 F2 "E": MARK E-3 E-4 E-5; PLAY ONE; SAY "From E: Phrygian"
+  BUTTON 10 21 F4 "F": MARK F-3 F-4; PLAY ONF; SAY "From F: Lydian"
+  BUTTON 10 30 F7 "G": MARK G-3 G-4; PLAY ONG; SAY "From G: Mixolydian"
+  TEXT 12 3 35
+  | All of them are hidden in the *white*
+  | keys. Only *home* is another.
+  |
+  | Choose a drone, then play the white
+  | keys over it. Start on the marked
+  | note, wander off, come back.
+  |
+  | From C it is major, from A minor. You
+  | knew two of the seven all along.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK D-3 D-4 D-5; WAIT 0.3; PLAY OND
+
+CARD DORLINE QUIZ "Play it at sea"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | Four white keys, from *D*, which is
+  | marked. The third one is what makes
+  | it Dorian.
+  BUTTON 14 3 F1 "Hear it": PLAY DLINE; WAIT; ECHO D-4 F-4 B-4 A-4
+  TEXT 17 3 35
+  | A wrong one: again from the first.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK D-4; WAIT 0.5; PLAY DLINE; WAIT; ECHO D-4 F-4 B-4 A-4
+
+CARD LADDER "From bright to dark"
+  BUTTON 4 3 1 "Lydian": PLAY LYD
+  BUTTON 6 3 2 "Major": PLAY MAJ
+  BUTTON 8 3 3 "Mixolydian": PLAY MIX
+  BUTTON 10 3 4 "Dorian": PLAY DOR
+  BUTTON 12 3 5 "Minor": PLAY MIN
+  BUTTON 14 3 6 "Phrygian": PLAY PHR
+  TEXT 4 21 18
+  | From each to the\
+  | next, *one* note\
+  | goes one key\
+  | down:\
+  |
+  | F# to F\
+  | B to A#\
+  | E to D#\
+  | A to G#\
+  | D to C#
+  TEXT 17 3 35
+  | So there is no wall between major and
+  | minor, but a staircase.
+  ON OPEN: WAIT 0.3; PLAY LYD
+
+CARD BRIGHTQ QUIZ "Which scale?"
+  QUESTION
+  TEXT 4 3 35
+  | Up and down again, always from the
+  | same note:
+  BUTTON 7 3 1 "Lydian": ANSWER LYDIAN
+  BUTTON 7 18 2 "Major": ANSWER MAJOR
+  BUTTON 9 3 3 "Dorian": ANSWER DORIAN
+  BUTTON 9 18 4 "Phrygian": ANSWER PHRYG
+  BUTTON 12 3 5 "Another": SAY ""; KEY ANY; ASK LYD PHR MAJ DOR
+  TEXT 15 3 35
+  | First ask: major or minor? Then
+  | listen for the odd note.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK LYD PHR MAJ DOR
+  ON RIGHT: SAY "Right! 5 plays another."
+
+CARD HOMEQ QUIZ "What makes a mode?"
+  QUESTION
+  TEXT 4 3 35
+  | C major and D Dorian have the same
+  | seven notes. What is different?
+  BUTTON 7 3 1 "The tempo": WRONG
+  BUTTON 9 3 2 "Which note is home": RIGHT
+  BUTTON 11 3 3 "The octave": WRONG
+  ON RIGHT: SAY "Right: the drone says where home is."
+  ON WRONG: SAY "Think of the four drones."
+
+CARD END "That is a mode"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Lydian* floats: a raised 4.\
+  | *Mixolydian* strolls: a lowered 7.\
+  | *Dorian* is minor with a raised 6.\
+  | *Phrygian* burns: a lowered 2.\
+  | Home decides, so keep a drone.
+  |
+  | Next: *MINORS*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "White keys": GO WHITE
+  ON OPEN: WAIT 0.3; PLAY TDOR

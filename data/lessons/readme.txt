@@ -63,6 +63,16 @@ LINES
 31 SUSPEND    a note too long
 32 ARRANGE    seven into three
 
+KEYS AND FORM
+33 MODES      other places
+34 MINORS     three of them
+35 EXTENSIONS 9, 11 and 13
+36 MODULATION a new home
+37 PACE       how often it goes
+38 FORM       A, B and back
+39 DRILL      all of it, mixed
+40 SKETCHPAD  your sixteen bars
+
 More will follow.
 
 Also here: ORGEL and KLANG, to play

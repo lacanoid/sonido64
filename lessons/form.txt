@@ -1,0 +1,252 @@
+; FORM: the thirty-eighth stack of lessons (docs/CURRICULUM.md,
+; form): repeat, vary, contrast; parts named A, B, C; two parts, AABA,
+; verse and refrain, rondo; the parts played one after another, their
+; letters on the status line.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK FORM
+
+INST PLAIN AD=0A SR=99 WAVE=TRI
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=09 SR=33 WAVE=TRI
+INST BASS  AD=09 SR=64 WAVE=TRI
+
+; ---- the parts, two bars each
+
+PHRASE PA
+  A: T138 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2
+PHRASE PAV
+  A: T138 @"LEAD" L4 O5 E8D8C8<G8 >C8D8E8G8 F8D8<B8>D8 C2
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2
+PHRASE PB
+  A: T138 @"LEAD" L4 O4 A2>C2 <B2G2
+  B: @"MID" L4 O4 L8 ECEC ECEC DGDG DGDG
+  C: @"BASS" L4 O2 A2A2 G2G2
+PHRASE PC
+  A: T138 @"LEAD" L4 O5 F8R8A8R8 F8R8C8R8 D8R8F8R8 G8R8G8R8
+  B: @"MID" L4 O4 L4 AAAA GGGG
+  C: @"BASS" L4 O2 F4>C4<F4>C4 <G4>D4<G4>D4
+PHRASE PEND
+  A: T138 @"LEAD" L4 O5 C1
+  B: @"MID" L4 O4 E1
+  C: @"BASS" L4 O3 C1
+
+; ---- the questions
+
+PHRASE S1 =SAME
+  A: T138 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2 O4 L8 GEGE GEGE FDFD E2
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2 O3 C4<G4>C4<G4 G4>D4 C2
+PHRASE S2 =VARIED
+  A: T138 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 E8D8C8<G8 >C8D8E8G8 F8D8<B8>D8 C2
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2 O4 L8 GEGE GEGE FDFD E2
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2 O3 C4<G4>C4<G4 G4>D4 C2
+PHRASE S3 =FRESH
+  A: T138 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O4 A2>C2 <B2G2
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2 O4 L8 ECEC ECEC DGDG DGDG
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2 O2 A2A2 G2G2
+PHRASE S4 =FRESH
+  A: T138 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 F8R8A8R8 F8R8C8R8 D8R8F8R8 G8R8G8R8
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2 O4 L4 AAAA GGGG
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2 O2 F4>C4<F4>C4 <G4>D4<G4>D4
+PHRASE G1 =TWOPART
+  A: T152 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O4 A2>C2 <B2G2 O4 A2>C2 <B2G2 O5 C1
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2 O4 L8 GEGE GEGE FDFD E2 O4 L8 ECEC ECEC DGDG DGDG O4 L8 ECEC ECEC DGDG DGDG O4 E1
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2 O3 C4<G4>C4<G4 G4>D4 C2 O2 A2A2 G2G2 O2 A2A2 G2G2 O3 C1
+PHRASE G2 =SONGF
+  A: T152 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O4 A2>C2 <B2G2 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 C1
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2 O4 L8 GEGE GEGE FDFD E2 O4 L8 ECEC ECEC DGDG DGDG O4 L8 GEGE GEGE FDFD E2 O4 E1
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2 O3 C4<G4>C4<G4 G4>D4 C2 O2 A2A2 G2G2 O3 C4<G4>C4<G4 G4>D4 C2 O3 C1
+PHRASE G3 =RONDO
+  A: T152 @"LEAD" L4 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O4 A2>C2 <B2G2 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 F8R8A8R8 F8R8C8R8 D8R8F8R8 G8R8G8R8 O5 E8D8C8<G8 >C4E4 D8C8<B8G8 >C2 O5 C1
+  B: @"MID" L4 O4 L8 GEGE GEGE FDFD E2 O4 L8 ECEC ECEC DGDG DGDG O4 L8 GEGE GEGE FDFD E2 O4 L4 AAAA GGGG O4 L8 GEGE GEGE FDFD E2 O4 E1
+  C: @"BASS" L4 O3 C4<G4>C4<G4 G4>D4 C2 O2 A2A2 G2G2 O3 C4<G4>C4<G4 G4>D4 C2 O2 F4>C4<F4>C4 <G4>D4<G4>D4 O3 C4<G4>C4<G4 G4>D4 C2 O3 C1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "How it is built"
+  TEXT 4 3 35
+  | You can write two good bars. How do
+  | they become a piece?
+  BUTTON 7 3 1 "Two bars": PLAY PA; SAY "A"
+  BUTTON 7 16 2 "A piece": PLAY PA; SAY "A"; WAIT; PLAY PA; SAY "A again"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PA; SAY "A comes back"; WAIT; PLAY PEND
+  TEXT 9 3 35
+  | You need not write sixteen. You write
+  | *four*: two, and another two. The rest
+  | is a *plan*.
+  |
+  | The plan is called the *form*. Its
+  | parts have letters: A is the first, B
+  | the next new one. The line below says
+  | where you are.
+  ON OPEN: WAIT 0.5; PLAY PA; SAY "A"; WAIT; PLAY PA; SAY "A again"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PA; SAY "A comes back"; WAIT; PLAY PEND
+
+CARD THREE "Three things to do"
+  TEXT 4 3 35
+  | After every part you can do one of
+  | three things. There are no others:
+  BUTTON 7 3 1 "Repeat": PLAY PA; SAY "A"; WAIT; PLAY PA; SAY "A"
+  BUTTON 9 3 2 "Vary": PLAY PA; SAY "A"; WAIT; PLAY PAV; SAY "A, a little different"
+  BUTTON 11 3 3 "Contrast": PLAY PA; SAY "A"; WAIT; PLAY PB; SAY "B"
+  TEXT 7 17 20
+  | now I know it
+  TEXT 9 17 20
+  | it is alive
+  TEXT 11 17 20
+  | now I am awake
+  TEXT 13 3 35
+  | Too much of the first is *dull*. Too
+  | much of the last is a *mess*. A form is
+  | a good mixture of them.
+  ON OPEN: WAIT 0.3; PLAY PA; SAY "A"; WAIT; PLAY PAV; SAY "A, a little different"
+
+CARD NEXTQ QUIZ "What came next?"
+  QUESTION
+  TEXT 4 3 35
+  | Two parts. Was the second one the
+  | same, a little changed, or new?
+  BUTTON 7 3 1 "The same": ANSWER SAME
+  BUTTON 9 3 2 "Varied": ANSWER VARIED
+  BUTTON 11 3 3 "New": ANSWER FRESH
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK S1 S2 S3 S4
+  ON OPEN: KEY ANY; WAIT 0.5; ASK S1 S2 S3 S4
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD OTHER "What makes a B?"
+  BUTTON 4 3 1 "A": PLAY PA; SAY "A"
+  BUTTON 4 11 2 "B": PLAY PB; SAY "B: long notes, lower, in minor"
+  BUTTON 4 19 3 "C": PLAY PC; SAY "C: short notes, higher, on F"
+  TEXT 6 3 35
+  | A runs about in C. So B has *long*
+  | notes, sits *lower*, and leans on Am.
+  |
+  | You need not change everything. One
+  | or two of these will do:
+  |
+  | *height*, *rhythm*, *chords*, *density*,
+  | *loudness*, *sound*.
+  |
+  | And keep something, or it is another
+  | piece: here the bass and the tempo.
+  ON OPEN: WAIT 0.3; PLAY PA; SAY "A"; WAIT; PLAY PB; SAY "B: long notes, lower, in minor"
+
+CARD OLD "Two parts, and AABA"
+  BUTTON 4 3 1 "A A B B": PLAY PA; SAY "A"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PEND
+  BUTTON 4 18 2 "A A B A": PLAY PA; SAY "A"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PEND
+  TEXT 6 3 35
+  | *Two parts*, each played twice: every
+  | old dance is like this. You go out and
+  | do not come back.
+  |
+  | *AABA* does come back, and that is its
+  | charm. You learn A, you hear it again,
+  | you leave, and at home everything is
+  | still in its place. Half of all jazz
+  | tunes are built so.
+  ON OPEN: WAIT 0.3; PLAY PA; SAY "A"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PEND
+
+CARD BARQ QUIZ "Count the bars"
+  QUESTION
+  TEXT 4 3 35
+  | A song goes A A B A, and each part is
+  | *eight* bars long. In which bar does B
+  | begin?
+  BUTTON 8 3 1 "Bar 9": WRONG
+  BUTTON 10 3 2 "Bar 16": WRONG
+  BUTTON 12 3 3 "Bar 17": RIGHT
+  ON RIGHT: SAY "Right: 8 and 8 are over, then B."
+  ON WRONG: SAY "How many bars have gone before B?"
+
+CARD SONGS "Verse and refrain"
+  TEXT 4 3 35
+  | A pop song:
+  TEXT 6 3 35 CYAN
+  | verse refrain verse refrain\
+  | bridge refrain
+  TEXT 9 3 35
+  | The *verse* tells the story: the same
+  | tune, other words. The *refrain* is
+  | what they sing on the way home, so it
+  | stays the same.
+  |
+  | The *bridge* comes once, late, when you
+  | think you know it all. After it, the
+  | refrain is new again.
+  BUTTON 18 3 1 "As a plan": PLAY PB; SAY "verse"; WAIT; PLAY PA; SAY "refrain"; WAIT; PLAY PB; SAY "verse"; WAIT; PLAY PA; SAY "refrain"; WAIT; PLAY PC; SAY "bridge"; WAIT; PLAY PA; SAY "refrain"; WAIT; PLAY PEND
+
+CARD ROND "The rondo"
+  BUTTON 4 3 1 "A B A C A": PLAY PA; SAY "A"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PC; SAY "C"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PEND
+  TEXT 6 3 35
+  | A comes back and back, and between
+  | there is always something else: A B A
+  | C A, and D if you like.
+  |
+  | It is the easiest form to go on with.
+  | Good for *games*: A is the level, and B
+  | and C are what happens in it.
+  |
+  | A must be good. You will hear it a
+  | lot.
+  ON OPEN: WAIT 0.3; PLAY PA; SAY "A"; WAIT; PLAY PB; SAY "B"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PC; SAY "C"; WAIT; PLAY PA; SAY "A"; WAIT; PLAY PEND
+
+CARD FORMQ QUIZ "Which form is it?"
+  QUESTION
+  TEXT 4 3 35
+  | A whole piece. Say the letters to
+  | yourself while it plays.
+  BUTTON 7 3 1 "A A B B": ANSWER TWOPART
+  BUTTON 9 3 2 "A A B A": ANSWER SONGF
+  BUTTON 11 3 3 "A B A C A": ANSWER RONDO
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK G1 G2 G3
+  ON OPEN: KEY ANY; WAIT 0.5; ASK G1 G2 G3
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD BRIDGEQ QUIZ "It gets long"
+  QUESTION
+  TEXT 4 3 35
+  | Verse, refrain, verse, refrain. One
+  | more refrain is to come, and it is
+  | already a bit much. What helps?
+  BUTTON 8 3 1 "A bridge before it": RIGHT
+  BUTTON 10 3 2 "A third verse": WRONG
+  BUTTON 12 3 3 "Two more refrains": WRONG
+  ON RIGHT: SAY "Right: go away, to come back."
+  ON WRONG: SAY "They know all that already."
+
+CARD LAB "Lay it yourself"
+  BUTTON 4 3 1 "A": PLAY PA; SAY "A"
+  BUTTON 4 11 2 "B": PLAY PB; SAY "B"
+  BUTTON 4 19 3 "C": PLAY PC; SAY "C"
+  BUTTON 6 3 4 "A varied": PLAY PAV; SAY "A, a little different"
+  BUTTON 6 19 5 "The end": PLAY PEND; SAY "The end"
+  TEXT 8 3 35
+  | Press the next one when the last is
+  | nearly over, and you are laying out a
+  | piece as you go.
+  |
+  | Try six parts. Write the letters down
+  | and look: does A come back? Is there
+  | anything that comes only *once*?
+
+CARD END "That is form"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Repeat*, *vary*, *contrast*.\
+  | *AABB* goes out, *AABA* comes back.\
+  | Verse, refrain, and one *bridge*.\
+  | A *rondo*: A between all others.\
+  | Two good bars and a plan.
+  |
+  | Next: *DRILL*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "Lay it out": GO LAB
+  ON OPEN: WAIT 0.3; PLAY PA; WAIT; PLAY PEND

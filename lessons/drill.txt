@@ -1,0 +1,233 @@
+; DRILL: the thirty-ninth stack of lessons (docs/CURRICULUM.md, dictation
+; and repair): ten questions from the whole course, in other keys each
+; time: an interval, a chord, an ending, a beat, tunes to play back, a wrong
+; note and a wrong chord to find; after a miss the lesson to go to.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK DRILL
+
+INST PLAIN AD=0A SR=99 WAVE=TRI
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=1A SR=77 WAVE=PUL PULSE=22%
+INST BASS  AD=0A SR=76 WAVE=TRI
+INST TICK  AD=05 SR=00 WAVE=TRI
+INST HIGH  AD=04 SR=00 WAVE=NOI
+
+; ---- ears: an interval, a chord, an ending, a beat
+
+PHRASE I3     =THIRD  T88 @"PLAIN" O4 L4 CE2
+PHRASE I4     =FOURTH T88 @"PLAIN" O4 L4 CF2
+PHRASE I5     =FIFTH  T88 @"PLAIN" O4 L4 CG2
+PHRASE I8     =OCTAVE T88 @"PLAIN" O4 L4 C>C2
+
+PHRASE CMAJ   =MAJ T84 @"MID" O4 L1 (CEG)
+PHRASE CMIN   =MIN T84 @"MID" O4 L1 (CD#G)
+PHRASE CSUS   =SUS T84 @"MID" O4 L1 (CFG)
+PHRASE CDIM   =DIM T84 @"MID" O4 L1 (CD#F#)
+
+PHRASE EFULL  =FULL
+  A: T108 @"LEAD" O4 L4 EGAG F2D2 C1
+  B: @"MID" O4 L2 CC <AB G1
+  C: @"BASS" O3 L2 CE FG C1
+PHRASE EHALF  =HALFW
+  A: T108 @"LEAD" O4 L4 EGAG F2E2 D1
+  B: @"MID" O4 L2 CC <A>C <B1
+  C: @"BASS" O3 L2 CE FC <G1
+PHRASE ETRICK =TRICK
+  A: T108 @"LEAD" O4 L4 EGAG F2D2 E1
+  B: @"MID" O4 L2 CC <AB >C1
+  C: @"BASS" O3 L2 CE FG <A1
+
+PHRASE M3     =INTHREE T144 [@"TICK" O3 C4 @"HIGH" O6 C4C4]4
+PHRASE M4     =INFOUR  T144 [@"TICK" O3 C4 @"HIGH" O6 C4C4C4]3
+PHRASE M5     =INFIVE  T144 [@"TICK" O3 C4 @"HIGH" O6 C4C4C4C4]3
+
+; ---- hands: to be played back
+
+PHRASE D1     T92 @"PLAIN" O4 L4 CEDG2
+PHRASE D2     T92 @"PLAIN" O4 L4 A>C<B8A8E2
+PHRASE D3     T84 @"PLAIN" O4 L4 GED8E8 <A>C2
+
+; ---- repair: a tune with a wrong note; four chords, one of them wrong
+
+PHRASE BAD    T104 @"LEAD" O4 L4 CEGA# GEC2
+PHRASE GOOD   T104 @"LEAD" O4 L4 CEGA GEC2
+PHRASE BADM
+  A: T104 @"LEAD" O4 L4 A>C<BA BGA2
+  B: @"BASS" O3 L2 AD EA
+PHRASE GOODM
+  A: T104 @"LEAD" O4 L4 A>C<BA BG#A2
+  B: @"BASS" O3 L2 AD EA
+
+PHRASE X2     =SECOND T96 @"MID" O4 L2 (CEG)(C#EA#)(CFA)(<B>DG)
+PHRASE X3     =THREED T96 @"MID" O4 L2 (CEG)(CEA)(CF#A#)(<B>DG)
+PHRASE X4     =LAST   T96 @"MID" O4 L2 (CEG)(CEA)(CFA)(<A#>D#G)
+PHRASE X0     T96 @"MID" O4 L2 (CEG)(CEA)(CFA)(<B>DG)
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Everything at once"
+  TEXT 4 3 35
+  | No new things today. Ten questions,
+  | from all the lessons, one after the
+  | other, and nobody says what comes.
+  |
+  | *Ears*: what is it?\
+  | *Hands*: play it back.\
+  | *Repair*: something is wrong. Find it.
+  |
+  | Half of them are new each time. The
+  | quicker you are, the more points:
+  | this is the stack to come back to.
+  |
+  | After a miss, the line below names
+  | the lesson that can help. *>* begins.
+
+CARD EAR1 QUIZ "1  How far?"
+  QUESTION
+  TEXT 4 3 35
+  | Two notes. How far apart are they?
+  BUTTON 6 3 1 "A third": ANSWER THIRD
+  BUTTON 8 3 2 "A fourth": ANSWER FOURTH
+  BUTTON 10 3 3 "A fifth": ANSWER FIFTH
+  BUTTON 12 3 4 "An octave": ANSWER OCTAVE
+  BUTTON 15 3 5 "Another": SAY ""; KEY ANY; ASK I3 I4 I5 I8
+  ON OPEN: KEY ANY; WAIT 0.5; ASK I3 I4 I5 I8
+  ON WRONG: SAY "SPACE: again. Lesson: INTERVALS"
+
+CARD EAR2 QUIZ "2  Which chord?"
+  QUESTION
+  TEXT 4 3 35
+  | One chord. What kind is it?
+  BUTTON 6 3 1 "Major": ANSWER MAJ
+  BUTTON 8 3 2 "Minor": ANSWER MIN
+  BUTTON 10 3 3 "Suspended (sus4)": ANSWER SUS
+  BUTTON 12 3 4 "Diminished": ANSWER DIM
+  BUTTON 15 3 5 "Another": SAY ""; KEY ANY; ASK CMAJ CMIN CSUS CDIM
+  ON OPEN: KEY ANY; WAIT 0.5; ASK CMAJ CMIN CSUS CDIM
+  ON WRONG: SAY "SPACE: again. Lessons: CHORDS, SUSPEND"
+
+CARD EAR3 QUIZ "3  How does it end?"
+  QUESTION
+  TEXT 4 3 35
+  | A phrase. What does its end say?
+  BUTTON 6 3 1 "Full stop": ANSWER FULL
+  BUTTON 8 3 2 "Comma: it waits": ANSWER HALFW
+  BUTTON 10 3 3 "A trick": ANSWER TRICK
+  BUTTON 13 3 4 "Another": SAY ""; KEY ANY; ASK EFULL EHALF ETRICK
+  ON OPEN: KEY ANY; WAIT 0.5; ASK EFULL EHALF ETRICK
+  ON WRONG: SAY "SPACE: again. Lesson: CADENCE"
+
+CARD EAR4 QUIZ "4  Count it"
+  QUESTION
+  TEXT 4 3 35
+  | The low one is *one*. How many beats
+  | has a bar?
+  BUTTON 7 3 1 "Three": ANSWER INTHREE
+  BUTTON 9 3 2 "Four": ANSWER INFOUR
+  BUTTON 11 3 3 "Five": ANSWER INFIVE
+  BUTTON 14 3 4 "Another": SAY ""; ASK M3 M4 M5
+  ON OPEN: WAIT 0.5; ASK M3 M4 M5
+  ON WRONG: SAY "SPACE: again. Lesson: RHYTHM"
+
+CARD HAND1 QUIZ "5  Four notes"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | Play it back. It begins on the marked
+  | C, and all keys are white.
+  BUTTON 13 3 F1 "Hear it": PLAY D1; WAIT; ECHO C-4 E-4 D-4 G-4
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY D1; WAIT; ECHO C-4 E-4 D-4 G-4
+
+CARD HAND2 QUIZ "6  Five, in minor"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | From the marked A. Hum it first, then
+  | look for it.
+  BUTTON 13 3 F1 "Hear it": PLAY D2; WAIT; ECHO A-4 C-5 B-4 A-4 E-4
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK A-4; WAIT 0.5; PLAY D2; WAIT; ECHO A-4 C-5 B-4 A-4 E-4
+
+CARD HAND3 QUIZ "7  Six"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | From the marked G. Near the end there
+  | is a jump, and it goes *down*.
+  BUTTON 13 3 F1 "Hear it": PLAY D3; WAIT; ECHO G-4 E-4 D-4 E-4 A-3 C-4
+  TEXT 16 3 35
+  | Too long? Learn three, then the other
+  | three. Everybody does it so.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK G-4; WAIT 0.5; PLAY D3; WAIT; ECHO G-4 E-4 D-4 E-4 A-3 C-4
+
+CARD FIX1 QUIZ "8  A wrong note"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | A tune in C major, and *one* note is
+  | black. Play the one it should be, the
+  | white key just *below* it.
+  BUTTON 14 3 F1 "Hear it": PLAY BAD
+  TEXT 17 3 35
+  | It is the highest one.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; WAIT 0.3; PLAY BAD; WAIT; WANT A
+  ON RIGHT: PLAY GOOD; SAY "A. > is the next card."
+
+CARD FIX2 QUIZ "9  It does not pull"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | A tune in A minor. The note before
+  | the last does not *pull* home. Which
+  | key should it be? Play it.
+  BUTTON 14 3 F1 "Hear it": PLAY BADM
+  ON OPEN: SET NAMES ON; SET KEYS ON; SET LIGHTS OFF; WAIT 0.3; PLAY BADM; WAIT; WANT G#
+  ON RIGHT: PLAY GOODM; SAY "G#. > is the next card."
+
+CARD FIX3 QUIZ "10  A wrong chord"
+  QUESTION
+  TEXT 4 3 35
+  | Four chords. The first is right. Of
+  | the others, one has slipped. Which?
+  BUTTON 7 3 1 "The second": ANSWER SECOND
+  BUTTON 9 3 2 "The third": ANSWER THREED
+  BUTTON 11 3 3 "The fourth": ANSWER LAST
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK X2 X3 X4
+  BUTTON 14 17 5 "All right ones": PLAY X0
+  ON OPEN: KEY ANY; WAIT 0.5; ASK X2 X3 X4
+  ON WRONG: SAY "SPACE: again. 5: how it should be"
+
+CARD RULES "With your hands tied"
+  PIANO 2
+  BUTTON 10 3 F1 "Record": RECORD
+  BUTTON 10 16 F7 "Play": MINE
+  BUTTON 12 3 F2 "Three notes": SAY "Only C, D and G. Make it dance."
+  BUTTON 12 21 F4 "One jump": SAY "Steps only, and one big jump."
+  BUTTON 14 3 F6 "No C": SAY "Never play C. Does it still end?"
+  BUTTON 14 21 F8 "Down": SAY "It may only go down."
+  TEXT 16 3 35
+  | One more, for no points. Take a *rule*
+  | and write a motif, 8 notes at most.
+  |
+  | When everything is allowed, nothing
+  | comes. A rule makes you clever.
+  ON OPEN: SET NAMES OFF; SET KEYS ON
+
+CARD END "How was it?"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | *Ten*: you hear what you play.\
+  | *Seven or more*: very good.\
+  | *Less*: you know now which lessons to
+  | open again.
+  |
+  | Five minutes of this each day do more
+  | than an hour on Sunday.
+  |
+  | Next: *SKETCHPAD*. Press *HOME*.
+  BUTTON 18 3 1 "Once more": GO FIRST
+  BUTTON 18 18 2 "With a rule": GO RULES

@@ -1,0 +1,236 @@
+; MINORS: the thirty-fourth stack of lessons (docs/CURRICULUM.md, natural,
+; harmonic and melodic minor): the weak G and the strong G# before A, E
+; minor against E, the gap that costs, F# to mend it, up one way and down
+; the other.
+; The lines: docs/CARDS.md. All of it written for this.
+; The chords to be held: keys that give no phantom key.
+
+STACK MINORS
+
+INST PLAIN AD=0A SR=99 WAVE=PUL PULSE=35%
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=1A SR=77 WAVE=TRI
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- three scales from A
+
+PHRASE NATU   =NATURAL
+  A: T116 @"LEAD" O4 L8 AB>CDEFGA GFEDC<BA4
+  B: @"BASS" O3 A1^1
+PHRASE HARM   =HARMONIC
+  A: T116 @"LEAD" O4 L8 AB>CDEFG#A G#FEDC<BA4
+  B: @"BASS" O3 A1^1
+PHRASE MELO   =MELODIC
+  A: T116 @"LEAD" O4 L8 AB>CDEF#G#A GFEDC<BA4
+  B: @"BASS" O3 A1^1
+
+; ---- the end of a phrase, with Em and with E
+
+PHRASE WEAK   =SOFT
+  A: T104 @"LEAD" O5 L4 C<BAB >C2<B2 A1
+  B: @"MID" O4 L2 EFEGE1
+  C: @"BASS" O3 L2 ADEEA1
+PHRASE STRONG =PULLS
+  A: T104 @"LEAD" O5 L4 C<BAB >C2<B2 A1
+  B: @"MID" O4 L2 EFEG#E1
+  C: @"BASS" O3 L2 ADEEA1
+PHRASE WEAK2  =SOFT
+  A: T104 @"LEAD" O5 L2 DC<BGA1
+  B: @"MID" O4 L2 FEEDC1
+  C: @"BASS" O3 L2 DAEEA1
+PHRASE STRONG2 =PULLS
+  A: T104 @"LEAD" O5 L2 DC<BG#A1
+  B: @"MID" O4 L2 FEEDC1
+  C: @"BASS" O3 L2 DAEEA1
+
+; ---- the gap F G#, and the bridge F# G#
+
+PHRASE GAP    T100 @"LEAD" O5 L4 EFG#A2
+PHRASE NOGAP  T100 @"LEAD" O5 L4 EF#G#A2
+PHRASE EAST
+  A: T112 @"LEAD" O5 L8 EFG#FE4D4 C<B>CDE2 EFG#AB4A4 G#FEFE2
+  B: @"BASS" O3 A1^1E1^1
+PHRASE UPDOWN
+  A: T112 @"LEAD" O4 L4 EF#G#A B>C<A2 >EDC<B AGFE EF#G#B A1
+  B: @"BASS" O3 L1 EAADEA
+
+; ---- a tune in all three
+
+PHRASE SONGN
+  A: T108 @"LEAD" O4 L4 A2>C<B A2G2 AB>CD E1 F2ED C2<B2 >C<BGB A1
+  B: @"MID" O4 L1 EDEG FEDC
+  C: @"BASS" O3 L1 AGAE DAEA
+PHRASE SONGH
+  A: T108 @"LEAD" O4 L4 A2>C<B A2G#2 AB>CD E1 F2ED C2<B2 >C<BG#B A1
+  B: @"MID" O4 L1 EDEG# FEDC
+  C: @"BASS" O3 L1 AEAE DAEA
+
+PHRASE LINE4  T92 @"PLAIN" O4 L4 EF#G#A2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Three kinds of minor"
+  TEXT 4 3 35
+  | A tune in A minor. Press *1*, and one
+  | note of it goes up:
+  BUTTON 7 3 1 "Sharpen it" LIT B: SET B FLIP
+  BUTTON 7 20 2 "Stop": STOP
+  BUTTON 7 29 3 "Play": AB SONGN SONGH
+  TEXT 9 3 35
+  | G becomes *G#*, right below the home
+  | note A. Now the tune *wants* to go
+  | home. Before, it just went.
+  |
+  | Minor has a weak spot, and in five
+  | hundred years nobody could leave it
+  | alone. So there are *three* minors.
+  ON OPEN: WAIT 0.5; AB SONGN SONGH
+
+CARD NATURE "Natural"
+  BUTTON 4 3 1 "The scale": PLAY NATU
+  BUTTON 4 19 2 "Its ending": PLAY WEAK
+  TEXT 6 3 35
+  | The white keys from A: *natural* minor.
+  |
+  | The last step, G to A, is a *whole* one.
+  | In major the 7 lies a half step below
+  | home and leans on it. This one does
+  | not lean.
+  |
+  | It is old, calm and a bit far away.
+  | Folk songs like it so. And rock:
+  | nothing in it asks for an end.
+  ON OPEN: WAIT 0.3; PLAY NATU; WAIT; PLAY WEAK
+
+CARD HARMO "Harmonic"
+  BUTTON 4 3 1 "The scale": PLAY HARM
+  BUTTON 4 19 2 "Its ending": PLAY STRONG
+  TEXT 6 3 35
+  | G goes up to *G#*. Now there is a note
+  | that leans, and the chord on E is a
+  | *major* one: E, G# and B.
+  |
+  | You know what E does to Am, from
+  | CADENCE and VISITORS: it *pulls*.
+  |
+  | The change was made for the sake of
+  | that chord, for the *harmony*. Hence
+  | the name.
+  ON OPEN: WAIT 0.3; PLAY HARM; WAIT; PLAY STRONG
+
+CARD PULLQ QUIZ "Does it pull?"
+  QUESTION
+  TEXT 4 3 35
+  | An ending in minor. Is the chord
+  | before the last soft, or does it pull?
+  BUTTON 8 3 1 "Soft, with G": ANSWER SOFT
+  BUTTON 8 20 2 "Pulls, G#": ANSWER PULLS
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK WEAK STRONG WEAK2 STRONG2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK WEAK STRONG WEAK2 STRONG2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD HOLDE QUIZ "The chord that pulls"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | We are in A minor. *Em* is marked. Make
+  | it pull: hold *E*, the major one.
+  |
+  | Only the middle finger moves, to the
+  | black key.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK E-3 G-3 B-3; HOLD E
+  ON RIGHT: MARK E-3 G#3 B-3; PLAY STRONG; SAY "E, with G#. > goes on."
+
+CARD PRICE "What it costs"
+  BUTTON 4 3 1 "The gap": PLAY GAP
+  BUTTON 4 17 2 "In a tune": PLAY EAST
+  TEXT 6 3 35
+  | Nothing is free. Between F and *G#*
+  | there are now *three* half steps, a hole
+  | in the scale.
+  |
+  | Singers stumble over it. And it
+  | sounds like the East, which is lovely
+  | if you want that, and strange if you
+  | do not.
+  BUTTON 16 3 3 "Mended": PLAY NOGAP
+  TEXT 18 3 35
+  | The cure: raise the *F* too. F#, G#, A,
+  | and the stairs are even.
+  ON OPEN: WAIT 0.3; PLAY GAP; WAIT; PLAY EAST
+
+CARD MELOD "Melodic"
+  BUTTON 4 3 1 "The scale": PLAY MELO
+  BUTTON 4 19 2 "In a tune": PLAY UPDOWN
+  TEXT 6 3 35
+  | *Up*, the tune goes home, so F and G
+  | are raised: F# G# A.
+  |
+  | *Down*, it is leaving home. Nothing has
+  | to lean, and it takes the old G and F
+  | again.
+  |
+  | One scale going up, another going
+  | down: made for the *melody*. Jazz
+  | players use the raised one both ways.
+  ON OPEN: WAIT 0.3; PLAY MELO; WAIT; PLAY UPDOWN
+
+CARD WHICHQ QUIZ "Which minor?"
+  QUESTION
+  TEXT 4 3 35
+  | Up and down. Listen to the last notes
+  | on the way *up*:
+  BUTTON 7 3 1 "Natural": ANSWER NATURAL
+  BUTTON 9 3 2 "Harmonic": ANSWER HARMONIC
+  BUTTON 11 3 3 "Melodic": ANSWER MELODIC
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK NATU HARM MELO
+  TEXT 17 3 35
+  | Natural does not lean. Harmonic has
+  | the hole. Melodic runs up like major.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK NATU HARM MELO
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD CLIMB QUIZ "Climb home"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | The melodic way up to A: from the
+  | marked E, four notes, and no hole.
+  BUTTON 13 3 F1 "Hear it": PLAY LINE4; WAIT; ECHO E-4 F#4 G#4 A-4
+  TEXT 16 3 35
+  | Two of them are black. A wrong one:
+  | again from the first.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK E-4; WAIT 0.5; PLAY LINE4; WAIT; ECHO E-4 F#4 G#4 A-4
+
+CARD CHOOSEQ QUIZ "Which one do you take?"
+  QUESTION
+  TEXT 4 3 35
+  | Your song is in A minor. At the end
+  | you want a chord that really pulls
+  | you home. Which note do you need?
+  BUTTON 8 3 1 "G": WRONG
+  BUTTON 10 3 2 "G#": RIGHT
+  BUTTON 12 3 3 "A#": WRONG
+  ON RIGHT: SAY "Right: G# makes Em an E."
+  ON WRONG: SAY "The one that leans on A."
+
+CARD END "That is minor"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | *Natural*: white keys, no pull.\
+  | *Harmonic*: G#, a chord that pulls,\
+  | and a hole beside it.\
+  | *Melodic*: F# G# up, G F down.\
+  | One song may use all three.
+  |
+  | Next: *EXTENSIONS*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "The song": PLAY SONGH
+  ON OPEN: WAIT 0.3; PLAY SONGH

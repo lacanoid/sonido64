@@ -1,6 +1,6 @@
 # The music curriculum: 40 lessons on five disks
 
-The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: disks 1 to 4, lessons 1 to 32. All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has CARDS alone. Under each disk: what CARDS still needs for it.
+The user's long plan (2026-12-25), for the lessons after the first stacks ([LESSONS.md](LESSONS.md)); each is a stack for [CARDS](CARDS.md). Built so far: all five disks, lessons 1 to 40. All of them are on one image, `build/lessons.d81` (`disks/lessons.disk`: there is room for the 40), a group for each "disk" here; the main disk has CARDS alone. Under each disk: what CARDS still needs for it.
 
 ## Disk 1: foundations and the ear
 
@@ -64,17 +64,17 @@ The three oscillators as an ensemble, not a lead and two fillers. Built without 
 
 ## Disk 5: modes, modulation, form
 
-From local theory to whole pieces. Needs: the recorder, saved sketches, mixed drills (PRACTICE).
+From local theory to whole pieces. Built without new parts of CARDS. Could still come: sketches saved, drills drawn from all stacks (PRACTICE).
 
 | # | Lesson | In it |
 | --- | --- | --- |
-| 33 | Church modes | Dorian, Mixolydian, Phrygian, Lydian as places to be |
-| 34 | The minors | natural, harmonic, melodic; what the leading tone costs |
-| 35 | Extensions | 9ths, 11ths, 13ths on three channels |
-| 36 | Modulation | pivot chords, direct shifts, chromatic bridges |
-| 37 | Harmonic rhythm | chords changing fast or slow; pacing a chorus |
-| 38 | Form | binary, AABA, verse and chorus, rondo, contrast |
-| 39 | Dictation and repair | mixed drills: intervals, wrong notes, cadences, constraints |
-| 40 | Capstone sketchpad | 16 bars, guided; versions A and B kept and compared |
+| 33 | Church modes (**MODES**, built) | Dorian, Mixolydian, Phrygian, Lydian as places to be |
+| 34 | The minors (**MINORS**, built) | natural, harmonic, melodic; what the leading tone costs |
+| 35 | Extensions (**EXTENSIONS**, built) | 9ths, 11ths, 13ths on three channels |
+| 36 | Modulation (**MODULATION**, built) | pivot chords, direct shifts, chromatic bridges |
+| 37 | Harmonic rhythm (**PACE**, built) | chords changing fast or slow; pacing a chorus |
+| 38 | Form (**FORM**, built) | binary, AABA, verse and chorus, rondo, contrast |
+| 39 | Dictation and repair (**DRILL**, built) | mixed drills: intervals, wrong notes, cadences, constraints |
+| 40 | Capstone sketchpad (**SKETCHPAD**, built) | 16 bars, guided; versions A and B kept and compared |
 
 The order differs from [LESSONS.md](LESSONS.md#the-lessons-the-first-stacks)'s table (NOTES, notation, runs through all of them there); new stacks follow this one.

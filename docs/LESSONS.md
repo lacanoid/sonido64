@@ -179,6 +179,14 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 - **ROOM**: height, sound, filter, turns; low chords wide. **HOCKET**: a line dealt to two and three voices (the same notes, checked), bells that ring, bass and drums on one voice.
 - **SUSPEND**: ready, rub, rest; 4-3, 7-6, 9-8; a chain; Gsus4 and G held. **ARRANGE**: seven parts on three voices, a chord on one (`ARP=`), what may go, a song laid out.
 
+### The eight of Keys and form, as built
+
+(2026-12-26; the user: "make lessons for volume 5".) 11 to 13 cards each, 5-9 KB, with today's CARDS.
+
+- **MODES**: Lydian, Mixolydian, Dorian, Phrygian as one note changed; the white keys over four drones. **MINORS**: natural, harmonic, melodic. **EXTENSIONS**: which note to leave out; the tune as the 9th or 13th.
+- **MODULATION**: the jump, a chord both keys have, the bass by half steps. **PACE**: the chord on one voice (`ARP=`), so that tune and bass fit. **FORM**: the parts are phrases of two bars, a script plays them in order and names each on the status line.
+- **DRILL**: ten questions, five drawn by chance; a miss at an ear question names the lesson. **SKETCHPAD**: the recorder (8 notes), plans from `MINE`, a band of two voices in two versions (`AB`), the third voice the user's. The motif is not saved: the last card sends the user to ORGEL.
+
 ## Decisions (the user, 2026-12-21, 2026-12-25)
 
 | Question | Decided |

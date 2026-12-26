@@ -1,0 +1,284 @@
+; PACE: the thirty-seventh stack of lessons (docs/CURRICULUM.md,
+; harmonic rhythm): how often the chord changes: one tune with one, one a
+; bar, two a bar; quicker towards the end; verse and refrain; fewer chords
+; for busy tunes.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK PACE
+
+INST PLAIN AD=0A SR=99 WAVE=TRI
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=09 SR=33 WAVE=PUL PULSE=22%
+INST BASS  AD=09 SR=54 WAVE=TRI
+INST MAJ   AD=09 SR=33 WAVE=PUL PULSE=22% ARP=0,4,7
+INST MIN   AD=09 SR=33 WAVE=PUL PULSE=22% ARP=0,3,7
+
+; ---- one tune; the chords change never, each bar, twice a bar, and more
+
+PHRASE NEVER  
+  A: T112 @"LEAD" O5 L4 G2AG E2DE G2>C<A G1
+  B: O3 L4 @"MAJ" CCCC CCCC CCCC CCCC
+  C: @"BASS" O2 C4C4C4C4 C4C4C4C4 C4C4C4C4 C4C4C4C4 
+PHRASE BARLY  
+  A: T112 @"LEAD" O5 L4 G2AG E2DE G2>C<A G1
+  B: O3 L4 @"MAJ" CCCC @"MIN" AAAA @"MAJ" FFFF CCCC
+  C: @"BASS" O2 C4C4C4C4 <A4A4A4A4> <F4F4F4F4> C4C4C4C4 
+PHRASE HALFLY 
+  A: T112 @"LEAD" O5 L4 G2AG E2DE G2>C<A G1
+  B: O3 L4 @"MAJ" CCFF @"MIN" AA@"MAJ" GG CCFF GGCC
+  C: @"BASS" O2 C4C4<F4F4> <A4A4><G4G4> C4C4<F4F4> <G4G4>C4C4 
+PHRASE BUSY   
+  A: T112 @"LEAD" O5 L4 G2AG E2DE G2>C<A G1
+  B: O3 L4 @"MAJ" CGFC @"MIN" AE@"MAJ" GC C@"MIN" E@"MAJ" FF GFGC
+  C: @"BASS" O2 C4<B4><A4>C4 <A4>E4<G4>C4 C4E4<F4><A4> <G4><A4><B4>C4 
+
+; ---- the questions: chords alone
+
+PHRASE Q1     =ONE
+  A: T116 @"MID" O4 (EG)4(EG)4(EG)4(EG)4 (EA)4(EA)4(EA)4(EA)4 (FA)4(FA)4(FA)4(FA)4 (DG)4(DG)4(DG)4(DG)4 
+  B: @"BASS" O3 C4C4C4C4 <A4A4A4A4> <F4F4F4F4> <G4G4G4G4> 
+PHRASE Q2     =TWO
+  A: T116 @"MID" O4 (EG)4(EG)4(EA)4(EA)4 (FA)4(FA)4(DG)4(DG)4 (EG)4(EG)4(FA)4(FA)4 (DG)4(DG)4(EG)4(EG)4 
+  B: @"BASS" O3 C4C4<A4A4> <F4F4><G4G4> C4C4<F4F4> <G4G4>C4C4 
+PHRASE Q3     =NONE
+  A: T116 @"MID" O4 (EA)4(EA)4(EA)4(EA)4 (EA)4(EA)4(EA)4(EA)4 (EA)4(EA)4(EA)4(EA)4 (EA)4(EA)4(EA)4(EA)4 
+  B: @"BASS" O3 <A4A4A4A4> <A4A4A4A4> <A4A4A4A4> <A4A4A4A4> 
+PHRASE Q4     =ONE
+  A: T116 @"MID" O4 (EA)4(EA)4(EA)4(EA)4 (FA)4(FA)4(FA)4(FA)4 (EG)4(EG)4(EG)4(EG)4 (DG)4(DG)4(DG)4(DG)4 
+  B: @"BASS" O3 <A4A4A4A4> <F4F4F4F4> C4C4C4C4 <G4G4G4G4> 
+PHRASE Q5     =TWO
+  A: T116 @"MID" O4 (EA)4(EA)4(FA)4(FA)4 (EG)4(EG)4(DG)4(DG)4 (EA)4(EA)4(FA)4(FA)4 (DG)4(DG)4(EG)4(EG)4 
+  B: @"BASS" O3 <A4A4><F4F4> C4C4<G4G4> <A4A4>D4D4 <G4G4>C4C4 
+PHRASE E1     =EVEN
+  A: T116 @"MID" O4 (EG)4(EG)4(EG)4(EG)4 (EA)4(EA)4(EA)4(EA)4 (FA)4(FA)4(FA)4(FA)4 (DG)4(DG)4(DG)4(DG)4 
+  B: @"BASS" O3 C4C4C4C4 <A4A4A4A4> <F4F4F4F4> <G4G4G4G4> 
+PHRASE E2     =QUICK
+  A: T116 @"MID" O4 (EG)4(EG)4(EG)4(EG)4 (EA)4(EA)4(EA)4(EA)4 (FA)4(FA)4(DG)4(DG)4 (EG)4(EG)4(EG)4(EG)4 
+  B: @"BASS" O3 C4C4C4C4 <A4A4A4A4> <F4F4><G4G4> C4C4C4C4 
+PHRASE E3     =EVEN
+  A: T116 @"MID" O4 (EA)4(EA)4(EA)4(EA)4 (FA)4(FA)4(FA)4(FA)4 (DG)4(DG)4(DG)4(DG)4 (EG)4(EG)4(EG)4(EG)4 
+  B: @"BASS" O3 <A4A4A4A4> <F4F4F4F4> <G4G4G4G4> C4C4C4C4 
+PHRASE E4     =QUICK
+  A: T116 @"MID" O4 (EG)4(EG)4(EG)4(EG)4 (FA)4(FA)4(FA)4(FA)4 (EA)4(FA)4(DG)4(DG)4 (EG)4(EG)4(EG)4(EG)4 
+  B: @"BASS" O3 C4C4C4C4 <F4F4F4F4> <A4>D4<B4><G4> C4C4C4C4 
+
+; ---- towards the end
+
+PHRASE EVENS  
+  A: T104 @"LEAD" O5 L4 E2G2 A2G2 F2D2 C1
+  B: O3 L4 @"MAJ" CCCC FFFF GGGG CCCC
+  C: @"BASS" O2 C4C4C4C4 <F4F4F4F4> <G4G4G4G4> C4C4C4C4 
+PHRASE PUSH   
+  A: T104 @"LEAD" O5 L4 E2G2 A2G2 AGFD C1
+  B: O3 L4 @"MAJ" CCCC FFFF FC@"MIN" D@"MAJ" G CCCC
+  C: @"BASS" O2 C4C4C4C4 <F4F4F4F4> <F4>C4D4<G4> C4C4C4C4 
+
+; ---- a verse and its refrain
+
+PHRASE LIFT   
+  A: T120 @"LEAD" O5 L4 EEDE G2E2 EEDC D1 >C2<BG A2G2 A2BA >C1
+  B: O3 L4 @"MAJ" CCCC CCCC @"MIN" AAAA @"MAJ" GGGG CCGG FFCC FFGG CCCC
+  C: @"BASS" O2 C4C4C4C4 C4C4C4C4 <A4A4A4A4> <G4G4G4G4> C4C4<G4G4> <F4F4>C4C4 <F4F4><G4G4> C4C4C4C4 
+PHRASE WIDE   
+  A: T120 @"LEAD" O5 L4 EDEG AGED FEDC D2G2 >C1 <A1 G1 >C1
+  B: O3 L4 @"MAJ" CCGG @"MIN" AAEE DD@"MAJ" FF GGGG CCCC FFFF GGGG CCCC
+  C: @"BASS" O2 C4C4<B4B4> <A4A4>E4E4 D4D4<F4F4> <G4G4><B4B4> C4C4C4C4 <F4F4F4F4> <G4G4G4G4> C4C4C4C4 
+
+; ---- a tune that runs
+
+PHRASE RUNFEW
+  A: T112 @"LEAD" O5 L8 EFGE CDEC FGAF DEFD EFGE CDEC DEFD C2
+  B: O3 L4 @"MAJ" CCCC FFFF CCCC GGCC
+  C: @"BASS" O2 C4C4C4C4 <F4F4F4F4> C4C4C4C4 <G4G4>C4C4 
+PHRASE RUNMANY
+  A: T112 @"LEAD" O5 L8 EFGE CDEC FGAF DEFD EFGE CDEC DEFD C2
+  B: O3 L4 @"MAJ" CG@"MIN" AE @"MAJ" FFGG C@"MIN" EA@"MAJ" C @"MIN" D@"MAJ" GCC
+  C: @"BASS" O2 C4<B4><A4>E4 <F4><A4><G4><B4> C4E4<A4>C4 D4<G4>C4C4 
+
+PHRASE TCH    T96 @"MID" O4 (EG>C)2 (FA>C)2 (FA>D)4 (GB>D)4 (EG>C)2
+PHRASE ROOTS  T92 @"PLAIN" O4 L4 C2<A2 FG >C2
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "How often?"
+  TEXT 4 3 35
+  | A tune over one chord. Press *1*:
+  BUTTON 6 3 1 "More chords" LIT B: SET B FLIP
+  BUTTON 6 21 2 "Stop": STOP
+  BUTTON 6 30 3 "Play": AB NEVER HALFLY
+  TEXT 8 3 35
+  | The tune is the same and so is the
+  | tempo. And yet the second one
+  | *moves*, and the first one stands.
+  |
+  | How often the chord changes has a
+  | name: *harmonic rhythm*. It is a
+  | rhythm like any other, only slow, and
+  | hardly anybody notices it. They just
+  | feel that something is going on.
+  ON OPEN: WAIT 0.5; AB NEVER HALFLY
+
+CARD FOUR "Four speeds"
+  BUTTON 4 3 1 "One for all": PLAY NEVER
+  BUTTON 6 3 2 "One a bar": PLAY BARLY
+  BUTTON 8 3 3 "Two a bar": PLAY HALFLY
+  BUTTON 10 3 4 "One a beat": PLAY BUSY
+  TEXT 4 21 18
+  | a trance, a drone
+  TEXT 6 21 18
+  | most songs
+  TEXT 8 21 18
+  | a hymn, a march
+  TEXT 10 21 18
+  | a choir by Bach
+  TEXT 12 3 35
+  | None is better. *Few* chords leave room
+  | for the tune, the words and the beat.
+  | *Many* tell a story of their own, and
+  | want to be listened to.
+  ON OPEN: WAIT 0.3; PLAY BARLY
+
+CARD OFTENQ QUIZ "Count the changes"
+  QUESTION
+  TEXT 4 3 35
+  | Four bars, four hits in each. How
+  | often does the chord change?
+  BUTTON 7 3 1 "Never": ANSWER NONE
+  BUTTON 9 3 2 "Once a bar": ANSWER ONE
+  BUTTON 11 3 3 "Twice a bar": ANSWER TWO
+  BUTTON 14 3 4 "Another": SAY ""; KEY ANY; ASK Q1 Q2 Q3 Q4 Q5
+  TEXT 17 3 35
+  | Listen to the bass, and count to
+  | four.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK Q1 Q2 Q3 Q4 Q5
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD HURRY "Quicker to the end"
+  BUTTON 4 3 1 "Even": PLAY EVENS
+  BUTTON 4 14 2 "Quicker": PLAY PUSH
+  TEXT 6 3 35
+  | One a bar, one a bar, and then *four* in
+  | the bar before the last.
+  |
+  | It is like somebody who sees the
+  | front door and walks faster. The
+  | listener knows: the end is near.
+  |
+  | Nothing got louder, and the tempo is
+  | the same. Only the chords hurry. Then
+  | the last one *stays*.
+  ON OPEN: WAIT 0.3; PLAY EVENS; WAIT; PLAY PUSH
+
+CARD HURRYQ QUIZ "Do they hurry?"
+  QUESTION
+  TEXT 4 3 35
+  | Four bars. Do the chords change
+  | evenly, or quicker before the end?
+  BUTTON 7 3 1 "Evenly": ANSWER EVEN
+  BUTTON 7 16 2 "Quicker": ANSWER QUICK
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK E1 E2 E3 E4
+  ON OPEN: KEY ANY; WAIT 0.5; ASK E1 E2 E3 E4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD TAPCH QUIZ "Tap the changes"
+  QUESTION
+  TEXT 4 3 35
+  | Two long, two short, and home:
+  TEXT 6 9 26 CYAN
+  | X . X . X X X
+  BUTTON 8 3 1 "Hear it": PLAY TCH; WAIT; TAP TCH
+  TEXT 11 3 35
+  | One tap on *SPACE* for each new chord:
+  | five taps.
+  ON OPEN: WAIT 0.5; PLAY TCH; WAIT; TAP TCH
+
+CARD REFRAIN "Verse and refrain"
+  BUTTON 4 3 1 "It starts to move": PLAY LIFT
+  BUTTON 6 3 2 "It opens up": PLAY WIDE
+  TEXT 8 3 35
+  | In the *first* song the verse is slow,
+  | and the refrain has twice as many
+  | chords. It gets going.
+  |
+  | In the *second* the verse is busy, and
+  | then the refrain takes one big chord
+  | a bar. It spreads its arms.
+  |
+  | Both work. What matters is that they
+  | *differ*: the change of pace is what
+  | you feel.
+  ON OPEN: WAIT 0.3; PLAY LIFT; WAIT; PLAY WIDE
+
+CARD RUNNER "When the tune runs"
+  BUTTON 4 3 1 "Few chords": PLAY RUNFEW
+  BUTTON 4 19 2 "Many": PLAY RUNMANY
+  TEXT 6 3 35
+  | A quick tune over quick chords: they
+  | get in each other's way, and you hear
+  | neither.
+  |
+  | So: *busy above, calm below*. And when
+  | the tune holds one long note, that is
+  | the chords' chance.
+  |
+  | You know this from ROOM: they take
+  | turns.
+  ON OPEN: WAIT 0.3; PLAY RUNFEW; WAIT; PLAY RUNMANY
+
+CARD RUNQ QUIZ "A long note"
+  QUESTION
+  TEXT 4 3 35
+  | The singer holds one note for two
+  | bars. It gets dull. What do you do?
+  BUTTON 7 3 1 "Change chords under it": RIGHT
+  BUTTON 9 3 2 "Slow down the tempo": WRONG
+  BUTTON 11 3 3 "Keep one chord too": WRONG
+  ON RIGHT: SAY "Right: each chord colours it anew."
+  ON WRONG: SAY "Who has room to move just now?"
+
+CARD ROOTSQ QUIZ "Play the bass"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | Five chords, by their roots. From C:
+  | two long, two short, and home.
+  BUTTON 13 3 F1 "Hear it": PLAY ROOTS; WAIT; ECHO C-4 A-3 F-3 G-3 C-4
+  TEXT 16 3 35
+  | A wrong one: again from the first.
+  ON OPEN: SET NAMES ON; SET KEYS ON; SET LIGHTS OFF; MARK C-4; WAIT 0.5; PLAY ROOTS; WAIT; ECHO C-4 A-3 F-3 G-3 C-4
+
+CARD LAB "The workbench"
+  BUTTON 4 3 1 "One for all": PLAY NEVER
+  BUTTON 4 20 2 "One a bar": PLAY BARLY
+  BUTTON 6 3 3 "Two a bar": PLAY HALFLY
+  BUTTON 6 20 4 "One a beat": PLAY BUSY
+  BUTTON 8 3 5 "Quicker": PLAY PUSH
+  BUTTON 8 20 6 "It moves": PLAY LIFT
+  BUTTON 10 3 7 "It opens": PLAY WIDE
+  TEXT 12 3 35
+  | Tap your foot to a song you like, and
+  | lift a finger at each new chord. How
+  | many beats does it take?
+  |
+  | Then see what happens in the refrain.
+  | Something does.
+
+CARD END "That is pace"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | Chords have a *rhythm* of their own.\
+  | *Few* are calm, *many* tell a story.\
+  | They *hurry* before an end.\
+  | Verse and refrain should *differ*.\
+  | Busy above, calm below.
+  |
+  | Next: *FORM*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "The workbench": GO LAB
+  ON OPEN: WAIT 0.3; PLAY LIFT

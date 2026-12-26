@@ -1,0 +1,248 @@
+; SKETCHPAD: the fortieth and last stack of lessons (docs/CURRICULUM.md,
+; capstone sketchpad): sixteen bars, AABA, step by step: a loop of chords,
+; the user's own motif (the recorder), two plans for it, a B, and the band
+; in two versions, A and B, to be compared while playing over them; how to
+; keep it (ORGEL).
+; The lines: docs/CARDS.md. All of it written for this.
+; The bands have two voices: the third is the user's.
+
+STACK SKETCHPAD
+
+INST PLAIN AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=09 SR=33 WAVE=PUL PULSE=22%
+INST SOFT  AD=3A SR=88 WAVE=TRI
+INST BASS  AD=09 SR=76 WAVE=TRI
+
+; ---- four loops of four bars
+
+PHRASE L1
+  A: T112 @"MID" O4 L8 CEGECEGE CEAECEAE CFAFCFAF <B>DGD<B>DGD
+  B: @"BASS" O3 L2 CC <AA FF GG
+PHRASE L2
+  A: T112 @"MID" O4 L8 CEAECEAE CFAFCFAF CEGECEGE <B>DGD<B>DGD
+  B: @"BASS" O2 L2 AA FF >CC <GG
+PHRASE L3
+  A: T112 @"MID" O4 L8 DFAFDFAF DGBGDGBG DFAFDFAF CEGECEGE
+  B: @"BASS" O3 L2 DD <GG >DD CC
+PHRASE L4
+  A: T84 @"SOFT" O4 L2 EG EC FA DG
+  B: @"BASS" O3 L1 C<AFG
+
+; ---- the model: a motif, and the plans
+
+PHRASE MOT    T112 @"PLAIN" O4 L4 EG8A8G2
+PHRASE MOTUP  T112 @"PLAIN" O4 L4 FA8B8A2
+PHRASE MOTINV T112 @"PLAIN" O4 L4 EC8<B8>C2
+PHRASE FIN    T112 @"PLAIN" O4 L4 DDC2
+PHRASE KADENZ T100 @"SOFT" O3 L2 (FA>D)(GB>D)(CG>E)1
+
+; ---- a last note for the question
+
+PHRASE Z1     =ENDS
+  A: T112 @"PLAIN" O4 L4 EG8A8G2 DF8E8D2 EG8A8G2 D2C2
+  B: @"BASS" O3 L2 CC <GG >CC <G>C
+PHRASE Z2     =OPEN
+  A: T112 @"PLAIN" O4 L4 EG8A8G2 DF8E8D2 EG8A8G2 E2D2
+  B: @"BASS" O3 L2 CC <GG >CC C<G
+PHRASE Z3     =ENDS
+  A: T112 @"PLAIN" O4 L4 GE8D8E2 FD8C8D2 GE8D8E2 <B2>C2
+  B: @"BASS" O3 L2 CC <GG >CC <G>C
+PHRASE Z4     =OPEN
+  A: T112 @"PLAIN" O4 L4 GE8D8E2 FD8C8D2 GE8D8E2 D2<B2
+  B: @"BASS" O3 L2 CC <GG >CC <GG
+
+; ---- the band, sixteen bars, AABA: calm, and with more going on
+
+PHRASE BAND1
+  A: T112 @"SOFT" O4 L2 [EG EC FA DG]2 AF DG EG CE EG EC FD E1
+  B: @"BASS" O3 L1 [C<AFG>]2 <FGEA> C<AF2G2>C
+PHRASE BAND2
+  A: T112 @"MID" O4 L8 [CEGECEGE CEAECEAE CFAFCFAF <B>DGD<B>DGD]2 CFAFCFAF <B>DGD<B>DGD <B>EGE<B>EGE CEAECEAE CEGECEGE CEAECEAE CFAF<B>DGD C1
+  B: @"BASS" O3 L4 [CCGC <AA>E<A FF>C<F GG>D<G>]2 <FFFF GGGG EEEE AAG#G> CCGC <AA>E<A FFGG> C1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Your sixteen bars"
+  TEXT 4 3 35
+  | The last lesson. This time *you* write
+  | the music, and the computer only
+  | holds the paper.
+  |
+  | *1* some chords\
+  | *2* a motif\
+  | *3* a plan for it: A\
+  | *4* something else: B\
+  | *5* the whole, A A B A, twice: once
+  | calm, once busy
+  |
+  | It need not be good. It need only be
+  | *finished*. The second one will be
+  | better, and the tenth one good.
+  ON OPEN: WAIT 0.5; PLAY BAND1
+
+CARD CHORDS "1  Some chords"
+  PIANO 2
+  BUTTON 10 3 F1 "Bright": PLAY L1; WAIT; PLAY L1; SAY "C Am F G"
+  BUTTON 10 21 F2 "Sad": PLAY L2; WAIT; PLAY L2; SAY "Am F C G"
+  BUTTON 12 3 F4 "At sea": PLAY L3; WAIT; PLAY L3; SAY "Dm G Dm C: Dorian"
+  BUTTON 12 21 F6 "Slow": PLAY L4; WAIT; PLAY L4; SAY "C Am F G, long"
+  TEXT 14 3 35
+  | Choose one, and *play over it*, white
+  | keys only. Do not try to be clever.
+  | Find two or three notes that feel
+  | good, and stay with them.
+  |
+  | It plays twice. Take your time, and
+  | come back here whenever you like.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR; SET SNAP ON
+
+CARD MODEL QUIZ "Learn one first"
+  QUESTION
+  PIANO 2
+  TEXT 10 3 35
+  | A motif of four notes, from the
+  | marked E, as an example.
+  BUTTON 14 3 F1 "Hear it": PLAY MOT; WAIT; ECHO E-4 G-4 A-4 G-4
+  TEXT 17 3 35
+  | It climbs a little, and it has a long
+  | note at the end. That is enough.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SET LIGHTS OFF; MARK E-4; WAIT 0.5; PLAY MOT; WAIT; ECHO E-4 G-4 A-4 G-4
+
+CARD YOURS "2  Your motif"
+  PIANO 2
+  BUTTON 10 3 F1 "Record": RECORD
+  BUTTON 10 16 F7 "Play": MINE
+  BUTTON 10 27 F8 "Slow": MINE SLOW
+  SHAPE 12
+  TEXT 21 3 35
+  | *F1*, three to six notes, then wait.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR
+
+CARD PLAN "3  A plan for A"
+  TEXT 4 3 35
+  | The example, four times one bar:
+  BUTTON 6 3 1 "Up, and home": PLAY MOT; WAIT; PLAY MOTUP; WAIT; PLAY MOT; WAIT; PLAY FIN
+  BUTTON 6 21 2 "Mirrored": PLAY MOT; WAIT; PLAY MOTINV; WAIT; PLAY MOT; WAIT; PLAY FIN
+  TEXT 8 3 35
+  | And now *yours*:
+  BUTTON 10 3 3 "Up, and home": MINE; WAIT; MINE STEP 1; WAIT; MINE; WAIT; PLAY FIN
+  BUTTON 10 21 4 "Mirrored": MINE; WAIT; MINE INVERT; WAIT; MINE; WAIT; PLAY FIN
+  BUTTON 12 3 5 "Stairs down": MINE; WAIT; MINE STEP -1; WAIT; MINE STEP -2; WAIT; PLAY FIN
+  BUTTON 12 21 6 "Twice": MINE; WAIT; MINE; WAIT; PLAY FIN
+  TEXT 14 3 35
+  | One idea, said three ways, and an
+  | end. Which plan do you hum
+  | afterwards? That one is your *A*.
+  |
+  | Nothing sounds? *<* goes back to the
+  | motif: record one first.
+  ON OPEN: SCALE C MAJOR
+
+CARD ENDQ QUIZ "Is it an end?"
+  QUESTION
+  TEXT 4 3 35
+  | Four bars, made by such a plan. Can
+  | the piece end here, or not yet?
+  BUTTON 7 3 1 "It can end": ANSWER ENDS
+  BUTTON 7 19 2 "It must go on": ANSWER OPEN
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK Z1 Z2 Z3 Z4
+  TEXT 13 3 35
+  | You need both: an open one before B,
+  | and a closed one at the very end.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK Z1 Z2 Z3 Z4
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD OTHER "4  Something else: B"
+  TEXT 4 3 35
+  | B must be *different*, but a cousin.
+  | Your motif again:
+  BUTTON 7 3 1 "Slow": MINE SLOW
+  BUTTON 7 13 2 "Quick, twice": MINE FAST; WAIT; MINE FAST
+  BUTTON 9 3 3 "Backwards": MINE BACK
+  BUTTON 9 18 4 "Higher up": MINE STEP 4; WAIT; MINE STEP 3
+  BUTTON 11 3 5 "Turned, then up": MINE INVERT; WAIT; MINE INVERT; WAIT; MINE STEP 2
+  TEXT 13 3 35
+  | If A is quick, take the slow one. If A
+  | goes up, let B come down. If A starts
+  | on the one, let B wait a beat.
+  |
+  | B is short and comes once. Here you
+  | may be *bold*.
+  ON OPEN: SCALE C MAJOR
+
+CARD BQ QUIZ "Which B?"
+  QUESTION
+  TEXT 4 3 35
+  | Your A is quick and high, over many
+  | chords. Which B makes A shine when
+  | it comes back?
+  BUTTON 8 3 1 "Quicker and higher": WRONG
+  BUTTON 10 3 2 "Calm, low, few chords": RIGHT
+  BUTTON 12 3 3 "The same as A": WRONG
+  ON RIGHT: SAY "Right: be away, to come back."
+  ON WRONG: SAY "What have they not heard yet?"
+
+CARD BAND "5  The whole piece"
+  PIANO 2
+  BUTTON 10 3 F1 "Play": SAY "A A B A, four bars each. Play!"; AB BAND1 BAND2
+  BUTTON 10 14 F2 "Version B" LIT B: SET B FLIP
+  BUTTON 10 30 F4 "Stop": STOP
+  TEXT 12 3 35
+  | Sixteen bars, round and round. *You*
+  | are the tune: A, A, B, A.
+  |
+  | Version A is *calm*, B is *busy*. Change
+  | with F2 while it plays. Which one
+  | leaves you room?
+  |
+  | Only white keys sound. B begins where
+  | the bass goes to *F*.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; SCALE C MAJOR; SET SNAP ON
+
+CARD LASTQ QUIZ "Three days later"
+  QUESTION
+  TEXT 4 3 35
+  | You listen again. It is not bad, but
+  | too full. What do you do first?
+  BUTTON 7 3 1 "Add another voice": WRONG
+  BUTTON 9 3 2 "Take something out": RIGHT
+  BUTTON 11 3 3 "Play it faster": WRONG
+  ON RIGHT: SAY "Right: and see if you miss it."
+  ON WRONG: SAY "It is too full already."
+
+CARD KEEP "Keep it"
+  TEXT 4 3 35
+  | CARDS forgets your motif when you
+  | open another lesson. So:
+  |
+  | *Write it down*, letter by letter.
+  |
+  | *ORGEL*, on this disk, has a sequencer:
+  | patterns of up to 64 steps, a song of
+  | them, and it saves what you made.
+  | Your A is a pattern, your B another.
+  |
+  | Then play it to *somebody*. That is the
+  | last step, and the hardest.
+  BUTTON 18 3 1 "Your motif": MINE
+
+CARD END "The end of the course"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | *Forty* lessons. You began with one
+  | note, and you can now build a piece
+  | for three voices, and say why it
+  | works.
+  |
+  | *HOME* shows where stars are missing.
+  | *DRILL* is new each time you come.
+  |
+  | The rest is not in any lesson. Go and
+  | *make* something.
+  BUTTON 18 3 1 "Once more": GO FIRST
+  BUTTON 18 18 2 "The band": GO BAND
+  ON OPEN: WAIT 0.3; PLAY KADENZ

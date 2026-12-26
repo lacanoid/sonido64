@@ -273,8 +273,7 @@ CARD END "The end of Lines"
   | What says nothing new may go.\
   | Not everybody plays all the time.
   |
-  | Eight lessons: well done! *HOME* shows
-  | where stars are missing.
+  | Next: *MODES*. Press *HOME*.
   BUTTON 19 3 1 "From the start": GO FIRST
   BUTTON 19 22 2 "The workbench": GO LAB
   ON OPEN: WAIT 0.3; PLAY SONG

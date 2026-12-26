@@ -1,0 +1,226 @@
+; EXTENSIONS: the thirty-fifth stack of lessons (docs/CURRICULUM.md, 9ths,
+; 11ths, 13ths on three channels): on past the seventh in thirds; what to
+; leave out when there are three voices: the fifth, or the root to the
+; bass; the 11 for minor chords; chords one after another, a colour each.
+; The lines: docs/CARDS.md. All of it written for this.
+; The chords to be held: keys that give no phantom key.
+
+STACK EXTENSIONS
+
+INST PLAIN AD=0A SR=99 WAVE=TRI
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST SOFT  AD=2A SR=98 WAVE=TRI
+INST WARM  AD=2A SR=87 WAVE=PUL PULSE=25%
+
+; ---- the tower on C, a third at a time
+
+PHRASE TOWER  T100 @"SOFT" O3 L4 CEGB >DFA2
+
+; ---- on three voices: plain, 7, 9, 13
+
+PHRASE P3     =PLAINC T84 @"SOFT" O3 L1 (CE>C)
+PHRASE P7     =SEVENC T84 @"SOFT" O3 L1 (CEB)
+PHRASE P9     =NINEC  T84 @"SOFT" O3 L1 (CE>D)
+PHRASE G7     T84 @"WARM" O2 L1 (G>FB)
+PHRASE G13    T84 @"WARM" O2 L1 (G>F>E)
+PHRASE CLASH  T84 @"SOFT" O3 L1 (CE>F)
+PHRASE DM11   T84 @"SOFT" O3 L1 (DF>G)
+
+; ---- Dm G C: plain triads, sevenths, coloured
+
+PHRASE PLAINS =PLAINS
+  A: T92 @"WARM" O3 L1 (DA>F)(<G>DB)(C>CE)2(C>CE)2
+PHRASE RICH   =RICHS
+  A: T92 @"WARM" O3 L1 (DF>E)(<G>F>E)(C>DE)2(CB>D)2
+
+PHRASE PLAINS2 =PLAINS
+  A: T92 @"WARM" O2 L1 (A>E>C)(<D>A>F) O2 (G>DB)1(>CG>E)1
+PHRASE RICH2  =RICHS
+  A: T92 @"WARM" O2 L1 (A>GB)(>DF>E) O2 (G>F>E)1(>CB>D)1
+
+; ---- a slow piece: a coloured chord each half bar
+
+PHRASE NIGHT
+  A: T84 @"LEAD" O5 Q8 E2D4C4 <B2A2 G2.A4 B1 >E2D4C4 <B2>D2 E1^1
+  B: @"SOFT" O4 L2 CC FF EE DD CC FF DD D1
+  C: @"SOFT" O3 L2 DD <GG >CC <AA >DD <GG >C1^1
+PHRASE DAY
+  A: T84 @"LEAD" O5 Q8 E2D4C4 <B2A2 G2.A4 B1 >E2D4C4 <B2>D2 E1^1
+  B: @"SOFT" O4 L2 AA GG GG EE AA GG GG G1
+  C: @"SOFT" O3 L2 AA <GG >CC EE AA <GG >C1^1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Higher up"
+  TEXT 4 3 35
+  | Three chords. Press *1* while they go
+  | round:
+  BUTTON 7 3 1 "Colour" LIT B: SET B FLIP
+  BUTTON 7 16 2 "Stop": STOP
+  BUTTON 7 27 3 "Play": AB PLAINS RICH
+  TEXT 9 3 35
+  | The road is the same: Dm, G, C. But
+  | now it is late in the evening, and
+  | somebody has dimmed the lights.
+  |
+  | The colour comes from notes *above* the
+  | seventh. And it is all done with
+  | *three* voices.
+  ON OPEN: WAIT 0.5; AB PLAINS RICH
+
+CARD TOWERS "The tower"
+  TEXT 4 3 35
+  | Every other note, and do not stop:
+  BUTTON 6 3 1 "Climb": PLAY TOWER
+  TEXT 8 5 32 CYAN
+  | C E G B D F A
+  TEXT 9 5 32
+  | 1 3 5 7 and 9 11 13
+  TEXT 11 3 35
+  | You know it up to *7*. On top of it
+  | come the *9*, the *11* and the *13*. Then
+  | you are back at C, and all seven
+  | notes of the scale are in.
+  |
+  | The *9* is the 2, an octave up. The *11*
+  | is the 4, and the *13* the 6. Up there
+  | they do not rub, they *shine*.
+  ON OPEN: WAIT 0.3; PLAY TOWER
+
+CARD NUMQ QUIZ "Which number?"
+  QUESTION
+  TEXT 4 3 35
+  | The chord is C, and high above it
+  | there is an *A*. What is it called?
+  BUTTON 7 3 1 "The 9": WRONG
+  BUTTON 9 3 2 "The 11": WRONG
+  BUTTON 11 3 3 "The 13": RIGHT
+  ON RIGHT: SAY "Right: 6, and 7 more."
+  ON WRONG: SAY "Count C D E F G A, then add 7."
+
+CARD THREE "Three voices only"
+  TEXT 4 3 35
+  | C9 has five notes. You have three.
+  | What can go?
+  BUTTON 7 3 1 "C": PLAY P3
+  BUTTON 7 11 2 "Cmaj7": PLAY P7
+  BUTTON 7 23 3 "C and 9": PLAY P9
+  TEXT 9 3 35
+  | The *fifth* goes first. It says nothing
+  | that the root has not said.
+  |
+  | Keep the *third*: it makes the chord
+  | major or minor. Keep the *colour*: it
+  | is why you are here.
+  |
+  | And the root? Give it to the bass. If
+  | the bass has other plans, the ear
+  | puts it in.
+  ON OPEN: WAIT 0.3; PLAY P3; WAIT; PLAY P7; WAIT; PLAY P9
+
+CARD COLOURQ QUIZ "Plain, 7 or 9?"
+  QUESTION
+  TEXT 4 3 35
+  | One chord, three voices:
+  BUTTON 6 3 1 "Plain": ANSWER PLAINC
+  BUTTON 8 3 2 "With a 7": ANSWER SEVENC
+  BUTTON 10 3 3 "With a 9": ANSWER NINEC
+  BUTTON 13 3 4 "Another": SAY ""; KEY ANY; ASK P3 P7 P9
+  TEXT 16 3 35
+  | The *7* is a bit sharp, close to home.
+  | The *9* is open, like a window.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK P3 P7 P9
+  ON RIGHT: SAY "Right! 4 plays another."
+
+CARD DROPQ QUIZ "Which one goes?"
+  QUESTION
+  TEXT 4 3 35
+  | You need C, E, G and D, and one voice
+  | is missing. Which note do you leave
+  | out?
+  BUTTON 8 3 1 "E, the 3": WRONG
+  BUTTON 10 3 2 "G, the 5": RIGHT
+  BUTTON 12 3 3 "D, the 9": WRONG
+  ON RIGHT: SAY "Right: nobody misses the fifth."; PLAY P9
+  ON WRONG: SAY "Without it, is it still that chord?"
+
+CARD HOLDADD QUIZ "Hold a 9"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | On the piano you have more fingers.
+  | Hold C with a 9: *C E G* and the high
+  | *D*, all marked.
+  |
+  | *add9* means: the 9, but no 7.
+  ON OPEN: SET NAMES OFF; SET KEYS ON; MARK C-4 E-4 G-4 D-5; HOLD Cadd9
+  ON RIGHT: SAY "Cadd9. > is the next card."
+
+CARD ELEVENS "The 11 and the 13"
+  BUTTON 4 3 1 "C and 11": PLAY CLASH
+  BUTTON 4 18 2 "Dm and 11": PLAY DM11
+  TEXT 6 3 35
+  | The *11* over a major chord is trouble:
+  | F sits right above the E. Over a
+  | *minor* chord it is wide and cool. So
+  | keep it for those.
+  BUTTON 12 3 3 "G7": PLAY G7
+  BUTTON 12 18 4 "G13": PLAY G13
+  TEXT 14 3 35
+  | The *13* loves a chord that pulls. G, F
+  | and E: only three notes, and it is
+  | the richest G there is. The E will
+  | stay for the C that follows.
+  ON OPEN: WAIT 0.3; PLAY CLASH; WAIT; PLAY DM11; WAIT; PLAY G7; WAIT; PLAY G13
+
+CARD RICHQ QUIZ "Plain or coloured?"
+  QUESTION
+  TEXT 4 3 35
+  | A row of chords on three voices. Are
+  | they plain, or is there colour in
+  | them?
+  BUTTON 8 3 1 "Plain": ANSWER PLAINS
+  BUTTON 8 15 2 "Coloured": ANSWER RICHS
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK PLAINS RICH2 RICH PLAINS2
+  ON OPEN: KEY ANY; WAIT 0.5; ASK PLAINS RICH2 RICH PLAINS2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD LAB "The same tune, twice"
+  BUTTON 4 3 1 "By day": PLAY DAY
+  BUTTON 4 16 2 "By night": PLAY NIGHT
+  TEXT 6 3 35
+  | The tune is the same, note for note.
+  | By day it sits *in* the chords. By
+  | night the chords moved under it, and
+  | now the tune itself is the 9 and the
+  | 13.
+  |
+  | That is the cheapest way on the SID:
+  | two voices for root and third or
+  | seventh, and the *tune* brings the
+  | colour.
+  |
+  | Try it: play a long D, and put a low
+  | C and an E under it.
+  ON OPEN: WAIT 0.3; PLAY DAY; WAIT; PLAY NIGHT
+
+CARD END "That is an extension"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | After 7 come *9*, *11* and *13*.\
+  | They are 2, 4 and 6, an octave up.\
+  | Leave out the *fifth* first.\
+  | *11* for minor, *13* for the pull.\
+  | The tune may be the colour.
+  |
+  | Next: *MODULATION*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "Day and night": GO LAB
+  ON OPEN: WAIT 0.3; PLAY NIGHT

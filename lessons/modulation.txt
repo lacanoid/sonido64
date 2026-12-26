@@ -1,0 +1,267 @@
+; MODULATION: the thirty-sixth stack of lessons (docs/CURRICULUM.md, pivot
+; chords, direct shifts, chromatic bridges): a new home: jumped to, reached
+; through a chord both keys have, or by steps of the bass; how it is told
+; from a visit; near and far keys.
+; The lines: docs/CARDS.md. All of it written for this.
+; The chords to be held: keys that give no phantom key.
+
+STACK MODULATION
+
+INST PLAIN AD=0A SR=99 WAVE=TRI
+INST LEAD  AD=09 SR=98 WAVE=PUL PULSE=35%
+INST MID   AD=1A SR=77 WAVE=PUL PULSE=22%
+INST BASS  AD=0A SR=98 WAVE=TRI
+
+; ---- a tune of two bars, again, and up
+
+PHRASE STAYH
+  A: T120 @"LEAD" O4 L4 EGAG FED2 EGAG FDC2 EGAG FED2 EGAG FDC2
+  B: @"MID" O4 L2 CC<AG >CC<G2G2 >CC<AG >CC<G2G2
+  C: @"BASS" O3 L2 CCFG CC<G2>C2 CCFG CC<G2>C2
+PHRASE SHIFT
+  A: T120 @"LEAD" O4 L4 EGAG FED2 EGAG FDC2 K2 O4 EGAG FED2 EGAG FDC2
+  B: @"MID" O4 L2 CC<AG >CC<G2G2 K2 O4 CC<AG >CC<G2G2
+  C: @"BASS" O3 L2 CCFG CC<G2>C2 K2 O3 CCFG CC<G2>C2
+PHRASE HALFUP
+  A: T120 @"LEAD" O4 L4 EGAG FDC2 K1 O4 EGAG FDC2 K2 O4 EGAG FDC2
+  B: @"MID" O4 L2 CC<G2G2 K1 O4 CC<G2G2 K2 O4 CC<G2G2
+  C: @"BASS" O3 L2 CC<G2>C2 K1 O3 CC<G2>C2 K2 O3 CC<G2>C2
+
+; ---- C to G through Am
+
+PHRASE PIVOT
+  A: T100 @"LEAD" O4 L2 EF G1 EA A1 B>C <BA G1^1
+  B: @"MID" O4 L2 CC <B1 >CE F#1 GG GF# D1^1
+  C: @"BASS" O3 L2 CF G1 CA D1 GE >D<D <G1^1
+PHRASE BLUNT
+  A: T100 @"LEAD" O4 L2 EF G1 EF E1 B>C <BA G1^1
+  B: @"MID" O4 L2 CC <B1 >CC C1 GG GF# D1^1
+  C: @"BASS" O3 L2 CF G1 CG C1 GE >D<D <G1^1
+PHRASE AMINC
+  A: T100 @"LEAD" O4 L2 EA G1
+  B: @"MID" O4 L2 CF E1
+  C: @"BASS" O2 L2 A>F C1
+PHRASE AMING
+  A: T100 @"LEAD" O4 L2 EA B1
+  B: @"MID" O4 L2 CF# G1
+  C: @"BASS" O2 L2 A>D <G1
+
+; ---- by steps of the bass: C, C#, D
+
+PHRASE CHROMA
+  A: T96 @"LEAD" O4 L2 GG GG AA A1 G1^1
+  B: @"MID" O4 L2 EE EE FF E1 D1^1
+  C: @"BASS" O3 L2 CC C#C# DD C#1 <B1^1
+PHRASE BRIDGE
+  A: T96 @"LEAD" O4 L2 GG GG AA A2A2 A1^1
+  B: @"MID" O4 L2 EE EE F#F# G2E2 F#1^1
+  C: @"BASS" O3 L2 CC C#C# DD <A2A2 >D1^1
+
+; ---- the questions
+
+PHRASE QS1    =STAYED
+  A: T126 @"LEAD" O4 L4 EGAG FDC2 EGAG FDC2
+  C: @"BASS" O3 L2 CF<G>C CF<G>C
+PHRASE QS2    =STAYED
+  A: T126 @"LEAD" O5 L4 C<BAG AB>C2 C<BAG AB>C2
+  C: @"BASS" O3 L2 CE FC CE GC
+PHRASE QM1    =MOVED
+  A: T126 @"LEAD" O4 L4 EGAG FDC2 K2 EGAG FDC2
+  C: @"BASS" O3 L2 CF<G>C K2 CF<G>C
+PHRASE QM2    =MOVED
+  A: T126 @"LEAD" O5 L4 C<BAG AB>C2 K-3 C<BAG AB>C2
+  C: @"BASS" O3 L2 CE FC K-3 CE GC
+PHRASE QV     =VISITED
+  A: T112 @"LEAD" O4 L4 EGAG F#ED2 GABG >C1
+  B: @"MID" O4 L2 CE DC <B>F E1
+  C: @"BASS" O3 L2 CA D<D G>G C1
+PHRASE QN     =NEWHOME
+  A: T112 @"LEAD" O4 L4 EGAG F#ED2 GAF#D G1
+  B: @"MID" O4 L2 CE DC <B>C <B1
+  C: @"BASS" O3 L2 CA D<D G>D <G1
+
+; ---- a song that goes up for its last round
+
+PHRASE SONG
+  A: T116 @"LEAD" O4 L4 G2EC D2FA G2FD E2C2 G2EC D2FA G2FD C2E2 K2 O4 G2EC D2FA G2FD C1
+  B: @"MID" O3 L8 [GEGE GEGE AFAF AFAF GFGF GFGF GEGE GEGE]1 GEGEGEGE AFAFAFAF GFGFGFGF G4E4A4G4 K2 O3 GEGEGEGE AFAFAFAF GFGFGFGF G1
+  C: @"BASS" O3 L2 CC DD <GG >CC CC DD <GG >C<A K2 O3 CC DD <GG >C1
+
+; ---- the cards
+
+BACK QUIZ
+  ON RIGHT: SAY "Right! > is the next card."
+
+CARD WELCOME "Moving house"
+  TEXT 4 3 35
+  | A tune, twice. Press *1*, and the
+  | second time it is somewhere else:
+  BUTTON 7 3 1 "Move" LIT B: SET B FLIP
+  BUTTON 7 15 2 "Stop": STOP
+  BUTTON 7 27 3 "Play": AB STAYH SHIFT
+  TEXT 9 3 35
+  | It is the same tune with the same
+  | chords, all of it two keys higher.
+  | And it feels as if the sun came out.
+  |
+  | *Home* is another note now. That is a
+  | *modulation*, and there are three good
+  | roads to it.
+  ON OPEN: WAIT 0.5; AB STAYH SHIFT
+
+CARD JUMP "The jump"
+  BUTTON 4 3 1 "Two keys up": PLAY SHIFT
+  BUTTON 4 21 2 "One, and one": PLAY HALFUP
+  TEXT 6 3 35
+  | The first road is no road at all. The
+  | phrase ends, and the next one simply
+  | starts *higher*.
+  |
+  | Pop songs do it for the last refrain,
+  | when everything has been said and it
+  | should still get bigger.
+  |
+  | It always works, once. The third time
+  | people smile.
+  |
+  | In a program it is one number added
+  | to every note.
+  ON OPEN: WAIT 0.3; PLAY SHIFT
+
+CARD MOVEDQ QUIZ "Did it move?"
+  QUESTION
+  TEXT 4 3 35
+  | Twice the same tune. Is the second
+  | one at home, or in a new key?
+  BUTTON 7 3 1 "At home": ANSWER STAYED
+  BUTTON 7 17 2 "A new key": ANSWER MOVED
+  BUTTON 10 3 3 "Another": SAY ""; KEY ANY; ASK QS1 QM1 QS2 QM2
+  TEXT 13 3 35
+  | Hum the last note of the first one,
+  | and keep it.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QS1 QM1 QS2 QM2
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD DOOR "The door"
+  TEXT 4 3 35
+  | The second road goes through a chord
+  | that *both* keys have:
+  BUTTON 7 3 1 "Am, in C": PLAY AMINC
+  BUTTON 7 19 2 "Am, in G": PLAY AMING
+  TEXT 9 3 35
+  | In C it is the 6th chord, in G the
+  | 2nd. You go in from one house and
+  | come out in the other, and nobody saw
+  | you cross the street.
+  BUTTON 14 3 3 "Through Am": PLAY PIVOT
+  BUTTON 14 20 4 "Without": PLAY BLUNT
+  TEXT 16 3 35
+  | It is called a *pivot* chord. After it
+  | comes D, which pulls to *G*, and you
+  | are there.
+  ON OPEN: WAIT 0.3; PLAY AMINC; WAIT; PLAY AMING; WAIT; PLAY PIVOT
+
+CARD PIVOTQ QUIZ "Find a door"
+  QUESTION
+  TEXT 4 3 35
+  | C major has the chords C Dm Em F G
+  | and Am. G major has G Am Bm C D and
+  | Em. Which one is a door?
+  BUTTON 8 3 1 "F": WRONG
+  BUTTON 10 3 2 "Em": RIGHT
+  BUTTON 12 3 3 "D": WRONG
+  ON RIGHT: SAY "Right: it is in both rows."
+  ON WRONG: SAY "It has to be in both rows."
+
+CARD HOLDD QUIZ "Open it"
+  QUESTION
+  PIANO 2
+  CHORD 10
+  TEXT 12 3 35
+  | You are on Am and want to live in G.
+  | Hold the chord that pulls there: *D7*.
+  | Its notes are D *F#* A C.
+  |
+  | F# is the one that C major does not
+  | have. It is the key to the new house.
+  ON OPEN: SET NAMES ON; SET KEYS ON; MARK D-4 A-4 C-5; HOLD D7
+  ON RIGHT: MARK D-4 F#4 A-4 C-5; PLAY PIVOT; SAY "D7. > is the next card."
+
+CARD STAIRS "The staircase"
+  TEXT 4 3 35
+  | The third road: the bass takes the
+  | *smallest* steps, black keys too.
+  BUTTON 7 3 1 "Up to D": PLAY BRIDGE
+  BUTTON 7 17 2 "And down": PLAY CHROMA
+  TEXT 9 3 35
+  | C, C#, D. The voices above hardly
+  | move. On the step in between you are
+  | nowhere, and then a door opens that
+  | was not there before.
+  |
+  | This is how you get *far*: C and D
+  | have few chords in common, but there
+  | is always a staircase.
+  ON OPEN: WAIT 0.3; PLAY BRIDGE
+
+CARD STAYQ QUIZ "A visit, or a move?"
+  QUESTION
+  TEXT 4 3 35
+  | Both begin in C, and both have a D
+  | that pulls to G. Does it stay in G,
+  | or does it go back to C?
+  BUTTON 8 3 1 "Only a visit": ANSWER VISITED
+  BUTTON 8 22 2 "It moved": ANSWER NEWHOME
+  BUTTON 11 3 3 "Another": SAY ""; KEY ANY; ASK QV QN
+  TEXT 14 3 35
+  | You met visits in VISITORS. A move is
+  | one that does not go home again.
+  ON OPEN: KEY ANY; WAIT 0.5; ASK QV QN
+  ON RIGHT: SAY "Right! 3 plays another."
+
+CARD NEARQ QUIZ "Near and far"
+  QUESTION
+  TEXT 4 3 35
+  | Two keys are *near* when they share
+  | most of their notes. Which is nearest
+  | to C major?
+  BUTTON 8 3 1 "C# major": WRONG
+  BUTTON 10 3 2 "G major": RIGHT
+  BUTTON 12 3 3 "F# major": WRONG
+  ON RIGHT: SAY "Right: only F and F# differ."
+  ON WRONG: SAY "Count the black keys it needs."
+
+CARD LAB "All the roads"
+  BUTTON 4 3 1 "The jump": PLAY SHIFT
+  BUTTON 4 20 2 "By halves": PLAY HALFUP
+  BUTTON 6 3 3 "The door": PLAY PIVOT
+  BUTTON 6 20 4 "Stairs": PLAY BRIDGE
+  BUTTON 8 3 5 "In a song": PLAY SONG
+  TEXT 10 3 35
+  | The song uses a small trick: on its
+  | last beats the bass goes to A, which
+  | *pulls to D*. A jump, with a hand held
+  | out.
+  |
+  | To come back again, take the same
+  | roads the other way. Or do not: a
+  | piece may end somewhere else than it
+  | began.
+  ON OPEN: WAIT 0.3; PLAY SONG
+
+CARD END "That is a modulation"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | A new *home*, and it stays.\
+  | *Jump*: start again, higher.\
+  | *Door*: a chord that both keys have.\
+  | *Stairs*: the bass by half steps.\
+  | Near keys share most notes.
+  |
+  | Next: *PACE*. Press *HOME*.
+  BUTTON 18 3 1 "From the start": GO FIRST
+  BUTTON 18 22 2 "All the roads": GO LAB
+  ON OPEN: WAIT 0.3; PLAY SONG
