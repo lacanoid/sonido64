@@ -829,9 +829,9 @@ def fig_chains():
     f = Fig(780, 470, 'Chains: one voice, one note, two or three sounds (GM.IN64\'s bank 8)')
     fms = 312 * 63 * 1000 / PAL
     lanes = [
-        ('161 CHN PIANO: the envelope goes on', [(161, 6, 0), (162, 20, 0), (163, None, 0)], 60, 100,
+        ('170 CHAIN PIANO: the envelope goes on', [(170, 6, 0), (171, 20, 0), (172, None, 0)], 60, 100,
          ['hammer, string: 25 % pulse', 'body: 50 % pulse', 'tail: triangle']),
-        ('156 CHN NEW AGE: a new attack', [(156, 12, 0x80), (89, None, 0)], 70, 100,
+        ('184 CHAIN NEW AGE: a new attack', [(184, 12, 0x80), (89, None, 0)], 70, 100,
          ['pluck: 19 % pulse', 'the gate off a frame, then 89 WARM PAD (saw) swelling', '']),
     ]
     for li, (title, steps, hold, total, names) in enumerate(lanes):

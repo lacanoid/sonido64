@@ -53,9 +53,9 @@ The screen in chars14_mac (0.05): `o` is the close box; the piano is [drawn in a
 **Which sounds are layered or chained** (0.08; the user, on the real machine: "i can't see which instruments are layered"). Two marks, drawn into KLANG's font (codes $E2-$E3; `CH_LAYERS`, `CH_CHAIN` in `common/glyphs.inc`): **a stack** (two sheets, one over the other) **before the name** of a sound with layers, **an arrow after it** for a sound with a chain; both when it has both. They are in the list, in the header (the chosen instrument), on the layers and chains pages (each layer's and step's sound), in the voices row (a voice playing a layer, a chain gone on) and on the tabs, which so are their legend. A sound "has layers" when its entry has a sound in it: setting both OFF takes the mark away though the entry stays. The marks are a bit each per instrument (64 bytes), worked out when the library is read and after each change on the layers or chains page, so drawing the list is as fast as before.
 
 ```
- 148@FAT SAW LEAD :                          layered (FAT SAW LEAD: a saw 20 steps up)
- 157 CHN FLUTE   ~:                          chained (the chiff, then FLUTE)
- 159@CHN BELLS   ~:                          both
+ 03@FAT SAW LEAD                             layered (FAT SAW LEAD: a saw 20 steps up)
+ 07 CHAIN FLUTE   ~                          chained (the chiff, then FLUTE)
+ 15@CHAIN BELLS   ~                          both
 ```
 
 **The tab bar** (0.08, row 23, as [GUI.md](GUI.md#the-tab-bar-row-23-a-programs-views)): SOUND (the 16 bytes), LAYERS, CHAIN; the page shown lit (`COL_SEL`), the others grey. A click on a tab shows its page; F6 still goes to the next (its key, as the tabs have no letters of their own: S, L and C are the piano's). The help row above says `F6 PAGE`. The piano's keys (`PLAY Z../ Q..P`, 0.07 there) gave the row up: the piano on the screen shows them, and this page lists them.
@@ -69,10 +69,10 @@ F6 (or the LAYERS tab) shows, in place of the 16 bytes, the chosen instrument's 
 ```
 o KLANG  V0.08 =========================
  OPEN  SAVE  TEST  QUIT F1 OCTAVE 3 F7
- GM.IN64            150@FAT STRINGS
- ...                @ LAYERS OF 150            whose they are (0.08)
-                   r150@FAT STRINGS  SAW      the sound itself (0.22: a band each)
-                   |LAYER 1 30  48             the layer's sound (OFF: none),
+ . ABCDEFGHIJKL .   J07@FAT STRINGS
+ ...                @ LAYERS OF J07            whose they are (0.08)
+                   r@FAT STRINGS     SAW      the sound itself (0.22: a band each)
+                   |LAYER 1 30  D01            the layer's sound (OFF: none),
                    |  STRING ENS 1   SAW       its name (and its marks), wave
                    |DETUNE  F0  -16            frequency steps, signed
                    |TRANSP. 00  0              semitones, signed
@@ -102,17 +102,17 @@ The chosen instrument's **chain** ([SOUND.md](SOUND.md#chains-as-built-2026-12-1
 ```
 o KLANG  V0.08 =========================
  OPEN  SAVE  TEST  QUIT F1 OCTAVE 3 F7
- GM.IN64            161 CHN PIANO   ~
- ...                ~ CHAIN OF 161             whose it is (0.08)
-                   r161-6>162-20>163           the parts (0.22): number, link
+ . ABCDEFGHIJKL .   K11 CHAIN PIANO ~
+ ...                ~ CHAIN OF K11             whose it is (0.08)
+                   rK11-6>K12-20>K13           the parts (0.22): number, link
                    |PUL   PUL    TRI           (frames, > the arrow), wave
 
-                   rCHAIN 1 A2  162            the next sound (OFF: none),
-                   |  CHN PNO BODY   PUL       its name (and its marks)
+                   rCHAIN 1 AB  K12            the next sound (OFF: none),
+                   |  CHAIN PIANO BO PUL       its name (and its marks)
                    |AFTER   06  6              frames (0: WT END, when the
                    |MORPH   00  ENV             wave table stops); how
-                   rCHAIN 2 A3  163            the one after it
-                   |  CHN PNO TAIL   TRI
+                   rCHAIN 2 AC  K13            the one after it
+                   |  CHAIN PIANO TA TRI
                    |AFTER   14  20             frames after the first step
                    |MORPH   00  ENV
                                                (NO CHAIN: > TO ADD, or

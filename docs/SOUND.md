@@ -94,16 +94,16 @@ In the library: a section after the names, `.IN64` version 3 (below; version 4 a
 
 | Bank 8 program | Instrument | Layers | Voices |
 | --- | --- | --- | --- |
-| 0 acoustic grand | 136 FAT PIANO | the piano detuned +12 (a chorus) | 2 |
-| 4 electric piano 1 | 137 FAT EP 2PW | electric piano 2 (a pulse of 12%, a quicker decay) under the square (50%), detuned −10 | 2 |
-| 39 synth bass 2 | 164 FAT SUB BASS | a saw bass; the acoustic bass (a triangle) an octave under it | 2 |
-| 86 fifths lead | 165 FAT SAW 5TH | the saw lead detuned +14; the square lead a fifth up, detuned −6 | 3 |
+| 0 acoustic grand | 144 FAT PIANO | the piano detuned +12 (a chorus) | 2 |
+| 4 electric piano 1 | 145 FAT EP 2PW | electric piano 2 (a pulse of 12%, a quicker decay) under the square (50%), detuned −10 | 2 |
+| 39 synth bass 2 | 149 FAT SUB BASS | a saw bass; the acoustic bass (a triangle) an octave under it | 2 |
+| 86 fifths lead | 147 FAT SAW 5TH | the saw lead detuned +14; the square lead a fifth up, detuned −6 | 3 |
 | 18 rock organ | 152 FAT ORGAN | rock organ an octave up; drawbar organ a twelfth up, detuned 6 | 3 |
 | 49 string ensemble 2 | 150 FAT STRINGS | string ens. 1 detuned −16; synth strings 1 an octave up, 10 frames late | 3 |
 | 52 choir aahs | 153 FAT CHOIR | voice oohs detuned +12, 4 frames late | 2 |
 | 62 synth brass 1 | 151 FAT BRASS | synth brass 2 detuned −18 | 2 |
-| 80 square lead | 149 FAT SQR LEAD | saw lead an octave down, detuned +10 | 2 |
-| 81 saw lead | 148 FAT SAW LEAD | saw lead detuned +20 | 2 |
+| 80 square lead | 148 FAT SQR LEAD | saw lead an octave down, detuned +10 | 2 |
+| 81 saw lead | 146 FAT SAW LEAD | saw lead detuned +20 | 2 |
 | 89 warm pad | 154 FAT PAD | warm pad detuned +16; halo pad an octave up, detuned −8, 15 frames late | 3 |
 | 90 polysynth | 155 FAT POLYSYN | polysynth detuned −14 | 2 |
 
@@ -132,24 +132,24 @@ In the library: a section after the layers, `.IN64` version 4 (below). In the te
 
 | Bank 8 program | Instrument | The chain | How |
 | --- | --- | --- | --- |
-| 1 bright acoustic piano | 161 CHN PIANO | a frame of noise (the hammer, its wave table), a 25 % pulse; after 6 frames 162 CHN PNO BODY (a 50 % pulse, a slower decay); after 20 more 163 CHN PNO TAIL (a triangle, slower still) | the envelope goes on: a piano's double decay, the tone darker as it fades |
-| 14 tubular bells | 159 CHN BELLS | a narrow pulse an octave up, a fast decay; after 4 frames 160 CHN SHIMMER (a triangle with a fast vibrato, a 2.4 s decay); a layer: itself, detuned +16 | the envelope goes on; 2 voices |
-| 61 brass section | 158 CHN BRASS | a 6 % pulse sweeping, a semitone low (the blat); after 8 frames 56 TRUMPET | the envelope goes on (down to the trumpet's sustain), a glide up in 6 frames |
-| 73 flute | 157 CHN FLUTE | its wave table: noise three and two octaves up, then the triangle (the chiff); when it stops, 73 FLUTE | the envelope goes on |
-| 88 new age pad | 156 CHN NEW AGE | a pluck (a 19 % pulse, decaying); after 12 frames 89 WARM PAD | a new attack: the pad swells out of the pluck |
+| 1 bright acoustic piano | 170 CHN PIANO | a frame of noise (the hammer, its wave table), a 25 % pulse; after 6 frames 171 CHN PNO BODY (a 50 % pulse, a slower decay); after 20 more 172 CHN PNO TAIL (a triangle, slower still) | the envelope goes on: a piano's double decay, the tone darker as it fades |
+| 14 tubular bells | 142 CHN BELLS | a narrow pulse an octave up, a fast decay; after 4 frames 143 CHN SHIMMER (a triangle with a fast vibrato, a 2.4 s decay); a layer: itself, detuned +16 | the envelope goes on; 2 voices |
+| 61 brass section | 183 CHN BRASS | a 6 % pulse sweeping, a semitone low (the blat); after 8 frames 56 TRUMPET | the envelope goes on (down to the trumpet's sustain), a glide up in 6 frames |
+| 73 flute | 182 CHN FLUTE | its wave table: noise three and two octaves up, then the triangle (the chiff); when it stops, 73 FLUTE | the envelope goes on |
+| 88 new age pad | 184 CHN NEW AGE | a pluck (a 19 % pulse, decaying); after 12 frames 89 WARM PAD | a new attack: the pad swells out of the pluck |
 
 #### For the MIDI disk (2026-12-13)
 
-Six instruments for the disk's Bach and folk pieces, each plain (one voice), FAT (a layer, 2 voices) and most CHAIN (an attack that goes on as the plain one, 1 voice), numbered in a row (166-184) so MIDIPLAY's list of sounds (I, [MIDI.md](MIDI.md#the-track-list-mute-solo-another-sound)) shows them together. **Who chooses**: the plain one is bank 0's for its program, so a file plays it by itself (thin, as busy polyphonic pieces need: 3 voices a SID); the FAT one is bank 8's (a file's bank select, or the list); a CHAIN, the list (I, or + and - in TRACKS). No code changed for it.
+Six instruments for the disk's Bach and folk pieces, each plain (one voice), FAT (a layer, 2 voices) and most CHAIN (an attack that goes on as the plain one, 1 voice), in banks K and L (0.85; 166-184 before), so MIDIPLAY's list of sounds (I, [MIDI.md](MIDI.md#the-track-list-mute-solo-another-sound)) shows them together. **Who chooses**: the plain one is bank 0's for its program, so a file plays it by itself (thin, as busy polyphonic pieces need: 3 voices a SID); the FAT one is bank 8's (a file's bank select, or the list); a CHAIN, the list (I, or + and - in TRACKS). No code changed for it.
 
 | GM program (bank 0 → 8) | Plain | Fat (2 voices) | Chain (1 voice) |
 | --- | --- | --- | --- |
-| 6 harpsichord | 166 HARPSI: a 12 % pulse sweeping slowly; AD $09 SR $06 (a 0.75 s decay to nothing) | 167: HARPSI an octave up over a 16 % pulse (8' and 4' coupled) | 168: a frame of noise (the quill), a saw (AD $05); after 4 frames 169 HARPSI TAIL, a 25 % pulse decaying 1.5 s, the envelope going on |
-| 19 church organ | 170 PIPE ORGAN: a 37 % pulse, AD $11 SR $D6 (a 0.2 s release: the church) | 171: 173 ORGAN FLUTE (a triangle, the same envelope) an octave up: 8' + 4' | 172: the pipe's chiff (noise two octaves up, the pulse an octave up a frame), then PIPE ORGAN when its wave table ends |
-| 40 violin | 174 BOWED: a saw, AD $34 SR $B7, vibrato 2 after 16 frames | 175: a second player, detuned −14, 3 frames late | 176: a narrow pulse sweeping fast (the bow biting), AD $22; after 6 frames BOWED, its vibrato counted from there |
-| 110 fiddle | 177 FIDDLE: a 31 % pulse sweeping, AD $23 SR $A5 (short, for reels), a little vibrato | 178: twin fiddles, detuned +14 | 179: a scratch (noise an octave up), a saw; after 3 frames FIDDLE |
-| 21 accordion | 180 ACCORD: a 22 % pulse sweeping, a fast shallow vibrato (the reeds' beat), AD $22 SR $C4 | 181: musette, a second reed tuned sharp (+18) on a 19 % pulse | – |
-| 74 recorder | 182 RECORDER: a triangle, AD $21 SR $B4, a gentle vibrato after 24 frames | 183: a descant an octave up | 184 RECORDER CHN: a chiff (noise, the square an octave up), then RECORDER |
+| 6 harpsichord | 164 HARPSI: a 12 % pulse sweeping slowly; AD $09 SR $06 (a 0.75 s decay to nothing) | 165: HARPSI an octave up over a 16 % pulse (8' and 4' coupled) | 166: a frame of noise (the quill), a saw (AD $05); after 4 frames 167 HARPSI TAIL, a 25 % pulse decaying 1.5 s, the envelope going on |
+| 19 church organ | 160 PIPE ORGAN: a 37 % pulse, AD $11 SR $D6 (a 0.2 s release: the church) | 161: 163 ORGAN FLUTE (a triangle, the same envelope) an octave up: 8' + 4' | 162: the pipe's chiff (noise two octaves up, the pulse an octave up a frame), then PIPE ORGAN when its wave table ends |
+| 40 violin | 176 BOWED: a saw, AD $34 SR $B7, vibrato 2 after 16 frames | 177: a second player, detuned −14, 3 frames late | 178: a narrow pulse sweeping fast (the bow biting), AD $22; after 6 frames BOWED, its vibrato counted from there |
+| 110 fiddle | 179 FIDDLE: a 31 % pulse sweeping, AD $23 SR $A5 (short, for reels), a little vibrato | 180: twin fiddles, detuned +14 | 181: a scratch (noise an octave up), a saw; after 3 frames FIDDLE |
+| 21 accordion | 168 ACCORD: a 22 % pulse sweeping, a fast shallow vibrato (the reeds' beat), AD $22 SR $C4 | 169: musette, a second reed tuned sharp (+18) on a 19 % pulse | – |
+| 74 recorder | 173 RECORDER: a triangle, AD $21 SR $B4, a gentle vibrato after 24 frames | 174: a descant an octave up | 175 RECORDER CHN: a chiff (noise, the square an octave up), then RECORDER |
 
 Levels as the library's others (sustain $B-$D, pulse widths 12-37 %; no combined waveforms, which are quieter). No filter: a SID has one, and these play in polyphony. The fat ones cost a voice more a note: on one SID a fat note leaves one voice, so they are for pieces with few voices (`GIGUE`, `JOHNNYCOCK`) or two SIDs.
 
@@ -168,7 +168,7 @@ A library holds **banks** and **kits**:
 - **Bank 0** (MSB 0, LSB 0) maps all 128 programs. Other banks give only what differs: the tool fills in the rest from bank 0, so a variation bank of six sounds is six lines of text.
 - **Kit 0** (program 0 on channel 10) maps the keys. Other kits give only what differs, the rest filled in from kit 0.
 - **Playing**: a bank the library does not have plays as bank 0 (as GS and XG players do); a kit it does not have, as kit 0. The bank is taken at the next program change, as MIDI says.
-- An instrument is a byte, so a library has up to 255 instruments, shared by all its banks and kits: GM's 128, its drums, and the variations.
+- An instrument is a byte, so a library has up to 255 instruments, shared by all its banks and kits: GM's 128, its drums, and the variations. Those of `GM.IN64` from 128 are a group a bank of the lists (0.85): I the drums, the 808 kit and the bells, J the fat sounds and variations, K organs, harpsichords, accordions, the chained piano, recorders, L strings and winds. ORGEL's setups keep the numbers, so a new sound goes at the end.
 
 ### The file (`.IN64`, USR), version 5
 

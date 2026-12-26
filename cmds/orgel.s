@@ -194,8 +194,9 @@ A_STEP   = 24000                ; a step, in tempo x a_mul: the ticks (200 a
 CH_ARP   = 4                    ; a channel's bit: the arpeggiator's
 CH_SEQ   = 8                    ;  the sequencer's
 NSET     = 8
+ORG_SND  = 1                    ; the order of GM.IN64's sounds from 128 (0: before 0.85)
 ORG_HEAD = 24                   ; an .ORG64 file: "ORG2", 8, the setup taken, the
-ORG_N1   = ORG_HEAD+(NSET+1)*S_N ;  pattern shown, 0, the library's name, what
+ORG_N1   = ORG_HEAD+(NSET+1)*S_N ;  pattern shown, ORG_SND, the library's name, what
 ORG_N    = ORG_N1+Q_DATA        ;  plays, the setups, the song, the lengths, the
                                 ;  patterns (to these: "ORG1", 0.01's first)
 
@@ -4623,7 +4624,7 @@ load_org:
         beq @good
 @n_lo:  .byte <(rbuf+ORG_N1), <(rbuf+ORG_N)
 @n_hi:  .byte >(rbuf+ORG_N1), >(rbuf+ORG_N)
-@good:
+@good:  jsr org_new
         jsr hold
         ldx #S_N-1
 :       lda rbuf+ORG_HEAD,x
@@ -4704,6 +4705,51 @@ load_org:
         jmp msg
 
         .segment "HICODE"
+; org_new: a file from before 0.85 (its byte 7 is 0) with GM.IN64: its
+; sounds from 128 as they are numbered now
+org_new:
+        lda rbuf+7
+        bne @r
+        ldx #NAME_MAX-1
+:       lda rbuf+8,x
+        cmp txt_gm,x
+        bne @r
+        dex
+        bpl :-
+        ldx #0                  ; (the eight)
+:       lda rbuf+ORG_HEAD+S_N+S_MAN+SM_SND,x
+        jsr @one
+        sta rbuf+ORG_HEAD+S_N+S_MAN+SM_SND,x
+        lda rbuf+ORG_HEAD+S_N+S_MAN+8+SM_SND,x
+        jsr @one
+        sta rbuf+ORG_HEAD+S_N+S_MAN+8+SM_SND,x
+        txa
+        clc
+        adc #S_N
+        tax
+        bne :-
+        lda rbuf+ORG_HEAD+S_MAN+SM_SND ; (what plays)
+        jsr @one
+        sta rbuf+ORG_HEAD+S_MAN+SM_SND
+        lda rbuf+ORG_HEAD+S_MAN+8+SM_SND
+        jsr @one
+        sta rbuf+ORG_HEAD+S_MAN+8+SM_SND
+        rts
+@one:   cmp #128
+        bcc @r
+        cmp #128+SND_NEW_N
+        bcs @r
+        tay
+        lda snd_new-128,y
+@r:     rts
+snd_new:                        ; (128 on: each one's number now)
+        .byte 128, 129, 130, 131, 132, 133, 134, 135, 144, 145, 156, 157
+        .byte 158, 159, 136, 137, 138, 139, 140, 141, 146, 148, 150, 151
+        .byte 152, 153, 154, 155, 184, 182, 183, 142, 143, 170, 171, 172
+        .byte 149, 147, 164, 165, 166, 167, 160, 161, 162, 163, 176, 177
+        .byte 178, 179, 180, 181, 168, 169, 173, 174, 175
+SND_NEW_N = * - snd_new
+
 ; save_org: the name asked for, then written: the old file scratched
 ; first, then a USR file
 save_org:
@@ -5631,7 +5677,7 @@ txt_nodrive_len = * - txt_nodrive
 txt_in64:   .byte "IN64", 3
 txt_org:    .byte ".ORG64"
 TXT_ORG_N = * - txt_org
-txt_org1:   .byte "ORG2", NSET, 0, 0, 0
+txt_org1:   .byte "ORG2", NSET, 0, 0, ORG_SND
 txt_badch:  .byte $22, ",:*?="
 NBADCH = * - txt_badch
 txt_gm:     .byte "GM.IN64", 0, 0, 0, 0, 0, 0, 0, 0, 0
@@ -5657,18 +5703,18 @@ row_hi: .repeat 25, i
         .pushseg
         .segment "ONCE"
 org_def:
-        setup LAY_PIANO, 0, 0, 173, 4, 15, $FF, 170, 3, 15, $FF ; PIPE ORGAN (ORGAN FLUTE)
-        setup LAY_MAN, 0, 0, 170, 3, 15, $55, 173, 4, 15, $AA   ; PIPE ORGAN, ORGAN FLUTE
-        setup LAY_MAN, 0, 0, 138, 3, 15, $55, 16, 4, 15, $AA    ; ORGAN SAW, DRAWBAR ORGAN
+        setup LAY_PIANO, 0, 0, 163, 4, 15, $FF, 160, 3, 15, $FF ; PIPE ORGAN (ORGAN FLUTE)
+        setup LAY_MAN, 0, 0, 160, 3, 15, $55, 163, 4, 15, $AA   ; PIPE ORGAN, ORGAN FLUTE
+        setup LAY_MAN, 0, 0, 156, 3, 15, $55, 16, 4, 15, $AA    ; ORGAN SAW, DRAWBAR ORGAN
         setup LAY_PIANO, 0, 12, 33, 2, 15, $FF, 4, 3, 15, $FF   ; FINGERED BASS, E PIANO 1
         setup LAY_PIANO, FL_UNISON, 0, 89, 3, 15, $FF, 48, 3, 15, $FF ; STRING ENS 1
         setup LAY_MAN, FL_ARP|FL_HOLD, 0, 39, 2, 15, $55, 81, 4, 15, $AA, 1, AO_UP, 2, 4, 5, 120 ; SYNTH BASS 2 (arpeggio), SAW LEAD
-        setup LAY_BAS, 0, 0, 180, 2, 15, $55, 180, 4, 11, $AA ; ACCORD
+        setup LAY_BAS, 0, 0, 168, 2, 15, $55, 168, 4, 11, $AA ; ACCORD
         setup LAY_PIANO, FL_COUPLE, 0, 88, 4, 15, $FF, 89, 3, 15, $FF ; WARM PAD, NEW AGE PAD
 lay_def:
-        setup LAY_BAS, 0, 0, 180, 2, 15, $55, 180, 4, 11, $AA   ; ACCORD
-        setup LAY_JAN, 0, 0, 170, 3, 15, $FF, 173, 4, 15, $FF   ; ORGAN FLUTE
-        setup LAY_HAR, 0, 0, 170, 3, 15, $FF, 173, 3, 15, $FF
+        setup LAY_BAS, 0, 0, 168, 2, 15, $55, 168, 4, 11, $AA   ; ACCORD
+        setup LAY_JAN, 0, 0, 160, 3, 15, $FF, 163, 4, 15, $FF   ; ORGAN FLUTE
+        setup LAY_HAR, 0, 0, 160, 3, 15, $FF, 163, 3, 15, $FF
         .popseg
         .include "notes_tab.inc"
         .include "orgellay.inc"

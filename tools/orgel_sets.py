@@ -146,7 +146,7 @@ def build(name):
     assert len(P) == 8 and all(1 <= len(p) <= 64 and p[0] > 1 for p in P), name
     s = [int(c) for c in song]
     assert 1 <= len(s) <= 16 and all(1 <= i <= 8 for i in s), name
-    d = b'ORG2' + bytes([8, 1, 0, 0]) + b'GM.IN64'.ljust(16, b'\0') + sets[0] + b''.join(sets)
+    d = b'ORG2' + bytes([8, 1, 0, 1]) + b'GM.IN64'.ljust(16, b'\0') + sets[0] + b''.join(sets)
     d += bytes(s).ljust(16, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
     assert len(d) == 848
     return d

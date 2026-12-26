@@ -15,7 +15,7 @@
 ; since 0.03 (docs/SOUND.md): vibrato on the strings, winds, voices and
 ; leads (depth 2-3, speed 13: a 12-frame cycle), pulse sweeps on some leads
 ; and pads, a filter sweep on the synth basses, the kick a click of noise then falling, the toms falling. The comment: the number and the name
-; (12 characters on the disk).
+; (1-16 letters).
 
 instruments:
 .byte $09, $48, $40, $00, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 0 GRAND PIANO
@@ -147,7 +147,8 @@ instruments:
 .byte $00, $F4, $80, $00, $00, $00, $00, $4D, $00, $00, $E8, $00, $00, $00, $00, $82   ; 125 HELICOPTER
 .byte $6A, $AA, $80, $00, $00, $00, $00, $00, $00, $00, $0C, $00, $00, $00, $00, $82   ; 126 APPLAUSE
 .byte $00, $09, $80, $00, $00, $00, $00, $00, $00, $00, $F4, $00, $00, $00, $00, $82   ; 127 GUNSHOT
-; 128-135: the drums (the kits)
+; 128-143 (bank I): the drums (the kits); from 136 the TR-808's (kit 25);
+; 142-143 bank 8's bells, chained (143 only reached by the chain)
 .byte $06, $00, $10, $0B, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 128 KICK
 .byte $06, $00, $80, $01, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 129 SNARE
 .byte $03, $00, $80, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 130 RIM, CLAP
@@ -156,71 +157,66 @@ instruments:
 .byte $08, $00, $80, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 133 OPEN HAT
 .byte $0A, $00, $80, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 134 CRASH
 .byte $09, $00, $80, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 135 RIDE
-; 136-141: bank 8 (variations; 136 and 137 fat since 2026-12-12, below:
-; layers); 142-147: kit 25 (TR-808)
-.byte $09, $48, $40, $00, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 136 FAT PIANO
-.byte $0A, $5A, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 137 FAT E-PIANO 2
-.byte $00, $F3, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 138 ORGAN SAW
-.byte $06, $06, $40, $00, $00, $06, $00, $00, $00, $00, $0C, $00, $00, $00, $00, $82   ; 139 UKULELE
-.byte $02, $A4, $40, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 140 SYNTH BASS 3
-.byte $A8, $B8, $20, $00, $00, $00, $00, $2D, $19, $00, $00, $00, $00, $00, $00, $82   ; 141 SLOW STRINGS
-.byte $0A, $00, $10, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 142 808 KICK
-.byte $07, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 143 808 SNARE
-.byte $01, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 144 808 HAT
-.byte $05, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 145 808 OPEN HAT
-.byte $04, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 146 808 CLAP
-.byte $06, $00, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 147 808 COWBELL
-; 148-155: bank 8, "fat" sounds: each a copy of a bank 0 sound, with
-; layers (below: layers), so a note takes 2 or 3 voices
-.byte $00, $E4, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 148 FAT SAW LEAD
-.byte $00, $E4, $40, $00, $00, $08, $18, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 149 FAT SQUARE LEAD
+.byte $0A, $00, $10, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 136 808 KICK
+.byte $07, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 137 808 SNARE
+.byte $01, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 138 808 HAT
+.byte $05, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 139 808 OPEN HAT
+.byte $04, $00, $80, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 140 808 CLAP
+.byte $06, $00, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 141 808 COWBELL
+.byte $06, $06, $40, $00, $00, $02, $00, $00, $00, $00, $0C, $00, $00, $00, $00, $82   ; 142 CHAIN BELLS
+.byte $0B, $0B, $10, $00, $00, $00, $00, $1F, $00, $00, $0C, $00, $00, $00, $00, $82   ; 143 CHAIN SHIMMER
+; 144-159 (bank J), bank 8: the "fat" sounds, each a copy of a bank 0 sound
+; with layers (below), so a note takes 2 or 3 voices; from 156 variations
+.byte $09, $48, $40, $00, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 144 FAT PIANO
+.byte $0A, $5A, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 145 FAT E-PIANO 2
+.byte $00, $E4, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 146 FAT SAW LEAD
+.byte $00, $E4, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 147 FAT SAW FIFTH
+.byte $00, $E4, $40, $00, $00, $08, $18, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 148 FAT SQUARE LEAD
+.byte $04, $96, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 149 FAT SUB BASS
 .byte $99, $C9, $20, $00, $00, $00, $00, $2D, $19, $00, $00, $06, $00, $00, $00, $82   ; 150 FAT STRINGS
 .byte $35, $A6, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 151 FAT BRASS
 .byte $00, $F2, $40, $00, $00, $06, $00, $2D, $0A, $00, $00, $00, $00, $00, $00, $82   ; 152 FAT ORGAN
 .byte $88, $D9, $10, $00, $00, $00, $00, $3D, $14, $00, $00, $00, $00, $00, $00, $82   ; 153 FAT CHOIR
 .byte $B9, $DB, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 154 FAT PAD
 .byte $55, $B9, $20, $00, $00, $00, $00, $00, $00, $00, $00, $04, $00, $00, $00, $82   ; 155 FAT POLYSYNTH
-; 156-163: bank 8, chained sounds (below: chains): a note starts as one
-; (an attack: noisy, bright, short) and goes on, on the same voice, as
-; another (the body), as Roland's D-50 joins a sampled attack to a
-; synthesized sustain; 160, 162 and 163 are only reached by a chain
-.byte $07, $68, $40, $00, $00, $03, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 156 CHAIN NEW AGE
-.byte $23, $C6, $10, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 157 CHAIN FLUTE
-.byte $14, $E6, $40, $00, $00, $01, $20, $00, $00, $00, $FF, $00, $00, $00, $00, $82   ; 158 CHAIN BRASS
-.byte $06, $06, $40, $00, $00, $02, $00, $00, $00, $00, $0C, $00, $00, $00, $00, $82   ; 159 CHAIN BELLS
-.byte $0B, $0B, $10, $00, $00, $00, $00, $1F, $00, $00, $0C, $00, $00, $00, $00, $82   ; 160 CHAIN SHIMMER
-.byte $09, $04, $40, $14, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 161 CHAIN PIANO
-.byte $0B, $04, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 162 CHAIN PIANO BODY
-.byte $0C, $05, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 163 CHAIN PIANO TAIL
-; 164-165: bank 8, more fat sounds (2026-12-12; with 136 and 137: below,
-; layers)
-.byte $04, $96, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 164 FAT SUB BASS
-.byte $00, $E4, $20, $00, $00, $00, $00, $2D, $1E, $00, $00, $00, $00, $00, $00, $82   ; 165 FAT SAW FIFTH
-; 166-184 (2026-12-13, for the MIDI disk's Bach and folk pieces): six
-; instruments, each plain (one voice; bank 0's for its program: 6, 19, 40,
-; 21, 74, 110), FAT (a layer: 2 voices; bank 8's) and most CHAIN (an attack
-; going on as the plain one: 1 voice), numbered in a row so the list of
-; sounds (I) shows them together. GM.IN64 has to fit MIDIPLAY's library
-; room, 6656 bytes since then (5632 before)
-.byte $09, $06, $40, $00, $00, $02, $04, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 166 HARPSICHORD 2
-.byte $09, $06, $40, $00, $80, $02, $04, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 167 HARPSICHORD FAT
-.byte $05, $06, $20, $17, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 168 HARPSICH. CHAIN
-.byte $0A, $06, $40, $00, $00, $04, $03, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 169 HARPSICH. TAIL
-.byte $11, $D6, $40, $00, $00, $06, $01, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 170 PIPE ORGAN
-.byte $11, $D6, $40, $00, $00, $06, $01, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 171 ORGAN FAT
-.byte $01, $D6, $40, $1A, $00, $03, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 172 ORGAN CHAIN
-.byte $11, $D6, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 173 ORGAN FLUTE
-.byte $34, $B7, $20, $00, $00, $00, $00, $2D, $10, $00, $00, $00, $00, $00, $00, $82   ; 174 BOWED
-.byte $34, $B7, $20, $00, $00, $00, $00, $2D, $10, $00, $00, $00, $00, $00, $00, $82   ; 175 BOWED FAT
-.byte $22, $B7, $40, $00, $00, $01, $40, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 176 BOWED CHAIN
-.byte $23, $A5, $40, $00, $00, $05, $0C, $1D, $12, $00, $00, $00, $00, $00, $00, $82   ; 177 FIDDLE
-.byte $23, $A5, $40, $00, $00, $05, $0C, $1D, $12, $00, $00, $00, $00, $00, $00, $82   ; 178 FIDDLE FAT
-.byte $02, $A5, $20, $1E, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 179 FIDDLE CHAIN
-.byte $22, $C4, $40, $00, $80, $03, $06, $1E, $00, $00, $00, $00, $00, $00, $00, $82   ; 180 ACCORDION 2
-.byte $22, $C4, $40, $00, $00, $03, $06, $1E, $00, $00, $00, $00, $00, $00, $00, $82   ; 181 ACCORDION FAT
-.byte $21, $B4, $10, $00, $00, $00, $00, $1C, $18, $00, $00, $00, $00, $00, $00, $82   ; 182 RECORDER
-.byte $21, $B4, $10, $00, $00, $00, $00, $1C, $18, $00, $00, $00, $00, $00, $00, $82   ; 183 RECORDER FAT
-.byte $11, $B4, $10, $21, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 184 RECORDER CHAIN
+.byte $00, $F3, $20, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 156 ORGAN SAW
+.byte $06, $06, $40, $00, $00, $06, $00, $00, $00, $00, $0C, $00, $00, $00, $00, $82   ; 157 UKULELE
+.byte $02, $A4, $40, $00, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 158 SYNTH BASS 3
+.byte $A8, $B8, $20, $00, $00, $00, $00, $2D, $19, $00, $00, $00, $00, $00, $00, $82   ; 159 SLOW STRINGS
+; 160-175 (bank K), bank 8: keyboards and recorders. Each instrument plain
+; (one voice; bank 0's for its program: 6, 19, 21, 74), FAT (a layer: 2
+; voices) and most CHAIN: a note starts as one sound (an attack: noisy,
+; bright, short) and goes on, on the same voice, as another (the body), as
+; Roland's D-50 joins a sampled attack to a synthesized sustain; TAIL, BODY
+; and ORGAN FLUTE are only reached by a chain or a layer
+.byte $11, $D6, $40, $00, $00, $06, $01, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 160 PIPE ORGAN
+.byte $11, $D6, $40, $00, $00, $06, $01, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 161 ORGAN FAT
+.byte $01, $D6, $40, $1A, $00, $03, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 162 ORGAN CHAIN
+.byte $11, $D6, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 163 ORGAN FLUTE
+.byte $09, $06, $40, $00, $00, $02, $04, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 164 HARPSICHORD 2
+.byte $09, $06, $40, $00, $80, $02, $04, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 165 HARPSICHORD FAT
+.byte $05, $06, $20, $17, $00, $02, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 166 HARPSICH. CHAIN
+.byte $0A, $06, $40, $00, $00, $04, $03, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 167 HARPSICH. TAIL
+.byte $22, $C4, $40, $00, $80, $03, $06, $1E, $00, $00, $00, $00, $00, $00, $00, $82   ; 168 ACCORDION 2
+.byte $22, $C4, $40, $00, $00, $03, $06, $1E, $00, $00, $00, $00, $00, $00, $00, $82   ; 169 ACCORDION FAT
+.byte $09, $04, $40, $14, $00, $04, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 170 CHAIN PIANO
+.byte $0B, $04, $40, $00, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 171 CHAIN PIANO BODY
+.byte $0C, $05, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 172 CHAIN PIANO TAIL
+.byte $21, $B4, $10, $00, $00, $00, $00, $1C, $18, $00, $00, $00, $00, $00, $00, $82   ; 173 RECORDER
+.byte $21, $B4, $10, $00, $00, $00, $00, $1C, $18, $00, $00, $00, $00, $00, $00, $82   ; 174 RECORDER FAT
+.byte $11, $B4, $10, $21, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 175 RECORDER CHAIN
+; 176-184 (bank L), bank 8: strings (bank 0's 40, 110) and winds, the same way.
+; ORGEL's setups keep these numbers: a new sound goes at the end (0.85's
+; order; cmds/orgel.s, snd_new, has the one before)
+.byte $34, $B7, $20, $00, $00, $00, $00, $2D, $10, $00, $00, $00, $00, $00, $00, $82   ; 176 BOWED
+.byte $34, $B7, $20, $00, $00, $00, $00, $2D, $10, $00, $00, $00, $00, $00, $00, $82   ; 177 BOWED FAT
+.byte $22, $B7, $40, $00, $00, $01, $40, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 178 BOWED CHAIN
+.byte $23, $A5, $40, $00, $00, $05, $0C, $1D, $12, $00, $00, $00, $00, $00, $00, $82   ; 179 FIDDLE
+.byte $23, $A5, $40, $00, $00, $05, $0C, $1D, $12, $00, $00, $00, $00, $00, $00, $82   ; 180 FIDDLE FAT
+.byte $02, $A5, $20, $1E, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 181 FIDDLE CHAIN
+.byte $23, $C6, $10, $10, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 182 CHAIN FLUTE
+.byte $14, $E6, $40, $00, $00, $01, $20, $00, $00, $00, $FF, $00, $00, $00, $00, $82   ; 183 CHAIN BRASS
+.byte $07, $68, $40, $00, $00, $03, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82   ; 184 CHAIN NEW AGE
 
 ; the wave table (rows of 2 bytes: a waveform or 0, with bit 0 set the note
 ; absolute, else an offset from the note (signed); $FF n
@@ -267,44 +263,44 @@ waves:
 
 ; bank 0, the program map: GM program -> instrument
 programs:
-.byte 0, 1, 2, 3, 4, 5, 166, 7, 8, 9, 10, 11, 12, 13, 14, 15   ; 0-15 (6: HARPSI)
-.byte 16, 17, 18, 170, 20, 180, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31   ; 16-31 (19: PIPE ORGAN, 21: ACCORD)
-.byte 32, 33, 34, 35, 36, 37, 38, 39, 174, 41, 42, 43, 44, 45, 46, 47   ; 32-47 (40: BOWED)
+.byte 0, 1, 2, 3, 4, 5, 164, 7, 8, 9, 10, 11, 12, 13, 14, 15   ; 0-15 (6: HARPSI)
+.byte 16, 17, 18, 160, 20, 168, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31   ; 16-31 (19: PIPE ORGAN, 21: ACCORD)
+.byte 32, 33, 34, 35, 36, 37, 38, 39, 176, 41, 42, 43, 44, 45, 46, 47   ; 32-47 (40: BOWED)
 .byte 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63   ; 48-63
-.byte 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 182, 75, 76, 77, 78, 79   ; 64-79 (74: RECORDER)
+.byte 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 173, 75, 76, 77, 78, 79   ; 64-79 (74: RECORDER)
 .byte 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95   ; 80-95
-.byte 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 177, 111   ; 96-111 (110: FIDDLE)
+.byte 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 179, 111   ; 96-111 (110: FIDDLE)
 .byte 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127   ; 112-127
 
 ; bank 8 (MSB 8, LSB 0), variations: the programs not here as in bank 0
 bank_8_0:
-.byte 0, 136     ; acoustic grand: fat (2 voices: a second piano detuned)
-.byte 4, 137     ; electric piano 1: fat (2 voices: two pulse widths)
-.byte 39, 164    ; synth bass 2: fat (2 voices: a triangle an octave down)
-.byte 86, 165    ; fifths lead: fat (3 voices: a saw detuned, a square a fifth up)
-.byte 16, 138    ; drawbar organ: sawtooth
-.byte 24, 139    ; nylon guitar: ukulele
-.byte 38, 140    ; synth bass 1: synth bass 3
-.byte 48, 141    ; string ensemble 1: slow strings
+.byte 0, 144     ; acoustic grand: fat (2 voices: a second piano detuned)
+.byte 4, 145     ; electric piano 1: fat (2 voices: two pulse widths)
+.byte 39, 149    ; synth bass 2: fat (2 voices: a triangle an octave down)
+.byte 86, 147    ; fifths lead: fat (3 voices: a saw detuned, a square a fifth up)
+.byte 16, 156    ; drawbar organ: sawtooth
+.byte 24, 157    ; nylon guitar: ukulele
+.byte 38, 158    ; synth bass 1: synth bass 3
+.byte 48, 159    ; string ensemble 1: slow strings
 .byte 18, 152    ; rock organ: fat (3 voices: an octave and a twelfth up)
 .byte 49, 150    ; string ensemble 2: fat (3 voices)
 .byte 52, 153    ; choir aahs: fat (2 voices)
 .byte 62, 151    ; synth brass 1: fat (2 voices)
-.byte 80, 149    ; square lead: fat (2 voices: a saw an octave down)
-.byte 81, 148    ; saw lead: fat (2 voices: a second saw detuned)
+.byte 80, 148    ; square lead: fat (2 voices: a saw an octave down)
+.byte 81, 146    ; saw lead: fat (2 voices: a second saw detuned)
 .byte 89, 154    ; warm pad: fat (3 voices)
 .byte 90, 155    ; polysynth: fat (2 voices)
-.byte 1, 161     ; bright acoustic piano: chained (hammer, string, a soft tail)
-.byte 14, 159    ; tubular bells: chained (a strike, then a shimmer; a layer)
-.byte 61, 158    ; brass section: chained (a blat gliding up into a trumpet)
-.byte 73, 157    ; flute: chained (a breathy chiff, then the flute)
-.byte 88, 156    ; new age pad: chained (a pluck, then a pad swelling)
-.byte 6, 167     ; harpsichord: fat (2 voices: 8' and 4')
-.byte 19, 171    ; church organ: fat (2 voices: principal 8', flute 4')
-.byte 21, 181    ; accordion: fat (2 voices: musette, two reeds detuned)
-.byte 40, 175    ; violin: fat (2 voices: a second desk, detuned, late)
-.byte 74, 183    ; recorder: fat (2 voices: an octave up)
-.byte 110, 178   ; fiddle: fat (2 voices: twin fiddles)
+.byte 1, 170     ; bright acoustic piano: chained (hammer, string, a soft tail)
+.byte 14, 142    ; tubular bells: chained (a strike, then a shimmer; a layer)
+.byte 61, 183    ; brass section: chained (a blat gliding up into a trumpet)
+.byte 73, 182    ; flute: chained (a breathy chiff, then the flute)
+.byte 88, 184    ; new age pad: chained (a pluck, then a pad swelling)
+.byte 6, 165     ; harpsichord: fat (2 voices: 8' and 4')
+.byte 19, 161    ; church organ: fat (2 voices: principal 8', flute 4')
+.byte 21, 169    ; accordion: fat (2 voices: musette, two reeds detuned)
+.byte 40, 177    ; violin: fat (2 voices: a second desk, detuned, late)
+.byte 74, 174    ; recorder: fat (2 voices: an octave up)
+.byte 110, 180   ; fiddle: fat (2 voices: twin fiddles)
 
 ; kit 0, the drum map, channel 10: key, instrument, the note it sounds at (keys
 ; not here, e.g. the whistles 71 and 72: silent)
@@ -357,15 +353,15 @@ drums:
 
 ; kit 25, TR-808 (program 25 on channel 10): the keys not here as in kit 0
 kit_25:
-.byte 35, 142, 24   ; bass drum
-.byte 36, 142, 26   ; bass drum
-.byte 38, 143, 72   ; snare
-.byte 40, 143, 76   ; snare
-.byte 39, 146, 80   ; clap
-.byte 42, 144, 115  ; closed hat
-.byte 44, 144, 112  ; pedal hat
-.byte 46, 145, 112  ; open hat
-.byte 56, 147, 77   ; cowbell
+.byte 35, 136, 24   ; bass drum
+.byte 36, 136, 26   ; bass drum
+.byte 38, 137, 72   ; snare
+.byte 40, 137, 76   ; snare
+.byte 39, 140, 80   ; clap
+.byte 42, 138, 115  ; closed hat
+.byte 44, 138, 112  ; pedal hat
+.byte 46, 139, 112  ; open hat
+.byte 56, 141, 77   ; cowbell
 
 ; layers (docs/SOUND.md, Layers): an instrument and one or two layers,
 ; each: its instrument, detune (signed frequency steps: 20 beat about
@@ -373,25 +369,25 @@ kit_25:
 ; semitones), delay (frames). The bank 8 "fat" sounds; a layer's own
 ; layers are not played
 layers:
-.byte 148, 81, 20, 0, 0                         ; FAT SAW LEAD: a saw 20 steps up
-.byte 149, 81, 10, -12, 0                       ; FAT SQR LEAD: a saw an octave down
+.byte 142, 142, 16, 0, 0                        ; CHN BELLS: itself detuned (each voice its chain)
+.byte 144, 0, 12, 0, 0                          ; FAT PIANO: the piano detuned (a chorus, as honky-tonk)
+.byte 145, 5, -10, 0, 0                         ; FAT EP 2PW: EP 2's narrow pulse (12%) under the square (50%), detuned
+.byte 146, 81, 20, 0, 0                         ; FAT SAW LEAD: a saw 20 steps up
+.byte 147, 81, 14, 0, 0, 80, -6, 7, 0           ; FAT SAW 5TH: a saw detuned, the square lead a fifth up
+.byte 148, 81, 10, -12, 0                       ; FAT SQR LEAD: a saw an octave down
+.byte 149, 32, 0, -12, 0                        ; FAT SUB BASS: a saw, the triangle bass an octave under it
 .byte 150, 48, -16, 0, 0, 50, 8, 12, 10         ; FAT STRINGS: ens. 1 detuned, synth strings an octave up, 10 frames late
 .byte 151, 63, -18, 0, 0                        ; FAT BRASS: synth brass 2 detuned
 .byte 152, 18, 0, 12, 0, 16, 6, 19, 0           ; FAT ORGAN: an octave up, a twelfth up (drawbars 4' and 2 2/3')
 .byte 153, 53, 12, 0, 4                         ; FAT CHOIR: voice oohs detuned, 4 frames late
 .byte 154, 89, 16, 0, 0, 94, -8, 12, 15         ; FAT PAD: detuned, halo pad an octave up, 15 frames late
 .byte 155, 90, -14, 0, 0                        ; FAT POLYSYN: detuned
-.byte 136, 0, 12, 0, 0                          ; FAT PIANO: the piano detuned (a chorus, as honky-tonk)
-.byte 137, 5, -10, 0, 0                         ; FAT EP 2PW: EP 2's narrow pulse (12%) under the square (50%), detuned
-.byte 164, 32, 0, -12, 0                        ; FAT SUB BASS: a saw, the triangle bass an octave under it
-.byte 165, 81, 14, 0, 0, 80, -6, 7, 0           ; FAT SAW 5TH: a saw detuned, the square lead a fifth up
-.byte 159, 159, 16, 0, 0                        ; CHN BELLS: itself detuned (each voice its chain)
-.byte 167, 166, 5, 12, 0                         ; HARPSI FAT: HARPSI an octave up (the 4' coupled), a wider pulse under it
-.byte 171, 173, 3, 12, 0                        ; ORGAN FAT: the principal, ORGAN FLUTE an octave up (8' + 4')
-.byte 175, 174, -14, 0, 3                       ; BOWED FAT: a second player, detuned, 3 frames late
-.byte 178, 177, 14, 0, 0                        ; FIDDLE FAT: twin fiddles, detuned
-.byte 181, 180, 18, 0, 0                        ; ACCORD FAT: musette, the second reed tuned sharp (two pulse widths)
-.byte 183, 182, 3, 12, 0                        ; RECORDER FAT: a descant an octave up
+.byte 161, 163, 3, 12, 0                        ; ORGAN FAT: the principal, ORGAN FLUTE an octave up (8' + 4')
+.byte 165, 164, 5, 12, 0                         ; HARPSI FAT: HARPSI an octave up (the 4' coupled), a wider pulse under it
+.byte 169, 168, 18, 0, 0                        ; ACCORD FAT: musette, the second reed tuned sharp (two pulse widths)
+.byte 174, 173, 3, 12, 0                        ; RECORDER FAT: a descant an octave up
+.byte 177, 176, -14, 0, 3                       ; BOWED FAT: a second player, detuned, 3 frames late
+.byte 180, 179, 14, 0, 0                        ; FIDDLE FAT: twin fiddles, detuned
 
 ; chains (docs/SOUND.md, Chains): an instrument, then one or two steps:
 ; the next instrument, after how many frames (from the gate, then from
@@ -400,13 +396,13 @@ layers:
 ; rates and sustain from there; bit 6, $40: the pitch kept; bits 0-3:
 ; frames to glide to the next one's note)
 chains:
-.byte 156, 89, 12, $80                          ; CHN NEW AGE: a pluck, then WARM PAD swelling from it (a new attack)
-.byte 157, 73, 0, $00                           ; CHN FLUTE: the chiff (its wave table), then FLUTE
-.byte 158, 56, 8, $06                           ; CHN BRASS: a blat a semitone low, then TRUMPET, gliding up in 6 frames
-.byte 159, 160, 4, $00                          ; CHN BELLS: a strike, then a shimmer ringing on
-.byte 161, 162, 6, $00, 163, 20, $00            ; CHN PIANO: hammer and string, a rounder body, a soft tail
-.byte 168, 169, 4, $00                          ; HARPSI CHAIN: the quill and a buzzy saw, then a softer pulse decaying
-.byte 172, 170, 0, $00                          ; ORGAN CHAIN: the pipe's chiff (its wave table), then PIPE ORGAN
-.byte 176, 174, 6, $00                          ; BOWED CHAIN: a rasping narrow pulse (the bow biting), then BOWED, its vibrato from there
-.byte 179, 177, 3, $00                          ; FIDDLE CHAIN: a scratch and a saw, then FIDDLE
-.byte 184, 182, 0, $00                          ; RECORDER CHN: the chiff (its wave table), then RECORDER
+.byte 142, 143, 4, $00                          ; CHN BELLS: a strike, then a shimmer ringing on
+.byte 162, 160, 0, $00                          ; ORGAN CHAIN: the pipe's chiff (its wave table), then PIPE ORGAN
+.byte 166, 167, 4, $00                          ; HARPSI CHAIN: the quill and a buzzy saw, then a softer pulse decaying
+.byte 170, 171, 6, $00, 172, 20, $00            ; CHN PIANO: hammer and string, a rounder body, a soft tail
+.byte 175, 173, 0, $00                          ; RECORDER CHN: the chiff (its wave table), then RECORDER
+.byte 178, 176, 6, $00                          ; BOWED CHAIN: a rasping narrow pulse (the bow biting), then BOWED, its vibrato from there
+.byte 181, 179, 3, $00                          ; FIDDLE CHAIN: a scratch and a saw, then FIDDLE
+.byte 182, 73, 0, $00                           ; CHN FLUTE: the chiff (its wave table), then FLUTE
+.byte 183, 56, 8, $06                           ; CHN BRASS: a blat a semitone low, then TRUMPET, gliding up in 6 frames
+.byte 184, 89, 12, $80                          ; CHN NEW AGE: a pluck, then WARM PAD swelling from it (a new attack)

@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **GM.IN64: our own sounds a group a bank** (the user: "Reorder them"): I the drums, the TR-808 kit and the bells, J the fat sounds and variations, K organs, harpsichords, accordions, the chained piano and recorders, L strings and winds. MIDI files play as before; ORGEL gives setups saved before their sounds' new numbers as it opens them. `GM.IN64` and ORGEL go together: copy both.
 - **PRELUDE15MIX on the MIDI disk** (the user: "make a version of bach's prelude 15 ... but change instruments a lot while playing it"): the notes as they are, 44 sounds, a change every three notes near the end.
 - **MIDIPLAY: longer songs with a REU** (the user: "can we support longer song in midiplay with reu?"): 63 KB of events in place of 16 (a file of about 100-200 KB), played from the REU; with xdos64. Without one a song has 16 KB at most (16.75 before).
 - **Sounds in banks of 16: MIDIPLAY, KLANG, ORGEL** (the user: "user can select bank and/or patch in the bank, which is quick and easy and familiar from synths"): letters `A` to `O` above numbered names; `C05` is sound 05 of bank C, A to H General MIDI's 128. A click on a letter (F3, F5 in MIDIPLAY's panel, SHIFT with + and - in the others) goes to another bank, the same place in it; the wheel steps through the sounds.
