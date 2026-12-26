@@ -270,7 +270,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 206 | Lines, frames, windows | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 12 | [GLYPHS](GLYPHS.md#lines-frames-windows) |
 | 207 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 6 | [GLYPHS](GLYPHS.md#fills) |
 | 208 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 16 | [GLYPHS](GLYPHS.md#objects-and-text) |
-| 209 | Our own glyphs | Program, Code, Name, What it is, Replaces, Picture, Source | 37 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
+| 209 | Our own glyphs | Program, Code, Name, What it is, Replaces, Picture, Source | 38 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
 | 210 | Our own glyphs | Program, Its font, Free | 7 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
 | 211 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
 | 212 | Where | Memory, What | 10 | [CONSOLE](CONSOLE.md#where) |

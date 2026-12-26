@@ -1307,7 +1307,10 @@ h_sus:  .byte $00, $10, $20, $30, $40, $60, $80, $B0, $F0
         .segment "CODE"                 ; (as there)
 h_spd:  .byte 1, 2, 3, 5, 8, 13, 20, 30, 44     ; SPEED: 256 a cycle, 50 a second
 h_mode: .byte 0, $90, $A0, $C0, $D0, $B0, $E0, $F0, $90 ; FILTER
+        .pushseg
+        .segment "MIDCODE"
 h_har:  .byte 0, 1, 0, 1, 2, 3, 4, 5, 7, 0, 1, 1, 2, 1, 1, 0 ; how high a bar is
+        .popseg
         .segment "RODATA"
 ; SHAPE's sliders
 SH_ATT = 0
@@ -1791,6 +1794,8 @@ h_pack: ldx #0
         rts
         .segment "ONCE"
 ; h_clr: the variables under BASIC's ROM 0
+        .pushseg
+        .segment "INIT"         ; (run before the piano's characters come)
 h_clr:  lda #<__BSS3_RUN__
         sta cp
         lda #>__BSS3_RUN__
@@ -1810,6 +1815,7 @@ h_clr:  lda #<__BSS3_RUN__
         bne :-
         rts
         .assert <__BSS3_SIZE__ <> 0, lderror, "h_clr"
+        .popseg
         .import __BSS3_RUN__, __BSS3_SIZE__
 ; h_init: the instruments, their names
 h_init: jsr h_reset

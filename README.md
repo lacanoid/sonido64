@@ -117,6 +117,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **ORGEL, HARMONIC: a play triangle** on the buttons that start and stop playing (the user's wish): SPACE PLAY, C= + P PLAY, C= + D DRUM (it was DRUMS: room for the triangle).
+- **ORGEL, HARMONIC: HOLD without ARP makes each key a switch** (the user: "a toggle mode ... so keys toggle notes on and off"): a key puts its note on, again off, so your hands are free for the sliders; HOLD off or RUN/STOP ends them. SUSTAIN stays a pedal.
 - **HARMONIC: ROTOR (F7) is heard at once**, in the notes that sound already, not only the next ones (the user's wish).
 - **HARMONIC: a list of 128 instruments** (the user: "it need more instrument presets, like orgel has", "make a lot of nice instruments for the list"): CTRL opens it, in eight banks: synths, organs, strings, brass and winds, keys and bells, basses and leads, effects; RETURN there for the sliders. A `.HAR64` keeps only the instruments changed; older files open.
 - **ORGEL, HARMONIC: setups 9 and 0** ("to cover all the number keys"); `.ORG64` is 912 bytes, older files open. The open file's name is in the title bar.

@@ -67,6 +67,7 @@ JIFFY_NTSC = $4295
 TICK_PAL   = 985248/200-1       ; 200 a second
 TICK_NTSC  = 1022727/200-1
 SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
+PLAY_T     = $5C                ; in a button's text: the play triangle ($9C)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 
 LIB      = $9A00                ; the instrument library (KLANG's size), on
@@ -1822,7 +1823,10 @@ kscan:  lda #$FF
         lda #$7F                ; port 1 for the POT registers
         sta CIA1_PRA
         rts
+        .pushseg
+        .segment "MIDCODE"
 col_sel: .byte $FE, $FD, $FB, $F7, $EF, $DF, $BF, $7F
+        .popseg
 
 ; play: what changed in the matrix. A key is down when a scan sees it, up
 ; after two that do not (its contacts bounce: 5 ms). mat: the keys as
@@ -1856,7 +1860,8 @@ play:   ldx #7
         bne @chg
 @next:  dex
         bpl @col
-@same:  jsr play_mouse
+@same:  jsr latch
+        jsr play_mouse
         jsr pedal
         jmp repeat
 @chg:   sta p_chg
@@ -2058,7 +2063,7 @@ key_dn: ldx p_k
         beq @cmd
         ldy pl_sn,x             ; (sounding already: the mouse's)
         iny
-        bne @r
+        bne @lt
         jsr g_shift
         sta pl_sn,x
         ldy pl_man,x
@@ -2098,6 +2103,9 @@ key_dn: ldx p_k
         ora #$40
         sta pl_sm,x
 @r:     rts
+@lt:    lda nolat               ; (HOLD: off again)
+        beq key_rel
+        rts
 @cmd:   cpx #KM_LSHIFT          ; (SHIFT LOCK: pedal)
         beq @r
         cpx #KM_RSHIFT
@@ -2150,9 +2158,14 @@ key_up: ldx p_k
         bne :+
         lda #$FF
         sta rp_key
-:       lda pl_sn,x
+:       lda nolat               ; (HOLD: it goes on, if it sounds: the
+        bne key_rel             ;  sequencer took the key, bit 7)
+        lda pl_sm,x
+        bpl ku_r
+key_rel:                        ; key X's notes let go
+        lda pl_sn,x
         cmp #$FF
-        beq @r
+        beq ku_r
         pha
         lda #$FF
         sta pl_sn,x
@@ -2170,7 +2183,7 @@ key_up: ldx p_k
         jmp cho_up
 :       lda pl_s2,x
         cmp #$FF
-        beq @r
+        beq ku_r
         pha
         lda #$FF
         sta pl_s2,x
@@ -2183,7 +2196,7 @@ key_up: ldx p_k
         asl a
         pla
         jmp key_off
-@r:     rts
+ku_r:   rts
 
 ; key_on: note A of a key for channel Y: played, or (carry set) given to
 ; the arpeggiator when it plays that manual; key_off: let go, carry as
@@ -2271,6 +2284,8 @@ play_mouse:
         lda ms_note
         cmp mnote
         beq @r
+        bit mman                ; (HOLD's: stays)
+        bvs :+
         lda mnote
         cmp #$FF
         beq :+
@@ -2288,6 +2303,10 @@ play_mouse:
         sta mnote
         cmp #$FF
         beq @r
+        ldy nolat
+        bne @nl
+        jmp ms_lat
+@nl:
         ldy mman
         jsr key_on
         bcc @r
@@ -2296,14 +2315,81 @@ play_mouse:
         sta mman
 @r:     rts
 
+; ms_lat: HOLD: the piano's note A, clicked, off when a key or a click has it
+; on; else on, kept as a key's: in the place of a key that is no note
+        .pushseg
+        .segment "HICODE"
+ms_lat: ldx #63
+@f:     lda pl_sn,x
+        cmp mnote
+        bne @fn
+        lda pl_sm,x
+        eor mman
+        lsr a
+        bcs @fn
+        stx p_k
+        jsr key_rel
+        jmp @mark
+@fn:    dex
+        bpl @f
+        ldx #63
+@e:     lda pl_note,x
+        and pl_sn,x
+        cmp #$FF
+        beq @new
+        dex
+        bpl @e
+        rts
+@new:   stx p_k
+        sta pl_s2,x
+        lda mman
+        sta pl_sm,x
+        tay
+        lda mnote
+        sta pl_sn,x
+        jsr key_on
+        bcc @mark
+        ldx p_k                 ; (the sequencer took it: as a click)
+        lda #$FF
+        sta pl_sn,x
+        lda #$80
+        .byte $2C
+@mark:  lda #$40
+        ora mman
+        sta mman
+        rts
+        .segment "MIDCODE2"
+; latch: HOLD without ARP: a key on, again: off (nolat 0; not while REC is
+; on). When that ends: what it kept let go
+latch:  lda cur+S_FLAGS
+        and #FL_ARP|FL_HOLD
+        eor #FL_HOLD
+        ora q_rec
+        cmp nolat
+        beq @r
+        sta nolat
+        cmp #0
+        beq @r
+        ldx #63
+@k:     stx p_k
+        jsr key_rel
+        ldx p_k
+        dex
+        bpl @k
+@r:     rts
+        .popseg
+
 ; pedal: SHIFT LOCK (or SUSTAIN clicked) let up: the notes it held let go
 pedal:  lda mat+KM_LSHIFT/8
         ora pedal2
         and #$80
-        cmp ped
+        ldx nolat               ; (HOLD: its own way, no pedal)
+        bne :+
+        txa
+:       cmp ped
         beq @r
         sta ped
-        cmp #0
+        tax
         bne @r
         ldx vlast
 :       lda v_sus,x
@@ -3588,30 +3674,30 @@ draw_modes:
         jsr lit_h
 @nh:    lda q_on                ; PLAY, REC
         beq @np
-        ldx #3
+        ldx #4
         ldy #14
         jsr lit_h
 @np:    lda q_rec
         beq @nr
         ldx #2
-        ldy #19
+        ldy #20
         jsr lit_h
 @nr:    lda cur+S_FLAGS
         and #FL_SLIDE
         beq @ns
         ldx #4
-        ldy #23
+        ldy #24
         jsr lit_h
 @ns:    lda d_on                ; DRUMS, FILL
         beq @nd
         ldx #4
-        ldy #29
+        ldy #30
         jsr lit_h
 @nd:    lda d_fl
         ora d_req
         beq @nf
         ldx #3
-        ldy #35
+        ldy #36
         jsr lit_h
 @nf:    lda cur+S_LAY           ; the layout's name into its button
         asl a
@@ -5999,12 +6085,12 @@ bar_lay_n: .byte "PIANO   "
         .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|", UNI_NAME, " ~", KEY_SUST, "SUSTAIN", 0
 lay_nm: .byte "PIANO   ORGAN   BASSES  JANKO   HARMONY "
         .assert * - lay_nm = NLAY*8, error, "lay_nm: 8 a layout"
-bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> ^- ^+ CHANGE  {", ' ', "S{", ' ', "P{", ' ', "A{", ' ', "C{", ' ', "E|PLAY  {", KEY_SIL, "S{", KEY_SIL, "T{", KEY_SIL, "O{", KEY_SIL, "P|QUIET", 0
+bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> ^- ^+ CHANGE  {", ' ', "S{", ' ', "P{", ' ', "A{", ' ', "C{", ' ', "E|", PLAY_T, "|PLAY {", KEY_SIL, "S{", KEY_SIL, "T{", KEY_SIL, "O{", KEY_SIL, "P|QUIET", 0
 .define SND_NAME "SOUND"
 tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS {", KEY_CTRL, "C{", KEY_CTRL, "T{", KEY_CTRL, "R{", KEY_CTRL, "L|~", KEY_TAB+PG_SOUND, SND_NAME, 0
 tab_s:  .byte 4, 9, 13, 17, 28      ; the tabs' columns, their lengths
 tab_n:  .byte 4, 3, 3, 5, 5
-bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD {", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE {", KEY_CBM_D, "DRUMS {", KEY_CBM_F, "FILL", 0
+bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD ~", KEY_CBM_P, PLAY_T, "{", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE ~", KEY_CBM_D, PLAY_T, "{", KEY_CBM_D, "DRUM {", KEY_CBM_F, "FILL", 0
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
 txt_held:   .byte "HELD ", 0
@@ -6221,7 +6307,9 @@ seq_def:
         .res 8, $FF
         .assert * = KB_SOLID+8, lderror, "KB_SOLID"
         .segment "FONT"         ; chars14_mac, where the VIC-II sees RAM
-font:   .incbin "chars14_mac.bin", 0, $E0*8
+font:   .incbin "chars14_mac.bin", 0, $9C*8
+        .byte $FF, $9F, $87, $81, $81, $87, $9F, $FF   ; CH_PLAY: a play triangle, as
+        .incbin "chars14_mac.bin", $9D*8, ($E0-$9D)*8  ;  DEEPNOTE's (the reversed pound's place)
 FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
 
         .segment "BSS"
@@ -6407,6 +6495,7 @@ rp_key:    .res 1               ; the key that may repeat
 rp_cnt:    .res 1
 ped:       .res 1               ; the pedal: $80 down
 pedal2:    .res 1               ;  by the mouse
+nolat:     .res 1               ; 0: HOLD's keys go on and off (latch)
 ped_s:     .res 1               ;  as shown
 ms_note:   .res 1               ; the mouse's note asked for, sounding
 ms_man:    .res 1

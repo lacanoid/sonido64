@@ -203,6 +203,7 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 | UILAB | $E0 | `LK_HEART` | a heart (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E0.png) | cmds/uilab_x.inc:716 |
 | UILAB | $E1 | `LK_NOPE` | a cross (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E1.png) | cmds/uilab_x.inc:717 |
 | DEEPNOTE | $E0 | `CH_PLAY` | ▶, the PLAY toggle stopped (0.11) | spare | | cmds/deepnote.s |
+| ORGEL, HARMONIC | $9C | `PLAY_T` ($5C in a button's text) | ▶, DEEPNOTE's, on the buttons that play | the reversed `\` | | cmds/orgel.s |
 | DEEPNOTE | $E1 | `CH_STOP` | ■, the PLAY toggle playing | spare | | cmds/deepnote.s |
 
 81 codes in all: 35 from the sources' bytes (two of them chars14_mac's `_` moved, two Minibench's blanks), and CALC's 46 halves of its 23 large characters, computed.
