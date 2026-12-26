@@ -19,7 +19,7 @@ The C64's keyboard is four rows of about 10-12 keys. A layout says what each key
 | Layout | The rows | Good for |
 | --- | --- | --- |
 | **PIANO** | KLANG's: Z S X D C ... and Q 2 W 3 E R ..., one long keyboard of about two and a half octaves | melodies, as now in KLANG |
-| **MANUALS** | two keyboards stacked, as an organ's: the lower (Z row with A row's black keys) and the upper (Q row with the number row's), each its own instrument, octave and SIDs; **COUPLE**, one toggle, plays the upper's sound with the lower too; a split point instead of two rows (keys left of it the bass) | an organ, a bass and a lead, two sounds at once |
+| **ORGAN** (MANUALS until 0.85) | two keyboards stacked, as an organ's: the lower (Z row with A row's black keys) and the upper (Q row with the number row's), each its own instrument, octave and SIDs; **COUPLE**, one toggle, plays the upper's sound with the lower too; a split point instead of two rows (keys left of it the bass) | an organ, a bass and a lead, two sounds at once |
 | **BASSES** | an accordion's buttons (the Stradella system): columns in fifths (... Eb Bb F C G D A E ...), the rows a bass note and the major, minor and seventh chord on it; with the right SHIFT its counter-bass (the third) and the diminished; FROM moves the columns; the whole keyboard, no split | a whole chord on one key: a waltz or a polka with one hand |
 | **JANKO** | rows of whole tones, a semitone apart (the Jankó keyboard's idea): every scale and chord has the same shape in every key | learning and playing in any key with one fingering |
 | **HARMONY** (ISOMORPHIC in the design) | a harmonic table: across a fifth, up a third, so a triad is three neighbouring keys | chords by shape; a grid player's layout |
@@ -46,7 +46,7 @@ As on a small synth's step sequencer:
 ## The screen
 
 ```
-ORGEL  MANUALS ========================o
+ORGEL  ORGAN ==========================o
  PLAY  ARP  SEQ  SOUND
  UPPER  STRINGS     OCT 4   SID 2 3   R
  LOWER  ORGAN 16'8' OCT 3   SID 1     L
@@ -74,13 +74,13 @@ ORGEL  MANUALS ========================o
 | **new**: the arpeggiator | | 0.6 KB |
 | **new**: the step sequencer and its grid (shared with LESSONS's GRID and the drum app) | | 1.5 KB |
 
-About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, three voices: MANUALS then shares the three).
+About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, three voices: ORGAN then shares the three).
 
 ## In order
 
 | Step | What |
 | --- | --- |
-| 1 (built, 0.01) | PIANO and MANUALS, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
+| 1 (built, 0.01) | PIANO and ORGAN, COUPLE, every SID, UNISON, sustain on SHIFT LOCK; the keys read on the timer; setups saved |
 | 2 (built, 0.01) | the arpeggiator; the chord named |
 | 3 (built, 0.01) | the sequencer: step time, patterns, live transpose, chains |
 | 4 (built, 0.01) | BASSES, JANKO, HARMONY, with their phantom tables |
@@ -104,7 +104,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Voices**: voice *v* on SID *v* mod *n*, so notes alternate between the SIDs. A new note takes a free voice of its manual's SIDs, else one let go, else one held by the pedal, else a layer, else the oldest. A voice let go rests two frames after its release; when none is free, the longest let go is cut (after 0.2 s) so that one is ready.
 
-**Keys**: F1, F2 the layout; F3 the page; RETURN the sounds' list and back; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + L SLIDE; C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
+**Keys**: F1, F2 the layout, on the page PLAY; F3 the page; RETURN the sounds' list and back; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + L SLIDE; C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
 **A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start). **An `.ORG64` file** (USR, 848 bytes; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 8, the setup taken, the pattern shown, 0, the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
 
@@ -112,7 +112,7 @@ Chosen on the way:
 
 - COUPLE is an organ's: a key of the lower manual takes the upper's same key down with it (its sound, its octave); in PIANO, not split, it puts a second sound (WITH) on every key.
 - UNISON: one more voice on each other SID of the manual, about 6 cents apart; with one SID a second voice on it. It never takes a held note's voice.
-- Each manual has its set of SIDs: MANUALS starts with the lower on the odd ones, the upper on the even; a set with none there means all.
+- Each manual has its set of SIDs: ORGAN starts with the lower on the odd ones, the upper on the even; a set with none there means all.
 - The split (PIANO) is a field, LEFT OF a key; the left hand has the lower manual's settings.
 - Each layout keeps its own setting when F1 leaves it; only what KEEP put in a setup is asked about before quitting.
 - **Phantom keys**: a key that completes a rectangle in the matrix is played when it sounds well with the others, else held back when its rival sounds better; F keys, RUN/STOP and SHIFT LOCK are never taken from a chord.

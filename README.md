@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **ORGEL: the layout MANUALS is ORGAN** (the user), and F1 and F2 go to the page PLAY, where the layout's keys are.
 - **INSTALLER: INSTALL FROM and INSTALL ON on its second page** (the user: "we should not presuppose '/sd/' or 'run64' folder, let the user choose the image anywhere"): from the drive it was started from, or, by SOURCE (S), another drive or a .d81 anywhere in the Ultimate's storage, mounted or not. INSTALL ON leaves that drive out. Without a choice the mounted disk's image is found by what is in it, whatever its name and folder.
 - **INSTALLER reads the disk straight from the Ultimate too**: the .d81 it is on, found as `RUN64-MAIN.D81` (or `SONIDO64.D81`) in `RUN64/` or the root of the SD card or a USB stick, is read by the DOS target, not over the serial bus; it must hold the very `INSTALL.INF` of the mounted disk, and every file's sum is checked. Else the bus, as before. The page says `READING: DIRECT` and `WRITING: DIRECT`, or `BUS` and why. On the user's U64: 2:17, all checked (7:04 with only the writing direct, 11 minutes over the bus).
 - **ALJABR64: always a way back to the worksheet** (the user: "i got into a console mode, but couldn't return to the worksheet. stop+restor took me to the blue ready screen"): at the `>` prompt F3 or RUN/STOP goes back whatever is on the line (F3 typed `sheet` after it), and RUN/STOP + RESTORE comes to the worksheet too, all kept, where it left ALJABR64 without asking.

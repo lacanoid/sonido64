@@ -5,8 +5,8 @@
 ;   ORGEL                        the eight setups built in
 ;
 ; The C64's keys play every SID found (1 to 8). F1 the layout: PIANO, one
-; long keyboard (Z S X D ... and Q 2 W 3 ...), MANUALS, two stacked as an
-; organ's, or BASSES, JANKO, HARMONY (orgellay.inc); each manual its own instrument of the library (.IN64, KLANG's),
+; long keyboard (Z S X D ... and Q 2 W 3 ...), ORGAN, two manuals, one
+; above the other, or BASSES, JANKO, HARMONY (orgellay.inc); each manual its own instrument of the library (.IN64, KLANG's),
 ; octave, volume and SIDs. F5 COUPLE, F7 UNISON; SHIFT LOCK the sustain
 ; pedal. F3 the page: PLAY, SOUND (the library's list). C= + 1 to 8 the
 ; setups, C= + K and a number keeps one, C= + O and S the files. C= + A the
@@ -139,7 +139,7 @@ MSG_TIME = 150                  ; frames a message stays
 
 NLAY     = 5                    ; the layouts
 LAY_PIANO = 0
-LAY_MAN  = 1
+LAY_MAN  = 1                    ; (ORGAN)
 LAY_BAS  = 2                    ; (orgellay.inc: the C64's keys)
 LAY_JAN  = 3
 LAY_HAR  = 4
@@ -534,8 +534,8 @@ cur_put:
         bpl :-
         rts
 
-; k_lay: F1: the next layout, as it was last (each keeps its own setting);
-; k_layb: F2, the one before
+; k_lay: F1: the next layout, as it was last (each keeps its own setting),
+; on the page PLAY; k_layb: F2, the one before
 k_lay:  ldx cur+S_LAY
         inx
         cpx #NLAY
@@ -557,6 +557,8 @@ lay_go: txa
         jsr cur_get
         lda #0
         sta curset
+        .assert PG_PLAY = 0, error, "lay_go: PG_PLAY"
+        sta page                ; (its keys to be seen)
         jsr changed
         jsr draw_screen
         jmp loop
@@ -1330,7 +1332,7 @@ changed:
 @k:     lda pk_semi,x
         ldy cur+S_LAY
         beq @pia
-        ldy #0                  ; MANUALS: the Z row the lower, the Q row
+        ldy #0                  ; ORGAN: the Z row the lower, the Q row
         cpx #17                 ;  the upper, both from C
         bcc @got
         sbc #12
@@ -5817,7 +5819,7 @@ bar1:   .byte " C=+ {", KEY_CBM_O, "OPEN {", KEY_CBM_S, "SAVE {", KEY_CBM_K, "KE
 bar_lay: .byte " {", KEY_F1, "F{", KEY_F1, "1|"
 bar_lay_n: .byte "PIANO   "
         .byte "{", KEY_F5, "F{", KEY_F5, "5|COUPLE {", KEY_F7, "F{", KEY_F7, "7|UNISON ~", KEY_SUST, "SUSTAIN", 0
-lay_nm: .byte "PIANO   MANUALS BASSES  JANKO   HARMONY "
+lay_nm: .byte "PIANO   ORGAN   BASSES  JANKO   HARMONY "
         .assert * - lay_nm = NLAY*8, error, "lay_nm: 8 a layout"
 bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   {", KEY_SIL, "S{", KEY_SIL, "P{", KEY_SIL, "A{", KEY_SIL, "C{", KEY_SIL, "E|SILENCE", 0
 tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS ~", KEY_TAB+PG_SOUND, "SOUND", 0

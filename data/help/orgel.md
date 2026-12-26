@@ -4,7 +4,7 @@ The C64 as an instrument: its keys play every SID found.
 
 `ORGEL NAME` opens the setups NAME.ORG64; `ORGEL` alone its own eight.
 
-- `F1` (F2 back) the layout: PIANO, one long keyboard (`Z` S X D C, then `Q` 2 W 3 E); MANUALS, two, as an organ's: the Z row the lower, the Q row the upper; BASSES, JANKO, HARMONY (below)
+- `F1` (F2 back) the layout: PIANO, one long keyboard (`Z` S X D C, then `Q` 2 W 3 E); ORGAN, two keyboards: the Z row the lower, the Q row the upper; BASSES, JANKO, HARMONY (below)
 - SHIFT LOCK the sustain pedal: down, the notes go on; or click SUSTAIN
 - `F5` COUPLE: the lower plays the upper's sound too (PIANO: two sounds on every key)
 - `F7` UNISON: each note on every SID, a little apart
