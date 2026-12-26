@@ -18,6 +18,8 @@ The first run64's `patch64` (`tools/patch64.s`) copies BASIC and the KERNAL to t
 | `/R` | the ROMs again |
 | `/F` | apply a patch though the ROM is not the one it was made for, or an entry point changes |
 
+Run64 in a folder of a big drive: a patch not in the current folder is looked for in home's `PATCHES`.
+
 From BASIC (a patched machine has no shell), `RUN` shows what is patched and asks for the rest of the line: `PATCHES? /G MINE`.
 
 genpatch is an option, not a program: it shares the copying, the compare and the format, so it costs about 0.5 KB. Patches can thus be made by hand: `POKE` the RAM (or assemble there), try it, `PATCH64 /G NAME`.

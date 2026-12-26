@@ -24,7 +24,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | XDOS64 | 14647 | 58 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 15545 | 62 | the text and BASIC editor |
 | CHECKLIST | 19672 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 14929 | 59 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| READ | 15106 | 60 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14302 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |

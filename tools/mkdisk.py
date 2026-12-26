@@ -29,7 +29,9 @@ A manifest's lines (# starts a comment):
                               INSTALL.INF), made from the files above, which
                               go in home but those of the FOLDERs named (an
                               app, NAME.R64, and STAY's always in home; the
-                              names in STAY with a ! kept when there already)
+                              names in STAY with a ! kept when there already;
+                              a FOLDER with a ~: its files were in home once,
+                              an old one there is scratched)
     include FILE              another manifest's lines (a group), here
     if VAR / if VAR=VALUE     the lines up to `end` only when VAR is set
     end                       (not empty or 0) / equals VALUE
@@ -78,7 +80,11 @@ class Disk:
         """INSTALL.INF: "RUN64 0.83,BLOCKS,FILES", then a line a file, those in
         home first: FOLDER,NAME,TYPE,BLOCKS,SUM[,K]. SUM: INSTALLER's, each
         byte added to twice the sum (and its bit 15), 16 bits, in hex; K:
-        kept when it is there already (the user may have changed it)."""
+        kept when it is there already (the user may have changed it).
+        TYPE X: not a file, a name scratched in home (not in FILES)."""
+        moved = [d.rstrip('~') for d in folders if d.endswith('~')]
+        folders = [d.rstrip('~') for d in folders]
+        gone = []
         stay = {s.rstrip('!').upper(): s.endswith('!') for s in stay.split(',')}
         out, total = [], 0
         for d, n, t, src in self.files:
@@ -92,6 +98,8 @@ class Disk:
                 s = (s * 2 + (s >> 15 & 1) + b) & 0xFFFF
             if n in stay or n.endswith('.R64') or d.lower() not in folders:
                 d = ''
+            if d.lower() in moved and d:
+                gone.append(f',{n},X,0,0000')
             blocks = -(-len(data) // 254)
             total += blocks
             out.append((d, f'{d},{n},{t},{blocks},{s:04X}' + (',K' if stay.get(n) else '')))
@@ -101,7 +109,7 @@ class Disk:
         order = [''] + [d.upper() for d in folders]
         out.sort(key=lambda x: order.index(x[0]))
         text = f"RUN64 {self.vars.get('RELEASE', '')},{total},{len(out)}\r" + ''.join(
-            l + '\r' for _, l in out)
+            l + '\r' for l in gone + [l for _, l in out])
         path = os.path.join(self.build, name.split(',')[0].lower())
         if len(text) >= 0x1100:
             fail(where, f'{path}: {len(text)} bytes: INSTALLER has room for 4351')

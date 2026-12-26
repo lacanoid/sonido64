@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **INSTALLER: more folders**: HELP (the 24 help pages), PATCHES and LESSONS besides TEXTS, MUSIC, SOUNDS, MATH, DEMOS, TESTS (the user: "sort of like files are grouped on disks"). Over an older install, ours of these names in home are removed. READ 0.13 opens a help page from home's HELP when it is not in the current folder, so `HELP PIP`, `PIP /?` and the pages' links work from any folder; CLI128 (0.09), which shows the pages itself, looks in the folder HELP of the current one. PATCH64 finds `BANNER` in home's PATCHES the same way. The programs stay beside RUN64: they are started by name.
 - **INSTALLER shows the time**: while it copies, and what it took when done or stopped (still 0.02; the user: "it could show the time"). By CIA 2's clock, which goes on while the serial bus stops the KERNAL's.
 - **Fixed**: `BOOT 9:` and `BOOT /D9` start the disk in drive 9 (BOOT 0.02; it was an error). PATCH64 0.02 takes `20:NAME` to `30:NAME` too, and says `?BAD DRIVE` for a number that is none. DISKUTIL: a space between REREAD and PROFILE (the user's report).
 - **ULTSPEED 0.01**, a small test on the DEV disk (TOOLS): how fast is the Ultimate's own file access, beside its drive, at the turbo and straight into the REU? ([docs/FILEAPI.md](docs/FILEAPI.md#next)).

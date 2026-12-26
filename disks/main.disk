@@ -18,8 +18,8 @@ file apps.prg -apps
 r64 prefs sysinfo
 r64 tasks
 include texts.group
-file calc.pet calc.md,s
 include help.group
+file calc.pet calc.md,s
 # MUSIC: the showcase pieces, PRELUDE, CHASE (the rest on midi.d81)
 folder music
 each %.mid %.mid,u tour groove nocturne prelude fat chain chase
@@ -62,5 +62,6 @@ folder tests
 prg hello oops tbuf
 include system.group
 # what INSTALLER copies, and where: these in folders, the rest beside RUN64
-install install.inf,s -apps!,release.chk!,alarms.sn64!,readme.txt,calc.md texts music sounds math demos tests
+# (the programs and what they load by name; ~: beside RUN64 until 0.84)
+install install.inf,s -apps!,release.chk!,alarms.sn64!,readme.txt,cli128,prefs128,imon128,vi128 texts help~ music sounds math lessons~ patches~ demos tests
 folder

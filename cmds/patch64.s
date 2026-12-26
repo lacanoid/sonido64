@@ -365,7 +365,9 @@ name:   lda drive
         rts
 
 ; load: nm from dv to fend: p its first line, f_lo, f_hi; carry set: told
-load:   ldx nf
+load:   lda #0
+        sta hp_try
+        ldx nf
         cpx #NF_MAX
         bcc :+
         ldx #t_many-t_msg
@@ -376,8 +378,9 @@ load:   ldx nf
         ldx #<nm
         ldy #>nm
         jsr SETNAM
+        lda dv
+@op:    tax
         lda #1
-        ldx dv
         ldy #0
         jsr SETLFS
         lda #0
@@ -387,6 +390,8 @@ load:   ldx nf
         bcc @in
         cmp #5
         beq @dev
+        jsr pa_home             ; run64 in a folder: home's PATCHES
+        bcc @op
         jsr status              ; the drive's words (its light off)
         sec
         rts
@@ -427,6 +432,66 @@ load:   ldx nf
         rts
 @not:   ldx #t_nopat-t_msg
         jmp fail
+
+; pa_home: nm not there: run64 in a folder of a big drive has its patches in
+; PATCHES there (docs/INSTALL.md, Home). Carry clear: that name set, A the
+; drive; not for a drive given (9:NAME) that is another
+pa_home:
+        lda hp_try
+        bne @no
+        inc hp_try
+        lda HM_MARK
+        cmp #HM_SET
+        bne @no
+        lda dv
+        cmp HM_DRV
+        beq :+
+        cmp drive
+        bne @no
+:       ldy nl
+        cpy #17
+        bcs @no
+        lda #'/'
+        sta hp_nm
+        sta hp_nm+1
+        ldx #0
+:       lda HM_PATH,x
+        sta hp_nm+2,x
+        inx
+        cpx HM_LEN
+        bcc :-
+        ldy #0
+:       lda hp_dir,y
+        sta hp_nm+2,x
+        inx
+        iny
+        cpy #hp_n
+        bcc :-
+        ldy #0
+:       lda nm,y
+        cmp #':'
+        beq @no
+        sta hp_nm+2,x
+        inx
+        iny
+        cpy nl
+        bcc :-
+        inx
+        inx
+        txa
+        ldx #<hp_nm
+        ldy #>hp_nm
+        jsr SETNAM
+        lda HM_DRV
+        sta dv
+        clc
+        rts
+@no:    sec
+        rts
+hp_dir: .byte "PATCHES/:"
+hp_n = * - hp_dir
+HM_NOCODE = 1
+        .include "home.inc"     ; (HOME's names alone)
 
 ; scan: the file at p, mode A; carry set: told, not to be applied
 scan:   sta mode
@@ -1437,6 +1502,8 @@ dv:     .res 1
 patched: .res 1                 ; 1: we run on the RAM's ROMs
 nm:     .res NAMEW
 nl:     .res 1
+hp_try: .res 1                  ; 1: home's PATCHES looked at
+hp_nm:  .res 2+HM_MAX+hp_n+16
 ay:     .res 1                  ; where in the command line
 fend:   .res 2                  ; past the last file
 nf:     .res 1                  ; the files

@@ -54,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.12"
+.define READ_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -120,9 +120,9 @@ MSG_LONG = 250                  ;  an error
 ; the rows: MAXR of them, three tables (each row's start, low and high,
 ; and its flags) from R_BASE; the text from TXT to TXT_END
 MAXR     = $0600                ; (a multiple of 256)
-R_BASE   = $5200                ; ($5100 before 0.07: CRSR right; $4F00 before 0.05, the swap's chooser;
+R_BASE   = $5300                ; ($5200 before 0.13: home's HELP; $5100 before 0.07: CRSR right; $4F00 before 0.05, the swap's chooser;
                                 ;  $4E00 before 0.03, the wheel)
-TXT      = R_BASE + 3*MAXR      ; $6300: 26.2 KB of text
+TXT      = R_BASE + 3*MAXR      ; $6500: 25.7 KB of text
 TXT_END  = $CBFF                ; (the CR after the text at most here)
 
 ; a row's flags
@@ -1465,10 +1465,10 @@ draw_title:
         lda #<txt_title
         ldy #>txt_title
         jsr puts
-        ldx #0                  ; the name (up to 22 characters shown)
+        jsr ttl_nm              ; the name, no path
 :       cpx flen
         beq :+
-        cpx #22
+        cpx ttl_e
         beq :+
         lda fname,x
         jsr scr_rev
@@ -2851,6 +2851,94 @@ sb_drag:
 ; ---------------------------------------------------------------------------
 ; Files
 
+; hm_help: a page NAME.MD not there (A = 62): run64 in a folder of a big
+; drive has the help pages in HELP there (docs/INSTALL.md, Home): carry
+; clear: fname and drive are now that one
+        .pushseg
+        .segment "HICODE"
+; ttl_nm: X = the name's place in fname, past a path; ttl_e: 22 on
+ttl_nm: ldx flen
+:       dex
+        bmi :+
+        lda fname,x
+        cmp #':'
+        bne :-
+:       inx
+        txa
+        clc
+        adc #22
+        sta ttl_e
+        rts
+
+hm_help:
+        cmp #62
+        beq :+
+@no:    sec
+        rts
+:
+        lda hp_try
+        bne @no
+        lda HM_MARK
+        cmp #HM_SET
+        bne @no
+        ldy flen                ; .MD, no path, and room for one
+        cpy #4
+        bcc @no
+        lda fname-3,y
+        cmp #'.'
+        bne @no
+        lda fname-2,y
+        and #$7F
+        cmp #'M'
+        bne @no
+        lda fname-1,y
+        and #$7F
+        cmp #'D'
+        bne @no
+        ldx #0
+:       lda fname,x
+        cmp #':'
+        beq @no
+        inx
+        cpx flen
+        bcc :-
+        tya
+        clc
+        adc #2+hp_n
+        adc HM_LEN
+        cmp #NAME_MAX+LINK_MAX+1
+        bcs @no
+        sta flen
+        tax                     ; the name to the right
+:       lda fname-1,y
+        sta fname-1,x
+        dex
+        dey
+        bne :-
+        ldy #hp_n               ; "HELP/:", the path, "//" before it
+:       lda hp_dir-1,y
+        sta fname-1,x
+        dex
+        dey
+        bne :-
+        ldy HM_LEN
+:       lda HM_PATH-1,y
+        sta fname-1,x
+        dex
+        dey
+        bne :-
+        lda #'/'
+        sta fname
+        sta fname+1
+        lda HM_DRV
+        sta drive
+        inc hp_try
+        clc
+        rts
+hp_dir: .byte "HELP/:"
+hp_n = * - hp_dir
+        .popseg
+
 ; doc_open: the file fname (flen) opened on drive, as ftype (S, U, P; 0
 ; any: SEQ, then USR, then PRG on a type mismatch); carry set: not opened,
 ; the drive's answer on the status line (the text shown kept)
@@ -2859,8 +2947,9 @@ doc_open:
         ldy #>txt_reading
         jsr msg
         lda #0
+        sta hp_try
+doc_ag: lda #0
         sta try_n
-        lda #0
         jsr SETNAM              ; the command channel
         jsr cmd_open
         bcs @drv
@@ -2903,10 +2992,17 @@ doc_open:
         clc
         rts
 @kerr:  jsr read_status
-@bad:   jsr CLRCHN
+@bad:   pha
+        jsr CLRCHN
         lda #LF_FILE
         jsr CLOSE
+        pla
+        pha
         jsr cmd_close
+        pla
+        jsr hm_help             ; (a help page: home's)
+        bcs @drv
+        jmp doc_ag
 @drv:   lda #<txt_none
         ldy #>txt_none
         jsr msg_drv
@@ -3463,6 +3559,8 @@ FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .segment "BSS"
 drive:     .res 1               ; the text's drive
 mydrv:     .res 1               ; the drive READ came from
+hp_try:    .res 1               ; 1: home's HELP looked at (doc_open)
+ttl_e:     .res 1               ; (the title bar: the name's end)
 adrive:    .res 1               ; the drive from /Dn (0: none)
 ftype:     .res 1               ; the file's type: S, U, P (0: any)
 ta_d:      .res 1               ; (take_args)

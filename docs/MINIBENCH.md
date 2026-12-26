@@ -119,7 +119,7 @@ Our disks are laid out in fake folders, display only (everything is still loaded
 | Where | sonido64.d81 | plain.d64 |
 | --- | --- | --- |
 | the top | RUN64 (first; hidden by Bench), RELEASE.CHK, README.TXT, the apps KLING, MIDIPLAY, KLANG, PREFS, SYSINFO, TASKS (`NAME.R64`), -APPS | RUN64, KLING, MIDIPLAY, KLANG, -APPS |
-| TEXTS | the manual's texts, CALC.MD, the help pages | - |
+| TEXTS | the manual's texts, the help pages | - |
 | MUSIC | the MIDI files | TOUR, NOCTURNE, CHAIN |
 | SOUNDS | KLING's tables (`.SN64`), but UI.SN64 | the same |
 | MATH | CALC's .CAL examples | - |

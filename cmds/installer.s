@@ -673,7 +673,13 @@ p_copy: lda #<b_copy
         bcs @last
         jsr go_dir
         bcs @drv
-        jsr one
+        lda l_type              ; a file of ours that was in home once
+        cmp #'X'
+        bne :+
+        cmdt c_scr
+        jsr command_n
+        jmp @l
+:       jsr one
         bcs @fail
         inc count
         lda blk

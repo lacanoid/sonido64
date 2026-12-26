@@ -96,11 +96,44 @@ h_open: lda nlen
 ; h_show: the file exp (nlen) from sh_drive, a screen at a time
 h_show: lda sh_drive
         jsr there_a
-        bcs @nodrv
+        bcs @nd
+        jsr h_open
+        bcs @nd
+        bne :+
+        jmp @there
+@nd:    jmp @nodrv
+:
+        jsr h_close             ; not there: in HELP here? (run64 in a
+        ldx nlen                ;  folder of a big drive)
+:       lda exp-1,x
+        sta exp-1+h_dirn,x
+        dex
+        bne :-
+        ldx #h_dirn
+:       lda h_dir-1,x
+        sta exp-1,x
+        dex
+        bne :-
+        lda nlen
+        clc
+        adc #h_dirn
+        sta nlen
         jsr h_open
         bcs @nodrv
         beq @there
-        jsr h_close             ; not there: said, and the drive's status
+        jsr h_close
+        lda nlen                ; no: the name again, its status
+        sec
+        sbc #h_dirn
+        sta nlen
+        ldx #0
+:       lda exp+h_dirn,x
+        sta exp,x
+        inx
+        cpx nlen
+        bne :-
+        jsr h_open
+        jsr h_close             ; said, and the drive's status
         lda #<h_none
         ldy #>h_none
         jsr puts
@@ -354,6 +387,8 @@ h_cls:  lda #$93                ; a clear screen, the cursor at its top
 h_def:  .byte "CLI128"          ; HELP alone: CLI128.MD
 h_defn = * - h_def
 h_md:   .byte ".MD"
+h_dir:  .byte "/HELP/:"        ; (from the current folder)
+h_dirn = * - h_dir
 h_none: .byte "?NO HELP PAGE ", 0
 h_more: .byte $12, " ", $D3, $D0, $C1, $C3, $C5, ": MORE, ", $C4, $C5, $CC
         .byte ": BACK, ", $D1, ": QUIT ", $92, 0

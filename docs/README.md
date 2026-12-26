@@ -123,7 +123,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
 | [**KLING**](https://github.com/lacanoid/sonido64/blob/main/README.md) (until 0.54 Sonido64), the sound effect editor | `.SN64` tables | 0.57 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
-| [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.12 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
+| [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.13 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
 | [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.42 | [EDITOR.md](EDITOR.md) |
 | [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.31 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 | [**FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF .FTH .ALJ` (RUN runs, OPEN loads) | FORTRAN 0.25 (C128 0.27), COBOL 0.24 (C128 0.26) with .DBF and the listing scrolled, POLYDBF's room, APL 0.23 (C128 0.23), FORTH 0.06 (C128 0.06) (CAVE, a text adventure; C64: the editor, .FTH files, our words, FILE words), ALJABR64 0.04 (C64: the worksheet, the `>` prompt: exact numbers, rules and sets, `use "FILE"`, expand, simplify, diff, solve, factor, polynomial division and GCD), XBASE 0.01 (C64: a dot prompt on `.DBF` tables) | [LANGUAGES.md](LANGUAGES.md) |
@@ -138,7 +138,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**Minibench**](MINIBENCH.md) (ubench, bench, mb64) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG); B boots a program or a whole disk image, SHIFT+B the disk in drive 8 | 0.83 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.17 | [CLI.md](CLI.md#imon) |
 | **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.25 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-cli) |
-| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.08 | [C128.md](C128.md) |
+| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.09 | [C128.md](C128.md) |
 | [VI128](VI128.md) | vi for C128 mode, 80 columns on the VDC: command and insert modes, motions (`f t ; ,` too), operators with counts, undo, `.`, search, `:s` (plain text), `:w :q :e`; help on F7; SEQ files (ASCII with `/A`) | 0.03 | [VI128.md](VI128.md) |
 
 ### Commands: run from a shell's command line
@@ -184,7 +184,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.02 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.01 | [SUSPEND.md](SUSPEND.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.42 | [EDITOR.md](EDITOR.md) |
-| [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.12 | [READ.md](READ.md) |
+| [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.13 | [READ.md](READ.md) |
 | [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.57 | [FILES.md](FILES.md) |
 | [imon's own](CLI.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [CLI.md](CLI.md#imon) |
 

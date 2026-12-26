@@ -14,7 +14,7 @@ The user, 2026-12-18: "some kind if installer app, which copies/updates run64 to
 - **A program that uses the tape buffer** takes HOME with it: Bench (its place in the REU) and CLI (its copy there) put it back. Without an REU such a program never came back.
 - **TURBO's stub** was at the same bytes: with HOME it goes to BUF's end; a command line longer than 70 characters then runs at 1 MHz.
 
-**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); HELP's pages and other bare names only while the folder is home. **KICK64** (0.07) finds the starter BOOT64 on any drive and offers it ([CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive)).
+**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); bare names only while the folder is home (but help pages, READ 0.13, and patches: home's HELP and PATCHES are looked in). **KICK64** (0.07) finds the starter BOOT64 on any drive and offers it ([CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive)).
 
 **Seen in VICE 3.10** with a CMD native partition (a D2M image, drive 10), with and without an REU. VICE changes the current folder when a file is opened by a path, so a document in another folder than home could not be opened there by the program started from home; whether the Ultimate does the same is the first thing to try on it.
 
@@ -43,7 +43,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 3. **Copying**: the bar, the file, `12 OF 100`, the time so far (CIA 2's clock; the last page says what it took). Each file is read whole, its sum checked, then `S:NAME` and a write under its own type. RUN/STOP stops: the file being written is scratched.
 4. **Finished**: `LOAD"BOOT64",10`. Or not: the file, the drive's answer, TRY AGAIN (all of it over again).
 
-- **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real (TEXTS, MUSIC, SOUNDS, MATH, DEMOS, TESTS); the rest is home's.
+- **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real (TEXTS, HELP, MUSIC, SOUNDS, MATH, LESSONS, PATCHES, DEMOS, TESTS); the rest is home's: every program, as it is started by its bare name (BIN and TOOLS as folders need a search path: [below](#programs-in-folders)). A line of type `X` (a folder with a `~` in the manifest) is a name to scratch in home, where it was until 0.84.
 - **Kept when there already** (`K`, the user's changes): `-APPS`, `RELEASE.CHK`, `ALARMS.SN64`. After a newer release PREFS SCAN makes `-APPS` new. Files of your own names are not touched; one that has a name of ours is replaced, so a folder that is there is asked about first.
 - **The folder is made at the root of the partition the drive is in** (`CD//`), reached with `CD:`; no path in a name is needed to copy.
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
@@ -51,12 +51,20 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 - **Room**: a new folder needs the blocks free, else it is removed again; over an old one the drive's `72,DISK FULL` tells.
 - **Limits**: a file over 31744 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
 
+## Programs in folders
+
+Not built: BIN, TOOLS and SYSTEM as real folders. A program there is not found from elsewhere: CLI looks in the current folder (`*:NAME`: home), Bench's `-APPS` says `*://:NAME.R64`, PREFS SCAN and UPDATEDB list home alone. It would take:
+
+1. CLI: a word that is not in the current folder looked for in home, then home's BIN, then TOOLS.
+2. `-APPS`: the folder with the name (`*://TOOLS/:CALC.R64`), written by SCAN and UPDATEDB from the folders, read by Bench, GETINFO, READ's EDIT and CHOOSE's swap.
+3. SYSTEM (UBENCH, XDOS64, GETINFO, MB64) last, if ever: the starters and the launcher name them.
+
 ## What was missing (checked in the code before home, 0.83)
 
 - **Built since the design**: `SYS:` and `PROG:` (xdos64 with an REU, [FILEAPI.md](FILEAPI.md#as-built-083-step-4)): names through `f_open` only, and `SYS:` has a drive, no path. The REU's shell (`xl_shell`) comes back from any folder.
 - **No path anywhere**: KEEP has the shell's drive and name (12); nothing knows the folder.
 - **`//:NAME` is the partition's root, not home**: the launcher (`l_hook`; then the bare name), Bench (`MB64.CFG`, `-APPS`, GETINFO, TXED64, KLING, MIDIPLAY, every app of its table), GETINFO (`-APPS`, its EDIT), READ (TXED64), CHOOSE's swap (KLANG, READ, KLING), PREFS SCAN and UPDATEDB (`-APPS`).
-- **The bare name is the current folder**: CLI's `CLI.APP` and its `*:NAME` commands, Bench's `XDOS64`, MIDIPLAY's `GM.IN64`, HELP's pages.
+- **The bare name is the current folder**: CLI's `CLI.APP` and its `*:NAME` commands, Bench's `XDOS64`, MIDIPLAY's `GM.IN64`, HELP's pages (0.85: home's HELP).
 - **Bench started from a folder shows the root**: its first listing sends `CD//` (`ps_root`).
 - **Without an REU** the way back is the disk: lost when a program was run from another folder.
 
