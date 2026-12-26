@@ -35,12 +35,12 @@
         .include "sys.inc"
         .include "proginfo.inc"
         .include "caps.inc"
-        .include "keep.inc"
+        .include "curdrv.inc"
         .include "driver.inc"
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
         .include "ultapi.inc"
 
-.define INFO_VERSION "0.22"
+.define INFO_VERSION "0.23"
 .define ARGS_TEMPLATE "IMAGE,/F,/D,/K,/C,/E" ; (CLI's INFO ?, HELP)
 
         .segment "ZEROPAGE"
@@ -65,11 +65,8 @@ CAP_END = $A000
 
 start:  tsx
         stx sp_save
-        lda FA                  ; the drive INFO came from (8 if lower)
-        cmp #8
-        bcs :+
-        lda #8
-:       sta home
+        cur_drive               ; CLI's current drive, else its own
+        sta home
         jsr args
         jsr core_up             ; (xdos64's API: 0 none)
         sta api

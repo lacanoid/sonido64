@@ -9,7 +9,7 @@ A program's name and its arguments, `PIP $ /L`, or one of CLI's own:
 - `!` the line before again, `X` leave
 - `?` the commands' names
 
-Or a [defined command](COMMANDS.MD): DIR, COPY, HELP ... `*:NAME` runs NAME from CLI's drive, `9:NAME` from drive 9; `NAME ?` shows its template.
+Or a [defined command](COMMANDS.MD): DIR, COPY, HELP ... A program not in this folder is looked for in `C:`, `TOOL:` and run64's own folder. `*:NAME` runs NAME from CLI's drive, `9:NAME` from drive 9; `NAME ?` shows its template.
 
 **Batch files** `EXECUTE NAME A B` or `. NAME A B` runs `NAME.BAT`, numbered lines of commands (`%1` `A`, `%0` NAME; `;` a note; `-` before a line: on after an error); RUN/STOP stops it. `STARTUP.BAT` runs when CLI starts; hold C= to skip it.
 

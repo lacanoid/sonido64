@@ -448,11 +448,19 @@ cmd_run:
         lda drive
 .endif
         sta k_dev
+.ifdef BATCH
+        jsr find                ; here, else in C:, TOOL:, home
+.endif
         lda sh_drive            ; the program comes back to imon
         jsr sh_self
         ldx #$FA                ; a fresh stack for BASIC
         txs
+.ifdef BATCH
+        jsr sh_arm              ; (find looked for NAME.R64)
+        jmp (sh_lrun)
+.else
         jmp sh_run
+.endif
 
 ; report: how the program ended (after the launcher brought us back)
 report: lda ended

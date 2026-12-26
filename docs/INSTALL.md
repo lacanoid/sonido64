@@ -91,11 +91,21 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 
 ## Programs in folders
 
-Not built: BIN, TOOLS and SYSTEM as real folders. A program there is not found from elsewhere: CLI looks in the current folder (`*:NAME`: home), Bench's `-APPS` says `*://:NAME.R64`, PREFS SCAN and UPDATEDB list home alone. It would take:
+**CLI, built** (0.26; `find` in `imon/amon.inc`). A name is looked for, as NAME then NAME.R64, in:
 
-1. CLI: a word that is not in the current folder looked for in home, then home's BIN, then TOOLS.
-2. `-APPS`: the folder with the name (`*://TOOLS/:CALC.R64`), written by SCAN and UPDATEDB from the folders, read by Bench, GETINFO, READ's EDIT and CHOOSE's swap.
-3. SYSTEM (UBENCH, XDOS64, GETINFO, MB64) last, if ever: the starters and the launcher name them.
+1. the current folder (`*:NAME`: home); a `NAME.BAT` there comes before the rest
+2. `C:`, then `TOOL:`: the assign ([FILEAPI.md](FILEAPI.md#as-built-083-step-4)), else the folder `BIN` (for `C:`) or `TOOLS` in home
+3. home
+
+`8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).
+
+Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimate. VICE goes to the folder of a path it is given, even when the file is not there.
+
+**Not built**: the folders themselves (INSTALLER still puts BIN's and TOOLS's programs beside RUN64), and:
+
+1. `-APPS`: the folder with the name (`TOOL:CALC.R64`), written by SCAN and UPDATEDB, read by Bench, GETINFO, READ's EDIT and CHOOSE's swap.
+2. `C:` and `TOOL:` set at the start, as `SYS:`.
+3. INSTALLER last. SYSTEM (UBENCH, XDOS64, GETINFO, MB64) stays in home: the starters and the launcher name them.
 
 ## What was missing (checked in the code before home, 0.83)
 

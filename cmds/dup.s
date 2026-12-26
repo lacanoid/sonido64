@@ -36,10 +36,11 @@
 
         .include "sys.inc"
         .include "proginfo.inc"
+        .include "curdrv.inc"   ; cur_drive
 ULT_XDOS = 1                    ; (xcall: rx_put, rx_get: the undo copy)
         .include "ultapi.inc"
 
-.define DUP_VERSION "0.07"
+.define DUP_VERSION "0.08"
 
 HDR    = $3000                  ; the header block (1541: 18,0; 1581: 40,0)
 BAM    = $3100                  ; the BAM, 2 blocks (1541: 18,0 again;
@@ -80,11 +81,8 @@ start:  tsx
         stx sp_save
         lda #0
         sta uo_said
-        lda FA                  ; the drive DUP came from (8 if lower)
-        cmp #8
-        bcs :+
-        lda #8
-:       sta drive
+        cur_drive               ; CLI's current drive, else its own
+        sta drive
         lda BUF                 ; a token: run from BASIC, the loop
         bmi repl
         jsr do_line

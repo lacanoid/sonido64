@@ -17,10 +17,11 @@
 
         .include "sys.inc"
         .include "proginfo.inc"
+        .include "curdrv.inc"   ; cur_drive
 ULT_XDOS = 1
         .include "ultapi.inc"
 
-.define CLIP_VERSION "0.02"
+.define CLIP_VERSION "0.03"
 
 KEY_RETURN = $0D
 IMG     = $3000                 ; CLIPBOARD.CLP made or loaded here (4 KB)
@@ -39,11 +40,9 @@ CB_ZP = cb_zp
 
         .segment "CODE"
 
-start:  lda FA                  ; the drive CLIP came from (8 if lower)
-        cmp #8
-        bcs :+
-        lda #8
-:       sta drive
+start:
+        cur_drive               ; CLI's current drive, else its own
+        sta drive
         lda BUF                 ; a token: run from BASIC, no arguments
         bmi show
         ldy COUNT

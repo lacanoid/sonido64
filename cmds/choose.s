@@ -18,6 +18,7 @@
 
         .include "sys.inc"
         .include "proginfo.inc"
+        .include "curdrv.inc"   ; cur_drive
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
@@ -33,7 +34,7 @@ SCREEN   = $0400
 SPR_DATA = $3E00                ; the pointer (block $F8)
 CIA1_PRA = $DC00                ; keyboard columns, joystick 2
 
-.define CHOOSE_VERSION "0.31"
+.define CHOOSE_VERSION "0.32"
 
         .segment "ZEROPAGE"
 ch_p:   .res 2
@@ -55,11 +56,8 @@ start:  lda #0
         sta xmode
         sta stay
         sta mask
-        lda FA                  ; the current drive
-        cmp #8
-        bcs :+
-        lda #8
-:       sta ch_drive
+        cur_drive               ; CLI's current drive, else its own
+        sta ch_drive
         ldx #ch_tdef_end-ch_tdef ; the title: CHOOSE's
 :       lda ch_tdef,x
         sta ch_t_title,x

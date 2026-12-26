@@ -1,6 +1,6 @@
 # DUP, the disk tool
 
-DUP 0.07 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the main, CLI and languages disks): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there. 7298 bytes, 29 blocks.
+DUP 0.08 (`cmds/dup.s` on `common/dupcore.inc`, `DUP` in BIN on the main, CLI and languages disks): the disk's directory and blocks, as [pip](PIP.md) works on files. Named after RT-11's Device Utility Program, PIP's companion there. 7298 bytes, 29 blocks.
 
 ## What it does
 
@@ -29,7 +29,7 @@ The verbs:
 
 `9:` before a word, or alone, means drive 9 (`DUP INFO 9:`, `DUP TYPE 9:NOTES SEQ`, `DUP @9:I0`); else DUP's own drive. `PAT` takes `*` and `?` as the DOS's do; a folder is named by its label (`TO GAMES`). **Every verb that writes asks first** (0.04), naming the drive and the disk as read from its header, as [DISKUTIL.md](DISKUTIL.md#safety) does: `SORT DRIVE 9, "OLD NAME" T9? (Y/N)` (NEW says `FORMAT`). Y goes on, any other key (RUN/STOP too) says `CANCELLED` and nothing is written. SORT, MOVE, FOLDER, TYPE, LOCK and UNLOCK ask before their first block is written (`NO CHANGE`: not asked). INFO, CHECK, BLOCK, INIT and DRIVE write nothing and ask nothing. **`/F` (force) on any verb asks nothing**, as pip's `/F`.
 
-**From CLI**: `FORMAT` runs `*:DUP NEW %`, `RELABEL` `*:DUP LABEL %`, `VALIDATE` `*:DUP VALIDATE %` (CLI.APP, CLI 0.19), as COPY runs pip. DUP uses the drive it came from, so with CLI on another drive the drive is written: `FORMAT 9: "NAME,ID"`.
+**From CLI**: `FORMAT` runs `*:DUP NEW %`, `RELABEL` `*:DUP LABEL %`, `VALIDATE` `*:DUP VALIDATE %` (CLI.APP, CLI 0.19), as COPY runs pip. DUP works on CLI's current drive (0.08; the drive it came from before); another is written: `FORMAT 9: "NAME,ID"`.
 
 ## Its prompt
 

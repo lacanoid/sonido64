@@ -398,28 +398,7 @@ sh_r64: ldx k_len
         beq @r
         dex
         bne :-
-        lda k_len
-        ldx #<BUF
-        ldy #>BUF
-        jsr SETNAM
-        lda #SH_LF
-        ldx k_dev
-        ldy #0
-        jsr SETLFS
-        sty sh_t                ; (Y 0: not 0 when it is not there)
-        dec sh_t
-        jsr OPEN                ; (no device: carry set, so not looked at)
-        bcs @cl
-        ldx #SH_LF
-        jsr CHKIN
-        bcs @cl
-        jsr CHRIN               ; its first byte: read, or a timeout
-        jsr READST
-        sta sh_t
-@cl:    jsr CLRCHN
-        lda #SH_LF
-        jsr CLOSE
-        lda sh_t
+        jsr sh_there
         beq @r                  ; NAME is there
         ldx #0                  ; the line's end
 :       lda BUF,x
@@ -448,6 +427,33 @@ sh_r64: ldx k_len
         sta COUNT
 @r:     rts
 sh_ext: .byte $2E, $52, $36, $34    ; ".R64"
+
+; sh_there: Z set (sh_t 0) when an OPEN of BUF's name (k_len) on k_dev
+; reads something
+sh_there:
+        lda k_len
+        ldx #<BUF
+        ldy #>BUF
+        jsr SETNAM
+        lda #SH_LF
+        ldx k_dev
+        ldy #0
+        jsr SETLFS
+        sty sh_t                ; (Y 0: not 0 when it is not there)
+        dec sh_t
+        jsr OPEN                ; (no device: carry set, so not looked at)
+        bcs @cl
+        ldx #SH_LF
+        jsr CHKIN
+        bcs @cl
+        jsr CHRIN               ; its first byte: read, or a timeout
+        jsr READST
+        sta sh_t
+@cl:    jsr CLRCHN
+        lda #SH_LF
+        jsr CLOSE
+        lda sh_t
+        rts
 .endif
 
 sh_arm: jsr sh_hooked

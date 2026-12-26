@@ -157,13 +157,13 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 - **The core keeps them small.** The core does not read the text file: the shell (or the ASSIGN program) reads it and hands the core a compact table ([INTERNALS.md](INTERNALS.md#assigns-in-the-core)). The table lives in the REU's XDOS partition (0.83: no room under the KERNAL).
 - **Everywhere, through the KERNAL** (planned): a special build of xdos64 hooks the KERNAL's OPEN, LOAD and SAVE (their vectors at $031A, $0330, $0332), so any program, not only our shells, can open `SYS:NOTES` and get a file on any device and in any directory. The hook changes the name and the device, then goes on to the KERNAL's own routine; a name without an assign passes untouched.
 - **Search paths** (planned): an assign may stand for several places (`C:` = `8://C/`, `9://TOOLS/`, as the Amiga's multiple assigns and `PATH`); a file not found in the first is looked for in the next. Through the hook, a program finds its files wherever they are on the system.
-- **A command directory**, as the Amiga's `C:`: when a typed name is neither internal nor defined, imon looks for the program on the current drive, then in `C:` if it is assigned.
+- **A command directory**, as the Amiga's `C:`: built in CLI 0.26 ([INSTALL.md](INSTALL.md#programs-in-folders)): the current folder, then `C:`, `TOOL:` and home.
 
 ## What imon does with a typed line
 
 1. An **internal** command (`$ @ # X ?`) is done at once.
 2. Else the first word is looked up in the **defined** commands; its line, with `%` filled in, is what runs (an internal command or a program).
-3. Else it is a **program**: on the current drive, then in `C:`.
+3. Else it is a **program**: on the current drive, then (CLI) in `C:`, `TOOL:` and home.
 4. An assign at the start of a spec is replaced by what it stands for.
 5. The program gets the rest of the line as its arguments (BUF and COUNT, [SHELL.md](SHELL.md#arguments)); the launcher loads it, runs it, and comes back.
 

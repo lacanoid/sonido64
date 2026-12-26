@@ -411,6 +411,7 @@ spec:
 .ifdef BATCH
         lda #0
         sta sp_h
+        sta sp_n
 .endif
         lda drive
         sta ldev
@@ -461,10 +462,220 @@ spec:
         cmp #31
         bcs @back
         sta ldev
+.ifdef BATCH
+        sta sp_n                ; (that drive: find looks nowhere else)
+.endif
         iny
         rts
 @back:  ldy sv
         rts
+
+.ifdef BATCH
+; find: the program in BUF (k_len, COUNT) on k_dev, or where it is: NAME
+; in the current folder (home, for "*:NAME"), unless NAME.BAT is there,
+; then in C:, TOOL: and home, each NAME then NAME.R64 (docs/INSTALL.md, Programs in folders).
+; Found: BUF, k_len, COUNT and k_dev say where. Nowhere: all as it was.
+; C: and TOOL: are assigns, else the folders BIN and TOOLS in home; with
+; neither an assign nor home (a system on a disk) nothing more is asked of
+; the drive than sh_r64 does. "8:NAME" or a path: there alone. X:NAME with
+; an assign X: is there
+FD_N    = 3                     ; the places: C:, TOOL:, home
+find:   ldx #88
+:       lda BUF,x
+        sta fd_buf,x
+        dex
+        bpl :-
+        ldy k_len
+        sty fd_len
+        lda sp_n
+        bne @here
+:       lda BUF-1,y             ; the bare name: after the last ":"
+        cmp #':'
+        beq :+
+        dey
+        bne :-
+:       sty fd_nm
+        tya
+        beq @bare
+        lda sp_h                ; (a path: home's, by "*:", or typed)
+        bne @bare
+        lda BUF                 ; a letter: an assign's name?
+        cmp #'A'
+        bcc @here
+        lda fd_len
+        ldx #<fd_buf
+        ldy #>fd_buf
+        jsr fd_as
+        bcs @here
+@here:  jmp sh_r64
+@bare:  ldx #0                  ; anywhere else to look?
+:       stx fd_i
+        jsr fd_at
+        php
+        jsr fd_back
+        plp
+        bcc @look
+        ldx fd_i
+        inx
+        cpx #FD_N
+        bne :-
+        beq @here
+@look:  jsr fd_try
+        beq fd_r
+        jsr fd_back             ; NAME.BAT here comes first (the load then
+        lda sp_h                ;  says not there: bt_nf runs it)
+        bne @go
+        ldx k_len
+        ldy #0
+:       lda bat_ext,y
+        sta BUF,x
+        inx
+        iny
+        cpy #4
+        bne :-
+        stx k_len
+        jsr sh_there
+        beq fd_back
+@go:    ldx #0
+@l:     stx fd_i
+        jsr fd_at
+        bcs @nx
+        jsr fd_try
+        beq fd_r
+@nx:    ldx fd_i
+        inx
+        cpx #FD_N
+        bne @l
+; fd_back: the command line as it was
+fd_back:
+        ldx #88
+:       lda fd_buf,x
+        sta BUF,x
+        dex
+        bpl :-
+        lda fd_len
+        sta k_len
+        sta COUNT
+        lda ldev
+        sta k_dev
+fd_r:   rts
+
+; fd_try: NAME, then NAME.R64, there: Z set
+fd_try: lda #$FF                ; (sh_r64 asks nothing when it has a ".")
+        sta sh_t
+        jsr sh_r64
+        lda sh_t
+        beq :+
+        jsr sh_there
+:       rts
+
+; fd_at: BUF, k_len, COUNT, k_dev for the name in the place X (0 C:,
+; 1 TOOL:, 2 home); carry set: no such place, or no room for its path
+fd_at:  cpx #2
+        beq @home
+        ldy fd_as_i,x           ; "C:" or "TOOL:" and the name
+        ldx #0
+:       lda fd_txt,y
+        sta exp,x
+        inx
+        iny
+        cmp #':'
+        bne :-
+        ldy fd_nm
+:       lda fd_buf,y
+        sta exp,x
+        inx
+        iny
+        cpy fd_len
+        bcc :-
+        txa
+        ldx #<exp
+        ldy #>exp
+        jsr fd_as
+        bcc fd_ok
+        ldx fd_i                ; not assigned: the folder in home
+@home:  lda HM_MARK
+        cmp #HM_SET
+        bne fd_no
+        lda HM_DRV
+        sta k_dev
+        ldy fd_hm_i,x           ; (home: "" after the path)
+        ldx #0
+        lda #'/'
+        sta BUF
+        sta BUF+1
+:       lda HM_PATH,x
+        sta BUF+2,x
+        inx
+        cpx HM_LEN
+        bne :-
+:       lda fd_txt,y            ; "BIN/", "TOOLS/", then ":"
+        sta BUF+2,x
+        inx
+        iny
+        cmp #':'
+        bne :-
+        inx
+        inx
+        ldy fd_nm
+:       lda fd_buf,y
+        sta BUF,x
+        inx
+        iny
+        cpy fd_len
+        bcc :-
+; fd_args: the name in BUF, X long: the rest of the line after it
+fd_args:
+        stx k_len
+        stx COUNT
+        ldy fd_len
+:       lda fd_buf,y
+        sta BUF,x
+        beq fd_ok
+        inx
+        iny
+        cpx #89
+        bcc :-
+fd_no:  sec                     ; (too long)
+        rts
+fd_ok:  clc
+        rts
+
+; fd_as: A, X/Y a name NAME:REST: with an assign NAME:, in BUF as its
+; drive takes it, k_dev the drive, the arguments after it; else carry set
+fd_as:  jsr SETNAM
+        jsr has_xd
+        bne fd_no
+        lda #1                  ; (channel 15's names are left alone)
+        ldx ldev
+        ldy #0
+        jsr SETLFS
+        lda #FAS_RES
+        xcall "f_assign"
+        bcs fd_no
+        lda FNADR+1             ; (as it was: not an assign's form)
+        cmp #>AS_BUF
+        bne fd_no
+        lda FA
+        sta k_dev
+        ldx #0
+:       cpx FNLEN
+        beq fd_args
+        lda AS_BUF,x
+        sta BUF,x
+        inx
+        cpx #60
+        bcc :-
+        rts
+
+fd_txt: .byte "C:"
+fd_t1:  .byte "TOOL:"
+fd_h0:  .byte "BIN/:"
+fd_h1:  .byte "TOOLS/"
+fd_h2:  .byte ":"
+fd_as_i: .byte 0, fd_t1-fd_txt
+fd_hm_i: .byte fd_h0-fd_txt, fd_h1-fd_txt, fd_h2-fd_txt
+.endif
 
 ; dir_pip: Y at "$": with a switch after it (/B, /L: "/", a letter, then
 ; no letter; not //DIR/) the line becomes "*:PIP $8: ...", pip's
@@ -720,16 +931,20 @@ tmpl_q: ldy COUNT
 tq_show:
         lda ldev                ; NAME, or NAME.R64 when NAME is not there
         sta k_dev
+.ifdef BATCH
+        jsr find
+.else
         jsr sh_r64
+.endif
         lda k_len
         ldx #<BUF
         ldy #>BUF
         jsr SETNAM
-        lda ldev
+        lda k_dev
         jsr there_a
         bcs tq_nodrv
         lda #2
-        ldx ldev
+        ldx k_dev
         ldy #0
         jsr SETLFS
         jsr OPEN
@@ -805,6 +1020,11 @@ xb:     .res 1                  ; exp's place before a %N
 sv:     .res 1
 .ifdef BATCH
 sp_h:   .res 1                  ; 3: "*:" and home on CLI's drive ("//:")
+sp_n:   .res 1                  ; not 0: "8:" was typed
+fd_buf: .res 89                 ; (find) the command line as it was,
+fd_len: .res 1                  ;  its name's length,
+fd_nm:  .res 1                  ;  where the bare name starts
+fd_i:   .res 1                  ; the place looked in
 .endif
 ldev:   .res 1                  ; the drive a program is loaded from
 nlen:   .res 1

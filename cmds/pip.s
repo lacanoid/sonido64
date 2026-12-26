@@ -42,8 +42,9 @@
 
         .include "sys.inc"
         .include "proginfo.inc"
+        .include "curdrv.inc"   ; cur_drive
 
-.define PIP_VERSION "0.08"
+.define PIP_VERSION "0.09"
 
 .import __TABLE_RUN__
 TAB      = __TABLE_RUN__        ; the directory read: 32 bytes an entry,
@@ -83,11 +84,8 @@ FD_P = np
 
 start:  tsx
         stx sp_save
-        lda FA                  ; the drive pip came from (8 if lower)
-        cmp #8
-        bcs :+
-        lda #8
-:       sta drive
+        cur_drive               ; CLI's current drive, else its own
+        sta drive
         jsr jiffy               ; LOAD only when it is faster (fast)
         lda BUF                 ; a token: run from BASIC, the loop
         bmi repl

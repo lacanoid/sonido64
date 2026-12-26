@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **CLI finds programs in `C:` and `TOOL:`** (0.86, CLI 0.26; the user: "cli and bench can use assigns to find bin and tools, no?"; "use C: instead of BIN: for better conformity with amiga convetions"): a name not in the current folder is looked for there, then in home ([docs/INSTALL.md](docs/INSTALL.md#programs-in-folders)); they are assigns, or without one the folders `BIN` and `TOOLS` in home, so it works without an REU. `X:NAME` runs a program through any assign. PIP, DUP, CLIP, INFO and CHOOSE now work on CLI's current drive, wherever they were found.
 - **CLI's COPY works again (PIP 0.08)**: since PIP 0.06, so in 0.84 too, a copy said `1 BYTES` and wrote nothing; joining files (`A=B+C`) was not affected.
 - **The file chooser no longer closes by itself in MIDIPLAY** (the user: "choose closing by itself still a problem"): a click made while the directory was read counted when the list was there, on whatever the pointer was over by then, OK or CANCEL too; the same in the other programs with this chooser. A RETURN still held after a folder opened does not open its first file.
 - **PRELUDE15MIX: closer sounds, synth-like** (the user: "use more similar instuments, so that changes are more subtle"; "prefer synth like sounds"): six leads over synth basses, 8 sounds in 49 changes.

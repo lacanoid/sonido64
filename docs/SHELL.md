@@ -59,7 +59,7 @@ Each shell defines `SHELL_ID` and `SHELL_FILE` (the file it is loaded again from
 
 ## The current drive and directory
 
-- The program finds the drive it was loaded from in FA ($BA): its "current drive".
+- The program finds the drive it was loaded from in FA ($BA): its "current drive". CLI may have found it on another drive (`*:NAME`, `C:`), so a command that works on files takes `cur_drive` (`common/curdrv.inc`): the drive of CLI's prompt when CLI ran it, else FA (PIP, DUP, CLIP, INFO, CHOOSE; BOOT and PATCH64 have their own).
 - The current directory is the drive's own (sd2iec, CMD, the Ultimate): the shell goes there with `CD:` before running, so the program finds its files beside it by plain name.
 - The shell does not keep a path: it lists whatever directory the drive is in when it comes back. A program that changes directory leaves the shell there.
 
