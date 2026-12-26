@@ -129,8 +129,8 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $6300                ; the compact events, up to MBUF_END (0.36: the chord, seeking; $6200, 0.36: 24 voices' variables below; 0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
-MBUF_END = $A600                ;  (17152 bytes, 19310 in 0.28, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
+MBUF     = $6600                ; the compact events, up to MBUF_END (0.36: the sounds' banks, the chord, seeking; $6200, 0.36: 24 voices' variables below; 0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
+MBUF_END = $A600                ;  (16896 bytes, 19310 in 0.28, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to
                                 ;  $AA00 until 2026-12-13: a KB more for
@@ -197,20 +197,22 @@ TL_ROW   = 4                    ;  a row a channel in use (rows 4-19),
 TL_HELP  = 21                   ;  the keys
 NM_LEN   = 10                   ; a track's name: its first 10 letters
 TL_SCOL  = 15                   ;  the sound's column; the voices'
-TL_VCOL  = 28
+TL_VCOL  = 32                   ;  then M (muted) or S (alone), column 39
 PK_ROW   = 4                    ; the list of sounds (I): a panel beside the
-PK_H     = 16                   ;  tracks (0.35): 16 names, columns 28-39
-PK_COL   = 28
+PK_H     = 16                   ;  tracks (0.35): 16 names, columns 21-39
+PK_W     = NM_LMAX+3
+PK_HC    = PK_COL+3             ;  (its banks' letters)
+PK_COL   = 21                   ;  (0.36: a bank A-O: "01 GRAND PIANO")
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B9                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $BB                  ;  then MBUF's 85); the head's first byte
                                 ;  ($B2: the track list's names in it; $B3,
                                 ;  0.23: ch_used the track's number; $B4,
                                 ;  0.24: MBUF from $5700, its pointers;
                                 ;  $B5, 0.26: from $5800; $B6, 0.27: $5A00;
                                 ;  $B7, 0.28: $5A92; $B8, 0.36: 24 voices;
-                                ;  $B9: from $6300)
+                                ;  $B9: from $6300; $BA: $6400)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -938,13 +940,16 @@ ESC_TEMPO = $14
 ESC_END   = $15
 
 ; getb: A = the next byte (Y and the flags its)
-getb:   ldy #0
+getb:   ldy rl_on               ; (a long song: in the REU)
+        bne @reu
         lda (rp),y
-        inc rp
+@n:     inc rp
         bne :+
         inc rp+1
 :       tay
         rts
+@reu:   jsr getb_r
+        jmp @n
 
 ; event: the item's event (kind); the track's end: teof
 event:  ldx kind
@@ -1317,8 +1322,8 @@ own_lib:
 ; lib_check: LIB holds a library (as far as lp): the pointers set, carry
 ; clear; else carry set
 lib_check:
-        ldx #3                  ; "IN64", version 2, 3 (layers) or 4
-:       lda LIB,x               ;  (chains)
+        ldx #3                  ; "IN64", version 2, 3 (layers), 4
+:       lda LIB,x               ;  (chains) or 5 (the names)
         cmp txt_in64,x
         bne @bad0
         dex
@@ -1326,7 +1331,7 @@ lib_check:
         lda LIB+4
         cmp #2
         bcc @bad0
-        cmp #5
+        cmp #6
         bcs @bad0
         lda LIB+6               ; b banks, k kits: 1 and more
         beq @bad0
@@ -1408,27 +1413,13 @@ lib_check:
         bcs @bad
         dex
         bne @kt
-        lda ip                  ; the names: 12 n bytes
-        sta p_names
-        lda ip+1
-        sta p_names+1
-        lda lib_n               ; their end: 12 n = 8 n + 4 n
-        sta m1
-        lda #0
-        sta m1+1
-        lda #12
-        sta m2
-        lda #0
-        sta m2+1
-        jsr mul16
-        lda p_names
-        clc
-        adc prod
-        sta ip
-        lda p_names+1
-        adc prod+1
-        sta ip+1
-        jsr @inside2
+        lda lp                  ; the names; their index after the data
+        cmp #<(nm_ix+1)
+        lda lp+1
+        sbc #>(nm_ix+1)
+        bcs @bad
+        lda LIB+4
+        jsr lib_names
         bcs @bad
         lda LIB+4               ; the layers (version 3), the chains (4)
         jsr lib_layers
@@ -1453,16 +1444,8 @@ lib_check:
         lda ip+1
         sbc lp+1
         rts
-@inside2:                       ; carry clear: ip <= lp
-        lda lp
-        cmp ip
-        lda lp+1
-        sbc ip+1
-        bcc :+
-        clc
-        rts
-:       sec
-        rts
+nm_ix = LIB_END-32              ; (libnames.inc)
+        .include "libnames.inc"
 
 ; lib_builtin: the built-in library in LIB: a sound for each General MIDI
 ; family (program / 8), the drums (instrument 16, a key 12 up)
@@ -2034,9 +2017,15 @@ cv_nomidi:
 convert:
         lda #0
         sta fpos
+        sta fpos+1
+        sta rl_ok
+        sta rl_pg
+        sta rl_on
         sta fend
         sta ferr
         sta toolong
+        lda #>MBUF_END
+        sta put_end
         jsr chunk_head          ; the header
         bcs cv_nomidi
         ldx #3
@@ -2149,7 +2138,8 @@ cv_chunk:
         ldy #>txt_notrk
         sec
         rts
-:       clc
+:       jsr rl_end
+        clc
         rts
 
 ; chunk_head: a chunk's 8 bytes into hbuf, its length into crem; carry
@@ -2249,16 +2239,22 @@ cgetb:  lda crem
 ; the KB read, after LOADING (0.10). A kept
 cv_page:
         inc fpos
-        lda fpos
+        bne :+
+        inc fpos+1
+:       lda fpos
         and #3
         bne activity
         ldx #STA_ROW
         ldy #9                  ; (after " LOADING ")
         jsr at
+        lda fpos+1
+        lsr a
+        sta m1
         lda fpos
-        lsr a
-        lsr a
-        ldx #0                  ; (one digit or two: 63 at most)
+        ror a
+        lsr m1
+        ror a
+        ldx m1
         jsr putnum
         lda #<txt_kb
         ldy #>txt_kb
@@ -2347,6 +2343,8 @@ cv_track:
         lda lp
         sta t_beg_lo,x
         lda lp+1
+        clc
+        adc rl_pg               ; (a long song's pages in the REU before)
         sta t_beg_hi,x
         lda #$FF                ; no channel yet
         sta cur_ch
@@ -2799,9 +2797,10 @@ put_fe: lda #0
         rts
 
         .segment "CODE"
-; put: A into MBUF at lp; full: toolong set, nothing written (A kept)
+; put: A into MBUF at lp; full: MBUF to the REU (put_full), else toolong
+; set, nothing written (A kept)
 put:    ldy lp+1
-        cpy #>MBUF_END
+        cpy put_end
         bcs @full
         ldy #0
         sta (lp),y
@@ -2809,8 +2808,112 @@ put:    ldy lp+1
         bne :+
         inc lp+1
 :       rts
-@full:  sty toolong
+@full:  jmp put_full
+
+        .segment "HICODE"
+; A long song (0.36, the user: "can we support longer song in midiplay with
+; reu?"): MBUF full, its bytes go to the cache's bank, from page 1 on, and
+; it is filled again; the song is then played from there, a byte at a time
+; (getb_r). The bank whole ours: rl_ok. rl_pg: the pages gone before MBUF's
+RL_STEP = >(MBUF_END-MBUF)-1    ; MBUF's pages, its last one kept
+put_full:
+        ldy rl_ok
+        beq @no
+        ldy put_end             ; (the bank's end)
+        cpy #>MBUF_END
+        bne @no
+        pha
+        txa
+        pha
+        lda rl_pg
+        bne :+
+        sta rq_page             ; the first: slot 0's head there no more
+        sta rq_len+1
+        lda #1
+        sta rq_len
+        lda #$90
+        ldx #<rl_pg             ; (a 0)
+        ldy #>rl_pg
+        jsr rq_dma
+:       jsr rl_flush
+        ldy #0                  ; its last page the first now: put_note may
+:       lda MBUF_END-$100,y     ;  write to the item before
+        sta MBUF,y
+        iny
+        bne :-
+        ldx #>MBUF+1
+        stx lp+1
+        lda e_hp+1
+        sec
+        sbc #RL_STEP
+        sta e_hp+1
+        lda rl_pg
+        clc
+        adc #RL_STEP
+        sta rl_pg
+        eor #$FF                ; 255 - it: the pages left
+        cmp #RL_STEP+1
+        bcs :+
+        adc #>MBUF
+        sta put_end
+:       pla
+        tax
+        pla
+        jmp put
+@no:    inc toolong
         rts
+
+; rl_flush: MBUF up to lp to the REU at page rl_pg + 1
+rl_flush:
+        lda lp
+        sta rc_lp
+        lda lp+1
+        sta rc_lp+1
+        lda rl_pg
+        sta rq_page
+        jsr rq_size
+        lda #$90
+        jmp rq_data
+
+; rl_end: (converted) a long song's rest there too, its tracks' places in
+; the bank (from page 1), rl_on its bank + 1
+rl_end: lda rl_pg
+        beq rl_r
+        jsr rl_flush
+        ldx ntracks
+:       lda t_beg_hi-1,x
+        sec
+        sbc #>MBUF-1
+        sta t_beg_hi-1,x
+        dex
+        bne :-
+rl_here:
+        ldx rq_bank
+        inx
+        stx rl_on
+rl_r:   rts
+
+; getb_r: (Y rl_on) A = the byte at rp in the REU
+getb_r: dey
+        sty REU_BANK
+        lda #<gb
+        sta REU_C64
+        lda #>gb
+        sta REU_C64+1
+        lda rp
+        sta REU_ADDR
+        lda rp+1
+        sta REU_ADDR+1
+        lda #0
+        sta REU_LEN+1
+        sta REU_ACR
+        lda #1
+        sta REU_LEN
+        lda #$91
+        sta REU_CMD
+        lda gb
+        rts
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; The cache (0.10, docs/MIDI.md): a file converted is kept in the REU, so
@@ -2829,6 +2932,7 @@ rc_look:
         sta rc_on
         sta rc_hit
         sta rc_taken
+        sta rc_big
         lda app_xd              ; the core's: a REU, the EBR in its last
         beq @no               ;  bank's last page
         lda app_caps
@@ -2879,9 +2983,11 @@ rc_look:
         sta rq_bank
         ldy #15
         cmp (cp),y
-        bcc @on                 ; (it goes on into the next bank)
+        bcc @all                ; (it goes on into the next bank)
         dey
         lda (cp),y
+        cmp #$FF
+        beq @all
         cmp #2*RC_SLOT-1
         bcs @on
 @no:    clc
@@ -2894,6 +3000,7 @@ rc_look:
         bne @p
         lda rc_taken
         bne @no
+@all:   inc rl_ok
 @on:    inc rc_on
         lda #RC_SIG             ; the key
         sta rc_sig
@@ -2921,7 +3028,11 @@ rc_look:
         cmp #RC_SIG
         beq :+
         stx rc_empty
-:       ldy #RC_KEYLEN-1
+        bne @kl                 ; (always)
+:       lda MBUF+rl_on-rc_key
+        ora rc_big
+        sta rc_big
+@kl:    ldy #RC_KEYLEN-1
 @k:     lda MBUF,y
         cmp rc_key,y
         bne @nk
@@ -2933,10 +3044,10 @@ rc_look:
         cmp #2
         bcc @s
         ldx rc_slot
-        bmi @no               ; not kept
+        bmi @no2                ; not kept
         lda SHFLAG              ; SHIFT: read again
         lsr a
-        bcs @no
+        bcs @no2
         lda rc_pg,x             ; the head: ntracks ... rc_lp
         sta rq_page
         inc rq_page
@@ -2944,15 +3055,21 @@ rc_look:
         ldx #<rc_key
         ldy #>rc_key
         jsr rq_head
-        jsr rq_size             ; MBUF's bytes
+        lda rl_on
+        beq :+
+        jsr rl_here             ; (a long one: it stays there)
+        bne @hit
+:       jsr rq_size             ; MBUF's bytes
         lda #$91
         jsr rq_data
         lda rc_lp
         sta lp
         lda rc_lp+1
         sta lp+1
-        inc rc_hit
+@hit:   inc rc_hit
         sec
+        rts
+@no2:   clc
         rts
 
 ; rc_keep: the file just converted kept in the REU (a slot: its own, an
@@ -2961,8 +3078,14 @@ rc_look:
 rc_keep:
         lda rc_on
         beq @r
+        ldx #0                  ; a long song: slot 0, over both
+        lda rl_on
+        bne @k
         ldx rc_slot             ; its own
         bpl @k
+        ldx #0                  ; over a long one
+        lda rc_big
+        bne @k
         ldx rc_empty            ; an empty one
         bpl @k
         ldx #0                  ; the older (stamps: one byte, wrapping)
@@ -2981,6 +3104,7 @@ rc_keep:
         lda rc_pg,x
         sta rq_page
         lda rc_hit
+        ora rl_on               ; (its bytes there already)
         bne @hd
         lda lp
         sta rc_lp
@@ -4276,13 +4400,13 @@ dv_r:   rts
         ldx vi                  ; the instrument's name
         lda v_state,x
         bne :+
-        lda #<txt_blank12
-        ldy #>txt_blank12
+        lda #<txt_blank16
+        ldy #>txt_blank16
         jsr puts
         jmp @nx
 :       lda v_ins,x
         jsr put_iname
-@nx:    lda #CH_BLOCK           ; a layer: LAYER n, n the note's voice
+@nx:    lda #CH_BLOCK           ; a layer: Ln, n the note's voice
         jsr putc
         ldx vi
         lda v_state,x
@@ -4297,10 +4421,12 @@ dv_r:   rts
         ora #'0'
         jsr putc
         jmp @nv
-:       lda #<(txt_blank12+5)
-        ldy #>(txt_blank12+5)
+:       lda #<(txt_blank16+14)
+        ldy #>(txt_blank16+14)
         jsr puts
-@nv:    ldx vi                  ; a chain's step reached: >1, >2 (0.09)
+@nv:    lda #CH_BLOCK
+        jsr putc
+        ldx vi                  ; a chain's step reached: >1, >2 (0.09)
         lda v_state,x
         beq @nc
         lda v_cs,x
@@ -4462,34 +4588,10 @@ dv_more:
 @r:     rts
         .segment "CODE"
 
-; put_iname: the name of instrument A (12 letters: p_names + 12 x A);
-; put_in: its first Y
+; put_iname: the name of instrument A, 16 cells; put_in: Y cells
 put_iname:
-        ldy #12
-put_in: sty pi_n
-        sta m1
-        lda #0
-        sta m1+1
-        sta m2+1
-        lda #12
-        sta m2
-        jsr mul16
-        lda prod
-        clc
-        adc p_names
-        sta ip
-        lda prod+1
-        adc p_names+1
-        sta ip+1
-        ldy #0
-:       lda (ip),y
-        sty pc_y2
-        jsr putc
-        ldy pc_y2
-        iny
-        cpy pi_n
-        bcc :-
-        rts
+        ldy #NM_LMAX
+put_in: jmp nm_show
 
 ; puts4: 4 characters at A/Y
 puts4:  sta cp
@@ -4794,8 +4896,22 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 @move:
 @still: jsr wheel_poll           ; the wheel: as CRSR up/down (the lists
         lda wheel               ;  fit the screen: it moves the choice,
-        beq :+                  ;  a row a notch)
-        lda #KEY_DOWN
+        beq :+                  ;  a row a notch); over the panel of
+        ldx view                ;  sounds: those
+        cpx #3
+        bcc @wv
+        jsr mouse_cell
+        lda mc_col
+        cmp #PK_COL
+        bcc @wv
+        lda #1
+        bit wheel
+        bpl @ws
+        lda #<-1
+@ws:    jsr pk_move
+        clc
+        rts
+@wv:    lda #KEY_DOWN
         bit wheel
         bpl @wk
         lda #KEY_UP
@@ -5425,12 +5541,6 @@ tl_screen:
         lda view                ; (0.35) the panel's head over VOICES
         cmp #2
         bcc tl_help
-        ldx #TL_HEAD
-        ldy #PK_COL
-        jsr at
-        lda #<txt_pk1
-        ldy #>txt_pk1
-        jsr puts
 tl_help:                        ; the keys: the tracks', or the panel's
         inc tl_dirty
         ldx #TL_HELP
@@ -5541,7 +5651,7 @@ tl_rows:
         lda #COL_SEL
 @col:   ldy view                ; (to the panel, if it is there)
         cpy #2
-        ldy #38
+        ldy #39
         bcc :+
         ldy #PK_COL-2
 :       sty tl_w
@@ -5603,18 +5713,36 @@ tl_rows:
 :       lda #CH_BLOCK
         jsr putc
         ldx tl_c                ; its instrument (the drums: their kit's)
+        lda view
+        cmp #2
+        bcs @code
         cpx #DRUM_CH
         bne :+
         lda #<txt_drums
         ldy #>txt_drums
         jsr puts
         jmp @fl
+@code:  lda #<txt_kit           ; beside the panel: its number, C05
+        ldy #>txt_kit
+        cpx #DRUM_CH
+        beq @kit
+        lda ch_ins,x
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc #'A'
+        jsr putc
+        pla
+        jsr pk_num
+        jmp @nx
+@kit:   jsr puts
+        jmp @nx
 :       lda ch_ins,x
         jsr put_iname
-@fl:    lda view                ; (the panel there)
-        cmp #2
-        bcs @nx
-        lda dp                  ; the voices' 6 cells skipped (draw_tracks')
+@fl:    lda dp                  ; the voices' 6 cells skipped (draw_tracks')
         clc
         adc #8
         sta dp
@@ -5672,7 +5800,22 @@ tl_click:
         beq @no
         sec
         sbc #TL_ROW
+        bcs :+
+        cmp #<-1                ; the panel's head: a bank's letter
+        bne @no
+        cpx #2
         bcc @no
+        lda mc_col
+        sbc #PK_HC
+        bcc @no
+        cmp #15                 ; (A-O)
+        bcs @no
+        asl a
+        asl a
+        asl a
+        asl a
+        jmp pk_bank
+:
         cpx #2                  ; the panel (0.35)
         bcc :+
         ldy mc_col
@@ -5689,12 +5832,32 @@ tl_click:
 :       lda mc_col              ; on its sound: the list of sounds
         cmp #TL_SCOL
         bcc :+
-        cmp #TL_SCOL+12
+        cmp #TL_SCOL+NM_LMAX
         bcs :+
         lda #'I'
         .byte $2C
 :       lda #' '
         bne @k
+
+; pk_bank: a click on the bank from sound A on: the same place in it
+pk_bank:
+        cmp lib_n
+        bcs pc_no
+        sta tl_d
+        jsr pk_sync
+        bcs pc_no
+        lda pk_i
+        and #PK_H-1
+        ora tl_d
+        cmp lib_n               ; (the last bank may be shorter)
+        bcc :+
+        lda lib_n
+        sbc #1
+:       sta pk_i
+        jsr pk_set
+        inc tl_dirty
+        clc
+        rts
 
 ; pk_click: a click on the panel's row A: the sound there taken
 pk_click:
@@ -6201,9 +6364,14 @@ key_pre:
         cmp #KEY_RIGHT          ; (0.35: into the panel; <- closes it)
         beq @in
         cmp #KEY_BACK
-        bne @no
+        bne :+
         jmp pk_close
-@in:    jmp pk_open
+:       cpx #3                  ; the panel beside the tracks: F3, F5 its
+        bne @no                 ;  banks
+        cmp #KEY_F3
+        beq @pk
+        cmp #KEY_F5
+        bne @no
 @pk:    ldx #PK_NK-1
 :       cmp pk_keys,x
         beq @do
@@ -6214,6 +6382,7 @@ key_pre:
         pla
 @no:    clc
         rts
+@in:    jmp pk_open
 @do:    cpx #PK_NMOVE
         bcc @mv
         txa
@@ -6226,9 +6395,13 @@ key_pre:
         rts
 @mv:    lda pk_delta,x          ; (on to pk_move)
 
-; pk_move: the one chosen A (signed) further, within the library
+; pk_move: the row's sound A (signed) further, within the library (a bank
+; back from the first: none)
 pk_move:
         sta tl_d
+        jsr pk_sync             ; (the drums: none)
+        bcs @r
+        lda tl_d
         clc
         adc pk_i
         tax
@@ -6240,12 +6413,11 @@ pk_move:
 @hi:    ldx lib_n
         dex
         jmp @ok
-@neg:   bcs @ok
-        ldx #0
+@neg:   bcc @r
 @ok:    stx pk_i
         jsr pk_set
         inc tl_dirty
-        sec
+@r:     sec
         rts
 
 pk_keys: .byte KEY_DOWN, '+', KEY_UP, '-', KEY_F5, KEY_F3
@@ -6339,6 +6511,12 @@ pk_all: jsr draw_screen
         rts
 
         .segment "CODE"
+; pk_num: instrument A's number in its bank, 01-16
+pk_num: and #PK_H-1
+        clc
+        adc #1
+        jmp put2
+
 ; pk_sync: X, pk_ch the channel of the row chosen, pk_i its sound; carry
 ; set: none, or the drums
 pk_sync:
@@ -6354,15 +6532,48 @@ pk_sync:
 :       rts
 
 .if MP_VIS
-        .segment "VISOV"        ; (0.35: in the overlay; HICODE is full)
+        .segment "HICODE"
 .endif
+.if MP_VIS
+        .segment "VISOV"
+.endif
+pk_head: ldx #14                ; the head: the library's banks, A to O
+@b:     txa
+        asl a
+        asl a
+        asl a
+        asl a
+        cmp lib_n
+        lda #CH_BLOCK
+        ldy #COL_PAPER
+        bcs :+
+        txa
+        adc #$81                ; ("A" reversed)
+        ldy #COL_BTN
+:       sta SCREEN+TL_HEAD*40+PK_HC,x
+        lda pk_i
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        sta pk_r
+        cpx pk_r
+        bne :+
+        ldy pk_c
+:       tya
+        sta COLRAM+TL_HEAD*40+PK_HC,x
+        dex
+        bpl @b
+        rts
+        .segment "HICODE"
 ; pk_draw: the panel, if it is there: the page with the sound chosen
 ; (cyan; the keys the tracks': as a button lit; the drums: none)
 pk_draw:
         lda view
         cmp #2
-        bcc @r
-        lda #COL_SEL
+        bcs :+
+        rts
+:       lda #COL_SEL
         sta pk_c
         lda view
         lsr a                   ; (3: the row's own)
@@ -6375,11 +6586,13 @@ pk_draw:
         sta pk_c
         lda #0
         sta pk_i
-@pg:    lda pk_i                ; the page: PK_H names
+@pg:    jsr pk_head
+        lda pk_i                ; the bank: PK_H names
         and #<~(PK_H-1)
         .assert PK_H = 16, error, "pk_draw: PK_H a power of 2"
         sta pk_top
         sta pk_k
+        jsr nm_at
         lda #PK_ROW
         sta pk_r
 @n:     ldx pk_r
@@ -6390,18 +6603,24 @@ pk_draw:
         cpx pk_i
         bne :+
         lda pk_c
-:       ldy #11
+:       ldy #PK_W-1
 :       sta (lp),y
         dey
         bpl :-
         lda pk_k
         cmp lib_n
         bcs :+
-        jsr put_iname
+        jsr pk_num
+        lda #CH_BLOCK
+        jsr putc
+        ldy #NM_LMAX
+        jsr nm_next             ; (one after the other: ip)
         jmp @nx
-:       lda #<txt_blank12
-        ldy #>txt_blank12
-        jsr puts
+:       ldy #PK_W-1
+        lda #CH_BLOCK
+:       sta (dp),y
+        dey
+        bpl :-
 @nx:    inc pk_k
         inc pk_r
         lda pk_r
@@ -6411,17 +6630,17 @@ pk_draw:
         .segment "HICODE"
 
 txt_rt:     .byte " RASTER LINES ", 0
-txt_pk1:    .byte "SOUND ", 0
-txt_pk2:    .byte "CRSR RETURN TAKE  STOP BACK  F FILE   ", 0
+txt_pk2:    .byte "CRSR F3 F5 BANK RETURN TAKE STOP BACK ", 0
 
 txt_tab_v:  .byte "   VOICES   ", 0
 txt_tab_t:  .byte "   TRACKS   ", 0
-txt_tl_head: .byte "CH TRACK      SOUND        VOICES", 0
+txt_tl_head: .byte "CH TRACK      SOUND            VOICES", 0
 txt_tl_help: .byte "SPACE MUTE X SOLO  I + - SOUND  F FILE", 0
-txt_drums:  .byte "DRUMS       ", 0
-txt_solo:   .byte "SOLO", 0     ; (the three in one page: txt_solo's)
-txt_mute:   .byte "MUTE", 0
-txt_none4:  .byte "    ", 0
+txt_kit:    .byte "KIT", 0
+txt_drums:  .byte "DRUMS           ", 0
+txt_solo:   .byte "S", 0     ; (the three in one page: txt_solo's)
+txt_mute:   .byte "M", 0
+txt_none4:  .byte " ", 0
         .assert >txt_solo = >txt_none4, error, "txt_solo, txt_mute, txt_none4: one page"
         .segment "CODE"
 
@@ -6460,8 +6679,8 @@ txt_lays:   .byte " DROPPED (OUT OF VOICES)", 0
 .endif
 txt_builtin: .byte "BUILT IN", 0
 txt_vnone:  .byte "---", $A0, $A0, "--", $A0, 0
-txt_layer:  .byte "LAYER ", 0
-txt_blank12: .byte $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, 0
+txt_layer:  .byte "L", 0
+txt_blank16: .byte $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, $A0, 0
 txt_states: .byte "FREEHELDOFF "
 txt_notes:  .byte "C-C#D-D#E-F-F#G-G#A-A#B-"
 txt_loading: .byte "LOADING", 0
@@ -6476,7 +6695,7 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 17 KB AT MOST", 0
+txt_long:   .byte "TOO LONG: 16 KB AT MOST, 63 WITH A REU", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
 txt_notrk:  .byte "NO TRACK IN THE FILE", 0
 txt_many:   .byte "OVER 16 TRACKS", 0
@@ -6589,6 +6808,7 @@ ntracks:   .res 1
 t_beg_lo:  .res MAX_TRK
 t_beg_hi:  .res MAX_TRK
 slen:      .res 4               ; the song's length in ticks
+rl_on:     .res 1               ; a long song: its bank in the REU + 1
 rc_lp:     .res 2               ; MBUF's end
 ch_used:   .res 16              ; the track list: a channel with notes (its first track, 1-16),
 ch_name:   .res 16*NM_LEN       ;  the name of its track (0s: none)
@@ -6598,6 +6818,7 @@ ch_m:      .res 16              ; the channels muted (by the user)
 ch_mute:   .res 16              ;  muted now (the mutes and the solo)
 ch_ovr:    .res 16              ;  1 + the instrument chosen (0: the file's)
 TL_CLR = * - ch_used            ; (cleared at a load)
+gb:        .res 1               ; (getb_r)
 rc_on:     .res 1               ; 1: a place in the REU (rq_bank)
 ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
@@ -6615,7 +6836,6 @@ p_banks:   .res 2
 p_kits:    .res 2
 p_dins:    .res 2
 p_dnote:   .res 2
-p_names:   .res 2
 ; the tracks
 t_ptr_lo:  .res MAX_TRK         ; (at the next item's event)
 t_ptr_hi:  .res MAX_TRK
@@ -6652,7 +6872,6 @@ kb_lit:    .res INSTR_NV        ; each voice's key lit ($FF: none)
 dv_w:      .res 1               ; (dv_more) a column's width: 20, 10
 dv_c:      .res 1
 dv_k:      .res 1
-pi_n:      .res 1               ; (put_in)
 
         .segment "BSS2"         ; (0.27: $A600, between MBUF and LIB; cleared at the start)
 prog:      .res 16              ; the channels' programs
@@ -6759,8 +6978,12 @@ lim:       .res 1
 rc_s:      .res 1
 rc_n:      .res 1
 rc_taken:  .res 1
+rc_big:    .res 1               ; not 0: slot 0 has a long song
+rl_ok:     .res 1               ; not 0: the bank whole ours
+rl_pg:     .res 1               ; (put_full)
+put_end:   .res 1               ; MBUF's end page (put)
 rc_stamps: .res 2
-fpos:      .res 1               ; 256 bytes read (the progress shown)
+fpos:      .res 2               ; 256 bytes read (the progress shown)
 rq_bank:   .res 1               ; (rdma)
 rq_page:   .res 1
 rq_len:    .res 2

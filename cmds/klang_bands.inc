@@ -58,10 +58,11 @@ bd_draw:
         ldx #L_ROW+1            ; the layers: the sound itself, first
         ldy #F_COL
         jsr at
-        lda cur
-        jsr put3
-        lda cur
-        jsr put_nm
+        lda cur                 ; (its number is in the title above)
+        ldy #NM_LMAX-1
+        jsr put_nmy
+        lda #CH_BLOCK
+        jsr putc
         lda cur
         jsr wv3
         jmp @rule
@@ -455,7 +456,6 @@ pk_start:
         lda dirty
         sta pk_dirty
         inc pick
-        inc follow
         jsr draw_ins
         lda #<txt_pick
         ldy #>txt_pick
@@ -488,7 +488,6 @@ pk_key: ldx #7
         lsr a
         lsr a
         sta fdir
-        inc follow
         jsr change
         jmp loop
 @undo:  lda #0
@@ -513,21 +512,20 @@ pk_end: lda #0
         lda #<txt_help
         ldy #>txt_help
         jsr msg
-        inc follow
         jmp draw_ins
 
-; pk_click: a click while picking: not in the list or its scroll bar,
+; pk_click: a click while picking: not in the list or the banks' letters,
 ; picking ends (kept)
 pk_click:
         lda pick
         beq @r
         lda mc_row
-        cmp #L_ROW
+        cmp #L_ROW-1
         bcc pk_end
         cmp #L_ROW+L_ROWS
         bcs pk_end
         lda mc_col
-        cmp #SB_COL+1
+        cmp #L_COL+L_W
         bcs pk_end
 @r:     rts
 
@@ -551,7 +549,7 @@ list_pick:
         rts
 
 ; list_sel: lsel = the instrument the list lights: cur, or picking the
-; sound picked (none: OFF, the list where it is)
+; sound picked (OFF: none, the list where it is)
 list_sel:
         lda cur
         ldx pick
@@ -560,10 +558,6 @@ list_sel:
         ldx fsel
         ldy f_off,x
         lda (ip),y
-        cmp lib_n
-        bcc @r
-        ldx #0
-        stx follow
 @r:     sta lsel
         rts
 

@@ -234,7 +234,7 @@ MPV_INC := $(shell python3 tools/setdef.py $(BUILD)/mpvis.inc MP_VIS "$(MP_VIS)"
 $(BUILD)/midiplay.o: $(MPV_INC)
 $(BUILD)/midiplay.o: AS += -D MP_VIS=$(MP_VIS)
 $(BUILD)/midiplay.prg: $(MPV_INC)
-$(BUILD)/midiplay.prg: LD += $(if $(filter 0,$(MP_VIS)),-D MP_STAFF=0 -D MP_VARS=23120)
+$(BUILD)/midiplay.prg: LD += $(if $(filter 0,$(MP_VIS)),-D MP_STAFF=0 -D MP_VARS=23840)
 
 # mb64: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
 $(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)
@@ -576,6 +576,9 @@ MIDI_D81 = $(BUILD)/midi.d81
 MID_THIN = quantum3 stranger elegy4096 edenelectro
 $(MID_THIN:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/midi/test/%.mid tools/thin_midi.py | $(BUILD)
 	python3 tools/thin_midi.py $* $< $@
+# Bach's prelude 15 with the instruments changing all the time (2026-12-26)
+$(BUILD)/prelude15mix.mid: data/midi/test/prelude15.mid tools/prelude15_midi.py | $(BUILD)
+	python3 tools/prelude15_midi.py $< $@
 # our own electronic pieces, composed for run64 by tools/electro_midi.py
 # (2026-12-13, the user: "also, try with some electro music for the music
 # disk"), on no disk since 2026-12-25 (make build/NAME.mid still makes

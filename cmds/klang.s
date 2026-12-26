@@ -97,15 +97,15 @@ KEY_SPLUS = $DB                 ; SHIFT + +, SHIFT + -
 KEY_SMINUS = $DD
 
 BAR_ROW  = 1                    ; the button bar
-HEAD_ROW = 2                    ; the header: the instrument, the library
+HEAD_ROW = 2                    ; the header: the instrument, the banks
 L_ROW    = 3                    ; the fields (rows 3-17) and the list
 L_ROWS   = 12                   ;  (rows 3-14; the scopes below it, 0.20)
 F_ROWS   = 15
-L_COL    = 1                    ; the list's text (number, name)
-SB_COL   = 18                   ; the scroll bar
-SB_TRACK = L_ROWS-2             ;  its track (rows 4-13)
-SB_DELAY = 20                   ; frames before a held arrow repeats
-SB_REP   = 3                    ;  then a step every 3 frames
+BANK_N   = 16                   ;  a bank (0.33): 12 of its 16 sounds seen
+L_COL    = 0                    ; the list's text (number, layers' mark, name;
+L_W      = NM_LMAX+3            ;  the chain's mark in its last cell)
+L_HC     = L_COL+3              ; the banks' letters, above it (HEAD_ROW)
+LIB_COL  = 16                   ; the library's name, in the title bar
 F_COL    = 20                   ; a field: its name,
 FV_COL   = 28                   ;  its value in hex,
 FD_COL   = 32                   ;  decoded (8 characters)
@@ -317,7 +317,7 @@ k_up:   lda cur
         jmp k_list
 k_pgdn: lda cur
         clc
-        adc #L_ROWS
+        adc #BANK_N
         bcs :+
         cmp lib_n
         bcc :++
@@ -328,15 +328,13 @@ k_pgdn: lda cur
         jmp k_list
 k_pgup: lda cur
         sec
-        sbc #L_ROWS
-        bcs :+
-        lda #0
-:       sta cur
-        jmp k_list
+        sbc #BANK_N
+        bcc k_none
+        sta cur
+        bcs k_list
 k_home: lda #0
         sta cur
-k_list: inc follow              ; (the list follows the choice)
-        jsr draw_ins
+k_list: jsr draw_ins
 k_none: jmp loop
 
 k_fnext:
@@ -1555,7 +1553,6 @@ draw_screen:
         jsr draw_oct
         jsr kb_draw
         jsr scope_on
-        inc follow
         jsr draw_ins
         lda msg_len             ; the message again
         beq :+
@@ -1679,14 +1676,11 @@ draw_head:
         jsr put3
         lda cur
         jsr put_nm
-        ldx #HEAD_ROW
-        ldy #L_COL
+        ldx #0                  ; the library's name, in the title bar
+        ldy #LIB_COL
         jsr at
-        ldy #SB_COL-L_COL
         lda #CH_BLOCK
-:       sta (dp),y
-        dey
-        bpl :-
+        jsr putc
         ldy #0
 :       cpy llen
         beq :+
@@ -1695,6 +1689,12 @@ draw_head:
         sta (dp),y
         iny
         bne :-
+:       tya                     ; (past it)
+        clc
+        adc dp
+        sta dp
+        bcc :+
+        inc dp+1
 :       lda llen                ; built in: so named
         bne :+
         lda #<txt_builtin
@@ -1702,25 +1702,47 @@ draw_head:
         jsr puts
 :       lda dirty               ; changed: *
         beq :+
-        lda #'*' | $80
-        sta SCREEN+HEAD_ROW*40+SB_COL-1
+        lda #'*'
+        jsr putc
+:       lda #CH_BLOCK
+        jsr putc
+:       lda dp                  ; the bar's stripes after it
+        cmp #<(SCREEN+38)
+        bcs :+
+        ldy #0
+        lda #CH_STRIPES
+        sta (dp),y
+        inc dp
+        bne :-
 :       rts
 
-; put_nm: instrument A's name between its marks: CH_LAYERS before it when
-; it has layers, CH_CHAIN after it when it has a chain (else spaces)
-put_nm: sta lk2
+; put_nm: instrument A's name, 16 cells, after a mark: CH_LAYERS when it has
+; layers, else a space; CH_CHAIN over its last cell when it has a chain
+put_nm: ldy #NM_LMAX
+put_nmy:                        ; (Y cells)
+        sty nmw
+        sta lk2
         jsr put_lm
         lda lk2
-        jsr put_name
+        ldy nmw
+        jsr nm_show
+        ldx #32
         lda lk2
-        jmp put_cm
+        jsr mark
+        cmp #CH_BLOCK
+        beq :++
+        dec dp                  ; (dp after the name)
+        ldy dp
+        cpy #$FF
+        bne :+
+        dec dp+1
+:       jmp putc
+:       rts
 
-; put_lm, put_cm: instrument A's mark at dp: CH_LAYERS (put_lm) when it
-; has layers, CH_CHAIN (put_cm) a chain; else a space. mark: the same,
-; in A (X: 0 layers, 32 the chain); mseen counted up when it has one
+; put_lm: instrument A's mark at dp: CH_LAYERS when it has layers, else a
+; space. mark: the same, in A (X: 0 layers, 32 the chain: CH_CHAIN); mseen
+; counted up when it has one
 put_lm: ldx #0
-        .byte $2C
-put_cm: ldx #32
         jsr mark
         jmp putc
 mark:   stx mt
@@ -1807,51 +1829,58 @@ mk_flags:
 @r:     rts
         .segment "CODE"
 
-; put_name: the name of instrument A (12 characters) at dp
-put_name:
-        sta m1
-        lda #0
-        sta m1+1
-        lda #12
-        jsr mul8
-        lda prod
-        clc
-        adc p_names
-        sta ip
-        lda prod+1
-        adc p_names+1
-        sta ip+1
-        ldy #0
-:       lda (ip),y
-        sty pc_y2
-        jsr putc
-        ldy pc_y2
-        iny
-        cpy #12
-        bcc :-
-        rts
-
-; draw_list: the instruments from l_top, the chosen one lit; after a key
-; the chosen one on the screen (follow); the scroll bar
+; draw_list: 12 sounds of the bank of the chosen one (lsel), it among them
+; and lit; above them the banks' letters, the one shown lit
 draw_list:
         jsr list_sel            ; (lsel: cur, or the sound picked)
-        lda follow
-        beq @rows
-        lda #0
-        sta follow
         lda lsel
+        cmp lib_n
+        bcs @top                ; (none: where it is)
+        and #<~(BANK_N-1)
+        sta lk2
+        eor l_top
+        and #<~(BANK_N-1)
+        beq :+
+        lda lk2                 ; another bank: from its first
+        sta l_top
+:       lda lsel
         cmp l_top
         bcs :+
+        lda lk2
         sta l_top
-:       sec
+:       lda lsel
+        sec
         sbc l_top
         cmp #L_ROWS
-        bcc @rows
-        lda lsel
-        sec
-        sbc #L_ROWS-1
+        bcc @top
+        lda lk2
+        ora #BANK_N-L_ROWS
         sta l_top
-@rows:  lda #0
+@top:   ldx #14                 ; the letters
+@b:     txa
+        asl a
+        asl a
+        asl a
+        asl a
+        ldy #COL_PAPER
+        cmp lib_n
+        bcs @no
+        ldy #COL_BTN
+        eor l_top
+        and #<~(BANK_N-1)
+        bne :+
+        ldy #COL_SEL
+:       txa
+        clc
+        adc #$81                ; ("A" reversed)
+        .byte $2C
+@no:    lda #CH_BLOCK
+        sta SCREEN+HEAD_ROW*40+L_HC,x
+        tya
+        sta COLRAM+HEAD_ROW*40+L_HC,x
+        dex
+        bpl @b
+        lda #0
         sta li
 @row:   lda li
         clc
@@ -1867,7 +1896,7 @@ draw_list:
         bne :+
         ldx #COL_SEL
 :       txa
-        ldy #SB_COL-L_COL-1     ; the row's colour (to the scroll bar)
+        ldy #L_W-1              ; the row's colour
 :       sta (ep),y
         dey
         bpl :-
@@ -1877,11 +1906,11 @@ draw_list:
         sta lk
         cmp lib_n
         bcs @blank
-        jsr put3
+        jsr put_no
         lda lk
         jsr put_nm
         jmp @next
-@blank: ldy #SB_COL-L_COL-1
+@blank: ldy #L_W-1
         lda #CH_BLOCK
 :       sta (dp),y
         dey
@@ -1890,7 +1919,7 @@ draw_list:
         lda li
         cmp #L_ROWS
         bcc @row
-        jmp sb_draw
+        rts
 
 ; draw_fields: the chosen instrument's fields (of the page), the chosen
 ; field lit
@@ -2003,7 +2032,8 @@ dc_none:
         lda (ip),y
         cmp lib_n
         bcs @none
-        jsr put_nm              ; (its marks: not followed, mseen)
+        ldy #WV_COL-LN_COL-1    ; (to its waveform)
+        jsr put_nmy             ; (its marks: not followed, mseen)
         jmp @nx
 @none:  ldy #13
         lda #CH_BLOCK
@@ -2046,6 +2076,30 @@ dc_none:
 @r:     rts
 
 ; the decoders: A (and dv) the byte (dv+1 the next), into dbuf
+
+; a layer's sound: OFF ($FF, or none such), else its number
+dc_lay: cmp lib_n
+        bcc :+
+        jmp d_offs
+:        pha                     ; (C05)
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc #'A'
+        jsr d_chr
+        pla
+        and #BANK_N-1
+        clc
+        adc #1
+        cmp #10
+        bcs :+
+        pha
+        lda #'0'
+        jsr d_chr
+        pla
+:       jmp dc_dec
 
 ; the waveform: TRI SAW PUL NOI one, or their letters; SYN, RNG, S+R, TST
 dc_wave:
@@ -2164,16 +2218,11 @@ dc_signed:
 dc_dec: jsr d_num
         jmp dc_done
 
-; a layer's sound: OFF ($FF, or none such), else its number
-dc_lay: cmp lib_n
-        bcs d_offs
-        bcc dc_dec
-
 ; OFF for 0, else in decimal
 dc_offdec:
         cmp #0
         beq dc_off
-        bne dc_dec
+        jmp dc_dec
 
 ; vibrato: OFF (depth 0), or D (depth) and S (speed)
 dc_vib: and #$F0
@@ -2414,292 +2463,6 @@ draw_voices:
         bcs :+
         jmp @v
 :       rts
-
-; ---------------------------------------------------------------------------
-; The scroll bar (column 18, rows 3-14, as the chooser's and Minibench's:
-; docs/GUI.md): the arrows scroll a line, the track a page, both repeating
-; while held; the thumb is dragged. Scrolling does not change the chosen
-; instrument.
-
-; sb_geom: sb_max (the highest top), sb_size, sb_room (where the thumb
-; can move), sb_pos (its first cell in the track)
-sb_geom:
-        lda lib_n
-        sec
-        sbc #L_ROWS
-        bcc @none
-        beq @none
-        sta sb_max
-        lda #<(SB_TRACK*L_ROWS) ; the size: the track x the screen's
-        sta dv                  ;  share of the list (at least 1)
-        lda #>(SB_TRACK*L_ROWS)
-        sta dv+1
-        lda lib_n
-        jsr sb_div
-        bne :+
-        lda #1
-:       sta sb_size
-        lda #SB_TRACK
-        sec
-        sbc sb_size
-        sta sb_room
-        lda #0                  ; the place: room x top / max
-        sta dv
-        sta dv+1
-        ldx sb_room
-        beq @div
-:       lda dv
-        clc
-        adc l_top
-        sta dv
-        bcc :+
-        inc dv+1
-:       dex
-        bne :--
-@div:   lda sb_max
-        jsr sb_div
-        cmp sb_room
-        bcc :+
-        lda sb_room
-:       sta sb_pos
-        rts
-@none:  lda #0
-        sta sb_max
-        sta sb_pos
-        lda #SB_TRACK
-        sta sb_size
-        rts
-
-; sb_div: A = dv / A (the answer under 256)
-sb_div: sta dvd2
-        ldx #0
-:       lda dv
-        sec
-        sbc dvd2
-        tay
-        lda dv+1
-        sbc #0
-        bcc :+
-        sta dv+1
-        sty dv
-        inx
-        bne :-
-:       txa
-        rts
-
-; sb_draw: the bar, when the list is longer than the screen
-sb_draw:
-        lda lib_n
-        cmp #L_ROWS+1
-        bcs :+
-        ldx #L_ROWS-1           ; shorter: the column blank
-@clr:   txa
-        pha
-        clc
-        adc #L_ROW
-        tax
-        ldy #SB_COL
-        jsr at
-        ldy #0
-        lda #CH_BLOCK
-        sta (dp),y
-        lda #COL_PAPER
-        sta (ep),y
-        pla
-        tax
-        dex
-        bpl @clr
-        rts
-:       jsr sb_geom
-        ldx #0                  ; X: the row in the list
-@row:   stx li
-        txa
-        clc
-        adc #L_ROW
-        tax
-        ldy #SB_COL
-        jsr at
-        ldx li
-        lda #CH_UP
-        cpx #0
-        beq @put
-        lda #CH_DOWN
-        cpx #L_ROWS-1
-        beq @put
-        txa                     ; the track: the thumb where it is
-        sec
-        sbc #1
-        sec
-        sbc sb_pos
-        cmp sb_size
-        lda #CH_SB_TRACK
-        bcs @put
-        lda #CH_SB_THUMB
-@put:   ldy #0
-        sta (dp),y
-        lda #COL_BTN
-        sta (ep),y
-        ldx li
-        inx
-        cpx #L_ROWS
-        bne @row
-        rts
-
-; sb_press: the button down on the bar, Y its row in the list
-sb_press:
-        lda #SB_DELAY
-        sta sb_r
-        tya
-        bne :+
-        lda #1                  ; the up arrow
-        bne @go
-:       cpy #L_ROWS-1
-        bne :+
-        lda #2                  ; the down arrow
-        bne @go
-:       dey                     ; the track: above the thumb, below it,
-        tya                     ;  on it
-        sec
-        sbc sb_pos
-        bcs :+
-        lda #3
-        bne @go
-:       cmp sb_size
-        bcc :+
-        lda #4
-        bne @go
-:       sta sb_grab             ; the thumb: where it was taken
-        lda #5
-        sta sb_m
-        rts
-@go:    sta sb_m
-        jmp sb_step
-
-; sb_hold: each frame while the button is held after sb_press
-sb_hold:
-        lda sb_m
-        cmp #5
-        bne :+
-        jmp sb_drag
-:       dec sb_r
-        bne @r
-        lda #SB_REP
-        sta sb_r
-        lda sb_m                ; the track: until the thumb is there
-        cmp #3
-        bcc sb_step
-        jsr sb_ptr
-        bcc @r
-        sec
-        sbc sb_pos
-        ldx sb_m
-        cpx #4
-        beq :+
-        bcs @r                  ; (3: the pointer above the thumb)
-        bcc sb_step
-:       bcc @r                  ; (4: below it)
-        cmp sb_size
-        bcs sb_step
-@r:     rts
-
-; sb_step: a step of sb_m: 1 a line up, 2 down, 3 a page up, 4 down
-sb_step:
-        lda l_top
-        ldx sb_m
-        cpx #3
-        bcs @page
-        cpx #1
-        bne @dn
-        cmp #0
-        beq @r
-        sec
-        sbc #1
-        jmp sb_set
-@dn:    cmp sb_max
-        bcs @r
-        clc
-        adc #1
-        jmp sb_set
-@page:  bne @pdn
-        sec
-        sbc #L_ROWS-1
-        bcs sb_set
-        lda #0
-        beq sb_set
-@pdn:   clc
-        adc #L_ROWS-1
-        bcs :+
-        cmp sb_max
-        bcc sb_set
-:       lda sb_max
-        jmp sb_set
-@r:     rts
-
-; sb_set: the list's top = A (redraw: it moved)
-sb_set: cmp l_top
-        beq :+
-        sta l_top
-        inc redraw
-        jsr sb_geom
-:       rts
-
-; sb_ptr: A = the pointer's cell in the track (carry set), or carry
-; clear when it is not on it
-sb_ptr: lda mc_row
-        sec
-        sbc #L_ROW+1
-        bcc @no
-        cmp #SB_TRACK
-        bcs @no
-        sec
-        rts
-@no:    clc
-        rts
-
-; sb_drag: the thumb follows the pointer (as far as it goes), the list
-; with it
-sb_drag:
-        lda mc_row              ; the thumb's first cell: the pointer's
-        sec                     ;  row less where it was taken
-        sbc #L_ROW+1
-        bcs :+
-        lda #0
-:       sec
-        sbc sb_grab
-        bcs :+
-        lda #0
-:       cmp sb_room
-        bcc :+
-        lda sb_room
-:       sta sb_tt               ; top: the cell x max / room, the nearest
-        lda #0
-        sta dv
-        sta dv+1
-        ldx sb_tt
-        beq @div
-:       lda dv
-        clc
-        adc sb_max
-        sta dv
-        bcc :+
-        inc dv+1
-:       dex
-        bne :--
-@div:   lda sb_room
-        beq :+
-        lsr a
-        clc
-        adc dv
-        sta dv
-        bcc :+
-        inc dv+1
-:       lda sb_room
-        beq :+
-        jsr sb_div
-        cmp sb_max
-        bcc :++
-:       lda sb_max
-:       jmp sb_set
 
 ; ---------------------------------------------------------------------------
 ; The piano keyboard: 38 white keys, C2-E7, a column each, rows KB_ROW to
@@ -3058,28 +2821,18 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 @still: jsr wheel_poll          ; (0.32) the wheel: the list, 3 rows a notch
         lda wheel               ;  (the choice stays, as with the scroll bar)
         beq :+
-        lda l_top
-        ldx sb_max
-        jsr wheel_top
-        beq :+
-        jsr sb_set
+        jsr wh_pick
 :       lda in_p1               ; the left button: pressed, let go, held
         and #MB_LEFT
         tax
         eor mb_prev
         stx mb_prev
         bne @chg
-        txa                     ; held: the scroll bar, each frame
-        beq @no
-        lda sb_m
-        beq @no
-        jsr mouse_cell
-        jsr sb_hold
 @no:    clc
         rts
 @chg:   txa
         bne @down
-        sta sb_m                ; let go: the scroll bar, the note
+                                ; let go: the note
         lda mnote
         cmp #$FF
         beq @no
@@ -3143,35 +2896,61 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         rts
 @list:  sec
         sbc #L_ROW
-        bcc @nok
+        bcc @let
         tay                     ; Y: the row in the list, the field
-        cpx #SB_COL
-        bne :+
-        cpy #L_ROWS             ; (below it: the scopes)
-        bcs @nok
-        lda lib_n
-        cmp #L_ROWS+1
-        bcc @nok
-        jsr sb_press
-        clc
-        rts
-:       cpx #F_COL
+        cpx #F_COL
         bcs @field
-        cpx #SB_COL             ; (the list: L_COL to the scroll bar)
+        cpx #L_COL+L_W
         bcs @no2
-        cpx #L_COL
-        bcc @no2
-        cpy #L_ROWS
+        cpy #L_ROWS             ; (below it: the scopes)
         bcs @no2
         tya                     ; an instrument
-        clc
         adc l_top
         cmp lib_n
         bcs @no2
         jmp list_pick           ; (cur; picking: the sound)
+@let:   cmp #<(HEAD_ROW-L_ROW)  ; a bank's letter: the same place in it
+        bne @no2
+        txa
+        sbc #L_HC
+        bcc @no2
+        cmp #15
+        bcs @no2
+        asl a
+        asl a
+        asl a
+        asl a
+        cmp lib_n
+        bcs @no2
+        sta lk
+        lda lsel
+        and #BANK_N-1
+        ora lk
+        cmp lib_n               ; (the last bank may be shorter)
+        bcc :+
+        lda lib_n
+        sbc #1
+:       jmp list_pick
 @no2:   clc
         rts
 @field: jmp fld_click
+
+; wh_pick: the wheel (A its notch, signed): the sound before or after
+wh_pick:
+        asl a
+        lda lsel
+        bcs @up
+        adc #1
+        beq @r
+        cmp lib_n
+        bcs @r
+        bcc @go
+@up:    beq @r                  ; (lsel 0; the flags its)
+        sbc #1
+@go:    cmp lib_n
+        bcs @r
+        jmp list_pick
+@r:     rts
 
 ; ---------------------------------------------------------------------------
 ; The instrument library (docs/SOUND.md, Instrument libraries)
@@ -3209,7 +2988,6 @@ ll_load:
         jsr lib_check
         bcs @bad
         jsr mk_flags
-        inc follow
         jsr draw_ins
         lda #<txt_libok
         ldy #>txt_libok
@@ -3240,8 +3018,8 @@ ll_load:
 ; lib_check: LIB holds a library (as far as lp): the pointers set, its
 ; end (lib_endp), carry clear; else carry set
 lib_check:
-        ldx #3                  ; "IN64", version 2, 3 (layers) or 4
-:       lda LIB,x               ;  (chains)
+        ldx #3                  ; "IN64", version 2, 3 (layers), 4
+:       lda LIB,x               ;  (chains) or 5 (the names)
         cmp txt_in64,x
         bne @bad0
         dex
@@ -3249,7 +3027,7 @@ lib_check:
         lda LIB+4
         cmp #2
         bcc @bad0
-        cmp #5
+        cmp #6
         bcs @bad0
         lda LIB+6               ; b banks, k kits: 1 and more
         beq @bad0
@@ -3323,32 +3101,15 @@ lib_check:
         bcs @bad
         dex
         bne @kt
-        lda ip                  ; the names: 12 n bytes
-        sta p_names
-        lda ip+1
-        sta p_names+1
-        lda lib_n               ; their end
-        sta m1
-        lda #0
-        sta m1+1
-        lda #12
-        jsr mul8
-        lda p_names
-        clc
-        adc prod
-        sta ip
-        sta lib_endp
-        lda p_names+1
-        adc prod+1
-        sta ip+1
-        jsr @inside2
+        lda LIB+4               ; the names
+        jsr lib_names
         bcs @bad
         lda LIB+4               ; the layers (version 3), the chains (4)
         jsr lib_layers
         bcs @bad
         lda LIB+4               ; version 2: no layers, 3: no chains: an
         cmp #3                  ;  empty section added for each (saved as
-        bcs :+                  ;  version 4)
+        bcs :+                  ;  version 5)
         jsr @empty
         sta p_lay
         sty p_lay+1
@@ -3358,9 +3119,9 @@ lib_check:
         jsr @empty
         sta p_chn
         sty p_chn+1
-        lda #4
+@end:   lda #5
         sta LIB+4
-@end:   lda ip                  ; the end (SAVE)
+        lda ip                  ; the end (SAVE)
         sta lib_endp
         lda ip+1
         sta lib_endp+1
@@ -3393,16 +3154,7 @@ lib_check:
         lda ip+1
         sbc lp+1
         rts
-@inside2:                       ; carry clear: ip <= lp
-        lda lp
-        cmp ip
-        lda lp+1
-        sbc ip+1
-        bcc :+
-        clc
-        rts
-:       sec
-        rts
+        .include "libnames.inc"
 
 ; lib_builtin: the built-in library in LIB (MIDIPLAY's): a sound for each
 ; General MIDI family, and the drums
@@ -3469,7 +3221,6 @@ lib_builtin:
         sta l_top
         sta dirty
         jsr mk_flags
-        inc follow
         jmp draw_ins
 
 BI_W  = LIB+8+BI_N*16           ; the built-in library: its wave table,
@@ -3692,7 +3443,6 @@ choose: jsr halt
         jsr mouse_init
         lda #0
         sta mb_prev
-        sta sb_m
         jsr draw_screen
         plp
         rts
@@ -4000,23 +3750,26 @@ put_hex:
         adc #6
 :       jmp putc
 
-; put3: A (0-255) as three digits
-put3:   ldx #'0'-1
-        sec
-:       inx
-        sbc #100
-        bcs :-
-        adc #100
-        pha
-        txa
+; put3: instrument A's number: its bank and its place there, C05; put_no:
+; the place alone
+put3:   pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        clc
+        adc #'A'
         jsr putc
         pla
-        ldx #'0'-1
-        sec
-:       inx
+put_no: and #BANK_N-1
+        clc
+        adc #1
+        ldx #'0'
+        cmp #10
+        bcc :+
         sbc #10
-        bcs :-
-        adc #'0'+10
+        inx
+:       ora #'0'
         pha
         txa
         jsr putc
@@ -4260,13 +4013,12 @@ lib_b:     .res 1               ; banks
 lib_w:     .res 1               ; the wave table's rows
 p_waves:   .res 2               ;  its first row
 lib_k:     .res 1               ; kits
-p_names:   .res 2
+nm_ix:     .res 32              ; (libnames.inc)
 lib_endp:  .res 2               ; its end (SAVE)
 dirty:     .res 1               ; 1: changed since loaded or saved
 ; the editor
 cur:       .res 1               ; the chosen instrument
 l_top:     .res 1               ; the list's first row
-follow:    .res 1               ; 1: the list follows the choice
 redraw:    .res 1               ; 1: the mouse changed what is shown
 fsel:      .res 1               ; the chosen field
 fsels:     .res 3               ;  each page's, while not shown
@@ -4306,6 +4058,7 @@ vmk:       .res 1               ; (draw_voices: the voice's mark)
 voct:      .res 1
 li:        .res 1
 lk:        .res 1
+nmw:       .res 1
 lk2:       .res 1               ; (put_nm)
 mt:        .res 1               ; (the marks: 0 layers, 32 the chains)
 mn:        .res 1
@@ -4322,15 +4075,6 @@ msg_col:   .res 1
 msg_len:   .res 1
 msg_txt:   .res 40
 bar_key:   .res 80              ; the buttons' keys: row 1, then V_ROW
-sb_max:    .res 1               ; the scroll bar
-sb_size:   .res 1
-sb_room:   .res 1
-sb_pos:    .res 1
-sb_m:      .res 1               ;  held: 1-4 a step, 5 the thumb dragged
-sb_r:      .res 1
-sb_grab:   .res 1
-sb_tt:     .res 1
-dvd2:      .res 1
 kb_lit:    .res 6               ; each voice's key lit ($FF: none)
 kb_v:      .res 1
 kb_c:      .res 1

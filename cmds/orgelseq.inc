@@ -548,11 +548,11 @@ seq_snd:
         beq @song
         cpx #F_STEP
         bne @no
-        tay                     ; (a page, L_ROWS-1: an octave)
-        cpy #L_ROWS-1
+        tay                     ; (a bank, L_ROWS: an octave)
+        cpy #L_ROWS
         bne :+
         lda #12
-:       cpy #<(1-L_ROWS)
+:       cpy #<-L_ROWS
         bne :+
         lda #<-12
 :       sta fstep

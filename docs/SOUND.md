@@ -109,7 +109,7 @@ In the library: a section after the names, `.IN64` version 3 (below; version 4 a
 
 The ways of being fat, so: two copies detuned (saw lead, brass, polysynth, piano), three (strings, pad, saw 5th), an octave (square lead, strings, pad), a fifth (saw 5th) or a twelfth (organ), two pulse widths (EP), a waveform under another (saw over a triangle sub-octave: the sub bass; a square over saws: the saw 5th), a layer coming in late (strings, choir, pad).
 
-**Room**: MIDIPLAY reads a library into $A700-$BFFF, 6400 bytes (a longer one is not read: "NO GM.IN64"; [MIDI.md](MIDI.md#memory-since-005)); `GM.IN64` is 6280 bytes, so 120 are left. A new instrument costs 28 bytes (16, and its name's 12), a layer entry 9, a chain entry 7. KLANG has 10 KB for a library ([KLANG.md](KLANG.md)).
+**Room**: MIDIPLAY reads a library into $A700-$BFFF, 6400 bytes (a longer one is not read: "NO GM.IN64"; [MIDI.md](MIDI.md#memory-since-005)); `GM.IN64` is 5965 bytes, so about 400 are left (32 of the 6400 are the names' index). A new instrument costs 16 bytes and its name's letters, a layer entry 9, a chain entry 7. KLANG has 10 KB for a library ([KLANG.md](KLANG.md)).
 
 #### Chains, as built (2026-12-12)
 
@@ -170,12 +170,12 @@ A library holds **banks** and **kits**:
 - **Playing**: a bank the library does not have plays as bank 0 (as GS and XG players do); a kit it does not have, as kit 0. The bank is taken at the next program change, as MIDI says.
 - An instrument is a byte, so a library has up to 255 instruments, shared by all its banks and kits: GM's 128, its drums, and the variations.
 
-### The file (`.IN64`, USR), version 4
+### The file (`.IN64`, USR), version 5
 
 | Bytes | What |
 | --- | --- |
 | 4 | `IN64` |
-| 1 | the format's version, 4 (3: without the chains; 2: without the layers too) |
+| 1 | the format's version, 5 (4: names of 12 letters; 3: without the chains; 2: without the layers too) |
 | 1 | n, the number of instruments (1-255) |
 | 1 | b, the number of banks (1 and more; bank 0 first) |
 | 1 | k, the number of kits (1 and more; kit 0 first) |
@@ -183,13 +183,13 @@ A library holds **banks** and **kits**:
 | 1 + 2w | the wave table: w rows, then the rows (2 bytes each) |
 | b × 130 | the banks: the MSB, the LSB, then the program map, program 0-127 → instrument (`$FF`: instrument 0) |
 | k × 257 | the kits: the program on channel 10 that chooses it, then key → instrument (`$FF`: silent), then key → the note it sounds at |
-| n × 12 | the names, PETSCII upper case, padded with spaces |
+| the letters | the names, PETSCII upper case, one after the other, each as long as it is (1-16), bit 7 set on its last letter (before version 5: n × 12, padded with spaces) |
 | 1 + 9m | the layers (version 3): m entries, each the instrument, then two layers of 4 bytes: the layer's instrument (`$FF`: none), detune (signed steps), transpose (signed semitones), delay (frames) |
 | 1 + 7c | the chains (version 4): c entries, each the instrument, then two steps of 3 bytes: the next instrument (`$FF`: none), frames (0: at the wave table's end), how (bit 7 a new attack, bit 6 the pitch kept, bits 0-3 the glide's frames) |
 
 An entry, e.g. GM.IN64's FAT STRINGS: `96 30 F0 00 00 32 08 0C 0A`: instrument 150 ($96) plays with 48 ($30, STRING ENS 1) detuned −16 ($F0), no transpose, no delay, and 50 ($32, SYNTH STR 1) detuned +8, an octave up (+12, $0C), 10 frames late ($0A). Instruments without layers have no entry. A chain entry, GM.IN64's CHN PIANO: `A1 A2 06 00 A3 14 00`: instrument 161 goes on as 162 after 6 frames and as 163 after 20 more, the envelope going on, the note as it is (no glide).
 
-**Versions**: 4 adds the chains after the layers, 3 the layers after the names, so a file is the one before with a section more. MIDIPLAY and KLANG read versions 2, 3 and 4 and KLANG saves 4 (a library of version 2 or 3 gets the sections it lacks, empty); an older reader refuses a newer file cleanly ("NOT AN IN64 LIBRARY: BUILT-IN SOUNDS"). Version 1 is not read any more. `GM.IN64` is 185 instruments, 2 banks, 2 kits, 19 layer entries and 10 chain entries: 6280 bytes (25 blocks). A smaller library maps several programs to one instrument (a library of 16, one a GM family, is about 1 KB). A program that finds no library plays with a small set built in.
+**Versions**: 5 has the names as long as they are (0.85; the user: "you can probably make instument list wider, there is space"), 4 adds the chains after the layers, 3 the layers after the names, so a file is the one before with a section more. MIDIPLAY, KLANG and ORGEL read versions 2 to 5 (`common/libnames.inc`: an older one's names are packed where they lie) and KLANG saves 5 (a library of version 2 or 3 gets the sections it lacks, empty); an older reader refuses a newer file cleanly ("NOT AN IN64 LIBRARY: BUILT-IN SOUNDS"). Version 1 is not read any more. `GM.IN64` is 185 instruments, 2 banks, 2 kits, 19 layer entries and 10 chain entries: 5965 bytes (24 blocks). A smaller library maps several programs to one instrument (a library of 16, one a GM family, is about 1 KB). A program that finds no library plays with a small set built in.
 
 Libraries are written as assembler-like text in `data/instruments/` (as the effect tables are in `data/tables/`) and turned into `.IN64` files by `tools/instruments.py` at build time; KLANG reads and writes the file itself.
 

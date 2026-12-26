@@ -169,7 +169,7 @@ The sizes from [SIZES.md](SIZES.md), and `build/` for what it does not list (202
 | KLANG | 19465 |
 | TXED64 | 13664 |
 | CHOOSE, INFO, ALARM CLOCK | 4377, 3446, 5852 |
-| GM.IN64, the instruments | 6280 |
+| GM.IN64, the instruments | 5965 |
 | the `.SN64` tables, the `.APP` and `.R64` files | under 10 KB |
 | the demos, CHECKLIST, ISHOWSPEED, the MIDI pieces | about 120 KB |
 | **all 46 files in `build/`** | **about 266 KB** |

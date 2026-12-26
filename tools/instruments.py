@@ -36,16 +36,18 @@ opened by a label on a line of its own:
                    glide to it); a line an instrument, once each
 
 Numbers: decimal, $hex, or negative decimal (a byte, two's complement).
-The names are cut to 12 characters, upper case, padded with spaces.
-The file, version 4: "IN64", 4, n (1-255 instruments), b (banks, 1 and
+The names: 16 letters at most (longer: an error), upper case.
+The file, version 5: "IN64", 5, n (1-255 instruments), b (banks, 1 and
 more), k (kits, 1 and more); the instruments; w and the wave table's rows;
 the banks, each MSB, LSB and 128 instruments ($FF: none); the kits, each
-its program, 128 instruments ($FF: silent) and 128 notes; the names; the
+its program, 128 instruments ($FF: silent) and 128 notes; the names,
+each as long as it is, bit 7 set on its last letter; the
 layers: m (0-255), then m entries of 9 bytes: the instrument, then two
 layers, each its instrument ($FF: none), detune, transpose, delay; the
 chains: c (0-255), then c entries of 7 bytes: the instrument, then two
-steps, each its instrument ($FF: none), frames, how. Version 3 is the
-same without the chains, version 2 without the layers too. Bank 0 and kit 0 come first. On
+steps, each its instrument ($FF: none), frames, how. Version 4 is the
+same with names of 12 letters, padded with spaces; 3 without the chains,
+2 without the layers too. Bank 0 and kit 0 come first. On
 the disk as a USR file (GM.IN64).
 """
 import re
@@ -98,7 +100,10 @@ def parse(path):
             if not m or int(m.group(1)) != len(ins):
                 sys.exit(f'{where}: "; {len(ins)} NAME" expected')
             ins.append(vals)
-            names.append(m.group(2).strip().upper()[:12].ljust(12))
+            name = m.group(2).strip().upper()
+            if not 1 <= len(name) <= 16:
+                sys.exit(f'{where}: a name has 1-16 letters: {name}')
+            names.append(name)
         elif sec == 'waves':
             if len(vals) != 2:
                 sys.exit(f'{where}: a wave table row has 2 bytes')
@@ -183,7 +188,7 @@ def parse(path):
         for i in (1, 4):
             if e[i] != 0xFF:
                 check(e[i], f'the chain of {e[0]}')
-    out = bytearray(b'IN64') + bytes([4, n, len(bank_maps), len(kit_maps)])
+    out = bytearray(b'IN64') + bytes([5, n, len(bank_maps), len(kit_maps)])
     for v in ins:
         out += bytes(v)
     out += bytes([len(waves)])
@@ -194,7 +199,7 @@ def parse(path):
     for prog, dins, dnote in kit_maps:
         out += bytes([prog]) + bytes(dins) + bytes(dnote)
     for s in names:
-        out += s.encode('ascii')
+        out += s[:-1].encode('ascii') + bytes([ord(s[-1]) | 0x80])
     out += bytes([len(layers)])
     for e in layers:
         out += bytes(e)

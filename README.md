@@ -117,6 +117,10 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **PRELUDE15MIX on the MIDI disk** (the user: "make a version of bach's prelude 15 ... but change instruments a lot while playing it"): the notes as they are, 44 sounds, a change every three notes near the end.
+- **MIDIPLAY: longer songs with a REU** (the user: "can we support longer song in midiplay with reu?"): 63 KB of events in place of 16 (a file of about 100-200 KB), played from the REU; with xdos64. Without one a song has 16 KB at most (16.75 before).
+- **Sounds in banks of 16: MIDIPLAY, KLANG, ORGEL** (the user: "user can select bank and/or patch in the bank, which is quick and easy and familiar from synths"): letters `A` to `O` above numbered names; `C05` is sound 05 of bank C, A to H General MIDI's 128. A click on a letter (F3, F5 in MIDIPLAY's panel, SHIFT with + and - in the others) goes to another bank, the same place in it; the wheel steps through the sounds.
+- **Instruments with their full names** (the user: "instrument names are quite shortened", "you can probably make instument list wider"): 16 letters in place of 12, `ACOUSTIC GRA` is `GRAND PIANO`, `DISTORTION G` `DISTORTED GUITAR`; `GM.IN64` is smaller all the same. A new version of `.IN64` (5): the three programs read the older ones too, older programs not the new one.
 - **The file chooser stays open, and opens where it was** (the user: "sometimes directory gets loaded but then chooser closes by itself", "chooser forgets what directory we were browsing"): a second RETURN or click while a directory was being read opened the new list's first file; what is pressed during the reading is left out now. Opened again it is in the same folder, on the same entry (KLING, KLANG, ORGEL, CARDS, READ, CHECKLIST, txed64, MIDIPLAY; in MIDIPLAY after CANCEL too).
 - **The file chooser: the drive lit on the bottom line** (the user), no longer named in the title.
 - **MIDIPLAY loads files from any folder** (the user: "sometimes the file doesn't get loaded"): it was given the path, and one over 16 letters was dropped without a word. The drive stays in the file's folder now.

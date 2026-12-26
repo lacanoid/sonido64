@@ -15,6 +15,8 @@ file appsmidi.prg -apps
 folder bach
 each data/midi/test/%.mid %.mid,u cantata16 chorale trio528 trio529 omensch ichruf schmucke bourree partgigue fugue4 prelude6 fugue11 prelude15 presto sarabande gigue concerto1042 ricercar6 contra9
 each data/midi/%.mid %.mid,u invent4 invent13 kunst13r kunst13i
+# PRELUDE15 with other instruments all the time (tools/prelude15_midi.py)
+each % %,u prelude15mix.mid
 folder folk
 each data/midi/test/%.mid %.mid,u soldiersjoy redapplerag hornpipe johnnycock oldsimon lastrose halling bruralaat swedance krakowiak monferrina kappore
 folder romantic

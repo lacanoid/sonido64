@@ -24,6 +24,10 @@ On `midi.d81` in a folder HOMEMADE until 2026-12-25 (the Makefile's `MID_TEST_EL
 | `italo.mid` | italo disco, D minor: an octave bass in eighths, kick and clap, a square lead | 1:13 | 120 | LEAD, OCTAVE BASS, KICK CLAP |
 | `ambient.mid` | ambient, F major: warm and halo pads, crystal bells, no drums | 1:47 | 76 | PAD LOW, PAD HIGH, CRYSTAL |
 
+## PRELUDE15MIX
+
+`tools/prelude15_midi.py` makes `prelude15mix.mid` (BACH on `midi.d81`; the user: "make a version of bach's prelude 15 which we already have but change instruments a lot while playing it") from `test/prelude15.mid` (public domain): every note as it is, 127 program changes put in, 44 sounds. One or two a bar for each hand at first, one every three notes in bars 13-18 (in 17 and 18 the left hand takes the right's a step later), then the pipe organ. The plan is a table in the tool.
+
 ## Our own: ELECTRO (in the spirit of Jarre and Kraftwerk)
 
 First in the folder ELECTRO on `midi.d81` (the Makefile's `MID_NEW`; 2026-12-14, the user: "improve electro section of the midi disk. add some tracks in the spirit of jean michel jarre and kraftwerk"): composed for run64 by `tools/electro_midi.py`, the notes written there as text, a token a 16th; no melody, quote or title of theirs. Each has its own instruments, `data/instruments/NAME.s` (NAME.IN64 beside it, read by MIDIPLAY in place of GM.IN64; KLANG opens it), with GM's nearest programs so GM.IN64 plays them too. One SID: never more than three notes at once, drums included (the generator refuses more); the third voice is taken in turn by a pad, an echo, the drums or a second line.

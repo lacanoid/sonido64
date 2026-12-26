@@ -22,7 +22,8 @@
 ;
 ; The known fixed areas (written by a program outside the partitions):
 ;   MIDIPLAY's cache: bank 0, pages 0 to RF_MC_PAGES-1 (two slots of 86
-;   pages), used when the REU has 128 KB or more, no partition is named
+;   pages; a song longer than MIDIPLAY's memory: all of it, while it is
+;   kept), used when the REU has 128 KB or more, no partition is named
 ;   MIDIPLAY and none starts in bank 0 (cmds/midiplay.s, rc_look)
 ; What uses the REU only for a moment and puts it back (ISHOWSPEED's
 ; test, the REU's detection, UILAB's slides) is not counted.

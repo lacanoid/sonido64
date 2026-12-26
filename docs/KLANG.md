@@ -17,13 +17,13 @@ Without the library (or with a file that is not one) the drive's answer is shown
 ## The screen
 
 ```
-o KLANG  V0.08 =========================      the title bar, the close box
+o KLANG  V0.33  GM.IN64* ===============      the title bar: the library (* changed)
  OPEN  SAVE  TEST  QUIT F1 OCTAVE 3 F7        the button bar (F3 F5 F2 F8)
- GM.IN64         *  000 ACOUSTIC GRA          the library (* changed); the instrument
- 000 ACOUSTIC GRA ^ AD      09                the list (left), its scroll bar
- 001 BRIGHT ACOUS I SR      48                (column 18), the fields (right)
- 002 ELECTRIC GRA : WAVE    40  PUL
- 003 HONKY-TONK P : W.TABLE 00  OFF
+ . ABCDEFGHIJKL .  A01 GRAND PIANO           the banks; the instrument
+ 01 GRAND PIANO     AD      09                the list (left): a bank of 16, 12 seen;
+ 02 BRIGHT PIANO    SR      48                the fields (right)
+ 03 ELECTRIC GRAND  WAVE    40  PUL
+ 04 HONKY-TONK      W.TABLE 00  OFF
  ...                PULSE   400 25%
                     P.SWEEP 00  0
                     VIBRATO 00  OFF
@@ -34,7 +34,7 @@ o KLANG  V0.08 =========================      the title bar, the close box
                     FILTER  00  OFF
                     CUTOFF  00
                     C.SWEEP 00  0
- 014 TUBULAR BELL v RESTART 82  HR2 T
+                    RESTART 82  HR2 T
  -  +  <  >     1 ---  2 ---  3 ---           the instrument, the value; the voices
  (the piano keyboard, C2-E7, three rows)      lit by the notes, clicked to play
  +- SOUND  CRSR FIELD (C=: BIG)  F6 PAGE      the keys
@@ -42,9 +42,11 @@ o KLANG  V0.08 =========================      the title bar, the close box
  LIBRARY LOADED                               the status line
 ```
 
-The screen in chars14_mac (0.05): `o` is the close box, `^` `v` the scroll bar's arrows, `:` its track and `I` the thumb; the piano is [drawn in a mode of its own](#the-pianos-picture-031). Here `@` stands for the stack and `~` for the arrow (below).
+The screen in chars14_mac (0.05): `o` is the close box; the piano is [drawn in a mode of its own](#the-pianos-picture-031). Here `@` stands for the stack and `~` for the arrow (below).
 
 <img src="img/screens/klang.png" alt="KLANG 0.18, light: the layers page of FAT PAD, the list's marks" width="640"> <img src="img/screens/klang_dark.png" alt="KLANG 0.18, dark (make THEME=dark): CHN BELLS, layered and chained, its 16 bytes" width="640">
+
+**The banks** (0.33, as [MIDIPLAY's](MIDI.md)): the letters `A` to `O` above the list, `C05` sound 05 of bank C everywhere a sound is named. The list shows 12 of the bank's 16, following the chosen one. SHIFT + + and - or a click on a letter: another bank, the same place in it.
 
 **The scopes** (0.20; the user: "add oscilloscopes from sonido to klang"): below the list (rows 15-17, the list 12 rows since), one per voice, its number in its colour: KLING's trace (`common/scopedraw.inc`), about two periods whatever the pitch, scaled by the envelope, in `COL_TRACE` (sprites 4-6); two SIDs: each sprite two half-high traces, voices 1-3 above, 4-6 below. Only voice 3 can be read from the SID, so they are worked out from the engine's state (waveform, pulse width, noise; an envelope from AD/SR and the gate, the SID's rates, within a frame or two of ENV3 in VICE): the sound is untouched (the SID's registers frame for frame as 0.19's, PAL and NTSC). A frame samples the next voice sounding (about 4000 cycles), the next draws it (4000-9500, noise the most): a note alone at 25 a second; the main loop still keeps up on NTSC (`-D SCOPE_TIME` builds measure it). Since 0.29 MIDIPLAY 0.31's faster way (`SC_FAST`, [MIDI.md](../common/scopes.inc)): a trace only when it changes, each voice's shape kept and scaled (366 bytes of code and tables, 171 of variables; `scope_on` puts `$FF` in `sc_ke`). In VICE, a note held 3 s: 19 traces drawn, 75 before (every second frame, the same picture again); the SID's registers written as 0.28's, the sound the same (its WAV's correlation 0.9997).
 
@@ -167,11 +169,11 @@ None of the keys but the piano's is in the piano's rows: O no longer opens (0.02
 
 **The voice test** (F2, F4 or TEST; 0.03): can each SID voice be heard, is the system set up right? A square wave plays on each voice in turn, half a second each and each higher (C-4, E-4, G-4, then C-5, E-5, G-5 on the second SID), the status line saying which: `SID 1 $D400 VOICE 2`. Then on each SID a low saw through its filter, the cutoff rising (`SID 1 $D400 FILTER`). Then what was found: `1 SID $D400: NO SECOND SID FOUND` or `2 SIDS: $D400 $D420`. A key or a click stops it (`TEST STOPPED`); every SID is silent after. The second SID is looked for at the start as MIDIPLAY does (`common/sidfind.inc`: $D420, $D500, $DE00) and shown on the SIDS line; KLANG plays on its voices too (0.13; three before).
 
-The mouse (a 1351 in port 1): the buttons, the tabs (0.08), an instrument in the list, a field, the scroll bar (arrows, track, thumb, as everywhere), the wheel (0.32: the list, 3 rows a notch, the choice kept), and the piano keyboard: a key sounds while the button is held (the black keys in the right half of the top two rows). A change is in the library in memory at once and is heard at the next note.
+The mouse (a 1351 in port 1): the buttons, the tabs (0.08), an instrument in the list, a bank's letter, a field, the wheel (a sound a notch), and the piano keyboard: a key sounds while the button is held (the black keys in the right half of the top two rows). A change is in the library in memory at once and is heard at the next note.
 
 **How the piano is read.** GETIN gives no releases, so KLANG reads the keyboard matrix itself once a frame (as KEYCAPS does), port 1's lines masked so the mouse's buttons are not keys; with C= held the piano is silent (C= + Q, + O, + S, + CRSR). A note takes a free voice, else the one let go longest ago, else a layer's, else the oldest held; its layers only voices free or let go; an instrument that glides or is legato plays on the voice held, as on a MIDI channel, its layers with it (`note_play`, shared with MIDIPLAY).
 
-**Memory** (0.05; 0.29: the tables and code to $657F, the variables $6580-$77FF (the fast scopes'); 0.27, [ROOM.md](ROOM.md): the tables and code to $667F (2 KB more), the variables $6680-$77FF, the library $7800-$9FFF (10 KB, GM.IN64 6280 bytes), the TV off's 6 pages lent at LIB; 0.22: the bands and picking, `cmds/klang_bands.inc` in HICODE, about 1.2 KB: the tables and code to $5E7F, the variables $5E80-$6FFF, the library $7000- (12 KB, GM.IN64 is 6.1); KLANG.R64 87 blocks, 82 before; 0.21: the tables and code to $59BF (sys_init and the TV off), the variables $59C0-$6AFF, the library $6B00- (13.25 KB); 0.20: the program to $373F, the scopes' sprites $3740-$37FF, the tables and code to $58BF, the variables $58C0-$69FF, the library $6A00-$9FFF, 13.5 KB): the program to $37FF, the font at $3800 (chars14_mac's codes $00-$DF, then the piano's two half-ink keys at $E0-$E1 and the two marks at $E2-$E3, drawn in) and the pointer's sprite at $3FC0 (both in the VIC's first 16 KB), the tables (texts, the note table, the built-in sounds), the file chooser's code and some of KLANG's own (the marks worked out, the tab bar, the piano keyboard's lighting; the feedback line's in a FEEDBACK build, [FEEDBACK.md](FEEDBACK.md), with the line editor) $4000-$55FF, the variables $5600-$66FF (0.15: $4000-$5407 and $5408-$64FF before the line editor; $539F, $53A0 before the chooser's fake folders, whose separator code is after the font; $5360 before 0.13: the tables took $40 of their spare room for the six voices' code; $5160-$61FF before the feedback line, to $50FF and from $5100 before 0.08; cleared by the page at the start), the library $6700-$9FFF (14.25 KB since 0.15; 14.75 KB before, 15.5 KB before the feedback line, 18.25 KB in 0.04, 20 KB before).
+**Memory** (0.05; 0.29: the tables and code to $657F, the variables $6580-$77FF (the fast scopes'); 0.27, [ROOM.md](ROOM.md): the tables and code to $667F (2 KB more), the variables $6680-$77FF, the library $7800-$9FFF (10 KB, GM.IN64 5965 bytes), the TV off's 6 pages lent at LIB; 0.22: the bands and picking, `cmds/klang_bands.inc` in HICODE, about 1.2 KB: the tables and code to $5E7F, the variables $5E80-$6FFF, the library $7000- (12 KB, GM.IN64 is 6.1); KLANG.R64 87 blocks, 82 before; 0.21: the tables and code to $59BF (sys_init and the TV off), the variables $59C0-$6AFF, the library $6B00- (13.25 KB); 0.20: the program to $373F, the scopes' sprites $3740-$37FF, the tables and code to $58BF, the variables $58C0-$69FF, the library $6A00-$9FFF, 13.5 KB): the program to $37FF, the font at $3800 (chars14_mac's codes $00-$DF, then the piano's two half-ink keys at $E0-$E1 and the two marks at $E2-$E3, drawn in) and the pointer's sprite at $3FC0 (both in the VIC's first 16 KB), the tables (texts, the note table, the built-in sounds), the file chooser's code and some of KLANG's own (the marks worked out, the tab bar, the piano keyboard's lighting; the feedback line's in a FEEDBACK build, [FEEDBACK.md](FEEDBACK.md), with the line editor) $4000-$55FF, the variables $5600-$66FF (0.15: $4000-$5407 and $5408-$64FF before the line editor; $539F, $53A0 before the chooser's fake folders, whose separator code is after the font; $5360 before 0.13: the tables took $40 of their spare room for the six voices' code; $5160-$61FF before the feedback line, to $50FF and from $5100 before 0.08; cleared by the page at the start), the library $6700-$9FFF (14.25 KB since 0.15; 14.75 KB before, 15.5 KB before the feedback line, 18.25 KB in 0.04, 20 KB before).
 
 ## The piano's picture (0.31)
 

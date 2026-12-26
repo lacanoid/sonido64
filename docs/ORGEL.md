@@ -57,6 +57,7 @@ ORGEL  ORGAN ==========================o
 ```
 
 - **Tabs** (row 1): PLAY (the keys and what is held), ARP, SEQ (the steps), SOUND (each manual's instrument, SIDs, octave, volume). On every tab the keyboard plays.
+- **SOUND's list** (0.02): a bank of 16, its letters above it, as [MIDIPLAY's](MIDI.md): `K11` is sound 11 of bank K. + and - (the wheel) the next sound, SHIFT + + and - or a click on a letter another bank, the same place in it. The two rows of keys are one lower on this page.
 - **The chord held is named** (`common/chordname.inc`, shared with LESSONS: [LESSONS.md](LESSONS.md#the-musical-objects)), with the notes.
 - **Setups**: the layout, the manuals' sounds, the arpeggiator, the sequencer's patterns, saved together as one file (`.ORG64`), eight kept on number keys with C= held (C= + 1 ... C= + 8).
 
