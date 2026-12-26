@@ -5,12 +5,16 @@
 ; the serial bus. The drive makes the file (its name in the Ultimate's file
 ; system is the firmware's business), GET_FATNAME says where it is, the DOS
 ; target writes it: OPEN_FILE, WRITE_DATA (512 bytes a command), CLOSE_FILE.
-; The first file is read back over the bus and its sum compared. Anything
-; wrong: u_on 0, and that file and the rest go over the bus, as before.
+; The first file is read back over the bus and its sum compared; then every
+; one by the DOS target (READ_DATA), against what is in memory: not the
+; same, it is written again (U_BADS in all). All of it at 1 MHz (u_slow):
+; at a U64's 48 single bytes may go wrong. Anything else: u_on 0, and that
+; file and the rest go over the bus, as before.
 ;
 ;   u_find   u_on 1 when the destination is the Ultimate's
 ;   u_begin  the file l_name, made and closed, open here: carry clear
 ;   u_write  wn bytes at bp; u_end: closed. Carry set: not all right
+;   u_last   closed, read back and compared: carry clear, or A = 3
 ; ===========================================================================
 
 U_DOS  = 2                      ; the DOS target (1 is the user's programs')
@@ -18,6 +22,8 @@ U_PMAX = 100                    ; a path at most
 U_CMAX = U_PMAX+4
 
 uci_ptr = cp
+U_BADS = 5                      ; files not the same: this many, then the bus
+U_TB   = $D031                  ; the U64's speed (common/turbo.inc)
 UCI_SMALL = 1                   ; (an Ultimate; which one is not asked)
 UCI_LONG  = 5                   ; seconds: an SD card takes its time
         .pushseg
@@ -31,6 +37,7 @@ u_find: ldx #0
         stx u_on
         stx u_act
         stx u_ok
+        stx u_bad
         jsr uci_detect
         lda uci_kind
         beq @r
@@ -43,6 +50,22 @@ u_find: ldx #0
 @r:     rts
 
 u_begin:
+        jsr u_slow
+        jsr u_beg1
+; u_fast: the speed as it was (A, carry kept)
+u_fast: php
+        pha
+        lda u_tb
+        sta U_TB
+        pla
+        plp
+        rts
+u_slow: lda U_TB
+        sta u_tb
+        lda #0
+        sta U_TB
+        rts
+u_beg1:
         lda #$05                ; GET_FATNAME, channel 2, the name
         sta u_cb
         lda #$22
@@ -116,7 +139,10 @@ u_no:   sec
         rts
 
 u_write:
-        lda bp                  ; (cp is uci_ptr's)
+        jsr u_slow
+        jsr u_wr1
+        jmp u_fast
+u_wr1:  lda bp                  ; (cp is uci_ptr's)
         sta u_p
         lda bp+1
         sta u_p+1
@@ -182,7 +208,10 @@ u_write:
         bcc @c
 @r:     rts
 
-u_end:  lda #0
+u_end:  jsr u_slow
+        jsr u_end1
+        jmp u_fast
+u_end1: lda #0
         sta u_act
         lda #U_DOS
         sta u_cb
@@ -193,6 +222,92 @@ u_end:  lda #0
         bcs @r
         jmp u_00
 @r:     rts
+
+; u_last: the file closed, then read back: its sum that of what was
+; written? Not: A = 3, carry set (the file again)
+u_last: jsr u_end
+        bcs @off
+        lda parts               ; (a long one: sm has all of it)
+        bne :+
+        jsr sum
+:       jsr u_slow
+        jsr u_ver
+        jsr u_fast
+        bcc @r
+        inc u_bad
+        lda u_bad
+        cmp #U_BADS
+        bcs @off
+        lda #3
+        sec
+@r:     rts
+@off:   jmp u_off
+
+; u_ver: the file at u_cb's path summed as sum does; carry set: not sm
+u_ver:  lda #$02                ; OPEN_FILE, to read
+        sta u_cb+1
+        lda #$01
+        sta u_cb+2
+        lda u_len
+        clc
+        adc #4
+        tay
+        jsr u_send
+        bcs @r
+        jsr u_00
+        bcs @r
+        lda #0
+        sta u_sm
+        sta u_sm+1
+@c:     jsr uci_wait_idle
+        bcs @r
+        ldx #3                  ; READ_DATA, 512
+:       lda u_rd,x
+        sta UCI_CMD
+        dex
+        bpl :-
+        lda #UCI_PUSH
+        sta UCI_CTRL
+        lda #0
+        sta u_n                 ; (nothing came yet)
+@p:     jsr uci_wait
+        bcs @r
+@b:     lda UCI_STATUS
+        bpl @e
+        sta u_n
+        asl u_sm
+        rol u_sm+1
+        lda UCI_DATA
+        adc u_sm
+        sta u_sm
+        bcc @b
+        inc u_sm+1
+        bcs @b
+@e:     bit UCI_STATUS          ; (a text: an error's)
+        bvc :+
+        lda UCI_STAT
+        jmp @e
+:       lda UCI_STATUS
+        and #UCI_STATE
+        tax
+        lda #UCI_ACCEPT
+        sta UCI_CTRL
+        cpx #UCI_STATE          ; more parts
+        beq @p
+        lda u_n
+        bne @c
+        jsr u_end1
+        lda u_sm
+        cmp sm
+        bne @no
+        lda u_sm+1
+        cmp sm+1
+        bne @no
+        clc
+        rts
+@no:    sec
+@r:     rts
+u_rd:   .byte 2, 0, $04, U_DOS  ; (from its end)
 
 ; u_send: the command in u_cb, Y long
 u_send: sty u_len2
@@ -281,4 +396,6 @@ u_on:     .res 1                ; 1: files go there
 u_act:    .res 1                ; 1: the file written is open there
 u_ok:     .res 1                ; 1: the first one was read back right
 u_sm:     .res 2
+u_bad:    .res 1                ; files that were not the same
+u_tb:     .res 1
         .popseg

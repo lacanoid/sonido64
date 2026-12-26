@@ -12,8 +12,8 @@ Waiting for these
 These first, please: the next steps
 depend on them.
 
-[ ] INSTALLER TO 10: DIRECT? T: __:__
-[ ] POWER ON, LOAD"BOOT64",10: BENCH
+[ ] INSTALLER: ALL CHECKED? TWICE: __
+[ ] THEN LOAD"BOOT64",10, RUN: BENCH?
 [ ] 10: HELP PIP FROM ANOTHER FOLDER?
 [ ] KICK64: 10 SAYS RUN64 INSTALLED?
 [ ] KICK64: 0, RETURN: BENCH FROM 10?

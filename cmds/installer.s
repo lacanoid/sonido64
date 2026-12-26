@@ -1041,9 +1041,9 @@ f_wr:   cmdt c_scr              ; S:NAME (01; 62 on some)
         rts
 @last:  lda u_act
         beq :+
-        jsr u_end
+        jsr u_last              ; (read back: the same?)
         bcc @pt
-        jmp u_off
+        rts
 :       jsr f_close
         jsr status_get          ; (72, disk full, comes here)
         bcs @bad
@@ -1420,6 +1420,13 @@ p_done: lda #<b_done
         lda #<t_dir2
         ldx #>t_dir2
         jsr puts
+        lda u_bad               ; (files written again)
+        beq :+
+        lda #<t_bad
+        ldx #>t_bad
+        jsr puts
+        lda u_bad
+        jsr put_dec
 :
         say 14, 5, t_d2
         lda flat
@@ -2603,7 +2610,8 @@ t_qfull: .byte "NOT ENOUGH ROOM. GO ON? (Y/N)", 0
 t_full:  .byte "NOT ENOUGH ROOM. BLOCKS FREE: ", 0
 t_copying: .byte "COPYING", 0
 t_direct: .byte "ULTIMATE: DIRECT", 0
-t_dir2:  .byte ", ULTIMATE DIRECT", 0
+t_dir2:  .byte ", ALL CHECKED", 0
+t_bad:   .byte ", TWICE: ", 0
 t_time:  .byte "TIME", 0
 t_took:  .byte "TIME: ", 0
 t_blank: .byte "                       ", 0

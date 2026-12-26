@@ -58,11 +58,13 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 1. The drive makes the file, over the bus: its name in the Ultimate's file system (`KLING.prg`) is the firmware's business.
 2. `GET_FATNAME` with `NAME,P` (S, U) says where it is. Without the type the answer is a pattern, `NAME.???`.
 3. The DOS target writes it: `OPEN_FILE`, `WRITE_DATA` 512 bytes a command, `CLOSE_FILE`.
-4. The first file is read back over the bus and its sum compared.
+4. Every file is read back (`READ_DATA`) and its sum compared; not the same, it is written again, five in all, then the bus. The first one is read over the bus too.
 
-Anything refused, wrong or silent: that file again and all the rest over the bus. Firmware before 3.15, a path over 99 letters, a folder with a dot in its name (it may be a disk image) go over the bus from the start. `ULTIMATE: DIRECT` under the time, and on the last page, says it worked.
+All of it at 1 MHz: at a U64's 48 single bytes may go wrong ([SYS.md](SYS.md#turbo-h-which-programs)).
 
-Reading is still the bus's: about half the time. The .d81 opened as a file on the Ultimate would take that away too: the next step, if this one works. Checked on a simulated Ultimate (each refusal too) and in VICE without one; not on a real one yet.
+Anything refused, wrong or silent: that file again and all the rest over the bus. Firmware before 3.15, a path over 99 letters, a folder with a dot in its name (it may be a disk image) go over the bus from the start. `ULTIMATE: DIRECT` under the time says it works; the last page `ALL CHECKED`, and `TWICE: 2` when two were written again.
+
+On the user's U64: 6 minutes, 11 before (without the checks). Reading is still the bus's, most of what is left. The .d81 opened as a file on the Ultimate would take that away too: the next step, if this one works. Checked on a simulated Ultimate (each refusal too) and in VICE without one.
 
 ## Programs in folders
 
