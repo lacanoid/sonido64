@@ -62,7 +62,16 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 All of it at 1 MHz: at a U64's 48 single bytes may go wrong ([SYS.md](SYS.md#turbo-h-which-programs)).
 
-Anything refused, wrong or silent: that file again and all the rest over the bus. Firmware before 3.15, a path over 99 letters, a folder with a dot in its name (it may be a disk image) go over the bus from the start. `ULTIMATE: DIRECT` under the time says it works; the last page `ALL CHECKED`, and `TWICE: 2` when two were written again.
+Anything refused, wrong or silent: that file again and all the rest over the bus. Firmware before 3.15, a path over 99 letters, a folder with a dot in its name (it may be a disk image) go over the bus from the start. `ULTIMATE: DIRECT` under the time says it works; the last page `ALL CHECKED`, and `TWICE: 2` when two were written again. Else, on an Ultimate, `OVER THE BUS: 5 21`: the step that did not work, then the Ultimate's answer (`-` none):
+
+| Step | |
+| --- | --- |
+| 2 | to a disk image, or a drive without folders |
+| 3 | the drive is not the Ultimate's software IEC drive |
+| 4 | where the file is (`GET_FATNAME`) |
+| 5, 6, 7 | the file opened, written, closed |
+| 8 | read back |
+| 9 | read back, not the same |
 
 On the user's U64: 6 minutes, 11 before (without the checks). Reading is still the bus's, most of what is left. The .d81 opened as a file on the Ultimate would take that away too: the next step, if this one works. Checked on a simulated Ultimate (each refusal too) and in VICE without one.
 

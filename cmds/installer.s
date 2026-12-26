@@ -786,12 +786,9 @@ cd_home:
 
 ; one: the line's file copied. Carry set: A = 0 the drive's error (stbuf),
 ; 1 not as the build made it, 2 stopped
-one:    say TM_ROW+2, 11, t_direct
-        lda u_on                ; (once it was read back right)
-        and u_ok
-        bne :+
-        say TM_ROW+2, 11, t_blank
-:       say PRG_ROW+2, 9, t_blank
+one:    say TM_ROW+2, 10, t_blank
+        jsr u_row               ; (direct, or why not)
+        say PRG_ROW+2, 9, t_blank
         lda l_nlen              ; its name, centred
         lsr a
         eor #$FF
@@ -1414,20 +1411,7 @@ p_done: lda #<b_done
         say 11, 5, t_d1
         say 12, 5, t_took
         jsr tm_say
-        lda u_on
-        and u_ok
-        beq :+
-        lda #<t_dir2
-        ldx #>t_dir2
-        jsr puts
-        lda u_bad               ; (files written again)
-        beq :+
-        lda #<t_bad
-        ldx #>t_bad
-        jsr puts
-        lda u_bad
-        jsr put_dec
-:
+        jsr u_done
         say 14, 5, t_d2
         lda flat
         beq :+

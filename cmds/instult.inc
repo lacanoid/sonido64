@@ -15,6 +15,12 @@
 ;   u_begin  the file l_name, made and closed, open here: carry clear
 ;   u_write  wn bytes at bp; u_end: closed. Carry set: not all right
 ;   u_last   closed, read back and compared: carry clear, or A = 3
+;   u_row    under the time: direct, or over the bus and why; u_done: the
+;            same on the last page
+; u_why, the step it is at, so where it stopped: 1 no command interface
+; (nothing said), 2 a disk image, 3 not the Ultimate's drive, 4 the file's
+; path (GET_FATNAME), 5 its opening, 6 writing, 7 closing, 8 reading back,
+; 9 not the same; then the Ultimate's answer's two digits
 ; ===========================================================================
 
 U_DOS  = 2                      ; the DOS target (1 is the user's programs')
@@ -38,11 +44,18 @@ u_find: ldx #0
         stx u_act
         stx u_ok
         stx u_bad
+        lda #'-'
+        sta u_whst
+        sta u_whst+1
+        inx
+        stx u_why
         jsr uci_detect
         lda uci_kind
         beq @r
+        inc u_why
         lda flat                ; (a disk image, or no folders: the bus)
         bne @r
+        inc u_why
         lda UCI_IEC_ID
         cmp dst
         bne @r
@@ -66,6 +79,8 @@ u_slow: lda U_TB
         sta U_TB
         rts
 u_beg1:
+        ldx #4
+        stx u_why
         lda #$05                ; GET_FATNAME, channel 2, the name
         sta u_cb
         lda #$22
@@ -114,6 +129,8 @@ u_beg1:
         bne u_no
 :       dey
         bne :---
+        ldx #5
+        stx u_why
         lda #U_DOS
         sta u_cb
         lda #$02
@@ -142,7 +159,10 @@ u_write:
         jsr u_slow
         jsr u_wr1
         jmp u_fast
-u_wr1:  lda bp                  ; (cp is uci_ptr's)
+u_wr1:
+        ldx #6
+        stx u_why
+        lda bp                  ; (cp is uci_ptr's)
         sta u_p
         lda bp+1
         sta u_p+1
@@ -225,7 +245,10 @@ u_end1: lda #0
 
 ; u_last: the file closed, then read back: its sum that of what was
 ; written? Not: A = 3, carry set (the file again)
-u_last: jsr u_end
+u_last:
+        ldx #7
+        stx u_why
+        jsr u_end
         bcs @off
         lda parts               ; (a long one: sm has all of it)
         bne :+
@@ -244,7 +267,10 @@ u_last: jsr u_end
 @off:   jmp u_off
 
 ; u_ver: the file at u_cb's path summed as sum does; carry set: not sm
-u_ver:  lda #$02                ; OPEN_FILE, to read
+u_ver:
+        ldx #8
+        stx u_why
+        lda #$02                ; OPEN_FILE, to read
         sta u_cb+1
         lda #$01
         sta u_cb+2
@@ -253,9 +279,11 @@ u_ver:  lda #$02                ; OPEN_FILE, to read
         adc #4
         tay
         jsr u_send
-        bcs @r
+        bcs @x
         jsr u_00
-        bcs @r
+        bcc :+
+@x:     rts
+:
         lda #0
         sta u_sm
         sta u_sm+1
@@ -297,6 +325,8 @@ u_ver:  lda #$02                ; OPEN_FILE, to read
         lda u_n
         bne @c
         jsr u_end1
+        ldx #9
+        stx u_why
         lda u_sm
         cmp sm
         bne @no
@@ -346,7 +376,16 @@ o_close:
 :       jmp u_end
 
 ; u_off: no more of it; A = 3, carry set: the file again, over the bus
-u_off:  lda u_act
+u_off:  ldx #1                  ; (its answer kept, to be told)
+:       lda uci_st,x
+        cmp #'0'
+        bcc :+
+        cmp #'9'+1
+        bcs :+
+        sta u_whst,x
+:       dex
+        bpl :--
+        lda u_act
         beq :+
         jsr u_end
 :       lda #0
@@ -363,6 +402,8 @@ u_check:
         lda u_ok
         ora parts               ; (a short one)
         bne @ok
+        ldx #9
+        stx u_why
         jsr sum
         lda sm
         sta u_sm
@@ -386,7 +427,61 @@ u_check:
 @ok:    clc
         rts
 
+u_row:  lda u_on
+        beq u_bus
+        lda u_ok                ; (once one was read back right)
+        beq @r
+        say TM_ROW+2, 11, t_direct
+@r:     rts
+u_bus:  lda u_why
+        cmp #2
+        bcc u_r
+        lda #TM_ROW+2
+        ldx #10
+        jsr at
+        jmp u_tell
+u_done: lda u_on
+        beq @bus
+        lda #<t_dir2
+        ldx #>t_dir2
+        jsr puts
+        lda u_bad               ; (files written again)
+        beq u_r
+        lda #<t_bad
+        ldx #>t_bad
+        jsr puts
+        lda u_bad
+        jmp put_dec
+@bus:   lda u_why
+        cmp #2
+        bcc u_r
+        lda #<t_com
+        ldx #>t_com
+        jsr puts
+        jmp u_tell
+        .pushseg
+        .segment "CODE"
+u_tell: lda #<t_bus
+        ldx #>t_bus
+        jsr puts
+        lda u_why
+        ora #'0'
+        jsr putc
+        lda #' '
+        jsr putc
+        lda u_whst
+        jsr putc
+        lda u_whst+1
+        jmp putc
+        .segment "RODATA"
+t_com:  .byte ", ", 0
+t_bus:  .byte "OVER THE BUS: ", 0
+        .popseg
+u_r:    rts
+
         .segment "HIBSS"
+u_why:    .res 1                ; the step (above)
+u_whst:   .res 2
 u_cb:     .res U_CMAX
 u_len:    .res 1
 u_len2:   .res 1
