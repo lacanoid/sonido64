@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **HARMONIC: the drawbars have a page of their own again, BARS** (the user: "bring back the drawbars as well, those were very cool!!!"): a tab beside DRUMS, F3 or a click; RETURN is SHAPE (envelope, pitch, filter) and back; CTRL stays the list of instruments. The number of SIDs made room: the voices' lights show it.
 - **Bench: C starts CLI** (the user: "a hotkey to bench to start CLI"), on the drive Bench shows; CLI's `X` comes back. **CLI `/D9`**: started with drive 9 the current one.
 - **ULTSPEED's first report** from the U64: the Ultimate's own file access reads and writes 37 KB a second at 1 MHz, its drive's LOAD 9 KB, SAVE 3 KB; reading at the turbo and straight into the REU gave wrong bytes ([docs/FILEAPI.md](docs/FILEAPI.md#next)).
 - **ORGEL, HARMONIC: HOLD plays no new note when no voice is left** (the user's idea): what is on stays on; take a note off to make room.

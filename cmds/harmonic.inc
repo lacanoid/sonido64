@@ -1112,18 +1112,18 @@ h_nx:   lda h_pg                ; X the bar's name's number
 :       ora h_bar
         tax
         rts
-; h_ret: RETURN: the list, BARS, SHAPE
+; h_ret: RETURN: BARS and SHAPE (on the list: BARS). h_sub: the page h_pg
 h_ret:  ldx h_pg
         lda h_next,x
         sta h_pg
-        lda fsel                ; (BARS: its field the manual's sound)
+h_sub:  lda fsel                ; (BARS: its field the manual's sound)
         cmp #F_SPLIT
         bcc :+
         lda #0
 :       and #4
         sta fsel
         jmp draw_screen
-h_next: .byte 1, 2, 0
+h_next: .byte 1, 0, 0
 ; on_bars: carry clear: the page shows BARS or SHAPE (X, Y kept)
 on_bars:   lda page
         cmp #PG_SOUND
@@ -1434,12 +1434,11 @@ h_m4:   .byte "NOTCH", 0
 h_m5:   .byte "LOW+BAND", 0
 h_m6:   .byte "BAND+HIGH", 0
 h_m7:   .byte "ALL", 0
-h_rt_lo: .byte <h_rt1, <h_rt2, <h_rt0
-h_rt_hi: .byte >h_rt1, >h_rt2, >h_rt0
+h_rt_lo: .byte <h_rt1, <h_rt0, <h_rt0
+h_rt_hi: .byte >h_rt1, >h_rt0, >h_rt0
 h_t_ret: .byte "RETURN", 0
 h_rt0:  .byte "BARS", 0
 h_rt1:  .byte "SHAPE", 0
-h_rt2:  .byte "LIST", 0
 txt_hmany: .byte "NOT SAVED: MORE THAN 32 CHANGED", 0
 h_ts0:  .byte "ENVELOPE, PITCH", 0
 h_ts1:  .byte "FILTER", 0

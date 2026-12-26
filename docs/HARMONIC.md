@@ -6,7 +6,7 @@ It is [ORGEL](ORGEL.md)'s source with `HARMONIC = 1`: the keyboards, arpeggiator
 
 ## The instruments
 
-CTRL opens the list from any page, and goes back: a bank of 16, its letters above, as [ORGEL's](ORGEL.md). `+` and `-` (the wheel, a click) another instrument, SHIFT + `+` `-` or a click on a letter another bank; on the other pages too, with the sound's field chosen. RETURN there: BARS, SHAPE, and the list again: what the instrument is made of, and yours to change.
+CTRL opens the list from any page, and goes back: a bank of 16, its letters above, as [ORGEL's](ORGEL.md). `+` and `-` (the wheel, a click) another instrument, SHIFT + `+` `-` or a click on a letter another bank; on the other pages too, with the sound's field chosen. What an instrument is made of, yours to change: the page BARS.
 
 | Bank | |
 | --- | --- |
@@ -23,7 +23,7 @@ They are lines of digits in `tools/harmonic_regs.py`, packed into the program (1
 
 ## The bars
 
-RETURN on the list opens BARS.
+The tab **BARS** (F3, a click; RETURN on PLAY or on the list): the sound's drawbars. RETURN there is SHAPE, its envelope, pitch and filter, and BARS again. (The user: "bring back the drawbars ... a page to modify individual sound".)
 
 | Key | |
 | --- | --- |

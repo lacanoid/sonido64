@@ -724,11 +724,40 @@ k_ret:  ldx #PG_SOUND           ; RETURN: the list for the sound, and back
         lda page
         beq page_go
 k_play: ldx #PG_PLAY            ; (the left arrow: PLAY)
+.ifdef HARMONIC
+page_go:
+        ldy #0                  ; (SOUND: its BARS; k_ctrl: its list)
+pg_y:   sty h_pg
+        jsr page_new
+        jmp loop
+k_tab:  lda kx                  ; a tab clicked
+        sec
+        sbc #K_CANCEL-NPAGES
+        tax
+        jmp page_go
+.else
 page_go:
         jsr page_new
         jmp loop
+.endif
 
         .segment "MIDCODE2"             ; (what room is left there)
+.ifdef HARMONIC
+k_ctrl: ldx #PG_SOUND           ; CTRL: the list, and back to the page it
+        cpx page                ;  was pressed on (as ORGEL's below), BARS
+        bne @l                  ;  too
+        lda h_pg
+        lsr a
+        beq @e
+        ldx pg_back
+        beq :+
+        lda pg_fld
+        sta fsel
+:       jmp page_go
+@e:     stx pg_back
+@l:     ldy #2
+        jmp pg_y
+.else
 k_ctrl: ldx #PG_SOUND           ; CTRL: the list, and back to the page it
         cpx page                ;  was pressed on, its field too (PLAY has
         bne :+                  ;  SOUND's fields: the one chosen now)
@@ -742,6 +771,7 @@ k_tab:  lda kx                  ; a tab clicked
         sbc #K_CANCEL-NPAGES
         tax
         jmp page_go
+.endif
 k_sust: lda pedal2
         eor #$80
         sta pedal2
@@ -749,8 +779,17 @@ k_sust: lda pedal2
         .segment "CODE"
 ; page_new: the page X
 page_new:
+.ifdef HARMONIC
+        cpx page
+        bne :+
+        cpx #PG_SOUND           ; (its BARS or its list)
+        bne @r
+        jmp h_sub
+:
+.else
         cpx page
         beq @r
+.endif
         cpx #PG_SOUND
         bne @g
         lda fsel
@@ -3674,6 +3713,15 @@ draw_screen:
         ldx #TAB_ROW
         jsr draw_bar
         ldx page                ; the page's tab lit
+.ifdef HARMONIC
+        cpx #PG_SOUND           ; (BARS and SHAPE, or the list)
+        bne :+
+        lda h_pg
+        lsr a
+        beq :+
+        inx
+:
+.endif
         ldy tab_s,x
         lda tab_n,x
         tax
@@ -3682,6 +3730,7 @@ draw_screen:
         iny
         dex
         bne :-
+.ifndef HARMONIC                ; (HARMONIC: BARS's tab has the room; the lights)
         ldx #TAB_ROW            ; the SIDs
         ldy #34
         jsr at
@@ -3696,6 +3745,7 @@ draw_screen:
         lda #<txt_sid
         ldy #>txt_sid
 :       jsr puts
+.endif
         jsr draw_modes
         jsr draw_body
         lda msg_t
@@ -6149,14 +6199,22 @@ lay_nm: .byte "PIANO   ORGAN   BASSES  JANKO   HARMONY "
         .assert * - lay_nm = NLAY*8, error, "lay_nm: 8 a layout"
 bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> ^- ^+ CHANGE  {", ' ', "S{", ' ', "P{", ' ', "A{", ' ', "C{", ' ', "E|", PLAY_T, "|PLAY {", KEY_SIL, "S{", KEY_SIL, "T{", KEY_SIL, "O{", KEY_SIL, "P|QUIET", 0
 .define SND_NAME "SOUND"
+.ifdef HARMONIC
+tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS ~", KEY_TAB+PG_SOUND, "BARS {", KEY_CTRL, "C{", KEY_CTRL, "T{", KEY_CTRL, "R{", KEY_CTRL, "L|~", KEY_CTRL, SND_NAME, 0
+tab_s:  .byte 4, 9, 13, 17, 23, 33
+tab_n:  .byte 4, 3, 3, 5, 4, 5
+.else
 tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS {", KEY_CTRL, "C{", KEY_CTRL, "T{", KEY_CTRL, "R{", KEY_CTRL, "L|~", KEY_TAB+PG_SOUND, SND_NAME, 0
 tab_s:  .byte 4, 9, 13, 17, 28      ; the tabs' columns, their lengths
 tab_n:  .byte 4, 3, 3, 5, 5
+.endif
 bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD ~", KEY_CBM_P, PLAY_T, "{", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE ~", KEY_CBM_D, PLAY_T, "{", KEY_CBM_D, "DRUM {", KEY_CBM_F, "FILL", 0
 vl_ch:  .byte CH_RADIO, CH_RADIO_ON, CH_RADIO_ON, CH_RADIO_ON     ; (status: by v_state)
 vl_col: .byte COL_PAPER, COL_ON, COL_BTN, COL_SEL
+.ifndef HARMONIC
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
+.endif
 txt_held:   .byte "HELD ", 0
 txt_ready:  .byte "READY", 0
 txt_off:    .byte "OFF", 0

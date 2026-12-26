@@ -7,7 +7,7 @@ A synthesizer of harmonics: each voice of every SID is one harmonic, set with sl
 It is played like [ORGEL](ORGEL.MD): the same keyboards, arpeggiator, sequencer, drums and setups. What is different:
 
 - CTRL the list of instruments, from any page; again: back. `+` and `-` (or a click, the wheel) the next one; with SHIFT, or a click on a letter A to H, another bank
-- RETURN there: BARS, the instrument's sliders; again: SHAPE, the second set; again: the list
+- The tab BARS (`F3`, a click): the sound's drawbars, yours to change; RETURN there: SHAPE, its envelope, pitch and filter, and back
 - On the sliders CRSR left and right choose one, up and down push it in or pull it out; the notes held follow
 - HOME the other manual
 - `F7` ROTOR: vibrato on the flues
