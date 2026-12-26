@@ -656,10 +656,21 @@ k_slide:
         bne tg
 k_unison:
         lda #FL_UNISON
-tg:     eor cur+S_FLAGS
+tg:
+.ifdef HARMONIC
+        pha
+.endif
+        eor cur+S_FLAGS
         sta cur+S_FLAGS
         jsr hold
         jsr changed
+.ifdef HARMONIC
+        pla                     ; ROTOR: in the notes that sound too
+        and #FL_UNISON
+        beq :+
+        jsr h_rotor
+:
+.endif
         jsr draw_body
         jsr draw_modes
         jmp loop

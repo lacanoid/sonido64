@@ -62,7 +62,7 @@ A level is the SID's sustain, about 3 dB a step. The attack always reaches full 
 | CONTOUR, FALL | each note opens the filter so far; it closes so slowly |
 | WOBBLE, SPEED | the filter up and down |
 
-VIBRATO, FILTER and what follows change the notes held; the envelope's sliders the next notes. F7 is ROTOR: vibrato on the flues.
+VIBRATO, FILTER and what follows change the notes held; the envelope's sliders the next notes. F7 is ROTOR: vibrato on the flues, on and off in the notes that sound too.
 
 ## Voices
 

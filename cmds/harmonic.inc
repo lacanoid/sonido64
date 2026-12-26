@@ -755,6 +755,27 @@ h_shlive:
         bpl @v
         rts
 
+; h_rotor: ROTOR on or off in the flues that sound, those let go too
+h_rotor:
+        jsr hold
+        ldx vlast
+@v:     lda v_state,x
+        beq @n
+        lda v_ch,x
+        bmi @n                  ; (a drum)
+        lda v_ins,x
+        and #HB_N-1
+        cmp #HB_FL
+        bcs @n
+        lda v_ipl,x
+        sta zt
+        lda v_iph,x
+        sta zt+1
+        jsr vib_init
+@n:     dex
+        bpl @v
+        jmp unhold
+
 ; h_live: the held notes with that bar, which had level A
 h_live: sta h_old
         jsr h_cur
