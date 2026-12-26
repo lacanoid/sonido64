@@ -46,7 +46,7 @@ Built programs, with what comes next (versions as of release 0.84):
 | **DISK UTILITY** | partly, 0.02 ([DISKUTIL.md](DISKUTIL.md#built-diskutil-002)): the directory window, UNDO, VALIDATE, PROFILE | DISK COPY; the partitions and MOUNT, and the RAM disk, with the file API |
 | **SCREEN**, the console driver | done, 0.07 ([CONSOLE.md](CONSOLE.md)) | Bench on it; plain SCREEN as MOUSE; FBLINE in the other programs; bitmap with FULL |
 | **PIP**, **DUP** | done, 0.07, 0.07 ([PIP.md](PIP.md), [DUP.md](DUP.md)) | PIP: REL files, real directories' paths, CP/M's and RT-11's devices ([PIP.md](PIP.md#beside-cpm-and-rt-11)); DUP: EDIT, the disk copy, Bench's MOVE into a fake folder (by DUP, run as Bench runs PREFS) |
-| the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64 | done ([LANGUAGES.md](LANGUAGES.md)); FORTH 0.06 (CAVE), ALJABR64 0.04 (steps 1-3, the worksheet and `integrate` of step 4) | ALJABR64: polynomial division and GCD (step 3), 2D (step 4), plots and the C128 (step 5) ([ALJABR64.md](ALJABR64.md)); FORTH ([FORTH.md](FORTH.md)) |
+| the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE | done ([LANGUAGES.md](LANGUAGES.md)); FORTH 0.06 (CAVE), ALJABR64 0.04 (steps 1-3, the worksheet and `integrate` of step 4), XBASE 0.01 | XBASE: BROWSE, GET and READ, INDEX ([XBASE.md](XBASE.md#as-built-001)); ALJABR64: 2D (step 4), plots and the C128 (step 5) ([ALJABR64.md](ALJABR64.md)); FORTH ([FORTH.md](FORTH.md)) |
 | **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | step 1 built, CARDS 0.02 ([CARDS.md](CARDS.md)): the shell, PIANO, the phrase player, points, stars and `CARDS.SAV`, the lessons page; all 40 lessons, the course complete ([CURRICULUM.md](CURRICULUM.md)) | step 2: STAFF on a bitmap band; step 3: practice, several players ([LESSONS.md](LESSONS.md#in-order)) |
 | **INSTALLER**, run64 in a folder of a big drive | Easy install built, 0.02, and home ([INSTALL.md](INSTALL.md#home-as-built-084)) | the update by differences; Custom install |
 | INFO, KEYCAPS, the demos, GETINFO, CEDIT, PALETTE, NETUTIL, ASSIGN, CLIP, TASKS | done ([README.md](README.md)) | |
@@ -57,9 +57,8 @@ Designed or ideas, not built:
 | --- | --- | --- |
 | **a MIDI editor** | idea (2026-12-11): an editor and sequencer for MIDI files, the next big sound app, on MIDIPLAY's reader and player | a basic version without an REU; with one, the song in the REU ([NEEDS.md](NEEDS.md#not-yet-met-but-kling-will-need)) |
 | **MML**, music as text | designed ([MML.md](MML.md)) | step 1: `tools/mml.py`, `.MML` to `.MID` for MIDIPLAY |
-| **XBASE**, dBase III at a dot prompt | designed, preliminary ([XBASE.md](XBASE.md)) | step 1: `languages/dbf.inc` with COBOL's `.DBF` support |
 | **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
-| **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.01 ([ORGEL.md](ORGEL.md)): PIANO, MANUALS, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
+| **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.02, eight examples ([ORGEL.md](ORGEL.md)): PIANO, MANUALS, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer, a drum machine | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
 | **PATCH64**, the ROMs in RAM, patched | 0.01 ([PATCH64.md](PATCH64.md)): `.PATCH` files, genpatch, plain patched BASIC | step 3: NOTAPE, NORS232, KEYS, STAY |
 | the C128 (VDC, 80 columns) | ideas ([C128.md](C128.md)) | |
 

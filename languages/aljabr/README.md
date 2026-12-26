@@ -36,6 +36,9 @@ A types an expression (`#3` in it is the third); S E F V D I B simplify, expand,
 > solve(x^2=2,x)            [x=-sqrt(2),x=sqrt(2)]
 > factor(x^4-5*x^2+4)       (x-2)*(x-1)*(x+1)*(x+2)
 > factor(360)               2^3*3^2*5
+> gcd(x^4-1,x^6-1)          x^2-1
+> quo(x^3-1,x-1)            x^2+x+1 (rem: the rest)
+> cancel((x^2-1)/(x-1))     x+1
 > coeffs((x+1)^3,x)         [1,3,3,1]
 > rule g(?a) -> ?a^2 if integer(?a)
 > simplify(sin(x)^2+cos(x)^2,trig)   1
@@ -81,7 +84,7 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 | the core and the worksheet (the file API's stub, the library's image in the file after it) | $0BD0-$6EF7 |
 | the registers, the squares, the eval stack, the bindings, the history, the digits | $6F00-$8100 |
 | the byte heap (up), the symbols (down) | $8100-$9500 (5 KB) |
-| 2,496 cells (1,573 free with the library), their mark and done bitmaps, the GC's page table | $9500-$BEE4 |
+| 2,496 cells (2,112 since release 0.85, 1,043 free with the library), their mark and done bitmaps, the GC's page table | $9500-$BEE4 |
 | the pointer's picture | $02C0-$02FE |
 | zero page | $02-$8E ($02-$8F kept and given back) |
 

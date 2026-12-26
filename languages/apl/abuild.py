@@ -10,7 +10,7 @@ import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.22'                    # (0.20: CRSR up/down scroll the listing; 0.21: a long line's rows kept, empty rows past the end, C= + CRSR down, right)
+VERSION = '0.23'                    # (0.20: CRSR up/down scroll the listing; 0.21: a long line's rows kept, empty rows past the end, C= + CRSR down, right)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'

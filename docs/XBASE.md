@@ -1,4 +1,6 @@
-# xBase: a language with a dot prompt (a preliminary design)
+# xBase: a language with a dot prompt
+
+**Built: XBASE 0.01**, a simple version (release 0.85; the user: "make a simple version of xbase as well"): [As built](#as-built-001). The rest of this page is the design it came from.
 
 The user (2026-12-19): "dbase language is a fun idea too, but do the preliminary design only for now". Below: what dBase II and III were, then run64's xBase: a small dBase III on the C64 (and the C128 in 40 or 80 columns), its tables in `.DBF` files shared with COBOL's `.DBF` support (built, release 0.80: [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080); the languages: [LANGUAGES.md](LANGUAGES.md)).
 
@@ -201,13 +203,28 @@ RETURN
 | **txed64** | `MODIFY COMMAND NAME` runs txed64 on `NAME.PRG` and comes back (the languages are shells, [LANGUAGES.md](LANGUAGES.md#as-shells)); the dot prompt's own line editor for short ones |
 | **the PC** | `tools/dbf.py`: `.DBF` to and from CSV, the example tables built for the disk |
 
+## As built (0.01)
+
+[README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). Step 2 but for BROWSE's kind of screen, and most of step 3: the dot prompt, `USE CLOSE CREATE LIST DISPLAY GO SKIP LOCATE CONTINUE APPEND EDIT REPLACE DELETE RECALL PACK ZAP COUNT SUM AVERAGE`, variables, 39 functions, `.PRG` programs with `IF`, `DO WHILE`, `DO CASE`, `PROCEDURE`, `ACCEPT INPUT WAIT`, `@ SAY`. 76 blocks, 23,006 bytes for the table and the programs.
+
+Other than designed:
+
+- **No tokens**: read from the text each time; simpler, slower in long loops.
+- **Its own numbers**: 48 bits and a decimal scale (14 digits), not COBOL's 32 bits.
+- **Records to 4,000 bytes**, as dBase's, not 254; N fields to 14 wide in CREATE.
+- **LIST** puts the fields that do not fit in 40 columns on a second row, whole.
+- **Bench** claims `.DBF` only: a program is started with `DO`, or `XBASE NAME.PRG` in a shell.
+- Written its own way, not through `dbf.inc` (COBOL's is tied to its items).
+
+**Not yet**: BROWSE, `GET` and `READ`, INDEX and SEEK, SORT, two tables, `PARAMETERS`, macros, memos, the REU, C128 mode.
+
 ## In order
 
 | Step | What | Size |
 | --- | --- | --- |
 | **1** | `tools/dbf.py` and `languages/dbf.inc`, first used by **COBOL's `.DBF` support** (`PEOPLE.DBF`, the forms example on it). **Built** (release 0.80, [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080)): no `db_*` calls yet, COBOL's record walk does the fields; written via a temporary file at CLOSE, not memory; EDITDBF, POLYDBF | host; 1.7 KB in COBOL (dbf.inc 1570 bytes) |
-| 2 | XBASE: the dot prompt, USE/CLOSE, LIST/DISPLAY/`?`, GO/SKIP, APPEND/EDIT (plain forms), REPLACE, DELETE/RECALL/PACK, LOCATE/CONTINUE, COUNT/SUM/AVERAGE, variables, expressions and 25 functions, CREATE; the table in memory | 16 KB with the runtime |
-| 3 | programs: `.PRG`, DO, IF, DO WHILE, DO CASE, PROCEDURE/PARAMETERS; `@ SAY GET`/READ with COBOL's form module; MODIFY COMMAND | 4 KB |
+| **2** (**built**, 0.01) | XBASE: the dot prompt, USE/CLOSE, LIST/DISPLAY/`?`, GO/SKIP, APPEND/EDIT (plain forms), REPLACE, DELETE/RECALL/PACK, LOCATE/CONTINUE, COUNT/SUM/AVERAGE, variables, expressions and 25 functions, CREATE; the table in memory | 16 KB with the runtime |
+| **3** (**partly**, 0.01: not PARAMETERS, GET, READ, MODIFY COMMAND) | programs: `.PRG`, DO, IF, DO WHILE, DO CASE, PROCEDURE/PARAMETERS; `@ SAY GET`/READ with COBOL's form module; MODIFY COMMAND | 4 KB |
 | 4 | BROWSE with the mouse; INDEX ON (`.IX64`), FIND/SEEK, SET FILTER, SORT; the REU for big tables | 3.5 KB |
 | 5 | two work areas and SET RELATION, `&` macros, memos (`.DBT`), dBase II files read, streaming for tables bigger than memory, simple reports | 3 KB |
 

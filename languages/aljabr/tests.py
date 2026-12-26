@@ -210,6 +210,41 @@ solve(x^5-x+1=0,x) => solve(x^5-x+1=0,x)
 solve(sin(x)=1,x) => solve(sin(x)=1,x)
 rule x+?a -> 1 => ?RULE NEEDS A SET
 rule f(?a -> 1 => ?SYNTAX ERROR IN COLUMN 11
+quo(x^3-1,x-1) => x^2+x+1
+rem(x^3+2,x-1) => 3
+quo(7,2) => 3
+rem(-7,2) => -1
+quo(-7,2) => -3
+quo(10^30+7,10^15) => 1000000000000000
+rem(10^30+7,10^15) => 7
+quo(x,0) => ?DIVISION BY ZERO
+quo(7,0) => ?DIVISION BY ZERO
+rem(x,x^2) => x
+quo(x,x^2) => 0
+quo(x^2-a^2,x-a,x) => a+x
+rem(a*x^2+1,b*x+1,x) => a/b^2+1
+gcd(12,18) => 6
+gcd(1/2,1/3) => 1/6
+gcd(0,0) => 0
+gcd(0,x) => x
+gcd(x^2-1,x^2-3*x+2) => x-1
+gcd(4*x^2-4,6*x+6) => 2*x+2
+gcd(x+1,x+2) => 1
+gcd(x^4-1,x^6-1) => x^2-1
+gcd(x^2-a^2,x-a) => -a+x
+gcd(x,sin(x)) => gcd(x,sin(x))
+cancel((x^2-1)/(x-1)) => x+1
+cancel(1/x+1/(x+1)) => (2*x+1)/(x^2+x)
+cancel((2*x+2)/(4*x+8)) => (x+1)/(2*x+4)
+cancel(1/(x-1)-1/(x+1)) => 2/(x^2-1)
+cancel((x^2-a^2)/(x-a)) => a+x
+cancel(x/(x+1)^2) => x/(x+1)^2
+cancel((x+1)/2) => (x+1)/2
+cancel(sin(x)/x+1) => (x+sin(x))/x
+cancel((x^2-1)/(x-1)=3) => x+1=3
+simplify((x^2-1)/(x-1)) => x+1
+simplify((x+1)^2) => (x+1)^2
+simplify(sin(x)^2+cos(x)^2) => 1
 '''
 
 SESSIONS = [
@@ -353,7 +388,7 @@ def worksheet(check):
            'a(x+1)^2', at('typing', 24, 'AUTHOR: (x+1)^2'), CR, rows('author', ['#1   (x+1)^2']), lit('the new one lit', 3),
            'e', 'f', 's', 'd', 'a#2=0', CR, 'v',
            rows('the commands', ['#1   (x+1)^2', '#2   x^2+2*x+1            expand(#1)', '#3   (x+1)^2             factor(#2)',
-                                 '#4   (x+1)^2     simplify(#3,trig)', '#5   2*(x+1)                diff(#4,x)',
+                                 '#4   (x+1)^2     simplify(#3)', '#5   2*(x+1)                diff(#4,x)',
                                  '#6   x^2+2*x+1=0              #2=0', '#7   x=-1                solve(#6,x)']),
            'a1/0', CR, at('an error', 24, '?DIVISION BY ZERO'), ' ', at('the line again', 24, 'AUTHOR: 1/0'), DEL, '3', CR,
            at('changed', 10, '#8   1/3'), 'x', UP, lit('up', 9),
@@ -439,7 +474,7 @@ def worksheet(check):
 
 def main():
     verbose = '-v' in sys.argv
-    parts = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4, 5]
+    parts = [int(a) for a in sys.argv[1:] if a.isdigit()] or [1, 2, 3, 4, 5, 6]
     bad = 0
     total = 0
 
@@ -452,6 +487,64 @@ def main():
         elif verbose:
             print('ok   %s => %s' % (name, str(got)[:70]))
 
+    if 6 in parts:                      # division, gcd, cancel against Python's own (Fractions)
+        rnd = random.Random(60)
+        trim = lambda p: trim(p[:-1]) if p and p[-1] == 0 else p
+        text = lambda p: '+'.join('(%s)*x^%d' % (ftext(c), i) for i, c in enumerate(p) if c) or '0'
+        at = lambda p, x: sum(c * x ** i for i, c in enumerate(p))
+
+        def times(p, q):
+            r = [F(0)] * (len(p) + len(q) - 1)
+            for i, a in enumerate(p):
+                for j, b in enumerate(q):
+                    r[i + j] += a * b
+            return r
+
+        def divide(p, q):
+            q, r, o = trim(q), trim(p), [F(0)] * max(1, len(p))
+            while len(r) >= len(q):
+                k = r[-1] / q[-1]
+                n = len(r) - len(q)
+                o[n] = k
+                r = trim([c - (k * q[i - n] if i >= n else 0) for i, c in enumerate(r)])
+            return o, r
+
+        def poly(d):
+            return [F(rnd.randrange(-6, 7), rnd.choice([1, 1, 1, 2, 3])) for _ in range(d)] + [F(rnd.choice([1, 1, 2, -3]))]
+        lines, tests = [], []
+        for _ in range(30):
+            c, a, b = poly(rnd.randrange(0, 3)), poly(rnd.randrange(1, 4)), poly(rnd.randrange(1, 3))
+            a, b = times(a, c), times(b, c)
+            q, r = divide(a, b)
+            g, h = trim(a), trim(b)
+            while h:
+                g, h = h, divide(g, h)[1]
+            A, B = text(a), text(b)
+            if len(A) + len(B) > 66:
+                continue
+            for f, w in (('quo(%s,%s)', q), ('rem(%s,%s)', r), ('gcd(%s,%s)', g), ('cancel((%s)/(%s))', (a, b, len(g)))):
+                lines.append(f % (A, B))
+                tests.append((f[:3], w))
+        got = sum((answers(lines[i:i + 24])[0] for i in range(0, len(lines), 24)), [])      # (the history holds each answer)
+        xs = [F(7, 3), F(-11, 5), F(13)]
+        for l, g, (f, w) in zip(lines, got, tests):
+            try:
+                v = [pyval(g, x) for x in xs]
+            except Exception:
+                check(l, g, 'a value')
+                continue
+            if f == 'gcd':              # up to a number: the same ratio everywhere
+                check(l, (len({y / at(w, x) for x, y in zip(xs, v)}), g.startswith('-') and len(w) == 1), (1, False))
+            elif f == 'can':            # the value, and nothing left to divide: its denominator's degree
+                import re
+                p, q, n = w
+                d = g.split('/')[-1] if '/' in g and 'x' in g.split('/')[-1] else ''
+                deg = max([int(e or 1) for e in re.findall(r'x(?:\^(\d+))?', d)] or [0])
+                m = re.search(r'\)\^(\d+)$', d)
+                deg *= int(m.group(1)) if m else 1
+                check(l, (v, deg), ([at(p, x) / at(q, x) for x in xs], len(trim(q)) - n))
+            else:
+                check(l, v, [at(w, x) for x in xs])
     if 1 in parts:
         cases = [l.split(' => ') for l in CASES.strip().split('\n')]
         got, out, c = answers([a for a, _ in cases])

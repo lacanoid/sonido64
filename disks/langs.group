@@ -1,10 +1,11 @@
 # a folder per language: its sources (languages/disk, made by
 # languages/make_disks.py), on the languages' disk its made programs too
-# (COBOL's GUESS and STARS left off: FORTRAN's have the names); PEOPLE.DAT
+# (COBOL's left off: FORTRAN has a GUESS and a STARS too, SHOP is 97
+# blocks, no room beside XBASE; MAKE makes them); PEOPLE.DAT
 # and PEOPLE.DBF are POLYSORT's and EDITDAT's input; CAVE (forth64) needs
 # the C64's FORTH; GAME.SN64 FORTH's
 # JUKEBOX's; ALJABR's demos (step 1: lines to type; no C128 build yet,
-# so on the languages' disk only); then the benchmarks,
+# so on the languages' disk only), XBASE's programs (text) and tables; then the benchmarks,
 # each in FORTRAN, COBOL, APL, FORTH and BASIC V2 (docs/LANGUAGES.md)
 folder fortran
 glob languages/disk/fortran/*.for %.for,u
@@ -13,9 +14,6 @@ glob languages/disk/fortran/*.prg %
 end
 folder cobol
 glob languages/disk/cobol/*.cbl %.cbl,u
-if DISK=languages
-glob languages/disk/cobol/*.prg %
-end
 file languages/disk/cobol/people.dat people.dat,s
 file languages/disk/cobol/people.dbf people.dbf,s
 folder apl
@@ -33,6 +31,9 @@ file game.sn64 game.sn64,u
 if DISK=languages
 folder aljabr
 glob languages/disk/aljabr/*.alj %.alj,u
+folder xbase
+glob languages/disk/xbase/*.prg %.prg,u
+glob languages/disk/xbase/*.dbf %.dbf,s
 end
 folder benchmarks
 glob languages/disk/benchmarks/*.for %.for,u

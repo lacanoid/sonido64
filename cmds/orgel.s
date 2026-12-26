@@ -11,6 +11,7 @@
 ; pedal. F3 the page: PLAY, SOUND (the library's list). C= + 1 to 8 the
 ; setups, C= + K and a number keeps one, C= + O and S the files. C= + A the
 ; arpeggiator, C= + H its HOLD, its page ARP; the chord held is named.
+; C= + D the drums (orgeldrum.inc), C= + F a fill, their page DRUMS.
 ;
 ; Time: CIA 1's timer A interrupts 200 times a second (tick), PAL and NTSC
 ; alike: the keyboard matrix is read and a note's gate written at once
@@ -65,6 +66,7 @@ KB_TOP   = 12                   ;  its rows of the screen
 KB_ROWS  = 7
 BI_N     = 17                   ; the built-in sounds
 INSTR_CHIPS = 8                 ; (instr.inc)
+CH_MAX   = 128                  ; (chooser.inc: files listed, as MIDIPLAY)
 INSTR_LIVE  = 1
 INSTR_SLIDE = 6                 ; SLIDE's frames: 120 ms
 DRUM_CH  = $FF
@@ -78,6 +80,8 @@ KEY_CBM_H = $B4
 KEY_CBM_P = $AF
 KEY_CBM_R = $B2
 KEY_CBM_L = $B6
+KEY_CBM_D = $AC
+KEY_CBM_F = $BB
 KEY_DEL   = $14
 KEY_CLR   = $93
 KEY_SIL   = $FD                 ; (SILENCE clicked)
@@ -117,8 +121,9 @@ SB_REP   = 3
 PG_PLAY  = 0                    ; the pages
 PG_ARP   = 1
 PG_SEQ   = 2
-PG_SOUND = 3
-NPAGES   = 4
+PG_DRUM  = 3
+PG_SOUND = 4
+NPAGES   = 5
 NPK      = 34                   ; the note keys of these layouts
 KM_LSHIFT = 15                  ; SHIFT LOCK's switch
 KM_RSHIFT = 52
@@ -239,14 +244,18 @@ start:  ldx #0                  ; more of the start's code, from where the
         sta cp
         lda #>__BSS_RUN__
         sta cp+1
-        ldx #>__BSS_SIZE__+1
-        ldy #0
+        ldx #>__BSS_SIZE__      ; (to their end, no further: the start's
+        ldy #0                  ;  code is right after them)
         tya
 :       sta (cp),y
         iny
         bne :-
         inc cp+1
         dex
+        bne :-
+:       sta (cp),y
+        iny
+        cpy #<__BSS_SIZE__
         bne :-
         lda #<__BSS2_RUN__
         sta cp
@@ -373,6 +382,7 @@ loop:   jsr wait_frame
         jsr status
         jsr pedal_show
         jsr seq_show
+        jsr drum_show
         jsr mouse
         bcs @key
         lda redraw
@@ -432,7 +442,7 @@ keys:   .byte $81, $95, $96, $97, $98, $99, $9A, $9B    ; C= + 1 to 8
         .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT
         .byte '+', '-', KEY_SPLUS, KEY_SMINUS, KEY_HOME, KEY_RETURN
         .byte KEY_SIL, KEY_SUST, KEY_CBM_O, KEY_CBM_S, KEY_CBM_K
-        .byte KEY_CBM_A, KEY_CBM_H, KEY_CBM_L
+        .byte KEY_CBM_A, KEY_CBM_H, KEY_CBM_L, KEY_CBM_D, KEY_CBM_F
         .byte KEY_CBM_P, KEY_CBM_R, ' ', '=', KEY_DEL, KEY_CLR
         .repeat NPAGES, i
         .byte KEY_TAB+i
@@ -448,7 +458,7 @@ key_acts:
         .word k_fnext-1, k_fprev-1, k_right-1, k_left-1
         .word k_plus-1, k_minus-1, k_pplus-1, k_pminus-1, k_home-1, k_ret-1
         .word k_silence-1, k_sust-1, k_open-1, k_save-1, k_keep-1
-        .word k_arp-1, k_hold-1, k_slide-1
+        .word k_arp-1, k_hold-1, k_slide-1, k_drum-1, k_fill-1
         .word k_seq-1, k_rec-1, k_sil-1, k_tie-1, k_del-1, k_clr-1
         .repeat NPAGES
         .word k_tab-1
@@ -582,6 +592,7 @@ k_silence:
         jmp loop
 silence:
         jsr hold
+        jsr drum_off
         jsr voices_reset
         jsr vols
         ldx #63
@@ -829,7 +840,7 @@ type_off:
 ; Fields: a manual's sound, octave, volume and SIDs (0-3 the upper's, 4-7
 ; the lower's), the split (8); on the ARP page the arpeggiator's (9-14: S_ARP)
 
-NFIELDS = 25
+NFIELDS = 28
 F_SPLIT = 8
 F_ARP   = 9
 F_TEMPO = F_ARP+SA_TEMPO        ; (SEQ has it too)
@@ -838,6 +849,8 @@ F_PAT   = F_SEQ+SQ_N            ;  the pattern, its length, its steps, the
 F_LEN   = F_PAT+1               ;  song
 F_STEP  = F_PAT+2
 F_SONG  = F_PAT+3
+F_RHY   = F_PAT+4               ; the DRUMS page's: S_RHY,
+F_FILL  = F_RHY+1               ;  S_FILL, S_SYN
 
 ; fld_there: Z set when field X is not on the screen now (X kept)
 fld_there:
@@ -847,6 +860,8 @@ fld_there:
         cmp #PG_ARP
         beq @r
         cmp #PG_SEQ
+        beq @r
+        cmp #PG_DRUM
         beq @r
         cpx #F_SPLIT
         beq @split
@@ -860,14 +875,23 @@ fld_there:
 @r:     rts
 @arp:   cmp #PG_SEQ
         beq @seq
+        cmp #PG_DRUM
+        beq @dr
         cpx #F_SEQ
         bcs @no
         cmp #PG_ARP
         beq @yes
 @no:    lda #0
         rts
+@dr:    cpx #F_TEMPO
+        beq @yes
+        cpx #F_RHY
+        bcs @yes
+        bcc @no
 @seq:   cpx #F_TEMPO
         bcc @no
+        cpx #F_RHY
+        bcs @no
 @yes:   lda #1
         rts
 
@@ -891,6 +915,9 @@ fld_fix:
         cmp #PG_SEQ
         bne :+
         ldx #F_STEP
+:       cmp #PG_DRUM
+        bne :+
+        ldx #F_RHY
 :       cmp #PG_ARP
         bne :+
         ldx #F_ARP
@@ -997,7 +1024,10 @@ change: lda mat+7
         jmp draw_body
 
 ; ch_arp: the arpeggiator's field X up or down: the first two go round
-ch_arp: cpx #F_PAT
+ch_arp: cpx #F_RHY
+        bcc :+
+        jmp ch_drum
+:       cpx #F_PAT
         bcc :+
         jmp ch_seq
 :       lda cur+S_ARP-F_ARP,x
@@ -1483,6 +1513,7 @@ tick:   inc tkn                 ; (the arpeggiator's clock: none lost)
         jsr kscan
         jsr play                ; the keys: notes, the pedal, commands
         jsr seq
+        jsr drums
         jsr arp
         lda phase
         jsr voices_slice
@@ -1904,7 +1935,8 @@ key_up: ldx p_k
 ; key_on: note A of a key for channel Y: played, or (carry set) given to
 ; the arpeggiator when it plays that manual; key_off: let go, carry as
 ; key_on gave it
-key_on: jsr q_key               ; (the sequencer's: recorded; or it moves
+key_on: jsr drum_key
+        jsr q_key               ; (the sequencer's: recorded; or it moves
         ror q_tk                ;  the pattern and does not sound)
         bpl key_on2
         sec
@@ -2134,7 +2166,9 @@ arp:    lda tkn
         sta a_now
         sta a_acc
         sta a_acc+1
-        lda q_on                ; (the sequencer plays: on its beat)
+        lda d_on                ; (the sequencer or the drums play: on
+        and #1                  ;  their beat)
+        ora q_on
         beq :+
         jsr arp_sync
         bcc @r1
@@ -3307,7 +3341,22 @@ draw_modes:
 :       sta COLRAM+HELP_ROW*40+23,x
         dex
         bpl :-
-@ns:    lda cur+S_LAY           ; the layout's name into its button
+@ns:    lda d_on                ; DRUMS, FILL
+        beq @nd
+        ldx #4
+        lda #COL_ON
+:       sta COLRAM+HELP_ROW*40+29,x
+        dex
+        bpl :-
+@nd:    lda d_fl
+        ora d_req
+        beq @nf
+        ldx #3
+        lda #COL_ON
+:       sta COLRAM+HELP_ROW*40+35,x
+        dex
+        bpl :-
+@nf:    lda cur+S_LAY           ; the layout's name into its button
         asl a
         asl a
         asl a
@@ -3373,6 +3422,10 @@ draw_body:
         bne :+
         jsr kb_hide
         jmp draw_seq
+:       cmp #PG_DRUM
+        bne :+
+        jsr kb_hide
+        jmp draw_drum
 :
         cmp #PG_SOUND
         bne @play
@@ -3522,6 +3575,8 @@ draw_field:
         bne :+
         lda #COL_SEL
 :       sta d_c
+        cpx #F_RHY
+        bcs :++
         cpx #F_STEP             ; (the steps, the song: their own)
         bcc :++
         bne :+
@@ -3583,8 +3638,11 @@ draw_field:
         pla
         jmp put_name
 @arp:   cpx #F_SEQ
+        bcc :++
+        cpx #F_RHY
         bcc :+
-        jmp @seq
+        jmp draw_dfld
+:       jmp @seq
 :       ldy cur+S_ARP-F_ARP,x
         cpx #F_ARP+SA_ORD
         bcc @am
@@ -3717,18 +3775,21 @@ draw_field:
 f_row:  .byte 6, 6, 6, 6, 8, 8, 8, 8, 10
 aw_row: .byte 6, 7, 8, 6, 7, 8          ; (ARP's, its words' too)
         .byte 5, 6, 7, 6, 7, 7, 5, 6, 10, 8     ; SEQ's
+        .byte 5, 6, 6                   ; DRUMS'
         .byte 6, 7, 8, 9, 12, 13, 14, 15, 17
-        .byte 5                         ; TEMPO on SEQ
+        .byte 5, 5                      ; TEMPO on SEQ, DRUMS
 f_col:  .byte 7, 24, 28, 32, 7, 24, 28, 32, 7
         .byte 9, 9, 9, 28, 28, 28
         .byte 20, 20, 20, 33, 6, 33, 9, 9, 4, 6
+        .byte 9, 9, 28
         .byte 20, 28, 28, 28, 20, 28, 28, 28, 28
-        .byte 33
+        .byte 33, 28
 f_w:    .byte 16, 1, 2, 8
         .res F_SPLIT-4
         .byte 9                         ; the split, ARP's
         .byte 5, 9, 1, 5, 4, 3
         .byte 5, 5, 4, 3, 7, 6, 1, 2, 0, 0      ; (the steps, the song: seq_click)
+        .byte 10, 10, 10
 aw_col: .byte 1, 1, 1, 21, 21, 21
 CS_ROW = KB_TOP-2                       ; the chord's name
 CS_COL = 24
@@ -4082,7 +4143,15 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         ldx page
         cpx #PG_SOUND
         beq @list
-        cpx #PG_SEQ
+        cpx #PG_DRUM
+        bne :+
+        jsr drum_click          ; a rhythm
+        lda mc_row
+        bcc @fldj
+        clc
+        rts
+@fldj:  jmp @fld
+:       cpx #PG_SEQ
         bne :+
         jsr seq_click           ; the steps, the song
         lda mc_row
@@ -4102,9 +4171,8 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         clc
         adc bar_off,x
         tax
-        lda bar_key,x
-        beq @no
-        sec
+        lda bar_key,x           ; (no key there: carry clear)
+        cmp #1
         rts
 @list:  cpx #PG_SOUND
         bne @fld
@@ -4196,6 +4264,12 @@ fld_at: stx d_w
         cpx #F_TEMPO            ; (SEQ's)
         bne @at
         ldx #NFIELDS+9
+        bne @at
+:       cmp #PG_DRUM            ; (DRUMS')
+        bne :+
+        cpx #F_TEMPO
+        bne @at
+        ldx #NFIELDS+10
         bne @at
 :       cmp #PG_SOUND
         bne @at
@@ -5746,10 +5820,10 @@ bar_lay_n: .byte "PIANO   "
 lay_nm: .byte "PIANO   MANUALS BASSES  JANKO   HARMONY "
         .assert * - lay_nm = NLAY*8, error, "lay_nm: 8 a layout"
 bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> CHANGE  ^- ^+ SOUND   {", KEY_SIL, "S{", KEY_SIL, "P{", KEY_SIL, "A{", KEY_SIL, "C{", KEY_SIL, "E|SILENCE", 0
-tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_SOUND, "SOUND", 0
-tab_s:  .byte 4, 9, 13, 17      ; the tabs' columns, their lengths
-tab_n:  .byte 4, 3, 3, 5
-bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD {", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE LOCK PEDAL", 0
+tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS ~", KEY_TAB+PG_SOUND, "SOUND", 0
+tab_s:  .byte 4, 9, 13, 17, 23      ; the tabs' columns, their lengths
+tab_n:  .byte 4, 3, 3, 5, 5
+bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD {", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE {", KEY_CBM_D, "DRUMS {", KEY_CBM_F, "FILL", 0
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
 txt_held:   .byte "HELD ", 0
@@ -5862,6 +5936,7 @@ CH_FFIND = 1
 .endif
         .include "chordname.inc"
         .include "orgelseq.inc"
+        .include "orgeldrum.inc"
         .segment "ONCE"
 ; seq_def: the patterns at the start: a bass line in the first
 seq_def:

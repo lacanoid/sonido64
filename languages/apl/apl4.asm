@@ -254,9 +254,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.22 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.23 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.22 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.23 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -1873,7 +1873,7 @@ fk4:    .byte ")VARS",13,0
 fk5:    .byte ")LOAD ",0
 fk6:    .byte ")MAKE ",0
 fk7:    .byte ")HELP",13,0
-fk8:    .byte ")SAVE ",0
+fk8:    .byte ")SAVE",13,0         ; (0.23) the workspace's own file
 shname: .byte "APL.R64"
 shname_end:
 SHNLEN = shname_end-shname

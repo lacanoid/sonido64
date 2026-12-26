@@ -2347,7 +2347,7 @@ fkeys:  .word fk1,fk2,fk3,fk4,fk5,fk6,fk7,fk8
 fk1:    .byte "RUN",13,0
 fk2:    .byte "DIR",13,0
 fk3:    .byte "LIST",13,0
-fk4:    .byte 0
+fk4:    .byte "DIR *",13,0        ; (0.85: every file)
 fk5:    .byte "LOAD",34,0
 fk6:    .byte "MAKE",34,0
 fk7:    .byte "HELP",13,0

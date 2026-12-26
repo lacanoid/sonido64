@@ -1,4 +1,4 @@
-# ORGEL: the C64 as a live instrument (0.01: steps 1 to 4 built)
+# ORGEL: the C64 as a live instrument (0.02: steps 1 to 4 built, and drums)
 
 The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64 into a live instrument", with "good quality output and use of all sids", "various keyboard arrangemets: 1) long piano (like it is now in klang), 2) stacked (like organ) - two instuments on two keyboards, a key to couple them together, 3) some other exotic but useful: accordeon basses, janko ...", and "include simple arpegiator and sequencer, like on real synth".
 
@@ -106,7 +106,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Keys**: F1, F2 the layout; F3 the page; RETURN the sounds' list and back; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + L SLIDE; C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; RUN/STOP, C= + Q quit. The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
-**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer. **An `.ORG64` file** (USR, 848 bytes; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 8, the setup taken, the pattern shown, 0, the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start). **An `.ORG64` file** (USR, 848 bytes; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 8, the setup taken, the pattern shown, 0, the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
 
 Chosen on the way:
 
@@ -144,6 +144,35 @@ Known limits: on one SID CHORD of three notes is clean at steps of 125 ms, late 
 - **Time**: as the arpeggiator's; one begun while the sequencer plays joins its beat, and starting the sequencer starts it again with it. Measured in VICE (PAL and NTSC, 1 and 4 SIDs): the gates within 0.6 ms of the beat at steps of 125 ms, 2.5 ms at 56 ms. **Steps under about 50 ms** (1/32 above 150, 1/32T above 100) are uneven, up to 12 ms off: a voice needs 60 ms from its end to its next start.
 
 Chosen: the clock does not click while recording; no copying of a pattern yet. **Memory**: 114 blocks (29 KB); left about 4 KB below the library, 1 KB in the main code.
+
+### The drums
+
+An organ's drum box (0.02, release 0.85; the user: "a drum machine in the style of old drum machines on organs"; `cmds/orgeldrum.inc`). C= + D on and off, C= + F a fill at the end of this bar; the page DRUMS (F3) picks one of twenty rhythms, two bars each:
+
+ROCK, DISCO, BREAKBEAT, FUNK · BALLAD (12/8), SWING, MARCH, CHARLESTON · WALTZ, POLKA, GALLOP, GIGUE · TANGO, RUMBA, SAMBA, BOSSA NOVA · CHA CHA, REGGAE, BALKAN (7/8: 2+2+3), ARABIC (maqsum).
+
+- **FILL**: OFF, or every 4 or 8 bars, a cymbal after it. **START**: NOW, or KEY: with the first key played (an organ's synchro start). The tempo is the arpeggiator's and the sequencer's.
+- **Together**: started while the sequencer plays, the drums come in where its pattern begins; C= + P starts both; an arpeggio joins their beat. All saved in each setup (bytes 8-10, 0 in older files: ROCK).
+- **Voices of their own**: one SID, one voice (two left to play); two SIDs or more, two, on the last two. So a hit is never late or taken from a chord. With one voice a rhythm's first lane goes before its second.
+- **Fifteen drums, not the library's**: shaped 200 times a second: a click of noise, then a falling tone (kick, toms, congas) or noise (snare, brush, clap, hats, cymbals); measured from a recording, a hit within 5 ms.
+- **Room**: 2.9 KB more. To fit, the file chooser lists 128 files (144 before), as MIDIPLAY's.
+
+### The examples
+
+Eight `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun sequences"), our own, written as notes in `tools/orgel_sets.py`; each 8 patterns and a song. C= + O opens one, C= + P plays.
+
+| File | |
+| --- | --- |
+| ACID | sixteenths in A, made to slide |
+| BERLIN | long rows in E, of 16, 12, 10 and 14 steps |
+| BOOGIE | twelve bars in C, swung |
+| FUNK | a clavinet and its gaps |
+| SEVEN | seven eighths, a dance in D |
+| FAIR | a waltz for a merry-go-round |
+| ARCADE | broken chords of an old game |
+| RAIN | few notes, in rows of 23, 19 and 29 |
+
+Each has a rhythm that suits it (C= + D). C= + 1 to 8 mean the same in each: 1, 2 the song, the lower keys move it, the upper play over it; 3 with an arpeggio of the chord you hold; 4 the whole keyboard over it; 5 one pattern, sliding; 6 short and fat; 7 HARMONY's chords over it; 8 the pattern above, your bass below.
 
 ## Step 4 as built
 

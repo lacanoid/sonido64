@@ -20,7 +20,7 @@ It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or CLI.
 
 ## Files
 
-The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/languages.d81` (`make languages`), which boots into Bench with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `make_disks.py` fills `disk/`, what the disk holds from here.
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)), XBASE in `xbase/` ([xbase/README.md](xbase/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/languages.d81` (`make languages`), which boots into Bench with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `make_disks.py` fills `disk/`, what the disk holds from here.
 
 | File | What |
 | --- | --- |
@@ -91,7 +91,7 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `HELP` | a short help |
 | `EXIT`, `QUIT`, `BYE` | back to the shell that started it (or BASIC) |
 | `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/LANGUAGES.md#as-shells)) |
-| F1-F8 | `RUN`, `DIR`, `LIST`, -, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE` |
+| F1-F8 | `RUN`, `DIR`, `LIST`, `DIR *`, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE` |
 | RUN/STOP + RESTORE | a running program stopped: back to READY, the source kept; at READY: EXIT |
 | CRSR up on the top row, CRSR down on the bottom row | (0.80, COBOL too) the listing scrolls: the line before the first program line on the screen comes in at the top, the one after the last at the bottom, as LIST prints them (RETURN on one edits it). A program line on the screen: a row that begins with digits and a space, that line in the program; none on the screen: the program's last line (up) or its first (down); at the start: nothing; past the end (0.23, COBOL 0.21): the screen up, an empty row at the bottom for a new line. A line LIST wraps over two rows comes in whole, the screen kept full |
 | C= + CRSR down, C= + CRSR right | (0.23, COBOL 0.21) the bottom row, column 0; the end of the cursor's line (after its last character, a line's two rows one: txed64's C= + CRSR right); APL 0.21 too. C= + CRSR up would need SHIFT, which with C= switches the character set: not given |

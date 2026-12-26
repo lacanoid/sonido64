@@ -128,7 +128,6 @@ The code and its map: [languages/forth/README.md](../languages/forth/README.md).
 - **Files**: `LOAD`, `SAVE` (`.FTH` added, the name remembered; `SAVE "OTHER"` over an existing file asks `REPLACE "OTHER.FTH"? Y/N`), `INCLUDE NAME` a line at a time from a 240-byte buffer under $BF00 (one level: `?NESTED INCLUDE`), errors as `IN LIB.FTH 2`. `FORTH NAME /R` (Bench's RETURN) loads and runs; `FORTH NAME` (OPEN) loads; `.FTH/R` on line 22.
 - **Speed** (VICE x64sc PAL, jiffies; FORTRAN / BASIC V2 in [LANGUAGES.md](LANGUAGES.md#benchmarks)): LOOP 110 (175 / 2501), SIEVE 15 (23 / 345), MULT 107 (109 / 868); NTSC 107, 15, 103. 23 times BASIC on LOOP, as fast as FORTRAN's compiled code or faster.
 - **Tests**: `tests.py` 266 (step 1's 172; the control words, nested `DO` with `LEAVE`, `+LOOP` both ways, `RECURSE` factorial, Fibonacci, GCD, `DOES>` constants, arrays and counters, strings, `.R`, `SEE`'s output, `FORGET`, the errors; the editor, `RUN`, `LOAD SAVE INCLUDE` on the simulated disk, SAVE's question, the arguments); `tests_run64.py` (line 22). VICE PAL and NTSC from Bench: HELLO run by RETURN, a line edited and `RUN`, `SAVE` asking, `LOAD`, the listing scrolled to its top and bottom, an error inside `IF`, `?BREAK` and RUN/STOP + RESTORE in a long `DO LOOP`, the benchmarks, TABLES by the menu's OPEN.
-- **Known**: a line longer than 40 characters scrolled off the top leaves a blank row when scrolling down (the KERNAL scrolls both of its rows; comp.asm's, FORTRAN's too).
 
 ## As built (step 3, FORTH 0.03)
 

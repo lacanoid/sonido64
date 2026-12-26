@@ -496,8 +496,11 @@ g_labt: .byte "7THMINMAJBASDIM3RD"
         .popseg
         .pushseg
         .segment "BSS"
+        .pushseg
+        .segment "BSS2"
 pl_typ: .res 64                 ; what each key plays (TY_)
 pl_s3:  .res 64                 ; a chord's third note sounding
+        .popseg
 nc_a:   .res 256                ; the keys on each note
 nc_b:   .res 256
 nc_t:   .res 1

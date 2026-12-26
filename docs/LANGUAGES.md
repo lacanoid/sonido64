@@ -4,15 +4,16 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.23 (C128 0.25) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 73 blocks | FORTRAN128, 77 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.22 (C128 0.24) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 93 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.21 (C128 0.21) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 121 blocks | APL128, 128 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTRAN 0.25 (C128 0.27) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 73 blocks | FORTRAN128, 77 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.24 (C128 0.26) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 93 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 APL 0.23 (C128 0.23) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 121 blocks | APL128, 128 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 | RUN64 FORTH 0.06 (C128 0.06) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 211 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 103 blocks | FORTH128, 106 blocks | [README](../languages/forth/README.md) |
-| RUN64 ALJABR64 0.04 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 125 blocks | – | [README](../languages/aljabr/README.md) |
+| RUN64 ALJABR64 0.04 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
+| RUN64 XBASE 0.01 | a small dBase III: a dot prompt, `.DBF` tables, `.PRG` programs ([XBASE.md](XBASE.md)) | XBASE.R64, 76 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
 
-**Designed**: xBase, a dot prompt for dBase III ([XBASE.md](XBASE.md)); SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
+**Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
-**The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the five apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
+**The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the six apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
 **C128 mode**: the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16); bank 1 for FORTRAN128's source, COBOL128's source while RUN runs and APL128's globals.
 
@@ -74,7 +75,7 @@ The same set in each, spelt as the language spells things:
 | **leave** (0.14) | `EXIT`, `QUIT`, `BYE` | `EXIT`, `QUIT`, `BYE` | `)EXIT`, `)QUIT`, `)OFF` |
 | **run a program, come back** (0.14) | `RUN "NAME"` | `RUN "NAME"` | `)RUN NAME` |
 | **the file worked on** (FORTRAN 0.17, COBOL 0.16) | set by `LOAD`, `SAVE "NAME"`, `NEW "NAME"`, a file from Bench; `SAVE` alone saves it there, on its drive; `NEW` forgets it | the same | - |
-| **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F6 `MAKE"`, F8 `SAVE` (0.17, COBOL 0.16: the file worked on) | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE ` |
+| **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F4 `DIR *` (0.25), F6 `MAKE"`, F8 `SAVE` (0.17, COBOL 0.16: the file worked on) | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE` (0.23: at once) |
 | **RUN/STOP + RESTORE** (0.15) | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
 | **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80) | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen, a long line's two rows always; past the end, empty rows (FORTRAN 0.23, COBOL 0.21); C= + CRSR down: the bottom row; C= + CRSR right: the line's end ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start; 0.21: as FORTRAN's, the empty rows and C= keys too ([apl/README.md](../languages/apl/README.md#how-it-works)) |
 | **RUN/STOP at the prompt** (release 0.80, APL 0.19) | the sounds off: the three gates, the volume | the same | the same |
@@ -139,7 +140,7 @@ Bench: `.FOR/R`, `.CBL/R`, `.APL/R` in -APPS ([MINIBENCH.md](MINIBENCH.md)): RET
 | OCCURS, subscripts (Table Handling) | 3 dimensions, INDEXED BY, SEARCH | partly | one dimension, up to 255; 0.16: a subscript is an expression, `X(I + 1)` (COBOL-85) |
 | reference modification `X(3:2)` | no (COBOL-85) | yes | 0.16: of text items and their elements |
 | Sequential I-O: FD, OPEN, READ, WRITE, CLOSE | module | partly | line sequential files (0.15), up to 5; no I-O, REWRITE, FILE STATUS |
-| dBase III `.DBF` files | no (a PC's format) | yes | release 0.80: a SELECT named `.DBF`, the items its fields, read by name or place, written whole at CLOSE ([cobol/README.md](../languages/cobol/README.md#dbf-files-release-080)); xBase's first step ([XBASE.md](XBASE.md)) |
+| dBase III `.DBF` files | no (a PC's format) | yes | release 0.80: a SELECT named `.DBF`, the items its fields, read by name or place, written whole at CLOSE ([cobol/README.md](../languages/cobol/README.md#dbf-files-release-080)); XBASE's own format ([XBASE.md](XBASE.md)) |
 | STRING, UNSTRING, INSPECT | COBOL-74 | no | |
 | CALL (Inter-Program Communication) | module | ours | our extras by name |
 

@@ -16,7 +16,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | IMON | 2058 | 9 | the command-line shell |
 | AMON | 8233 | 33 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 6136 | 25 | the file chooser command |
-| INFO | 7741 | 31 | the system report |
+| INFO | 7867 | 31 | the system report |
 | ALARMCLOCK | 9056 | 36 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 8636 | 34 | a demo: boxes as fast as possible |
 | UILAB | 23237 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |

@@ -293,6 +293,7 @@ c_help: JSR rt_prs
         .byte p" subst(e,x,v) solve(e,x)",13
         .byte p" integrate(e,x) or (e,x,a,b)",13
         .byte p" taylor(e,x,a,n): degree n at a",13
+        .byte p" quo(a,b) rem(a,b) gcd(a,b) cancel(e)",13
         .byte p" rule f(?a) -> ?a^2 if integer(?a)",13
         .byte p" rule s: ...  use s  use ",$22,p"file",$22,13
         .byte p" trace on  steps(n)  gc()  time(e)",13
@@ -7613,6 +7614,567 @@ dvl5:   LDX #V3
         BCS dvl1
         .nil V3
         JMP dvl1
+; quo(a, b), rem(a, b), gcd(a, b), ratio(a, b); a third argument the
+; variable (else the first name in a, then b): polynomials divided by their
+; coefficients (coeffs' lists, the highest first here). quo, rem: also with
+; letters in them; whole numbers: the whole quotient and the rest. gcd:
+; numbers only in them, else only when one divides the other; whole
+; coefficients, the first positive, times what the numbers share. ratio
+; (cancel's): a/b with the gcd out, as it is when that is 1. No
+; polynomials: as it was. The frame: 0 x, 2 a (what is left of it), 4 b,
+; 6 and 8 a and b as they were, 10 1/b's first, 12 which, 14 the quotient
+; (the constant first), 16 the arguments, 18 the numbers' gcd
+h_quo:  LDA #1
+        BNE pdv
+h_rem:  LDA #3
+        BNE pdv
+h_gcd:  LDA #5
+        BNE pdv
+h_rat:  LDA #7
+pdv:    STA V3
+        LDA #0
+        STA V3+1
+        LDX #AL
+        JSR cdrx
+        JSR cdr0
+        JSR car0
+        LDA Q0+1
+        BNE pdv2
+        JSR al1
+        JSR fvar
+        BCS pdv2
+        JSR al2
+        JSR fvar
+        BCS pdv2
+        LDA V3
+        CMP #5
+        BCS pdv1
+        JMP pdint
+pdv1:   LDA #<s_true            ; (numbers: any name)
+        STA Q0
+        LDA #>s_true
+        STA Q0+1
+pdv2:   LDX #Q0
+        JSR pushz               ; 0
+        LDA #5
+        STA PCD
+pdv3:   LDX #AL                 ; 2-10
+        JSR pushz
+        DEC PCD
+        BNE pdv3
+        LDX #V3                 ; 12
+        JSR pushz
+        LDX #AL                 ; 14-18
+        JSR pushz
+        LDX #AL
+        JSR pushz
+        LDX #AL
+        JSR pushz
+        JSR pdfr
+        JSR al1
+        LDA #2
+        JSR pdl
+        LDX #AL
+        LDY #16
+        JSR fgetz
+        JSR al2
+        LDA #4
+        JSR pdl
+        LDY #12
+        LDA (FP),Y
+        CMP #5
+        BCS pdgcd
+        JSR pdiv
+        LDY #12
+        LDA (FP),Y
+        CMP #3
+        BEQ pdrem
+        LDY #14
+        LDX #V2
+        JSR fgetz
+        JMP pdpol
+pdrem:  LDY #2
+pdrm1:  LDX #RV
+        JSR fgetz
+        JSR nrev
+        LDX #V2
+        JSR putrv
+pdpol:  JSR polyx
+pdend:  LDA #20
+        JMP fdrop
+; as it was
+pdun:   JSR pdfr
+        LDX #AL
+        LDY #16
+        JSR fgetz
+        LDY #12
+        LDA (FP),Y
+        TAY
+        LDA pdsym-1,Y
+        LDX pdsym,Y
+        JSR unev
+        JMP pdend
+pdsym:  .word s_quo,s_rem,s_gcd,s_rat
+; the greatest common divisor -> the frame's 4
+pdgcd:  LDY #2
+        JSR fgv0
+        JSR pnums
+        BCC pdlet
+        LDY #4
+        JSR fgv0
+        JSR pnums
+        BCC pdlet
+        LDA #FIX0               ; what all the numbers share (V1)
+        STA V1
+        LDA #0
+        STA V1+1
+        LDY #2
+        JSR fgv0
+        JSR pcont
+        LDY #4
+        JSR fgv0
+        JSR pcont
+        LDX #V1
+        LDY #18
+        JSR fputz
+pdg1:   LDY #4                  ; Euclid's: each rest made whole numbers
+        JSR pdprm
+        LDY #5
+        LDA (FP),Y
+        BEQ pdg2
+        JSR pdiv
+        LDX #V0                 ; a the divisor, b the rest
+        LDY #2
+        JSR fgetz
+        LDX #V1
+        LDY #4
+        JSR fgetz
+        LDX #V0
+        LDY #4
+        JSR fputz
+        LDX #V1
+        LDY #2
+        JSR fputz
+        JMP pdg1
+pdg2:   LDY #2
+        JSR pdprm
+        LDY #2
+        JSR fgv0
+        LDX #V1
+        LDY #18
+        JSR fgetz
+        JSR pscal
+        JMP pdgot
+; letters: b divides a, or a b?
+pdlet:  JSR pdtry
+        BCS pdlt2
+        LDY #8
+        JSR fgv0
+        LDX #V0
+        LDY #2
+        JSR fputz
+        LDY #6
+        JSR fgv0
+        LDX #V0
+        LDY #4
+        JSR fputz
+        JSR pdtry
+        BCS pdlt2
+        JMP pdun
+pdlt2:  LDX #RV
+        LDY #4
+        JSR fgetz
+        LDY #3
+        LDA (RV),Y
+        BNE pdgot
+        JSR lst0                ; (no x in it: 1)
+        LDY #0
+        LDA #FIX1
+        STA (RV),Y
+pdgot:  LDX #RV                 ; RV the divisor
+        LDY #4
+        JSR fputz
+        LDY #12
+        LDA (FP),Y
+        CMP #7
+        BEQ pdrat
+        LDY #4
+        JMP pdrm1
+; ratio: a and b over it; a number: as it was
+pdrat:  LDA RV+1                ; (0/0)
+        BEQ pdr1
+        LDY #3
+        LDA (RV),Y
+        BNE pdr1
+        JSR carrv
+        LDA RV+1
+        BNE pdr1
+        LDA RV
+        CMP #FIX1
+        BNE pdr1
+        JMP pdun
+pdr1:   LDY #6
+        JSR fgv0
+        JSR pdover
+        LDY #18
+        JSR fprv
+        LDY #8
+        JSR fgv0
+        JSR pdover
+        JSR rvca
+        LDA #<FIXM1
+        STA CD
+        LDA #>FIXM1
+        STA CD+1
+        LDA #<h_pow
+        LDX #>h_pow
+        JSR hcal2
+        JSR rvca
+        LDX #CD
+        LDY #18
+        JSR fgetz
+        LDX #CA
+        JSR getq
+        JSR nkind
+        LDA #<h_times
+        LDX #>h_times
+        BCC pdr2
+        JSR pcop                ; (over a number: into the sum)
+        JMP pdend
+pdr2:   JSR hcal2
+        JMP pdend
+; pdover: V0 over the divisor -> RV
+pdover: LDX #V0
+        LDY #2
+        JSR fputz
+        JSR pdiv
+        LDX #V2
+        LDY #14
+        JSR fgetz
+        JMP polyx
+; pdtry: does b divide a? C set (only when b's first is a number)
+pdtry:  LDY #4
+        JSR fgv0
+        LDX #V0
+        JSR carx
+        JSR nkind
+        BCC pdt8
+        JSR pdiv
+        LDY #3
+        LDA (FP),Y
+        BNE pdt8
+        SEC
+        RTS
+pdt8:   CLC
+        RTS
+; pdint: whole numbers: (V3: 1 the quotient, 3 the rest)
+pdint:  JSR al1
+        JSR pdi0
+        LDX #NA
+        JSR putq
+        JSR al2
+        JSR pdi0
+        LDX #NB
+        JSR putq
+        JSR ld2
+        LDA RL+2
+        BNE pdi1
+        JMP e_div
+pdi1:   LDA #0
+        STA RA
+        LDA #2
+        STA RB
+        LDA #4
+        STA RD
+        LDA #6
+        STA DR
+        LDA RS                  ; the rest a's sign, the quotient both
+        PHA
+        EOR RS+2
+        PHA
+        JSR udivmod
+        PLA
+        STA RS+4
+        PLA
+        STA RS+6
+        LDX #4
+        LDA V3
+        CMP #1
+        BEQ pdi2
+        LDX #6
+pdi2:   LDA RL,X                ; (no -0)
+        BNE pdi3
+        STA RS,X
+pdi3:   TXA
+        JMP rbox
+pdi0:   JSR nkind               ; Q0 a whole number, else the caller's end
+        BCC pdi8
+        CMP #K_FRAC
+        BEQ pdi8
+        RTS
+pdi8:   PLA
+        PLA
+        JMP pdv1
+; fgv0, fprv: the frame's word Y into V0, from RV; v0ca: CA = V0's car
+fgv0:   LDX #V0
+        JMP fgetz
+fprv:   LDX #RV
+        JMP fputz
+v0ca:   LDX #V0
+        JSR carx
+        LDX #CA
+        JMP putq
+; pdfr: the frame again (eval has its own)
+pdfr:   LDA #20
+        JMP frame
+; pdl: Q0's coefficients in x, the highest first, into the frame's A and
+; A + 4; none: as it was (from the handler)
+pdl:    PHA
+        LDX #CA
+        JSR putq
+        LDX #CD
+        LDY #0
+        JSR fgetz
+        JSR cons2
+        LDX #AL
+        JSR putrv
+        JSR polal
+        BNE pdl1
+        PLA
+        PLA
+        PLA
+        JMP pdun
+pdl1:   JSR pdfr
+        JSR nrev
+        JSR pstrip
+        PLA
+        TAY
+        LDX #RV
+        JSR fputz
+        INY
+        INY
+        INY
+        LDX #RV
+        JMP fputz
+; pstrip: RV without the zeros in front
+pstrip: LDA RV+1
+        BEQ pst9
+        LDX #RV
+        JSR carx
+        LDA Q0+1
+        BNE pst9
+        LDA Q0
+        CMP #FIX0
+        BNE pst9
+        LDX #RV
+        JSR cdrx
+        LDX #RV
+        JSR putq
+        JMP pstrip
+pst9:   RTS
+; pcop: RV = the handler A/X on (CA CD), expanded when it is no number;
+; V0-V3 kept
+pcop:   JSR hcal2
+        LDX #RV
+        JSR getq
+        JSR nkind
+        BCS pcp9
+        JSR rvca
+        LDA #<h_xpd
+        LDX #>h_xpd
+        JSR hcal2
+        JSR pdfr
+pcp9:   RTS
+h_xpd:  JSR al1
+        LDX #CD
+        JSR putq
+        LDA #<s_expd
+        STA CA
+        LDA #>s_expd
+        STA CA+1
+        JSR cons2
+        .movw RV,EV
+        JMP eval
+; pdiv: the frame's a over b: 14 the quotient, 2 the rest
+pdiv:   .nil Q0
+        LDX #Q0
+        LDY #14
+        JSR fputz
+        LDY #4
+        JSR fgv0
+        LDA V0+1
+        BNE pdv5
+        JMP e_div
+pdv5:   JSR v0ca
+        LDA #<FIXM1
+        STA CD
+        LDA #>FIXM1
+        STA CD+1
+        LDA #<h_pow
+        LDX #>h_pow
+        JSR pcop
+        LDY #10
+        JSR fprv
+pdw1:   LDY #2
+        JSR fgv0
+        LDX #V1
+        LDY #4
+        JSR fgetz
+pdw2:   LDA V1+1                ; a as long as b?
+        BEQ pdw3
+        LDA V0+1
+        BEQ pdw9
+        JSR padv0
+        JSR padv1
+        JMP pdw2
+pdw9:   LDX #RV
+        LDY #2
+        JSR fgetz
+        JSR pstrip
+        LDY #2
+        JMP fprv
+pdw3:   LDX #V0                 ; the next of the quotient
+        LDY #2
+        JSR fgetz
+        JSR v0ca
+        LDX #CD
+        LDY #10
+        JSR fgetz
+        LDA #<h_times
+        LDX #>h_times
+        JSR pcop
+        JSR rvca
+        LDX #CD
+        LDY #14
+        JSR fgetz
+        JSR cons
+        LDY #14
+        JSR fprv
+        LDA #<FIXM1             ; V2 it negative
+        STA CD
+        LDA #>FIXM1
+        STA CD+1
+        LDA #<h_times
+        LDX #>h_times
+        JSR pcop
+        LDX #V2
+        JSR putrv
+        .nil V3
+        JSR padv0
+        LDX #V1
+        LDY #4
+        JSR fgetz
+        JSR padv1
+pdw4:   LDA V0+1                ; a less b times that, without the first
+        BEQ pdw7
+        LDA V1+1
+        BEQ pdw5
+        LDX #V1
+        JSR carx
+        LDX #CA
+        JSR putq
+        LDX #V2
+        JSR getcd
+        LDA #<h_times
+        LDX #>h_times
+        JSR pcop
+        JSR rvca
+        LDX #V0
+        JSR carx
+        LDX #CD
+        JSR putq
+        LDA #<h_plus
+        LDX #>h_plus
+        JSR pcop
+        JSR padv1
+        JMP pdw6
+pdw5:   LDX #V0
+        JSR carx
+        LDX #RV
+        JSR putq
+pdw6:   JSR v3add
+        JSR padv0
+        JMP pdw4
+pdw7:   .movw V3,RV
+        JSR nrev
+        LDY #2
+        JSR fprv
+        JMP pdw1
+padv0:  LDX #V0
+        JSR cdrx
+        LDX #V0
+        JMP putq
+padv1:  LDX #V1
+        JSR cdrx
+        LDX #V1
+        JMP putq
+; pnums: only numbers in the list V0? C set
+pnums:  LDA V0+1
+        BEQ pnm8
+        LDX #V0
+        JSR carx
+        JSR nkind
+        BCC pnm9
+        JSR padv0
+        JMP pnums
+pnm8:   SEC
+pnm9:   RTS
+; pcont: V1 = what V1 and the list V0's numbers share
+pcont:  LDA V0+1
+        BEQ pnm9
+        LDX #V0
+        JSR carx
+        LDX #NB
+        JSR putq
+        .movw V1,NA
+        JSR nrgcd
+        JSR rvv1
+        JSR padv0
+        JMP pcont
+; pdprm: the frame's list Y over what its numbers share, the first positive
+pdprm:  STY PCD
+        LDX #V0
+        JSR fgetz
+        LDA V0+1
+        BEQ pnm9
+        LDA #FIX0
+        STA V1
+        LDA #0
+        STA V1+1
+        JSR pcont
+        .movw V1,NA
+        LDX #V0
+        LDY PCD
+        JSR fgetz
+        LDX #V0
+        JSR carx
+        JSR nkind
+        JSR sgnq
+        BCC ppr1
+        JSR nneg
+        LDX #NA
+        JSR putrv
+ppr1:   JSR ninv
+        JSR rvv1
+        JSR pscal
+        LDX #RV
+        LDY PCD
+        JMP fputz
+; pscal: the numbers V0 times V1 -> RV
+pscal:  .nil V3
+psc1:   LDA V0+1
+        BEQ psc9
+        LDX #V0
+        JSR carx
+        LDX #NA
+        JSR putq
+        .movw V1,NB
+        JSR nmul
+        JSR v3add
+        JSR padv0
+        JMP psc1
+psc9:   .movw V3,RV
+        JMP nrev
 ; factor(e): a whole number: its primes, 2^2*3 (kept as it is on this
 ; line); a polynomial in x (factor(e, x), or the first name in e): the
 ; number in front, the powers of x, a factor for each rational root (p/q:
@@ -9427,6 +9989,10 @@ peqv:   JSR pxargs1
 ;@SYM s_expd expand 0
 ;@SYM s_coef coeffs h_coef
 ;@SYM s_fac factor h_fac
+;@SYM s_quo quo h_quo
+;@SYM s_rem rem h_rem
+;@SYM s_gcd gcd h_gcd
+;@SYM s_rat ratio h_rat
 ;@SYM s_hold hold h_hold
 ;@SYM s_join join h_join
 ;@SYM s_sols sols h_sols

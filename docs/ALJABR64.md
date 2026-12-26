@@ -50,7 +50,14 @@ Two prompts, as FORTH's: **`>`**, where lines are evaluated, and **`EDIT`**, com
 - **`solve(e,x)`**, `solve(a=b,x)`: the polynomial's factors solved one by one, linear and quadratic, letters in the coefficients allowed. Differs from the draft: several answers are a **list** (`[x=2,x=3]`: valid input; `x=2, x=3` is not), one answer is bare. No complex numbers: `?NO REAL SOLUTION` (also for `1=2`); every x: `x=x`. A factor of a higher degree comes back as `solve(...=0,x)`. With letters, a leading coefficient is taken not to be 0.
 - **`factor(e)`**: integers (`2^3*3^2*5`; divisors tried to about 65,000, so what is left above 2^32 may not be prime), polynomials in one variable by common factors and rational roots; no rational root: as it was (`x^4+4` too). With letters in the coefficients only the variable's powers come out.
 - **Square roots** by the primes: any positive number or fraction (`sqrt(2/3)` is `sqrt(6)/3`).
-- **Not built**: polynomial division and GCD for the user.
+
+### Division, GCD and cancel (as built, 0.04, release 0.85)
+
+- **`quo(a,b)`**, **`rem(a,b)`**: whole numbers (cut toward 0) or polynomials; a third argument names the letter when there are several. Coefficients may hold letters: `rem(a*x^2+1,b*x+1,x)` is `a/b^2+1`.
+- **`gcd(a,b)`**: whole numbers, fractions, polynomials in one letter (Euclid, the coefficients kept whole); in several letters only when one divides the other.
+- **`cancel(e)`**: one fraction, its common factor out: `cancel(1/x+1/(x+1))` is `(2*x+1)/(x^2+x)`; an equation, both sides. `simplify` does it too, so S on the worksheet turns `(x^2-1)/(x-1)` into `x+1`.
+- **Speed** at 1 MHz: `quo(x^10-1,x-1)` 1.2 s, a GCD of degrees 5 and 3 4.6 s.
+- **Room**: 134 blocks; 1,043 cells free. Every answer stays in the history, so some 70 long polynomials in one session fill it.
 
 ### integrate and taylor (as built, 0.04)
 
@@ -176,7 +183,7 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 | --- | --- | --- |
 | 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB); **built** (0.01, [README](../languages/aljabr/README.md)): the core 10.2 KB, the runtime 1.2 KB, ALJABR.R64 45 blocks, 5,504 cells free |
 | 2 | the canonical form, the rule engine (patterns, conditions, sets, the step limit, `trace`), `USE` through the file API; the library: `simplify`, `expand`, `subst` | 3 KB, the library 1 KB of text; **built** (0.02): the core 9.3 KB more (19.6 KB), the library 0.9 KB of text, its image 2.5 KB (in the file only), ALJABR.R64 93 blocks, 2,792 cells free with the library |
-| 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB; **built** (0.03; `taylor` 0.04) but division and GCD: about 3.8 KB of code before squeezing, the library 2.4 KB of text, ALJABR.R64 98 blocks, 3,061 cells free |
+| 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB; **built** (0.03; `taylor` 0.04); division and GCD in release 0.85: about 3.8 KB of code before squeezing, the library 2.4 KB of text, ALJABR.R64 98 blocks, 3,061 cells free |
 | 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB; **built** (0.04 `integrate`; 0.03): the worksheet, its files, `.ALJ/R` (in place of an editor), 5 KB with its variables, ALJABR.R64 118 blocks, 1,973 cells free |
 | 5 | `plot(f,x,a,b)` on the hires bitmap ([CONSOLE.md](CONSOLE.md#the-bitmap)), `approx()` on the FAC, the REU, ALJABR128 and bank 1 | 2-3 KB |
 

@@ -114,6 +114,49 @@ def people():
     open(os.path.join(d, 'people.dat'), 'wb').write(text.encode('latin-1'))
     open(os.path.join(d, 'people.dbf'), 'wb').write(dbf.write(fields, recs, datetime.date(2026, 12, 19)))
 
+def xbase():
+    """disk/xbase/: XBASE's programs (xbase/examples/*.prg, text) and their
+    tables, made-up people and records; disk/xbase.md its manual"""
+    import datetime
+    sys.path.insert(0, os.path.join(R, 'tools'))
+    import dbf
+    d = os.path.join(DISK, 'xbase')
+    os.makedirs(d, exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(D, 'xbase', 'examples', '*.prg'))):
+        open(os.path.join(d, os.path.basename(f)), 'wb').write(asc2pet.convert(open(f, encoding='ascii').read()))
+    day = datetime.date(2026, 12, 26)
+    friends = [l.split(',') for l in """Ana Koval,Kranj,555-0142,19710403
+Marko Pec,Kranj,555-0177,19680921
+Eva Lipar,Ljubljana,555-0110,19850112
+Tine Hrast,Bled,555-0163,19901230
+Maja Zupan,Piran,555-0125,19790704
+Oto Bregar,Celje,555-0191,19550518
+Lea Vidmar,Ljubljana,555-0138,20010909
+Jure Kos,Bohinj,555-0106,19930222
+Nina Rozman,Kranj,555-0154,19640416
+Filip Golob,Ptuj,555-0119,20060730""".split('\n')]
+    open(os.path.join(d, 'friends.dbf'), 'wb').write(dbf.write(
+        [('NAME', 'C', 16, 0), ('CITY', 'C', 10, 0), ('PHONE', 'C', 9, 0), ('BORN', 'D', 8, 0)], friends, day))
+    records = [[a, t, int(y), int(r), float(p)] for a, t, y, r, p in (l.split(',') for l in """The Paper Kites,Windy Hill,1958,45,3.5
+The Paper Kites,String,1961,33,12
+Dora Lang,Night Tram,1964,45,4
+Dora Lang,Two Sugars,1966,45,4.5
+The Low Tide,Harbour,1967,33,15
+The Low Tide,Salt,1969,33,14.5
+Orbit Six,Countdown,1972,33,11
+Orbit Six,Splashdown,1974,33,9.9
+Brass Garden,Marching Bees,1975,33,8
+Nine Lamps,Corridor,1979,45,6
+Nine Lamps,Neon Rain,1981,45,5.5
+Data Beat,Hello Disk,1983,45,7
+Data Beat,Load Error,1984,45,7.5
+Data Beat,Sixty-Four,1986,33,19.9
+The Modems,Carrier,1989,33,10
+The Modems,No Answer,1992,33,12.5""".split('\n'))]
+    open(os.path.join(d, 'records.dbf'), 'wb').write(dbf.write(
+        [('ARTIST', 'C', 16, 0), ('TITLE', 'C', 14, 0), ('YEAR', 'N', 4, 0), ('RPM', 'N', 2, 0), ('PRICE', 'N', 5, 2)], records, day))
+    open(os.path.join(DISK, 'xbase.md'), 'wb').write(asc2pet.convert(open(os.path.join(D, 'xbase', 'manual.md'), encoding='utf-8').read()))
+
 os.makedirs(DISK, exist_ok=True)
 benchmarks()
 for tag, app, manual, pkl, ext in LANGS:
@@ -125,4 +168,5 @@ for tag, app, manual, pkl, ext in LANGS:
 people()
 forth()
 aljabr()
+xbase()
 print('disk/: the manuals, sources and made programs')

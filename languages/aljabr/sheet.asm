@@ -2019,7 +2019,7 @@ joyk:   .byte $91,$11,$9D,$1D,13
 
 ; ---------------- the words ----------------
 tmpl:   .byte 0
-t_simp: .byte p"simplify(#,trig)",0
+t_simp: .byte p"simplify(#)",0
 t_exp:  .byte p"expand(#)",0
 t_fac:  .byte p"factor(#)",0
 t_solve: .byte p"solve(#,?)",0

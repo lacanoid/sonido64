@@ -627,7 +627,7 @@ rx_up:  lda rxc_ok
 ; the clipboard (docs/CLIPBOARD.md; clip.inc, the get alone): its flavours
 ; and lengths, CUT, the store that answers (REU: xdos64's cb_ask, API 12
 ; with RXLIB; else the RAM clip), then its text's first line, 20 at most:
-;   CLIPBOARD T 6, E 12 (REU)
+;   CLIP     T 6, E 12 (REU)
 ;            "HELLO"
 CB_SHOW = 20
 CLIP_PUT = 0                    ; (only the get: the small copy)
@@ -635,7 +635,7 @@ CLIP_PUT = 0                    ; (only the get: the small copy)
 
 clip_rep:
         jsr putsi
-        .byte "CLIPBOARD ", 0
+        .byte "CLIP     ", 0
         lda #CB_SHOW            ; the text: valid and there
         ldx #'T'
         jsr cl_get
@@ -1380,6 +1380,11 @@ ultimate:
         sta ptr
         lda uc_hi,x
         sta ptr+1
+        lda #0
+        cpx #1                  ; (HWINFO, the first: hex)
+        bcs :+
+        lda #1
+:       sta ahex
         ldy uc_len,x
         lda ptr
         ldx ptr+1
@@ -1389,6 +1394,8 @@ ultimate:
         inx
         cpx #NUC_CMDS
         bne @c
+        lda #0
+        sta ahex
         rts
 
 ; firmware: no command gives the firmware's version, so it is told by
@@ -1424,37 +1431,56 @@ firmware:
 
 uc_fat: .byte $05, $22, $02, "X"        ; software IEC: GET_FATNAME, "X"
 
-; answer: the last command's answer: "ST:" its status, "DATA:" its data
-; (as text, codes below $20 in hex), or "NO ANSWER" (carry set)
+; answer: the last command's answer: its data (as text, codes below $20 in
+; hex; HWINFO's all in hex: ahex), its status when that is not OK or there
+; is no data (0.22: shorter lines), or "NO ANSWER" (carry set)
 answer: bcc :+
         lda #<t_noans
         ldy #>t_noans
         jsr puts
         jmp newline
-:       lda #<t_st
-        ldy #>t_st
-        jsr puts
-        ldx #0
+:       lda uci_n
+        beq @st
+        lda uci_sn              ; "00,OK": the data alone
+        beq @data
+        lda uci_st
+        cmp #'0'
+        bne @st
+        cmp uci_st+1
+        beq @data
+@st:    ldx #0
 :       cpx uci_sn
         beq :+
         lda uci_st,x
         jsr putc_any
         inx
         bne :-
-:       jsr newline
-        lda uci_n
+:       lda uci_n
         beq @r
+        jsr newline
         jsr putsi
-        .byte "          DATA:", 0
-        ldx #0
-:       cpx uci_n
-        beq :+
+        .byte "          ", 0
+@data:  ldx #0
+@more:  cpx uci_n
+        beq @r
         lda uci_buf,x
-        jsr putc_any
-        inx
-        bne :-
-:       jsr newline
-@r:     rts
+        ldy ahex
+        beq @c
+        cpx #14                 ; (a second line, under the first)
+        bne :+
+        pha
+        stx ch
+        jsr newline
+        jsr putsi
+        .byte "          ", 0
+        ldx ch
+        pla
+:       jsr hex2
+        jmp @nx
+@c:     jsr putc_any
+@nx:    inx
+        bne @more
+@r:     jmp newline
 
 ; putc_any: A as a character when it is one (ASCII; lower case shown as
 ; upper), else $xx
@@ -1607,10 +1633,10 @@ ucmd_send:
 ; then its status line
 drives: lda #8
         sta dv
+        jsr putsi
+        .byte "DRIVES", 13, 0
 @d:     jsr there
         bcs @next
-        jsr putsi
-        .byte "DRIVE ", 0
         lda dv
         jsr pdrv
         lda #':'
@@ -1643,7 +1669,8 @@ drives: lda #8
         jmp @d
 :       rts
 
-; status: drive dv's status line, printed ("NO ANSWER" if none)
+; status: drive dv's status line, printed ("NO ANSWER" if none); a
+; ",00,00" at its end says nothing: not shown
 status: lda #0
         jsr SETNAM
         lda #15
@@ -1655,6 +1682,8 @@ status: lda #0
         ldx #15
         jsr CHKIN
         bcs @fail
+        lda #0
+        sta ci
 :       jsr CHRIN
         sta ch
         jsr READST
@@ -1662,12 +1691,39 @@ status: lda #0
         lda ch
         cmp #$0D
         beq :+
-        jsr CHROUT
-        jmp :-
+        ldx ci
+        cpx #80                 ; (longer: no more of it)
+        bcs :-
+        sta uci_buf,x
+        inc ci
+        bne :-
 :       jsr CLRCHN
         lda #15
         jsr CLOSE
-        jmp newline
+        lda ci                  ; its end
+        sec
+        sbc #6
+        bcc @out
+        sta ai
+        tax
+        ldy #0
+:       lda uci_buf,x
+        cmp t_00,y
+        bne @out
+        inx
+        iny
+        cpy #6
+        bne :-
+        lda ai
+        sta ci
+@out:   ldx #0
+:       cpx ci
+        beq :+
+        lda uci_buf,x
+        jsr CHROUT
+        inx
+        bne :-
+:       jmp newline
 @fail:  jsr CLRCHN
         lda #15
         jsr CLOSE
@@ -1788,7 +1844,7 @@ crash:  jsr putsi
 @none:  jsr putsi
         .byte "NONE (XDOS64 0.21 AND AN REU)", 13, 0
         rts
-:       jsr putsi               ; LAST     HELLO, 8, START 12, 0:01:02
+:       jsr putsi               ; LAST     HELLO, 8, #12, 0:01:02
         .byte "LAST     ", 0
         ldx #0
         jsr c_one
@@ -1882,7 +1938,7 @@ crash:  jsr putsi
         .byte "LOG EMPTIED", 13, 0
 @r:     rts
 
-; c_one: crec's name, drive, start number, time: NAME, 8, START 12, 1:02:03
+; c_one: crec's name, drive, start number, time: NAME, 8, #12, 1:02:03
 c_one:  ldx #0
 :       cpx crec+CR_NLEN
         beq :+
@@ -1896,7 +1952,7 @@ c_one:  ldx #0
         lda crec+CR_DRIVE
         jsr pdec
         jsr putsi
-        .byte ", START ", 0
+        .byte ", #", 0
         lda crec+CR_COUNT+1
         ldx crec+CR_COUNT
         jsr LINPRT
@@ -2035,7 +2091,7 @@ t_u1:      .byte " HWINFO   ", 0
 t_u2:      .byte " DOS ID   ", 0
 t_u3:      .byte " DOS PATH ", 0
 t_u4:      .byte " IEC ID   ", 0
-t_st:      .byte "ST:", 0
+t_00:      .byte ",00,00"
 t_noans:   .byte "NO ANSWER", 0
 t_m1:      .byte "MOUNT 1 FATNAME ", 0
 t_m2:      .byte "MOUNT 2 CD      ", 0
@@ -2164,6 +2220,7 @@ sf_v:    .res SF_VARS       ; (sidfind.inc)
 num:     .res 2
 rlast:   .res 1
 ebr:     .res 256           ; the REU's last page (the EBR)
+ahex:   .res 1                  ; (answer) 1: the data in hex
 ci:      .res 1
 ai:      .res 1
 dv:      .res 1

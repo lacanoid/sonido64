@@ -23,6 +23,8 @@ include help.group
 # MUSIC: the showcase pieces, PRELUDE, CHASE (the rest on midi.d81)
 folder music
 each %.mid %.mid,u tour groove nocturne prelude fat chain chase
+# ORGEL's examples (tools/orgel_sets.py; docs/ORGEL.md)
+glob data/orgel/*.org64 %.org64,u
 # SOUNDS: KLING's tables (UI.SN64 in SYSTEM)
 folder sounds
 each %.sn64 %.sn64,u game arcade drums scifi alarms

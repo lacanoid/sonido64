@@ -31,22 +31,8 @@ seq:    lda q_on
         dec q_now
         jsr q_step
         jmp @n
-:       clc                     ; where in the half note it is (arp_sync)
-        lda q_half
-        adc cur+S_ARP+SA_TEMPO
-        sta q_half
-        bcc :+
-        inc q_half+1
-:       lda q_half
-        cmp #<A_STEP
-        lda q_half+1
-        sbc #>A_STEP
-        bcc :+
-        sta q_half+1
-        lda q_half
-        sbc #<A_STEP            ; (carry set)
-        sta q_half
-:       clc
+:       jsr half_go             ; where in the half note it is (arp_sync)
+        clc
         lda q_acc
         adc q_inc
         sta q_acc
@@ -128,7 +114,10 @@ q_step: lda #1
         sta q_len
         lda q_l+1,x
         sta q_len+1
-        jsr q_at
+        lda q_pos
+        bne :+
+        inc d_hn                ; (the pattern begins: drums that wait)
+:       jsr q_at
         ldy q_pos
         lda (zt),y
         sta q_v
@@ -290,6 +279,7 @@ arp_sync:
 
 ; seq_fix: (held) from the setting: its times, its manual
 seq_fix:
+        jsr drum_fix
         ldx #SQ_N-1             ; (a file's: each within its bounds)
 @b:     lda cur+S_SEQ+SQ_GATE   ; (0: none of them, a_def)
         beq @d
@@ -405,6 +395,7 @@ k_seq:  jsr hold
         beq :+
         sta a_now
 :       jsr q_get
+        jsr drum_run            ; (the drums with it)
         lda tkn
         sta tkd
         inc q_on
