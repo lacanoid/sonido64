@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **INSTALLER shows the time**: while it copies, and what it took when done or stopped (still 0.02; the user: "it could show the time"). By CIA 2's clock, which goes on while the serial bus stops the KERNAL's.
 - **Fixed**: `BOOT 9:` and `BOOT /D9` start the disk in drive 9 (BOOT 0.02; it was an error). PATCH64 0.02 takes `20:NAME` to `30:NAME` too, and says `?BAD DRIVE` for a number that is none. DISKUTIL: a space between REREAD and PROFILE (the user's report).
 - **ULTSPEED 0.01**, a small test on the DEV disk (TOOLS): how fast is the Ultimate's own file access, beside its drive, at the turbo and straight into the REU? ([docs/FILEAPI.md](docs/FILEAPI.md#next)).
 - **INFO's lines are shorter** (still 0.22; the user: "so that they don't wrap unless really necessary"): the drives under one heading, `,00,00` left out of their status; the Ultimate's answers without `ST:00,OK` and `DATA:`; the hardware's bytes as plain hex; the crash log `#12`, not `START 12`.

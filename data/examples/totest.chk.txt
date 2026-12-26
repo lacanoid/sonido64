@@ -12,7 +12,7 @@ Waiting for these
 These first, please: the next steps
 depend on them.
 
-[ ] INSTALLER: TO DRIVE 10: ____ MIN
+[ ] INSTALLER: TO 10, TIME: __:__
 [ ] POWER ON, LOAD"BOOT64",10: BENCH
 [ ] KICK64: 10 SAYS RUN64 INSTALLED?
 [ ] KICK64: 0, RETURN: BENCH FROM 10?

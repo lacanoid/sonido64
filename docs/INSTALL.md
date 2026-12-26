@@ -40,7 +40,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 1. **Welcome**: the release, the blocks and files.
 2. **Where to**: drives 8-15 with their kinds (the Ultimate's IEC drive `U64`), the first one with folders chosen; FOLDER types its name (`SYS64`: `/SD/RUN64` has the disk images `make u64` copies; 10 letters, digits, `-`).
-3. **Copying**: the bar, the file, `12 OF 100`. Each file is read whole, its sum checked, then `S:NAME` and a write under its own type. RUN/STOP stops: the file being written is scratched.
+3. **Copying**: the bar, the file, `12 OF 100`, the time so far (CIA 2's clock; the last page says what it took). Each file is read whole, its sum checked, then `S:NAME` and a write under its own type. RUN/STOP stops: the file being written is scratched.
 4. **Finished**: `LOAD"BOOT64",10`. Or not: the file, the drive's answer, TRY AGAIN (all of it over again).
 
 - **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real (TEXTS, MUSIC, SOUNDS, MATH, DEMOS, TESTS); the rest is home's.

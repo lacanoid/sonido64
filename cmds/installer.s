@@ -47,6 +47,12 @@ VIC_BORDER = $D020
 VIC_BG0    = $D021
 VIC_SP0COL = $D027
 CIA1_PRA = $DC00                ; (ports.inc)
+CIA2_TOD10 = $DD08              ; CIA 2's clock, the time it takes: it goes on
+CIA2_TODS  = $DD09              ;  while the serial bus holds the IRQs (TIME
+CIA2_TODM  = $DD0A              ;  does not); reading the hours holds the
+CIA2_TODH  = $DD0B              ;  others, the tenths let them go
+CIA2_CRA   = $DD0E              ; bit 7: it counts 50 Hz (1) or 60
+CIA2_CRB   = $DD0F              ; bit 7: written, the clock (0) or its alarm
 SPR_DATA = $3000                ; the pointer's sprite (ports.inc)
 CH_BLOCK = $A0                  ; a reversed space: the cell all colour
 
@@ -66,6 +72,7 @@ DRV_1ST  = 8
 DRV_N    = 8                    ; 8 to 15
 FLD_ROW  = 15                   ; the folder's
 PRG_ROW  = 13                   ; the progress bar's
+TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
 INF      = $3300                ; INSTALL.INF
@@ -639,6 +646,8 @@ p_copy: lda #<b_copy
         jsr picture
         inc led                 ; (the drive's light blinks: stopped)
         say PRG_ROW-2, 16, t_copying
+        say TM_ROW, 14, t_time
+        jsr tm_start
         lda #PRG_ROW            ; the bar's trough
         ldx #3
         ldy #COL_BTN
@@ -688,10 +697,12 @@ p_copy: lda #<b_copy
         bne :+
         jsr starters
         bcs @drv
-:       jsr bus_off
+:       jsr tm_get              ; (what it took)
+        jsr bus_off
         jsr mouse_back
         jmp p_done
-@end:   lda flat                ; (to the root, the answer kept)
+@end:   jsr tm_get
+        lda flat                ; (to the root, the answer kept)
         bne :+
         jsr st_keep
         cmdt c_root
@@ -1036,6 +1047,7 @@ stopped:
         bcc @l
         lda #COL_FRAME
 @l:     sta LED
+        jsr tm_tick
 :       lda STKEY
         cmp #$7F
         beq :+
@@ -1259,6 +1271,98 @@ starters:
         sta foreign
         bne @next
 
+; tm_start: the clock from 0:00; tm_tick: the copying page's time, when
+; the second is another; tm_get: tmb = the time, "1:02:03", blanks for
+; what is 0 before the minutes. X, Y kept
+tm_start:
+        lda CIA2_CRB
+        and #$7F
+        sta CIA2_CRB
+        lda PALNTS              ; (the mains: 50 Hz with PAL)
+        lsr a
+        lda CIA2_CRA
+        and #$6F                ; (and no timer loaded again)
+        bcc :+
+        ora #$80
+:       sta CIA2_CRA
+        lda #0
+        sta CIA2_TODH
+        sta CIA2_TODM
+        sta CIA2_TODS
+        sta CIA2_TOD10          ; (it starts)
+        lda #$FF
+        sta tms
+tm_tick:
+        lda CIA2_TODS
+        cmp tms
+        beq tm_r
+        jsr tm_get
+        txa
+        pha
+        ldx #6
+:       lda tmb,x
+        ora #$80
+        sta SCREEN+TM_ROW*40+19,x
+        dex
+        bpl :-
+        pla
+        tax
+tm_r:   rts
+tm_get: lda CIA2_TODH
+        and #$1F
+        jsr tm_lo
+        sta tmb
+        lda CIA2_TODM
+        pha
+        jsr tm_hi
+        sta tmb+2
+        pla
+        jsr tm_lo
+        sta tmb+3
+        lda CIA2_TODS
+        sta tms
+        jsr tm_hi
+        sta tmb+5
+        lda tms
+        jsr tm_lo
+        sta tmb+6
+        lda CIA2_TOD10
+        lda #':'
+        sta tmb+1
+        sta tmb+4
+        lda tmb                 ; no hours: blank, and the tens of minutes
+        cmp #'0'
+        bne tm_r
+        lda #' '
+        sta tmb
+        sta tmb+1
+        lda tmb+2
+        cmp #'0'
+        bne tm_r
+        lda #' '
+        sta tmb+2
+        rts
+tm_hi:  lsr a
+        lsr a
+        lsr a
+        lsr a
+tm_lo:  and #$0F
+        ora #'0'
+        rts
+
+; tm_say: tmb at dp, without its blanks
+tm_say: ldx #0
+:       lda tmb,x
+        cmp #' '
+        beq :+
+        stx tx
+        jsr putc
+        ldx tx
+:       inx
+        cpx #7
+        bcc :--
+        rts
+
 ; ---------------------------------------------------------------------------
 ; 4. Finished, or not
 
@@ -1267,28 +1371,30 @@ p_done: lda #<b_done
         jsr page
         jsr picture
         say 11, 5, t_d1
-        say 13, 5, t_d2
+        say 12, 5, t_took
+        jsr tm_say
+        say 14, 5, t_d2
         lda flat
         beq :+
-        say 14, 7, t_load_r
+        say 15, 7, t_load_r
         jmp @n
-:       say 14, 7, t_load_b
+:       say 15, 7, t_load_b
 @n:     lda dst
         jsr put_dec
-        say 15, 7, t_run
+        say 16, 7, t_run
         lda nkept
         beq :+
-        say 17, 5, t_kept
+        say 18, 5, t_kept
         lda nkept
         ldx #0
         jsr put_num
-        say 18, 5, t_kept2
+        say 19, 5, t_kept2
 :       lda flat
         bne :+
         lda foreign
         beq :+
-        say 20, 5, t_foreign
-        say 21, 5, t_foreign2
+        say 21, 5, t_foreign
+        say 22, 5, t_foreign2
 :       lda #<t_ddone
         ldx #>t_ddone
         jsr status
@@ -1331,8 +1437,10 @@ p_failed:
         lda files
         ldx #0
         jsr put_num
-        say 17, 5, t_f2
-        say 18, 5, t_f3
+        say 16, 5, t_took
+        jsr tm_say
+        say 18, 5, t_f2
+        say 19, 5, t_f3
         lda err
         beq @d
         cmp #1
@@ -2446,6 +2554,8 @@ t_qthere: .byte "IT IS THERE. REPLACE OUR FILES? (Y/N)", 0
 t_qfull: .byte "NOT ENOUGH ROOM. GO ON? (Y/N)", 0
 t_full:  .byte "NOT ENOUGH ROOM. BLOCKS FREE: ", 0
 t_copying: .byte "COPYING", 0
+t_time:  .byte "TIME", 0
+t_took:  .byte "TIME: ", 0
 t_blank: .byte "                       ", 0
 t_of:    .byte " OF ", 0
 t_stop:  .byte "HOLD RUN/STOP TO STOP", 0
@@ -2543,6 +2653,8 @@ sm:      .res 2
 fend:    .res 2                 ; the file's end in FBUF
 wn:      .res 2
 done:    .res 2                 ; blocks, files copied
+tmb:     .res 7                 ; the time, H:MM:SS
+tms:     .res 1                 ; its second when last shown
 count:   .res 1
 barn:    .res 1                 ; the bar's cells
 acc:     .res 3
