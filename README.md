@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **ULTSPEED 0.01**, a small test on the DEV disk (TOOLS): how fast is the Ultimate's own file access, beside its drive, at the turbo and straight into the REU? ([docs/FILEAPI.md](docs/FILEAPI.md#next)).
 - **INFO's lines are shorter** (still 0.22; the user: "so that they don't wrap unless really necessary"): the drives under one heading, `,00,00` left out of their status; the Ultimate's answers without `ST:00,OK` and `DATA:`; the hardware's bytes as plain hex; the crash log `#12`, not `START 12`.
 - **ORGEL has a drum machine, as old organs did** ([docs/ORGEL.md](docs/ORGEL.md#the-drums); the user: "add to orgel a drum machine in the style of old drum machines on organs", "with nice drum sounds"): C= + D, and a page DRUMS with twenty rhythms: ROCK, DISCO, BREAKBEAT, FUNK, BALLAD, SWING, MARCH, CHARLESTON, WALTZ, POLKA, GALLOP, GIGUE, TANGO, RUMBA, SAMBA, BOSSA NOVA, CHA CHA, REGGAE, BALKAN, ARABIC. Fills by themselves or with C= + F, a start with your first key, in time with the sequencer and the arpeggiator. SUSTAIN stays on SHIFT LOCK; its reminder made room for the buttons.
 - **ORGEL has eight examples to play with** ([docs/ORGEL.md](docs/ORGEL.md#the-examples); the user: "add more example for orgel, with fun sequences"), in MUSIC: ACID, BERLIN, BOOGIE, FUNK, SEVEN, FAIR, ARCADE and RAIN: eight patterns and a song each, moved with the lower keys while the upper play over them.

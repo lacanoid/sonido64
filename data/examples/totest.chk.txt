@@ -31,6 +31,7 @@ New: have a look first
 By release, the newest first.
 
 0.85:
+[ ] ULTSPEED IN TOOLS: RUN, REPORT
 [ ] INFO ON THE U64: NO LINE WRAPS?
 [ ] ORGEL: C= + D: DRUMS, GOOD SOUND?
 [ ] ORGEL DRUMS PAGE: TRY ALL TWENTY
@@ -161,7 +162,6 @@ By release, the newest first.
 [ ] POLYDBF SORTS IT TO SORTED.DBF
 [ ] SORTED.DBF OPENS ON A PC
 [ ] EDITDAT: A, Q, RUN, F FINDS IT
-[ ] EDITDAT THEN POLYSORT SORTS IT
 
 
 Fixed: you reported it

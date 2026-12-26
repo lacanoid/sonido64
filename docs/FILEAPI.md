@@ -81,4 +81,6 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 
 ## Next
 
-The Ultimate's own file access (`common/uci.inc`: its SD card and USB, 512 bytes a transfer), then the REU RAM disk ([XDOS.md](XDOS.md#planned)), then the cartridge as a drive ([CARTRIDGE.md](CARTRIDGE.md)).
+The Ultimate's own file access (`common/uci.inc`: its SD card and USB, 512 bytes a transfer; or `LOAD_REU`, a file straight into the REU), if ULTSPEED's figures are worth its memory; then the REU RAM disk ([XDOS.md](XDOS.md#planned)), then the cartridge as a drive ([CARTRIDGE.md](CARTRIDGE.md)).
+
+**ULTSPEED** (`cmds/ultspeed.s`, 0.01; TOOLS on the DEV disk, `make u64`): the same 16 KB on the Ultimate's software IEC drive through the KERNAL (SAVE, LOAD, CHRIN) and through the DOS target (written, opened, read; read four times at the turbo; `LOAD_REU`, then DMA), each in milliseconds and bytes a second, each byte checked (`OK`, `BAD`). `PATH` says where the drive's file is, as `GET_FATNAME` gives it: both should be on the same card to compare. The report is sent as `/SD/RUN64/RESULTS/ULTSPEED-REL-nnn.TXT`; its own files are deleted, the REU's bytes put back. Not run on a real Ultimate yet: checked on a simulated one.

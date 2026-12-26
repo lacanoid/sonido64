@@ -49,6 +49,10 @@ r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette regex netut
 # DISK UTILITY (docs/DISKUTIL.md); its DEV build (make u64) has PROBE, so
 # DRVPROBE is on no disk now (the user, 2026-12-19: "so we have less tools")
 r64 diskutil
+# how fast is the Ultimate's own file access (docs/FILEAPI.md, Next)?
+if DEV
+prg ultspeed
+end
 folder demos
 prg puzzle boxes
 r64 uilab
