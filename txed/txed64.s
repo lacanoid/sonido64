@@ -4895,6 +4895,7 @@ GLYPHS_FONT = 1                 ; (the chooser's: the ROM's upper case set)
         .popseg
 .endif
 CH_SEGS = 1                     ; its code and variables under BASIC's ROM
+CH_KEEP = 1                     ; (0.85) opened again where it was
 CH_STAY = 1                     ; the drive left in the file's directory
 CH_DCLICK = 25
 CH_FDIR = 1                     ; (0.41) the directory through the file API
@@ -4904,7 +4905,7 @@ ch_q    = s
 ch_t    = scr
 ch_c    = w
         .segment "CHCODE"
-ch_t_title: .byte "TXED64 V", TXED_VERSION, " OPEN             DRIVE", 0
+ch_t_title: .byte "TXED64 V", TXED_VERSION, " OPEN", 0
         .include "fdir.inc"
         .include "chooser.inc"
 

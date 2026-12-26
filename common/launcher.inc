@@ -165,16 +165,16 @@ l_star: .byte ":*"
 
 ; l_keys: wait until no key is held (or about a second), then no keys
 ; waiting
-l_keys: ldx #0
-        ldy #0
+l_keys: lda TIME+2              ; (by the clock: counted loops were over in
+        clc                     ;  30 ms at a U64's 48 MHz, and RUN/STOP +
+        adc #60                 ;  RESTORE then stayed in BASIC, 0.85)
+        tay
 @w:     lda #0                  ; all columns: any key pulls a row low
         sta CIA1_PRA
         lda CIA1_PRB
         cmp #$FF
         beq @up
-        dex
-        bne @w
-        dey
+        cpy TIME+2
         bne @w
 @up:    lda #$7F
         sta CIA1_PRA

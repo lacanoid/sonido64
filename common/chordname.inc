@@ -1,4 +1,4 @@
-; chordname.inc: the name of the notes held (CARDS, ORGEL)
+; chordname.inc: the name of the notes held (CARDS, ORGEL, MIDIPLAY)
 ;
 ;       jsr crd_clear            none
 ;       lda NOTE : jsr crd_add   a MIDI note, for each held (X, Y kept)
@@ -12,7 +12,9 @@
 ; The names: crd_txt_lo, crd_txt_hi by type, 0 at the end, to follow the root's.
 ;
 ; The code goes into the segment in use; its variables into BSS, the tables
-; into RODATA. About 220 bytes of code and tables.
+; into RODATA; with CRD_OV defined (MIDIPLAY) into VISOV. With
+; CRD_UPPER the names for a font without small letters (MIN7, MAJ7), as
+; ASCII. About 220 bytes of code and tables.
 
         .pushseg
         .segment "BSS"
@@ -122,7 +124,11 @@ crd_turn:                        ; the notes a semitone down, round
 :       rts
 
         .pushseg
+.ifdef CRD_OV
+        .segment "VISOV"
+.else
         .segment "RODATA"
+.endif
 crd_bit: .byte 1, 2, 4, 8, 16, 32, 64, 128
 ; the types: the semitones from the root
 CRD_MAJ  = 0
@@ -140,6 +146,25 @@ crd_hi:  .byte $00, $00, $00, $01, $00, $00, $04, $08
 crd_txt_lo: .lobytes CRDT
 crd_txt_hi: .hibytes CRDT
         .assert * - crd_txt_hi = CRD_TYPES, error, "chordname: a name for each type"
+.ifdef CRD_UPPER
+crd_t1:  .byte "MIN"
+crd_t0:  .byte 0
+crd_t2:  .byte "DIM", 0
+crd_t3:  .byte "AUG", 0
+crd_t4:  .byte "SUS4", 0
+crd_t5:  .byte "SUS2", 0
+crd_t14:
+crd_t6:  .byte "7", 0
+crd_t7:  .byte "MAJ7", 0
+crd_t8:  .byte "MIN7", 0
+crd_t9:  .byte "MIN7B5", 0
+crd_t10: .byte "DIM7", 0
+crd_t11: .byte "6", 0
+crd_t12: .byte "MIN6", 0
+crd_t13: .byte "MINMAJ7", 0
+crd_t15: .byte "ADD9", 0
+crd_t16: .byte "7SUS4", 0
+.else
 crd_t1:  fcode "m"
 crd_t0:  .byte 0
 crd_t2:  fcode "dim"
@@ -171,4 +196,5 @@ crd_t15: fcode "add9"
         .byte 0
 crd_t16: fcode "7sus4"
         .byte 0
+.endif
         .popseg

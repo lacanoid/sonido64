@@ -1,1 +1,1 @@
-.define TXED_VERSION "0.42"
+.define TXED_VERSION "0.43"

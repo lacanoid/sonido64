@@ -3443,8 +3443,7 @@ NKEYS = * - keys
 
 txt_title:   fcode "READ  V", READ_VERSION, "  "
              .byte 0
-ch_t_title:  .byte "READ  V", READ_VERSION, " OPEN A TEXT        DRIVE", 0
-        .assert .strlen("READ  V") + .strlen(READ_VERSION) + 20 + 5 = 36, error, "ch_t_title: DRIVE not at 35"
+ch_t_title:  .byte "READ  V", READ_VERSION, " OPEN A TEXT", 0
 ; the buttons: OPEN EDIT QUIT (padded, $A0 a button's space), then the
 ; small ones: / FIND, <- BACK (docs/GUI.md, Small buttons)
 bar:         .byte "~O", $A0, "{OOPEN", $A0, " ~E", $A0, "{EEDIT", $A0
@@ -3535,6 +3534,7 @@ LE_BUF = sbuf                   ; (one field: the search)
         .segment "BSS"
         .res 1
         .popseg
+CH_KEEP = 1                     ; (0.85) opened again where it was
 CH_STAY = 1                     ; the drive left in the file's directory:
         .include "chooser.inc"  ;  its links are found beside it
 ; the feedback line (common/feedback.inc)

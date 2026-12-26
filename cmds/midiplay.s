@@ -129,8 +129,8 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $6200                ; the compact events, up to MBUF_END (0.36: 24 voices' variables below; 0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
-MBUF_END = $A600                ;  (17408 bytes, 19310 in 0.28, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
+MBUF     = $6300                ; the compact events, up to MBUF_END (0.36: the chord, seeking; $6200, 0.36: 24 voices' variables below; 0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
+MBUF_END = $A600                ;  (17152 bytes, 19310 in 0.28, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to
                                 ;  $AA00 until 2026-12-13: a KB more for
@@ -162,6 +162,7 @@ KEY_F3    = $86                 ; the list of sounds: a page up, down
 KEY_F5    = $87
 KEY_UP    = $91                 ; CRSR up, down
 KEY_DOWN  = $11
+KEY_SEEK  = $F6                 ; (the bar clicked: sk_c its cell)
 KEY_RIGHT = $1D                 ; CRSR right, left
 KEY_LEFT  = $9D
 KEY_BACK  = $5F                 ; <-
@@ -182,6 +183,7 @@ PROG_W   = 38
 .endif
 KB_W     = 38                   ; the keyboard's columns (38 white keys)
 R_LAYS   = 10                   ; layers dropped (out of voices)
+LAYS_COL = 22                   ;  (MP_VIS: after the chord's name)
 R_VHEAD  = 11
 R_VOICE  = 12                   ; six rows (the last three: a second SID)
 VAL_COL  = 8                    ; where the values start
@@ -202,12 +204,13 @@ PK_COL   = 28
 RT_COL   = 20                   ; the raster's lines: in the title bar
 
 RC_SLOT  = 86                   ; the REU's cache: a slot's pages (a head,
-RC_SIG   = $B8                  ;  then MBUF's 85); the head's first byte
+RC_SIG   = $B9                  ;  then MBUF's 85); the head's first byte
                                 ;  ($B2: the track list's names in it; $B3,
                                 ;  0.23: ch_used the track's number; $B4,
                                 ;  0.24: MBUF from $5700, its pointers;
                                 ;  $B5, 0.26: from $5800; $B6, 0.27: $5A00;
-                                ;  $B7, 0.28: $5A92; $B8, 0.36: 24 voices)
+                                ;  $B7, 0.28: $5A92; $B8, 0.36: 24 voices;
+                                ;  $B9: from $6300)
 REU_CMD  = $DF01                ; the REU: command, C64 address, REU
 REU_C64  = $DF02                ;  address and bank, length, the address
 REU_ADDR = $DF04                ;  control
@@ -433,6 +436,7 @@ da_back:                        ; (tests: draw_all's time)
 keys:   .byte 'O', KEY_CBM_O, 'P', 'S', ' ', $0D, KEY_STOP
         .byte 'L', 'Q', KEY_CBM_Q, KEY_CLOSE, 'V', 'T', 'G', 'W', KEY_HOME
         .byte '+', '-', ',', '.', '<', '>'      ; (0.33: VOL, SPEED)
+        .byte KEY_SEEK, ':', ';'     ; (0.36: the bar; a cell back, on)
         .byte KEY_RIGHT         ; (0.36: on to TRACKS; there, key_pre: to its
 NK_ALL = * - keys               ;  panel)
         .byte KEY_LEFT, KEY_UP, KEY_DOWN, 'M', 'X', 'F'
@@ -442,21 +446,18 @@ key_acts:
         .word k_toggle-1, k_stop-1, k_lib-1, quit-1, quit-1, quit-1
         .word k_voices-1, k_tracks-1, k_vis-1, k_rewind-1, k_rewind-1
         .word k_plus-1, k_minus-1, k_slow-1, k_fast-1, k_slow-1, k_fast-1
+        .word k_seek-1, k_sback-1, k_son-1
         .word k_tracks-1, k_voices-1
         .word k_up-1, k_down-1, k_mute-1, k_solo-1, k_file-1
 
 k_open: jsr choose
         bcs k_none
         jsr chosen_name
-        lda fname_ok
-        beq k_none
         jsr load_file
         jmp loop
 k_lib:  jsr choose
         bcs k_none
         ldx ch_olen             ; its name
-        cpx #NAME_MAX+1
-        bcs k_none
         stx dlen                ; (0.25: the default from now on, for
 :       dex                     ;  the files without their own)
         bmi :+
@@ -830,6 +831,8 @@ pf_fus_hi = * + 1
         iny
         cpy #NSLOTS
         bcc @sub
+        .assert >@tick = >@sd, ldwarning, "play_frame: the tick loop crosses a page (a cycle more a tick)"
+pf_trks = *                     ; (k_seek: the events up to now)
 @trks:  ldx #0
 @trk:   stx trk
         lda t_done,x
@@ -874,7 +877,6 @@ pf_fus_hi = * + 1
         sta ended
         jmp gates_off
 @r:     rts
-        .assert >@tick = >@sd, ldwarning, "play_frame: the tick loop crosses a page (a cycle more a tick)"
 .if MP_VIS                      ; (the plain build's crossed before 0.33 too)
         .assert >@trk = >@next, ldwarning, "play_frame: the tracks' loop crosses a page"
 .endif
@@ -994,6 +996,10 @@ es_blsb:
         sta bank_lsb,x
         rts
 es_tempo:
+        lda playing             ; (seeking: the time at the old tempo)
+        bne :+
+        jsr sk_add
+:
         jsr getb                ; low, middle, high
         sta tempo
         jsr getb
@@ -1053,6 +1059,13 @@ note_on:
         sta vins
         lda d1
         sta vnote
+.if MP_VIS
+        tay                     ; (heard: the chord's name, hn_tick)
+        lda hn_t,y
+        and #$80
+        ora hn_win
+        sta hn_t,y
+.endif
 @ins:   ; (on: the voices)
         .include "instr.inc"         ; (note_play, the engine; voices_reset
                                 ;  goes on here)
@@ -1644,6 +1657,11 @@ choose: jsr halt
 .endif
         jsr chooser
         php
+        lda ch_n                ; (cancelled: the drive browsed, when it
+        beq :+                  ;  is there)
+        lda ch_drive
+        sta drive
+:
 .if MP_VIS
         jsr ov_back
 .endif
@@ -3175,6 +3193,8 @@ ST_COL   = 35
 ST_ROW   = R_FILE
 ST_SN    = 4                    ; sprites 4-6 (the pointer: 7)
 ST_SPR   = st_spr
+st_buf   = FB_BUF               ; (256: the picture as it is made; fb_get's
+                                ;  block, loading: never at once)
 .define ST_CODE "VISOV"
 .define ST_CODE2 "VISOV"
 .define ST_RODATA "VISOV"
@@ -3189,7 +3209,160 @@ staff_on:
 :       sta dv_ok,x
         dex
         bpl :-
+        ldx #127                ; the chord: none heard yet
+:       sta hn_t,x
+        dex
+        bpl :-
+        sta hn_keep
+        stx hn_c                ; ($FF: none)
+        stx hn_s
+        ldx #R_LAYS
+        ldy #1
+        jsr at
+        lda #<txt_l_chord
+        ldy #>txt_l_chord
+        jsr puts
         jmp st_on
+
+; hn_tick: (docs/MIDI.md, The chord; the user: "can we make playmidi show
+; the harmony currently being played (chord name)?") every fourth frame:
+; the name of what is heard: the notes held and those begun since the last
+; time, when they make a chord of ours; else with the ones of the last beat
+; or so (a broken chord). Twice the same: shown; none for two beats: away.
+; The notes come from note_on (hn_t, a count each), so those without a
+; voice too; no drums, no muted channels
+HN_COL  = VAL_COL
+HN_W    = 12                    ; C#MINMAJ7/G#
+hn_tick:
+        lda frame
+        sec
+        sbc hn_fr
+        cmp #4
+        bcs :+
+        rts
+:       lda frame
+        sta hn_fr
+        ldx tempo+2             ; a beat: tempo / 65536 of these times (66
+        inx                     ;  ms for 67 or 80), 3 to 16
+        cpx #3
+        bcs :+
+        ldx #3
+:       cpx #16
+        bcc :+
+        ldx #16
+:       stx hn_win
+        ldx vlast               ; the notes held stay
+:       ldy st_v,x
+        bmi :+
+        lda hn_win
+        ora #$80
+        sta hn_t,y
+:       dex
+        bpl :--
+        lda hn_win
+        jsr hn_try
+        bcc @got
+        lda #1
+        jsr hn_try
+        bcc @got
+        lda hn_keep             ; no chord: the last one a while
+        beq @dec
+        dec hn_keep
+        bne @dec
+        jsr hn_blank
+        ldx #$FF
+        stx hn_s
+        bne @dec
+@got:   ldy #0                  ; as the last time?
+        ldx #2
+:       lda crd_bass,x
+        cmp hn_c,x
+        beq :+
+        sta hn_c,x
+        iny
+:       dex
+        bpl :--
+        tya
+        bne @dec
+        lda hn_win
+        asl a
+        sta hn_keep
+        ldx #2                  ; not the one shown: it is now
+:       lda hn_c,x
+        cmp hn_s,x
+        bne @new
+        dex
+        bpl :-
+        bmi @dec
+@new:   jsr hn_show
+@dec:   ldx #127                ; the notes a time older
+:       lda hn_t,x
+        and #$7F
+        beq :+
+        dec hn_t,x
+:       dex
+        bpl :--
+        rts
+
+; hn_try: the chord of the notes counted A or more: carry clear: crd_
+hn_try: sta hn_th
+        jsr crd_clear
+        ldx #127
+:       lda hn_t,x
+        and #$7F
+        cmp hn_th
+        bcc :+
+        txa
+        jsr crd_add
+:       dex
+        bpl :--
+        jmp crd_find
+
+hn_blank:
+        jsr hn_at
+        lda #CH_BLOCK
+        ldy #HN_W-1
+:       sta (dp),y
+        dey
+        bpl :-
+        rts
+hn_at:  ldx #R_LAYS
+        ldy #HN_COL
+        jmp at
+
+hn_show:
+        jsr hn_blank
+        ldx #2
+:       lda hn_c,x
+        sta hn_s,x
+        dex
+        bpl :-
+        lda crd_root
+        jsr @note
+        ldx crd_type
+        lda crd_txt_lo,x
+        ldy crd_txt_hi,x
+        jsr puts
+        lda crd_bass
+        cmp crd_root
+        beq @r
+        lda #'/'
+        jsr putc
+        lda crd_bass
+@note:  asl a
+        tay
+        lda txt_notes,y
+        jsr putc
+        lda txt_notes+1,y
+        cmp #'#'
+        bne @r
+        jmp putc
+@r:     rts
+        .assert crd_root = crd_bass+1 .and crd_type = crd_bass+2, error, "hn_c"
+txt_l_chord: .byte "CHORD", 0
+CRD_OV = 1
+CRD_UPPER = 1
+        .include "chordname.inc"
 
 ; staff_tick: once a frame: which note each voice plays ($FF none); not as
 ; the last time: the staff again
@@ -3215,27 +3388,34 @@ staff_tick:
         bpl @v
         lda st_chg
         beq @r
-        ldx #127                ; the notes: a byte each
-        lda #0
-:       sta st_set,x
+        ldx #127                ; the notes held: bit 7 of hn_t's
+:       asl hn_t,x              ; (the IRQ writes there too)
+        lsr hn_t,x
         dex
         bpl :-
         ldx vlast
 :       ldy st_v,x
         bmi :+
-        lda #1
-        sta st_set,y
+        lda hn_win
+        ora #$80
+        sta hn_t,y
 :       dex
         bpl :--
         jmp staff
 @r:     rts
 
 st_has: ldx st_n                ; (staff.inc)
-        lda st_set,x
+        lda hn_t,x
+        and #$80
         rts
-        .segment "OVVARS"
-st_buf: .res 256                ; the picture as it is made
-st_set: .res 128
+        .segment "BSS"
+hn_t:   .res 128                ; each note: held (bit 7), the chord's times left
+hn_win: .res 1                  ;  a beat of them
+hn_th:  .res 1
+hn_fr:  .res 1
+hn_keep: .res 1
+hn_c:   .res 3                  ; bass, root, type: found last
+hn_s:   .res 3                  ;  shown
 st_v:   .res INSTR_NV
         .popseg
 
@@ -3366,14 +3546,9 @@ ov_put: ldx #>(__VISOV_SIZE__+255)      ;  variables' place after)
 
 ; (0.33: chosen_name and halt here, after play_frame: its tick loop and
 ; its tracks' loop each in a page, as before, no branch a page off)
-; chosen_name: the chooser's answer as fname (fname_ok 0: too long)
+; chosen_name: the chooser's answer as fname (CH_STAY: a name, 16 at most)
 chosen_name:
-        lda #0
-        sta fname_ok
         ldx ch_olen
-        cpx #NAME_MAX+1
-        bcs @r
-        inc fname_ok
         stx flen
 :       dex
         bmi :+
@@ -3382,7 +3557,7 @@ chosen_name:
         jmp :-
 :       lda ch_drive
         sta drive
-@r:     rts
+        rts
 
 ; halt: playing stopped, the gates off (before the chooser, a load)
 halt:   sei
@@ -3718,7 +3893,11 @@ draw_play:
         cli
         jsr putnum
 :       ldx #R_LAYS             ; layers dropped, if any
+.if MP_VIS
+        ldy #LAYS_COL
+.else
         ldy #1
+.endif
         jsr at
         sei
         lda ldrop
@@ -3728,18 +3907,25 @@ draw_play:
         stx quot+1
         ora quot+1
         bne :+
+.if MP_VIS
+        ldy #12                 ; (the chord's name before it)
+.else
         ldy #38
+.endif
         lda #CH_BLOCK
 @cl:    sta (dp),y
         dey
         bpl @cl
         bmi @lay
-:       lda #<txt_l_lays
+:
+.if .not MP_VIS
+        lda #<txt_l_lays
         ldy #>txt_l_lays
         jsr puts
         ldx #R_LAYS
         ldy #VAL_COL
         jsr at
+.endif
         lda quot
         ldx quot+1
         jsr putnum
@@ -3750,6 +3936,193 @@ draw_play:
 @vo:
         jsr draw_voices
         jmp kb_update
+
+; Seeking (0.36; the user: "can we also add seeking to playmidi, for example
+; when clicking on a progress bar"; docs/MIDI.md): k_seek: to the middle of
+; the bar's cell sk_c (the first: the start). From the start again with the
+; clock (now) already there: every track plays its events up to it at once,
+; the notes left out (note_on and note_off an RTS meanwhile), so programs,
+; banks and the tempo are right. The time: the ticks at each tempo, summed
+; (sk_add) as ticks x tempo / 256; / TPQ / 3906 the seconds
+        .pushseg
+.if MP_VIS
+        .segment "VISOV"
+.else
+        .segment "HICODE"
+.endif
+k_sback:
+        ldx sk_p                ; : and ; a cell back, on
+        dex
+        bpl sk_to
+sk_no:  jmp loop
+k_son:  ldx sk_p
+        inx
+        cpx #PROG_W
+        bcs sk_no
+sk_to:  lda view                ; (the bar is VOICES')
+        bne sk_no
+        stx sk_c
+k_seek: lda loaded
+        beq sk_no
+        ldx #15                 ; (sk_sum, sk_l, sk_d, sk_e)
+        lda #0
+        sta dvs+1
+        sta dvs+2
+:       sta sk_sum,x
+        dex
+        bpl :-
+        ldx #3
+:       sta quot,x
+        dex
+        bpl :-
+        lda sk_c                ; the length x (2 x the cell + 1) / 2 x W
+        beq @at
+        asl a
+        ora #1
+        tay
+@m:     clc
+        ldx #0
+:       lda quot,x
+        adc slen,x
+        sta quot,x
+        inx
+        txa
+        eor #4
+        bne :-
+        dey
+        bne @m
+        lda #2*PROG_W
+        sta dvs
+        jsr div32
+@at:    lda playing
+        pha
+        ldx #3
+:       lda quot,x
+        pha
+        dex
+        bpl :-
+        jsr halt
+        jsr rewind
+        ldx #0
+:       pla
+        sta now,x
+        inx
+        cpx #4
+        bcc :-
+        lda note_on
+        pha
+        lda note_off
+        pha
+        lda #$60                ; RTS
+        sta note_on
+        sta note_off
+        jsr pf_trks
+        pla
+        sta note_off
+        pla
+        sta note_on
+        ldx #3
+:       lda now,x
+        sta sk_d,x
+        dex
+        bpl :-
+        jsr sk_add2
+        ldx #3
+:       lda sk_sum,x
+        sta quot,x
+        dex
+        bpl :-
+        lda tpq
+        ldx tpq+1
+        jsr sk_div
+        lda #<3906
+        ldx #>3906
+        jsr sk_div
+        lda quot
+        sta secs
+        lda quot+1
+        sta secs+1
+        lda rem
+        sta tus+1
+        lda rem+1
+        sta tus+2
+        pla                     ; on, if it played
+        beq sk_r
+        lda ended
+        bne sk_r
+        inc playing
+sk_r:   jmp loop
+sk_div: sta dvs
+        stx dvs+1
+        lda #0
+        sta dvs+2
+        jmp div32
+
+        .segment "BSS"
+sk_sum:    .res 4               ; (k_seek) the time so far
+sk_l:      .res 4               ; the tick it is up to; the next; between
+sk_d:      .res 4
+sk_e:      .res 4
+sk_c:      .res 1               ; the bar's cell to go to
+sk_p:      .res 1               ;  and the one now
+        .segment "HICODE"
+; sk_add: a tempo event of track trk: the time up to it
+sk_add: ldx trk
+        lda t_n0,x
+        sta sk_d
+        lda t_n1,x
+        sta sk_d+1
+        lda t_n2,x
+        sta sk_d+2
+        lda t_n3,x
+        sta sk_d+3
+sk_add2:                        ; up to tick sk_d, from sk_l
+        ldy #4
+        ldx #0
+        sec
+:       lda sk_d,x
+        sbc sk_l,x
+        sta sk_e,x
+        inx
+        dey
+        bne :-
+        bcc @r                  ; (an earlier one, of another track)
+        ldx #3
+:       lda sk_d,x
+        sta sk_l,x
+        dex
+        bpl :-
+        lda sk_e
+        ldx sk_e+1
+        jsr @mul
+        ldx #0
+        ldy #4
+        jsr @sum
+        lda sk_e+2
+        ldx sk_e+3
+        jsr @mul
+        lda prod+1              ; (x 65536)
+        sta prod+3
+        lda prod
+        sta prod+2
+        ldx #2
+        ldy #2
+@sum:   clc
+:       lda sk_sum,x
+        adc prod,x
+        sta sk_sum,x
+        inx
+        dey
+        bne :-
+@r:     rts
+@mul:   sta m1
+        stx m1+1
+        lda tempo+1
+        sta m2
+        lda tempo+2
+        sta m2+1
+        jmp mul16
+        .popseg
 
 ; draw_prog: the bar: now x PROG_W / slen cells full (both made 16 bits)
 draw_prog:
@@ -3817,7 +4190,9 @@ draw_prog:
         jmp @draw
 @full:  lda #PROG_W
         sta quot
-@draw:  ldx #R_PROG
+@draw:  lda quot
+        sta sk_p
+        ldx #R_PROG
         ldy #PROG_COL
         jsr at
         ldy #0
@@ -4456,6 +4831,8 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         bne @tl                 ;  SPEED's - and + (the cell after too)
         cmp #R_SIDS
         beq @ctl
+        cmp #R_PROG
+        beq @prog
         ldx #2
         cmp #R_TEMPO
         beq @ctl
@@ -4470,6 +4847,15 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         cmp #2
         bcs @no
 :       lda ctl_keys,x
+        sec
+        rts
+@prog:  lda mc_col              ; the bar: go there
+        sec
+        sbc #PROG_COL
+        cmp #PROG_W
+        bcs @no
+        sta sk_c
+        lda #KEY_SEEK
         sec
         rts
 @bar:   ldx mc_col
@@ -5754,6 +6140,7 @@ draw_all:
         lda view                ; the staff: its notes
         bne :+
         jsr staff_tick
+        jsr hn_tick
 :
 .endif
         lda rt_on
@@ -6042,8 +6429,7 @@ txt_none4:  .byte "    ", 0
 ; Texts
 
 txt_title:  .byte "MIDIPLAY  V", MIDIPLAY_VERSION, " ", 0
-ch_t_title: .byte "MIDIPLAY  V", MIDIPLAY_VERSION, "               DRIVE", 0
-        .assert .strlen("MIDIPLAY  V") + .strlen(MIDIPLAY_VERSION) + 15 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+ch_t_title: .byte "MIDIPLAY  V", MIDIPLAY_VERSION, 0
 .if MP_VIS
 bar:        .byte " ^OPEN  ^PLAY  RE^WIND  ^LIB  ^QUIT  ^GFX", 0
 .else
@@ -6064,8 +6450,14 @@ txt_trk:    .byte "  TRACKS ", 0
 txt_tpq:    .byte "  TPQ ", 0
 txt_bpm:    .byte " BPM", 0
 txt_cut:    .byte "  OUT OF VOICES: ", 0
+.if .not MP_VIS
 txt_l_lays: .byte "LAYERS", 0
+.endif
+.if MP_VIS
+txt_lays:   .byte " DROPPED", 0
+.else
 txt_lays:   .byte " DROPPED (OUT OF VOICES)", 0
+.endif
 txt_builtin: .byte "BUILT IN", 0
 txt_vnone:  .byte "---", $A0, $A0, "--", $A0, 0
 txt_layer:  .byte "LAYER ", 0
@@ -6122,6 +6514,10 @@ PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 1                ;  (the IRQ's code in HICODE: CODE is full)
 PORTS_SHAPE_HI = 1              ;  (pointer_shape in HICODE too, 0.79)
         .include "ports.inc"
+CH_KEEP = 1                     ; opened again where it was, after a cancel
+CH_KEEPC = 1                    ;  too
+CH_STAY = 1                     ; the drive left in the file's directory (0.36:
+                                ;  a path over 16 letters was not loaded)
 CH_SEGS = 1                     ; (its variables in CHBSS: at $C000, EDITOR,
 CH_MAX  = 128                   ;  since the track list; 128 entries fit
                                 ;  there, 144 did not)
@@ -6207,7 +6603,6 @@ ntsc:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)
 fname:     .res NAME_MAX        ; the MIDI file
 flen:      .res 1
-fname_ok:  .res 1
 ; the conversion
 ; the library
 lib_n:     .res 1

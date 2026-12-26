@@ -467,7 +467,7 @@ key_acts:
         .repeat NPAGES
         .word k_tab-1
         .endrep
-        .word k_quit-1, loop-1, k_quit-1, k_quit-1
+        .word k_silence-1, k_play-1, k_quit-1, k_quit-1  ; (STOP: silence)
 
 ; ---------------------------------------------------------------------------
 ; The commands
@@ -538,18 +538,27 @@ cur_put:
         bpl :-
         rts
 
-; k_lay: F1: the next layout, as it was last (each keeps its own setting),
-; on the page PLAY; k_layb: F2, the one before
-k_lay:  ldx cur+S_LAY
+; k_lay: F1: from another page to PLAY; there the next layout, as it was
+; last (each keeps its own setting); k_layb: F2, the one before
+        .segment "MIDCODE"
+k_lay:  lda page
+        bne k_toplay
+        ldx cur+S_LAY
         inx
         cpx #NLAY
-        bcc lay_go
+        bcc :+
         ldx #0
-        beq lay_go
-k_layb: ldx cur+S_LAY
+:       jmp lay_go
+k_layb: lda page
+        bne k_toplay
+        ldx cur+S_LAY
         dex
-        bpl lay_go
+        bpl :-
         ldx #NLAY-1
+        bne :-
+k_toplay:
+        jmp k_play
+        .segment "CODE"
 lay_go: txa
         pha
         jsr hold
@@ -621,8 +630,7 @@ k_page: ldx page                ; F3: the next page
 k_ret:  ldx #PG_SOUND           ; RETURN: the list for the sound, and back
         lda page
         beq page_go
-        ldx #PG_PLAY
-        beq page_go
+k_play: ldx #PG_PLAY            ; (the left arrow: PLAY)
 page_go:
         jsr page_new
         jmp loop
@@ -5863,8 +5871,7 @@ take_args:
 
         .segment "RODATA"
 txt_title:  .byte "ORGEL V", ORGEL_VERSION, " ", 0
-ch_t_title: .byte "ORGEL V", ORGEL_VERSION, " OPEN ORG64 IN64   DRIVE", 0
-        .assert .strlen("ORGEL V") + .strlen(ORGEL_VERSION) + 19 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+ch_t_title: .byte "ORGEL V", ORGEL_VERSION, " OPEN ORG64 IN64", 0
 bar1:   .byte " C=+ {", KEY_CBM_O, "OPEN {", KEY_CBM_S, "SAVE {", KEY_CBM_K, "KEEP  {"
         .byte $81, "1 {", $95, "2 {", $96, "3 {", $97, "4 {", $98, "5 {"
         .byte $99, "6 {", $9A, "7 {", $9B, "8", 0
@@ -5966,6 +5973,7 @@ APP_INIT_INIT = 1
 APP_QUITFX = LIB                ; the TV off on quitting: 6 pages lent
         .include "app.inc"
         .segment "HICODE"
+CH_KEEP = 1                     ; (0.85) opened again where it was
 CH_STAY = 1                     ; the drive left in the file's directory
 FS_FNLEN = FNLEN
 FS_DIR  = 1

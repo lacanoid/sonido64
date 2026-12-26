@@ -5,7 +5,7 @@
 ## What it does
 
 - **Runs** from a shell: `MIDIPLAY "NAME"` or `MIDIPLAY NAME` plays the file (the arguments as [SHELL.md](SHELL.md#arguments) has them); `MIDIPLAY` alone opens the window. The files come from the drive it was loaded from; the drive's own message (`62,FILE NOT FOUND`) on the status line when one is missing.
-- **Buttons** (row 1, clicked with the 1351 mouse in port 1, or their letters): **OPEN** (O, C= + O: the file chooser), **PLAY** (P: from where it stopped; after the end, from the start; while it plays the button is a lit **STOP**, one toggle, 0.35), **REWIND** (W, HOME: to the start, playing on if it plays; 0.35), **LIB** (L: another instrument library, chosen), **QUIT** (Q, C= + Q, the close box). SPACE and RETURN (fire on a joystick in port 2) play and stop; S and RUN/STOP stop, and stopped already, go back to the start.
+- **Buttons** (row 1, clicked with the 1351 mouse in port 1, or their letters): **OPEN** (O, C= + O: the file chooser), **PLAY** (P: from where it stopped; after the end, from the start; while it plays the button is a lit **STOP**, one toggle, 0.35), **REWIND** (W, HOME: to the start, playing on if it plays; 0.35), **LIB** (L: another instrument library, chosen), **QUIT** (Q, C= + Q, the close box). SPACE and RETURN (fire on a joystick in port 2) play and stop; S and RUN/STOP stop, and stopped already, go back to the start. A click on the bar goes there ([Seeking](#seeking)), `:` and `;` a cell back and on. After OPEN the drive stays in the file's folder, where the chooser opens again; `NAME.IN64` is looked for there, GM.IN64 there and in run64's folder.
 - **VOL and SPEED** (0.33): the volume, 0-15, and the speed, 0.50-2.00, beside the tempo and the SIDs: [below](#vol-and-speed-033).
 - **Reads** standard MIDI files of type 0 and type 1 (up to 16 tracks) from the drive byte by byte, each track converted as it comes into a compact form in memory (below: Memory): the header checked, every `MTrk` chunk converted (other chunks skipped). Type 2 and SMPTE time are refused with a message ("TYPE 2: NOT PLAYED", "SMPTE TIME: NOT YET"). Running status (cancelled by sysex and meta events), notes off as note on with velocity 0, program changes, CC 120 and 123 (all notes off), the tempo (`FF 51`) and the end of a track (`FF 2F`); sysex and the other meta events skipped by their length. A track that runs past its chunk or the file ends there.
 - **Timing, exact**: the ticks are counted from the frame's length in microseconds (19950.307 on PAL, 16715.116 on NTSC), each note's gate written at its eighth of a frame by CIA 1's timer: [Timing](#timing-027).
@@ -26,9 +26,9 @@ MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERN
 | $0801-$3FBF | the program (to $3EFF with MP_VIS) |
 | $3F00-$3FBF | (MP_VIS) the staff's three sprites |
 | $3FC0-$3FFF | the mouse's pointer (a sprite: in the VIC's first 16 KB, so loaded with the program) |
-| $4000-$591F | the tables: the built-in sounds, the texts, the code that reads a library, most of the conversion's, the track list's, the list of sounds', the timing's and the pointer's IRQ code; in a FEEDBACK build the feedback line's ([FEEDBACK.md](FEEDBACK.md)) |
-| $5920-$61FF | the variables (24 voices' since 0.36: 2.2 KB) |
-| $6200-$A5FF | the compact events of all tracks (MBUF, 17408 bytes; 19310 before 0.36, whose events are smaller) |
+| $4000-$599F | the tables: the built-in sounds, the texts, the code that reads a library, most of the conversion's, the track list's, the list of sounds', the timing's and the pointer's IRQ code; in a FEEDBACK build the feedback line's ([FEEDBACK.md](FEEDBACK.md)) |
+| $59A0-$62FF | the variables (24 voices' since 0.36: 2.4 KB); without MP_VIS from $5A50 |
+| $6300-$A5FF | the compact events of all tracks (MBUF, 17152 bytes; 19310 before 0.36, whose events are smaller) |
 | $A600-$A6FF | more variables (VARS2: the MIDI parser's, the line editor's, the keyboard's, the cuts'; cleared at the start) |
 | $A700-$BFFF | the instrument library (LIB, 6400 bytes: `GM.IN64` is 6280, [SOUND.md](SOUND.md#for-the-midi-disk-2026-12-13)) |
 | $C000-$CBB3 | the file chooser's variables (EDITOR, [SYS.md](SYS.md#the-letters): free while MIDIPLAY runs; 128 files listed at most); while no chooser runs, the loader's and the visualizers' (the overlay, below); then the default library's name and drive |
@@ -48,7 +48,7 @@ MIDIPLAY switches BASIC's ROM out for the whole run (R6510's LORAM bit; the KERN
 
 A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 becomes `60 3C`. A channel escape comes only when a track's channel changes: once in most type 1 tracks, often in a type 0 file with several channels. Each track ends with `$FF $15`, after the waits left, so a track's length (the bar of how far) is the same as before.
 
-**What fits**: 17408 bytes of events, about 5000 notes. The two forms of 0.36 save a fifth where notes come together or at even steps (AMERICAN 19,298 → 15,592, TROLDHAUGEN 15,911 → 11,672, RICERCAR6 12,658 → 10,619), little in a sequencer's uneven ones (AIRPORT grows, 12,409 → 13,491). Checked: every event of six files, MBUF against the file. Measured before 0.36 (the file → the compact form):
+**What fits**: 17152 bytes of events, about 5000 notes. The two forms of 0.36 save a fifth where notes come together or at even steps (AMERICAN 19,298 → 15,592, TROLDHAUGEN 15,911 → 11,672, RICERCAR6 12,658 → 10,619), little in a sequencer's uneven ones (AIRPORT grows, 12,409 → 13,491). Checked: every event of six files, MBUF against the file. Measured before 0.36 (the file → the compact form):
 
 | File | Raw | Compact |
 | --- | --- | --- |
@@ -159,13 +159,21 @@ The look of the options dialog's numbers ([GUI.md](GUI.md#shared-code-and-buildi
 
 **MP_VIS** (0.30, a build option: the Makefile's `MP_VIS`, 1 by default): 0 builds MIDIPLAY with no visualizers and no staff (no GFX button, G does nothing, the bar of how far its 38 columns), 725 bytes of code less. The plain disk gets that one; the .d81s the full one.
 
-**The overlay** (0.30): with MP_VIS the visualizers, the staff and the panel of sounds (1.5 KB of code and tables, 420 bytes of variables after them) run at $C200-$C971, over the chooser's variables, which are dead while they run. The file carries them past the tables (over the variables and MBUF, empty at the start: the file ends near $5BD7); the start puts them at $C200 (`ov_put`, run where it is loaded); while the chooser runs they wait under the I/O at $D000 (`ov_save`, `ov_back`: FBLINE's keep, not in use then), 16 bytes at a time with the interrupts off. Room left there: about 560 bytes (to `dname`, $CBA1).
+**The overlay** (0.30): with MP_VIS the visualizers, the staff and the panel of sounds (with the chord and the seeking 2.4 KB) run at $C200-$CB6B, over the chooser's variables, which are dead while they run. The file carries them past the tables (over the variables and MBUF, empty at the start: the file ends near $5BD7); the start puts them at $C200 (`ov_put`, run where it is loaded); while the chooser runs they wait under the I/O at $D000 (`ov_save`, `ov_back`: FBLINE's keep, not in use then), 16 bytes at a time with the interrupts off. Room left there: 53 bytes (to `dname`, $CBA1).
 
 ## The staff
 
 In place of the oscilloscopes of 0.30 (the user: "these staff images are cool! you should put them into midiplay as well, instead of oscilloscopes which don't work quite right anyway"): ORGEL's grand staff ([ORGEL.md](ORGEL.md), `common/staff.inc`), treble and bass, in sprites 4-6 (the pointer 7) at the right of the information, rows 3-10, columns 35-37; the bar of how far ends at column 33. In the VOICES tab only. The notes are the voices held, on every SID, without the layers and the drums. The main loop's (`staff_tick` from `draw_all`): made again when a voice's note changes, nothing in the IRQ.
 
 <img src="img/screens/midiplay_staff.png" alt="MIDIPLAY 0.36: the staff, CHORALE on PAL" width="320">
+
+## The chord
+
+CHORD, on the row above the voices (0.36; `hn_tick` every 4th frame, `common/chordname.inc`, ORGEL's names in capitals: `F#MIN/A`, `C#MIN7`): from the notes held and just struck, or, when they make no chord, all those of the last beat (an arpeggio). Notes that found no voice count too; drums and muted channels do not. A name shows once found twice running, and goes after two beats without one.
+
+## Seeking
+
+`k_seek` (0.36): to the middle of the bar's cell. From the start again with the clock already there: `play_frame`'s own track loop plays every event up to it at once, note on and off turned off meanwhile, so programs, banks and the tempo are right. The time is summed at each tempo event (`sk_add`). Notes held across the place are not heard. Checked in VICE against the files' own tempo maps (ICHRUF, 9 tempos; RICERCAR6): the second right. At 1 MHz to the end of RICERCAR6 (34 KB) about 2 s.
 
 ## Loading, and the cache (0.10)
 
@@ -255,7 +263,7 @@ Composed for run64 (no melody, quote or title of theirs) by `tools/electro_midi.
 | `TELEMETRY` | Kraftwerk | 1:39 | G minor, 108: an electro bass, data bleeps (an octave trill), a gliding square lead, a speaking voice (a chain: a hiss, then a vowel through a closing filter), claps and zaps |
 | `ASSEMBLY` | Kraftwerk | 1:13 | C major, 128, cheerful and cold: an octave bass, clanks, a staccato toy melody, big chords, a hum, a hammer |
 
-**How large a file can be.** MIDIPLAY keeps no file, only its compact events, in MBUF ($6200-$A5FF, 17408 bytes since 0.36, [Memory](#memory-since-005)); a file whose events need more is "too long" (`TOO LONG: 17 KB AT MOST`, nothing played). The limit is in the events, not the file's bytes: a Mutopia file (LilyPond's, a status byte on each event) of 49 KB fits (`AMERICAN`: 49,439 bytes, 15,592 of events, 90% of MBUF), a sequencer's file with running status from about 35 KB does not. The REU does not lift the limit: with xdos64 it keeps the converted events (up to 85 pages a slot), so a file comes back at once, but a file is played from MBUF either way; no file here needs a REU. Also at most 16 tracks. Left out as too long: Brandenburg 1's first movement (64,731 bytes, about 31 KB of events), Brandenburg 2 whole (77,560), Brandenburg 5's last movement (54,566, about 25 KB).
+**How large a file can be.** MIDIPLAY keeps no file, only its compact events, in MBUF ($6300-$A5FF, 17152 bytes since 0.36, [Memory](#memory-since-005)); a file whose events need more is "too long" (`TOO LONG: 17 KB AT MOST`, nothing played). The limit is in the events, not the file's bytes: a Mutopia file (LilyPond's, a status byte on each event) of 49 KB fits (`AMERICAN`: 49,439 bytes, 15,592 of events, 91% of MBUF), a sequencer's file with running status from about 35 KB does not. The REU does not lift the limit: with xdos64 it keeps the converted events (up to 85 pages a slot), so a file comes back at once, but a file is played from MBUF either way; no file here needs a REU. Also at most 16 tracks. Left out as too long: Brandenburg 1's first movement (64,731 bytes, about 31 KB of events), Brandenburg 2 whole (77,560), Brandenburg 5's last movement (54,566, about 25 KB).
 
 Checked in VICE (one SID): every file loads from Bench's folders and plays with no message but OUT OF VOICES, which the pieces with chords or more than three parts give on one SID (MENUET, SOLDIERSJOY, HALLING, SWEDANCE, RPGTITLE, AIR, CONCERTO1042, ANITRA, TROLDTOG, TROLDHAUGEN: up to 11 notes at once). On a real 1581 or 1541 the bus's time comes first (about 100 s for AMERICAN's 49 KB at 491 bytes a second, [above](#loading-and-the-cache-010)). The second SID answers in VICE only with a sound device running (a WAV file will do).
 

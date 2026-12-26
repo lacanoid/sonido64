@@ -12,7 +12,7 @@
 ; (ch_nodrv = 1).
 ;
 ; Needs: sys.inc; four zero-page pointers ch_p, ch_q, ch_t, ch_c and the
-; title, ch_t_title ("DRIVE" ending at column 35, $00 at the end), from
+; title, ch_t_title ($00 at the end; to column 35), from
 ; the program; the screen at $0400. Keys as Minibench's.
 ;
 ; The skin (docs/GUI.md, Choosing a file): the program's font, glyphs and
@@ -47,6 +47,10 @@
 ; chosen leaves the drive in its directory, and ch_out is its name alone
 ; (txed64 and KLING: a save goes back where the file came from);
 ; CH_STAYV = a byte's address: the same while that byte is not 0.
+; With CH_KEEP it opens again where it was: on the same drive the same
+; grouped folder and entry (the drive's own directory is CH_STAY's); with
+; CH_KEEPC a cancel leaves the drive in the directory browsed too (a
+; player; not a program that saves where its file came from).
 ; With CH_MASK the program's ch_mask is called for each entry read (ch_n,
 ; its name at ch_p): carry set hides it (CHOOSE's /M). With CH_FDIR the
 ; directory comes through the file API (docs/FILEAPI.md: fdir.inc's
@@ -59,6 +63,9 @@
 ; put back.
 ; ===========================================================================
 
+.ifdef CH_STAY
+CH_NAMEONLY = 1                 ; the answer never a path
+.endif
 .ifndef CH_MAX
 CH_MAX    = 144                 ; entries kept
 .endif
@@ -120,6 +127,25 @@ chooser:
         sta ch_chg
         lda #1
         sta ch_follow
+.ifdef CH_KEEP
+        ldx ch_kdrv             ; where it was, on the same drive
+        cpx ch_drive
+        bne ch_reloop
+.ifndef CH_NOFAKE
+        lda ch_kff
+        beq @top
+        sta ch_ff
+        jsr ch_readf
+        lda ch_n                ; (another disk: no such folder)
+        bne @sel
+.endif
+@top:   jsr ch_read
+@sel:   lda ch_ksel
+        cmp ch_n
+        bcs ch_loop
+        sta ch_sel
+        bcc ch_loop             ; (always)
+.endif
 ch_reloop:                      ; (the directory read, then the loop)
         jsr ch_read
 ch_loop:
@@ -265,7 +291,9 @@ ch_d11: lda #11
         jmp ch_say
 
 ch_cancel:
+.ifndef CH_KEEPC
         jsr ch_restore
+.endif
         jsr ch_irq_off
         sec
         rts
@@ -350,7 +378,9 @@ ch_return:
 :
 .endif
         jsr ch_result           ; the answer, from where it started
+.ifndef CH_NAMEONLY
         jsr ch_restore
+.endif
         jsr ch_irq_off
         clc
         rts
@@ -639,6 +669,16 @@ ch_irq_on:
         cli
         rts
 ch_irq_off:
+.ifdef CH_KEEP
+        lda ch_drive
+        sta ch_kdrv
+        lda ch_sel
+        sta ch_ksel
+.ifndef CH_NOFAKE
+        lda ch_ff
+        sta ch_kff
+.endif
+.endif
 .ifdef PORTS_KEYS
         jsr mk_stop             ; (KEYLOG as found)
 .endif
@@ -689,6 +729,7 @@ ch_restore:
 ; ch_result: ch_out = the path to the chosen file (from the start)
 ch_result:
         ldy #0
+.ifndef CH_NAMEONLY             ; (CH_STAY: the name alone)
         ldx #0
         cpx ch_depth
         beq @name
@@ -727,6 +768,7 @@ ch_result:
         lda #':'
         sta ch_out,y
         iny
+.endif
 @name:  sty ch_k
         lda ch_sel
         jsr ch_name_at
@@ -1040,6 +1082,11 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
 .endif
 .ifdef PORTS_BUSY
         jsr busy_off
+.endif
+        lda #0                  ; the keys and clicks made while it was
+        sta NDX                 ;  read: not for this list (a click more
+.ifdef PORTS_KEYS               ;  opened its first file, 0.85)
+        jsr mk_start            ; (the mouse's events begun anew)
 .endif
         lda #<ch_t_none         ; row 23: no message
         ldy #>ch_t_none
@@ -1634,16 +1681,6 @@ ch_drawnf:                      ; (as it is: while reading, ch_follow kept)
         lda #<ch_t_title
         ldy #>ch_t_title
         jsr ch_title_rev
-        ldx #37                 ; the drive's number in it
-        lda ch_drive
-        cmp #10
-        bcc :+
-        sbc #10                 ; (carry set)
-        ldy #$B1                ; ("1": text, the same code in both skins)
-        sty CH_SCREEN+37
-        inx
-:       ora #$B0
-        sta CH_SCREEN,x
 @head:  lda #COL_BTN             ; row 1: the navigation bar, as
         sta ch_col              ;  Minibench's (GUI.md): the back
         ldx #1                  ;  button at column 1 (the arrow, as a
@@ -1741,7 +1778,20 @@ ch_drawnf:                      ; (as it is: while reading, ch_follow kept)
         dex
         dex
         bpl @kb
-        rts
+        lda ch_drive            ; the drive's number lit
+        sbc #8                  ; (carry set)
+        cmp #4
+        bcs :+
+        tax
+        ldy ch_dcol,x
+        lda #COL_SEL
+        sta (ch_c),y
+        cpx #2                  ; (10, 11: two digits)
+        bcc :+
+        iny
+        sta (ch_c),y
+:       rts
+ch_dcol: .byte 18, 20, 22, 25
 
 ; ch_row: X = row: ch_q = its address on the screen; its colour RAM to
 ; ch_col
@@ -1775,7 +1825,7 @@ ch_clear:
 ch_title_rev:                   ; (the title bar, X = 0): the close box
         sta ch_t                ; at column 0, the title from column 2,
         sty ch_t+1              ; one space fewer in its first run of
-.if CH_SKIN14                   ; spaces, so "DRIVE" still ends at 35
+.if CH_SKIN14                   ; spaces
         .assert CH_STRIPES < $80, error, "chooser.inc: the stripes below $80"
         lda #COL_PAPER          ; chars14_mac: stripes on the paper, as
         sta ch_col              ; the program's own title bar
@@ -1830,9 +1880,8 @@ ch_title_rev:                   ; (the title bar, X = 0): the close box
         bne @c
 @end:
 .if CH_SKIN14
-        lda #CH_SP              ; a space after "DRIVE" and after its
-        sta CH_SCREEN,x         ;  number (8, 9: at 37), stripes on
-        sta CH_SCREEN+2,x       ;  to the end
+        lda #CH_SP              ; a space after it, stripes on to the
+        sta CH_SCREEN,x         ;  end
         lda #CH_CLOSE
         sta CH_SCREEN
 .else
@@ -1931,6 +1980,13 @@ ch_t_deep:  .byte "TOO DEEP", 0
 ch_t_top:   .byte "NOT ABOVE HERE: THIS DIRECTORY HAS NO NAME", 0
 ch_t_read:  .byte "READING THE DIRECTORY" ; (its $00: ch_t_none's)
 ch_t_none:  .byte 0
+
+.ifdef CH_KEEP
+        .segment "BSS"          ; (kept from one use to the next)
+ch_kdrv:  .res 1                ; the drive it was on (0: none yet)
+ch_ksel:  .res 1                ; the entry
+ch_kff:   .res 1                ; the grouped folder
+.endif
 
 .macro chvar nm, sz
 .ifdef CH_VARS

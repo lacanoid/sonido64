@@ -10,14 +10,15 @@ The C64 as an instrument: its keys play every SID found.
 - `F7` UNISON: each note on every SID, a little apart
 - C= + `L` SLIDE: each note slides from the one before it
 - C= + `A` ARP: the keys held played one after another; C= + `H` HOLD: they go on when let go, until a new chord
-- `SPACE` silence, also the arpeggio and the sequencer
+- `SPACE` or RUN/STOP silence, also the arpeggio and the sequencer
 - `F3` the page: PLAY, ARP (its order, octaves, rate, gate, tempo), SEQ (the sequencer) or SOUND (the list; RETURN goes there and back)
 - CTRL the list of sounds, from any page; again: back to that page
+- `F1` or the left arrow key, from any other page: back to PLAY
 - CRSR up and down choose a value, left and right change it (with C= in big steps); `+` and `-` the sound
 - SPLIT (PIANO): the keys left of it play another sound
 - C= + `1` to `8` a setup; C= + `K`, then a number keeps this one there
 - C= + `O` opens setups (.ORG64) or sounds (KLANG's .IN64), C= + `S` saves the setups
-- RUN/STOP or C= + `Q` quit
+- C= + `Q` or the close box: quit
 
 ## The other layouts
 

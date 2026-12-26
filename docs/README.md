@@ -122,10 +122,10 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | App | Opens | Version | Read |
 | --- | --- | --- | --- |
-| [**KLING**](https://github.com/lacanoid/sonido64/blob/main/README.md) (until 0.54 Sonido64), the sound effect editor | `.SN64` tables | 0.57 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
+| [**KLING**](https://github.com/lacanoid/sonido64/blob/main/README.md) (until 0.54 Sonido64), the sound effect editor | `.SN64` tables | 0.58 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.13 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
-| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.42 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.31 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.43 | [EDITOR.md](EDITOR.md) |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.32 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 | [**FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF .XB64 .FTH .ALJ` (RUN runs, OPEN loads) | FORTRAN 0.25 (C128 0.27), COBOL 0.24 (C128 0.26) with .DBF and the listing scrolled, POLYDBF's room, APL 0.23 (C128 0.23), FORTH 0.07 (C128 0.07) (CAVE, a text adventure; C64: the editor, .FTH files, our words, FILE words), ALJABR64 0.04 (C64: the worksheet, the `>` prompt: exact numbers, rules and sets, `use "FILE"`, expand, simplify, diff, solve, factor, polynomial division and GCD), XBASE 0.01 (C64: a dot prompt on `.DBF` tables) | [LANGUAGES.md](LANGUAGES.md) |
 
 ### Shells: where programs are started
@@ -136,7 +136,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**KICK64**](CARTRIDGE.md) | the boot cartridge (`build/kick64.crt`, 8 KB, Magic Desk): at power-on the machine, the REU, the SIDs, the Ultimate and drives 8-11 (run64 or C64 OS installed there), a 2 s countdown, then a run64 disk straight into its shell (RUN64's work, the boot sector's preferences), another disk's RUN64 or first file; keys: the drive, its directory, INFO, plain BASIC; off before anything runs | 0.07 | [CARTRIDGE.md](CARTRIDGE.md) |
 | [**KICK128**](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) | KICK64 as a C128 function ROM (`build/kick128.bin`, 32 KB, internal socket or external; `build/kick128.crt`, C128): a line at the 128's start, ALT keeps C128 mode and its BOOT, else KICK64 in C64 mode | 0.05 | [CARTRIDGE.md](CARTRIDGE.md) |
 | [**Minibench**](MINIBENCH.md) (ubench, bench, mb64) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at 48 MHz) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG); B boots a program or a whole disk image, SHIFT+B the disk in drive 8 | 0.83 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
-| [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.17 | [CLI.md](CLI.md#imon) |
+| [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.18 | [CLI.md](CLI.md#imon) |
 | **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.25 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-cli) |
 | [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.09 | [C128.md](C128.md) |
 | [VI128](VI128.md) | vi for C128 mode, 80 columns on the VDC: command and insert modes, motions (`f t ; ,` too), operators with counts, undo, `.`, search, `:s` (plain text), `:w :q :e`; help on F7; SEQ files (ASCII with `/A`) | 0.03 | [VI128.md](VI128.md) |
@@ -183,9 +183,9 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/G` makes one | 0.02 | [PATCH64.md](PATCH64.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.02 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.01 | [SUSPEND.md](SUSPEND.md) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.42 | [EDITOR.md](EDITOR.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.43 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.13 | [READ.md](READ.md) |
-| [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.57 | [FILES.md](FILES.md) |
+| [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.58 | [FILES.md](FILES.md) |
 | [imon's own](CLI.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [CLI.md](CLI.md#imon) |
 
 ### The core: its parts

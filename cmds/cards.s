@@ -4202,6 +4202,7 @@ APP_QUITFX = STK                ; the TV off on quitting: 6 pages lent (the
 APP_INIT_HI = 1                 ;  stack, dead by then)
         .include "app.inc"
         .segment "HICODE"
+CH_KEEP = 1                     ; (0.85) opened again where it was
 CH_STAY = 1                     ; the drive left in the file's directory
 CH_MASK = 1
         .include "chooser.inc"
@@ -4249,8 +4250,7 @@ sm_pk:  .byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11
 
 txt_title:   fcode "CARDS  V", CARDS_VERSION, "  "
              .byte 0
-ch_t_title:  .byte "CARDS  V", CARDS_VERSION, " OPEN A STACK      DRIVE", 0
-        .assert .strlen("CARDS  V") + .strlen(CARDS_VERSION) + 18 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+ch_t_title:  .byte "CARDS  V", CARDS_VERSION, " OPEN A STACK", 0
 txt_bar:     .byte "{", KEY_LEFT, CH_LEFT, "}"
              .byte $20, "{", KEY_RIGHT, CH_RIGHT, "}"
              fcode " NEXT"

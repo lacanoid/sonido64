@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.31"
+.define CHECKLIST_VERSION "0.32"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -4257,8 +4257,7 @@ txt_title:   fcode "CHECKLIST  V", CHECKLIST_VERSION, " "
 TK_COL = 2 + .strlen("CHECKLIST  V") + .strlen(CHECKLIST_VERSION) + 1
 TK_W   = 8                      ; "250/250 "
              .byte 0
-ch_t_title:  .byte "CHECKLIST  V", CHECKLIST_VERSION, " OPEN A LIST   DRIVE", 0
-        .assert .strlen("CHECKLIST  V") + .strlen(CHECKLIST_VERSION) + 14 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+ch_t_title:  .byte "CHECKLIST  V", CHECKLIST_VERSION, " OPEN A LIST", 0
 bar:         .byte " ~", KEY_F3, "OPEN  {SSAVE  ~ES{EEND  {QQUIT", 0
 txt_reading: fcode "READING"
              .byte 0
@@ -4418,6 +4417,7 @@ PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
 LE_FIXED = 1                    ; (a fixed start, the rest of the line)
 LE_CLIP = 1
         .include "lineed.inc"   ; typing a line (answers, notes)
+CH_KEEP = 1                     ; (0.85) opened again where it was
 CH_STAY = 1                     ; the drive left in the list's directory:
         .include "chooser.inc"  ;  SAVE writes it back there
 ; the feedback line (common/feedback.inc)

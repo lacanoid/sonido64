@@ -234,7 +234,7 @@ MPV_INC := $(shell python3 tools/setdef.py $(BUILD)/mpvis.inc MP_VIS "$(MP_VIS)"
 $(BUILD)/midiplay.o: $(MPV_INC)
 $(BUILD)/midiplay.o: AS += -D MP_VIS=$(MP_VIS)
 $(BUILD)/midiplay.prg: $(MPV_INC)
-$(BUILD)/midiplay.prg: LD += $(if $(filter 0,$(MP_VIS)),-D MP_STAFF=0)
+$(BUILD)/midiplay.prg: LD += $(if $(filter 0,$(MP_VIS)),-D MP_STAFF=0 -D MP_VARS=23120)
 
 # mb64: Minibench in the ROM font (MB_ROMFONT, mb/config.inc)
 $(BUILD)/mb64.o: mb/mb64.s $(MB_INCS) $(TITLE_INC) | $(BUILD)

@@ -184,17 +184,18 @@ args:   ldy COUNT
 :       lda #0
         sta mask,x
         jmp @sp
-@tit:   jsr getval              ; the title, padded to column 29
-        ldx #0
-:       lda #' '
-        cpx vl
-        bcs :+
-        lda val,x
-:       sta ch_t_title,x
-        inx
-        cpx #30
-        bcc :--
+@tit:   jsr getval              ; the title, 35 characters at most
+        ldx vl
+        cpx #36
+        bcc :+
+        ldx #35
+:       lda #0
+@tc:    sta ch_t_title,x
+        dex
+        bpl :+
         jmp @sp
+:       lda val,x
+        jmp @tc
 @r:     rts
 
 ; getval: a value at BUF + Y, in quotes or to a space, to val (vl long, at
@@ -367,9 +368,8 @@ puts:   sta ch_t
 :       rts
 
 txt_nodrv: .byte "?NO DRIVE", $0D, 0
-ch_tdef: .byte "CHOOSE V", CHOOSE_VERSION, "                  DRIVE", 0
+ch_tdef: .byte "CHOOSE V", CHOOSE_VERSION, 0
 ch_tdef_end = * - 1
-        .assert ch_tdef_end - ch_tdef = 35, error, "ch_tdef: DRIVE not at 35"
 
 PORTS_WHEEL = 1                 ; the wheel scrolls the list
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (the chooser's)
@@ -407,7 +407,7 @@ mask:    .res MASK_MAX+1
 mi:      .res 1                 ; (ch_mask)
 ml:      .res 1
 mn:      .res 1
-ch_t_title: .res 36             ; the title bar's text ("DRIVE" at 30-34)
+ch_t_title: .res 36             ; the title bar's text
         .segment "CODE"
         .import __BSS_RUN__, __BSS_SIZE__
         .assert __BSS_RUN__ + __BSS_SIZE__ <= $4000 && SPR_DATA + 64 <= $4000, lderror, "CHOOSE /X: its memory past $3FFF (chooseswap.inc's callers keep only what is below)"

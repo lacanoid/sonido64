@@ -4097,8 +4097,7 @@ detect_system:
 ; Texts
 
 txt_title:  .byte "KLANG  V", KLANG_VERSION, " ", 0
-ch_t_title: .byte "KLANG  V", KLANG_VERSION, " OPEN LIBRARY     DRIVE", 0
-        .assert .strlen("KLANG  V") + .strlen(KLANG_VERSION) + 18 + 5 = 35, error, "ch_t_title: DRIVE not at 35"
+ch_t_title: .byte "KLANG  V", KLANG_VERSION, " OPEN LIBRARY", 0
 bar:        .byte " ~", KEY_F3, "OPEN  ~", KEY_F5, "SAVE  ~", KEY_F2, "TEST  ~", KEY_CLOSE, "QUIT {", KEY_F1, "F1"
             .byte "          {", KEY_F7, "F7", 0
 bar2:       .byte " ^-  ^+  ~", KEY_LEFT, "<  ~", KEY_RIGHT, "> ", 0
@@ -4174,6 +4173,7 @@ PORTS_IRQ_HI = 2                ;  (its code in HICODE: CODE is full)
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch); its code past the sprite
         .segment "HICODE"
+CH_KEEP = 1                     ; (0.85) opened again where it was
 CH_STAY = 1                     ; the drive left in the library's directory:
                                 ;  SAVE writes it back there
 ; (0.30) the directory through the file API (docs/FILEAPI.md): xdos64's

@@ -1053,8 +1053,9 @@ ch_q    = colp
 ch_t    = ptr
 ch_c    = ptr2
         .segment "CHCODE"
-ch_t_title: .byte "KLING  V", VERSION, " LOAD             DRIVE", 0
+ch_t_title: .byte "KLING  V", VERSION, " LOAD", 0
 CH_VARS = filebuf
+CH_KEEP = 1                     ; (0.85) opened again where it was
 CH_STAY = 1                     ; the drive left in the file's directory
         .include "chooser.inc"
         .assert CH_VARS_SIZE <= FILE_MAX, error, "the chooser's variables: in filebuf"
