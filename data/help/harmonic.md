@@ -2,18 +2,21 @@
 
 A synthesizer of harmonics: each voice of every SID is one harmonic, set with sliders like an organ's drawbars.
 
-`HARMONIC NAME` opens the setups NAME.HAR64; `HARMONIC` alone its own eight.
+`HARMONIC NAME` opens the setups NAME.HAR64; `HARMONIC` alone its own ten.
 
 It is played like [ORGEL](ORGEL.MD): the same keyboards, arpeggiator, sequencer, drums and setups. What is different:
 
-- CTRL the page BARS, from any page; again: back
-- RETURN there: SHAPE, the second set of sliders; again: BARS
-- CRSR left and right choose a slider, up and down push it in or pull it out; the notes held follow
-- `+` and `-` another registration, with SHIFT another bank
+- CTRL the list of instruments, from any page; again: back. `+` and `-` (or a click, the wheel) the next one; with SHIFT, or a click on a letter A to H, another bank
+- RETURN there: BARS, the instrument's sliders; again: SHAPE, the second set; again: the list
+- On the sliders CRSR left and right choose one, up and down push it in or pull it out; the notes held follow
 - HOME the other manual
 - `F7` ROTOR: vibrato on the flues
 
-The mouse drags the sliders; its wheel moves them too.
+The mouse drags the sliders; its wheel moves them too. C= + `S` saves the instruments you changed (32 at most) with the setups.
+
+## The banks
+
+A and B synths (B14 to B16 your own), C organs, D strings and choirs, E brass and winds, F keys and bells, G basses and leads, H effects.
 
 ## Bars
 
@@ -30,6 +33,6 @@ Left the flues, from 16' (an octave below) to 1' (three above); right the solo s
 
 ## To play with
 
-In MUSIC: ORBIT, MACHINE, CRYSTAL, NEON, SIGNAL, TIDES, PULSAR, COMET. C= + `O` opens one, C= + `P` plays it; play along, C= + `1` to `8` change what is what.
+In MUSIC: ORBIT, MACHINE, CRYSTAL, NEON, SIGNAL, TIDES, PULSAR, COMET. C= + `O` opens one, C= + `P` plays it; play along, C= + `1` to `0` change what is what.
 
 [All the help](HELP.MD)

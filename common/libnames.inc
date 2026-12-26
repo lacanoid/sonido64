@@ -11,8 +11,10 @@
 ; ===========================================================================
 NM_LMAX = 16                    ; a name's letters, as the lists show them
 
-; lib_names: the names at ip, A the file's version; ip past them, lp (the
+; lib_names: (not with NM_INDEXED: names of the new form, nm_ix filled by the
+; includer) the names at ip, A the file's version; ip past them, lp (the
 ; data's end) moved down with what follows them. Carry set: they do not fit
+.ifndef NM_INDEXED
 lib_names:
         sta m1
         lda ip                  ; cp: from, ip: to
@@ -117,6 +119,7 @@ lib_names:
         sbc prod+1
         rts
 
+.endif
 ; nm_ixy: Y = X / 16 (A lost)
 nm_ixy: txa
         lsr a

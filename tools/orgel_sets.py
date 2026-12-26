@@ -6,8 +6,8 @@ files of patterns to play over, our own, written here as notes.
 
 A pattern: steps with a space between: a note (c2, eb3, f#3; c4 = 60, the
 middle C), `.` a rest, `-` a tie. Eight at most a file, and a song of up to 16
-of them. The eight setups are made alike in every file (setups()), so C= + 1
-to 8 mean the same everywhere, with the file's sounds (GM.IN64's numbers)."""
+of them. The ten setups are made alike in every file (setups()), so C= + 1
+to 0 mean the same everywhere, with the file's sounds (GM.IN64's numbers)."""
 import os, sys
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'orgel')
 PIANO, MAN, BASSES, JANKO, HARMONY = range(5)
@@ -37,7 +37,7 @@ def setup(lay, flags, low, up, arp, tempo, seq, rhythm, split=0):
 
 
 def setups(bass, leads, rhythm, tempo, rate, gate=5, swing=0, flags=0, arp=(UPDN, 2, R16, 5), lo=2):
-    """the eight: bass (three sounds: the sequence's), leads (four: yours)"""
+    """the ten: bass (three sounds: the sequence's), leads (four: yours)"""
     A, B, ALL = 0x55, 0xAA, 0xFF
     q = lambda who=LOWER, r=rate, g=gate, song=1, tr=1: (who, r, g, swing, song, tr)
     ar = (UPPER,) + arp
@@ -52,6 +52,8 @@ def setups(bass, leads, rhythm, tempo, rate, gate=5, swing=0, flags=0, arp=(UPDN
         setup(MAN, flags | UNISON, low(bass[1]), up(leads[1]), ar, tempo, q(g=3), rhythm),              # 6 short and fat
         setup(HARMONY, flags, low(bass[0]), (leads[2], 3, 12, B), ar, tempo, q(tr=0), rhythm),          # 7 chords over it
         setup(MAN, flags, low(bass[2]), up(leads[0]), ar, tempo, q(who=UPPER, song=0, tr=0), rhythm),   # 8 it on the upper sound; a bass below
+        setup(HARMONY, flags | ARP | HOLD, low(bass[0]), (leads[2], 3, 13, B), ar, tempo, q(tr=0), rhythm),  # 9 the chords broken
+        setup(PIANO, flags | COUPLE, (bass[1], lo + 1, 13, A), (leads[3], 3, 15, B), ar, tempo, q(tr=0), rhythm),  # 0 two sounds on every key
     ]
 
 
@@ -146,9 +148,10 @@ def build(name):
     assert len(P) == 8 and all(1 <= len(p) <= 64 and p[0] > 1 for p in P), name
     s = [int(c) for c in song]
     assert 1 <= len(s) <= 16 and all(1 <= i <= 8 for i in s), name
-    d = b'ORG2' + bytes([8, 1, 0, 1]) + b'GM.IN64'.ljust(16, b'\0') + sets[0] + b''.join(sets)
+    d = b'ORG2' + bytes([10, 1, 0, 1]) + b'GM.IN64'.ljust(16, b'\0') + sets[0] + b''.join(sets[:8])
     d += bytes(s).ljust(16, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
-    assert len(d) == 848
+    d += b''.join(sets[8:])             # 9 and 0: at the end (an older file has not them)
+    assert len(d) == 912
     return d
 
 

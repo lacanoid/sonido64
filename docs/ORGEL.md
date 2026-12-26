@@ -57,9 +57,9 @@ ORGEL  ORGAN ==========================o
 ```
 
 - **Tabs** (row 1): PLAY (the keys and what is held), ARP, SEQ (the steps), SOUND (each manual's instrument, SIDs, octave, volume). On every tab the keyboard plays.
-- **SOUND's list** (0.02): a bank of 16, its letters above it, as [MIDIPLAY's](MIDI.md): `K11` is sound 11 of bank K. + and - (the wheel) the next sound, SHIFT + + and - or a click on a letter another bank, the same place in it. The two rows of keys are one lower on this page.
+- **SOUND's list** (0.02): a bank of 16, its letters above it, as [MIDIPLAY's](MIDI.md): `K11` is sound 11 of bank K. + and - (the wheel, over the list) the next sound, SHIFT + + and - or a click on a letter another bank, the same place in it. The two rows of keys are one lower on this page.
 - **The chord held is named** (`common/chordname.inc`, shared with LESSONS: [LESSONS.md](LESSONS.md#the-musical-objects)), with the notes.
-- **Setups**: the layout, the manuals' sounds, the arpeggiator, the sequencer's patterns, saved together as one file (`.ORG64`), eight kept on number keys with C= held (C= + 1 ... C= + 8).
+- **Setups**: the layout, the manuals' sounds, the arpeggiator, the sequencer's patterns, saved together as one file (`.ORG64`), ten kept on number keys with C= held (C= + 1 ... C= + 0).
 
 ## Built on what we have, and what is new
 
@@ -105,9 +105,9 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Voices**: voice *v* on SID *v* mod *n*, so notes alternate between the SIDs. A new note takes a free voice of its manual's SIDs, else one let go, else one held by the pedal, else a layer, else the oldest. A voice let go rests two frames after its release; when none is free, the longest let go is cut (after 0.2 s) so that one is ready.
 
-**Keys**: F1, F2 the layout (from another page: to PLAY first); ← to PLAY; F3 the page; CTRL the sounds' list from any page, and back to it (from SEQ: the sound the sequencer plays); RETURN the list, back to PLAY; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE silence; CRSR the fields (C=: big steps); `+` `-` the sound (right SHIFT: a page); C= + L SLIDE; C= + 1-8 the setups, C= + K keeps one; C= + O, S the files; C= + Q quits (RUN/STOP does not, the user's wish: it silences, on every page, or cancels a question, a dialog, KEEP). The mouse does all of it and plays the pianos; joystick 2 as CRSR.
+**Keys**: F1, F2 the layout (from another page: to PLAY first); ← to PLAY; F3 the page; CTRL the sounds' list from any page, and back to it (from SEQ: the sound the sequencer plays); RETURN the list, back to PLAY; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE the sequencer on and off, SHIFT + SPACE the drums, C= + SPACE both; RUN/STOP silence; CRSR the fields (C=: big steps); `+` `-` the chosen value a step too (a sound: with the right SHIFT a bank); the wheel the value under the pointer; C= + L SLIDE; C= + 1-0 the setups, C= + K keeps one; C= + O, S the files; C= + Q quits (RUN/STOP does not, the user's wish: it silences, on every page, or cancels a question, a dialog, KEEP). The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
-**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start). **An `.ORG64` file** (USR, 848 bytes; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 8, the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start). **An `.ORG64` file** (USR, 912 bytes: setups 9 and 10 at the end; 848 and eight setups before, which open too; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 10 (the setups), the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
 
 Chosen on the way:
 
@@ -128,7 +128,7 @@ Known limits: a phantom that is consonant sounds as well; with SHIFT LOCK down, 
 - **Voices**: a voice let go needs up to 60 ms before it sounds without delay, so tails are cut that long before the next step when no voice is ready (`arp_ready`).
 - **SIDs**: on one manual of two, it plays on the SIDs the other has not; when both have all, the last SID is its own. The SIDS digits show it.
 
-Chosen: BOTH is one arpeggio a manual on one clock (with COUPLE they go together); the first key sounds at once, a new chord under HOLD at the next step; the pedal does not hold an arpeggio; SPACE ends it; F1 or a setup without ARP ends it, one with it takes it on; ten notes a manual.
+Chosen: BOTH is one arpeggio a manual on one clock (with COUPLE they go together); the first key sounds at once, a new chord under HOLD at the next step; the pedal does not hold an arpeggio; RUN/STOP ends it; F1 or a setup without ARP ends it, one with it takes it on; ten notes a manual.
 
 **The chord** held is named on PLAY and ARP (`common/chordname.inc`) when it has not changed for 5 frames: keys down, notes the pedal or HOLD keeps; three notes at least, `?` for none known.
 
@@ -140,7 +140,7 @@ Known limits: on one SID CHORD of three notes is clean at steps of 125 ms, late 
 
 **The sequencer** (page SEQ; `cmds/orgelseq.inc`): 8 patterns of 1 to 64 steps, one voice, a song of up to 16 of them. C= + P plays from the start and stops, C= + R records.
 
-- **Steps**: a byte each: 0 a rest, 1 a tie, else the note. The patterns and the song are the file's, the same for the eight setups; how they are played is the setup's (bytes 26-31): PLAYS (its manual), RATE, GATE, SWING (50% to 75%), LOOP (the pattern or the song), KEYS (PLAY, or TRANSP: a key of that manual moves the pattern to its note and does not sound; the start with two manuals). TEMPO is the arpeggiator's.
+- **Steps**: a byte each: 0 a rest, 1 a tie, else the note. The patterns and the song are the file's, the same for all setups; how they are played is the setup's (bytes 26-31): PLAYS (its manual), RATE, GATE, SWING (50% to 75%), LOOP (the pattern or the song), KEYS (PLAY, or TRANSP: a key of that manual moves the pattern to its note and does not sound; the start with two manuals). TEMPO is the arpeggiator's.
 - **Recorded**: stopped, a step a key, SPACE a rest, `=` a tie, DEL one back; playing, at the step nearest. On the page `+` and `-` move a note, SHIFT an octave.
 - **Time**: as the arpeggiator's; one begun while the sequencer plays joins its beat, and starting the sequencer starts it again with it. Measured in VICE (PAL and NTSC, 1 and 4 SIDs): the gates within 0.6 ms of the beat at steps of 125 ms, 2.5 ms at 56 ms. **Steps under about 50 ms** (1/32 above 150, 1/32T above 100) are uneven, up to 12 ms off: a voice needs 60 ms from its end to its next start.
 
@@ -173,7 +173,7 @@ Eight `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun s
 | ARCADE | broken chords of an old game |
 | RAIN | few notes, in rows of 23, 19 and 29 |
 
-Each has a rhythm that suits it (C= + D). C= + 1 to 8 mean the same in each: 1, 2 the song, the lower keys move it, the upper play over it; 3 with an arpeggio of the chord you hold; 4 the whole keyboard over it; 5 one pattern, sliding; 6 short and fat; 7 HARMONY's chords over it; 8 the pattern above, your bass below.
+Each has a rhythm that suits it (C= + D). C= + 1 to 0 mean the same in each: 1, 2 the song, the lower keys move it, the upper play over it; 3 with an arpeggio of the chord you hold; 4 the whole keyboard over it; 5 one pattern, sliding; 6 short and fat; 7 HARMONY's chords over it; 8 the pattern above, your bass below; 9 HARMONY with an arpeggio; 0 one keyboard with two sounds.
 
 ## Step 4 as built
 

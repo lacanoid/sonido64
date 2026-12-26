@@ -565,6 +565,19 @@ list_sel:
 ; on that row chosen; on a sound's name row its sound; on the chain's
 ; parts (row 4) that step's sound; the chosen sound clicked again: picking
 fld_click:
+        jsr fld_find
+        bcc @r
+        cpx fsel
+        stx fsel
+        bne @new
+        jsr pk_start            ; (the chosen one again: picking)
+        clc
+        rts
+@new:   inc redraw
+        clc
+@r:     rts
+; fld_find: carry set: X the field there
+fld_find:
         cpx #F_COL+F_W
         bcs @no
         lda mc_row
@@ -604,15 +617,30 @@ fld_click:
         bcc @r
 @no:    clc
         rts
-@sel:   cpx fsel
+@sel:   sec
+        rts
+; wh_go: the wheel (A): over a field, that one chosen and a step up or down;
+; else the sound before or after
+wh_go:  ldx pick
+        bne @list
+        jsr mouse_cell
+        ldx mc_col
+        cpx #F_COL
+        bcc @list
+        jsr fld_find
+        bcc @list
         stx fsel
-        bne @new
-        jsr pk_start            ; (the chosen one again: picking)
-        clc
-        rts
-@new:   inc redraw
-        clc
-        rts
+        lda #0
+        sta fbig
+        lda wheel               ; (up: more)
+        eor #$80
+        asl a
+        lda #0
+        rol a
+        sta fdir
+        jmp change
+@list:  lda wheel
+        jmp wh_pick
 
         .segment "BSS"
 pick:      .res 1               ; 1: picking a sound

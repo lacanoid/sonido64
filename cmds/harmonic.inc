@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; harmonic.inc - HARMONIC's drawbars (docs/HARMONIC.md; included by orgel.s)
 ;
-; A registration: 16 levels, 0-8, two a byte. A note takes a voice for each
+; An instrument: 16 levels, 0-8, two a byte, and its SHAPE's 16. A note takes a voice for each
 ; bar that is out, the loudest first (hl_b), while there are voices: the
 ; first is the note's own (instr.inc), the others its layers (note_more).
 ; Out of voices: a new note's bar takes the voice of a held note's bar that
@@ -10,7 +10,11 @@
 HB_N   = 16                     ; the bars,
 HB_FL  = 9                      ;  the flutes first,
 HB_DEC = 14                     ;  from this one they die away
-HR_N   = 32                     ; the registrations
+        .pushseg
+; the instruments, packed (tools/harmonic_regs.py): HR_N; their bars and SHAPEs,
+; kept under BASIC's ROM; their names, unpacked at the start
+        .include "harmonic_regs.inc"
+        .popseg
 H_TOP  = 8                      ; the bars' first row, their first column,
 H_COL  = 2                      ;  the voices'
 H_COL2 = 22
@@ -31,7 +35,11 @@ h_u3:   .res 1
 h_u:    .res 1                  ; (the main loop's own: the rest the tick's too)
 h_w:    .res 1
 h_sel:  .res 1                  ; the bar chosen
-h_pg:   .res 1                  ; 0: BARS, 1: SHAPE
+h_pg:   .res 1                  ; 0: BARS, 1: SHAPE, 2: the list
+h_half: .res 1                  ; (h_nib)
+h_cnt:  .res 1
+h_c2:   .res 1
+h_tmp:  .res HB_N               ; an instrument unpacked
 h_sh:   .res 2*HB_N             ; each manual's SHAPE,
 h_ram:  .res 2*HB_N*16          ;  the bars' sounds made with it (instr.inc's)
 h_a:    .res 1
@@ -40,42 +48,53 @@ h_env:  .res INSTR_CHIPS        ; a SID's filter: how far above CUTOFF still,
 h_fm:   .res INSTR_CHIPS        ;  its manual x 16
 h_lfo:  .res 2                  ; WOBBLE's place, each manual's,
 h_wb:   .res 2                  ;  what it adds
-rbuf:   .res ORG_N+1            ; a file read
 h_bar:  .res 1                  ; the bar worked on
 h_drag: .res 1                  ; 1: a bar follows the mouse
 
-h_names: .res 512
+        .segment "BSS4"
+h_names: .res H_NAMES_N
+nm_ix:  .res 32                 ; (libnames.inc: not cleared at the start)
+        .segment "REGS"
+h_regs: .res HR_N*HB_N          ; the instruments: 8 bytes their bars, 8 their
+        .assert <h_regs = 0, lderror, "h_regs: a page boundary" ; SHAPEs
 
         .segment "HICODE"
-; h_get: A the level of bar Y in registration X
+; h_get: A the level of bar Y in instrument X (h_pg: 1 its SHAPE's)
 h_get:  jsr h_at
-        ldy h_pg
-        bne :+
-        lda h_regs,x
-        jmp :++
-:       lda h_regs+$100,x
-:       bcs :+
+h_gr:   lda h_regs,x            ; (h_at: its page)
+        bcs :+
         lsr a
         lsr a
         lsr a
         lsr a
 :       and #15
         rts
-h_at:   tya                     ; X its byte, carry its half (1: the low); Y kept
+h_at:   txa                     ; X its byte in the page put in h_gr, carry
+        lsr a                   ;  its half (1: the low); Y kept
         lsr a
-        php
-        sta h_u
+        lsr a
+        lsr a
+        ora #>h_regs
+        sta h_gr+2
         txa
-        and #HR_N-1
+        asl a
+        asl a
+        asl a
+        asl a
+        sta h_u
+        lda h_pg
         asl a
         asl a
         asl a
         ora h_u
+        sta h_u
+        tya
+        lsr a
+        ora h_u
         tax
-        plp
         rts
 
-; h_fix: both manuals' bars from their registrations (the tick held)
+; h_fix: both manuals' bars from their instruments (the tick held)
 h_fix:  lda h_pg
         pha
         lda #1
@@ -155,23 +174,39 @@ h_make: lda #<h_ram
         sta wp+1
         lda #0
         sta h_bs                ; (the manual x 16)
-@m:     lda #<h_ins
-        sta zt
-        lda #>h_ins
-        sta zt+1
+@m:
         ldx #0
 @b:     stx h_i
-        ldy #15
-:       lda (zt),y
-        sta (wp),y
+        ldy #14                 ; what its bar has, the rest 0; the last $81
+        lda #0
+:       sta (wp),y
         dey
         bpl :-
+        ldy #15
+        lda #$81
+        sta (wp),y
+        lda h_i
+        asl a
+        asl a
+        asl a
+        tax
+@ix:    txa
+        and #7
+        tay
+        lda h_ix,y
+        tay
+        lda h_ins,x
+        sta (wp),y
+        inx
+        txa
+        and #7
+        bne @ix
         ldy h_bs
         ldx h_sh+SH_ATT,y       ; the attack: the slower of the two, and
         lda h_att,x             ;  BLOOM: later the higher
         sta h_a
         ldy #I_AD
-        lda (zt),y
+        lda (wp),y
         lsr a
         lsr a
         lsr a
@@ -279,7 +314,7 @@ h_make: lda #<h_ram
         lda h_rel,x
         sta h_a
         ldy #I_SR
-        lda (zt),y
+        lda (wp),y
         and #15
         cmp h_a
         bcs :+
@@ -293,7 +328,7 @@ h_make: lda #<h_ram
         ora h_a
         sta (wp),y
         ldy #I_VIB              ; the vibrato: VIBRATO's, the bar's own (a
-        lda (zt),y              ;  flue's: with ROTOR)
+        lda (wp),y              ;  flue's: with ROTOR)
         sta h_a
         lda h_i
         cmp #HB_FL
@@ -337,7 +372,7 @@ h_make: lda #<h_ram
         adc #0                  ; (carry set)
 :       ldy #I_DETUNE
         clc
-        adc (zt),y
+        adc (wp),y
         sta (wp),y
         ldx h_bs                ; the filter
         ldy h_sh+SH_FLT,x
@@ -353,12 +388,6 @@ h_make: lda #<h_ram
         jsr h_cutof
         ldy #I_CUT
         sta (wp),y
-:       lda zt
-        clc
-        adc #16
-        sta zt
-        bcc :+
-        inc zt+1
 :       lda wp
         clc
         adc #16
@@ -648,7 +677,7 @@ h_steal:
         cpx #$FF
         rts
 
-; h_set: bar h_bar of the chosen manual's registration at level A, heard
+; h_set: bar h_bar of the chosen manual's instrument at level A, heard
 ; at once in the notes held
 h_set:  sta h_w
         jsr h_cur
@@ -664,14 +693,10 @@ h_set:  sta h_w
         jsr h_cur
         ldy h_bar
         jsr h_at
-        lda #<h_regs
+        lda #0
         sta zt
-        lda #>h_regs
-        clc
-        adc h_pg
+        lda h_gr+2
         sta zt+1
-        tya
-        lsr a                   ; (carry: its half again)
         txa
         tay
         pla
@@ -699,7 +724,7 @@ h_set:  sta h_w
 :
         jsr unhold
         jmp h_col
-h_cur:  jsr cur_man             ; X the chosen manual's registration
+h_cur:  jsr cur_man             ; X the chosen manual's instrument
         tax
         lda m_snd,x
         tax
@@ -839,7 +864,7 @@ h_live: sta h_old
 ; ---------------------------------------------------------------------------
 ; The page BARS
 
-; h_draw: the manuals' registrations, the bars
+; h_draw: the manuals' instruments, the bars
 h_draw: ldx #F_ROW-1
 @r:     ldy #0
         jsr at
@@ -869,9 +894,9 @@ h_draw: ldx #F_ROW-1
         jsr man_word
         tax
         jsr put_w
-:       lda h_pg                ; RETURN, what it shows
-        eor #1
-        tax
+:       jsr h_btn
+        jmp h_dr2
+h_btn:  ldx h_pg                ; RETURN, what it shows
         lda h_rt_lo,x
         ldy h_rt_hi,x
         sta cp
@@ -892,8 +917,8 @@ h_draw: ldx #F_ROW-1
         bpl :-
         lda #<h_t_ret
         ldy #>h_t_ret
-        jsr puts
-        ldx h_pg
+        jmp puts
+h_dr2:  ldx h_pg
         beq :+
         ldx #H_TOP-1
         ldy #H_COL
@@ -923,7 +948,7 @@ h_draw: ldx #F_ROW-1
         cpx #H_NT
         bne @t
 @td:    jsr draw_fields
-; h_list: (another registration) the bars
+; h_list: (another instrument) the bars
 h_list: lda page
         cmp #PG_SOUND
         bne @r
@@ -1066,18 +1091,60 @@ h_nx:   lda h_pg                ; X the bar's name's number
 :       ora h_bar
         tax
         rts
-; h_ret: RETURN: BARS or SHAPE
-h_ret:  lda h_pg
-        eor #1
+; h_ret: RETURN: the list, BARS, SHAPE
+h_ret:  ldx h_pg
+        lda h_next,x
         sta h_pg
-        jmp h_draw
+        lda fsel                ; (BARS: its field the manual's sound)
+        cmp #F_SPLIT
+        bcc :+
+        lda #0
+:       and #4
+        sta fsel
+        jmp draw_screen
+h_next: .byte 1, 2, 0
+; on_bars: carry clear: the page shows BARS or SHAPE (X, Y kept)
+on_bars:   lda page
+        cmp #PG_SOUND
+        beq :+
+        sec
+        rts
+:       lda h_pg
+        cmp #2
+        rts
+; h_bank: the bank's name by the list
+h_bank: ldx #F_ROW-1
+        ldy #20
+        jsr at
+        jsr h_cur
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        tax
+        lda h_bk_lo,x
+        ldy h_bk_hi,x
+        ldx #12
+        stx d_i
+        sta cp
+        sty cp+1
+        ldy #0
+@l:     lda (cp),y
+        beq :+
+        iny
+        .byte $2C
+:       lda #' '
+        jsr putc
+        dec d_i
+        bne @l
+        rts
 
 ; h_key: a CRSR key (KEY_) on BARS: another bar, its level; HOME the other
 ; manual. Carry set: not on BARS
-h_key:  ldx page
-        cpx #PG_SOUND
-        beq :+
-        sec
+h_key:  pha
+        jsr on_bars
+        pla
+        bcc :+
         rts
 :       cmp #KEY_HOME
         beq @man
@@ -1173,7 +1240,9 @@ h_click:
         jsr h_ret
         clc
         rts
-:       jsr h_hit
+:       jsr on_bars
+        bcs h_pr
+        jsr h_hit
         bcs h_pr
         jsr h_pick
         lda #1
@@ -1215,12 +1284,6 @@ h_wheel:
 ; a level: the sustain (3 dB a step, as a drawbar's); or how long it rings
 h_sus:  .byte $00, $10, $20, $30, $40, $60, $80, $B0, $F0
         .segment "CODE"                 ; (as there)
-h_att:  .byte 0, 2, 4, 5, 7, 8, 9, 10, 11       ; ATTACK, DECAY, RELEASE: the SID's
-h_dcy:  .byte 0, 4, 6, 7, 8, 9, 10, 11, 12
-h_rel:  .byte 0, 4, 6, 7, 8, 9, 10, 11, 12
-h_bnd:  .byte 0, 1, 2, 3, 5, 7, 12, 19, 24      ; BEND: semitones
-h_cut:  .byte 4, 12, 22, 36, 54, 80, 116, 164, 240 ; CUTOFF; CONTOUR above it
-h_fal:  .byte 1, 2, 2, 3, 3, 4, 5, 6, 7         ; FALL: so slowly
 h_spd:  .byte 1, 2, 3, 5, 8, 13, 20, 30, 44     ; SPEED: 256 a cycle, 50 a second
 h_mode: .byte 0, $90, $A0, $C0, $D0, $B0, $E0, $F0, $90 ; FILTER
 h_har:  .byte 0, 1, 0, 1, 2, 3, 4, 5, 7, 0, 1, 1, 2, 1, 1, 0 ; how high a bar is
@@ -1245,31 +1308,40 @@ SH_SPD = 15
 ; which bars first, of the same level
 h_ord:  .byte 2, 3, 0, 11, 13, 10, 15, 4, 9, 14, 5, 1, 12, 8, 7, 6
 ; the bars' sounds (an instrument's 16 bytes, docs/SOUND.md)
-h_ins:
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0, <-12,0, 0,0,0, $81     ; 16'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,    7,0, 0,0,0, $81     ; 5 1/3'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,    0,0, 0,0,0, $81     ; 8'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,   12,0, 0,0,0, $81     ; 4'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,   19,0, 0,0,0, $81     ; 2 2/3'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,   24,0, 0,0,0, $81     ; 2'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,   28,0, 0,0,0, $81     ; 1 3/5'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,   31,0, 0,0,0, $81     ; 1 1/3'
-        .byte $00,$F3,$10,0, $00,$08, 0,$2D,0,0,   36,0, 0,0,0, $81     ; 1'
-        .byte $04,$F4,$40,0, $00,$08, 0,  0,0,0, <-12,0, 0,0,0, $81     ; BASS
-        .byte $23,$F4,$40,0, $00,$02, 0,$2D,12,0,   0,0, 0,0,0, $81     ; REED
-        .byte $74,$F9,$20,0, $00,$08, 0,$2D,12,0,   0,4, 0,0,0, $81     ; STRINGS
-        .byte $84,$F9,$20,0, $00,$08, 0,$2D,12,0,  12,<-5,0,0,0, $81    ; STRINGS 4'
-        .byte $44,$F6,$20,0, $00,$08, 0,  0, 0,0,   0,<-6,0,0,0, $81    ; BRASS
-        .byte $08,$08,$10,0, $00,$08, 0,  0, 0,0,  12,0, 0,0,0, $81     ; PERCUSSION
-        .byte $09,$09,$40,0, $00,$04, 0,  0, 0,0,   0,0, 0,0,0, $81     ; PIANO
-        .assert * - h_ins = HB_N*16, error, "h_ins: 16 bars"
+h_ins:                          ; (h_ix: which of an instrument's bytes)
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0, <-12,    0     ; 16'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,    7,    0     ; 5 1/3'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,    0,    0     ; 8'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,   12,    0     ; 4'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,   19,    0     ; 2 2/3'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,   24,    0     ; 2'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,   28,    0     ; 1 3/5'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,   31,    0     ; 1 1/3'
+        .byte  $00,  $F3,  $10,  $08,  $2D,    0,   36,    0     ; 1'
+        .byte  $04,  $F4,  $40,  $08,    0,    0, <-12,    0     ; BASS
+        .byte  $23,  $F4,  $40,  $02,  $2D,   12,    0,    0     ; REED
+        .byte  $74,  $F9,  $20,  $08,  $2D,   12,    0,    4     ; STRINGS
+        .byte  $84,  $F9,  $20,  $08,  $2D,   12,   12,  <-5     ; STRINGS 4'
+        .byte  $44,  $F6,  $20,  $08,    0,    0,    0,  <-6     ; BRASS
+        .byte  $08,  $08,  $10,  $08,    0,    0,   12,    0     ; PERCUSSION
+        .byte  $09,  $09,  $40,  $04,    0,    0,    0,    0     ; PIANO
+        .assert * - h_ins = HB_N*8, error, "h_ins: 16 bars"
+h_ix:   .byte 0, 1, 2, 5, 7, 8, 10, 11
+        .segment "MIDCODE2"             ; (as h_nam0)
 h_cx:    .repeat HB_FL, i
         .byte H_COL+2*i
         .endrep
         .repeat HB_N-HB_FL, i
         .byte H_COL2+2*i
         .endrep
+h_att:  .byte 0, 2, 4, 5, 7, 8, 9, 10, 11       ; ATTACK, DECAY, RELEASE: the SID's
+h_dcy:  .byte 0, 4, 6, 7, 8, 9, 10, 11, 12
+h_rel:  .byte 0, 4, 6, 7, 8, 9, 10, 11, 12
+h_bnd:  .byte 0, 1, 2, 3, 5, 7, 12, 19, 24      ; BEND: semitones
+h_cut:  .byte 4, 12, 22, 36, 54, 80, 116, 164, 240 ; CUTOFF; CONTOUR above it
+h_fal:  .byte 1, 2, 2, 3, 3, 4, 5, 6, 7         ; FALL: so slowly
 h_kind: .byte 0, 0, 1, 1, 2, 1, 2, 2, 1, 3, 3, 3, 3, 3, 3, 3
+        .segment "RODATA"
 h_cols: .byte COL_HAND, COL_TITLE, COL_FRAME, COL_ON    ; sub, octaves, fifths and the third, voices
 ; the words round the bars: row, column, text
 .define H_TXT h_t0,h_t1,h_t2,h_t3,h_t4,h_tg,h_t5,h_t5,h_th,h_th,h_th,h_t6,h_t7,h_t8,h_t6,h_t2,h_t4,h_t4,h_tg,h_t4,h_tg,h_t4
@@ -1338,11 +1410,13 @@ h_m4:   .byte "NOTCH", 0
 h_m5:   .byte "LOW+BAND", 0
 h_m6:   .byte "BAND+HIGH", 0
 h_m7:   .byte "ALL", 0
-h_rt_lo: .byte <h_rt0, <h_rt1
-h_rt_hi: .byte >h_rt0, >h_rt1
+h_rt_lo: .byte <h_rt1, <h_rt2, <h_rt0
+h_rt_hi: .byte >h_rt1, >h_rt2, >h_rt0
 h_t_ret: .byte "RETURN", 0
 h_rt0:  .byte "BARS", 0
 h_rt1:  .byte "SHAPE", 0
+h_rt2:  .byte "LIST", 0
+txt_hmany: .byte "NOT SAVED: MORE THAN 32 CHANGED", 0
 h_ts0:  .byte "ENVELOPE, PITCH", 0
 h_ts1:  .byte "FILTER", 0
 .define H_FT h_f0,h_f1,h_f2,h_f3,h_f4,h_f5,h_f6,h_f7,h_f8,h_f0,h_f2,h_f2,h_f3,h_f2,h_f3,h_f2
@@ -1357,128 +1431,350 @@ h_f5:   .byte "2'", 0
 h_f6:   .byte "1 3/5'", 0
 h_f7:   .byte "1 1/3'", 0
 h_f8:   .byte "1'", 0
-; the registrations' names (as an .IN64's: bit 7 on the last letter)
-.macro hname t
-        .repeat .strlen(t)-1, i
-        .byte .strat(t, i)
-        .endrepeat
-        .byte .strat(t, .strlen(t)-1) | $80
-.endmacro
-        .segment "MIDCODE2"             ; (what room is left there)
-h_nam0:
-        hname "GLASS HARMONICS"
-        hname "ADDITIVE LEAD"
-        hname "STARDUST PAD"
-        hname "RESONANT SWEEP"
-        hname "PERCUSSIVE"
-        hname "SOLINA SKY"
-        hname "ODD HARMONICS"
-        hname "ELECTRO BASS"
-        hname "DIGITAL CHOIR"
-        hname "CRYSTAL BELLS"
-        hname "MAGNETIC BRASS"
-        hname "BLOOM"
-        hname "FADING STARS"
-        hname "WOBBLE ORGAN"
-        hname "SPACE FLUTE"
-        hname "HOLLOW SQUARE"
-        hname "OCTAVE STACK"
-        hname "FIFTHS"
-        hname "SEQUENCE PLUCK"
-        hname "BASS PULSE"
-        hname "TUBULAR"
-        hname "METAL VOICE"
-        hname "COSMIC CHOIR"
-        hname "RING OF ICE"
-        hname "SAW ENSEMBLE"
-        hname "WARM POLY"
-        hname "SLOW FILTER"
-        hname "LASER LEAD"
-        hname "COMBO ORGAN"
-        hname "YOUR OWN 1"
-        hname "YOUR OWN 2"
-        hname "YOUR OWN 3"
-h_nam_n = * - h_nam0
-        .assert h_nam_n < 512, error, "h_names: two pages"
+        .assert HR_N*HB_N = $800, error, "h_regs"
+
+        .segment "MIDCODE2"
+; h_unp: (the very start) both to where they stay, out of the way of ONCE (no
+; variables but in zero page: theirs hold the start's code still)
+h_unp:  lda #<__HREGS_LOAD__
+        sta ip
+        lda #>__HREGS_LOAD__
+        sta ip+1
+        lda #<__HREGS_RUN__
+        sta cp
+        lda #>__HREGS_RUN__
+        sta cp+1
+        ldx #>(__HREGS_SIZE__+255)
+        ldy #0
+:       lda (ip),y
+        sta (cp),y
+        iny
+        bne :-
+        inc ip+1
+        inc cp+1
+        dex
+        bne :-
+        lda #<h_p_names         ; the names: five bits a letter
+        sta ip
+        lda #>h_p_names
+        sta ip+1
+        lda #<h_names
+        sta cp
+        lda #>h_names
+        sta cp+1
+        lda #HR_N
+        sta dp
+        lda #$80                ; (dp+1: a byte's bits, then a 1)
+        sta dp+1
+@n:     lda #HR_N               ; (where each 16th begins)
+        sec
+        sbc dp
+        tax
+        and #15
+        bne :+
+        jsr nm_ixy
+        lda cp
+        sta nm_ix,y
+        lda cp+1
+        sta nm_ix+16,y
+:       jsr @five
+@c:     sta ep                  ; (a letter; the next one 0: its end)
+        jsr @five
+        beq @e
+        pha
+        lda ep
+        jsr @put
+        pla
+        jmp @c
+@e:     lda ep
+        ora #$80
+        jsr @put
+        dec dp
+        bne @n
+        rts
+@put:   ldy #0
+        sta (cp),y
+        inc cp
+        bne :+
+        inc cp+1
+:       rts
+@five:  ldx #5
+        lda #0
+        sta ep+1
+@b:     asl dp+1
+        bne :+
+        ldy #0
+        lda (ip),y
+        sec
+        rol a
+        sta dp+1
+        inc ip
+        bne :+
+        inc ip+1
+:       rol ep+1
+        dex
+        bne @b
+        lda ep+1
+        beq @r
+        cmp #27
+        bcs :+
+        adc #'A'-1
+        rts
+:       tax
+        lda h_5b-27,x
+@r:     rts
+h_5b:   .byte " 123-"
+        .import __HREGS_LOAD__, __HREGS_RUN__, __HREGS_SIZE__
+
+; h_first: to the first packed instrument; h_nxt: the next one into h_tmp
+h_first:
+        lda #<h_p_regs
+        sta ip
+        lda #>h_p_regs
+        sta ip+1
+        lda #0
+        sta h_half
+        rts
+h_nxt:  ldx #0
+@l:     jsr h_nib
+        cmp #9
+        bcc @lit
+        sbc #7                  ; (so many 0s)
+        sta h_cnt
+:       lda #0
+        jsr @put
+        dec h_cnt
+        bne :-
+        beq @c
+@lit:   jsr @put
+@c:     cpx #2*HB_N
+        bne @l
+        rts
+@put:   pha
+        txa
+        lsr a
+        tay
+        pla
+        bcs :+
+        asl a
+        asl a
+        asl a
+        asl a
+        sta h_tmp,y
+        inx
+        rts
+:       ora h_tmp,y
+        sta h_tmp,y
+        inx
+        rts
+h_nib:  ldy #0
+        lda h_half
+        eor #1
+        sta h_half
+        beq :+
+        lda (ip),y
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        rts
+:       lda (ip),y
+        inc ip
+        bne :+
+        inc ip+1
+:       and #15
+        rts
+
+        .segment "HICODE"
+; h_reg: cp = instrument A's place in h_regs
+h_reg:  pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora #>h_regs
+        sta cp+1
+        pla
+        asl a
+        asl a
+        asl a
+        asl a
+        sta cp
+        rts
+; h_reset: every instrument as built in
+h_reset:
+        jsr h_first
+        lda #0
+        sta li
+@n:     jsr h_nxt
+        lda li
+        jsr h_reg
+        ldy #HB_N-1
+:       lda h_tmp,y
+        sta (cp),y
+        dey
+        bpl :-
+        inc li
+        lda li
+        cmp #HR_N
+        bne @n
+        rts
+; h_take: the file in rbuf (its end lp): its instruments, the others as
+; built in. HAR2 (eight setups): the first 32, the bars, then the SHAPEs;
+; HAR3: the changed ones, a number and 16 bytes each. Carry set: neither
+h_take: lda rbuf+3
+        cmp #'3'
+        beq @h3
+        cmp #'2'
+        bne @bad
+        lda lp
+        cmp #<(rbuf+ORG_NQ+512)
+        bne @bad
+        lda lp+1
+        cmp #>(rbuf+ORG_NQ+512)
+        bne @bad
+        lda rbuf+4
+        cmp #NSET1
+        bne @bad
+        jsr h_reset
+        ldx #0
+        stx cp
+@o:     txa
+        asl a
+        and #$F0
+        sta h_u
+        txa
+        and #7
+        ora h_u
+        tay
+        txa
+        asl a
+        lda #>h_regs
+        adc #0
+        sta cp+1
+        lda rbuf+ORG_NQ,x
+        sta (cp),y
+        tya
+        ora #8
+        tay
+        lda rbuf+ORG_NQ+$100,x
+        sta (cp),y
+        inx
+        bne @o
+        clc
+        rts
+@bad:   sec
+        rts
+@h3:    lda rbuf+4
+        cmp #NSET
+        bne @bad
+        lda lp
+        cmp #<(rbuf+ORG_N)
+        lda lp+1
+        sbc #>(rbuf+ORG_N)
+        bcc @bad
+        jsr h_reset
+        lda #<(rbuf+ORG_N)
+        sta ip
+        lda #>(rbuf+ORG_N)
+        sta ip+1
+@r:     lda ip
+        cmp lp
+        lda ip+1
+        sbc lp+1
+        bcs @ok
+        ldy #0
+        lda (ip),y
+        and #HR_N-1
+        jsr h_reg
+        inc ip
+        bne :+
+        inc ip+1
+:       ldy #HB_N-1
+:       lda (ip),y
+        sta (cp),y
+        dey
+        bpl :-
+        lda ip
+        clc
+        adc #HB_N
+        sta ip
+        bcc @r
+        inc ip+1
+        bne @r
+@ok:    clc
+        rts
+; h_pack: the file to write in rbuf, its end lim: orgf's part, the changed
+; instruments. Carry set: more than H_OWN
+h_pack: ldx #0
+:       lda orgf,x
+        sta rbuf,x
+        lda orgf+$100,x
+        sta rbuf+$100,x
+        lda orgf+$200,x
+        sta rbuf+$200,x
+        lda orgf+$300,x
+        sta rbuf+$300,x
+        inx
+        bne :-
+        lda #<(rbuf+ORG_N)
+        sta lim
+        lda #>(rbuf+ORG_N)
+        sta lim+1
+        lda #H_OWN
+        sta h_c2
+        jsr h_first
+        lda #0
+        sta li
+@n:     jsr h_nxt
+        lda li
+        jsr h_reg
+        ldy #HB_N-1
+:       lda h_tmp,y
+        cmp (cp),y
+        bne @own
+        dey
+        bpl :-
+@c:     inc li
+        lda li
+        cmp #HR_N
+        bne @n
+        clc
+        rts
+@own:   dec h_c2
+        bmi @many
+        lda lim
+        sta lp
+        lda lim+1
+        sta lp+1
+        lda li
+        ldy #0
+        sta (lp),y
+        inc lp
+        bne :+
+        inc lp+1
+:       ldy #HB_N-1
+:       lda (cp),y
+        sta (lp),y
+        dey
+        bpl :-
+        lda lp
+        clc
+        adc #HB_N
+        sta lim
+        lda lp+1
+        adc #0
+        sta lim+1
+        bne @c
+@many:  sec
+        rts
         .segment "ONCE"
-; their bars: 16 5 1/3 8 4 2 2/3 2 1 3/5 1 1/3 1, BOMBARDE OBOE VIOLA VIOLINA
-; TRUMPET CHIMES PIANO; then their SHAPEs: ATTACK DECAY PERCUSS RELEASE BLOOM
-; FADE VIBRATO BEND DETUNE, FILTER CUTOFF RESONANCE CONTOUR FALL WOBBLE SPEED
-        .pushseg
-        .segment "RODATA"
-h_def:
-        .dbyt $0084, $0204, $0000, $0000        ; GLASS HARMONICS
-        .dbyt $0080, $6040, $0000, $0000        ; ADDITIVE LEAD
-        .dbyt $0080, $4030, $5005, $0000        ; STARDUST PAD
-        .dbyt $8086, $0400, $0000, $0000        ; RESONANT SWEEP
-        .dbyt $0080, $8300, $0000, $0000        ; PERCUSSIVE
-        .dbyt $0000, $0000, $0008, $7000        ; SOLINA SKY
-        .dbyt $0080, $8050, $0000, $0000        ; ODD HARMONICS
-        .dbyt $8000, $5000, $0600, $0000        ; ELECTRO BASS
-        .dbyt $0084, $0050, $0040, $0000        ; DIGITAL CHOIR
-        .dbyt $0004, $0068, $5000, $0080        ; CRYSTAL BELLS
-        .dbyt $0080, $6000, $0000, $0800        ; MAGNETIC BRASS
-        .dbyt $8088, $8687, $8000, $0000        ; BLOOM
-        .dbyt $0088, $6878, $8000, $0000        ; FADING STARS
-        .dbyt $8088, $8000, $0000, $0000        ; WOBBLE ORGAN
-        .dbyt $0080, $2000, $0000, $0000        ; SPACE FLUTE
-        .dbyt $0000, $0000, $0080, $0000        ; HOLLOW SQUARE
-        .dbyt $8088, $0800, $8000, $0000        ; OCTAVE STACK
-        .dbyt $0880, $8000, $0000, $0000        ; FIFTHS
-        .dbyt $8008, $0000, $0000, $0008        ; SEQUENCE PLUCK
-        .dbyt $6000, $0000, $0800, $0000        ; BASS PULSE
-        .dbyt $0000, $0608, $7000, $0050        ; TUBULAR
-        .dbyt $0000, $0078, $5040, $0000        ; METAL VOICE
-        .dbyt $6080, $4000, $6004, $0000        ; COSMIC CHOIR
-        .dbyt $0005, $0086, $8000, $0000        ; RING OF ICE
-        .dbyt $0000, $0000, $0006, $4600        ; SAW ENSEMBLE
-        .dbyt $6080, $5000, $0030, $0400        ; WARM POLY
-        .dbyt $8000, $0000, $0007, $8000        ; SLOW FILTER
-        .dbyt $0080, $0800, $0006, $0000        ; LASER LEAD
-        .dbyt $0080, $0800, $8000, $0000        ; COMBO ORGAN
-        .dbyt $0080, $0000, $0000, $0000        ; YOUR OWN 1
-        .dbyt $0080, $0000, $0000, $0000        ; YOUR OWN 2
-        .dbyt $0080, $0000, $0000, $0000        ; YOUR OWN 3
-        .dbyt $0145, $0003, $0000, $0000        ; GLASS HARMONICS
-        .dbyt $0202, $0121, $2143, $0430        ; ADDITIVE LEAD
-        .dbyt $5007, $5020, $3133, $0033        ; STARDUST PAD
-        .dbyt $2403, $0000, $2126, $7500        ; RESONANT SWEEP
-        .dbyt $0263, $0100, $0000, $0000        ; PERCUSSIVE
-        .dbyt $3005, $0020, $3000, $0000        ; SOLINA SKY
-        .dbyt $0102, $0000, $0000, $0000        ; ODD HARMONICS
-        .dbyt $0401, $0300, $1124, $5300        ; ELECTRO BASS
-        .dbyt $4005, $0030, $2243, $3024        ; DIGITAL CHOIR
-        .dbyt $0686, $0002, $0000, $0000        ; CRYSTAL BELLS
-        .dbyt $1002, $0001, $1132, $2500        ; MAGNETIC BRASS
-        .dbyt $2006, $8000, $2000, $0000        ; BLOOM
-        .dbyt $0506, $0070, $0000, $0000        ; FADING STARS
-        .dbyt $0002, $0000, $2145, $0056        ; WOBBLE ORGAN
-        .dbyt $2005, $0052, $0000, $0000        ; SPACE FLUTE
-        .dbyt $0202, $0010, $3153, $0350        ; HOLLOW SQUARE
-        .dbyt $0102, $0000, $2000, $0000        ; OCTAVE STACK
-        .dbyt $0202, $0000, $1143, $0430        ; FIFTHS
-        .dbyt $0373, $0100, $1124, $6300        ; SEQUENCE PLUCK
-        .dbyt $0351, $0100, $0115, $5200        ; BASS PULSE
-        .dbyt $0787, $0001, $1000, $0000        ; TUBULAR
-        .dbyt $0203, $0011, $2246, $3335        ; METAL VOICE
-        .dbyt $6007, $3030, $4132, $0042        ; COSMIC CHOIR
-        .dbyt $0476, $1001, $0334, $0030        ; RING OF ICE
-        .dbyt $2004, $0010, $4143, $0450        ; SAW ENSEMBLE
-        .dbyt $1003, $0010, $2122, $2500        ; WARM POLY
-        .dbyt $3006, $0000, $3116, $7700        ; SLOW FILTER
-        .dbyt $0101, $0026, $2145, $4300        ; LASER LEAD
-        .dbyt $0000, $0020, $0000, $0000        ; COMBO ORGAN
-        .dbyt $0000, $0000, $0150, $0040        ; YOUR OWN 1
-        .dbyt $0000, $0000, $0150, $0040        ; YOUR OWN 2
-        .dbyt $0000, $0000, $0150, $0040        ; YOUR OWN 3
-        .assert * - h_def = HR_N*HB_N, error, "h_def: 32 registrations"
-        .popseg
 ; h_clr: the variables under BASIC's ROM 0
 h_clr:  lda #<__BSS3_RUN__
         sta cp
         lda #>__BSS3_RUN__
         sta cp+1
-        ldx #>__BSS3_SIZE__+1
+        ldx #>__BSS3_SIZE__     ; (no further: h_unp's after it)
         ldy #0
         tya
 :       sta (cp),y
@@ -1487,41 +1783,24 @@ h_clr:  lda #<__BSS3_RUN__
         inc cp+1
         dex
         bne :-
-        rts
-        .import __BSS3_RUN__, __BSS3_SIZE__
-; h_init: the registrations, their names
-h_init: ldx #0
-:       lda h_nam0,x
-        sta h_names,x
-        lda h_nam0+$100,x
-        sta h_names+$100,x
-        inx
+:       sta (cp),y
+        iny
+        cpy #<__BSS3_SIZE__
         bne :-
-        lda #<h_names           ; the names, as a library's
-        sta ip
-        lda #>h_names
-        sta ip+1
-        lda #<(h_names+h_nam_n)
-        sta lp
-        lda #>(h_names+h_nam_n)
-        sta lp+1
+        rts
+        .assert <__BSS3_SIZE__ <> 0, lderror, "h_clr"
+        .import __BSS3_RUN__, __BSS3_SIZE__
+; h_init: the instruments, their names
+h_init: jsr h_reset
         lda #HR_N
         sta lib_n
-        lda #5
-        jsr lib_names
         lda #<h_ram
         sta p_ins
         lda #>h_ram
         sta p_ins+1
         lda #$40
         sta lib_ok
-        ldx #0
-:       lda h_def,x
-        sta h_regs,x
-        lda h_def+$100,x
-        sta h_regs+$100,x
-        inx
-        bne :-
         lda #2
         sta h_sel
+        sta h_pg
         rts

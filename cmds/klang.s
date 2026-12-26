@@ -2818,10 +2818,10 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         inc mouse_on
         jsr pointer_on
 @move:
-@still: jsr wheel_poll          ; (0.32) the wheel: the list, 3 rows a notch
-        lda wheel               ;  (the choice stays, as with the scroll bar)
+@still: jsr wheel_poll          ; (0.32) the wheel: a field's value under the
+        lda wheel               ;  pointer; else the list, a sound a notch
         beq :+
-        jsr wh_pick
+        jsr wh_go
 :       lda in_p1               ; the left button: pressed, let go, held
         and #MB_LEFT
         tax

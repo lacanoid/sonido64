@@ -1,32 +1,25 @@
 #!/usr/bin/env python3
 """HARMONIC's examples, data/harmonic/*.har64 (docs/HARMONIC.md, The
 examples): eight files of patterns to play over, our own, written as in
-orgel_sets.py; the setups are made alike in every file, so C= + 1 to 8 mean
-the same everywhere. The registrations are the built-in ones, read from
-cmds/harmonic.inc, with the file's own three as YOUR OWN 1 to 3.
+orgel_sets.py; the setups are made alike in every file, so C= + 1 to 0 mean
+the same everywhere. The instruments are the built-in ones
+(harmonic_regs.py), with the file's own three as YOUR OWN 1 to 3.
 
     python3 tools/harmonic_sets.py [--list]"""
 import os, re, sys
 from orgel_sets import *
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'data', 'harmonic')
-SRC = open(os.path.join(ROOT, 'cmds', 'harmonic.inc')).read()
-NAMES = re.findall(r'^\s+hname "(.*?)"', SRC, re.M)
-REGS = [bytes.fromhex(''.join(re.findall(r'\$(\w{4})', l)))    # their bars, their SHAPEs
-        for l in re.findall(r'^\s+\.dbyt (.*?)(?:;|$)', SRC, re.M)]
-assert len(NAMES) == 32 and len(REGS) == 64 and all(len(r) == 8 for r in REGS)
+from harmonic_regs import NAMES, INST, reg_bytes
 O1, O2, O3 = 'YOUR OWN 1', 'YOUR OWN 2', 'YOUR OWN 3'
 
 
 def reg(bars, shape):
     """bars: 9 flues, 7 solo stops; shape: 9 of the envelope, 7 of the filter:
     a level (0-8) each; two a byte"""
-    r = []
-    for t in (bars, shape):
-        d = [int(c) for c in t.replace(' ', '')]
-        assert len(d) == 16 and max(d) <= 8, t
-        r.append(bytes(d[i] << 4 | d[i+1] for i in range(0, 16, 2)))
-    return r
+    d = [int(c) for c in (bars + shape).replace(' ', '')]
+    assert len(d) == 32 and max(d) <= 8, bars
+    return reg_bytes(d)
 
 
 def sets_of(bass, leads, rhythm, tempo, rate, **k):
@@ -91,11 +84,14 @@ def build(name):
     assert len(P) == 8 and all(1 <= len(p) <= 64 and p[0] > 1 for p in P), name
     s = [int(c) for c in song]
     assert 1 <= len(s) <= 16 and all(1 <= i <= 8 for i in s), name
-    d = b'HAR2' + bytes([8, 0, 0, 0]) + bytes(16) + sets[0] + b''.join(sets)
+    d = b'HAR3' + bytes([10, 0, 0, 0]) + bytes(16) + sets[0] + b''.join(sets[:8])
     d += bytes(s).ljust(16, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
-    own = [reg(*r) for r in own]
-    d += b''.join(REGS[:29] + [r[0] for r in own] + REGS[32:61] + [r[1] for r in own])
-    assert len(d) == 848 + 512
+    d += b''.join(sets[8:])             # 9 and 0
+    assert len(d) == 848 + 64
+    for n, r in zip((O1, O2, O3), own):  # the changed instruments: a number, 16 bytes
+        r = reg(*r)
+        if r != reg_bytes(INST[NAMES.index(n)][1]):
+            d += bytes([NAMES.index(n)]) + r
     return d
 
 

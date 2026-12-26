@@ -4896,11 +4896,12 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 @move:
 @still: jsr wheel_poll           ; the wheel: as CRSR up/down (the lists
         lda wheel               ;  fit the screen: it moves the choice,
-        beq :+                  ;  a row a notch); over the panel of
-        ldx view                ;  sounds: those
+        beq @btn                ;  a row a notch); over the panel of
+        jsr mouse_cell          ;  sounds: those; over VOL, SPEED: + and -
+        ldx view
+        beq @wc
         cpx #3
         bcc @wv
-        jsr mouse_cell
         lda mc_col
         cmp #PK_COL
         bcc @wv
@@ -4911,13 +4912,15 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 @ws:    jsr pk_move
         clc
         rts
+@wc:    jsr wh_ctl
+        bcs @wk
 @wv:    lda #KEY_DOWN
         bit wheel
         bpl @wk
         lda #KEY_UP
 @wk:    sec
         rts
-:       lda in_p1               ; the left button pressed now (not before)
+@btn:   lda in_p1               ; the left button pressed now (not before)
         and #MB_LEFT
         tax
         eor mb_prev
@@ -6162,6 +6165,26 @@ txt_vol:  .byte "VOL -   ", 0
 txt_spd:  .byte "SPEED - ", 0
 txt_plus: .byte " +", 0
 ctl_keys: .byte '-', '+', ',', '.'      ; (mouse: VOL's - +, SPEED's)
+        .pushseg
+        .segment "HICODE"
+; wh_ctl: (X 0) the wheel on VOL's or SPEED's row: carry set, A its key
+wh_ctl: lda mc_col
+        cmp #CTL_COL
+        bcc @r
+        lda mc_row
+        cmp #R_SIDS
+        beq :+
+        ldx #2
+        cmp #R_TEMPO
+        clc
+        bne @r
+:       bit wheel               ; (up: more)
+        bpl :+
+        inx
+:       lda ctl_keys,x
+        sec
+@r:     rts
+        .popseg
         .popseg
 
 ; ---------------------------------------------------------------------------

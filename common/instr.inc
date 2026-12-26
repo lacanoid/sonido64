@@ -547,6 +547,7 @@ ins_zt: lda vins
         sta zt+1
         rts
 
+.ifndef NM_INDEXED              ; (HARMONIC has no library)
 ; lib_layers: a library's layers and chains, after its names (ip their
 ; end, lp the data's end, A the version): version 2 none; 3: the layers
 ; (a count, then 9 bytes an entry: the instrument; two layers: instrument
@@ -626,6 +627,7 @@ lib_sec:
 :       lda #0
         sec
 @r:     rts
+.endif
 
 ; voice_take: the note (d1 the key, vnote the note, vins the instrument,
 ; zt it, vgl its glide, vrs its restart byte, vleg 1: legato, played on

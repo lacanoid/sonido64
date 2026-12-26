@@ -408,7 +408,9 @@ $(BUILD)/release.inc: RELEASE | $(BUILD)        # (common/usave.inc)
 	printf '.define RUN64_RELEASE "%s"\n' '$(RELEASE)' > $@
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
 $(BUILD)/orgel.o: $(FONTS)
-$(BUILD)/harmonic.o: $(FONTS) cmds/orgel.s
+$(BUILD)/harmonic_regs.inc: tools/harmonic_regs.py | $(BUILD)
+	python3 $< $@
+$(BUILD)/harmonic.o: $(FONTS) cmds/orgel.s $(BUILD)/harmonic_regs.inc
 $(BUILD)/checklist.o: $(FONTS)
 $(BUILD)/read.o: $(FONTS)
 $(BUILD)/cards.o: $(FONTS)

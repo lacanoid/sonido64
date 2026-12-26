@@ -377,7 +377,24 @@ seq_fix:
         rts
 
 ; k_seq: C= + P: played from the start, or stopped
-k_seq:  jsr hold
+k_seq:  jsr seq_tog
+        jmp loop
+; k_both: C= + SPACE: the drums and the sequencer: both on, or what plays off
+k_both: lda q_on
+        ora d_on
+        beq @on
+        lda q_on
+        beq :+
+        jsr seq_tog
+:       lda d_on
+        beq @r
+        jsr drum_tog
+        jmp @r
+@on:    jsr drum_tog            ; (they start with it, seq_tog's drum_run)
+        jsr seq_tog
+@r:     jmp loop
+seq_tog:
+        jsr hold
         lda q_on
         beq @on
         lda #0
@@ -399,8 +416,7 @@ k_seq:  jsr hold
         lda tkn
         sta tkd
         inc q_on
-@u:     jsr unhold
-        jmp loop
+@u:     jmp unhold
 
 ; k_rec: C= + R: the keys recorded: stopped, a step a key; playing, at the
 ; step that sounds
@@ -420,12 +436,13 @@ k_rec:  ldx #0
 :       jsr draw_body
 @r:     jmp loop
 
-; k_sil: SPACE: a rest while recording, else silence
+; k_sil: SPACE: a rest while recording, else the sequencer on or off
 k_sil:  ldx q_rec
         beq :+
         lda #ST_REST
         beq k_put
-:       jmp k_silence
+
+:       jmp k_seq
 ; k_tie, k_del: = a tie, DEL a rest at the step (recording: the one before,
 ; and back to it); k_clr: the pattern empty
 k_tie:  jsr seq_ed

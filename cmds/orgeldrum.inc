@@ -325,7 +325,10 @@ drum_key:
 
         .segment "CODE"
 ; k_drum: C= + D: the drums on or off
-k_drum: jsr hold
+k_drum: jsr drum_tog
+        jmp loop
+drum_tog:
+        jsr hold
         lda d_on
         beq @on
         jsr drum_off
@@ -393,8 +396,7 @@ k_drum: jsr hold
 @go:    lda tkn
         sta tkd
         sty d_on
-@u:     jsr unhold
-        jmp loop
+@u:     jmp unhold
 
 ; k_fill: C= + F: a fill at this bar's end (or the next one's)
 k_fill: lda d_on

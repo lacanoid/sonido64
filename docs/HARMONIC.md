@@ -2,17 +2,34 @@
 
 `HARMONIC ["NAME"]` (`cmds/harmonic.s`, `cmds/harmonic.inc`): an additive synthesizer played like an organ. Each SID voice is one harmonic with its own envelope; sliders set how much of each, and how they come and go. Nearer to the RMI Harmonic Synthesizer (1974: sets of 16 harmonic sliders, envelopes that may be percussive, an LFO, a bend at the attack, an arpeggiator) than to a Hammond.
 
-It is [ORGEL](ORGEL.md)'s source with `HARMONIC = 1`: the keyboards, arpeggiator, sequencer, drums, setups, staff and chord names are ORGEL's and work the same. In place of its library: 32 registrations. Without the define ORGEL is built as before.
+It is [ORGEL](ORGEL.md)'s source with `HARMONIC = 1`: the keyboards, arpeggiator, sequencer, drums, setups, staff and chord names are ORGEL's and work the same. In place of its library: 128 instruments of its own. Without the define ORGEL is built as before.
+
+## The instruments
+
+CTRL opens the list from any page, and goes back: a bank of 16, its letters above, as [ORGEL's](ORGEL.md). `+` and `-` (the wheel, a click) another instrument, SHIFT + `+` `-` or a click on a letter another bank; on the other pages too, with the sound's field chosen. RETURN there: BARS, SHAPE, and the list again: what the instrument is made of, and yours to change.
+
+| Bank | |
+| --- | --- |
+| A SYNTHS | GLASS HARMONICS, ADDITIVE LEAD, STARDUST PAD, RESONANT SWEEP, PERCUSSIVE, SOLINA SKY, ODD HARMONICS, ELECTRO BASS, DIGITAL CHOIR, CRYSTAL BELLS, MAGNETIC BRASS, BLOOM, FADING STARS, WOBBLE ORGAN, SPACE FLUTE, HOLLOW SQUARE |
+| B SYNTHS, OWN | OCTAVE STACK, FIFTHS, SEQUENCE PLUCK, BASS PULSE, TUBULAR, METAL VOICE, COSMIC CHOIR, RING OF ICE, SAW ENSEMBLE, WARM POLY, SLOW FILTER, LASER LEAD, COMBO ORGAN, YOUR OWN 1, YOUR OWN 2, YOUR OWN 3 |
+| C ORGANS | CHURCH ORGAN, FULL PLENUM, CHAPEL ORGAN, THEATRE ORGAN, FLUTE STOPS, JAZZ ORGAN, ROCK ORGAN, GOSPEL ORGAN, CLICK ORGAN, REED ORGAN, HARMONIUM, ACCORDION, MUSETTE, VOX HUMANA, TRUMPET STOP, CARILLON |
+| D STRINGS | STRING SECTION, SLOW STRINGS, CHAMBER STRINGS, LOW STRINGS, HIGH STRINGS, TREMOLO STRINGS, SOLO VIOLIN, PIZZICATO, SYNTH STRINGS, OCTAVE STRINGS, WARM PAD, CHOIR AAH, CHOIR OOH, SOLO VOICE, ANGELS, FROZEN PAD |
+| E BRASS, WINDS | BRASS SECTION, FAT BRASS, SOFT HORNS, TROMBONE, SOLO TRUMPET, MUTED TRUMPET, FANFARE, SYNTH BRASS, FLUTE, PICCOLO, PAN PIPE, RECORDER, CLARINET, OBOE SOLO, BASSOON, SAXOPHONE |
+| F KEYS, BELLS | GRAND PIANO, HONKY-TONK, ELECTRIC PIANO, TINE PIANO, CLAVINET, HARPSICHORD, CELESTA, MUSIC BOX, VIBRAPHONE, MARIMBA, XYLOPHONE, GLOCKENSPIEL, CHURCH BELL, GAMELAN, KALIMBA, STEEL DRUM |
+| G BASS, LEAD | DEEP BASS, FINGER BASS, SLAP BASS, ACID BASS, SAW BASS, RUBBER BASS, SUB OCTAVE, ORGAN BASS, SQUARE LEAD, SAW LEAD, SYNC LEAD, WHISTLE LEAD, FIFTH LEAD, SOFT LEAD, PORTA LEAD, CHIP LEAD |
+| H EFFECTS | RISING DAWN, UFO, SONAR, DIVE, FALLING ICE, HELICOPTER, UNDERWATER, SIREN, ALIEN CHOIR, WIND CHIMES, THUNDER, RADIO, GHOST, MACHINE ROOM, SPARKLE, LAST LIGHT |
+
+They are lines of digits in `tools/harmonic_regs.py`, packed into the program (1.9 KB). A new one takes the place of another: files name them by number.
 
 ## The bars
 
-CTRL opens BARS and goes back; RETURN there turns to SHAPE and back.
+RETURN on the list opens BARS.
 
 | Key | |
 | --- | --- |
 | CRSR left, right | another slider |
 | CRSR up, down | in, out (0 to 8), heard at once in the notes held |
-| `+` `-` (SHIFT: a bank) | another registration |
+| `+` `-` (SHIFT: a bank) | another instrument |
 | HOME | the other manual |
 
 The mouse: click or drag a slider, or its wheel; a click on RETURN.
@@ -53,9 +70,9 @@ A note takes a voice for each bar that is out, the loudest first, on its manual'
 
 ## Setups and files
 
-`.HAR64`: ORGEL's setups, song and patterns (848 bytes, `HAR2`), then the 32 registrations' bars (8 bytes each, two levels a byte), then their shapes (the same): 1360 bytes. The registrations' names are fixed; YOUR OWN 1 to 3 are free.
+`.HAR64` (`HAR3`, USR): ORGEL's ten setups, song and patterns (912 bytes, [ORGEL.md](ORGEL.md)), then only the instruments you changed, at most 32: a number and 16 bytes each, 8 of bars and 8 of shape, two levels a byte. The others are as built in. Files from before (`HAR2`, eight setups and 32 instruments, 1360 bytes) open too. The names are fixed; YOUR OWN 1 to 3 (B14 to B16) are free.
 
-Eight examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three registrations of its own; C= + O opens, C= + P plays, C= + 1 to 8 as in ORGEL's examples:
+Eight examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three instruments of its own; C= + O opens, C= + P plays, C= + 1 to 0 as in ORGEL's examples:
 
 | File | |
 | --- | --- |
@@ -70,4 +87,4 @@ Eight examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three r
 
 ## Inside
 
-`h_fix` makes both manuals' lists of bars, loudest first, and `h_make` their 32 instruments (16 bytes each, `instr.inc`'s), so the engine plays them as it plays a library's. `h_note` and `note_more` take the voices (`v_rank`: a voice's place in its note), `h_filt` moves each SID's filter 50 times a second. Variables, registrations and the file buffer lie under BASIC's ROM (`BSS3`, `cmds/harmonic.cfg`).
+`h_fix` makes both manuals' lists of bars, loudest first, and `h_make` their 32 instruments (16 bytes each, `instr.inc`'s), so the engine plays them as it plays a library's. `h_note` and `note_more` take the voices (`v_rank`: a voice's place in its note), `h_filt` moves each SID's filter 50 times a second. Variables and instruments lie under BASIC's ROM (`BSS3`, `REGS`), the packed ones too (`HREGS`, unpacked again when a file is opened); the program fills all from $0801 to $9FFF as it loads (`cmds/harmonic.cfg`: about 100 bytes left).
