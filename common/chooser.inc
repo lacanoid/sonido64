@@ -66,6 +66,9 @@
 .ifdef CH_STAY
 CH_NAMEONLY = 1                 ; the answer never a path
 .endif
+.ifndef CH_QUIET
+CH_QUIET  = 16                  ; after a reading: frames with no key held
+.endif                          ;  before RETURN counts again
 .ifndef CH_MAX
 CH_MAX    = 144                 ; entries kept
 .endif
@@ -154,6 +157,15 @@ ch_loop:
         cmp ch_last
         beq @key
         sta ch_last
+        ldx ch_quiet            ; just read: until no key was held for
+        beq @qd                 ;  CH_QUIET frames
+        dex
+        lda SFDX                ; (a key: not $40)
+        eor #$40
+        beq :+
+        ldx #CH_QUIET
+:       stx ch_quiet
+@qd:
 .ifdef PORTS_IRQ
         jsr mouse_get           ; (ch_irq read it, moved the pointer)
 .else
@@ -190,7 +202,11 @@ ch_loop:
         bne @do
         jmp ch_loop
 .endif
-@do:    ldx #ch_nkeys-1
+@do:    cmp #$0D                ; RETURN right after a reading: the one
+        bne @do1                ;  that opened the folder, still held and
+        ldx ch_quiet            ;  repeated; it would open the first file
+        bne @poll               ;  here (0.85)
+@do1:   ldx #ch_nkeys-1
 :       cmp ch_keys,x
         beq :+
         dex
@@ -246,27 +262,23 @@ ch_up:  lda ch_sel
         dec ch_sel
 :       jmp ch_loop
 ch_pgdn: lda ch_n
-        beq :++
+        beq ch_ss
         lda ch_sel
         clc
         adc #CH_ROWS
         bcs :+
         cmp ch_n
-        bcc :++
+        bcc ch_ss
 :       ldx ch_n
         dex
         txa
-:       sta ch_sel
-        jmp ch_loop
+        bcs ch_ss               ; (always)
 ch_pgup: lda ch_sel
         sec
         sbc #CH_ROWS
-        bcs :+
-        lda #0
-:       sta ch_sel
-        jmp ch_loop
+        bcs ch_ss
 ch_home: lda #0
-        sta ch_sel
+ch_ss:  sta ch_sel
         jmp ch_loop
 
 ch_d8:  lda #8
@@ -950,7 +962,8 @@ ch_command:
         lda ch_j+1
         cmp #$0D
         bne @rd
-:       sty ch_k
+:
+@end:   sty ch_k
         jsr CLRCHN
         lda #15
         jsr CLOSE
@@ -972,9 +985,8 @@ ch_command:
 .endif
 @ok:    clc
         rts
-@fail:  jsr CLRCHN
-        lda #15
-        jsr CLOSE
+@fail:  ldy #0                  ; (no answer)
+        beq @end
 @fail2:
 .ifdef PORTS_BUSY
         jsr busy_off
@@ -1082,6 +1094,17 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
 .endif
 .ifdef PORTS_BUSY
         jsr busy_off
+.endif
+.ifndef PORTS_KEYS
+.ifdef PORTS_IRQ
+        jsr mouse_get           ; (a click kept since: gone. It chose OK or
+.endif                          ;  CANCEL under the pointer now, 0.85)
+        .assert CH_QUIET = MB_LEFT, error, "chooser.inc: ch_mbprev"
+.endif
+        lda #CH_QUIET
+        sta ch_quiet
+.ifndef PORTS_KEYS
+        sta ch_mbprev           ; (the button still held: not a new click)
 .endif
         lda #0                  ; the keys and clicks made while it was
         sta NDX                 ;  read: not for this list (a click more
@@ -2007,6 +2030,7 @@ ch_vo   .set 0
         chvar ch_drive, 1
         chvar ch_frame, 1                ; frames (ch_irq)
         chvar ch_last, 1
+        chvar ch_quiet, 1               ; (CH_QUIET)
         chvar ch_click, 1                ; the frame of the last click
         chvar ch_mbprev, 1
 .ifdef PORTS_KEYS

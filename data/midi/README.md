@@ -26,7 +26,7 @@ On `midi.d81` in a folder HOMEMADE until 2026-12-25 (the Makefile's `MID_TEST_EL
 
 ## PRELUDE15MIX
 
-`tools/prelude15_midi.py` makes `prelude15mix.mid` (BACH on `midi.d81`; the user: "make a version of bach's prelude 15 which we already have but change instruments a lot while playing it") from `test/prelude15.mid` (public domain): every note as it is, 127 program changes put in, 44 sounds. One or two a bar for each hand at first, one every three notes in bars 13-18 (in 17 and 18 the left hand takes the right's a step later), then the pipe organ. The plan is a table in the tool.
+`tools/prelude15_midi.py` makes `prelude15mix.mid` (BACH on `midi.d81`; the user: "make a version of bach's prelude 15 which we already have but change instruments a lot while playing it") from `test/prelude15.mid` (public domain): every note as it is, 49 program changes put in, 8 sounds, synth leads over synth basses, each close to the one before (the user: "use more similar instuments, so that changes are more subtle", "prefer synth like sounds"). One or two a bar for each hand, up to four in bars 13-18; it ends as it began, the square lead over synth bass 2. The plan is a table in the tool.
 
 ## Our own: ELECTRO (in the spirit of Jarre and Kraftwerk)
 

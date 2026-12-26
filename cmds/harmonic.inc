@@ -1439,7 +1439,7 @@ h_rt_hi: .byte >h_rt1, >h_rt0, >h_rt0
 h_t_ret: .byte "RETURN", 0
 h_rt0:  .byte "BARS", 0
 h_rt1:  .byte "SHAPE", 0
-txt_hmany: .byte "NOT SAVED: MORE THAN 32 CHANGED", 0
+txt_hmany: .byte "NOT SAVED: OVER 32 SOUNDS", 0
 h_ts0:  .byte "ENVELOPE, PITCH", 0
 h_ts1:  .byte "FILTER", 0
 .define H_FT h_f0,h_f1,h_f2,h_f3,h_f4,h_f5,h_f6,h_f7,h_f8,h_f0,h_f2,h_f2,h_f3,h_f2,h_f3,h_f2

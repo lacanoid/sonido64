@@ -6219,7 +6219,7 @@ txt_held:   .byte "HELD ", 0
 txt_ready:  .byte "READY", 0
 txt_off:    .byte "OFF", 0
 txt_left:   .byte "LEFT OF ", 0
-txt_keep:   .byte "KEEP IT AS WHICH? 1-8", 0
+txt_keep:   .byte "KEEP AS WHICH? 1-0", 0
 txt_kept:   .byte "KEPT AS "
 txt_kept_n: .byte "1, C= + S SAVES THE FILE", 0
 txt_dirty:  .byte "SETUPS NOT SAVED: GO ON? Y/N", 0

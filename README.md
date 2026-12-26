@@ -117,6 +117,9 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **CLI's COPY works again (PIP 0.08)**: since PIP 0.06, so in 0.84 too, a copy said `1 BYTES` and wrote nothing; joining files (`A=B+C`) was not affected.
+- **The file chooser no longer closes by itself in MIDIPLAY** (the user: "choose closing by itself still a problem"): a click made while the directory was read counted when the list was there, on whatever the pointer was over by then, OK or CANCEL too; the same in the other programs with this chooser. A RETURN still held after a folder opened does not open its first file.
+- **PRELUDE15MIX: closer sounds, synth-like** (the user: "use more similar instuments, so that changes are more subtle"; "prefer synth like sounds"): six leads over synth basses, 8 sounds in 49 changes.
 - **HARMONIC: the drawbars have a page of their own again, BARS** (the user: "bring back the drawbars as well, those were very cool!!!"): a tab beside DRUMS, F3 or a click; RETURN is SHAPE (envelope, pitch, filter) and back; CTRL stays the list of instruments. The number of SIDs made room: the voices' lights show it.
 - **Bench: C starts CLI** (the user: "a hotkey to bench to start CLI"), on the drive Bench shows; CLI's `X` comes back. **CLI `/D9`**: started with drive 9 the current one.
 - **ULTSPEED's first report** from the U64: the Ultimate's own file access reads and writes 37 KB a second at 1 MHz, its drive's LOAD 9 KB, SAVE 3 KB; reading at the turbo and straight into the REU gave wrong bytes ([docs/FILEAPI.md](docs/FILEAPI.md#next)).
@@ -133,7 +136,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 - **UILAB is on the CLI disk now**: HARMONIC needed its room on the main disk.
 - **ORGEL: the mouse wheel changes the sound on the page SOUND only**: on the other pages it did too, unseen.
 - **GM.IN64: our own sounds a group a bank** (the user: "Reorder them"): I the drums, the TR-808 kit and the bells, J the fat sounds and variations, K organs, harpsichords, accordions, the chained piano and recorders, L strings and winds. MIDI files play as before; ORGEL gives setups saved before their sounds' new numbers as it opens them. `GM.IN64` and ORGEL go together: copy both.
-- **PRELUDE15MIX on the MIDI disk** (the user: "make a version of bach's prelude 15 ... but change instruments a lot while playing it"): the notes as they are, 44 sounds, a change every three notes near the end.
+- **PRELUDE15MIX on the MIDI disk** (the user: "make a version of bach's prelude 15 ... but change instruments a lot while playing it"): the notes as they are, the sounds changing.
 - **MIDIPLAY: longer songs with a REU** (the user: "can we support longer song in midiplay with reu?"): 63 KB of events in place of 16 (a file of about 100-200 KB), played from the REU; with xdos64. Without one a song has 16 KB at most (16.75 before).
 - **Sounds in banks of 16: MIDIPLAY, KLANG, ORGEL** (the user: "user can select bank and/or patch in the bank, which is quick and easy and familiar from synths"): letters `A` to `O` above numbered names; `C05` is sound 05 of bank C, A to H General MIDI's 128. A click on a letter (F3, F5 in MIDIPLAY's panel, SHIFT with + and - in the others) goes to another bank, the same place in it; the wheel steps through the sounds.
 - **Instruments with their full names** (the user: "instrument names are quite shortened", "you can probably make instument list wider"): 16 letters in place of 12, `ACOUSTIC GRA` is `GRAND PIANO`, `DISTORTION G` `DISTORTED GUITAR`; `GM.IN64` is smaller all the same. A new version of `.IN64` (5): the three programs read the older ones too, older programs not the new one.

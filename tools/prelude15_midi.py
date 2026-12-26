@@ -8,36 +8,38 @@ playing it"). The notes are the file's own; only program changes are put in.
 
 PLAN: a line a bar (24/16, 1536 ticks), the right hand's programs and the
 left's (GM numbers from 0), each list dividing the bar evenly: one or two a
-bar at first, one every three notes in bars 13-18, then the organ. No fat
-sounds (they take a second voice): three notes at once, one SID plays it
-(but the last chord, four in Bach).
+bar, four in bars 13-18. Synth leads over synth basses (the user,
+2026-12-27: "prefer synth like sounds"), each next to the one before (and
+2026-12-26: "use more similar instuments, so that changes are more
+subtle"): in GM.IN64 the pulses, square, calliope and chiff, ever narrower,
+then the saws, charang, saw and bass + lead, and back. No fat sounds (they
+take a second voice): three notes at once, one SID plays it (but the last
+chord, four in Bach).
 """
 import struct
 import sys
 
 BAR = 1536
 PLAN = [
-    ([6], [32]),                                    # 1 harpsichord, bass
-    ([11, 8], [32]),                                # vibraphone, celesta
-    ([24, 46], [33, 70]),                           # guitar, harp; bassoon
-    ([107, 15, 107, 15], [45]),                     # koto, dulcimer; pizzicato
-    ([73, 68], [12, 13, 12, 13]),                   # flute, oboe; marimba
-    ([7, 6], [38]),                                 # clavinet; synth bass
-    ([56, 60], [26, 25]),                           # trumpet, horn; guitars
-    ([104, 106, 104, 106], [47]),                   # sitar, shamisen; timpani
-    ([40, 110], [15, 12, 15, 12]),                  # violin, fiddle
-    ([114, 108, 11, 9], [39]),                      # 10 steel drums, kalimba
-    ([80, 81, 80, 81], [87, 38]),                   # square, saw
-    ([21, 6, 21, 7], [58, 70]),                     # accordion; tuba
-    ([6, 10, 6, 10, 11, 8, 11, 8], [32, 34]),       # 13 every three notes
-    ([105, 107, 105, 107, 24, 46, 24, 46], [36, 35]),
-    ([80, 84, 80, 84, 81, 90, 81, 90], [38, 39]),
-    ([12, 13, 12, 9, 13, 12, 9, 10], [45, 32]),
-    ([6, 16, 11, 24, 80, 9, 46, 81],                # 17 the left after the
-     [32, 6, 16, 11, 24, 80, 9, 46]),               #  right, a step behind
-    ([10, 114, 108, 15, 13, 105, 7, 8],
-     [81, 10, 114, 108, 15, 13, 105, 7]),
-    ([19], [19]),                                   # 19 the organ
+    ([80], [39]),                                   # 1 square lead; synth bass 2
+    ([80, 82], [39]),                               # calliope
+    ([82, 80], [39]),
+    ([82, 83], [39]),                               # chiff
+    ([83, 82], [39]),
+    ([83], [39, 38]),                               # synth bass 1
+    ([83, 84], [38]),                               # charang: the saws
+    ([84, 81], [38]),                               # saw lead
+    ([81, 87], [38]),                               # bass + lead
+    ([87, 81], [38, 87]),                           # 10
+    ([81, 84], [87, 38]),
+    ([84, 83], [38, 39]),                           # the pulses again
+    ([83, 82, 80, 82], [39]),                       # 13 four a bar
+    ([83, 84, 83, 82], [39, 38]),
+    ([83, 84, 81, 84], [38, 87]),
+    ([87, 81, 84, 81], [87, 38]),
+    ([84, 83, 84, 83], [38, 39, 38, 39]),           # 17 the left too
+    ([82, 83, 82, 80], [39, 38, 38, 39]),
+    ([80], [39]),                                   # 19 as it began
 ]
 NAMES = {1: b'RIGHT HAND', 2: b'LEFT HAND'}
 

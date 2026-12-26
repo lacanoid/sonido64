@@ -43,7 +43,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
 
-.define PIP_VERSION "0.07"
+.define PIP_VERSION "0.08"
 
 .import __TABLE_RUN__
 TAB      = __TABLE_RUN__        ; the directory read: 32 bytes an entry,
@@ -1411,7 +1411,8 @@ c_sep:  jsr chans
         bcc :+
         jsr ask_q
         bcc :+
-        jsr c_one
+        jsr is_file             ; (A its type again: ask_q took it, so 0.06
+        jsr c_one               ;  and 0.07 copied nothing)
 :       jsr next_ep
         bne @f
         rts
