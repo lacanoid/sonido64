@@ -10,7 +10,8 @@ The C64 as an instrument: its keys play every SID found.
 - `F7` UNISON: each note on every SID, a little apart
 - C= + `L` SLIDE: each note slides from the one before it
 - C= + `A` ARP: the keys held played one after another; C= + `H` HOLD: they go on when let go, until a new chord
-- HOLD without ARP: a key puts its note on, the same key again takes it off; HOLD off or RUN/STOP ends them all
+- HOLD without ARP: a key puts its note on, the same key again takes it off; HOLD off or RUN/STOP ends them all; no voice left: no new note
+- The dots on top, one a voice: green a held note, cyan its doubles (they give way), grey fading out, empty free
 - `SPACE` the sequencer on and off, SHIFT + `SPACE` the drums, C= + `SPACE` both
 - RUN/STOP silence, also the arpeggio and the sequencer
 - `F3` the page: PLAY, ARP (its order, octaves, rate, gate, tempo), SEQ (the sequencer) or SOUND (the list; RETURN goes there and back)

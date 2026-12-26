@@ -131,6 +131,7 @@ KEY_SPLUS = $DB
 KEY_SMINUS = $DD
 
 BAR_ROW  = 1                    ; the files and the setups
+V_ROW    = 2                    ; the voices' lights
 MODE_ROW = 3                    ; the layout and the toggles
 F_ROW    = 5                    ; the manuals (PLAY), the list and fields
 BAR2_ROW = 20                   ; < > - + and SILENCE
@@ -282,41 +283,39 @@ start:
         inx
         bne :-
         .assert __ONCE_SIZE__ <= ONCE_PG*256, lderror, "ONCE: ONCE_PG pages"
-        lda #<__BSS_RUN__       ; the variables 0
+        ldx #(CLR_N-1)*4        ; the variables 0 (to their end, no further:
+@s:     lda clr_t,x             ;  the start's code is right after them)
         sta cp
-        lda #>__BSS_RUN__
+        lda clr_t+1,x
         sta cp+1
-        ldx #>__BSS_SIZE__      ; (to their end, no further: the start's
-        ldy #0                  ;  code is right after them)
+        lda clr_t+2,x
+        sta dp
+        lda clr_t+3,x
+        sta dp+1
+        ldy #0
         tya
+@p:     dec dp+1                ; whole pages
+        bmi @l
 :       sta (cp),y
         iny
         bne :-
         inc cp+1
-        dex
-        bne :-
-:       sta (cp),y
+        bne @p
+@l:     cpy dp                  ; the rest
+        beq :+
+        sta (cp),y
         iny
-        cpy #<__BSS_SIZE__
-        bne :-
-        lda #<__BSS2_RUN__
-        sta cp
-        lda #>__BSS2_RUN__
-        sta cp+1
-        ldx #>__BSS2_SIZE__+1
-        lda #0
-:       sta (cp),y
-        iny
-        bne :-
-        inc cp+1
+        bne @l
+:       dex
         dex
-        bne :-
+        dex
+        dex
+        bpl @s
         jsr sys_init
         lda R6510               ; BASIC's ROM out: RAM to $BFFF (sys_quit
         and #<~P_LORAM          ;  puts it back)
         sta R6510
 .ifdef HARMONIC
-        jsr h_clr
 .endif
         jsr take_args           ; (BUF first)
         lda FA
@@ -357,20 +356,10 @@ start:
         jsr voices_setup
         lda #$0F
         jsr sids_clear
-        jsr voices_reset
-        ldx #63                 ; no key sounds
+        jsr silence             ; no key sounds
         lda #$FF
-:       sta pl_sn,x
-        sta pl_s2,x
-        dex
-        bpl :-
-        sta mnote
-        sta ms_note
-        sta mkey
-        sta ms_key
         sta rp_key
-        jsr nc_clr
-        jsr slide_clr
+        jsr seq_def
         ldx #0                  ; the setups built in; the first to start
 :       lda org_def,x
         sta setups,x
@@ -382,7 +371,6 @@ start:
         sta setups2,x
         dex
         bpl :-
-        jsr seq_def
         ldx #S_N-1
 :       lda org_def,x
         sta cur,x
@@ -397,14 +385,32 @@ start:
         dex
         bpl :-
         inc curset
+.ifdef HARMONIC
+        jsr h_reset             ; the instruments, their names
+        lda #HR_N
+        sta lib_n
+        lda #<h_ram
+        sta p_ins
+        lda #>h_ram
+        sta p_ins+1
+        lda #$40
+        sta lib_ok
+        lda #2
+        sta h_sel
+        sta h_pg
+.endif
         jmp start2
+clr_t:  .addr __BSS_RUN__, __BSS_SIZE__, __BSS2_RUN__, __BSS2_SIZE__
+.ifdef HARMONIC
+        .import __BSS3_RUN__, __BSS3_SIZE__
+        .addr __BSS3_RUN__, __BSS3_SIZE__       ; (no further: h_unp's after it)
+.endif
+CLR_N = (* - clr_t)/4
 
         .segment "CODE"
 start2: jsr kb_glyphs           ; (over the start's code; itself in ONCE)
 .ifndef HARMONIC
         jsr lib_builtin         ; (until the library is read)
-.else
-        jsr h_init              ; (in ONCE)
 .endif
         jsr irq_on
         jsr wait_frame
@@ -2064,7 +2070,7 @@ key_dn: ldx p_k
         ldy pl_sn,x             ; (sounding already: the mouse's)
         iny
         bne @lt
-        jsr g_shift
+        jsr k_free              ; (HOLD, no voice left: no more of this)
         sta pl_sn,x
         ldy pl_man,x
         tya
@@ -2221,7 +2227,7 @@ key_on2:
         inc nc_a,x
         bcc :++
 :       inc nc_b,x
-:       jsr man_on
+:       jsr key_new
         clc
         rts
 @arp:   pla
@@ -2332,6 +2338,9 @@ ms_lat: ldx #63
         jmp @mark
 @fn:    dex
         bpl @f
+        ldy mman
+        jsr v_full
+        bcs @mark
         ldx #63
 @e:     lda pl_note,x
         and pl_sn,x
@@ -2357,6 +2366,50 @@ ms_lat: ldx #63
 @mark:  lda #$40
         ora mman
         sta mman
+        rts
+; k_free: (key_dn) key p_k's note, as g_shift; no voice left for it: key_dn
+; left, the key not on
+k_free: ldy pl_man,x
+        jsr v_full
+        ldx p_k
+        bcs :+
+        lda pl_note,x
+        jmp g_shift
+:       pla
+        pla
+        rts
+; key_new: man_on for a key's note: no voice left, silent (COUPLE's, a
+; chord's others)
+key_new:
+        pha
+        jsr v_full
+        pla
+        bcs :+
+        jmp man_on
+:       rts
+; v_full: carry set: HOLD's keys go on and off, and each voice channel Y may
+; take is a held note's own (not a layer, a bar: those give way); Y kept
+v_full: lda nolat
+        bne @y
+        tya
+        and #1
+        tax
+        lda m_set,x
+        sta vsetm
+        ldx vlast
+@v:     lda v_cbit,x
+        and vsetm
+        beq @n
+        lda v_state,x
+        cmp #1
+        bne @y
+        lda v_lay,x
+        bne @y
+@n:     dex
+        bpl @v
+        sec
+        rts
+@y:     clc
         rts
         .segment "MIDCODE2"
 ; latch: HOLD without ARP: a key on, again: off (nolat 0; not while REC is
@@ -3531,8 +3584,22 @@ put_n3: ldx #<-1
         ora #'0'
         jmp putc
 
-; status: a message's time over: the notes held again
-status: lda msg_t
+; status: a light for each voice on row V_ROW: free, held, let go, a held
+; note's layer or bar (it gives way to a new note); a message's time over: the notes held again
+status: ldx vlast
+@v:     ldy v_state,x
+        cpy #1
+        bne :+
+        lda v_lay,x
+        beq :+
+        ldy #3
+:       lda vl_ch,y
+        sta SCREEN+V_ROW*40+1,x
+        lda vl_col,y
+        sta COLRAM+V_ROW*40+1,x
+        dex
+        bpl @v
+        lda msg_t
         beq :+
         dec msg_t
         beq msg_off
@@ -5968,7 +6035,7 @@ quit_hook:
         lda #0
         jmp sids_clear
 
-        .segment "ONCE"
+        .segment "INIT"
 ; detect_system: ntsc = 1 on a 60 Hz machine (262 or 263 raster lines,
 ; as KLING finds it)
 detect_system:
@@ -5986,6 +6053,7 @@ detect_system:
         inc ntsc
 @pal:   rts
 
+        .segment "ONCE"
 ; take_args: the command line (SHELL.md, Arguments): ORGEL ["]NAME["]
 ; [,U] [/Dn] -> fname, flen (0: none); /Dn the drive, adrive (0: none),
 ; as MIDIPLAY takes it
@@ -6001,26 +6069,25 @@ take_args:
         bne :+
         iny
         bne :-
-:       ldx #0
+:       ldx #' '                ; "NAME", or NAME up to a space (or a comma)
         cmp #'"'
-        bne @plain
+        bne :+
+        tax
         iny
-:       lda BUF,y               ; "NAME"
+:       stx ta_t
+        ldx #0
+@name:  lda BUF,y
         beq @got
-        cmp #'"'
-        beq @got
-        jsr @add
-        iny
-        bne :-
-@plain: lda BUF,y               ; NAME up to a space or a comma
-        beq @got
-        cmp #' '
+        cmp ta_t
         beq @got
         cmp #','
         beq @got
-        jsr @add
-        iny
-        bne @plain
+        cpx #NAME_MAX
+        bcs :+
+        sta fname,x
+        inx
+:       iny
+        bne @name
 @got:   stx flen
 @sl:    lda BUF,y               ; then /Dn: the drive
         beq @r
@@ -6055,11 +6122,6 @@ take_args:
         bcs @r
         stx adrive
 @r:     rts
-@add:   cpx #NAME_MAX
-        bcs :+
-        sta fname,x
-        inx
-:       rts
 
 
 ; ---------------------------------------------------------------------------
@@ -6091,6 +6153,8 @@ tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_A
 tab_s:  .byte 4, 9, 13, 17, 28      ; the tabs' columns, their lengths
 tab_n:  .byte 4, 3, 3, 5, 5
 bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD ~", KEY_CBM_P, PLAY_T, "{", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE ~", KEY_CBM_D, PLAY_T, "{", KEY_CBM_D, "DRUM {", KEY_CBM_F, "FILL", 0
+vl_ch:  .byte CH_RADIO, CH_RADIO_ON, CH_RADIO_ON, CH_RADIO_ON     ; (status: by v_state)
+vl_col: .byte COL_PAPER, COL_ON, COL_BTN, COL_SEL
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
 txt_held:   .byte "HELD ", 0
@@ -6284,7 +6348,7 @@ ch_mask:
         rts
 @keep:  clc
         rts
-        .segment "ONCE"
+        .segment "INIT"         ; (run before the piano's characters come)
 ; seq_def: the patterns at the start: a bass line in the first
 seq_def:
         jsr seq_clear
@@ -6300,6 +6364,7 @@ seq_def:
         sta q_ss
         rts
 @pat:   .byte 36, 0, 36, 48, 0, 36, 39, 0, 41, 0, 41, 53, 0, 43, 46, 1
+        .segment "ONCE"
         .include "sidfind.inc"
         .assert __BSS_RUN__ + __BSS_SIZE__ <= LIB, lderror, "the variables run into LIB"
 

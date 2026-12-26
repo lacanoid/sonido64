@@ -117,6 +117,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **ORGEL, HARMONIC: HOLD plays no new note when no voice is left** (the user's idea): what is on stays on; take a note off to make room.
+- **ORGEL, HARMONIC: a light for each voice** under the setups (the user: "compact, but lets user see how full the synth is"): empty free, green a held note, cyan its other bars or doubles (they give way to a new note), grey fading out.
 - **ORGEL, HARMONIC: a play triangle** on the buttons that start and stop playing (the user's wish): SPACE PLAY, C= + P PLAY, C= + D DRUM (it was DRUMS: room for the triangle).
 - **ORGEL, HARMONIC: HOLD without ARP makes each key a switch** (the user: "a toggle mode ... so keys toggle notes on and off"): a key puts its note on, again off, so your hands are free for the sliders; HOLD off or RUN/STOP ends them. SUSTAIN stays a pedal.
 - **HARMONIC: ROTOR (F7) is heard at once**, in the notes that sound already, not only the next ones (the user's wish).

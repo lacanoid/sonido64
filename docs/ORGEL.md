@@ -31,7 +31,8 @@ The C64's keyboard is four rows of about 10-12 keys. A layout says what each key
 On one manual (or both, coupled): held keys played one after another.
 
 - **Modes**: UP, DOWN, UP+DOWN, AS PLAYED, RANDOM, CHORD (all at once, retriggered); **range** 1-3 octaves; **rate** 1/4 to 1/32 and triplets, from the tempo; **gate** short to tied.
-- **HOLD**, one toggle: the notes keep playing after the keys are let go; a new chord replaces them. **Without ARP** each key (or a click on the piano) puts its note on, and again off (`latch`; the user: "a toggle mode ... so keys toggle notes on and off"); HOLD off or RUN/STOP lets all go. Meanwhile SUSTAIN, a real pedal, does nothing. Not while REC is on.
+- **The voices' lights** (row 2, `status`), a dot a voice: empty free, green a held note's own, cyan its layers, UNISON's or HARMONIC's bars (they give way), grey let go.
+- **HOLD**, one toggle: the notes keep playing after the keys are let go; a new chord replaces them. **Without ARP** each key (or a click on the piano) puts its note on, and again off (`latch`; the user: "a toggle mode ... so keys toggle notes on and off"); HOLD off or RUN/STOP lets all go. Meanwhile SUSTAIN, a real pedal, does nothing. Not while REC is on. No voice left for a key: it does nothing (`v_full`); COUPLE's second note, a chord's others, stay silent then.
 - On a separate SID's voice where there is one, so it never takes the other manual's voices.
 
 ## The sequencer
