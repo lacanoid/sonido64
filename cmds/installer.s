@@ -67,10 +67,11 @@ KEY_STOP = $03
 
 BAR_ROW  = 1
 STA_ROW  = 24
-DRV_ROW  = 5                    ; the drives' first row
+SRC_ROW  = 4                    ; where from
+DRV_ROW  = 9                    ; the drives' first row
 DRV_1ST  = 8
 DRV_N    = 8                    ; 8 to 15
-FLD_ROW  = 15                   ; the folder's
+FLD_ROW  = 18                   ; the folder's
 PRG_ROW  = 13                   ; the progress bar's
 TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
@@ -121,7 +122,6 @@ start:  lda FA                  ; the disk INSTALLER came from
         bcs :+
         lda #8
 :       sta src
-        sta src0
         jsr sys_init            ; what quit gives back (app.inc)
         lda VIC_MEMSETUP        ; the ROM's upper case and graphics set
         and #$F1
@@ -142,7 +142,7 @@ start:  lda FA                  ; the disk INSTALLER came from
         sta s_on
         sta s_act
         sta s_open
-        sta pk_on
+        sta p_len
         ldx #LF_FILE
         stx flf
         ldx #t_folder_n-1       ; the folder's name: SYS64
@@ -174,114 +174,95 @@ FS_NOAS = 1
         .pushseg
         .segment "HICODE"
 p_welcome:
-        jsr uci_detect          ; (an Ultimate: another disk may be chosen)
+        jsr uci_detect          ; (an Ultimate: disk images too)
         lda #<b_welcome
         ldx #>b_welcome
-        ldy uci_kind
-        beq :+
-        lda #<b_wdisk
-        ldx #>b_wdisk
-:       jsr page
-        lda #0
-        sta where
-        sta inf_ok
+        jsr page
         jsr picture
         say 11, 5, t_w1
         say 12, 5, t_w2
         say 14, 5, t_w3
         say 15, 5, t_w4
         say 16, 5, t_w5
-        lda #<t_wait
-        ldx #>t_wait
-        jsr status
-        jsr inf_read            ; the disk's list
-        bcc :+
-        lda #<t_noinf
-        ldx #>t_noinf
-        jsr status_e
-        jmp @k
-:       jsr on_home             ; (run from an installed one: no)
-        bcc :+
-        lda #<t_ishome
-        ldx #>t_ishome
-        jsr status_e
-        jmp @k
-:       lda s_sel
-        beq :+
-        jsr pk_from
-        jmp @sz
-:       say 19, 5, t_from       ; FROM DRIVE 8: RUN64 2612251346
-        lda src
-        jsr put_dec
-        lda #':'
-        jsr putc
-        lda #' '
-        jsr putc
-        jsr put_label
-@sz:    say 20, 5, t_size       ; 2130 BLOCKS, 111 FILES
-        jsr put_need
         lda #<t_ok
         ldx #>t_ok
         jsr status
-        lda #1
-        sta inf_ok
 @k:     jsr key
         cmp #'C'
         beq @go
         cmp #KEY_RETURN
         beq @go
-        cmp #'D'
-        bne :+
-        ldx uci_kind
-        beq @k
-        jmp p_disk
-:       jsr is_quit
+        jsr is_quit
         bcc @k
         jmp quit
-@go:    lda inf_ok
-        beq @k
-        jmp p_where
+@go:    jmp p_where
         .popseg
 
 ; ---------------------------------------------------------------------------
-; 2. Where to: the drives, the folder
+; 2. Where from (a drive, or a disk image: instpick.inc) and where to: the
+; other drives, the folder. foc: 1 the cursor is on where from
 
+        .pushseg
+        .segment "HICODE"
 p_where:
+        lda #0
+        sta d_ok                ; (the drives: looked for)
+p_where1:                       ; (back from the choice: known)
         lda #<b_where
         ldx #>b_where
         jsr page
-        say 3, 2, t_whdrv
+        lda #0
+        sta foc
+        say SRC_ROW-1, 2, t_whsrc
+        say DRV_ROW-1, 2, t_whdrv
+        jsr draw_fold
+        jsr draw_from
+        lda d_ok
+        bne :+
         lda #<t_look
         ldx #>t_look
         jsr status
         jsr drives
+        inc d_ok
+:       jsr dst_def
+        jsr draw_from
         jsr draw_drives
-        jsr draw_fold
-        say 18, 2, t_needs
-        jsr put_need
-        lda #<t_whelp
-        ldx #>t_whelp
-        ldy dst
-        bne :+
+        lda #<t_wait
+        ldx #>t_wait
+        jsr status
+        jsr src_info
+        lda inf_ok
+        beq @k
+        lda dst
+        bne @help
         lda #<t_nodrv
         ldx #>t_nodrv
         jsr status_e
         jmp @k
-:       jsr status
+@draw:  jsr draw_from
+        jsr draw_drives
+@help:  jsr help
 @k:     jsr key
         cmp #KEY_DOWN
         beq @dn
         cmp #KEY_UP
         beq @up
+        cmp #'S'
+        beq @src
         cmp #'F'
-        beq @fold
+        beq @fo
         cmp #'N'
-        beq @fold
-        cmp #'I'
-        beq @inst
+        bne :+
+@fo:    jmp @fold
+:       cmp #'I'
+        beq @in
         cmp #KEY_RETURN
-        beq @inst
-        cmp #'B'
+        bne :+
+        ldx foc
+        bne @src
+@in:    jmp @inst
+@src:   jmp p_disk
+:       cmp #'B'
         beq @back
         cmp #KEY_LEFT
         beq @back
@@ -289,46 +270,173 @@ p_where:
         bcc :+
         cmp #DRV_CLICK+DRV_N
         bcs :+
-        sbc #DRV_CLICK-DRV_1ST-1 ; (carry clear)
-        jsr can_be
-        bcs @k
-        stx dst
+        sbc #DRV_CLICK-1        ; (carry clear)
+        tax
+        lda d_row,x
+        beq @k
+        sta dst
+        lda #0
+        sta foc
         jmp @draw
 :       jsr is_quit
         bcc @k
         jmp quit
 @back:  jmp p_welcome
-@dn:    ldx dst                 ; the next drive that will do
-        beq @k
+@k2:    jmp @k
+@dn:    lda dst
+        beq @k2
+        ldx foc                 ; from where from: to the drives
+        beq :+
+        dec foc
+        jmp @draw
+:       tax                     ; the next drive that will do
 :       inx
         cpx #DRV_1ST+DRV_N
-        bcs @k
+        bcs @k2
         txa
         jsr can_be
         bcs :-
         stx dst
-        bcc @draw
-@up:    ldx dst
-        beq @k
+        jmp @draw
+@up:    lda foc
+        bne @k2
+        ldx dst
+        beq @top
 :       dex
         cpx #DRV_1ST
-        bcc @k
+        bcc @top
         txa
         jsr can_be
         bcs :-
         stx dst
-@draw:  jsr draw_drives
-        jmp @k
+        jmp @draw
+@top:   inc foc
+        jmp @draw
 @fold:  jsr type_fold
         jmp @k
-@inst:  lda dst
-        beq @k
+@inst:  lda inf_ok              ; (why not: on the status line)
+        bne :+
+        jsr src_why
+        jmp @k
+:       lda dst
+        beq @k1
         lda flen
         beq @fold
         jsr dest                ; the folder made, asked when it is there
-        bcs :+
+        bcs @k1
         jmp p_copy
-:       jmp @k                  ; (why, or CANCELLED, on the status line)
+@k1:    jmp @k                  ; (why, or CANCELLED, on the status line)
+
+help:   lda #<t_whelp
+        ldx #>t_whelp
+        ldy foc
+        beq :+
+        lda #<t_shelp
+        ldx #>t_shelp
+:       jmp status
+
+; draw_from: where from: the drive's row, or the image's path (its end)
+draw_from:
+        ldy #COL_PAPER
+        lda foc
+        beq :+
+        ldy #COL_SEL
+:       lda #SRC_ROW
+        ldx #2
+        jsr row_col
+        lda #SRC_ROW
+        ldx #3
+        jsr at
+        lda s_sel
+        bne :+
+        lda src
+        ldy d_ok
+        bne drv_text
+        jmp drv_num
+:       lda s_plen              ; (its last 34)
+        sec
+        sbc #34
+        bcs :+
+        lda #0
+:       tax
+:       lda s_path,x
+        jsr pk_put
+        inx
+        cpx s_plen
+        bcc :-
+        rts
+
+; drv_text: drive A's row at dp: " 8  1581   what it says"; drv_num: its
+; number alone
+drv_text:
+        pha
+        jsr drv_num
+        lda #' '
+        jsr putc
+        jsr putc
+        pla
+        sta pk_i
+        tax
+        lda d_kind-DRV_1ST,x
+        asl a
+        tax
+        lda t_kinds,x
+        pha
+        lda t_kinds+1,x
+        tax
+        pla
+        jsr puts
+        lda pk_i
+        sec
+        sbc #DRV_1ST
+        jsr d_at
+        ldy #0
+:       lda (cp),y
+        sty ty
+        jsr putc
+        ldy ty
+        iny
+        cpy #22
+        bcc :-
+        rts
+drv_num:
+        cmp #10                 ; (right-aligned)
+        bcs :+
+        pha
+        lda #' '
+        jsr putc
+        pla
+:       jmp put_dec
+
+; src_info: the source's INSTALL.INF: its label, its size; inf_ok, or why
+; not on the status line
+src_info:
+        jsr inf_read
+        lda #1
+        bcc :+
+        lda #0
+:       sta inf_ok
+        beq src_why
+        jsr on_home             ; (an installed one: no)
+        bcc :+
+        dec inf_ok
+        lda #<t_ishome
+        ldx #>t_ishome
+        jmp status_e
+:       lda #SRC_ROW+1
+        ldx #7
+        jsr at
+        jsr put_label
+        lda #SRC_ROW+2
+        ldx #7
+        jsr at
+        jsr put_need
+        jmp help
+src_why:
+        lda #<t_noinf
+        ldx #>t_noinf
+        jmp status_e
+        .popseg
 
 DRV_CLICK = $E0
 
@@ -344,8 +452,7 @@ can_be: tax
 @no:    sec
         rts
 
-; drives: 8 to 15: d_kind, d_txt (common/drive_id.inc); dst: as it was, or
-; the first with folders (the Ultimate's, CMD's, sd2iec), or the first
+; drives: 8 to 15: d_kind, d_txt (common/drive_id.inc)
 drives: lda VIC_SPENA           ; (no sprite over the bus: MIDIPLAY's
         pha                     ;  cmd_open says why)
         lda #0
@@ -385,6 +492,10 @@ drives: lda VIC_SPENA           ; (no sprite over the bus: MIDIPLAY's
         bcc @l
         pla
         sta VIC_SPENA
+        rts
+; dst_def: dst: as it was, or the first with folders (the Ultimate's,
+; CMD's, sd2iec), or the first
+dst_def:
         lda dst
         beq :+
         jsr can_be
@@ -426,74 +537,52 @@ d_at:   tax                     ; cp = d_txt + 24 A
         bcs :-
 :       rts
 
-; draw_drives: a row a drive that is there: " 8  1581  what it says"
+; draw_drives: a row a drive that will do, d_row its number; the one the
+; source is on is left out
 draw_drives:
         lda #DRV_1ST
         sta dn
-@l:     lda dn
-        sec
-        sbc #DRV_1ST-DRV_ROW
+        lda #0
         sta tr
+@l:     lda dn
+        jsr can_be
+        bcs @n
         ldy #COL_PAPER
-        lda dn
-        cmp dst
+        cpx dst
         bne :+
         ldy #COL_SEL
-:       lda tr
-        ldx #2
-        jsr row_col             ; (columns 2 to 37)
-        lda tr
-        ldx #3
-        jsr at
-        ldx dn
-        lda d_kind-DRV_1ST,x
-        bne :+
-        jmp @n
-:       lda dn                  ; the number, right-aligned
-        cmp #10
-        bcs :+
-        lda #' '
-        jsr putc
+        lda foc                 ; (the cursor is on where from)
+        beq :+
+        ldy #COL_BTN
+:       jsr @row
         lda dn
-:       jsr put_dec
-        lda #' '
-        jsr putc
-        jsr putc
-        ldx dn
-        lda dn
-        cmp src
-        bne :+
-        lda #<t_isrc
-        ldx #>t_isrc
-        jsr puts
-        jmp @n
-:       lda d_kind-DRV_1ST,x
-        asl a
-        tax
-        lda t_kinds,x
-        pha
-        lda t_kinds+1,x
-        tax
-        pla
-        jsr puts
-        lda dn
-        sec
-        sbc #DRV_1ST
-        jsr d_at
-        ldy #0
-:       lda (cp),y
-        sty ty
-        jsr putc
-        ldy ty
-        iny
-        cpy #22
-        bcc :-
+        jsr drv_text
 @n:     inc dn
         lda dn
         cmp #DRV_1ST+DRV_N
+        bcc @l
+        lda #0                  ; the rows left: blank
+        sta dn
+:       ldy tr
+        cpy #DRV_N
         bcs @r
-        jmp @l
+        ldy #COL_PAPER
+        jsr @row
+        jmp :-
 @r:     rts
+@row:   ldx tr                  ; the next row, in colour Y, at its column 3
+        lda dn
+        sta d_row,x
+        inc tr
+        txa
+        clc
+        adc #DRV_ROW
+        pha
+        ldx #2
+        jsr row_col
+        pla
+        ldx #3
+        jmp at
 
 draw_fold:
         lda #FLD_ROW
@@ -2154,6 +2243,11 @@ mouse:  jsr mouse_get
         lda #'F'
         sec
         rts
+:       cmp #SRC_ROW
+        bne :+
+        lda #'S'
+        sec
+        rts
 :       sec
         sbc #DRV_ROW
         bcc @no
@@ -2609,7 +2703,7 @@ t_run64: .byte "RUN64"          ; the file whose field HOME: is filled
 N_RUN64 = * - t_run64
 
 b_welcome: .byte " ^CONTINUE ^QUIT", 0
-b_where:   .byte " ^INSTALL ^FOLDER ^BACK ^QUIT", 0
+b_where:   .byte " ^INSTALL ^SOURCE ^FOLDER ^BACK ^QUIT", 0
 b_copy:    .byte 0
 b_done:    .byte " ^QUIT", 0
 b_fail:    .byte " ^TRY AGAIN ^QUIT", 0
@@ -2617,23 +2711,21 @@ b_fail:    .byte " ^TRY AGAIN ^QUIT", 0
 t_title: .byte "INSTALLER  V", INSTALLER_VERSION, " ", 0
 t_w1:    .byte "WELCOME. THIS PUTS RUN64 IN A", 0
 t_w2:    .byte "FOLDER OF A BIG DRIVE.", 0
-t_w3:    .byte "EVERYTHING ON THIS DISK IS COPIED;", 0
+t_w3:    .byte "EVERYTHING ON ITS DISK IS COPIED;", 0
 t_w4:    .byte "FILES OF YOUR OWN ARE LEFT ALONE.", 0
 t_w5:    .byte "THE DISK ITSELF DOES NOT CHANGE.", 0
-t_from:  .byte "FROM DRIVE ", 0
-t_size:  .byte 0
 t_blocks: .byte " BLOCKS, ", 0
 t_files: .byte " FILES", 0
 t_wait:  .byte "ONE MOMENT", 0
 t_ok:    .byte "RETURN GOES ON", 0
 t_noinf: .byte "NO INSTALL.INF ON THIS DISK", 0
-t_ishome: .byte "START ME FROM RUN64'S DISK, NOT HERE", 0
+t_ishome: .byte "AN INSTALLED RUN64, NOT ITS DISK", 0
 t_whdrv: .byte "INSTALL ON:", 0
 t_look:  .byte "LOOKING FOR DRIVES", 0
 t_nodrv: .byte "NO OTHER DRIVE TO INSTALL ON", 0
-t_isrc:  .byte "THE DISK INSTALLED FROM", 0
+t_whsrc: .byte "INSTALL FROM:", 0
 t_fold:  .byte "FOLDER: ", 0
-t_needs: .byte "NEEDS   ", 0
+t_shelp: .byte "RETURN: ANOTHER DRIVE OR DISK", 0
 t_whelp: .byte "CRSR CHOOSES, RETURN INSTALLS", 0
 t_type:  .byte "TYPE THE FOLDER'S NAME, THEN RETURN", 0
 t_qflat: .byte "NO FOLDERS THERE. IN ITS ROOT? (Y/N)", 0
@@ -2757,6 +2849,9 @@ dn:      .res 1
 d_kind:  .res DRV_N
 d_txt:   .res DRV_N*24
 where:   .res 1
+foc:     .res 1                 ; 1: the cursor on where from
+d_ok:    .res 1                 ; 1: the drives known
+d_row:   .res DRV_N             ; the rows' drives
 bkey:    .res 1
 kcol:    .res 1
 bar_key: .res 40

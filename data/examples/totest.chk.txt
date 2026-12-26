@@ -12,7 +12,7 @@ Waiting for these
 These first, please: the next steps
 depend on them.
 
-[ ] INSTALLER: D, CHOOSE A .D81: OK?
+[ ] INSTALLER: S, CHOOSE A .D81: OK?
 [ ] 10: HELP PIP FROM ANOTHER FOLDER?
 [ ] KICK64: 10 SAYS RUN64 INSTALLED?
 [ ] KICK64: 0, RETURN: BENCH FROM 10?

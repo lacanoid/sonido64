@@ -3,7 +3,8 @@
 ; Fast reading): the disk it is on is a .d81 in the Ultimate's storage, so
 ; its files are read from there by the command interface's DOS target, not
 ; over the serial bus. Nothing says which file is mounted: the .d81 files
-; in the likely folders (s_folds) are looked at, and it is the one when its
+; there are looked at, all folders, the top's first, for half a minute at
+; most, and it is the one when its
 ; INSTALL.INF is, byte for byte, the one read from the disk. Each file's sum
 ; is checked as before. Target 1 (instult.inc writes with 2: both open at
 ; once); the image stays open; at 1 MHz (u_slow). Anything wrong: s_on 0,
@@ -15,8 +16,8 @@
 ;   s_bad    no more of it (X = why)
 ;   s_end    the image closed
 ;   s_row    under the time: direct, or over the bus and why
-; s_why: 1 no .d81 in those folders, 2 none is this disk's, 3 not read, 4 a
-; sum wrong
+; s_why: 1 no .d81 there, 2 none is this disk's, 3 not read, 4 a sum wrong,
+; 5 not found in the half minute
 ; An image chosen (s_sel, instpick.inc): that one, and no bus to go back to
 ; ===========================================================================
 
@@ -24,6 +25,9 @@ S_DOS  = 1                      ; the DOS target
 S_TRKS = 80                     ; a 1581's tracks, 40 blocks each
 S_DIRT = 40                     ; its directory: 40/3 on
 S_DIRS = 3
+S_SECS = $30                    ; seconds, BCD
+Q_AT   = INF_END+$1200          ; (past an INSTALL.INF read to FBUF)
+Q_END  = $8000                  ; (PK_AT)
 
         .pushseg
         .segment "HICODE"
@@ -42,39 +46,105 @@ s_find: lda #0
         inc s_on
 @r:     rts
 @look:  say PRG_ROW+2, 11, t_sfind
-        ldx #0                  ; the folders, one after another
-@f:     ldy #0
-:       lda s_folds,x
-        beq :+
-        sta p_path,y
-        inx
-        iny
-        bne :-
-:       sty p_len
-        tya
-        beq @r                  ; (the last: none of them)
-        inx
-        stx s_c
-        jsr pk_list
+        lda #<Q_AT              ; the folders still to look in: none
+        sta qh
+        sta qt
+        lda #>Q_AT
+        sta qh+1
+        sta qt+1
+        lda #0                  ; the top
+        sta p_len
+@f:     jsr pk_list
         bcs @nf
         lda #0
         sta s_i
-@e:     lda s_i                 ; their .d81 files
+@e:     lda s_i                 ; its .d81 files, its folders for later
         cmp pk_n
         bcs @nf
+        lda CIA2_TODM           ; (tm_start: from 0)
+        bne @late
+        lda CIA2_TODS
+        cmp #S_SECS
+        bcs @late
+        lda STKEY
+        cmp #$7F
+        beq @end
+        lda s_i
         jsr pk_ent
         inc s_i
-        ldy #0
-        lda (cp),y
-        bne @e
         jsr pk_file
         bcs @e
-        jsr s_isit
+        ldy #0
+        lda (cp),y
+        beq :+
+        jsr q_add
+        jmp @e
+:       jsr s_isit
         bcs @e
         inc s_on
+        bne @end
+@late:  lda #5
+        sta s_why
+@end:   lda #0                  ; (the page for where from: at the top)
+        sta p_len
         rts
-@nf:    ldx s_c
-        jmp @f
+@nf:    jsr q_get
+        bcc @f
+        bcs @end
+
+; q_add: s_path one of the folders to look in later (no room: not); q_get:
+; p_path = the next one. Carry set: none
+q_add:  lda qt
+        sta bp
+        lda qt+1
+        sta bp+1
+        cmp #>(Q_END-$100)
+        bcs @r
+        ldy #0
+        lda s_plen
+        sta (bp),y
+:       lda s_path,y
+        iny
+        sta (bp),y
+        cpy s_plen
+        bne :-
+        tya
+        sec
+        adc qt
+        sta qt
+        bcc @r
+        inc qt+1
+@r:     rts
+q_get:  lda qh
+        sta bp
+        cmp qt
+        bne :+
+        lda qh+1
+        cmp qt+1
+        beq @no
+:       lda qh+1
+        sta bp+1
+        ldy #0
+        lda (bp),y
+        beq @no
+        cmp #U_PMAX+1
+        bcs @no
+        sta p_len
+:       iny
+        lda (bp),y
+        sta p_path-1,y
+        cpy p_len
+        bne :-
+        tya
+        sec
+        adc qh
+        sta qh
+        bcc :+
+        inc qh+1
+:       clc
+        rts
+@no:    sec
+        rts
 
 ; s_isit: s_path the mounted disk's file (its list the disk's)? Carry
 ; clear: yes, open
@@ -503,15 +573,14 @@ s_r:    rts
 t_sdir: .byte "READING: DIRECT", 0
 t_sbus: .byte "READING: BUS ", 0
 t_sfind: .byte "FINDING THE IMAGE", 0
-s_folds: .byte "/SD/RUN64", 0, "/SD", 0, "/USB0/RUN64", 0, "/USB0", 0
-         .byte "/USB1/RUN64", 0, "/USB1", 0, "/USB2/RUN64", 0, "/USB2", 0, 0
 
         .segment "HIBSS"
 s_on:   .res 1                  ; 1: files are read there
 s_act:  .res 1                  ; 1: a file goes on there (more)
 s_open: .res 1                  ; 1: the image is open
 s_why:  .res 1
-s_c:    .res 1
+qh:     .res 2                  ; the folders to look in: the next, the end
+qt:     .res 2
 s_i:    .res 1
 s_d0:   .res 2
 s_e:    .res 1

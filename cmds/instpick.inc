@@ -1,26 +1,26 @@
 ; ===========================================================================
-; instpick.inc - INSTALLER's disk page (docs/INSTALL.md, The disk image):
-; the .d81 to install from, chosen in the Ultimate's folders (the DOS
-; target 2: nothing is written yet). Chosen, it is the source alone: it need
-; not be mounted (s_sel 1, s_path; src 0, no drive); else the disk INSTALLER
-; came from (src0).
+; instpick.inc - INSTALLER's page for where from (docs/INSTALL.md, Where
+; from): the drives, and on an Ultimate the folders of its storage (the DOS
+; target 2: nothing is written yet) with their .d81 files. An image chosen
+; is the source alone: it need not be mounted (s_sel 1, s_path; src 0, no
+; drive); else the drive src.
 ;
-;   p_disk    the page; it ends in p_welcome
+;   p_disk    the page; it ends in p_where1
 ;   pk_list   the folder p_path: its folders and .d81 files at PK_AT, pk_n
 ;             of them, PK_E bytes each: 1 a folder, the length, the name.
-;             Carry set: no such folder
+;             Carry set: no such folder. pk_more: on after the ones there
 ;   pk_ent    cp = entry A
 ;   pk_file   s_path = p_path/ and the entry at cp
 ; ===========================================================================
 
-PK_AT  = $9000                  ; the list: past what INSTALL.INF takes in FBUF
+PK_AT  = $8000                  ; the list: past what INSTALL.INF takes in FBUF
 PK_E   = 64
-PK_MAX = 128
+PK_MAX = 255
 PK_LEN = PK_E-3                 ; a name at most
 PK_ROW = 5
 PK_ROWS = 17
 PK_CLICK = $E0                  ; (a row clicked: + n)
-        .assert PK_AT >= FBUF+(INF_END-INF)+$200, error, "the list and INSTALL.INF"
+        .assert PK_AT >= FBUF+(INF_END-INF), error, "the list and INSTALL.INF"
         .assert PK_AT+PK_E*PK_MAX <= FBUF_END, error, "the list: room"
 
         .pushseg
@@ -30,34 +30,37 @@ p_disk: lda #<b_disk
         jsr page
         lda #2
         sta where
-        lda pk_on               ; the first time: /SD/RUN64
-        bne @list
-        inc pk_on
-        ldx #pk_t0_n-1
-:       lda pk_t0,x
-        sta p_path,x
-        dex
-        bpl :-
-        lda #pk_t0_n
-        sta p_len
 @list:  lda #<t_wait
         ldx #>t_wait
         jsr status
-        jsr pk_list
+        lda #0
+        sta pk_n
+        sta pk_sel
+        ldx p_len
+        bne :+
+        jsr pk_drvs             ; the top: the drives first
+        lda uci_kind
+        beq @got
+:       jsr pk_more
         bcc @got
         lda p_len               ; not there: the one above
         beq @got
         jsr pk_cut
         jmp @list
 @got:   lda #0
-        sta pk_sel
         sta pk_top
+        sta pk_arm
         lda #<t_pkhelp
         ldx #>t_pkhelp
         ldy pk_n
         bne :+
         lda #<t_pknone
         ldx #>t_pknone
+:       ldy pk_n                ; (as many as there is room for)
+        iny
+        bne :+
+        lda #<t_pkfull
+        ldx #>t_pkfull
 :       jsr status
 @draw:  jsr pk_draw
 @k:     jsr key
@@ -84,9 +87,6 @@ p_disk: lda #<b_disk
         cmp #'B'
         bne :+
         jmp @back
-:       cmp #'D'
-        bne :+
-        jmp @drive
 :
         cmp #PK_CLICK
         bcc :+
@@ -97,9 +97,13 @@ p_disk: lda #<b_disk
         adc pk_top
         cmp pk_n
         bcs @k
-        cmp pk_sel              ; (again: opened)
-        beq @op
-        sta pk_sel
+        cmp pk_sel              ; (clicked again in this list: opened)
+        bne :+
+        ldx pk_arm
+        bne @op
+:       sta pk_sel
+        ldx #1
+        stx pk_arm
         jmp @draw
 :       jsr is_quit
         bcc @k
@@ -130,17 +134,21 @@ p_disk: lda #<b_disk
         beq @back
         jsr pk_cut
         jmp @list
-@back:  jmp p_welcome
-@drive: lda #0                  ; the disk INSTALLER came from
+@back:  jmp p_where1
+@drv:   sta src                 ; a drive
+        lda #0
         sta s_sel
-        lda src0
-        sta src
-        jmp p_welcome
+        beq @back
 @open:  lda pk_sel
         cmp pk_n
         bcs @k0
         jsr pk_ent
-        jsr pk_file
+        ldy #0
+        lda (cp),y
+        beq :+
+        cmp #$10
+        bcc @drv
+:       jsr pk_file
         bcs @k0                 ; (too long a path)
         ldy #0
         lda (cp),y
@@ -156,7 +164,30 @@ p_disk: lda #<b_disk
         sta s_sel
         lda #0
         sta src
-        jmp p_welcome
+        jmp p_where1
+
+; pk_drvs: the drives that are there, pk_sel the source
+pk_drvs:
+        lda #DRV_1ST
+        sta dn
+@l:     ldx dn
+        lda d_kind-DRV_1ST,x
+        beq @n
+        cpx src
+        bne :+
+        lda pk_n
+        sta pk_sel
+:       lda pk_n
+        jsr pk_ent
+        inc pk_n
+        ldy #0
+        lda dn
+        sta (cp),y
+@n:     inc dn
+        lda dn
+        cmp #DRV_1ST+DRV_N
+        bcc @l
+        rts
 
 ; pk_cut: p_path without its last part
 pk_cut: ldx p_len
@@ -209,12 +240,13 @@ pk_ent: pha                     ; PK_AT + 64 A
         rts
 
 pk_list:
+        lda #0
+        sta pk_n
+pk_more:
         jsr u_slow
         jsr @go
         jmp u_fast
-@go:    lda #0
-        sta pk_n
-        lda #U_DOS              ; CHANGE_DIR, the path ("/": the top), $00
+@go:    lda #U_DOS              ; CHANGE_DIR, the path ("/": the top), $00
         sta u_cb
         lda #$11
         sta u_cb+1
@@ -376,7 +408,14 @@ pk_draw:
         cmp pk_n
         bcs @n
         jsr pk_ent
-        jsr pk_name
+        ldy #0
+        lda (cp),y
+        beq :+
+        cmp #$10
+        bcs :+
+        jsr drv_text            ; (a drive)
+        jmp @n
+:       jsr pk_name
         ldy #0
         lda (cp),y
         beq @n
@@ -391,8 +430,9 @@ pk_draw:
 @n:     inc pk_r
         lda pk_r
         cmp #PK_ROWS
-        bcc @row
-        rts
+        bcs :+
+        jmp @row
+:       rts
 
 ; pk_name: the name at cp, 30 characters of it
 pk_name:
@@ -430,33 +470,6 @@ pk_click:
 @no:    clc
         rts
 
-; pk_from: on the first page: the image's name (row 18), INSTALL.INF's label
-pk_from:
-        lda #18
-        ldx #5
-        jsr at
-        lda #<t_pkfr
-        ldx #>t_pkfr
-        jsr puts
-        ldx s_plen              ; its last part
-:       dex
-        lda s_path,x
-        cmp #'/'
-        bne :-
-        lda #29                 ; (as much as there is room for)
-        sta pk_l
-:       inx
-        cpx s_plen
-        bcs :+
-        lda s_path,x
-        jsr pk_put
-        dec pk_l
-        bne :-
-:       lda #19
-        ldx #5
-        jsr at
-        jmp put_label
-
 ; src_on, src_off: the source for INSTALL.INF: the drive's command channel,
 ; or the image opened
 src_on: lda s_sel
@@ -480,27 +493,23 @@ src_off:
         sta s_on
         jmp s_end
 
-b_disk:  .byte " ^OPEN ^UP ^DRIVE'S ^BACK ^QUIT", 0
-b_wdisk: .byte " ^CONTINUE ^DISK ^QUIT", 0
-t_pkhelp: .byte "RETURN: THE DISK TO INSTALL FROM", 0
+b_disk:  .byte " ^OPEN ^UP ^BACK ^QUIT", 0
+t_pkhelp: .byte "A DRIVE OR A .D81 TO INSTALL FROM", 0
 t_pknone: .byte "NO FOLDERS, NO .D81 HERE", 0
 t_pkdir: .byte "DIR", 0
-t_pkfr:  .byte "FROM ", 0
+t_pkfull: .byte "ONLY THE FIRST 255 ARE SHOWN", 0
 pk_ext:  .byte ".D81"
-pk_t0:   .byte "/SD/RUN64"
-pk_t0_n = * - pk_t0
 
         .segment "HIBSS"
-src0:    .res 1                 ; the drive INSTALLER came from
 s_sel:   .res 1                 ; 1: an image was chosen,
 s_path:  .res U_PMAX+1          ;  its path; or the one found (s_find)
 s_plen:  .res 1
-pk_on:   .res 1
 p_path:  .res U_PMAX+1          ; the folder; no "/" at its end: the top 0
 p_len:   .res 1
 pk_n:    .res 1
 pk_sel:  .res 1
 pk_top:  .res 1
+pk_arm:  .res 1                 ; 1: pk_sel by a click
 pk_l:    .res 1
 pk_r:    .res 1
 pk_i:    .res 1
