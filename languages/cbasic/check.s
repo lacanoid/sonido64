@@ -1,4 +1,4 @@
-; BASCOMP's runtime against BASIC's own arithmetic: every pair of the numbers
+; CBASIC's runtime against BASIC's own arithmetic: every pair of the numbers
 ; at tv, by + - * / INT(/) and compared, the same to the last bit; the
 ; loop limits. Prints how many differ (0). fv: the same numbers, floating.
         .include "rom.inc"

@@ -258,6 +258,8 @@ asy:    JSR epop
         JSR setlocal
         JMP as3
 as2:    JSR setglobal
+        LDA #1                  ; (0.24) not saved (nmleave)
+        STA WSCH
 as3:    LDA #1
         STA SHY
         RTS

@@ -15,7 +15,7 @@ import re, sys
 
 # each item on one disk, the one it is best tried on (no item twice)
 LANG = set('FORTRAN FORTRAN128 COBOL COBOL128 APL APL128 LIFE LIFESND BREAKOUT '
-           'BREAKOUT.FOR POLYSORT FFT LANGUAGES FORTH ALJABR XBASE'.split())
+           'BREAKOUT.FOR POLYSORT FFT LANGUAGES FORTH ALJABR XBASE CBASIC'.split())
 CLI = set('CLI CLI128 IMON IMON128 CHOOSE PIP DUP UPDATEDB VI128 STARTUP.BAT BATCH'.split())
 
 
@@ -42,6 +42,7 @@ RUN = {
     'FORTRAN': ('FORTRAN', {'languages'}), 'COBOL': ('COBOL', {'languages'}),
     'APL': ('APL', {'languages'}), 'FORTH': ('FORTH', {'languages'}),
     'ALJABR': ('ALJABR', {'languages'}), 'XBASE': ('XBASE', {'languages'}),
+    'CBASIC': ('CBASIC', {'languages'}),
 }
 
 

@@ -636,10 +636,10 @@ $(LESSONS_D81): $(call DISK_NEEDS,lessons)
 # languages/*.r64, and C128 builds, *128.prg, built by their own scripts
 # there; their programs, languages/disk, by languages/make_disks.py)
 LANG_D81 = $(BUILD)/languages.d81
-LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64 languages/forth/forth.r64 languages/aljabr/aljabr.r64 languages/xbase/xbase.r64
+LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64 languages/forth/forth.r64 languages/aljabr/aljabr.r64 languages/xbase/xbase.r64 languages/cbasic/cbasic.r64
 # BENCHMARKS (the user, 2026-12-13: "make more language demos. this time
 # in a folder "benchmarks""): each in FORTRAN, COBOL, APL and BASIC V2
-# (NAME.BAS, a PRG tokenized here), docs/LANGUAGES.md
+# (NAME, a PRG tokenized here; NAME.BAS its text, for CBASIC), docs/LANGUAGES.md
 $(BUILD)/bench_%.prg: languages/benchmarks/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
 LANG_APPS_PRG = $(BUILD)/appslang.prg

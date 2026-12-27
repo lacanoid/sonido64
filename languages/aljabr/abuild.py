@@ -21,7 +21,7 @@ import build as fbuild
 import asm6502
 import squeeze as sq
 
-VERSION = '0.04'
+VERSION = '0.05'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT'), (22, '.ALJ/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'

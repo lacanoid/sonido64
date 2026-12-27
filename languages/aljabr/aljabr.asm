@@ -196,7 +196,10 @@ nmquit: LDA ATPR
         BNE nmq1
         LDX qu_sp
         TXS
-        JMP shquit
+        LDA DIRTY               ; (0.05) not saved: asked first, as Q does
+        BEQ nmq0
+        JMP cb1
+nmq0:   JMP shquit
 nmq1:   JMP wsgo
 clroot: LDX #NROOT+NROOT-1
         LDA #0

@@ -4,16 +4,17 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.25 (C128 0.27) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 73 blocks | FORTRAN128, 77 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.24 (C128 0.26) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 93 blocks | COBOL128, 95 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.23 (C128 0.23) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 121 blocks | APL128, 128 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
-| RUN64 FORTH 0.07 (C128 0.07) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 211 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 103 blocks | FORTH128, 106 blocks | [README](../languages/forth/README.md) |
-| RUN64 ALJABR64 0.04 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
+| RUN64 FORTRAN 0.26 (C128 0.28) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs) | FORTRAN.R64, 75 blocks | FORTRAN128, 78 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.25 (C128 0.27) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 95 blocks | COBOL128, 97 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 APL 0.24 (C128 0.24) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 122 blocks | APL128, 129 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTH 0.08 (C128 0.08) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 211 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 105 blocks | FORTH128, 107 blocks | [README](../languages/forth/README.md) |
+| RUN64 ALJABR64 0.05 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
 | RUN64 XBASE 0.01 | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs ([XBASE.md](XBASE.md)) | XBASE.R64, 77 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
+| RUN64 CBASIC V2 (0.01) | Compiled BASIC: BASIC V2 with numbers (no strings yet), compiled by `RUN`; hex numbers `$D020` ([CBASIC.md](CBASIC.md)) | CBASIC.R64, 63 blocks | – | [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md) |
 
-**Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); BASCOMP, a compiler for BASIC programs ([BASCOMP.md](BASCOMP.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
+**Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); the rest of CBASIC ([CBASIC.md](CBASIC.md#steps)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
-**The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the six apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
+**The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the seven apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
 **C128 mode**: the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16); bank 1 for FORTRAN128's source, COBOL128's source while RUN runs and APL128's globals.
 
@@ -76,7 +77,7 @@ The same set in each, spelt as the language spells things:
 | **run a program, come back** (0.14) | `RUN "NAME"` | `RUN "NAME"` | `)RUN NAME` |
 | **the file worked on** (FORTRAN 0.17, COBOL 0.16) | set by `LOAD`, `SAVE "NAME"`, `NEW "NAME"`, a file from Bench; `SAVE` alone saves it there, on its drive; `NEW` forgets it | the same | - |
 | **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F4 `DIR *` (0.25), F6 `MAKE"`, F8 `SAVE` (0.17, COBOL 0.16: the file worked on) | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE` (0.23: at once) |
-| **RUN/STOP + RESTORE** (0.15) | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: EXIT. A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
+| **RUN/STOP + RESTORE** (0.15) | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: out, but a program not saved is asked about first (0.86: Y saves it, N leaves, RUN/STOP stays; `EXIT` does not ask). A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
 | **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80) | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen, a long line's two rows always; past the end, empty rows (FORTRAN 0.23, COBOL 0.21); C= + CRSR down: the bottom row; C= + CRSR right: the line's end ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start; 0.21: as FORTRAN's, the empty rows and C= keys too ([apl/README.md](../languages/apl/README.md#how-it-works)) |
 | **RUN/STOP at the prompt** (release 0.80, APL 0.19) | the sounds off: the three gates, the volume | the same | the same |
 | **files** (0.15) | `OPEN (2, FILE='HISCORE', STATUS='REPLACE')` (`'NEW'`, `'OLD'`, `POSITION='APPEND'`), `WRITE (2,*)`, `READ (2,*)`, `CLOSE (2)` | `SELECT F ASSIGN TO "HISCORE"`, `FD F`; `OPEN INPUT\|OUTPUT\|EXTEND F`, `READ F [INTO X] AT END ... NOT AT END ... END-READ`, `WRITE REC [FROM X]`, `CLOSE F` | `'HISCORE' ⎕FWRITE X`, `⎕FREAD 'HISCORE'` (whole files; `⍎` for numbers) |
@@ -190,7 +191,7 @@ The 1401's side from [Wikipedia's IBM 1401](https://en.wikipedia.org/wiki/IBM_14
 
 ## Benchmarks
 
-The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`) and C64 BASIC V2 (`.BAS`, a program), each printing its result and the time it took (the timer above; BASIC's `TI`):
+The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`) and BASIC V2 (`.BAS`, text for CBASIC; the name alone, a program for BASIC), each printing its result and the time it took (the timer above; BASIC's `TI`):
 
 - **LOOP**: count to 10000 in a loop (APL: by tail recursion, 10000 calls).
 - **SIEVE**: the primes up to 250, Eratosthenes' way (53; APL: with whole vectors, a mask per number up to 15).
@@ -199,12 +200,12 @@ The BENCHMARKS folder on the disk (`languages/benchmarks/`): four small programs
 
 Jiffies (1/60 s; fewer is faster), measured 2026-12-13 (APL: 2026-12-18, 0.16; SIEVE 18% faster with small numbers; FORTH 0.02, FILL 0.03: 2026-12-19; FORTH128 0.04: 2026-12-20) in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
-| C64 | FORTRAN | COBOL | APL | FORTH | BASIC V2 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| LOOP | 175 | 3906 | 21213 | 110 | 2501 |
-| SIEVE | 23 | 665 | 3601 | 15 | 345 |
-| MULT | 109 | 1592 | 1022 | 107 | 868 |
-| FILL | 101 | 1857 | 11017 | 84 | 2438 |
+| C64 | FORTRAN | COBOL | APL | FORTH | CBASIC | BASIC V2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LOOP | 175 | 3906 | 21213 | 110 | 212 | 2501 |
+| SIEVE | 23 | 665 | 3601 | 15 | 31 | 345 |
+| MULT | 109 | 1592 | 1022 | 107 | 120 | 868 |
+| FILL | 101 | 1857 | 11017 | 84 | 146 | 2438 |
 
 | C128 mode | FORTRAN128 | COBOL128 | APL128 | FORTH128 | BASIC 7 |
 | --- | ---: | ---: | ---: | ---: | ---: |

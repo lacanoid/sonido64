@@ -650,6 +650,7 @@ FACSGN  = $66                   ;  the sign
 ARGEXP  = $69                   ; ARG, the second: the exponent ...
 ARGSGN  = $6E                   ;  ... the sign
 CHRGET  = $73                   ; the next character at TXTPTR (TXTPTR + 1)
+CHRGOT  = $79                   ; the character at TXTPTR again
 COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 LINNUM  = $14                   ; a line number (FNDLIN, LINGET)

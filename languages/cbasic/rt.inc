@@ -1,4 +1,4 @@
-; BASCOMP's runtime, a trial (docs/BASCOMP.md, Numbers): is it fast enough?
+; CBASIC's runtime, a trial (docs/CBASIC.md, Numbers): is it fast enough?
 ; A number is 5 bytes. Byte 0 = 0: bytes 1-2 are a signed 16-bit integer
 ; (low, high); else BASIC's own floating point. The accumulator: AT = 0, the
 ; integer in AL/AH; else the number is in BASIC's FAC.
@@ -522,6 +522,8 @@ rt_for: sta P
 @d:     dex
         jmp @s
 @new:   ldx FSP
+        cpx #FDEPTH
+        bcs fsfull
         inx
 @at:    stx FSP
         lda P
@@ -554,8 +556,12 @@ forgo:  pla
         jmp (R)
 
 
+fsfull: ldx #16                 ; ?OUT OF MEMORY
+        jmp (IERROR)
 rt_mark:                        ; GOSUB's mark on the FOR stack
         ldx FSP
+        cpx #FDEPTH
+        bcs fsfull
         inx
         lda #$80
         sta f_kind,x
@@ -801,6 +807,8 @@ rt_prn: jsr tofac
 @x:     lda #$1D
         jmp CHROUT
 
+        .pushseg
+        .segment "RBSS"         ; (not zeroed)
 tf1:    .res 5
 f_lim:  .res 5
 f_kind: .res FDEPTH+1
@@ -813,3 +821,4 @@ f_sh:   .res FDEPTH+1
 f_al:   .res FDEPTH+1
 f_ah:   .res FDEPTH+1
 f_f:    .res (FDEPTH+1)*10
+        .popseg

@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand, c128names
 import build as fbuild
 
-VERSION = '0.07'
+VERSION = '0.08'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -105,6 +105,7 @@ def borrowed():
 def fixcomp(c):
     c = c.replace('edscrl: STA EDK', 'edscr2: STA EDK')       # (forth.asm's edscrl: the editor's only)
     c = c.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".FTH"')
+    c = c.replace('        JMP csv1\n', '        JMP svnamed\n')     # (nmleave: a name that is there: asked)
     if 'ldbuf:  LDA #<LDBUF' in c:
         c = c.replace(section(c, 'ldbuf:  LDA #<LDBUF', '.endif'), LDBUF)
     c = re.sub(r'#<SRC\b', 'SRCV', c)                       # the source's start: SRCV (it moves)

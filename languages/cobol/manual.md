@@ -52,7 +52,7 @@ Commands:
 
 **Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
 
-**RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves, as EXIT. RESTORE alone does nothing.
+**RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves; a program not saved is asked about first: Y saves it, N leaves, RUN/STOP stays. EXIT does not ask. RESTORE alone does nothing.
 
 ## A COBOL program
 

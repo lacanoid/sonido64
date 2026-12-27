@@ -68,9 +68,9 @@ co1:    STA DEV
         STA NMIGO               ;  running: the prompt; at it: EXIT
         LDA #>nmrepl
         STA NMIGO+1
-        LDA #<shquit
+        LDA #<nmleave
         STA NMIQUIT
-        LDA #>shquit
+        LDA #>nmleave
         STA NMIQUIT+1
         LDA #$80
         STA NMIRUN
@@ -89,6 +89,7 @@ co1:    STA DEV
         JMP mready
 co2:    LDA #0
         STA SRC
+        STA CHGD
         STA CURLEN              ; (0.17) no file yet
         JSR getargs             ; BUF and COUNT, before anything uses them
         LDA #147
@@ -897,7 +898,9 @@ el4a:   LDA (TP),Y
         INY
         BNE el4a
 el4b:   STY TLEN
-el5:    JSR findline
+el5:    LDA #1                  ; (not saved: nmleave)
+        STA CHGD
+        JSR findline
         BCC el6
         LDY #0
         LDA (Z1),Y
@@ -1079,6 +1082,7 @@ mb9:    RTS
 ; ---------------- commands ----------------
 c_new:  LDA #0
         STA SRC
+        STA CHGD
         STA CURLEN              ; NEW forgets the file's name,
         LDA TOK                 ; NEW "NAME" names the new one
         BEQ cnw1
@@ -1260,7 +1264,9 @@ rnm2:    LDY #0
         BCC rnm1
         INC Z1+1
         JMP rnm1
-rnm9:    JMP cmdok
+rnm9:    LDA #1
+        STA CHGD
+        JMP cmdok
 
 ; ---------------- files (docs/DEVICES.md) ----------------
 takename: LDA TOK
@@ -1625,7 +1631,9 @@ lo_e1:  LDA ZERN
         JSR rt_pri
         JSR rt_prs
         .byte " ZERO BYTES DROPPED",13,0
-lo_e2:  JMP cmdok
+lo_e2:  LDA #0
+        STA CHGD
+        JMP cmdok
 lstln:  LDA CUTF
         BEQ lsl0
         INC CUTN
@@ -1767,9 +1775,94 @@ sv6:    JSR rt_fend
         BCC sv7
         JMP derr
 sv7:    JSR setcur
+        LDA #0
+        STA CHGD
         LDA SVDEV               ; the drive as it was (SAVE alone)
         STA DEV
         JMP cmdok
+
+; nmleave: RUN/STOP + RESTORE at the prompt: out, as EXIT, but a program
+; changed since it was loaded or saved can be saved first (0.86, the user:
+; "ask to save first", "instead of just quitting and losing it"; EXIT
+; itself does not ask). RUN/STOP: back to the prompt
+nmleave: LDX qu_sp
+        TXS
+        LDA #0                  ; (the cursor went with the screen)
+        STA BLNON
+        LDA CHGD
+        BNE ql0
+qlq:    JMP shquit
+ql0:    JSR rt_prs
+        .byte "NOT SAVED. SAVE IT FIRST? Y/N ",0
+ql1:    JSR qlkey
+        CMP #'N'
+        BEQ qlq
+        CMP #3
+        BEQ qlstop
+        CMP #'Y'
+        BNE ql1
+        JSR CHROUT
+        LDA #13
+        JSR CHROUT
+        LDA #$80                ; (RUN/STOP + RESTORE now: the prompt)
+        STA NMIRUN
+        JSR qlsv
+        LDA CHGD                ; (an error, or not saved after all: the prompt)
+        BEQ qlq
+qlback: JMP nmrepl
+qlstop: LDA #13
+        JSR CHROUT
+        JMP nmrepl
+qlsv:   TSX                     ; (an error comes back from here, C set)
+        STX CSP
+        LDA DEV
+        STA SVDEV
+        LDX CURLEN
+        BEQ qln
+        JMP csv3
+qln:    JSR rt_prs              ; no name yet
+        .byte "NAME: ",0
+        LDA #0
+        STA FNLEN
+qln1:   JSR qlkey
+        LDX FNLEN
+        CMP #13
+        BEQ qln4
+        CMP #3
+        BEQ qlstop
+        CMP #20
+        BNE qln2
+        CPX #0
+        BEQ qln1
+        DEC FNLEN
+        JMP qln3
+qln2:   CMP #32
+        BCC qln1
+        CMP #34
+        BEQ qln1
+        CMP #$5B
+        BCS qln1
+        CPX #16
+        BCS qln1
+        STA FNAME,X
+        INC FNLEN
+qln3:   JSR CHROUT
+        JMP qln1
+qln4:   JSR CHROUT
+        CPX #0
+        BEQ qlback
+        JMP csv1
+; qlkey: a key, the cursor blinking until it comes
+qlkey:  LDA #0
+        STA BLNSW
+qlk1:   JSR GETIN
+        CMP #0
+        BEQ qlk1
+        PHA
+        JSR curoff
+        PLA
+        RTS
+; (nmleave's end: APL takes it from here too)
 
 ; MAKE "NAME": compile, then save PRGSTART ($0801, C128 $1C01) up to the code's end as a program
 ; that runs by itself (its own header, entry rt_main)
@@ -6103,6 +6196,7 @@ FNAME:  .res 20
 CURLEN: .res 1                  ; (0.17) the file worked on (setcur)
 CURDEV: .res 1
 CURNM:  .res 16
+CHGD:   .res 1                  ; 1: changed since LOAD or SAVE (nmleave)
 CUREND:
 SVDEV:  .res 1
 CY:     .res 1

@@ -15,10 +15,11 @@ file languages/apl/apl.r64 apl.r64
 file languages/forth/forth.r64 forth.r64
 file languages/aljabr/aljabr.r64 aljabr.r64
 file languages/xbase/xbase.r64 xbase.r64
+file languages/cbasic/cbasic.r64 cbasic.r64
 r64 checklist
 file appslang.prg -apps
 folder texts
-each languages/disk/%.md %.md,s fortran cobol apl xbase
+each languages/disk/%.md %.md,s fortran cobol apl xbase cbasic
 include langs.group
 folder c128
 file languages/fortran128.prg fortran128

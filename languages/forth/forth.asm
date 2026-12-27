@@ -354,6 +354,7 @@ co3:    JSR shstart             ; KEEP: the shell to go back to
 co2:    LDA #0                  ; no source, no file yet (back from RUN
         JSR src0                ;  "NAME": both kept, in the sum)
         STA CURLEN
+        STA CHGD
         LDA ARGC0
         STA COUNT
         JSR getargs             ; BUF and COUNT, before anything uses them
@@ -398,9 +399,9 @@ nmset:  LDA #<reset             ; (step 4) an error: the prompt
         STA NMIGO               ;  at the prompt: BYE
         LDA #>nmrepl
         STA NMIGO+1
-        LDA #<shquit
+        LDA #<nmleave           ; (0.08) a source not saved: asked first
         STA NMIQUIT
-        LDA #>shquit
+        LDA #>nmleave
         STA NMIQUIT+1
         LDA #$80
         STA NMIRUN
@@ -6481,6 +6482,7 @@ dv8:    JMP e_undef
 w_new:  LDA #0                  ; the source gone, and the file's name
         JSR src0
         STA CURLEN
+        STA CHGD
         STX DSP
         JSR pfree
         LDX DSP
@@ -7883,6 +7885,7 @@ FNAME:  .res 20
 CURLEN: .res 1                ; the file worked on (setcur)
 CURDEV: .res 1
 CURNM:  .res 16
+CHGD:   .res 1                ; 1: the source changed since LOAD or SAVE
 CUREND:
 SVDEV:  .res 1
 DEV:    .res 1

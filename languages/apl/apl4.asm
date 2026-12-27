@@ -226,9 +226,9 @@ co1:    STA DEV
         STA NMIGO               ;  session; at its prompt: )OFF
         LDA #>nmrepl
         STA NMIGO+1
-        LDA #<shquit
+        LDA #<nmleave
         STA NMIQUIT
-        LDA #>shquit
+        LDA #>nmleave
         STA NMIQUIT+1
         LDA #$80
         STA NMIRUN
@@ -236,6 +236,7 @@ co1:    STA DEV
         STA C15
         STA FNLEN
         STA WSNL
+        STA WSCH                ; 1: changed since )LOAD or )SAVE (nmleave)
         STA RUNF
         STA LXOFF
         JSR wsclear
@@ -254,9 +255,9 @@ co2:    JSR getargs
         JSR CHROUT
         JSR rt_prs
 .ifdef C128
-        .byte 13,"      **** RUN64 APL128 V0.23 ****",13,13,0
+        .byte 13,"      **** RUN64 APL128 V0.24 ****",13,13,0
 .else
-        .byte 13,"        **** RUN64 APL V0.23 ****",13,13,0
+        .byte 13,"        **** RUN64 APL V0.24 ****",13,13,0
 .endif
         JSR wsfree
         JSR rt_prs
@@ -561,6 +562,7 @@ crn9:   RTS
 c_clear: JSR wsclear             ; )CLEAR NAME: also the workspace's name
         LDA #0
         STA WSNL
+        STA WSCH
         LDA FNLEN
         BEQ ccl1
         JSR addext
@@ -699,6 +701,8 @@ cer4:    STY CMDP
         LDA LSTF
         BNE cer4a
         JSR erasesym
+        LDA #1
+        STA WSCH
         JMP cer6
 cer4a:   JSR wrsym
         JMP cer6
@@ -1333,6 +1337,8 @@ sv4:    JSR CLRCHN
         BCC sv5
         JMP derr
 sv5:    JSR wsname
+        LDA #0
+        STA WSCH
         JSR prfname
         JSR rt_prs
         .byte " SAVED",13,0
@@ -1629,6 +1635,7 @@ lo9:    LDA #2
         JSR close15
         LDA #0
         STA LOADING
+        STA WSCH
         LDA CUTN
         BEQ lo9a
         JSR rt_prs
@@ -1682,7 +1689,11 @@ arl2:    LDA #<LBUF
         STA XT
         LDA #>LBUF
         STA XT+1
+        LDA WSCH                ; (what it sets is no change of the user's)
+        PHA
         JSR execline
+        PLA
+        STA WSCH
         JSR CLRCHN
         CLC
         RTS
@@ -1889,6 +1900,8 @@ shsave: LDA SHUP
         STA SHKEEP+7
         LDA VTOP+1
         STA SHKEEP+8
+        LDA WSCH
+        STA SHKEEP+11
 .ifdef C128
         LDA FVTOP               ; and bank 1's top
         STA SHKEEP+9
@@ -1967,6 +1980,8 @@ shback: LDA SHKEEP+8
         STA VTOP+1
         LDA SHKEEP+5
         STA SHUP
+        LDA SHKEEP+11
+        STA WSCH
 .ifdef C128
         LDA SHKEEP+9
         STA FVTOP
