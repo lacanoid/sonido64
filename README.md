@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **PRELUDE15MIX: the sounds follow the note lengths** (the user: "try changing the instruments when the note length changes ... switch the instruments back and forth a bit"): runs of 16ths on the grand piano and the harpsichord, the longer notes on an electric piano and the electric grand, the two of each pair taking turns.
 - **MIDIPLAY: tracks without music do not count** (the user's CHRONO6.MID: 18 tracks, 9 of them only text, refused as `OVER 16 TRACKS`): 16 with something in them. PLAY after a file did not load tries it again and says why, not `NO FILE`.
 - **MIDIPLAY: the list of sounds has a close box** (the user: "option to close instrument list ... perhaps a close box?"), at the left of its head; a click on the track already chosen closes it too.
 - **CLI's COPY works again (PIP 0.08)**: since PIP 0.06, so in 0.84 too, a copy said `1 BYTES` and wrote nothing; joining files (`A=B+C`) was not affected.

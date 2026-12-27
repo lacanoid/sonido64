@@ -6,14 +6,15 @@ playing it"). The notes are the file's own; only program changes are put in.
 
     python3 tools/prelude15_midi.py data/midi/test/prelude15.mid OUT.mid
 
-PLAN: a line a bar (24/16, 1536 ticks), the right hand's programs and the
-left's (GM numbers from 0), each list dividing the bar evenly: one or two a
-bar, four in bars 13-18. Pianos and the like (the user, 2026-12-27: "try
-with pianos and piano like sounds"), each next to the one before (and
-2026-12-26: "use more similar instuments, so that changes are more
-subtle"): in GM.IN64 one decay, and from soft to thin electric piano 1 (a
-triangle), then pulses ever narrower: electric grand, grand and honky-tonk,
-bright piano, electric piano 2, clavinet. No fat sounds (they take a second
+The sound follows the length of the notes (the user, 2026-12-27: "try
+changing the instruments when the note length changes ... switch the
+instruments back and forth a bit, so that they repeat and alternate"). The
+piece has two figures, runs of 16ths and notes three times as long, and
+the hands keep swapping them: each figure has a pair of sounds (RUNS,
+LONG), so it keeps them as it goes from hand to hand. The two of a pair
+take turns, a bar each, half a bar each from bar 13 on; the left hand has
+the other one, so both hands never sound the same. All near a piano ("try
+with pianos and piano like sounds"). No fat sounds (they take a second
 voice): three notes at once, one SID plays it (but the last chord, four in
 Bach).
 """
@@ -21,27 +22,19 @@ import struct
 import sys
 
 BAR = 1536
-PLAN = [
-    ([0], [2]),                                     # 1 grand; electric grand
-    ([0, 3], [2]),                                  # honky-tonk
-    ([3, 0], [2]),
-    ([0, 1], [2, 0]),                               # bright piano
-    ([1], [0]),
-    ([1, 5], [0]),                                  # electric piano 2
-    ([5, 1], [0, 2]),
-    ([1, 0], [2]),
-    ([0, 2], [2, 4]),                               # electric piano 1
-    ([2, 4], [4]),                                  # 10 the soft ones
-    ([4], [4, 2]),
-    ([4, 2], [2]),
-    ([2, 0, 3, 0], [2, 0]),                         # 13 four a bar
-    ([1, 5, 1, 5], [0]),
-    ([7, 5, 7, 5], [0, 1]),                         # clavinet
-    ([5, 1, 3, 1], [1, 0]),
-    ([0, 2, 4, 2], [0, 2, 4, 2]),                   # 17 the left too
-    ([2, 0, 3, 0], [2, 4, 2, 2]),
-    ([0], [2]),                                     # 19 as it began
-]
+RUNS = (0, 6)               # grand piano, harpsichord (GM numbers from 0)
+LONG = (4, 2)               # electric piano 1, electric grand
+LAST = 18 * BAR             # the last chord: the grand piano
+
+
+def sound(t, length, hand):
+    """The program of a note at tick t (hand 0 right, 1 left)."""
+    if t >= LAST:
+        return RUNS[0]
+    turn = t // BAR if t < 12 * BAR else t // (BAR // 2)
+    return (LONG if length > BAR // 24 * 3 // 2 else RUNS)[(turn + hand) & 1]
+
+
 NAMES = {1: b'RIGHT HAND', 2: b'LEFT HAND'}
 
 
@@ -98,14 +91,18 @@ def main(src, dst):
             ev = [(t, b'\xff\x03' + varlen(len(NAMES[k])) + NAMES[k]
                    if e[:2] == b'\xff\x03' else e) for t, e in ev]
             ev.sort(key=key)
+            on, notes = {}, []
+            for t, e in ev:
+                if e[0] >> 4 == 9 and e[2]:
+                    on[e[1]] = t
+                elif e[0] >> 4 in (8, 9) and e[1] in on:
+                    notes.append((on[e[1]], t - on.pop(e[1])))
             now = None
-            for bar, hands in enumerate(PLAN):
-                progs = hands[k - 1]
-                for i, pr in enumerate(progs):
-                    if pr != now:
-                        ev.append((bar * BAR + i * BAR // len(progs),
-                                   bytes([0xC0 | ch, pr])))
-                    now = pr
+            for t, length in sorted(notes):
+                pr = sound(t, length, k - 1)
+                if pr != now:
+                    ev.append((t, bytes([0xC0 | ch, pr])))
+                now = pr
             ev.sort(key=lambda e: (e[0], 1.5 if e[1][0] >> 4 == 12
                                    else key(e)[1]))
         body, last = b'', 0
