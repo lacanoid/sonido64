@@ -215,13 +215,16 @@ rt_elem:
         pha
         lda AH
         pha
-        lda #10
-        ldy #0
-        jsr rt_ldi
         lda P
         pha
         lda P+1
         pha
+        lda #10
+        ldy #0
+        jsr rt_ldi
+        jsr ixp1
+        lda #1
+        sta dims
         jsr dimp
         pla
         sta P+1
@@ -246,92 +249,6 @@ rt_sta: lda AP
 rt_stai:
         jsr rt_toi
         jmp rt_sta
-
-; DIM: the array's pointer at A/Y, the last index in the accumulator
-rt_dim: sta P
-        sty P+1
-        ldy #1
-        lda (P),y
-        beq dimp
-        ldx #18                 ; ?REDIM'D ARRAY
-        jmp (IERROR)
-dimp:   jsr rt_toi
-        lda AH
-        bpl *+5
-        jmp @q
-        inc AL                  ; the count
-        bne @1
-        inc AH
-@1:     lda AL                  ; * 5 + 2
-        sta N
-        lda AH
-        asl N
-        rol a
-        bcs @m
-        asl N
-        rol a
-        bcs @m
-        sta N+1
-        lda N
-        adc AL
-        sta N
-        lda N+1
-        adc AH
-        bcs @m
-        sta N+1
-        lda N
-        adc #2
-        sta N
-        bcc @2
-        inc N+1
-        beq @m
-@2:     ldy #0
-        lda heap
-        sta (P),y
-        sta R
-        iny
-        lda heap+1
-        sta (P),y
-        sta R+1
-        clc
-        lda heap
-        adc N
-        sta heap
-        lda heap+1
-        adc N+1
-        bcs @m
-        sta heap+1
-        lda heap
-        cmp htop
-        lda heap+1
-        sbc htop+1
-        bcs @m
-        ldy #0                  ; the count, then zeros
-        lda AL
-        sta (R),y
-        iny
-        lda AH
-        sta (R),y
-        iny
-        ldx N+1
-        beq @r
-        lda #0
-@c:     sta (R),y               ; whole pages
-        iny
-        bne @c
-        inc R+1
-        dex
-        bne @c
-@r:     cpy N                   ; the rest
-        beq @z
-        lda #0
-        sta (R),y
-        iny
-        bne @r
-@z:     rts
-@q:     jmp iqerr
-@m:     ldx #16                 ; ?OUT OF MEMORY
-        jmp (IERROR)
 
 ; GOSUB is over: its mark and the loops opened since are dropped
 rt_unmark:

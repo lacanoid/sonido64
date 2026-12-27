@@ -1,6 +1,6 @@
 # CBASIC: Compiled BASIC
 
-**Step 1 is built** (2026-12-27, `CBASIC.R64` on the languages disk; [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2 with numbers, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
+**Steps 1 and 2 are built** (0.02, 2026-12-27, `CBASIC.R64` on the languages disk; [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2 but for files, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
 
 ```
 10 FOR I=$0400 TO $07E7
@@ -73,7 +73,9 @@ Sources: the [Blitz! 128 manual](https://archive.org/stream/Blitz_BASIC_Compiler
 ## Variables and strings
 
 - **Numbers**: a fixed address each, no search by name.
-- **Strings and arrays**: in BASIC's own layout (VARTAB to STREND, the texts down from MEMSIZ), so the ROM's string routines and its garbage collection work on them. `DIM A(N)` works as in BASIC. Number arrays hold the 5 bytes above.
+- **Strings**: as in BASIC, a length and an address in the variable; the texts in our own room, not the ROM's. Each text has its owner's address before it, so making room is one pass over the texts, however many strings there are (BASIC's takes seconds with hundreds). An assignment hands a new text over instead of copying it. Up to 10 half-made strings in one expression (BASIC: 3).
+- **Arrays**: up to 12 dimensions, 5 bytes an element, down from the top of the same room; made at `DIM` or, to 10, when first used.
+- **`DATA`** stands in the code as text, read as BASIC reads it; `INPUT` keeps `?REDO FROM START`, `?EXTRA IGNORED` and `??`.
 
 ## Control
 
@@ -92,15 +94,15 @@ It stays in while a compiled program runs, so the program and its data are below
 | arithmetic | FADD, FSUB, FMULT, FDIV, FPWRT, FCOMP, NEGOP, MOVFM, MOVMF, MOVFA, MOVAF, CONUPK | yes |
 | functions | SQR, LOG, EXP, SIN, COS, TAN, ATN, RND, ABS, SIGN | yes |
 | numbers read and printed | FIN, FOUT, LINPRT | yes |
-| strings: made, joined, cut, freed; the garbage collection | to choose and trace | not yet |
+| `TI$` read and set | GETTIM, FOUTIM, TIMSET (FAC $61-$66, $5D-$5E, $70-$71, INDEX $22-$23, the text at $00FF) | yes |
 
-The compiled code's own zero page is outside what these write: $3B-$46 (the interpreter's, which does not run) and $FB-$FE.
+The compiled code's own zero page is outside what these write: $3B-$46 and $49-$4D (the interpreter's, which does not run) and $FB-$FE.
 
 ## How it compiles
 
 **Twice through the source.** The first pass finds the variables, the constants, the lines and every address; the second writes the code. Up to 255 variables, 255 constants and 64 arrays.
 
-**Where it all goes** ([the map](../languages/cbasic/README.md#memory)): the compiler is under the BASIC ROM, the runtime at $C000, so the source and the compiled program share 29 KB. Later: with an REU the source waits there while the program runs; `MAKE` reads it from disk and writes the result as it goes.
+**Where it all goes** ([the map](../languages/cbasic/README.md#memory)): the compiler is under the BASIC ROM, the runtime at $C000 and below $9D00, so the source and the compiled program share 26 KB. Later: with an REU the source waits there while the program runs; `MAKE` reads it from disk and writes the result as it goes.
 
 The core is new, in ca65; the editor is the languages'.
 
@@ -124,12 +126,12 @@ It cannot see these, so the manual must tell:
 
 ## Our own extras
 
-What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBASIC does not yet (the user, 2026-12-27, asked which). The names are proposals; a program with them no longer runs in BASIC.
+What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBASIC does not yet (the user, 2026-12-27, asked which). The names are proposals; a program with them no longer runs in BASIC. `@` in place of `LOCATE` is the user's choice: `AT(` could be a program's own array. `PLOT` followed by `=`, `(`, `$` or `%` is still a variable.
 
 | | Now, with POKE and PEEK | Proposed |
 | --- | --- | --- |
 | screen, colours | `PRINT CHR$(147)`, `POKE $D020,B`, `POKE 646,C` | `CLS`, `COLOR B,S`, `INK C` |
-| the cursor; characters straight to the screen | no; `POKE $0400+Y*40+X,CH` and its colour | `LOCATE R,C`, `PLOT X,Y,CH,C`, `TEXT X,Y,"HI",C`; `SCREEN(X,Y)`, `SCOLOR(X,Y)`, `ROW()` |
+| the cursor; characters straight to the screen | **`PRINT @X,Y;"HI"`, `PLOT X,Y,CH[,C]`** (0.02) | `TEXT X,Y,"HI",C`; `SCREEN(X,Y)`, `SCOLOR(X,Y)`, `ROW()` |
 | sound | the SID's registers | `SOUND HZ,T`, `NOTE HZ`, `QUIET`, `VOLUME`, `VOICE`, `WAVE` |
 | waiting | `TI` in a loop | `PAUSE T` (`WAIT` is BASIC's own) |
 | keys, joystick, mouse | `PEEK(197)`, `PEEK($DC00)`; the mouse no | `KEY()`, `GETKEY()`, `JOY(P)`, `MOUSE(N)` |
@@ -142,8 +144,8 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | Step | What | Shown by |
 | --- | --- | --- |
 | 1, **done** | numbers `+ - * / ^`, `REM ** FI`, hex numbers, comparisons, `AND OR NOT`, the number functions, arrays of one dimension; `IF`, `FOR`, `GOTO`, `GOSUB`, `PRINT`, `PEEK`, `POKE`, `TI`; the editor, `.BAS` files | the benchmarks and 13 test programs, the screens compared with BASIC's |
-| 2 | strings and their functions, all arrays, `INPUT`, `GET`, `DATA`, `ON`, `DEF FN` | our own BASIC programs on the disks, each run both ways, the screens compared |
-| 3 | `MAKE`; BASIC's own PRG files; `::`; files (`OPEN` to `CLOSE`, `ST`), `SYS`, `USR`, `WAIT`, `LOAD` of the next program; the REU; Bench | larger programs |
+| 2, **done** | strings and their functions, all arrays, `INPUT`, `GET`, `DATA`, `ON`, `DEF FN`, `TI$`, `FRE`, `POS`, `CLR`, `SYS`, `RUN` in a program; `PRINT @`, `PLOT` | 16 more test programs, the screens compared with BASIC's |
+| 3 | `MAKE`; BASIC's own PRG files; `::`; files (`OPEN` to `CLOSE`, `ST`), `USR`, `WAIT`, `LOAD` of the next program; the REU; Bench | larger programs |
 | Later | C128 mode (BASIC 7's own commands: another project) | |
 
 ## To decide

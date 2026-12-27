@@ -46,8 +46,7 @@ name:   .res 5
 rt_init:
         lda #0
         sta BITS
-        sta FSP
-        rts
+        jmp rtstr
 
 rt_ld:  sta P
         sty P+1

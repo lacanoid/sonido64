@@ -221,6 +221,8 @@ LINGET  = $A96B                 ; read a line number into LINNUM
                                 ; writes: LINNUM $14-$15, CHARAC $07, INDEX
                                 ;   $22, TXTPTR $7A-$7B; 64000 or more a
                                 ;   syntax error (traced in c64disasm)
+TIMSET  = $A9E7                 ; (our name) TI$ = the six digits at INDEX ($22)
+                                ; writes: FAC $61-$66, FACOV $70, $71, ARG
 
 ; --- BASIC PRINT AND INPUT, $AA80-$AD1D
 ;     PRINT, strings out, GET, INPUT, READ
@@ -237,6 +239,8 @@ PIVAL   = $AEA8                 ; constants (MFLPT): pi
 ;     from integers
 ;     RAM: VARNAM $45, VARPNT $47, ARYTAB $2F, STREND $31, DIMFLG $0C,
 ;     SUBFLG $10
+GETTIM  = $AF84                 ; (our name) the clock into FAC, for FOUTIM
+                                ; writes: FACHO $62-$65
 GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
                                 ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
 SNGFLT  = $B3A2                 ; FAC = Y (0-255)
@@ -370,6 +374,10 @@ FOUT    = $BDDD                 ; FAC as text at $0100 (A/Y), 0 at its end
                                 ;   $56, DECCNT-TENEXP $5D-$5E, BITS $68, ARG
                                 ;   $69-$6E, ARISGN $6F, FBUFPT $71, the text
                                 ;   at $0100-$010F (traced in c64disasm)
+FOUTIM  = $BE68                 ; (foutim in the 1994 map) the clock's six digits,
+                                ; a 0 behind them, at $00FF: DEXP $5E 0, $71
+                                ; $FF, DECCNT $5D 6, Y $24, FAC from GETTIM
+                                ; writes: FAC, $00FF-$0105
 FHALF   = $BF11                 ; 0.5
                                 ; data: no RAM
 SQR     = $BF71                 ; FAC = SQR(FAC)
@@ -680,6 +688,8 @@ LSTX    = $C5                   ; the key the last scan found ($40: none), for k
 SFDX    = $CB                   ; the key found by the scan ($40: none)
 PNT     = $D1                   ; the cursor's (logical) line on the screen (2 bytes)
 TBLX    = $D6                   ; the cursor's row (0-24)
+SAREG   = $030C                 ; SYS's A, X, Y
+SPREG   = $030F                 ;  and P
 PNTR    = $D3                   ; the cursor's column in its (logical) line
 LNMX    = $D5                   ; the cursor's logical line's last column (39 or 79)
 QTSW    = $D4                   ; in quotes when not 0

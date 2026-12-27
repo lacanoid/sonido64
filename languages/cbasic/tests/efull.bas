@@ -1,0 +1,1 @@
+10 dim a$(200):for i=0 to 200:a$(i)=left$("abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",60)+str$(i)+"qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq":print i;:next

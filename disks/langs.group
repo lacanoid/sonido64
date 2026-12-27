@@ -2,7 +2,7 @@
 # languages/make_disks.py), on the languages' disk its made programs too
 # (COBOL's left off: FORTRAN has a GUESS and a STARS too, SHOP is 97
 # blocks, no room beside XBASE; FORTRAN's FFT and LIFE too, 90
-# blocks, for CBASIC; MAKE makes them); PEOPLE.DAT
+# blocks, then CIRCLE, FUNCS, TABLES and TEMPS, 39, for CBASIC; MAKE makes them); PEOPLE.DAT
 # and PEOPLE.DBF are POLYSORT's and EDITDAT's input; CAVE (forth64) needs
 # the C64's FORTH; GAME.SN64 FORTH's
 # JUKEBOX's; ALJABR's demos (step 1: lines to type; no C128 build yet,
@@ -12,7 +12,7 @@
 folder fortran
 glob languages/disk/fortran/*.for %.for,u
 if DISK=languages
-each languages/disk/fortran/%.prg % bounce breakout catch circle countdown dice funcs guess hello music paint primes quiz stars tables temps
+each languages/disk/fortran/%.prg % bounce breakout catch countdown dice guess hello music paint primes quiz stars
 end
 folder cobol
 glob languages/disk/cobol/*.cbl %.cbl,u

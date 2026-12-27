@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-58 of the 70 undocumented routines and tables are used, by 46 of the 57 programs.
+58 of the 73 undocumented routines and tables are used, by 46 of the 57 programs.
 
 ## The undocumented routines used
 
@@ -67,7 +67,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | NMI_KERNAL | $FE47 | (our name) the KERNAL's NMI routine: NMINV as RESTOR sets it |  |  | xdos64 |
 | NMI_STOP | $FE5E | (our name) the NMI after its cartridge test: RUN/STOP + RESTORE | STKEY $91 | (no return) STKEY $91; on RUN/STOP: RESTOR ($0314-$0333), IOINIT (D6510-R6510 $00-$01: the ROMs back in), CINT (DFLTN-DFLTO $99-$9A, BLNSW-BLNCT $CC-$CD, BLNON $CF, PNT-PNTR $D1-$D3, LNMX-TBLX $D5-$D6, LDTB1-USER $D9-$F4, COLOR $0286, XMAX $0289, KOUNT-DELAY $028B-$028C, KEYLOG-MODE $028F-$0291), then BASIC's warm start through ($A002); else the RS-232 NMI ($A7-$AB, $B4-$B6, $BD, $0297, $029B, $029D, $02A1) and RTI (traced in c64disasm) | mb64, boot, kick64 |
 
-Not used: BLTU, CRUNCH, FNDLIN, QPLOP, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, TAN, IRQ_END.
+Not used: BLTU, CRUNCH, FNDLIN, QPLOP, TIMSET, GETTIM, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, FOUTIM, TAN, IRQ_END.
 
 ## By unit
 

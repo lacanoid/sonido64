@@ -1,6 +1,6 @@
-; CBASIC's core (docs/CBASIC.md), step 1: the compiler, in the RAM under
-; the BASIC ROM ($A000), and the runtime at $C000 (to $CBFF: xdos64 is
-; above). The editor (fe.asm, the languages' own) calls it with the ROM
+; CBASIC's core (docs/CBASIC.md): the compiler, in the RAM under the BASIC
+; ROM ($A000), and the runtime at $C000 (to $CBFF: xdos64 is above) and
+; below $9D00 (rt2.inc). The editor (fe.asm, the languages' own) calls it with the ROM
 ; out. The source is the editor's lines (length, number, text, 0), each
 ; tokenized (rom_cru) when it is read. Behind the source:
 ; the code, the constants, the variables, the arrays; the table of the lines
@@ -13,20 +13,28 @@ T_END = $80
 T_FOR = $81
 T_NEXT = $82
 T_DATA = $83
+T_INPUT = $85
 T_DIM = $86
+T_READ = $87
 T_LET = $88
 T_GOTO = $89
 T_RUN = $8A
 T_IF = $8B
+T_RESTORE = $8C
 T_GOSUB = $8D
 T_RETURN = $8E
 T_REM = $8F
 T_STOP = $90
+T_ON = $91
 T_DEF = $96
 T_POKE = $97
 T_PRINT = $99
+T_CLR = $9C
+T_SYS = $9E
+T_GET = $A1
 T_TAB = $A3
 T_TO = $A4
+T_FN = $A5
 T_SPC = $A6
 T_THEN = $A7
 T_NOT = $A8
@@ -38,7 +46,14 @@ T_EQ = $B2
 T_LT = $B3
 T_SGN = $B4
 T_PEEK = $C2
+T_LEN = $C3
+T_STR = $C4
+T_VAL = $C5
+T_ASC = $C6
 T_CHR = $C7
+T_LEFT = $C8
+T_RIGHT = $C9
+T_MID = $CA
 T_GO = $CB
 T_PI = $FF
 
@@ -53,14 +68,31 @@ LNK     = $FD                   ; the source's line
 srca:   .word 0                 ; $C006: the source, its end (the last 0),
 srce:   .word 0                 ; $C008
 entry:  .word 0                 ; $C00A: RUN 100's line (0: the first)
+NTST    = 10                    ; the strings' temporaries,
+NSS     = 16                    ; strings, numbers waiting (rt2.inc)
+        .pushseg
+        .segment "RBSS"
+SR:     .res 3
+tst:    .res 3*NTST
+        .assert >tst = >(*-1) && <tst >= 3, error, "tst: a page boundary"
+ss_l:   .res NSS
+ss_h:   .res NSS
+ix_l:   .res NSS
+ix_h:   .res NSS
+tf2:    .res 5
+        .popseg
         .include "rt.inc"
         .include "rt1.inc"
+        .pushseg
+        .segment "RSEG2"
+        .include "rt2.inc"
+        .popseg
         .pushseg
         .segment "RBSS"         ; the top of the memory (LOAD's buffer, too)
 temps:  .res 5 * NTEMP
         .popseg
-BASTOP  = $9D00
-TOKB    = BASTOP                ; the line compiled (256 bytes; the tables here
+BASTOP  = $9300                 ; (rt2.inc above it)
+TOKB    = $9D00                 ; the line compiled (256 bytes; the tables here
                                 ; are the running program's)
 
 start:  tsx
@@ -126,6 +158,13 @@ clr:    lda VARTAB              ; no variables
 go:     lda R6510
         ora #$01
         sta R6510
+        ldx #1
+@h:     lda heap,x
+        sta heap0,x
+        lda htop,x
+        sta htop0,x
+        dex
+        bpl @h
         jsr rt_init
         ldx spsave
         txs
@@ -433,6 +472,8 @@ compile:
         sta nk
         sta na
         sta PASS
+        sta dfirst
+        sta dfirst+1
         lda VARTAB
         sta code
         lda VARTAB+1
@@ -581,6 +622,10 @@ pass:   lda code
         sta LNK
         lda srca+1
         sta LNK+1
+        lda #<dfirst            ; the first DATA's address goes there
+        sta DLK
+        lda #>dfirst
+        sta DLK+1
         lda #0
         sta lastdiv
         sta lastdiv+1
@@ -664,18 +709,22 @@ dispatch:
         dex
         bpl @s
         jsr letter
-        bcs @let
+        bcs @name
         cmp #T_END              ; another of BASIC's words?
         bcc syntax
         jmp c_cant
+@name:  jsr isplot
+        bne @let
+        jmp s_plot
 @let:   jmp s_let
 @f:     lda stmhi,x
         pha
         lda stmlo,x
         pha
         rts
-.define STMS s_end-1, s_for-1, s_next-1, s_dim-1, s_letw-1, s_goto-1, s_if-1, s_gosub-1, s_ret-1, s_rem-1, s_stop-1, s_poke-1, s_print-1, s_go-1
+.define STMS s_end-1, s_for-1, s_next-1, s_dim-1, s_letw-1, s_goto-1, s_if-1, s_gosub-1, s_ret-1, s_rem-1, s_stop-1, s_poke-1, s_print-1, s_go-1, s_input-1, s_read-1, s_rest1-1, s_on-1, s_clr-1, s_sys-1, s_get-1, s_data-1, s_def-1, s_run-1
 stmtok: .byte T_END, T_FOR, T_NEXT, T_DIM, T_LET, T_GOTO, T_IF, T_GOSUB, T_RETURN, T_REM, T_STOP, T_POKE, T_PRINT, T_GO
+        .byte T_INPUT, T_READ, T_RESTORE, T_ON, T_CLR, T_SYS, T_GET, T_DATA, T_DEF, T_RUN
 NSTM    = * - stmtok
 stmlo:  .lobytes STMS
 stmhi:  .hibytes STMS
@@ -713,7 +762,9 @@ eopa:   lda OPA                 ; LDA/LDY the operand's address
         jmp eay
 
 ; the operand into the accumulator, if it is not there
-force:  lda OPK
+force:  lda TYP
+        bne mism
+        lda OPK
         beq @x
         cmp #2
         bne @v
@@ -728,6 +779,34 @@ force:  lda OPK
         JSRTO rt_ld
 @d:     lda #0
         sta OPK
+@x:     rts
+
+mism:   ldx #22                 ; ?TYPE MISMATCH
+        jmp c_err
+; JMP to a place not known yet; land: it is here
+fwd:    lda #$4C
+        jsr emit
+fwdw:   lda PC
+        sta FW
+        lda PC+1
+        sta FW+1
+        lda #0
+        jsr emit
+        lda #0
+        jmp emit
+land:   lda FW
+        sta WP
+        lda FW+1
+        sta WP+1
+; the address PC written to WP
+putpc:  lda PASS
+        beq @x
+        ldy #0
+        lda PC
+        sta (WP),y
+        iny
+        lda PC+1
+        sta (WP),y
 @x:     rts
 
 ; ---- reading ----------------------------------------------------------
@@ -766,18 +845,27 @@ getname:
         bne @l
 @end:   jsr CHRGOT
         cmp #'$'
-        beq @str
+        beq @s
         cmp #'%'
         bne @x
         lda NAM
         ora #$80
         sta NAM
-        lda NAM+1
+@s:     lda NAM+1
         ora #$80
         sta NAM+1
         jmp CHRGET
 @x:     rts
-@str:   jmp c_cant
+; NAM's type: A = 0 a number, 1 a string, 2 an integer (and Z)
+nty:    lda NAM+1
+        bpl @0
+        lda #1
+        bit NAM
+        bpl @x
+        asl a
+        rts
+@0:     lda #0
+@x:     rts
 
 ; the variable NAM: its address to OPA, its number to X
 findvar:
@@ -798,9 +886,7 @@ findvar:
         sta vtab0,x
         lda NAM+1
         sta vtab1,x
-        asl a                   ; an integer variable
-        lda #0
-        rol a
+        jsr nty
         sta vfl,x
 @f:     stx VX
         txa
@@ -815,7 +901,7 @@ toomany:
         ldx #16
         jmp c_err
 
-; the array NAM: its pointer's address to OPA; C: an integer array
+; the array NAM with DIMN indices: its pointer's address to OPA
 findarr:
         ldx #0
 @s:     cpx na
@@ -837,7 +923,14 @@ findarr:
         sta atab0,x
         lda NAM+1
         sta atab1,x
-@f:     txa
+        lda DIMN
+        sta atabn,x
+@f:     lda atabn,x
+        cmp DIMN
+        beq *+7
+        ldx #18                 ; ?BAD SUBSCRIPT
+        jmp c_err
+        txa
         asl a
         clc
         adc abase
@@ -845,8 +938,6 @@ findarr:
         lda abase+1
         adc #0
         sta OPA+1
-        lda NAM+1
-        asl a
         rts
 
 kptr:   txa                     ; WP = the constant X in the table
@@ -875,7 +966,8 @@ findk:  ldx #0
 @n:     inx
         bne @s
 @new:   inc nk
-        beq toomany
+        bne *+5
+        jmp toomany
         jsr kptr
         ldy #4
 @w:     lda KV,y
@@ -1118,7 +1210,10 @@ expr:   pha
         ldx #25                 ; ?FORMULA TOO COMPLEX
         jmp c_err
 @ok:    jsr primary
-exl:    jsr opinfo
+exl:    lda TYP
+        beq *+5
+        jmp sexl
+        jsr opinfo
         bcs @done
         sta cprec
         pla
@@ -1134,21 +1229,7 @@ exl:    jsr opinfo
         lda cprec
         cmp #P_REL
         bne @one
-@rel:   jsr CHRGOT              ; > = < in any order
-        sec
-        sbc #T_GT
-        cmp #3
-        bcs @relx
-        tax
-        lda bits,x
-        ora mask
-        sta mask
-        jsr CHRGET
-        jmp @rel
-@relx:  lda mask
-        cmp #7
-        bne *+5
-        jmp synt3
+        jsr rels
         lda #7
         sta opi
         bne @right
@@ -1168,6 +1249,9 @@ exl:    jsr opinfo
         inc TMPN
         lda cprec
         jsr expr
+        lda TYP
+        beq *+5
+        jmp mism
         lda OPK
         bne @p
         lda TMPN
@@ -1193,6 +1277,68 @@ exl:    jsr opinfo
         jsr writeop
         jmp exl
 bits:   .byte 1, 2, 4
+rels:   lda #0                  ; > = < in any order: mask
+        sta mask
+@l:     jsr CHRGOT
+        sec
+        sbc #T_GT
+        cmp #3
+        bcs @x
+        tax
+        lda bits,x
+        ora mask
+        sta mask
+        jsr CHRGET
+        jmp @l
+@x:     lda mask
+        cmp #7
+        beq *+3
+        rts
+        jmp synt3
+
+; a string is SD: + and the comparisons; the left one waits (rt_spu)
+sexl:   jsr opinfo
+        bcs @done
+        sta cprec
+        pla
+        pha
+        cmp cprec
+        bcc @op
+@done:  pla
+        rts
+@op:    lda cprec
+        cmp #P_REL
+        beq @rel
+        cpx #0                  ; (+)
+        beq *+5
+        jmp mism
+        JSRTO rt_spu
+        jsr CHRGET
+        lda #60
+        jsr exprs
+        JSRTO rt_cat
+        jmp exl
+@rel:   jsr rels
+        lda mask
+        pha
+        JSRTO rt_spu
+        lda #P_REL
+        jsr exprs
+        JSRTO rt_scmp
+        pla
+        sta mask
+        lda #0
+        sta TYP
+        sta OPK
+        jsr erel
+        jmp exl
+; a string's expression, of operators stronger than A
+exprs0: lda #0
+exprs:  jsr expr
+        lda TYP
+        beq *+3
+        rts
+        jmp mism
 
 ; the operator opi with the operand at OPA
 writeop:
@@ -1212,7 +1358,8 @@ writeop:
         sta lastdiv+1
         rts
 @1:     ldy mask
-        beq @x
+        beq erelx
+erel:   ldy mask
         lda rello,y
         ldx relhi,y
         jsr ejsr
@@ -1220,7 +1367,7 @@ writeop:
         sta lastrel
         lda PC+1
         sta lastrel+1
-@x:     rts
+erelx:  rts
 
 tempad: cmp #NTEMP              ; the temporary A: its address to OPA
         bcs @m
@@ -1256,6 +1403,9 @@ simple: lda TXTPTR
         beq @no
         jsr special
         bcs @no
+        jsr nty
+        cmp #1
+        beq @no
         jsr findvar
         lda #1
         sta OPK
@@ -1277,7 +1427,7 @@ simple: lda TXTPTR
         sec
         rts
 
-; NAM is TI (A = 1) or ST (2)? C
+; NAM is TI (A = 1), ST (2), TI$ (3)? C
 special:
         ldx #1
         lda NAM
@@ -1285,6 +1435,9 @@ special:
         bne @s
         lda NAM+1
         cmp #'I'
+        beq @y
+        ldx #3
+        cmp #'I'+$80
         beq @y
 @n:     clc
         rts
@@ -1299,6 +1452,8 @@ special:
         rts
 
 primary:
+        lda #0
+        sta TYP
         jsr CHRGOT
         bcs @1
 @num:   jmp number
@@ -1306,6 +1461,9 @@ primary:
         beq @num
         cmp #'.'
         beq @num
+        cmp #'"'
+        bne *+5
+        jmp strlit
         cmp #'('
         bne @2
         jsr CHRGET
@@ -1373,48 +1531,238 @@ name:   jsr getname
         jsr special
         bcs @sp
         jsr findvar
+        lda vfl,x
+        cmp #1
+        beq @str
         lda #1
         sta OPK
         rts
-@sp:    lsr a
-        bcc @st
+@str:   jsr eopa
+        JSRTO rt_sl
+        jmp instr
+@sp:    cmp #2
+        beq nst
+        bcs @tis
         JSRTO rt_ti
         jmp inacc
-@st:    JSRTO rt_status
-inacc:  lda #0
+@tis:   JSRTO rt_tis
+instr:  lda #1                  ; a string is SD
+        sta TYP
+        bne inac1
+nst:     JSRTO rt_status
+inacc:  lda #0                  ; a number is in the accumulator
+        sta TYP
+inac1:  lda #0
         sta OPK
         rts
-namarr:   jsr index
-        jsr eopa
-        JSRTO rt_ell
-        jmp inacc
+namarr: jsr index
+        jsr nty
+        pha
+        ldy #0
+        cmp #1
+        bne *+4
+        ldy #2
+        jsr elem
+        pla
+        cmp #1
+        beq instr
+        bne inacc
 
-; the index of the array NAM (at its bracket) in the accumulator; OPA the
-; array's pointer; C: an integer array
-index:  lda NAM
+; what is done with the element of OPA's array, DIMN indices: Y 0 a number
+; read, 1 its address kept (AP), 2 a string read
+elem:   tya
+        pha
+        jsr eopa
+        lda DIMN
+        cmp #1
+        beq @1
+        pha
+        lda #$A2                ; LDX #
+        jsr emit
+        pla
+        jsr emit
+        JSRTO rt_eln
+        pla
+        tay
+        lda elnlo,y
+        ldx elnhi,y
+        jmp ejsr
+@1:     pla
+        tay
+        lda el1lo,y
+        ldx el1hi,y
+        jmp ejsr
+elnlo:  .byte <rt_ldp, <rt_ap, <rt_sdp
+elnhi:  .byte >rt_ldp, >rt_ap, >rt_sdp
+el1lo:  .byte <rt_ell, <rt_els, <rt_ells
+el1hi:  .byte >rt_ell, >rt_els, >rt_ells
+
+; the indices of the array NAM (at its bracket): one in the accumulator,
+; more waiting; DIMN how many; OPA the array's pointer
+index:  lda #0                  ; (DIM: all wait)
+indexw: sta VX
+        lda NAM
         pha
         lda NAM+1
         pha
+        lda VX
+        pha
+        lda #0
+@l:     pha                     ; how many so far
         jsr CHRGET
         jsr exprf
+        pla
+        clc
+        adc #1
+        sta DIMN
         jsr CHRGOT
         cmp #','
-        beq cant1
-        EXPECT ')'
+        beq @w
+        ldx DIMN
+        dex
+        bne @w1                 ; (the last of several, too)
+        pla
+        pha
+        beq @end
+@w1:    lda DIMN
+        pha
+        JSRTO rt_ixp
+        pla
+        sta DIMN
+@end:   EXPECT ')'
+        pla
         pla
         sta NAM+1
         pla
         sta NAM
         jmp findarr
+@w:     lda DIMN
+        cmp #12
+        bcs cant1
+        pha
+        JSRTO rt_ixp
+        pla
+        jmp @l
 cant1:  jmp c_cant
 
+; "a text": behind the call, its length first
+strlit: JSRTO rt_slit
+        ldy #0                  ; its length
+@n:     iny
+        lda (TXTPTR),y
+        beq @e
+        cmp #'"'
+        bne @n
+@e:     dey
+        tya
+        jsr emit
+@l:     inc TXTPTR
+        bne @1
+        inc TXTPTR+1
+@1:     ldy #0
+        lda (TXTPTR),y
+        beq @x
+        cmp #'"'
+        beq @q
+        jsr emit
+        jmp @l
+@q:     jsr CHRGET
+@x:     jmp instr
+
+; the functions of strings, and FN
+sfunc:  sec
+        sbc #T_LEN
+        pha
+        jsr CHRGET
+        EXPECT '('
+        pla
+        pha
+        tax
+        lda sfarg,x
+        beq @num
+        jsr exprs0
+        pla
+        pha
+        cmp #T_LEFT-T_LEN
+        bcc @one
+        JSRTO rt_spu            ; LEFT$, RIGHT$, MID$
+        EXPECT ','
+        jsr exprf
+        pla
+        pha
+        cmp #T_MID-T_LEN
+        bne @one
+        JSRTO rt_ixb
+        jsr CHRGOT
+        cmp #','
+        beq @len
+        pla
+        lda #T_MID-T_LEN+1
+        pha
+        bne @one
+@len:   jsr CHRGET
+@num:   jsr exprf
+@one:   EXPECT ')'
+        pla
+        tay
+        cpy #T_VAL-T_LEN
+        beq @n
+        cpy #T_ASC-T_LEN
+        beq @n
+        cpy #0
+        beq @n
+        jsr @call
+        jmp instr
+@n:     jsr @call
+        jmp inacc
+@call:  lda sflo,y
+        ldx sfhi,y
+        jmp ejsr
+sfarg:  .byte 1, 0, 1, 1, 0, 1, 1, 1
+sflo:   .byte <rt_len, <rt_str, <rt_val, <rt_asc, <rt_chrs, <rt_left, <rt_right, <rt_mid, <rt_mid2
+sfhi:   .byte >rt_len, >rt_str, >rt_val, >rt_asc, >rt_chrs, >rt_left, >rt_right, >rt_mid, >rt_mid2
+; FN A(X)
+fnname: jsr CHRGET              ; its name, as BASIC has it: the first
+        jsr getname             ; character's top bit
+        jsr nty
+        beq *+5
+        jmp mism
+        lda NAM
+        ora #$80
+        sta NAM
+        rts
+fncall: jsr fnname
+        lda NAM
+        pha
+        lda NAM+1
+        pha
+        EXPECT '('
+        jsr exprf
+        EXPECT ')'
+        pla
+        sta NAM+1
+        pla
+        sta NAM
+        jsr findvar
+        lda #$A2                ; LDX # the temporaries in use
+        jsr emit
+        lda TMPN
+        jsr emit
+        jsr eopa
+        JSRTO rt_fn
+        jmp inacc
+
 ; a function
-func:   cmp #T_SGN
+func:   cmp #T_FN
+        beq fncall
+        cmp #T_SGN
         bcs *+5
         jmp synt4
         cmp #T_PEEK
-        beq @peek
-        bcs cant1
+        bne *+5
+        jmp @peek
+        bcc *+5
+        jmp @str
         sbc #T_SGN-1            ; (C clear)
         pha
         jsr CHRGET
@@ -1446,17 +1794,21 @@ func:   cmp #T_SGN
         jmp emit
 @f:     lda fnlo,x
         ldy fnhi,x
-        beq cant1
+        bne *+5
+        jmp cant1
         pha
         tya
         pha
-        cpx #3
+        cpx #6
         bcc @own                ; SGN, INT, ABS know both kinds
         JSRTO tofac
 @own:   pla
         tax
         pla
         jmp ejsr
+@str:   cmp #T_MID+1
+        bcs synt4
+        jmp sfunc
 @peek:  jsr CHRGET
         cmp #'('
         bne synt4
@@ -1485,8 +1837,8 @@ func:   cmp #T_SGN
 @run:   JSRTO rt_peek
         jmp inacc
 synt4:  jmp syntax
-fnlo:   .byte <rt_sgn, <rt_int, <rt_abs, 0, 0, 0, <SQR, <RND, <LOG, <EXP, <COS, <SIN, <TAN, <ATN
-fnhi:   .byte >rt_sgn, >rt_int, >rt_abs, 0, 0, 0, >SQR, >RND, >LOG, >EXP, >COS, >SIN, >TAN, >ATN
+fnlo:   .byte <rt_sgn, <rt_int, <rt_abs, 0, <rt_fre, <rt_pos, <SQR, <RND, <LOG, <EXP, <COS, <SIN, <TAN, <ATN
+fnhi:   .byte >rt_sgn, >rt_int, >rt_abs, 0, >rt_fre, >rt_pos, >SQR, >RND, >LOG, >EXP, >COS, >SIN, >TAN, >ATN
 
 ; an address, for PEEK and POKE. C: it is the constant AC; else it is in
 ; AD when the program gets there. k + a sum: added as 16 bits
@@ -1574,24 +1926,16 @@ drop4:  pla                     ; four bytes under the return address
 
 ; ---- the statements ---------------------------------------------------
 s_letw: jsr CHRGET
-s_let:  jsr getname
-        cmp #'('
-        beq letarr
-        jsr special
-        bcc *+5
-        jmp synt5
-        jsr findvar
-        lda OPA
-        pha
-        lda OPA+1
-        pha
-        lda vfl,x
-        pha
+s_let:  jsr lval
         EXPECT T_EQ
-        lda #0
+        lda LVT
+        cmp #1
+        bne @n
+        jsr exprs0
+        jmp lset
+@n:     lda #0
         jsr expr
-        pla
-        pha
+        ldx LVT
         beq @f
         lda OPK                 ; A% = $D020: the 16 bits
         cmp #2
@@ -1608,32 +1952,56 @@ s_let:  jsr getname
         lda #0
         sta OPK
 @f:     jsr force
-        pla
-        tax
-        pla
-        sta OPA+1
-        pla
-        sta OPA
-store:  txa                     ; to OPA; X: an integer variable
-        pha
-        jsr eopa
-        pla
-        bne @i
-        JSRTO rt_st
+; the accumulator or SD to the variable lval has read
+lset:   lda LVX
+        cmp #2
+        beq @ti
+        bcs @v
+        lda LVT                 ; an element
+        clc
+        adc #3
+        tay
+        bne @e
+@ti:    JSRTO rt_stis
         rts
-@i:     JSRTO rt_sti
+@v:     lda LVA
+        ldx LVA+1
+        jsr eay
+        ldy LVT
+@e:     lda stlo,y
+        ldx sthi,y
+        jmp ejsr
+stlo:   .byte <rt_st, <rt_sst, <rt_sti, <rt_sta, <rt_ssa, <rt_stai
+sthi:   .byte >rt_st, >rt_sst, >rt_sti, >rt_sta, >rt_ssa, >rt_stai
+; a variable to be set: LVX 1 an element (its address will be in AP), 2 TI$,
+; 3 a simple one, LVA; LVT its type
+lval:   jsr getname
+        cmp #'('
+        bne @v
+        jsr index
+        jsr nty
+        sta LVT
+        ldy #1
+        sty LVX
+        jmp elem
+@v:     jsr special
+        bcc @1
+        cmp #3
+        bne synt5
+        lda #1
+        sta LVT
+        asl a
+        sta LVX
         rts
-letarr:   jsr index
-        php
-        jsr eopa
-        JSRTO rt_els
-        EXPECT T_EQ
-        jsr exprf
-        plp
-        bcs @ai
-        JSRTO rt_sta
-        rts
-@ai:    JSRTO rt_stai
+@1:     jsr findvar
+        lda vfl,x
+        sta LVT
+        lda OPA
+        sta LVA
+        lda OPA+1
+        sta LVA+1
+        lda #3
+        sta LVX
         rts
 synt5:  jmp syntax
 
@@ -1734,26 +2102,17 @@ ifstm:   cmp #0
 @e:     rts
 
 s_for:  jsr CHRGET
-        jsr getname
-        cmp #'('
-        beq synt6
-        jsr findvar
-        lda OPA
-        pha
-        lda OPA+1
-        pha
-        lda vfl,x
-        pha
+        jsr lval
+        lda LVX
+        cmp #3
+        bne synt6
+        lda LVT
+        cmp #1
+        bne *+5
+        jmp mism
         EXPECT T_EQ
         jsr exprf
-        tsx
-        lda $0103,x
-        sta OPA
-        lda $0102,x
-        sta OPA+1
-        lda $0101,x
-        tax
-        jsr store
+        jsr lset
         EXPECT T_TO
         jsr exprf
         lda #<f_lim
@@ -1765,8 +2124,7 @@ s_for:  jsr CHRGET
         bne @one
         jsr CHRGET
         jsr exprf
-        pla
-        pha
+        lda LVT
         beq @go
         JSRTO rt_toi
         jmp @go
@@ -1774,12 +2132,9 @@ s_for:  jsr CHRGET
         ldx #0
         jsr eay
         JSRTO rt_ldi
-@go:    pla
-        pla
-        sta OPA+1
-        pla
-        sta OPA
-        jsr eopa
+@go:    lda LVA
+        ldx LVA+1
+        jsr eay
         JSRTO rt_for
         rts
 synt6:  jmp syntax
@@ -1805,8 +2160,13 @@ s_dim:  jsr CHRGET
         jsr getname
         cmp #'('
         bne @v
-        jsr index
+        lda #1
+        jsr indexw
         jsr eopa
+        lda #$A2
+        jsr emit
+        lda DIMN
+        jsr emit
         JSRTO rt_dim
 @m:     jsr CHRGOT
         cmp #','
@@ -1901,11 +2261,7 @@ item:   jsr CHRGOT
         JSRTO rt_comma
         jsr CHRGET
         jmp @sep
-@3:     cmp #'"'
-        bne @4
-        jsr text
-        jmp @nos
-@4:     cmp #T_TAB
+@3:     cmp #T_TAB
         bne @5
         jsr paren
         JSRTO rt_tab
@@ -1915,23 +2271,58 @@ item:   jsr CHRGOT
         jsr paren
         JSRTO rt_spc
         jmp @sep
-@6:     cmp #T_CHR
+@6:     cmp #'@'                ; @X,Y
         bne @7
+        jsr CHRGET
+        jsr exprf
+        JSRTO rt_ixb
+        EXPECT ','
+        jsr exprf
+        JSRTO rt_at
+        jmp @sep
+@7:     lda TXTPTR              ; "A" and CHR$( alone: at once
+        pha
+        lda TXTPTR+1
+        pha
+        lda PC
+        pha
+        lda PC+1
+        pha
+        jsr CHRGOT
+        cmp #'"'
+        bne @8
+        jsr text
+        jmp @see
+@8:     cmp #T_CHR
+        bne @gen
         jsr CHRGET
         cmp #'('
         bne synt7
         jsr paren
         JSRTO rt_chr
+@see:   jsr opinfo              ; "A"+..., "A"=...: a string's
+        bcs @drop
+@gen:   pla
+        sta PC+1
+        pla
+        sta PC
+        pla
+        sta TXTPTR+1
+        pla
+        sta TXTPTR
+        lda #0
+        jsr expr
+        lda TYP
+        beq @n
+        JSRTO rt_sprt
         jmp @nos
-@7:     jsr exprf
+@n:     jsr force
         JSRTO rt_prn
+        jmp @nos
+@drop:  jsr drop4
 @nos:   lda #0
         sta sep
-        jsr CHRGOT              ; "A"+... is step 2's
-        cmp #T_PLUS
-        beq *+5
         jmp item
-        jmp c_cant
 synt7:  jmp syntax
 paren:  jsr CHRGET
         jsr exprf
@@ -1952,6 +2343,279 @@ text:   JSRTO rt_ptxt
 @x:     lda #0
         jmp emit
 
+adv:    tya                     ; TXTPTR + Y
+        clc
+        adc TXTPTR
+        sta TXTPTR
+        bcc isy
+        inc TXTPTR+1
+isy:    lda #0
+isx:    rts
+; PLOT, not a variable's name before =, (, $ or %? Z; TXTPTR at its last letter
+isplot: ldy #3
+@l:     lda (TXTPTR),y
+        cmp plott,y
+        bne @x
+        dey
+        bpl @l
+        ldy #4
+@s:     lda (TXTPTR),y
+        iny
+        cmp #' '
+        beq @s
+        cmp #'0'                ; a letter, a digit, a dot, a minus
+        bcs @1
+        cmp #'.'
+        bne @x
+@1:     cmp #T_EQ
+        beq @no
+        ldy #3
+        bne adv
+@no:    lda #1
+@x:     rts
+plott:  .byte "PLOT"
+; PLOT X,Y,CH[,C]
+s_plot: jsr CHRGET
+        lda #0
+@l:     pha
+        jsr exprf
+        JSRTO rt_ixb
+        pla
+        clc
+        adc #1
+        cmp #4
+        beq @4
+        pha
+        jsr CHRGOT
+        cmp #','
+        bne @3
+        jsr CHRGET
+        pla
+        jmp @l
+@3:     pla
+        cmp #3
+        bne synt8
+        JSRTO rt_plo3
+        rts
+@4:     JSRTO rt_plot
+        rts
+synt8:  jmp syntax
+
+; GET, READ, INPUT: a list of variables; VOP which
+s_get:  lda #0
+        .byte $2C
+s_read: lda #1
+        sta VOP
+        jsr CHRGET
+varlst: cmp #'#'
+        beq @cant
+@l:     jsr lval
+        lda LVT
+        lsr a                   ; (C: a string)
+        lda VOP
+        rol a
+        tay
+        lda vlo,y
+        ldx vhi,y
+        jsr ejsr
+        jsr lset
+        jsr CHRGOT
+        cmp #','
+        bne @x
+        jsr CHRGET
+        jmp @l
+@x:     rts
+@cant:  jmp c_cant
+vlo:    .byte <rt_getn, <rt_gets, <rt_rdn, <rt_rds, <rt_iin, <rt_iis
+vhi:    .byte >rt_getn, >rt_gets, >rt_rdn, >rt_rds, >rt_iin, >rt_iis
+s_input:
+        lda #2
+        sta VOP
+        jsr CHRGET
+        cmp #'"'
+        bne @1
+        jsr text
+        EXPECT $3B
+@1:     JSRTO rt_inp
+        jsr fwdw                ; (an empty line: behind the statement)
+        jsr CHRGOT
+        jsr varlst
+        JSRTO rt_ine
+        jmp land
+s_rest1:
+        jsr CHRGET
+        JSRTO rt_rset
+        rts
+s_clr:  jsr CHRGET
+        JSRTO rt_clr
+        rts
+s_run:  jsr CHRGET
+        beq *+5
+        jmp c_cant
+        JSRTO rt_brk
+        lda #<rt_run
+        ldx #>rt_run
+        jmp ejmp
+s_sys:  jsr CHRGET
+        jsr addr
+        bcc @run
+        lda AC
+        ldx AC+1
+        jsr eay
+        JSRTO rt_adk
+@run:   jsr CHRGOT
+        cmp #','
+        bne *+5
+        jmp c_cant
+        JSRTO rt_sys
+        rts
+
+; DATA: a block of its own in the code, the one before points to it
+s_data: jsr fwd
+        lda DLK
+        sta WP
+        lda DLK+1
+        sta WP+1
+        jsr putpc
+        lda PC
+        sta DLK
+        lda PC+1
+        sta DLK+1
+        lda #0
+        jsr emit
+        lda #0
+        jsr emit
+        lda CURLIN
+        jsr emit
+        lda CURLIN+1
+        jsr emit
+        lda #','
+        jsr emit
+        lda #0
+        sta sep                 ; (in quotes)
+@l:     inc TXTPTR
+        bne @1
+        inc TXTPTR+1
+@1:     ldy #0
+        lda (TXTPTR),y
+        beq @x
+        cmp #'"'
+        bne @2
+        lda sep
+        eor #1
+        sta sep
+        lda #'"'
+@2:     cmp #':'
+        bne @3
+        ldx sep
+        beq @x
+@3:     jsr emit
+        jmp @l
+@x:     lda #0
+        jsr emit
+        jmp land
+
+; ON X GOTO, GOSUB
+s_on:   jsr CHRGET
+        jsr exprf
+        JSRTO rt_byte
+        jsr CHRGOT
+        sta VOP
+        cmp #T_GOTO
+        beq @l
+        cmp #T_GOSUB
+        beq *+5
+        jmp syntax
+        lda PC                  ; JMP over the way out
+        clc
+        adc #6
+        pha
+        lda PC+1
+        adc #0
+        tax
+        pla
+        jsr ejmp
+        jsr fwd
+@l:     jsr CHRGET
+        jsr linenum
+        lda #$38                ; SEC, SBC #1, BNE to the next
+        jsr emit
+        lda #$E9
+        jsr emit
+        lda #1
+        jsr emit
+        lda #$D0
+        jsr emit
+        lda VOP
+        cmp #T_GOTO
+        bne @sub
+        lda #6
+        jsr emit
+        JSRTO rt_brk
+        lda #$4C
+        jsr toline
+        jmp @n
+@sub:   lda #15
+        jsr emit
+        JSRTO rt_brk
+        JSRTO rt_mark
+        lda #$20
+        jsr toline
+        JSRTO rt_unmark
+        lda FW                  ; to the way out
+        sec
+        sbc #1
+        pha
+        lda FW+1
+        sbc #0
+        tax
+        pla
+        jsr ejmp
+@n:     jsr CHRGOT
+        cmp #','
+        beq @l
+        lda VOP
+        cmp #T_GOTO
+        beq @x
+        jmp land
+@x:     rts
+
+; DEF FN A(X)=
+s_def:  jsr CHRGET
+        cmp #T_FN
+        beq *+5
+        jmp syntax
+        jsr fnname
+        jsr findvar
+        lda OPA
+        pha
+        lda OPA+1
+        pha
+        EXPECT '('
+        jsr getname
+        jsr nty
+        beq *+5
+        jmp mism
+        jsr findvar
+        EXPECT ')'
+        EXPECT T_EQ
+        JSRTO rt_def
+        pla
+        tax
+        pla
+        jsr eword
+        jsr fwd
+        lda OPA
+        ldx OPA+1
+        jsr eword
+        jsr exprf
+        lda #$60
+        jsr emit
+        jmp land
+eword:  jsr emit
+        txa
+        jmp emit
+
 ; REM ** FI A,B: these are integer variables
 s_rem:  ldx #0
 @c:     jsr CHRGET
@@ -1964,8 +2628,11 @@ s_rem:  ldx #0
         jsr letter
         bcc @no
         jsr getname
+        jsr nty
+        cmp #1
+        beq @no
         jsr findvar
-        lda #1
+        lda #2
         sta vfl,x
         jsr CHRGOT
         cmp #','
@@ -1988,6 +2655,14 @@ cprec:  .res 1
 opi:    .res 1
 mask:   .res 1
 sep:    .res 1
+TYP:    .res 1                  ; the expression: 0 a number, 1 a string
+DIMN:   .res 1
+LVA:    .res 2
+LVT:    .res 1
+LVX:    .res 1
+VOP:    .res 1
+FW:     .res 2
+DLK:    .res 2
 lastdiv: .res 2
 lastrel: .res 2
 vtab0:  .res 256
@@ -1995,4 +2670,5 @@ vtab1:  .res 256
 vfl:    .res 256
 atab0:  .res 64
 atab1:  .res 64
+atabn:  .res 64
 ktab:   .res 256*5

@@ -37,10 +37,10 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
 .endmacro
 
 .ifndef HARMONIC
-.define ORGEL_VERSION "0.02"
+.define ORGEL_VERSION "0.03"
         .define APP_NAME "ORGEL"
 .else
-.define ORGEL_VERSION "0.01"
+.define ORGEL_VERSION "0.02"
         .define APP_NAME "HARMONIC"
 NM_INDEXED = 1                  ; (libnames.inc: h_unp's index)
 CH_NAMES3 = 1                   ; (chooser.inc: its names in BSS3)
@@ -212,7 +212,7 @@ S_N      = 32
         .assert S_SEQ+SQ_N = S_N, error, "a setup: 32 bytes"
 NPAT     = 8                    ; the sequencer's (orgelseq.inc): patterns,
 NSTEP    = 64                   ;  their steps, the song's length
-NSONG    = 16
+NSONG    = 64
 Q_DATA   = NSONG+NPAT+NPAT*NSTEP
 FL_COUPLE = 1
 FL_UNISON = 2
@@ -233,20 +233,13 @@ A_STEP   = 24000                ; a step, in tempo x a_mul: the ticks (200 a
 CH_ARP   = 4                    ; a channel's bit: the arpeggiator's
 CH_SEQ   = 8                    ;  the sequencer's
 NSET     = 10                   ; C= + 1 to 9, 0
-NSET1    = 8                    ; (an older file's; the others at the end)
-ORG_SND  = 1                    ; the order of GM.IN64's sounds from 128 (0: before 0.85)
-ORG_HEAD = 24                   ; an .ORG64 file: "ORG2", 8, the setup taken, the
-ORG_N1   = ORG_HEAD+(NSET1+1)*S_N;  pattern shown, ORG_SND, the library's name, what
-.ifndef HARMONIC
-ORG_NO   = ORG_N1+Q_DATA        ;  plays, the setups, the song, the lengths, the
-ORG_NQ   = ORG_NO
-.else
-ORG_NQ   = ORG_N1+Q_DATA        ;  plays, the setups, the song, the lengths, the
-ORG_NO   = ORG_NQ               ;  patterns (then, after 9 and 10, HARMONIC's
-H_OWN    = 32                   ;  changed instruments, so many at most: harmonic.inc)
-.endif
-ORG_N    = ORG_NO+(NSET-NSET1)*S_N ;  (since 0.85: byte 4 is 10) setups 9 and 10
-                                ;  patterns (to these: "ORG1", 0.01's first)
+NSET1    = 8                    ; (a page; the others at the end)
+ORG_HEAD = 24                   ; an .ORG64 file: "ORG3", NSET, the setup taken,
+ORG_N1   = ORG_HEAD+(NSET1+1)*S_N;  the pattern shown, 1, the library's name, what
+ORG_N    = ORG_N1+Q_DATA+(NSET-NSET1)*S_N ;  plays, eight setups, the song,
+H_OWN    = 32                   ;  the lengths, the patterns, setups 9 and 10; an
+                                ;  .HAR64's: "HAR4", 0; its changed instruments
+                                ;  behind, so many at most (harmonic.inc)
 
 LF_FILE  = 2
 LF_CMD   = 15
@@ -4488,6 +4481,10 @@ list_cur:
         sta COLRAM+(L_ROW-1)*40+L_HC,x
         dex
         bpl @b
+        lda #CH_CLOSE           ; its close box
+        sta SCREEN+(L_ROW-1)*40+L_COL
+        lda #COL_BTN
+        sta COLRAM+(L_ROW-1)*40+L_COL
         lda l_top
         jsr nm_at
         ldx #0
@@ -4724,7 +4721,7 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         bne @r
         tya
         sbc #L_HC
-        bcc @r
+        bcc @ctrl               ; its close box: as CTRL, back to the page
         cmp #15
         bcs @r
         asl a
@@ -4760,8 +4757,15 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         jsr @sid
         clc
         rts
+@ctrl:  lda #KEY_CTRL
+        sec
+        rts
 @again: jsr @sid
         bcs @none
+.ifdef HARMONIC
+        jsr on_bars             ; (0.02) BARS, SHAPE: the chosen sound
+        bcc @ctrl               ;  clicked: the list
+.endif
         lda page                ; the chosen sound clicked: the list
         bne @none
         lda fi
@@ -5104,48 +5108,22 @@ RB_END = rbuf+ORG_N+1
         lda #<txt_orgbad
         ldy #>txt_orgbad
         jmp msg_e
-@read:  lda rbuf                ; its first five bytes (ORG1, ORG2), its
-        cmp txt_org1            ;  length
-        bne @bad
-        ldx #2
+@read:  ldx #3                  ; what it is, its length
 :       lda rbuf,x
         cmp txt_org1,x
         bne @bad
         dex
-        bne :-
+        bpl :-
 .ifdef HARMONIC
         jsr h_take              ; (its instruments too)
         bcs @bad
-        lda #1
-        sta fi
 .else
-        lda rbuf+3
-        sec
-        sbc #'1'
-        cmp #2
-        bcs @bad
-        sta fi                  ; (0: ORG1, no patterns)
-        tax
-        lda rbuf+4              ; its setups: eight, or ten
-        cmp #NSET1
-        beq :+
-        cmp #NSET
-        bne @bad
-        ldx #2
-:
         lda lp
-        cmp @n_lo,x
+        cmp #<(rbuf+ORG_N)
         bne @bad
         lda lp+1
-        cmp @n_hi,x
+        cmp #>(rbuf+ORG_N)
         bne @bad
-        beq @good
-@n_lo:  .byte <(rbuf+ORG_N1), <(rbuf+ORG_NO), <(rbuf+ORG_N)
-@n_hi:  .byte >(rbuf+ORG_N1), >(rbuf+ORG_NO), >(rbuf+ORG_N)
-.endif
-@good:
-.ifndef HARMONIC
-        jsr org_new
 .endif
         jsr hold
         ldx #S_N-1
@@ -5168,15 +5146,12 @@ RB_END = rbuf+ORG_N+1
         adc #S_N
         tax
         bne @ly
-        lda rbuf+4              ; 9 and 10 (not in the file: as they were)
-        cmp #NSET
-        bne @no2
-        ldx #(NSET-NSET1)*S_N-1
-:       lda rbuf+ORG_NO,x
+        ldx #(NSET-NSET1)*S_N-1 ; 9 and 10
+:       lda rbuf+ORG_N-(NSET-NSET1)*S_N,x
         sta setups2,x
         dex
         bpl :-
-@no2:   lda cur+S_LAY
+        lda cur+S_LAY
         cmp #NLAY
         bcc :+
         lda #0
@@ -5186,22 +5161,18 @@ RB_END = rbuf+ORG_N+1
         bcc :+
         lda #0
 :       sta curset
-        jsr seq_clear           ; the patterns
-        lda #0
-        sta dirty
-        sta q_cur
-        sta q_pat
-        ldx fi
-        beq @np
         lda rbuf+6
         and #NPAT-1
         sta q_pat
-        ldx #0
+        ldx #0                  ; the patterns
+        stx dirty
+        stx q_cur
+        stx q_sc
 :       lda rbuf+ORG_N1,x
         sta q_data,x
         lda rbuf+ORG_N1+$100,x
         sta q_data+$100,x
-        lda rbuf+ORG_NQ-$100,x
+        lda rbuf+ORG_N1+Q_DATA-$100,x
         sta q_data+Q_DATA-$100,x
         inx
         bne :-
@@ -5214,7 +5185,7 @@ RB_END = rbuf+ORG_N+1
         sta q_lens,x
 :       dex
         bpl :---
-@np:    jsr changed
+        jsr changed
 .ifndef HARMONIC
         ldx #NAME_MAX-1         ; the library: another than this one?
         ldy lib_ok
@@ -5237,53 +5208,6 @@ RB_END = rbuf+ORG_N+1
         jmp msg
 
         .segment "HICODE"
-.ifndef HARMONIC
-; org_new: a file from before 0.85 (its byte 7 is 0) with GM.IN64: its
-; sounds from 128 as they are numbered now
-org_new:
-        lda rbuf+7
-        bne @r
-        ldx #NAME_MAX-1
-:       lda rbuf+8,x
-        cmp txt_gm,x
-        bne @r
-        dex
-        bpl :-
-        ldx #0                  ; (the eight)
-:       lda rbuf+ORG_HEAD+S_N+S_MAN+SM_SND,x
-        jsr @one
-        sta rbuf+ORG_HEAD+S_N+S_MAN+SM_SND,x
-        lda rbuf+ORG_HEAD+S_N+S_MAN+8+SM_SND,x
-        jsr @one
-        sta rbuf+ORG_HEAD+S_N+S_MAN+8+SM_SND,x
-        txa
-        clc
-        adc #S_N
-        tax
-        bne :-
-        lda rbuf+ORG_HEAD+S_MAN+SM_SND ; (what plays)
-        jsr @one
-        sta rbuf+ORG_HEAD+S_MAN+SM_SND
-        lda rbuf+ORG_HEAD+S_MAN+8+SM_SND
-        jsr @one
-        sta rbuf+ORG_HEAD+S_MAN+8+SM_SND
-        rts
-@one:   cmp #128
-        bcc @r
-        cmp #128+SND_NEW_N
-        bcs @r
-        tay
-        lda snd_new-128,y
-@r:     rts
-snd_new:                        ; (128 on: each one's number now)
-        .byte 128, 129, 130, 131, 132, 133, 134, 135, 144, 145, 156, 157
-        .byte 158, 159, 136, 137, 138, 139, 140, 141, 146, 148, 150, 151
-        .byte 152, 153, 154, 155, 184, 182, 183, 142, 143, 170, 171, 172
-        .byte 149, 147, 164, 165, 166, 167, 160, 161, 162, 163, 176, 177
-        .byte 178, 179, 180, 181, 168, 169, 173, 174, 175
-SND_NEW_N = * - snd_new
-
-.endif
 ; save_org: the name asked for, then written: the old file scratched
 ; first, then a USR file
 save_org:
@@ -6254,9 +6178,9 @@ txt_org:    .byte ".HAR64"
 .endif
 TXT_ORG_N = * - txt_org
 .ifndef HARMONIC
-txt_org1:   .byte "ORG2", NSET, 0, 0, ORG_SND
+txt_org1:   .byte "ORG3", NSET, 0, 0, 1
 .else
-txt_org1:   .byte "HAR3", NSET, 0, 0, 0
+txt_org1:   .byte "HAR4", NSET, 0, 0, 0
 .endif
 txt_badch:  .byte $22, ",:*?="
 NBADCH = * - txt_badch
@@ -6515,6 +6439,7 @@ q_lens:    .res NPAT            ; the patterns' lengths,
 q_pats:    .res NPAT*NSTEP      ;  their steps
 setups2:   .res (NSET-NSET1)*S_N ; setups 9 and 10
         .assert * - orgf = ORG_N, error, "orgf: an .ORG64 file as it is"
+        .segment "BSS"
 ; the sequencer's (orgelseq.inc): the tick's
 q_on:      .res 1               ; 1: it plays
 q_z:                            ; (0 at its start)
@@ -6544,7 +6469,8 @@ q_in:      .res 1               ; a note recorded (0: none)
 q_rec:     .res 1               ; 1: the keys recorded
 q_pat:     .res 1               ; the pattern shown, the step chosen,
 q_cur:     .res 1
-q_sc:      .res 1               ;  the song's place chosen
+q_sc:      .res 1               ;  the song's place chosen,
+q_sw:      .res 1               ;  the first one shown
 q_last:    .res 1               ; the note put last
 q_sh:      .res 1               ; the step, the song's place shown lit
 q_ss:      .res 1

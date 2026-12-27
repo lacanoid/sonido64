@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
 import build as fbuild
 
-VERSION = '0.01'
+VERSION = '0.02'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 CBASIC, A COMPILED BASIC'), (22, '.BAS/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -69,14 +69,14 @@ def section(text, a, b):
 
 
 def core():
-    """cbasic.s: (the compiler's bytes, the runtime's)"""
+    """cbasic.s: the compiler's bytes, the runtime's two parts"""
     inc = os.path.join(D, '..', '..', 'common')
     with tempfile.TemporaryDirectory() as t:
         o = os.path.join(t, 'core')
         subprocess.run(['ca65', '-g', '-I', D, '-I', inc, '-o', o + '.o', os.path.join(D, 'cbasic.s')], check=True)
         subprocess.run(['ld65', '-C', os.path.join(D, 'cbasic.cfg'), '-Ln', os.path.join(D, 'core.lbl'),
                         '-o', o, o + '.o'], check=True)
-        return open(o + '.a', 'rb').read(), open(o + '.c', 'rb').read()
+        return [open(o + x, 'rb').read() for x in ('.a', '.c', '.b')]
 
 
 def variables(c, used):
@@ -90,7 +90,7 @@ def variables(c, used):
     return '\n'.join(out) + '\n'
 
 
-def source(a, c):
+def source(a, c, b):
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
     fh, ph, entry = fbuild.headers()
@@ -140,25 +140,25 @@ bt1:    LDA (PTR),Y
         DEC Z0
         BNE bt1
         INX
-        CPX #2
+        CPX #3
         BNE bt0
         JMP cold
-bttop:  .byte $A0,$C0
-btpag:  .byte %d,%d
-''' % (len(a), len(c), len(a) // 256, len(c) // 256)
+bttop:  .byte $A0,$C0,$93
+btpag:  .byte %d,%d,%d
+''' % (len(a), len(c), len(a) // 256, len(c) // 256, len(b) // 256)
     return head + zp + rt + boot + comp + variables(cs, comp) + 'payload:\nSRC:\n'
 
 
 def build():
     fbuild.setup(False)
-    a, c = (x + bytes(-len(x) % 256) for x in core())
-    code, syms = Assembler(fbuild.BASE).assemble(source(a, c))
-    prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + c
-    assert syms['payload'] + len(a) + len(c) < 0xA000, 'the copy runs over the compiler'
+    a, c, b = (x + bytes(-len(x) % 256) for x in core())
+    code, syms = Assembler(fbuild.BASE).assemble(source(a, c, b))
+    prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + c + b
+    assert syms['payload'] + len(a) + len(c) + len(b) < 0x9300, 'the copy runs over the compiler'
     open(os.path.join(D, 'cbasic.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))
-    return prg, syms, a, c
+    return prg, syms, a, c + b
 
 
 if __name__ == '__main__':

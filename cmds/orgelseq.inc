@@ -2,7 +2,7 @@
 ; orgelseq.inc - ORGEL's sequencer (docs/ORGEL.md, Step 3 as built)
 ;
 ; Eight patterns of 1 to 64 steps, a byte each: 0 a rest, 1 a tie, else the
-; note (12 and up); a song: up to 16 patterns (1-8; 0 its end). They are the
+; note (12 and up); a song: up to 64 patterns (1-8; 0 its end). They are the
 ; file's, the same for the eight setups; how they are played (S_SEQ) is the
 ; setup's. The tick plays (seq), the main loop records and shows (seq_show).
 ; ===========================================================================
@@ -659,15 +659,11 @@ ch_seq: lda #1
         jsr draw_grid
         ldx #F_LEN
         jmp draw_field
-@song:  ldy fdir
-        beq :+
-        lda #<-1
-        .byte $2C
-:       lda #1
-        clc
-        adc q_sc
+@song:  adc q_sc                ; (carry set: X past F_LEN; C=: 8 places)
+        sec
+        sbc #1
         and #NSONG-1
-        .assert NSONG = 16, error, "ch_seq: NSONG a power of 2"
+        .assert NSONG = 64, error, "ch_seq: NSONG a power of 2"
         sta q_sc
         jmp draw_song
 
@@ -851,14 +847,27 @@ draw_step:
 @t:     jmp puts
 @r:     rts
 
-; draw_song: the song's 16
+; draw_song: 16 of the song's places, and the number of the one chosen or,
+; while it plays and another field is chosen, of the one that sounds
 draw_song:
         lda page
         cmp #PG_SEQ
         bne @r
-        ldx #0
+        ldx q_sc
+        lda fsel
+        cmp #F_SONG
+        beq :+
+        lda q_ss
+        bmi :+
+        tax
+:       txa
+        pha
+        and #<-16
+        sta q_sw
+        tax
 @l:     stx d_i
         txa
+        and #15
         asl a
         adc #SONG_COL
         tay
@@ -885,8 +894,16 @@ draw_song:
 :       jsr putc
         ldx d_i
         inx
-        cpx #NSONG
+        txa
+        and #15
         bne @l
+        ldx #SONG_ROW
+        ldy #SONG_COL+32
+        jsr at
+        pla
+        clc
+        adc #1
+        jmp put2
 @r:     rts
 
 ; seq_click: a click on the SEQ page at row A, column Y: a step, the song
@@ -928,8 +945,9 @@ seq_click:
         sbc #SONG_COL
         bcc @no
         lsr a
-        cmp #NSONG
+        cmp #16
         bcs @no
+        ora q_sw
         sta q_sc
         ldx #F_SONG
         jsr fld_sel

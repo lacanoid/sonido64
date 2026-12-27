@@ -59,7 +59,7 @@ ORGEL  ORGAN ==========================o
 ```
 
 - **Tabs** (row 1): PLAY (the keys and what is held), ARP, SEQ (the steps), SOUND (each manual's instrument, SIDs, octave, volume). On every tab the keyboard plays.
-- **SOUND's list** (0.02): a bank of 16, its letters above it, as [MIDIPLAY's](MIDI.md): `K11` is sound 11 of bank K. + and - (the wheel, over the list) the next sound, SHIFT + + and - or a click on a letter another bank, the same place in it. The two rows of keys are one lower on this page.
+- **SOUND's list** (0.02; 0.03: a close box at its top left, back as CTRL): a bank of 16, its letters above it, as [MIDIPLAY's](MIDI.md): `K11` is sound 11 of bank K. + and - (the wheel, over the list) the next sound, SHIFT + + and - or a click on a letter another bank, the same place in it. The two rows of keys are one lower on this page.
 - **The chord held is named** (`common/chordname.inc`, shared with LESSONS: [LESSONS.md](LESSONS.md#the-musical-objects)), with the notes.
 - **Setups**: the layout, the manuals' sounds, the arpeggiator, the sequencer's patterns, saved together as one file (`.ORG64`), ten kept on number keys with C= held (C= + 1 ... C= + 0).
 
@@ -109,7 +109,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Keys**: F1, F2 the layout (from another page: to PLAY first); ← to PLAY; F3 the page; CTRL the sounds' list from any page, and back to it (from SEQ: the sound the sequencer plays); RETURN the list, back to PLAY; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE the sequencer on and off, SHIFT + SPACE the drums, C= + SPACE both; RUN/STOP silence; CRSR the fields (C=: big steps); `+` `-` the chosen value a step too (a sound: with the right SHIFT a bank); the wheel the value under the pointer; C= + L SLIDE; C= + 1-0 the setups, C= + K keeps one; C= + O, S the files; C= + Q quits (RUN/STOP does not, the user's wish: it silences, on every page, or cancels a question, a dialog, KEEP). The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
-**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start), 16-18 the mixer (SYNTH, ARP, DRUMS: 0 full to 6 silent, + 8 muted). **An `.ORG64` file** (USR, 912 bytes: setups 9 and 10 at the end; 848 and eight setups before, which open too; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 10 (the setups), the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start), 16-18 the mixer (SYNTH, ARP, DRUMS: 0 full to 6 silent, + 8 muted). **An `.ORG64` file** (USR, 960 bytes; `ORG1` and `ORG2`, before 0.86, do not open; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG3`, 10 (the setups), the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
 
 Chosen on the way:
 
@@ -140,7 +140,7 @@ Known limits: on one SID CHORD of three notes is clean at steps of 125 ms, late 
 
 ## Step 3 as built
 
-**The sequencer** (page SEQ; `cmds/orgelseq.inc`): 8 patterns of 1 to 64 steps, one voice, a song of up to 16 of them. C= + P plays from the start and stops, C= + R records.
+**The sequencer** (page SEQ; `cmds/orgelseq.inc`): 8 patterns of 1 to 64 steps, one voice, a song of up to 64 of them (the user: "allow for longer song"; the row shows 16, and the number of the place chosen or playing; C= + CRSR eight on). C= + P plays from the start and stops, C= + R records.
 
 - **Steps**: a byte each: 0 a rest, 1 a tie, else the note. The patterns and the song are the file's, the same for all setups; how they are played is the setup's (bytes 26-31): PLAYS (its manual), RATE, GATE, SWING (50% to 75%), LOOP (the pattern or the song), KEYS (PLAY, or TRANSP: a key of that manual moves the pattern to its note and does not sound; the start with two manuals). TEMPO is the arpeggiator's.
 - **Recorded**: stopped, a step a key, SPACE a rest, `=` a tie, DEL one back; playing, at the step nearest. On the page `+` and `-` move a note, SHIFT an octave.
@@ -162,7 +162,7 @@ ROCK, DISCO, BREAKBEAT, FUNK · BALLAD (12/8), SWING, MARCH, CHARLESTON · WALTZ
 
 ### The examples
 
-Twelve `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun sequences"), our own, written as notes in `tools/orgel_sets.py`; each 8 patterns and a song. C= + O opens one, C= + P plays.
+Fourteen `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun sequences"), our own, written as notes in `tools/orgel_sets.py`; each 8 patterns and a song. C= + O opens one, C= + P plays.
 
 | File | |
 | --- | --- |
@@ -178,6 +178,8 @@ Twelve `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun 
 | ARABIC | a caravan in D (hijaz: a low second, a high third) |
 | GIGUE | twelve eighths to the bar, in G |
 | BREAKBEAT | a deep bass and chopped chords in F minor |
+| WALTZ | in A minor, bass and chord, then its tune |
+| REGGAE | a round bass in A minor that leaves holes |
 
 Each has a rhythm that suits it (C= + D). C= + 1 to 0 mean the same in each: 1, 2 the song, the lower keys move it, the upper play over it; 3 with an arpeggio of the chord you hold; 4 the whole keyboard over it; 5 one pattern, sliding; 6 short and fat; 7 HARMONY's chords over it; 8 the pattern above, your bass below; 9 HARMONY with an arpeggio; 0 one keyboard with two sounds.
 

@@ -31,12 +31,25 @@ A mistake is shown with its line, before the program starts: `?SYNTAX ERROR IN 2
 
 ## What it knows
 
-- LET, IF THEN, GOTO, GOSUB, RETURN, FOR TO STEP NEXT, DIM, PRINT, POKE, REM, STOP, END
-- + - * / and the arrow up, = < >, AND OR NOT
-- ABS INT SGN SQR RND SIN COS TAN ATN LOG EXP PEEK, TI, ST; in PRINT also TAB, SPC, CHR$ and "text"
-- arrays with one number: A(100), A%(100)
+All of BASIC V2 but files:
 
-**Not yet**: strings (A$), arrays with two numbers, INPUT, GET, DATA and READ, ON, DEF FN, files, SYS. It says `?CBASIC CANNOT DO THIS YET` with the line.
+- LET, IF THEN, GOTO, GOSUB, RETURN, ON, FOR TO STEP NEXT, DIM, PRINT, INPUT, GET, DATA, READ, RESTORE, DEF FN, POKE, SYS, CLR, RUN, REM, STOP, END
+- + - * / and the arrow up, = < >, AND OR NOT
+- ABS INT SGN SQR RND SIN COS TAN ATN LOG EXP PEEK FRE POS, TI, TI$, ST, TAB, SPC
+- LEN LEFT$ RIGHT$ MID$ STR$ VAL ASC CHR$, + joins strings
+- arrays of numbers, whole numbers and strings: A(100), A%(20,20), A$(5,5,5)
+
+**Not yet**: OPEN, PRINT#, INPUT#, GET#, CLOSE, LOAD, SAVE, WAIT, USR. It says `?CBASIC CANNOT DO THIS YET` with the line.
+
+## The screen
+
+- PRINT @X,Y;"HI" prints at column X (0-39), line Y (0-24). It may stand anywhere in a PRINT.
+- PLOT X,Y,CH,C puts screen code CH there in colour C; without C in the colour of the text.
+
+```
+10 print chr$(147);@15,11;"hello"
+20 for i=0 to 39:plot i,13,81,i and 15:next
+```
 
 ## Hex numbers
 
@@ -55,4 +68,4 @@ A mistake is shown with its line, before the program starts: `?SYNTAX ERROR IN 2
 
 ## Examples
 
-In the CBASIC folder: MAZE, PRIMES, BALLS, WAVES, MANDEL. In BENCHMARKS the four .BAS files; the same names without .BAS are for BASIC, to compare.
+In the CBASIC folder: WORDS (guess the word), NAMES (sorts them), CLOCK, MAZE, PRIMES, BALLS, WAVES, MANDEL. In BENCHMARKS the four .BAS files; the same names without .BAS are for BASIC, to compare.

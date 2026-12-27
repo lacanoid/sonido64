@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""ORGEL's examples, data/orgel/*.org64 (docs/ORGEL.md, The examples): twelve
+"""ORGEL's examples, data/orgel/*.org64 (docs/ORGEL.md, The examples): fourteen
 files of patterns to play over, our own, written here as notes.
 
     python3 tools/orgel_sets.py [--list]
 
 A pattern: steps with a space between: a note (c2, eb3, f#3; c4 = 60, the
-middle C), `.` a rest, `-` a tie. Eight at most a file, and a song of up to 16
-of them. The ten setups are made alike in every file (setups()), so C= + 1
+middle C), `.` a rest, `-` a tie. Eight at most a file, and a song of up to 64
+of them (longer()). The ten setups are made alike in every file (setups()), so C= + 1
 to 0 mean the same everywhere, with the file's sounds (GM.IN64's numbers)."""
 import os, sys
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'orgel')
@@ -89,7 +89,7 @@ SETS = {
     'f2 f3 c3 f3 a2 f3 c3 f3',
     'g2 g3 d3 g3 b2 g3 d3 g3',
     'c2 . eb2 e2 g2 . a2 g2'],
-    '111122113214', setups((32, 33, 37), (0, 17, 3, 66), 5, 152, R8, 7, 3, arp=(PLAYED, 1, R8T, 5))),
+    '111122113214555566557658111122113214', setups((32, 33, 37), (0, 17, 3, 66), 5, 152, R8, 7, 3, arp=(PLAYED, 1, R8T, 5))),
  'funk': ('a clavinet and its gaps, in E', [
     'e2 . e3 d3 . e3 . g2 . a2 . b2 d3 . e3 .',
     'e2 e2 . e3 . d3 b2 . a2 . b2 . g2 g#2 . .',
@@ -180,19 +180,44 @@ SETS = {
     'f2 . . f2 . . f2 . . . f3 . eb3 . c3 .',
     'bb1 - . bb1 . f2 . ab2 . . bb1 . c2 - e2 .'],
     '1121334412587856', setups((38, 39, 87), (4, 16, 55, 80), 2, 144, R16, 7, arp=(UPDN, 2, R16, 4), mix=(1, 0, 0))),
+ 'waltz': ('a waltz in A minor, bass and chord, then its tune', [
+    'a2 - e4 . c4 . e2 - e4 . c4 .',
+    'd3 - f4 . a4 . a2 - f4 . d4 .',
+    'e2 - g#3 . d4 . b2 - g#3 . e4 .',
+    'f2 - c4 . a3 . c3 - g3 . e4 .',
+    'e4 - - a4 - b4 c5 - - b4 - a4',
+    'g#4 - - b4 - d5 c5 - b4 a4 - .',
+    'f4 - a4 d5 - c5 b4 - g#4 e4 - .',
+    'a3 c4 e4 a4 e4 c4 a3 - - - . .'],
+    '1123143156575678112314315657567811234318', setups((21, 0, 48), (40, 21, 48, 73), 8, 156, R8, 6, lo=3, arp=(UP, 2, R8, 6), mix=(0, 1, 1))),
+ 'reggae': ('a round bass in A minor that leaves holes', [
+    'a1 - . . a1 . c2 . . . e2 - d2 . c2 .',
+    'd2 - . . d2 . f2 . . . a2 - g2 . f2 .',
+    'e2 - . . e2 . g2 . . . b1 - d2 . e2 .',
+    'a1 . . . a1 - - . g1 . a1 . c2 - - .',
+    'a3 . e4 . . . e4 . . . e4 . . c4 e4 .',
+    'c4 . a3 e4 . a3 c4 . c4 . a3 e4 . a3 c4 .',
+    'e4 - - g4 a4 - - . c5 - a4 - g4 e4 - .',
+    'd4 - f4 - e4 - d4 - c4 - - a3 - - - .'],
+    '1111221111334444112255667878123411227878', setups((33, 38, 32), (22, 16, 18, 28), 17, 76, R16, 6, 1, arp=(UPDN, 1, R8, 3), mix=(0, 1, 1))),
 }
+
+
+def longer(song):
+    """a song of 16 as 32: its second half again, then from the start"""
+    return song + song[8:] + song[:8] if len(song) == 16 else song
 
 
 def build(name):
     what, pats, song, sets = SETS[name]
     P = [[note(t) for t in p.split()] for p in pats]
     assert len(P) == 8 and all(1 <= len(p) <= 64 and p[0] > 1 for p in P), name
-    s = [int(c) for c in song]
-    assert 1 <= len(s) <= 16 and all(1 <= i <= 8 for i in s), name
-    d = b'ORG2' + bytes([10, 1, 0, 1]) + b'GM.IN64'.ljust(16, b'\0') + sets[0] + b''.join(sets[:8])
-    d += bytes(s).ljust(16, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
-    d += b''.join(sets[8:])             # 9 and 0: at the end (an older file has not them)
-    assert len(d) == 912
+    s = [int(c) for c in longer(song)]
+    assert 1 <= len(s) <= 64 and all(1 <= i <= 8 for i in s), name
+    d = b'ORG3' + bytes([10, 1, 0, 1]) + b'GM.IN64'.ljust(16, b'\0') + sets[0] + b''.join(sets[:8])
+    d += bytes(s).ljust(64, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
+    d += b''.join(sets[8:])             # 9 and 0: at the end
+    assert len(d) == 960
     return d
 
 

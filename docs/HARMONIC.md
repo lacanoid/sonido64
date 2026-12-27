@@ -32,7 +32,7 @@ The tab **BARS** (F3, a click; RETURN on PLAY or on the list): the sound's drawb
 | `+` `-` (SHIFT: a bank) | another instrument |
 | HOME | the other manual |
 
-The mouse: click or drag a slider, or its wheel; a click on RETURN.
+The mouse: click or drag a slider, or its wheel; a click on RETURN; a click on the chosen sound's name opens the list (0.02), whose close box goes back.
 
 | Flues (triangle) | | Solo stops | |
 | --- | --- | --- | --- |
@@ -70,9 +70,9 @@ A note takes a voice for each bar that is out, the loudest first, on its manual'
 
 ## Setups and files
 
-`.HAR64` (`HAR3`, USR): ORGEL's ten setups, song and patterns (912 bytes, [ORGEL.md](ORGEL.md)), then only the instruments you changed, at most 32: a number and 16 bytes each, 8 of bars and 8 of shape, two levels a byte. The others are as built in. Files from before (`HAR2`, eight setups and 32 instruments, 1360 bytes) open too. The names are fixed; YOUR OWN 1 to 3 (B14 to B16) are free.
+`.HAR64` (`HAR4`, USR): ORGEL's ten setups, song and patterns (960 bytes, [ORGEL.md](ORGEL.md)), then only the instruments you changed, at most 32: a number and 16 bytes each, 8 of bars and 8 of shape, two levels a byte. The others are as built in. Files from before (`HAR2`, `HAR3`) do not open. The names are fixed; YOUR OWN 1 to 3 (B14 to B16) are free.
 
-Twelve examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three instruments of its own; C= + O opens, C= + P plays, C= + 1 to 0 as in ORGEL's examples:
+Fourteen examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three instruments of its own; C= + O opens, C= + P plays, C= + 1 to 0 as in ORGEL's examples:
 
 | File | |
 | --- | --- |
@@ -88,6 +88,8 @@ Twelve examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three 
 | ARABIC | a caravan in E, between two half steps |
 | GIGUE | twelve eighths to the bar, in D minor |
 | BREAKBEAT | a rolling bass and stabs in D minor |
+| WALTZ | in E flat, half asleep |
+| REGGAE | a deep bass in D minor, an organ that bubbles |
 
 ## Inside
 

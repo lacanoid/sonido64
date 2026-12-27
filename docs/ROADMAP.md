@@ -58,7 +58,7 @@ Designed or ideas, not built:
 | **a MIDI editor** | idea (2026-12-11): an editor and sequencer for MIDI files, the next big sound app, on MIDIPLAY's reader and player | a basic version without an REU; with one, the song in the REU ([NEEDS.md](NEEDS.md#not-yet-met-but-kling-will-need)) |
 | **MML**, music as text | designed ([MML.md](MML.md)) | step 1: `tools/mml.py`, `.MML` to `.MID` for MIDIPLAY |
 | **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
-| **CBASIC**, Compiled BASIC | step 1 built ([CBASIC.md](CBASIC.md#steps)) | step 2: strings, `INPUT`, `GET`, `DATA`, `ON`, `DEF FN`, all arrays |
+| **CBASIC**, Compiled BASIC | steps 1 and 2 built ([CBASIC.md](CBASIC.md#steps)) | step 3: `MAKE`, BASIC's own PRG files, files (`OPEN` to `CLOSE`) |
 | **One editor for the languages and CEDIT** | an idea (the user, 2026-12-27: "we should probably unify language editors and cedit at some point..."); FORTRAN, COBOL, FORTH and CBASIC already share `languages/comp.asm`'s, [CEDIT](CEDIT.md) has its own | to design: one scrolling listing and key set |
 | **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.02, eight examples ([ORGEL.md](ORGEL.md)): PIANO, ORGAN, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer, a drum machine | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
 | **PATCH64**, the ROMs in RAM, patched | 0.01 ([PATCH64.md](PATCH64.md)): `.PATCH` files, genpatch, plain patched BASIC | step 3: NOTAPE, NORS232, KEYS, STAY |

@@ -1645,60 +1645,16 @@ h_reset:
         bne @n
         rts
 ; h_take: the file in rbuf (its end lp): its instruments, the others as
-; built in. HAR2 (eight setups): the first 32, the bars, then the SHAPEs;
-; HAR3: the changed ones, a number and 16 bytes each. Carry set: neither
-h_take: lda rbuf+3
-        cmp #'3'
-        beq @h3
-        cmp #'2'
-        bne @bad
-        lda lp
-        cmp #<(rbuf+ORG_NQ+512)
-        bne @bad
-        lda lp+1
-        cmp #>(rbuf+ORG_NQ+512)
-        bne @bad
-        lda rbuf+4
-        cmp #NSET1
-        bne @bad
-        jsr h_reset
-        ldx #0
-        stx cp
-@o:     txa
-        asl a
-        and #$F0
-        sta h_u
-        txa
-        and #7
-        ora h_u
-        tay
-        txa
-        asl a
-        lda #>h_regs
-        adc #0
-        sta cp+1
-        lda rbuf+ORG_NQ,x
-        sta (cp),y
-        tya
-        ora #8
-        tay
-        lda rbuf+ORG_NQ+$100,x
-        sta (cp),y
-        inx
-        bne @o
-        clc
-        rts
-@bad:   sec
-        rts
-@h3:    lda rbuf+4
-        cmp #NSET
-        bne @bad
+; built in: the changed ones, a number and 16 bytes each. Carry set: too short
+h_take:
         lda lp
         cmp #<(rbuf+ORG_N)
         lda lp+1
         sbc #>(rbuf+ORG_N)
-        bcc @bad
-        jsr h_reset
+        bcs :+
+        sec
+        rts
+:       jsr h_reset
         lda #<(rbuf+ORG_N)
         sta ip
         lda #>(rbuf+ORG_N)

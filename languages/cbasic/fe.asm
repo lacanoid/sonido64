@@ -5,9 +5,9 @@ CORER  = $C003          ;  put back what a run changes,
 CSRCA  = $C006          ;  the source, its end, RUN's line
 CSRCE  = $C008
 CENTRY = $C00A
-SRCTOP = $9D00          ; the core's temporaries above, the line table down
+SRCTOP = $9300          ; the core's second part above, the line table down
 FREETOP = SRCTOP
-LDBUF  = SRCTOP         ; LOAD's and SAVE's buffer: the temporaries' room
+LDBUF  = $9D00          ; LOAD's and SAVE's buffer: the temporaries' room
 LDBUFN = $0200
 LNBUF  = LDBUF+LDBUFN   ; LOAD's line, up to 250 characters
 
@@ -349,15 +349,11 @@ c_help: JSR rt_prs
         .byte "      DIR [*] DRIVE N",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .BAS)",13
         .byte "      EXIT (QUIT, BYE)",13
-        .byte "BASIC: LET IF THEN GOTO GOSUB RETURN",13
-        .byte "  FOR TO STEP NEXT DIM PRINT POKE REM",13
-        .byte "  END STOP  + - * / ^  AND OR NOT",13
-        .byte "FUNCS: ABS INT SGN SQR RND PEEK SIN COS",13
-        .byte "  TAN ATN LOG EXP TI ST TAB SPC CHR$",13
+        .byte "BASIC V2, BUT FOR FILES AND LOAD, WAIT,",13
+        .byte "  USR, LIST, CONT, NEW IN A PROGRAM",13
         .byte "HEX: POKE $D020,0",13
-        .byte "REM ** FI A,B: A AND B ARE INTEGERS",13
-        .byte "NOT YET: STRINGS, INPUT, GET, DATA, ON,",13
-        .byte "  DEF FN, FILES, SYS, ARRAYS A(X,Y)",13,0
+        .byte "SCREEN: PRINT @X,Y;A$   PLOT X,Y,CH,C",13
+        .byte "REM ** FI A,B: A AND B ARE INTEGERS",13,0
         JSR keyhelp
         JMP cmdok
 

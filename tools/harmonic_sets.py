@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HARMONIC's examples, data/harmonic/*.har64 (docs/HARMONIC.md, The
-examples): twelve files of patterns to play over, our own, written as in
+examples): fourteen files of patterns to play over, our own, written as in
 orgel_sets.py; the setups are made alike in every file, so C= + 1 to 0 mean
 the same everywhere. The instruments are the built-in ones
 (harmonic_regs.py), with the file's own three as YOUR OWN 1 to 3.
@@ -119,6 +119,28 @@ SETS = {
     'd2 d2 . d3 . d2 a2 . d2 d2 . c3 . a2 g2 f2'],
     '1122338814475566', sets_of(('ACID BASS', 'SUB OCTAVE', O1), ('TINE PIANO', 'ADDITIVE LEAD', 'PERCUSSIVE', O2), 2, 150, R16, gate=6, arp=(UPDN, 2, R16, 4), mix=(1, 0, 0)),
     (('808000000 8000000', '030002001 1260200'), ('008060000 0060300', '010200202 1332400'), ('000080000 0000080', '027101040 2445200'))),
+ 'waltz': ('a waltz in E flat, half asleep', [
+    'eb3 - g3 bb3 d4 bb3 d3 - g3 bb3 d4 bb3',
+    'c3 - eb3 g3 bb3 g3 g2 - eb3 g3 bb3 g3',
+    'ab2 - eb3 g3 c4 g3 eb3 - ab3 c4 eb4 c4',
+    'bb2 - f3 ab3 d4 ab3 f3 - ab3 d4 f4 d4',
+    'g4 - - bb4 - g4 f4 - eb4 d4 - .',
+    'eb4 - - g4 - c5 bb4 - - g4 - .',
+    'c5 - bb4 ab4 - g4 f4 - d4 bb3 - .',
+    'eb4 - g4 bb4 - eb5 eb4 - - - . .'],
+    '1234123456575678123412345657567812343438', sets_of(('CARILLON', 'FLUTE STOPS', O1), ('MUSETTE', 'GLASS HARMONICS', 'SOLINA SKY', O2), 8, 138, R8, gate=7, lo=3, arp=(UP, 2, R8, 6), mix=(0, 1, 2)),
+    (('808000400 0000006', '036300010 1155400'), ('008040200 0000000', '210300020 0000000'), ('008000604 0000000', '058601000 0000000'))),
+ 'reggae': ('a deep bass in D minor, an organ that bubbles', [
+    'd2 . . d2 . . f2 - . a2 . . g2 f2 . .',
+    'g2 . . g2 . . bb2 - . d3 . . c3 bb2 . .',
+    'a1 . . a1 . . c2 - . e2 . . g2 e2 . .',
+    'd2 - - - . . . . c2 . d2 . f2 . a2 .',
+    'f3 . d4 . f3 a3 d4 . f3 . d4 . f3 a3 d4 .',
+    'a4 - . f4 - . d4 - . f4 - . e4 - . .',
+    'c5 - - a4 - - g4 - f4 - - d4 - - - .',
+    'd3 . d3 . . a2 c3 . d3 . . . f3 - e3 .'],
+    '1111221111223344556611226767881112341188', sets_of(('SUB OCTAVE', 'RUBBER BASS', O1), ('PERCUSSIVE', 'HARMONIUM', 'FLUTE STOPS', O2), 17, 74, R16, gate=6, swing=1, arp=(UPDN, 1, R8, 3), mix=(0, 1, 1)),
+    (('808000000 0000000', '030001001 0000000'), ('008080000 0000000', '020300010 0000000'), ('000080400 0000040', '027101020 0000000'))),
 }
 
 
@@ -126,12 +148,12 @@ def build(name):
     what, pats, song, sets, own = SETS[name]
     P = [[note(t) for t in p.split()] for p in pats]
     assert len(P) == 8 and all(1 <= len(p) <= 64 and p[0] > 1 for p in P), name
-    s = [int(c) for c in song]
-    assert 1 <= len(s) <= 16 and all(1 <= i <= 8 for i in s), name
-    d = b'HAR3' + bytes([10, 0, 0, 0]) + bytes(16) + sets[0] + b''.join(sets[:8])
-    d += bytes(s).ljust(16, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
+    s = [int(c) for c in longer(song)]
+    assert 1 <= len(s) <= 64 and all(1 <= i <= 8 for i in s), name
+    d = b'HAR4' + bytes([10, 0, 0, 0]) + bytes(16) + sets[0] + b''.join(sets[:8])
+    d += bytes(s).ljust(64, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
     d += b''.join(sets[8:])             # 9 and 0
-    assert len(d) == 848 + 64
+    assert len(d) == 960
     for n, r in zip((O1, O2, O3), own):  # the changed instruments: a number, 16 bytes
         r = reg(*r)
         if r != reg_bytes(INST[NAMES.index(n)][1]):

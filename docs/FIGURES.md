@@ -95,13 +95,13 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 31 | Built on what we have, and what is new | Need, From, State | 9 | [ORGEL](ORGEL.md#built-on-what-we-have-and-what-is-new) |
 | 32 | In order | Step, What | 5 | [ORGEL](ORGEL.md#in-order) |
 | 33 | Step 1 as built | Memory | 7 | [ORGEL](ORGEL.md#step-1-as-built) |
-| 34 | The examples | File | 12 | [ORGEL](ORGEL.md#the-examples) |
+| 34 | The examples | File | 14 | [ORGEL](ORGEL.md#the-examples) |
 | 35 | Decisions (the user, 2026-12-25) | Question, Decided | 3 | [ORGEL](ORGEL.md#decisions-the-user-2026-12-25) |
 | 36 | The instruments | Bank | 8 | [HARMONIC](HARMONIC.md#the-instruments) |
 | 37 | The bars | Key | 4 | [HARMONIC](HARMONIC.md#the-bars) |
 | 38 | The bars | Flues (triangle), Solo stops | 9 | [HARMONIC](HARMONIC.md#the-bars) |
 | 39 | The shape | Slider | 9 | [HARMONIC](HARMONIC.md#the-shape) |
-| 40 | Setups and files | File | 12 | [HARMONIC](HARMONIC.md#setups-and-files) |
+| 40 | Setups and files | File | 14 | [HARMONIC](HARMONIC.md#setups-and-files) |
 | 41 | The musical objects | Object, Shows, Does | 6 | [LESSONS](LESSONS.md#the-musical-objects) |
 | 42 | The lessons (the first stacks) | #, Stack, The theory, Played and shown, The questions | 10 | [LESSONS](LESSONS.md#the-lessons-the-first-stacks) |
 | 43 | Built on what we have | Need, From, State | 8 | [LESSONS](LESSONS.md#built-on-what-we-have) |
