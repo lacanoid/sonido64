@@ -40,3 +40,5 @@ Before the include: `RS_SOON = 1` (and raster.inc), `MUX_N` (8-64), `MUX_HW0` an
 - At most `MUX_HWN` sprites in any 22 lines. A pile of balls (BALLS) has more than that, so it flickers.
 - A group's line is at least `MUX_POST` + `MUX_OVH` lines after the last group's writes end. Sprites closer than that join the last group, or are dropped if they cannot.
 - A WAIT in the template near a group's line may make that group late, which drops sprites rather than tearing them.
+
+LISSAJOUS has its own, smaller one (`sm_build`, `sm_irq` in cmds/lissajous.s): all its balls are alike, 12 lines high, so they take sprites 0-6 strictly in turn and each is written once the one before it is past its 12 lines. 32 balls and 24 voices then fit in a PAL frame, where `mux_build` alone would take most of one.

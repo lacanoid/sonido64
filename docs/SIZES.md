@@ -9,8 +9,8 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1702 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 21484 | 85 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 20890 | 83 | Minibench, the Ultimate library from xdos64 |
+| UBENCH | 21490 | 85 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 20896 | 83 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 17058 | 68 | Minibench in the ROM font, the library from xdos64 |
 | KLING | 23468 | 93 | the effect editor |
 | IMON | 2063 | 9 | the command-line shell |
@@ -54,7 +54,7 @@ By file (bytes in the program file):
 | mb/mb64.s | 12825 | 12844 | 12750 |  |  |  |
 | common/ports.inc | 1246 | 1246 | 1246 |  |  |  |
 | mb/apps.inc | 1234 | 1234 | 1234 |  |  |  |
-| mb/persist.inc | 1204 | 1204 | 234 |  |  |  |
+| mb/persist.inc | 1210 | 1210 | 234 |  |  |  |
 | mb/mbparts.inc | 1019 | 1019 | 985 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
 | mb/menu.inc | 669 | 669 | 633 |  |  |  |
@@ -91,7 +91,7 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26575 | 25981 | 22149 | 8919 | 2061 | 15190 |
+| **in the file** | 26581 | 25987 | 22149 | 8919 | 2061 | 15190 |
 | BSS | 8603 | 8177 | 8177 | 401 | 103 | 79 |
 
 ## Minibench's build options
@@ -100,15 +100,15 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 21119 | 84 | 12012 | 2048 | 8601 |
-| BENCH | 0 | 0 | 0 | 20525 | 81 | 11419 | 2048 | 8175 |
+| UBENCH | 0 | 0 | 1 | 21125 | 84 | 12012 | 2048 | 8601 |
+| BENCH | 0 | 0 | 0 | 20531 | 81 | 11419 | 2048 | 8175 |
 | MB64 | 1 | 1 | 0 | 16693 | 66 | 11208 | 0 | 8175 |
 | UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17988 | 71 | 11292 | 2048 | 8601 |
 
 What each option costs in the file, from the table:
 
 - The Ultimate library built in: 594 bytes (ubench against bench).
-- Bench against mb64: 3832 bytes (chars14_mac, 2048, less the PETSCII stand-ins; mb64 is also built with `MB_SMALL`).
+- Bench against mb64: 3838 bytes (chars14_mac, 2048, less the PETSCII stand-ins; mb64 is also built with `MB_SMALL`).
 
 ## Modules
 

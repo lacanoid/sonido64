@@ -123,6 +123,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- BALLS: gravity both ways
+- LISSAJOUS: up to 32 balls, up to 24 voices
+- Bench reads a new disk's directory once
 - BALLS 0.12: balloons
 - From the feedback
 - INSTALLER 0.03 puts the programs in folders

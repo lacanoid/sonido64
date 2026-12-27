@@ -1,11 +1,11 @@
 ; ===========================================================================
-; lissajous - seven balls along a Lissajous curve: a demo (docs/SHELL.md,
+; lissajous - up to 32 balls along a Lissajous curve: a demo (docs/SHELL.md,
 ; Commands)
 ;
 ;   LISSAJOUS         the curve until Q
 ;
-; The curve: x = sin(A t + PHASE), y = sin(B t). Seven balls (sprites 0-6)
-; follow it, GAP apart in t, t going on by SPEED a frame (256 is the whole
+; The curve: x = sin(A t + PHASE), y = sin(B t). 24 balls (+ and -: 1 to
+; 32; below, The sprites) follow it, GAP apart in t, t going on by SPEED a frame (256 is the whole
 ; way round). In the button bar, each with its value:
 ;   A, B    the frequencies across and down, 0.1-9.9 (A = B: a line, a
 ;           circle or an ellipse, by the phase; A:B = 1:2 a figure eight;
@@ -25,8 +25,8 @@
 ; In a window as our programs' (docs/GUI.md): the title bar, the button
 ; bar, the curve between them and the status line. The mouse (1351, port
 ; 1): the pointer (sprite 7) shows when it moves. Once a frame, below the
-; screen (the raster at FRAME_LINE): the balls moved, the keys and the
-; mouse looked at. The positions are tables (lissajous_tab.inc, made by
+; screen (the raster at FRAME_LINE): the balls just worked out shown, the
+; next ones worked out, the keys and the mouse looked at. The positions are tables (lissajous_tab.inc, made by
 ; tools/lissajous_tab.bty), indexed by A t + PHASE and B t, kept as two sums
 ; (atx, bty: 256ths and their fractions), so A and B need not be whole.
 ; ===========================================================================
@@ -58,9 +58,18 @@ VIC_SP0COL = $D027
 FRAME_LINE = 251                ; below the screen (once a frame: PAL, NTSC)
 CH_BLOCK = $A0                  ; a reversed space: the cell all colour
 CIA1_PRA = $DC00                ; (ports.inc)
+CIA1_ICR = $DC0D
+VIC_CTRL1 = $D011
+VIC_IRR   = $D019               ; (the raster IRQ)
+VIC_IMR   = $D01A
 SPR_DATA = $3000                ; the pointer's sprite (ports.inc)
 BALL     = $3040                ; the balls' sprite
-BALLS    = 7                    ; sprites 0-6
+MAXB     = 32                   ; the balls, at most (a power of 2: sm_base)
+DEF_N    = 24                   ;  at the start
+HWN      = 7                    ; on sprites 0-6 (the pointer on 7)
+SPR_H    = 22                   ; a sprite's lines and one: used again below
+BALL_H   = 14                   ; the ball's own and two: written again from
+MAXR     = 14                   ; the balls that ring, at most
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_F = $BB                 ; C= + F
 KEY_CLOSE = $FF                 ; (the close box clicked)
@@ -108,27 +117,21 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta mb_prev
         sta NDX
         sta quiet
-        ldx #BALLS-1
-:       sta edges,x
-        dex
-        bpl :-
+        sta nballs
         lda app_caps
         and #CM_C128
         jsr sid_find
         jsr snd_init
         jsr defaults
         jsr mouse_init
-        jsr mouse_irq_on        ; its IRQ: the pointer once a frame
         ldx #63                 ; the ball
 :       lda ball,x
         sta BALL,x
         dex
         bpl :-
-        ldx #BALLS-1            ; the balls: the shape, the colours, in
-:       lda #BALL/64            ;  front, single colour, not expanded
-        sta SPR_PTRS,x
-        lda ball_col,x
-        sta VIC_SP0COL,x
+        ldx #HWN-1              ; the balls: the shape, in front, single
+        lda #BALL/64            ;  colour, not expanded
+:       sta SPR_PTRS,x
         dex
         bpl :-
         lda #0
@@ -137,16 +140,13 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta VIC_SPXEXP
         sta VIC_SPYEXP
         sta VIC_SPXMSB
-        lda #(1 << BALLS) - 1
         sta VIC_SPREN
         jsr draw_screen
+        jsr sm_start
 
 ; the loop: a frame, the balls moved, then the keys and the mouse
-loop:   lda VIC_RASTER          ; below the screen
-        cmp #FRAME_LINE
+loop:   lda sm_new              ; the last ones shown?
         bne loop
-:       cmp VIC_RASTER          ; (that line left: once a frame)
-        beq :-
         ldx #0                  ; t, atx, bty on
         ldy #0
 :       clc
@@ -161,6 +161,7 @@ loop:   lda VIC_RASTER          ; below the screen
         cpx #6
         bne :-
         jsr move_balls
+        jsr sm_build
         jsr sound
         jsr poll
         bcc loop
@@ -171,9 +172,292 @@ QUIT_HOOK = 1
 quit_hook:
         jsr snd_off
         lda #0
+        sta sm_new              ; (the IRQ shows no balls any more)
+        sta sm_n
+        sta sm_en
         sta RPTFLG
         sta VIC_SPXMSB
         rts
+
+; ---------------------------------------------------------------------------
+; The sprites (0.10, the user: "more sprites for longer curves"): 32 balls on
+; sprites 0-6, each used again further down. Not spritemux.inc: at 24 its
+; list takes most of a frame; here all are alike (one shape, 12 lines high
+; of a sprite's 21), so the sprites just take turns, a ball's written as
+; soon as the one before it on that sprite is past its own lines.
+;
+; sm_build (each frame): the balls sorted by y (bky: insertion sort on the
+; last order), given sprites 0-6 in turn (t_h), into the tables not being shown
+; (sm_base 0 or MAXB): t_x, t_m (bit 8, as the sprite's bit), t_y, t_c,
+; t_l the line to write it at. A ball whose sprite is not free by its top is
+; left out and comes first among its neighbours in the next frame (dropped:
+; they take turns). sm_irq: at FRAME_LINE the tables just made taken, the
+; first seven written, the pointer, the KERNAL's IRQ; then each ball at its
+; line.
+
+sm_start:
+        lda #0
+        sta sm_n
+        sta sm_new
+        sta sm_base
+        sta sm_end
+        sta sm_i
+        sta sm_en
+        sei
+        lda #<sm_irq
+        sta CINV
+        lda #>sm_irq
+        sta CINV+1
+        lda #$7F                ; CIA 1's timer IRQ off: the raster drives
+        sta CIA1_ICR            ;  the KERNAL's (sys_back puts it back)
+        lda CIA1_ICR
+        lda #FRAME_LINE
+        sta VIC_RASTER
+        lda VIC_CTRL1
+        and #$7F
+        sta VIC_CTRL1
+        lda #1
+        sta VIC_IMR
+        sta VIC_IRR
+        cli
+        rts
+
+.macro sm_put                   ; ball X (its place in the tables) written
+        ldy t_h2,x
+        lda t_x,x
+        sta VIC_SP0X,y
+        lda t_y,x
+        sta VIC_SP0Y,y
+        ldy t_h,x
+        lda t_c,x
+        sta VIC_SP0COL,y
+        lda VIC_SPXMSB
+        and t_not,x
+        ora t_m,x
+        sta VIC_SPXMSB
+        inx
+.endmacro
+
+sm_irq: lda #1
+        sta VIC_IRR
+        ldx sm_i
+        cpx sm_end
+        beq @frame
+@w:     sm_put
+        cpx sm_end
+        beq @last
+        lda t_l,x               ; the next: now, or an IRQ at its line
+        sec
+        sbc VIC_RASTER
+        bcc @w
+        cmp #3
+        bcc @w
+        lda t_l,x
+@set:   sta VIC_RASTER
+        stx sm_i
+        jmp IRQ_END
+@last:  lda #FRAME_LINE
+        bne @set
+
+@frame: lda sm_new              ; the tables just made
+        beq :+
+        lda sm_base
+        eor #MAXB
+        sta sm_base
+        lda sm_nn
+        sta sm_n
+        lda sm_nen
+        sta sm_en
+        lda #0
+        sta sm_new
+:       lda VIC_SPREN
+        and #PTR_BIT
+        ora sm_en
+        sta VIC_SPREN
+        lda sm_base
+        tax
+        clc
+        adc sm_n
+        sta sm_end
+        lda sm_n
+        cmp #HWN
+        bcc :+
+        lda #HWN
+:       sta sm_c
+@f:     lda sm_c
+        beq :+
+        dec sm_c
+        sm_put
+        jmp @f
+:       stx sm_i
+        lda #FRAME_LINE
+        cpx sm_end
+        beq :+
+        lda t_l,x
+:       sta VIC_RASTER
+        jsr mouse_frame
+        jmp KEY
+
+sm_build:
+        ldx #1                  ; the sort
+        cpx nballs
+        bcs @sd
+@i:     ldy sm_ord,x
+        sty sm_b
+        lda bky,y
+        sta sm_k
+        stx sm_x
+@j:     ldy sm_ord-1,x
+        lda sm_k
+        cmp bky,y
+        bcs @put
+        tya
+        sta sm_ord,x
+        dex
+        bne @j
+@put:   lda sm_b
+        sta sm_ord,x
+        ldx sm_x
+        inx
+        cpx nballs
+        bcc @i
+@sd:    lda nballs              ; the first seven: as they are
+        sta sm_left
+        lda #0
+        sta sm_x
+        lda sm_base
+        eor #MAXB
+        tax                     ; X: the place in the tables
+        clc
+        adc #HWN
+        sta sm_k
+@n:     ldy sm_x
+        lda sm_ord,y
+        tay                     ; Y: the ball
+        cpx sm_k
+        bcc @ok
+        lda by,y                ; the one seven before it on its sprite:
+        sec                     ;  past by its top?
+        sbc t_y-HWN,x
+        bcc @drop
+        cmp #SPR_H
+        bcc @drop
+        lda t_y-HWN,x
+        adc #BALL_H-1           ; (C set)
+        sta t_l,x
+@ok:    lda by,y
+        sta t_y,x
+        lda bx,y
+        sta t_x,x
+        lda bcol,y
+        sta t_c,x
+        lda bxh,y
+        beq :+
+        lda t_bit,x
+:       sta t_m,x
+        lda #0
+        sta dropped,y
+        inx
+@m:     inc sm_x
+        dec sm_left
+        bne @n
+        txa                     ; how many, and the sprites on
+        and #MAXB-1
+        bne :+
+        lda #MAXB               ; (all 32; never none)
+:       sta sm_nn
+        cmp #HWN
+        bcc :+
+        lda #HWN
+:       tax
+        lda en_t,x
+        sta sm_nen
+        inc sm_new
+        rts
+@drop:  lda #DROP_Y
+        sta dropped,y
+        jmp @m
+
+DROP_Y  = 6                     ; a ball left out: as so many lines higher
+; by the place: its sprite, x 2, its bit, the others'
+t_h:    .repeat 2*MAXB, i
+        .byte (i .mod MAXB) .mod HWN
+        .endrepeat
+t_h2:   .repeat 2*MAXB, i
+        .byte 2 * ((i .mod MAXB) .mod HWN)
+        .endrepeat
+t_bit:  .repeat 2*MAXB, i
+        .byte 1 << ((i .mod MAXB) .mod HWN)
+        .endrepeat
+t_not:  .repeat 2*MAXB, i
+        .byte <~(1 << ((i .mod MAXB) .mod HWN))
+        .endrepeat
+en_t:   .byte 0, 1, 3, 7, 15, 31, 63, 127
+
+; set_n: A balls: their order, their colours (the rainbow along all of them),
+; which of them ring and hum (spread along the curve)
+set_n:  sta nballs
+        ldx #MAXB-1
+        lda #0
+:       sta dropped,x
+        dex
+        bpl :-
+        ldx #0
+        ldy #0
+        lda #0
+@o:     sta sm_k                ; i x NCOL / nballs
+        txa
+        sta sm_ord,x
+        lda ball_col,y
+        sta bcol,x
+        lda sm_k
+        clc
+        adc #NCOL
+:       cmp nballs
+        bcc :+
+        sbc nballs
+        iny
+        bne :-
+:       inx
+        cpx nballs
+        bcc @o
+        ldx nsid                ; the balls that ring: at most all
+        lda nrng_t-1,x
+        cmp nballs
+        bcc :+
+        lda nballs
+:       sta nrng
+        sta tmp
+        ldx #0
+        jsr spread
+        lda nhum
+        sta tmp
+        ldx #MAXR
+        jsr spread
+        lda #1                  ; (no sound from the change itself)
+        sta fresh
+        rts
+; spread: ring_b+X ...: tmp of them, i x nballs / tmp
+spread: ldy tmp
+        sty mt
+        ldy #0
+        lda #0
+@l:     pha
+        tya
+        sta ring_b,x
+        pla
+        clc
+        adc nballs
+:       cmp tmp
+        bcc :+
+        sbc tmp
+        iny
+        bne :-
+:       inx
+        dec mt
+        bne @l
+        rts
+hum_b   = ring_b + MAXR
 
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
@@ -185,57 +469,63 @@ APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the
 ; move_balls: ball i i GAPs behind: x from atx + PHASE, y from bty; ix, iy: each
 ; ball's places in the tables (the sound's)
 move_balls:
-        ldx #3
-:       lda atx,x
-        sta cx,x
-        dex
-        bpl :-
-        lda #0
-        sta msb
-        tay                     ; Y: the ball's registers (2 per ball)
-        sta ball_n
-@ball:  ldx ball_n
-        lda cy+1
-        sta iy,x
-        lda cx+1
         clc
+        lda atx+1
         adc phase
-        sta ix,x
-        tax
-        lda lj_xlo,x
-        sta VIC_SP0X,y
-        lda lj_xhi,x
-        lsr a                   ; bit 8: into msb, from the right (ball 0
-        ror msb                 ;  ends up in bit 0 after BALLS rotations)
-        ldx cy+1
-        lda lj_y,x
-        sta VIC_SP0Y,y
-        sec                     ; the next ball, GAP behind
+        sta cx
+        ldx nballs
+        dex
+@ball:  lda bty+1
+        sec
+        sbc oy,x
+        sta iy,x
+        tay
+        lda lj_y,y
+        sta by,x
+        sec                     ; (the sort's: one left out goes first)
+        sbc dropped,x
+        sta bky,x
         lda cx
-        sbc gx
+        sec
+        sbc ox,x
+        sta ix,x
+        tay
+        lda lj_xlo,y
+        sta bx,x
+        lda lj_xhi,y
+        sta bxh,x
+        dex
+        bpl @ball
+        rts
+
+; gaps: ox, oy: how far each ball is behind the first, across and down
+gaps:   lda #0
+        sta cx
+        sta cx+1
+        sta cy
+        sta cy+1
+        tax
+@g:     lda cx+1
+        sta ox,x
+        lda cy+1
+        sta oy,x
+        clc
+        lda cx
+        adc gx
         sta cx
         lda cx+1
-        sbc gx+1
+        adc gx+1
         sta cx+1
-        sec
+        clc
         lda cy
-        sbc gy
+        adc gy
         sta cy
         lda cy+1
-        sbc gy+1
+        adc gy+1
         sta cy+1
-        inc ball_n
-        iny
-        iny
-        cpy #BALLS*2
-        bne @ball
-        lda msb                 ; bits 7-1: balls 6-0 (one rotation short)
-        lsr a
-        sta msb
-        lda VIC_SPXMSB          ; the pointer's bit kept
-        and #PTR_BIT
-        ora msb
-        sta VIC_SPXMSB
+        inx
+        cpx #MAXB
+        bne @g
         rts
 
 ; recalc: what follows from the values: dt the steps of t, atx, bty a frame,
@@ -277,6 +567,7 @@ recalc: lda #0                  ; t's step: SPEED/10 x 256
         jsr mul10
         sta gy
         sty gy+1
+        jsr gaps
         ldx fa
         jsr whole
         bne :+
@@ -349,27 +640,25 @@ mul:    sta mt
 
 ; ---------------------------------------------------------------------------
 ; The sound (0.10, the user: "add some sounds corresponding to the motion";
-; then "sound for each ball", on all the SIDs there are): the curve is two
-; frequencies, so they are heard. A ball has up to two voices:
-;   the hum: A times the KEY's note (balls 0, 2, 4, 6) or B times it (1, 3,
-;     5): 3:2 a fifth, 2:1 an octave; the later ones an octave and more up;
-;     the pulse as wide as the ball is across, or down; the filter of its
-;     SID opens as the ball goes up. HUM: how loud, 0 none
-;   the pluck where the ball turns: at the left and right A's note, at the
-;     top and bottom B's, two octaves up, each ball its own note of CHORD.
+; then "sound for each ball", "up to 24 voices"), on all the SIDs there are:
+; the curve is two frequencies, so they are heard, by balls spread along it:
+;   the hums: A times the KEY's note (every other one) or B times it: 3:2 a
+;     fifth, 2:1 an octave; the later ones an octave and more up; the pulse
+;     as wide as its ball is across, or down; the filter of its SID opens
+;     as the ball goes up. HUM: how loud, 0 none
+;   the plucks, where a ball turns: at the left and right A's note, at the
+;     top and bottom B's, two octaves up, each its own note of CHORD.
 ;     DEC: how long it rings
-; 1 SID: two hums and a pluck the balls share; 2: four plucks; 3: seven,
-; one a ball; 4: five hums too; 5 or more: seven of both. The voices go
-; round the SIDs, so with two they are left and right.
+; By the SIDs, 1 to 8 (nhum_t, nplk_t, nrng_t): 2 hums and a pluck that 7
+; balls share, 2 and 4, 2 and 7, 5 and 7, 7 and 8, 8 and 10, 9 and 12, 10 and
+; 14 (24 voices, 14 balls ringing). The voices go round the SIDs, so with
+; two they are left and right.
 ; Standing still it is silent; MUTE: off.
 
-VOICES  = 2*BALLS
+VOICES  = 3*SID_MAX
 snd_init:
         ldx nsid
-        cpx #6
-        bcc :+
-        ldx #5
-:       lda nhum_t-1,x
+        lda nhum_t-1,x
         sta nhum
         lda nplk_t-1,x
         sta nplk
@@ -428,8 +717,10 @@ snd_init:
         txa
         bne @c
         rts
-nhum_t: .byte 2, 2, 2, 5, 7
-nplk_t: .byte 1, 4, 7, 7, 7
+nhum_t: .byte 2, 2, 2, 5, 7, 8, 9, 10
+nplk_t: .byte 1, 4, 7, 7, 8, 10, 12, 14
+nrng_t: .byte 7, 7, 7, 7, 8, 10, 12, 14
+        .assert MAXR = 14, error, "nrng_t"
 
 ; sid_ptr: X one less, sp SID X
 sid_ptr:
@@ -503,8 +794,14 @@ snd_set:
         sta pb_hi,x
         inc ch_at
         inc ball_n
-        ldx ball_n
-        cpx #BALLS
+        lda ball_n              ; (the chord again from the 8th)
+        cmp #7
+        bne :+
+        lda ch_at
+        sbc #7
+        sta ch_at
+:       ldx ball_n
+        cpx #MAXR
         bne @p
         ldx #0                  ; the hums
 @h:     stx ball_n
@@ -594,16 +891,23 @@ sound:  ldx #$40                ; the hums' gates: it moves, and is wanted
 :       stx gate
         lda #0
         sta regate
-        ldx #0
+        inc half                ; (the pulses and the filters: every other
+        ldx #0                  ;  one, turn about)
 @h:     jsr v_ptr
         ldy #4
         lda gate
         sta (sp),y
+        txa                     ; (pairs: A's and B's)
+        lsr a
+        eor half
+        lsr a
+        bcs @hn
         txa                     ; the pulse: $200 + 8 x the height at its
         lsr a                   ;  place across (A's), down (B's)
-        lda ix,x
+        ldy hum_b,x
+        lda ix,y
         bcc :+
-        lda iy,x
+        lda iy,y
 :       tay
         lda #0
         sta mt+1
@@ -621,14 +925,20 @@ sound:  ldx #$40                ; the hums' gates: it moves, and is wanted
         adc #2
         iny
         sta (sp),y
-        inx
+@hn:    inx
         cpx nhum
         bne @h
-        ldx nsid                ; the filters: SID X's by ball X
-@f:     jsr sid_ptr
-        cpx #BALLS
+        ldx nsid                ; the filters: SID X's by hum X's ball
+@f:     jsr sid_ptr             ; (SID X's: hum X's ball)
+        cpx nhum
         bcs @fn
-        ldy iy,x                ; the higher the brighter
+        txa
+        eor half
+        lsr a
+        bcs @fn
+        ldy hum_b,x
+        lda iy,y
+        tay                     ; the higher the brighter
         lda lj_y,y
         eor #$FF
         lsr a
@@ -640,14 +950,15 @@ sound:  ldx #$40                ; the hums' gates: it moves, and is wanted
 @fn:    txa
         bne @f
         ldx #0                  ; the ends: at 64 and 192, where bit 7 of
-@e:     lda ix,x                ;  the place + 64 changes
+@e:     ldy ring_b,x            ;  the place + 64 changes
+        lda ix,y
         clc
         adc #64
         asl a
         lda #0
         rol a
         sta sn_e
-        lda iy,x
+        lda iy,y
         clc
         adc #64
         asl a
@@ -661,6 +972,7 @@ sound:  ldx #$40                ; the hums' gates: it moves, and is wanted
         lda speed               ; (PHASE turned by hand: no)
         beq @en
         lda quiet
+        ora fresh
         bne @en
         cpy #2                  ; across (at a corner too), or down
         lda pb_lo,x
@@ -692,8 +1004,12 @@ sound:  ldx #$40                ; the hums' gates: it moves, and is wanted
         sta (sp),y
         ldx ball_n
 @en:    inx
-        cpx #BALLS
-        bne @e
+        cpx nrng
+        beq @nx9
+        jmp @e
+@nx9:
+        lda #0
+        sta fresh
         rts
 
 ; the KEY's notes: C-2 (65 Hz) to B-2 on PAL
@@ -706,7 +1022,7 @@ chords: .byte 64, 64, 64, 64, 64, 64, 64, 0             ; 1
         .byte 64, 77, 96, 128, 96, 77, 64, 0            ; MI
         .byte 64, 96, 128, 192, 128, 96, 64, 0          ; 5
         .byte 32, 64, 128, 64, 32, 64, 128, 0           ; 8
-hum_x:  .byte 16, 16, 32, 32, 48, 48, 64
+hum_x:  .byte 16, 16, 32, 32, 48, 48, 64, 64, 96, 96
 tone_t: .byte 0, 4, 8, 12, 16, 20, 40, 64, 96, 128
 
 ; poll: RUN/STOP, a key, the mouse; carry set: quit
@@ -785,7 +1101,25 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         bne :+
         jsr defaults
         jmp @show
-:       jsr value_key           ; a value's letter, shifted or not
+:       cmp #'+'                ; a ball more, one less
+        beq @more
+        cmp #'-'
+        bne @vk
+        ldx nballs
+        dex
+        bne @bn
+@same:  clc
+        rts
+@more:  ldx nballs
+        inx
+        cpx #MAXB+1
+        bcs @same
+@bn:    lda #$80                ; (held: it goes on)
+        sta RPTFLG
+        txa
+        jsr set_n
+        jmp @show
+@vk:    jsr value_key           ; a value's letter, shifted or not
 @show:  jsr draw_bar
         clc
         rts
@@ -886,6 +1220,8 @@ rnd:    lda seed                ; (a byte's shift register, the raster in it)
 
 ; defaults: the values at the start
 defaults:
+        lda #DEF_N
+        jsr set_n
         lda #DEF_A
         sta fa
         lda #DEF_B
@@ -910,6 +1246,9 @@ defaults:
         cpx #3
         bcc :+
         lda #5
+        cpx #7
+        bcc :+
+        lda #4
 :       sta hum
         ldx #7                  ; from the start of the curve
         lda #0
@@ -929,8 +1268,18 @@ mouse:  jsr mouse_get
         inc mouse_on
         jsr pointer_on
 @move:
-@still: jsr wheel_key           ; the wheel: the value under the pointer
-        bcs @wk
+@still: jsr wheel_key           ; the wheel: the value under the pointer,
+        bcs @wk                 ;  in the window a ball more, one less
+        lda wheel
+        beq :++
+        ldx #'+'
+        ora #0
+        bmi :+
+        ldx #'-'
+:       txa
+        sec
+        rts
+:
         lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
@@ -958,6 +1307,16 @@ mouse:  jsr mouse_get
         bne :+
         lda bar_key2,x
         jmp @bk
+:       cmp #STA_ROW            ; + and - in the status line
+        bne :+
+        lda #'+'
+        cpx #1
+        beq @wk1
+        lda #'-'
+        cpx #3
+        bne @no
+@wk1:   sec
+        rts
 :       cmp #BAR_ROW
         bne @no
         ldx mc_col
@@ -1025,15 +1384,15 @@ draw_screen:
         jsr puts
         lda nvoice              ; "14 VOICES"
         jsr two
-        sta SCREEN+STA_ROW*40+31
+        sta SCREEN+STA_ROW*40+32
         txa
         ora #$80
         cmp #'0'+$80
         beq :+
-        sta SCREEN+STA_ROW*40+30
-:       lda SCREEN+STA_ROW*40+31
-        ora #$80
         sta SCREEN+STA_ROW*40+31
+:       lda SCREEN+STA_ROW*40+32
+        ora #$80
+        sta SCREEN+STA_ROW*40+32
         ldx #39
         lda #COL_BTN
 :       sta COLRAM+STA_ROW*40,x
@@ -1047,7 +1406,17 @@ draw_bar:
         lda full
         beq :+
         rts
-:       lda fa
+:       lda nballs              ; the status line's
+        jsr two
+        ora #$80
+        sta SCREEN+STA_ROW*40+12
+        txa
+        ora #$80
+        cmp #'0'+$80
+        bne :+
+        lda #CH_BLOCK
+:       sta SCREEN+STA_ROW*40+11
+        lda fa
         jsr two
         stx v_a
         sta v_a+2
@@ -1213,7 +1582,7 @@ scr_rev:
         rts
 
 txt_title: .byte "LISSAJOUS  V", LISSAJOUS_VERSION, " ", 0
-txt_help:  .byte "LETTER+ SHIFT- N NEW R FIRST    VOICES", 0
+txt_help:  .byte "+ - BALLS:    N NEW  R FIRST     VOICES", 0
 
 ; the button bar: the values written in (draw_bar)
 bar:    .byte "^A:"
@@ -1240,8 +1609,9 @@ val_lo:  .byte <fa, <fb, <phase, <gap, <speed, <key_n, <tone, <dec_n, <chord, <h
 val_min: .byte 1, 1, 0, 0, 0, 0, 0, 0, 0, 0
 val_max: .byte 99, 99, 0, 99, 99, 11, 9, 9, NCHORD-1, 9
 
-; the balls' colours: a rainbow
-ball_col: .byte 2, 8, 7, 5, 3, 14, 4
+; the balls' colours: a rainbow, along all of them (set_n)
+NCOL     = 10
+ball_col: .byte 2, 10, 8, 7, 13, 5, 3, 14, 6, 4
 
 ; a ball, 12 x 12 pixels at the sprite's top left
 ball:   .byte $0F,$00,0, $3F,$C0,0, $7F,$E0,0, $7F,$E0,0, $FF,$F0,0, $FF,$F0,0
@@ -1249,9 +1619,8 @@ ball:   .byte $0F,$00,0, $3F,$C0,0, $7F,$E0,0, $7F,$E0,0, $FF,$F0,0, $FF,$F0,0
         .res 64 - 36, 0
 
         .include "lissajous_tab.inc"
-PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_IRQ = 1                   ; the pointer moved by the IRQ (sm_irq)
 PORTS_WHEEL = 1
-PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
         .include "wheelkey.inc"
         .include "sidfind.inc"
@@ -1282,15 +1651,16 @@ dpy:     .res 2
 gt:      .res 2                 ; a gap in t, across, down
 gx:      .res 2
 gy:      .res 2
-cx:      .res 2                 ; (move_balls: a ball's atx, bty)
+ox:      .res MAXB              ; each ball behind the first by (gaps)
+oy:      .res MAXB
+cx:      .res 2                 ; (move_balls, gaps)
 cy:      .res 2
-ix:      .res BALLS             ; the balls' places in the tables
-iy:      .res BALLS
+ix:      .res MAXB              ; the balls' places in the tables
+iy:      .res MAXB
 ball_n:  .res 1
 prod:    .res 3                 ; (mul)
 mt:      .res 3
 mx:      .res 1
-msb:     .res 1
 dir:     .res 1
 tmp:     .res 1
 key:     .res 1
@@ -1299,7 +1669,7 @@ full:    .res 1                 ; 1: full screen, the curve alone
 mb_prev: .res 1                 ; the buttons, as last seen
 seed:   .res 1
 quiet:  .res 1                  ; 1: no sound
-edges:  .res BALLS              ; each ball's halves (sound)
+edges:  .res MAXR               ; each ringing ball's halves (sound)
 sn_e:   .res 1
 nsid:   .res 1
 nhum:   .res 1                  ; the voices that hum, that pluck, all
@@ -1311,14 +1681,44 @@ fmask:  .res SID_MAX
 na:     .res 2                  ; A's note, B's
 nb:     .res 2
 ch_at:  .res 1
-pa_lo:  .res BALLS              ; each ball's plucks
-pa_hi:  .res BALLS
-pb_lo:  .res BALLS
-pb_hi:  .res BALLS
+pa_lo:  .res MAXR              ; each ringing ball's plucks
+pa_hi:  .res MAXR
+pb_lo:  .res MAXR
+pb_hi:  .res MAXR
 gate:   .res 1
+half:   .res 1
 hum_was: .res 1
 regate: .res 1
 sf_v:   .res SF_VARS            ; (sidfind.inc)
+nballs: .res 1                  ; the balls, 1-MAXB
+nrng:   .res 1                  ; those that ring
+fresh:  .res 1                  ; 1: set_n: the ends found again, silently
+ring_b: .res MAXR+10            ; which ball: each that rings, each hum's
+bx:     .res MAXB               ; each ball: the sprite's x, bit 8, y; the
+bxh:    .res MAXB               ;  y it is sorted by; its colour; left out
+by:     .res MAXB
+bky:    .res MAXB
+bcol:   .res MAXB
+dropped: .res MAXB
+sm_ord: .res MAXB               ; the balls by y
+sm_left:  .res 1
+sm_x:   .res 1
+sm_b:   .res 1
+sm_k:   .res 1
+sm_nn:  .res 1                  ; the tables just made: how many, sprites on
+sm_nen: .res 1
+sm_new: .res 1                  ; 1: made, not shown yet
+sm_base: .res 1                 ; the IRQ's: the tables shown, from there
+sm_n:   .res 1
+sm_en:  .res 1
+sm_i:   .res 1                  ;  the next ball, the end
+sm_end: .res 1
+sm_c:   .res 1
+t_x:    .res 2*MAXB             ; the tables: x, bit 8, y, colour, the line
+t_m:    .res 2*MAXB
+t_y:    .res 2*MAXB
+t_c:    .res 2*MAXB
+t_l:    .res 2*MAXB             ;  to write it at
 bar_key: .res 40                ; the key of the button in each column
 bar_key2: .res 40               ;  (the second row's right after)
 pc_t:    .res 1                 ; (ports.inc)

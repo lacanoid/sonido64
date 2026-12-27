@@ -389,7 +389,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 323 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
 | 324 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 325 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 326 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 62 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 326 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 63 | [ROM](ROM.md#the-undocumented-routines-used) |
 | 327 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
 | 328 | By program | Program, Routines, Zero page and low RAM | 48 | [ROM](ROM.md#by-program) |
 | 329 | Memory (guesses, C64, at step 4's size) |  | 4 | [ALJABR64](ALJABR64.md#memory-guesses-c64-at-step-4s-size) |

@@ -499,7 +499,7 @@ $(BUILD)/netutilfake.o: cmds/netutil.s $(wildcard cmds/netutil*.inc) $(wildcard 
 $(NETFAKE_PRG): $(BUILD)/netutilfake.o cmds/netutil.cfg
 	$(LD) -C cmds/netutil.cfg -m $(BUILD)/netutilfake.map -Ln $(BUILD)/netutilfake.lbl -o $@ $<
 
-$(BUILD)/balls.o: src/sound.s $(FONTS) cmds/balls_tab.inc   # (its sound driver, its font; tools/balls_tab.py)
+$(BUILD)/balls.o: src/sound.s $(FONTS) cmds/balls_tab.inc cmds/balls_spr.inc   # (its sound driver, its font; tools/balls_tab.py)
 $(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
 $(BUILD)/raster.o: $(FONTS)
 $(BUILD)/deepnote.o: $(FONTS) cmds/deepnote_tab.inc   # (tools/deepnote_tab.py)

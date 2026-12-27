@@ -176,6 +176,7 @@ MOVLIN  = $E9C8                 ; (our name) a screen row copied, colours too
 SETPNT  = $E9F0                 ; (our name) PNT to row X's start
 CLRLN   = $E9FF                 ; clear row X
 KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
+IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI
 KBD_NORM = $EB81                ; the keys' codes by matrix place, 64 (KERNAL 3; our names)
 KBD_SHIFT = $EBC2               ; the same, with SHIFT
 KBD_CBM = $EC03                 ; the same, with C=

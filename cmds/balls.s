@@ -12,12 +12,14 @@
 ; the window adds one where the pointer is (when full: the oldest moved
 ; there): held, it is a balloon being inflated (0.12, the user), from 8
 ; pixels across, hissing, its size as the cube root of its volume; let go,
-; it flies on as the pointer moved it, light (hardly any gravity, the air
-; slows it) and wandering a little, and gives points, the more the bigger
-; (its volume); too big (39 to 42 pixels, by chance), it pops and the
-; score is 0 again. In the button bar, each with its value:
-;   GRAV    gravity, 0-9 (0: none, the balls float; + and N's balls,
-;           a balloon let go hardly feels it)
+; it flies on as the pointer moved it, light (an eighth of the gravity, the
+; air slows it) and wandering a little until it lands, and gives points,
+; the more the bigger (its volume); too big (39 to 42 pixels, by chance), it pops and the
+; score is 0 again. A click on a ball pops it (the score stays).
+; In the button bar, each with its value:
+;   GRAV    gravity, +36 to -36, 64ths of a pixel a frame each frame (0:
+;           none, the balls float; below 0 they fall up, to the ceiling;
+;           a balloon let go has an eighth of it); stops at its ends
 ;   BOUNCE  0-8: how much of its speed a ball keeps in a bounce (8 all of
 ;           it, 0 none), off the walls and off each other
 ;   BIG     every ball as big as they get (a toggle, lit when on; off:
@@ -25,7 +27,7 @@
 ;   + -     a ball more, one less;  KICK  every ball thrown up, the window
 ;           shaken a little (the VIC's smooth scroll, in the split)
 ;   CLEAR   no balls;  QUIT
-; The letter raises a value (round to the lowest after the highest), the
+; The letter raises a value (BOUNCE: round to the lowest after the highest), the
 ; letter shifted lowers it; a click raises it, the right button lowers it,
 ; the wheel over it does both (in the window: a ball more, one less).
 ; SPACE stops and goes on, F or C= + F full screen (again, or RUN/STOP:
@@ -130,7 +132,9 @@ SPLIT_BOT = 242                 ;  to row 23's last (the status line below)
 FRAME_LINE = 251                ; below the screen: the pointer, the KERNAL
 
 ; the values at the start
-DEF_G = 3
+DEF_G = 12                      ; (64ths of a pixel a frame, a frame)
+MAX_G = 36                      ; GRAV: -MAX_G to MAX_G
+LOW_G = 10                      ; less than this: asleep only at rest (doze)
 DEF_E = 6
 
 ; BALLS' sounds (sfx_tab's rows)
@@ -652,6 +656,17 @@ t_count:
 
 ; step: gravity into the speeds down, the speeds into the positions
 step:   inc ticks
+        ldy #0                  ; this step's gravity (g_step)
+        jsr g_step
+        iny                     ; a balloon's: every eighth step
+        lda #0
+        sta g_lo+1
+        sta g_hi+1
+        lda ticks
+        and #7
+        bne :+
+        jsr g_step
+:
         ldx nb
         dex
         bmi @r
@@ -662,16 +677,15 @@ step:   inc ticks
         lda lite,x
         beq @g
         jsr wander
-        lda ticks               ; (a 32nd of the gravity)
-        and #31
-        bne @p
-@g:     lda vyl,x
+@g:     ldy lite,x              ; (a balloon: an eighth of the gravity)
+        lda vyl,x
         clc
-        adc grav
+        adc g_lo,y
         sta vyl,x
-        bcc @p
-        inc vyh,x
-@p:     lda xl,x
+        lda vyh,x
+        adc g_hi,y
+        sta vyh,x
+        lda xl,x
         clc
         adc vxl,x
         sta xl,x
@@ -689,6 +703,26 @@ step:   inc ticks
         bmi @r
         jmp @b
 @r:     rts
+
+; g_step: g_lo, g_hi,y = GRAV / 4 (1/16 pixels, signed), what is left over
+; kept for the next time (g_fr,y): so the finest steps count too
+g_step: lda g_fr,y
+        clc
+        adc grav
+        pha
+        and #3
+        sta g_fr,y
+        pla
+        cmp #$80
+        ror a
+        cmp #$80
+        ror a
+        sta g_lo,y
+        and #$80
+        beq :+
+        lda #$FF
+:       sta g_hi,y
+        rts
 
 ; wander: ball X, let go: a push by chance every fourth step (-7 to 7 each
 ; way), and every eighth the air: a sixteenth of its speed less
@@ -923,10 +957,22 @@ walls:  ldx nb
         bpl @b
         rts
 @b:     lda slp,x               ; (asleep: where it was)
-        bmi @nj
+        bmi @as
         lda pop,x
         beq :+
 @nj:    jmp @nx
+@as:    lda grav                ; now and then: asleep, but not on the floor:
+        beq @nj
+        txa
+        clc                     ;  awake, as what it lay on may have gone
+        adc ticks
+        and #31
+        bne @nj
+        jsr low
+        bcs @nj
+        lda #0
+        sta slp,x
+        beq @nj
 :       lda xh,x                ; well inside, whatever its size (by the
         cmp #>(MAXD*8)+1        ;  high bytes): only the speeds capped
         bcc @sl
@@ -992,7 +1038,22 @@ walls:  ldx nb
         sta yl,x
         lda w1
         sta yh,x
+        lda grav                ; gravity upwards: the ceiling as the floor
+        bpl @tb
+        lda #0
+        sta lite,x
+        jsr fric
         lda vyh,x
+        cmp #$FF
+        bne @tb
+        lda vyl,x
+        cmp #<-REST_V+1
+        bcc @tb
+        lda #0
+        sta vyl,x
+        sta vyh,x
+        beq @bt
+@tb:    lda vyh,x
         bpl @bt
         jsr bvy
 @bt:    sec                     ; the floor: y >= ybot - r
@@ -1013,7 +1074,12 @@ walls:  ldx nb
         sta yl,x
         lda w1
         sta yh,x
-        jsr fric                ; rolling on it: slower
+        lda grav                ; (a balloon landed: a ball again)
+        beq :+
+        bmi :+
+        lda #0
+        sta lite,x
+:       jsr fric                ; rolling on it: slower
         lda vyh,x
         bmi @cap
         bne @bv
@@ -1030,6 +1096,35 @@ walls:  ldx nb
         bmi :+
         jmp @b
 :       rts
+
+; low: carry set: ball X on the floor (y >= ybot - r), or gravity upwards
+; and on the ceiling (y <= ytop + r)
+low:    lda grav
+        bpl :+
+        clc
+        lda ytop
+        adc rl,x
+        sta w0
+        lda ytop+1
+        adc rh,x
+        sta w1
+        lda w0
+        cmp yl,x
+        lda w1
+        sbc yh,x
+        rts
+:       sec
+        lda ybot
+        sbc rl,x
+        sta w0
+        lda ybot+1
+        sbc rh,x
+        sta w1
+        lda yl,x
+        cmp w0
+        lda yh,x
+        sbc w1
+        rts
 
 ; show: the virtual sprites where the balls are: a ball's middle (cmx, cmy:
 ; x / 16, y / 16) and ox, oy, less its sprite's middle
@@ -1321,17 +1416,14 @@ hold:   ldx held
 @hv:    cmp #$80                ; A and the byte under it / 2, signed: C into
         ror a                   ;  that
         rts
-@pop:   lda #POP_T
-        sta pop,x
+@pop:   stx tx
         jsr let_off
         lda #0                  ; the score lost
         sta score
         sta score+1
         jsr draw_status
-        lda #S_BANG
-        jsr snd_play
-        lda #S_KICK+1
-        jmp snd_play
+        ldx tx
+        jmp pop_x
 air_t:  .byte 150, 125          ; a frame's: PAL, NTSC (4 to 5 seconds)
 
 ; pops: those popping: their picture, then gone (the last one in their
@@ -1492,9 +1584,85 @@ new_ball:
         clc
         rts
 
-; add_ball: one where the pointer is, a small one, held (hold inflates it)
+; pop_x: ball X pops: the picture (pops), the bang; carry clear
+pop_x:  lda #POP_T
+        sta pop,x
+        lda #S_BANG
+        jsr snd_play
+        lda #S_KICK+1
+        jsr snd_play
+        clc
+        rts
+
+; ball_at: carry set: X the ball the pointer is on (a pixel or two beside
+; it too), as shown; not one popping
+ball_at:
+        lda px+1                ; the pointer's x / 2
+        lsr a
+        lda px
+        ror a
+        sta w0
+        ldx nb
+        dex
+        bmi @no
+@b:     lda pop,x
+        bne @n
+        lda kx,x                ; near enough for the low byte
+        sec
+        sbc w0
+        jsr absa
+        cmp #MAXD/2+3
+        bcs @n
+        lda cmx,x
+        sec
+        sbc px
+        jsr absa
+        cmp #MAXD
+        bcs @n
+        sta tx
+        lda cmy,x
+        sec
+        sbc py
+        bcs :+
+        eor #$FF
+        adc #1
+:       cmp #MAXD
+        bcs @n
+        tay                     ; dx^2 + dy^2 within (half its size + 2)^2
+        stx ty
+        ldx tx
+        lda sq_lo,x
+        clc
+        adc sq_lo,y
+        sta t0
+        lda sq_hi,x
+        adc sq_hi,y
+        sta t1
+        ldx ty
+        lda dia,x
+        lsr a
+        clc
+        adc #2
+        tay
+        lda t0
+        cmp sq_lo,y
+        lda t1
+        sbc sq_hi,y
+        bcs @n
+        sec
+        rts
+@n:     dex
+        bpl @b
+@no:    clc
+        rts
+
+; add_ball: one where the pointer is, a small one, held (hold inflates it);
+; on a ball, that one pops
 add_ball:
-        jsr slot
+        jsr ball_at             ; on a ball: it pops (the score stays)
+        bcc :+
+        jmp pop_x
+:       jsr slot
         lda #0
         jsr set_size
         stx held
@@ -1563,13 +1731,22 @@ kick:   lda #SHAKE
         clc
         adc #$40
         sta tmp
+        bit grav                ; (against the gravity)
+        bmi @dn
         lda vyl,x
         sec
         sbc tmp
         sta vyl,x
-        bcs :+
+        bcs @s
         dec vyh,x
-:       jsr rnd
+        jmp @s
+@dn:    lda vyl,x
+        clc
+        adc tmp
+        sta vyl,x
+        bcc @s
+        inc vyh,x
+@s:     jsr rnd
         and #$7F
         sec
         sbc #$40
@@ -2214,7 +2391,18 @@ doze:   lda vxl,x
         bne @aw
         cpy #2*SLP_Y
         bcs @aw
-        inc slp,x
+        lda grav                ; little gravity, or a balloon: slow in the
+        beq @sl                 ;  air is not at rest
+        bpl :+
+        eor #$FF
+        adc #1                  ; (C clear)
+:       cmp #LOW_G
+        bcc @lo
+        lda lite,x
+        beq @sl
+@lo:    jsr low
+        bcc @aw
+@sl:    inc slp,x
         lda slp,x
         cmp #SLEEP
         bcc @r
@@ -2529,7 +2717,18 @@ value_key:
         dey
         bpl :-
         rts
-@val:   lda grav,y              ; (grav, elast: in that order)
+@val:   tya
+        bne @e
+        lda grav                ; GRAV: stops at its ends
+        clc
+        adc dir
+        cmp #MAX_G+1
+        beq @r
+        cmp #<-MAX_G-1
+        beq @r
+        sta grav
+@r:     rts
+@e:     lda grav,y              ; (grav, elast: in that order)
         clc
         adc dir
         bmi @top
@@ -2680,9 +2879,25 @@ draw_bar:
         lda full
         beq :+
         rts
-:       lda grav
-        ora #'0'
-        sta v_g
+:       ldx #':'                ; GRAV:00, GRAV+12, GRAV-12
+        lda grav
+        beq @gs
+        ldx #'+'
+        ora #0
+        bpl @gs
+        ldx #'-'
+        eor #$FF
+        clc
+        adc #1
+@gs:    stx v_g
+        ldx #'0'-1
+        sec
+:       inx
+        sbc #10
+        bcs :-
+        adc #'0'+10
+        stx v_g+1
+        sta v_g+2
         lda elast
         ora #'0'
         sta v_e
@@ -2910,8 +3125,8 @@ txt_stopped: fcode "STOPPED"
             .byte 0
 
 ; the button bar: the values written in (draw_bar)
-bar:    .byte " ^GRAV:"
-v_g:    .byte "3 BOUNC^E:"
+bar:    .byte "^GRAV"
+v_g:    .byte "+12 BOUNC^E:"
 v_e:    .byte "6 *^BIG* ^+ ^- ^KICK ^CLEAR ^QUIT", 0
 
 ; the values the keys change: GRAV, BOUNCE (grav, elast)
@@ -3007,7 +3222,7 @@ font_src: .incbin "chars14_mac.bin", 0, $E0*8
         .include "balls_spr.inc" ; spr_rows: past $3800, moved first (start)
 
         .segment "BSS"
-grav:    .res 1                 ; GRAV, 0-9 (1/16 pixel a frame, a frame)
+grav:    .res 1                 ; GRAV, signed (1/64 pixel a frame, a frame)
 elast:   .res 1                 ; BOUNCE, 0-8 (eighths)
 big:     .res 1
 full:    .res 1                 ; 1: full screen, the balls alone
@@ -3036,6 +3251,9 @@ cmx:     .res MAXB              ; its middle as shown, pixels (low byte)
 cmy:     .res MAXB
 held:    .res 1                 ; the ball being inflated, or NOHELD
 hv:      .res 2                 ;  its volume, d^3 / 2
+g_lo:    .res 2                 ; this step's gravity: a ball's, a balloon's
+g_hi:    .res 2
+g_fr:    .res 2                 ;  what is left over, quarters
 ticks:   .res 1                 ; the steps
 score:   .res 2
 best:    .res 2                 ; (since the start)

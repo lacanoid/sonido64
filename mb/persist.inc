@@ -180,10 +180,12 @@ ps_start:
         pha
         jsr ps_clr
         pla
-        beq @rd
+        beq @seen               ; (another disk's top: read just now)
         jsr ps_root
 @rd:    jsr read_dir
         jmp ps_done
+@seen:  jsr rd_view             ; (from the list kept: a new build's name
+        jmp ps_done             ;  had it read twice, 0.86)
 @bad:   lda mb_drive            ; no drive: Minibench's own, its top
         sta drive
         jsr ps_clr

@@ -4,6 +4,9 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **BALLS: gravity both ways** (the user): GRAV from +36 to -36 in quarters of the old steps, below 0 the balls fall up and rest on the ceiling. A click on a ball pops it. A balloon let go sinks (an eighth of the gravity, before a 32nd) and is a ball again once it lands; a ball asleep on another falls when that one goes.
+- **LISSAJOUS: up to 32 balls, up to 24 voices** (the user): 24 to start with, `+` and `-`; a small sprite multiplexer of its own; with 8 SIDs ten hums and fourteen plucks.
+- **Bench reads a new disk's directory once**: with an REU and a disk other than the one it was left on (a new build), it read it twice at the start (the feedback).
 - **BALLS 0.12: balloons** (the user's idea): a click held inflates one, hissing; let go, it floats off with the pointer's speed, wandering, and scores by its size; too big, it pops and the score is 0. Balls of every size (the sprite multiplexer expands each by itself, `MUX_EX`), odder sounds, pitched by size.
 - **From the feedback**: DESK: C starts CLI, a click on the screen's left or right edge turns the page, the pointer is bright red. ALARM CLOCK: DEL zeroes the stopwatch. RASTER left the plain .d64, for room (it is on the CLI disk).
 - **INSTALLER 0.03 puts the programs in folders**: the commands in `C`, the tools in `TOOLS`, the demos in `DEMOS`; CLI, Bench, DESK, READ and GETINFO find them there (`DEMOS` is new). An older install is tidied up ([docs/INSTALL.md](INSTALL.md#programs-in-folders)).

@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-62 of the 76 undocumented routines and tables are used, by 48 of the 59 programs.
+63 of the 76 undocumented routines and tables are used, by 48 of the 59 programs.
 
 ## The undocumented routines used
 
@@ -60,7 +60,8 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | MOVLIN | $E9C8 | (our name) a screen row copied, colours too: from SAL $AC (low) and A (its LDTB1 byte) to the row at PNT | SAL $AC, HIBASE $0288, PNT $D1-$D2 | SAL+1-EAL+1 $AD-$AF, USER $F3-$F4, the row (traced in the ROM) | cedit |
 | SETPNT | $E9F0 | (our name) PNT to row X's start | LDTB1 $D9-$F1, HIBASE $0288 | PNT $D1-$D2 (traced in the ROM) | cedit |
 | CLRLN | $E9FF | clear row X (spaces, the colour COLOR) | LDTB1, HIBASE, COLOR $0286 | PNT $D1-$D2, USER $F3-$F4, the row (traced in the ROM) | cedit |
-| KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | mb64, xdos64 |
+| KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | mb64, lissajous, xdos64 |
+| IRQ_END | $EA81 | the end of an IRQ: registers back, RTI (our name) | the stack: Y, X, A | (no return: RTI) | lissajous |
 | KBD_NORM | $EB81 | the keys' codes by matrix place, 64 (KERNAL 3; our names) |  | data, no RAM | harmonic, keycaps, orgel |
 | KBD_SHIFT | $EBC2 | the same, with SHIFT |  | data, no RAM | harmonic, keycaps, orgel |
 | KBD_CBM | $EC03 | the same, with C= |  | data, no RAM | harmonic, keycaps, orgel |
@@ -71,7 +72,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | NMI_KERNAL | $FE47 | (our name) the KERNAL's NMI routine: NMINV as RESTOR sets it |  |  | xdos64 |
 | NMI_STOP | $FE5E | (our name) the NMI after its cartridge test: RUN/STOP + RESTORE | STKEY $91 | (no return) STKEY $91; on RUN/STOP: RESTOR ($0314-$0333), IOINIT (D6510-R6510 $00-$01: the ROMs back in), CINT (DFLTN-DFLTO $99-$9A, BLNSW-BLNCT $CC-$CD, BLNON $CF, PNT-PNTR $D1-$D3, LNMX-TBLX $D5-$D6, LDTB1-USER $D9-$F4, COLOR $0286, XMAX $0289, KOUNT-DELAY $028B-$028C, KEYLOG-MODE $028F-$0291), then BASIC's warm start through ($A002); else the RS-232 NMI ($A7-$AB, $B4-$B6, $BD, $0297, $029B, $029D, $02A1) and RTI (traced in c64disasm) | mb64, boot, kick64 |
 
-Not used: BLTU, CRUNCH, FNDLIN, QPLOP, TIMSET, GETTIM, FADDH, MUL10, DIV10, MOVFA, MOVAF, FOUTIM, TAN, IRQ_END.
+Not used: BLTU, CRUNCH, FNDLIN, QPLOP, TIMSET, GETTIM, FADDH, MUL10, DIV10, MOVFA, MOVAF, FOUTIM, TAN.
 
 ## By unit
 
@@ -93,7 +94,7 @@ The ROMs by functional unit (the KERNAL's are its source files'), with the entry
 | BASIC FILES | $E0F9-$E263 | 363 | BASIC's calls into the KERNAL, SYS, SAVE, VERIFY, LOAD, OPEN, CLOSE | SAREG-SPREG $030C-$030F, VERCK $0A, FORPNT $49 | - |
 | BASIC TRIGONOMETRY | $E264-$E37A | 279 | COS, SIN, TAN, ATN | as FLOATING POINT, TANSGN $12 | COS $E264 SIN $E26B PI2 $E2E0 ATN $E30E |
 | BASIC START | $E37B-$E4FF | 389 | warm and cold start, CHRGET's copy, the power-on message, patches | $00-$8F set, $0300-$030B | BASSFT $E37B NERROR $E38B INITCZ $E3BF INITMS $E422 INITV $E453 |
-| KERNAL EDITOR | $E500-$ED08 | 2057 | EDITOR.1-3: the screen, the cursor, the keyboard, the IRQ, the tables | BLNSW-PNT $CC-$D2, PNTR-USER $D3-$F4, KEYTAB $F5, LSTX $C5, NDX $C6, SFDX $CB, $0277-$0291 | CLSR $E544 LP2 $E5B4 MOVLIN $E9C8 SETPNT $E9F0 CLRLN $E9FF KEY $EA31 KBD_NORM $EB81 KBD_SHIFT $EBC2 KBD_CBM $EC03 KBD_CTRL $EC78 LDTB2 $ECF0 |
+| KERNAL EDITOR | $E500-$ED08 | 2057 | EDITOR.1-3: the screen, the cursor, the keyboard, the IRQ, the tables | BLNSW-PNT $CC-$D2, PNTR-USER $D3-$F4, KEYTAB $F5, LSTX $C5, NDX $C6, SFDX $CB, $0277-$0291 | CLSR $E544 LP2 $E5B4 MOVLIN $E9C8 SETPNT $E9F0 CLRLN $E9FF KEY $EA31 IRQ_END $EA81 KBD_NORM $EB81 KBD_SHIFT $EBC2 KBD_CBM $EC03 KBD_CTRL $EC78 LDTB2 $ECF0 |
 | KERNAL SERIAL | $ED09-$EEBA | 434 | SERIAL4.0: talk and listen, a byte out and in, the 1 ms delay | STATUS $90, C3PO $94, BSOUR $95, $A3-$A5 | SER_LO $ED09 |
 | KERNAL RS-232 OUT | $EEBB-$EF58 | 158 | RS232TRANS: the bits sent (in the NMI) | $B4-$B6, $BD, ENABL-RODBE $0293-$029E | SER_HI $EEBB |
 | KERNAL RS-232 IN | $EF59-$EFE0 | 136 | RS232RCVR: the bits received (in the NMI) | INBIT-RINONE $A7-$AB, $0293-$029C | - |
@@ -141,7 +142,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | ishowspeed | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | keycaps | CLSR, KBD_NORM, KBD_SHIFT, KBD_CBM, KBD_CTRL | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | klang | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
-| lissajous | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
+| lissajous | CLSR, KEY, IRQ_END | $01, $91, $A0-$A2, $C0, $C5-$C6, $CB, $CD-$CF, $D1-$D3, $D5-$D6, $D9-$F6, $0277-$0280, $0287-$0288, $028B-$028F |
 | midiplay | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | netutil | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | orgel | CLSR, KBD_NORM, KBD_SHIFT, KBD_CBM | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
