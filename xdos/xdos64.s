@@ -3339,6 +3339,45 @@ as_ask0: ldx #<as_ask
         jsr as_pdma
         pla
 as_j:   jmp ASW
+; as_fin: as_res's end (ASLIB has no room): the drive, the name's start
+as_fin: ldy #AS_DEV             ; the drive: its own, the program's or
+        lda (uci_ptr),y         ; the system's (KEEP)
+        cmp #AS_PROG
+        bcc @d
+        beq :+
+        lda k_shdev             ; (AS_SYS)
+        bcs :++
+:       lda k_dev               ; (AS_PROG)
+:       cmp #31                 ; (KEEP's: not set, no shell, 8)
+        bcs :+
+        cmp #8
+        bcs @d
+:       lda #8
+@d:     sta FA
+        ldy as_pre              ; the "$" or "@" back; without it a ":"
+        beq :+                  ;  with no path before it goes ("NAME")
+        dey
+        lda (FNADR),y
+        dex
+        sta AS_BUF,x
+        bne @e
+:       cpx as_c
+        bne @e
+        cpx #AS_MAX
+        beq @e
+        inx
+@e:     txa
+        eor #$FF                ; AS_MAX - X
+        sec
+        adc #AS_MAX
+        sta FNLEN
+        txa
+        clc
+        adc #<AS_BUF
+        sta FNADR
+        lda #>AS_BUF
+        sta FNADR+1
+        rts
 ; as_pdma: XDOS's page Y (RX_AS, RX_ASC) to or from the C64's page X, A
 ; the command; carry clear
 as_pdma: stx rx_c64
@@ -3361,29 +3400,79 @@ as_pdma: stx rx_c64
 ; ASLIB: the assigns' code (API 15; docs/FILEAPI.md, Names and assigns),
 ; run at ASW (RX_LIST) in the REU's window, brought by RXLIB's as_fo0 and
 ; as_ask0. The table (RX_AS) comes to AS_TAB (the EBR's page: no assign
-; call reads the EBR); its header entry's bytes after the signature are
-; the variables meanwhile.
+; call reads the EBR); its header's bytes are the variables meanwhile, its
+; last ones more code (ASLIB2)
 ASW     = RX_LIST
-        .segment "ASLIB"
 AS_TAB  = RX_EBR
-as_pre  = AS_TAB+8              ; 1: the name's "$" or "@" kept
-as_nm   = AS_TAB+9              ; the name before ":", 4 (spaces after)
-as_rest = AS_TAB+13             ; the rest's start in the name
-as_n    = AS_TAB+14
+        .segment "ASLIB2"
+; as_name: a name (1-4 letters) and ":" at uci_ptr + Y, before as_e, to
+; as_nm: carry clear, Y after it; else carry set
+as_name: ldx #0
+@l:     cpy as_e
+        bcs @no
+        lda (uci_ptr),y
+        iny
+        sta as_nm,x
+        cmp #':'
+        beq @c
+        cmp #'A'
+        bcc @no
+        cmp #'Z'+1
+        bcs @no
+        inx
+        cpx #5
+        bcc @l
+@no:    sec
+        rts
+@c:     cpx #1                  ; (a ":" alone: none)
+        bcc @no
+        clc
+        rts
+; as_next: A = the low byte of the entry after uci_ptr's; Y 0
+as_next: ldy #0
+        lda (uci_ptr),y
+        and #AS_LMAX
+        clc
+        adc uci_ptr
+        rts
+; as_src: uci_ptr, as_e: the name as SETNAM has it
+as_src:
+        lda FNADR
+        sta uci_ptr
+        lda FNADR+1
+        sta uci_ptr+1
+        lda FNLEN
+        sta as_e
+        rts
+        .assert * - AS_TAB <= 256, error, "ASLIB2: over the table's page"
+
+        .segment "ASLIB"
+as_pre  = AS_TAB+4              ; 1: the name's "$" or "@" kept
+as_nm   = AS_TAB+5              ; the name and ":" (5)
+as_rest = AS_TAB+10             ; the rest's start in the name
+as_e    = AS_TAB+11             ; where the name's text ends
+as_pl   = AS_TAB+12             ; the place asked for
+as_x    = AS_TAB+13             ; what is made starts here in AS_BUF
+as_c    = AS_TAB+14             ; its ":" is here
+as_dp   = AS_TAB+15             ; assigns that name others: how many more
 AS_MAX  = 120                   ; AS_BUF's bytes at most (before fxp_eff)
+        .assert <AS_BUF + AS_MAX <= 256, error, "AS_BUF: in one page"
 as_bad: lda #FE_AS
         sec
         rts
 ; as_ask: f_assign, A = FAS_GET or FAS_PUT (cb_bp: X/Y, a page in plain
-; RAM, its low byte 0), FAS_RES
+; RAM, its low byte 0), FAS_RES, FAS_NTH (cb_bp: the place)
 as_ask: cmp #FAS_RES
         beq as_res
+        bcc as_bad
+        ldx cb_bp
+        cmp #FAS_NTH
+        beq as_nth
         bcs as_bad
-        lsr a                   ; (carry: FAS_PUT)
-        lda #$91                ; REU -> C64
-        bcc :+
+        ldx cb_bp+1
+        lsr a                   ; (carry: FAS_GET)
         lda #$90
-:       ldx cb_bp+1
+        adc #0                  ; $91: REU -> C64
 ; as_dma: the table's page to or from the C64's page X (A the command)
 as_dma: ldy #RX_AS
         jmp as_pdma             ; (carry clear)
@@ -3391,19 +3480,21 @@ as_no:  clc
         rts
 ; as_res: FNADR, FNLEN, FA made the assign's when the name starts with
 ; one (1-4 letters and ":", after a "$" or "@" kept; not channel 15):
-; the drive, then (the "$" or "@") the path, ":" and the rest, at AS_BUF.
-; Carry set, A = FE_AS: no such assign
-as_res: lda #$91
+; the drive, then (the "$" or "@") the path, ":" and the rest, made from
+; its end at AS_BUF + AS_MAX down, as an assign may name another, whose
+; path comes before. Carry set, A = FE_AS: no such assign. as_nth: X the
+; name's place (0 the first)
+as_res: ldx #0
+as_nth: stx uci_ptr
+        lda #$91
         ldx #>AS_TAB
         jsr as_dma
+        lda uci_ptr
+        sta as_pl
         lda FNLEN+FC_SA
         cmp #15
         beq as_no
-        ldx #3
-        lda #' '
-:       sta as_nm,x
-        dex
-        bpl :-
+        jsr as_src
         ldy #0
         lda (FNADR),y
         cmp #'$'
@@ -3412,101 +3503,91 @@ as_res: lda #$91
         bne :++
 :       iny
 :       sty as_pre
-        ldx #0
-@l:     cpy FNLEN
+        jsr as_name
         bcs as_no
-        lda (FNADR),y
-        iny
-        cmp #':'
-        beq @c
-        cmp #'A'
-        bcc as_no
-        cmp #'Z'+1
-        bcs as_no
-        cpx #4
-        bcs as_no
-        sta as_nm,x
-        inx
-        bne @l
-@c:     txa
-        beq as_no
         sty as_rest
-        lda #<AS_TAB            ; the entries after the header
-        sta uci_ptr
-        lda #>AS_TAB
-        sta uci_ptr+1
-@f:     lda uci_ptr
-        clc
-        adc #AS_E
-        sta uci_ptr
-        beq as_bad
-        ldy #AS_DEV
-        lda (uci_ptr),y
-        beq @f
-        ldy #3
-:       lda (uci_ptr),y
-        cmp as_nm,y
-        bne @f
-        dey
-        bpl :-
-        ldy #AS_DEV             ; the drive: its own, the program's or
-        lda (uci_ptr),y         ; the system's (KEEP)
-        cmp #AS_PROG
-        bcc @d
-        beq :+
-        lda k_shdev             ; (AS_SYS)
-        bcs :++
-:       lda k_dev               ; (AS_PROG)
-:       cmp #31                 ; (KEEP's: not set, no shell, 8)
-        bcs :+
-        cmp #8
-        bcs @d
-:       lda #8
-@d:     sta FA
-        ldx #0
-        ldy as_pre              ; (0 or 1)
-        beq :+
-        dey
+        lda #4
+        sta as_dp
+        ldx #AS_MAX             ; the rest, and ":" before it
+        ldy FNLEN
+        cpy as_rest
+        beq @rd
+@r:     dey
         lda (FNADR),y
-        sta AS_BUF
-        inx
-:       ldy #AS_PLEN
-        lda (uci_ptr),y
-        sta as_n
-        ldy #AS_PATH
-@p:     dec as_n
-        bmi @pe
-        lda (uci_ptr),y
+        dex
+        beq as_bad
         sta AS_BUF,x
-        inx
-        iny
-        bne @p
-@pe:    ldy as_rest             ; the rest, ":" before it when
-        cpy FNLEN               ;  something is (as the drive takes it:
-        bcs @e                  ;  "//MUSIC/:NAME", "$:K*", "NAME")
-        txa
-        beq @r
+        cpy as_rest
+        bne @r
+        dex
         lda #':'
         sta AS_BUF,x
-        inx
-@r:     lda (FNADR),y
-        sta AS_BUF,x
-        inx
-        cpx #AS_MAX
-        bcs as_none
+@rd:    stx as_c
+@lv:    stx as_x
+        lda #>AS_TAB            ; the name's entry
+        sta uci_ptr+1
+        lda #AS_FIRST
+@f:     sta uci_ptr
+        ldy #0
+        lda (uci_ptr),y
+        beq @bd
+        and #AS_F_MORE
+        bne @nx
+        tax
+        ldy #AS_TXT
+:       lda (uci_ptr),y
+        cmp as_nm,x
+        bne @nx
         iny
-        cpy FNLEN
-        bcc @r
-@e:     stx FNLEN
-        lda #<AS_BUF
-        sta FNADR
-        lda #>AS_BUF
-        sta FNADR+1
-        clc
-        rts
-as_none: lda #FE_AS
+        inx
+        cmp #':'
+        bne :-
+        ldx as_pl
+        beq @got
+@p:     jsr as_next             ; its place
+        sta uci_ptr
+        lda (uci_ptr),y
+        and #AS_F_MORE
+        beq @bd
+        dex
+        bne @p
+        stx as_pl               ; (another's: the first)
+        ldy #AS_TXT
+        bne @got
+@bd:    jmp as_bad
+@nx:    jsr as_next
+        bne @f
+@got:   ldx #0                  ; Y: the path, or the other's name
+        lda (uci_ptr,x)
+        asl a                   ; (carry: an assign's)
+        php
+        lsr a
+        and #AS_LMAX
+        sta as_e
+        plp
+        bcc :+
+        jsr as_name
         sec
-        rts
+:       php
+        sty as_rest
+        ldx as_x
+        ldy as_e
+@c:     cpy as_rest
+        beq @cd
+        dey
+        lda (uci_ptr),y
+        dex
+        beq @no
+        sta AS_BUF,x
+        bne @c
+@cd:    plp
+        bcs :+
+        jmp as_fin              ; (RXLIB's end: no room here)
+:       dec as_dp
+        bne @lv
+        .byte $24
+@no:    plp
+        jmp as_bad
         .assert * - ASW <= 256, error, "ASLIB: more than a page"
         .segment "RXLIB"
         .endif
@@ -3744,48 +3825,51 @@ su_mount:
 ; the assigns' table (RX_AS) kept, or made anew (the given ones alone)
 ; when the blocks are (rx_kept 0) or its header is not as_def's
 as_mount:
-        lda #<__ASLIB_LOAD__
-        ldx #>__ASLIB_LOAD__
-        ldy #<FX_TMP
-        sty dst
-        ldy #>FX_TMP
-        sty dst+1
-        ldy #<__ASLIB_SIZE__
-        sty cnt
-        ldy #>__ASLIB_SIZE__
-        sty cnt+1
-        jsr copy
+        ldx #<__ASLIB_LOAD__
+        ldy #>__ASLIB_LOAD__
+        jsr @img
         lda #$90
         ldx #>FX_TMP
         ldy #RX_ASC
         jsr as_pdma
         lda #$91                ; the table, as it is
-        ldx #>FX_TMP
+        ldx #>AS_OLD
         ldy #RX_AS
         jsr as_pdma
-        lda rx_kept
-        beq @new
-        ldx #2
-:       lda FX_TMP,x
-        cmp as_def,x
-        bne @new
-        dex
-        bpl :-
-        bmi as_home
-@new:   ldx #0
-        txa
+        ldx #<(__ASLIB2_LOAD__ - AS_END) ; the new one: ASLIB2 at AS_END,
+        ldy #>(__ASLIB2_LOAD__ - AS_END) ;  zeros before it
+        jsr @img
+        ldx #AS_END-1
+        lda #0
 :       sta FX_TMP,x
-        inx
+        dex
+        cpx #$FF
         bne :-
-        ldx #AS_DEFN-1
+        ldx #3
+        lda rx_kept
+        beq @def
+:       lda AS_OLD-1,x          ; ("AS", the version)
+        cmp as_def-1,x
+        bne @def
+        dex
+        bne :-
+        lda #<(AS_OLD+AS_FIRST)
+        ldy #>AS_OLD
+        bne :+
+@def:   lda #0                  ; (no home's path there before)
+        sta AS_OLD+AS_HOME
+        lda #<as_defe
+        ldy #>as_defe
+:       sta ptr
+        sty ptr+1
+        ldx #2
 :       lda as_def,x
         sta FX_TMP,x
         dex
         bpl :-
-; as_home: SYS: (while it is the system's drive, AS_SYS) with home's path,
-; when the shell's drive has it (HOME, common/home.inc: RUN64 set it); a
-; path put here before (the header's byte AS_HOME) taken out when not
-as_home:
+; SYS: (while it is the system's drive, AS_SYS) with home's path, when the
+; shell's drive has it (HOME, common/home.inc: RUN64 set it); a path put
+; here before (the header's byte AS_HOME) taken out when not
         lda #0
         ldy k_shdev
         cpy HM_DRV
@@ -3793,48 +3877,105 @@ as_home:
         ldy HM_MARK
         cpy #HM_SET
         bne :+
-        lda HM_LEN
-        adc #1                  ; ("//" and the path: carry set)
-:       tay                     ; (Y: SYS:'s path's length, 0 none)
-        ora FX_TMP+AS_HOME
-        beq @w                  ; (none, and none put before)
-        sty FX_TMP+AS_HOME
-        ldx #0
-@f:     txa
-        clc
-        adc #AS_E
-        tax
-        beq @w
-        lda FX_TMP+AS_DEV,x
+        lda #1
+:       sta FX_TMP+AS_HOME
+        ora AS_OLD+AS_HOME
+        sta sys_new
+        ldx #AS_FIRST           ; the entries over, one by one
+@en:    ldy #0
+        lda (ptr),y
+        bne :+
+        jmp @w
+:       and #AS_LMAX
+        sta cnt
+        iny
+        lda (ptr),y             ; (AS_DEV)
         cmp #AS_SYS
-        bne @f
-        tya
-        sta FX_TMP+AS_PLEN,x
-        beq @w
-        lda #'/'
-        sta FX_TMP+AS_PATH,x
-        sta FX_TMP+AS_PATH+1,x
+        bne @cp
+        lda sys_new
+        beq @cp
+        ldy #AS_TXT             ; ("SYS:" and no other name)
+:       lda (ptr),y
+        cmp as_sys-AS_TXT,y
+        bne @cp
+        iny
+        cpy #AS_TXT+4
+        bne :-
+        stx @l+1
         ldy #0
-:       lda HM_PATH,y
-        sta FX_TMP+AS_PATH+2,x
+:       lda as_syse,y           ; the entry without a path
+        sta FX_TMP,x
         inx
         iny
-        cpy HM_LEN
+        cpy #AS_TXT+4
         bne :-
+        lda FX_TMP+AS_HOME
+        beq @sn
+        lda #'/'
+        sta FX_TMP,x
+        inx
+        sta FX_TMP,x
+        inx
+        ldy #0
+:       cpy HM_LEN
+        beq @sn
+        lda HM_PATH,y
+        sta FX_TMP,x
+        inx
+        iny
+        bne :-
+@sn:    txa                     ; its length
+        sec
+        sbc @l+1
+@l:     sta FX_TMP              ; (changed: the entry's place)
+        jmp @nx
+@cp:    ldy #0
+:       lda (ptr),y
+        sta FX_TMP,x
+        inx
+        iny
+        cpy cnt
+        bne :-
+@nx:    lda ptr
+        clc
+        adc cnt
+        sta ptr
+        bcc :+
+        inc ptr+1
+:                               ; (never over: SYS: grew, the table full)
+        ldy #0
+        lda (ptr),y
+        and #AS_LMAX
+        sta cnt
+        txa
+        clc
+        adc cnt
+        cmp #AS_END
+        bcs :+
+        jmp @en
+:       lda #0
+        sta FX_TMP,x
 @w:     lda #$90
         ldx #>FX_TMP
         ldy #RX_AS
         jmp as_pdma
-        .assert HM_MAX+2 <= AS_PMAX, error, "SYS:: home's path"
-        .import __ASLIB_LOAD__, __ASLIB_SIZE__
-; the table's start: the header ("AS", its version; AS_E bytes), then
-; the given ones: PROG (the program's drive) and SYS (the system's)
-as_def: .byte "AS", 1, 0
-        .res AS_E - 4
-        .byte "PROG", AS_PROG, 0
-        .res AS_E - 6
-        .byte "SYS ", AS_SYS, 0
-AS_DEFN = * - as_def
+@img:   stx ptr                 ; a page from X/Y to FX_TMP
+        sty ptr+1
+        ldy #0
+:       lda (ptr),y
+        sta FX_TMP,y
+        iny
+        bne :-
+        rts
+AS_OLD  = FX_TMP + $100
+        .assert HM_MAX+2+AS_TXT+4 <= AS_LMAX, error, "SYS:: home's path"
+        .import __ASLIB_LOAD__, __ASLIB2_LOAD__
+; the table's start: the header ("AS", its version), and the given ones:
+; PROG (the program's drive) and SYS (the system's)
+as_def: .byte "AS", AS_VER
+as_defe: .byte AS_TXT+5, AS_PROG, "PROG:"
+as_syse: .byte AS_TXT+4, AS_SYS
+as_sys: .byte "SYS:", 0
         .endif
 
 ; rx_tabin: the caller's table into the EBR
@@ -3963,6 +4104,9 @@ FX_IMG_N = * - fx_img
 
 rx_force: .byte 0
 rx_kept:  .byte 0
+        .if AS_ON
+sys_new:  .byte 0                 ; (as_mount) SYS:'s path made anew
+        .endif
 rx_o0:    .res 4                ; XDOS's partition, as it was
 
 

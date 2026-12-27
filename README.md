@@ -123,6 +123,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- DRUM 0.02: chance
+- ASSIGN 0.03: assigns that name others, and several places for one name
 - The disks:  VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk (docs/BUILD.md)
 - DRUM 0.01, a drum machine
 - ORGEL 0.03 and HARMONIC 0.02: the pattern's meter
@@ -133,7 +135,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - The languages' speed measured again
 - CARDS 0.03: notes on a staff, practice in the lessons
 - C= with F1, F3, F5, F7
-- Designed: one editor core for CEDIT and the languages (docs/EDITORS.md), the assembler MASM64 (docs/ASSEMBLER.md), a tracker (docs/TRACKER.md), assigns that name others or several places (docs/FILEAPI.md)
+- Designed: one editor core for CEDIT and the languages (docs/EDITORS.md), the assembler MASM64 (docs/ASSEMBLER.md), a tracker (docs/TRACKER.md)
 - The changelog by release
 - What memory is in use
 - Fixed: CHECKLIST and DEEPNOTE did not say that they use $C000 (for the feedback line), so SCREEN did not step aside

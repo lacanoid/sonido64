@@ -663,6 +663,10 @@ fetch:  jsr pl_ptr
         dey
         bne :-
 :       and #3
+        ldy luck
+        beq :+
+        jsr lucky
+:       tay
         beq @z
         sta e_t
         lda mutes

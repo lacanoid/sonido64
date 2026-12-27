@@ -140,7 +140,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ![A file spec, and an assign](img/diagrams/commands_spec.svg)
 
-**Built (0.83)**: the table in xdos64 (in the REU), `ASSIGN NAME: DRIVEPATH` ([CLI.md](CLI.md#commands)), names through `f_open` (FORTRAN's and COBOL's LOAD); the given `PROG:` and `SYS:`. Not yet: a typed program name, CLI's `$`, txed64, the `ASSIGNS` file, the hook for every program, search paths, `U` and `*` as devices ([FILEAPI.md](FILEAPI.md#as-built-083-step-4)).
+**Built (0.83)**: the table in xdos64 (in the REU), `ASSIGN NAME: DRIVEPATH` ([CLI.md](CLI.md#commands)), names through `f_open` (FORTRAN's and COBOL's LOAD); the given `PROG:` and `SYS:`. 0.86: assigns that name others, several places for a name. Not yet: a typed program name, CLI's `$`, txed64, the `ASSIGNS` file, the hook for every program, `U` and `*` as devices ([FILEAPI.md](FILEAPI.md#as-built-083-step-4)).
 
 **Assigns** are device names, as on the Amiga (`SYS:`, `C:`, `FONTS:`) or VMS (logical names): what comes before the `:` stands for a device and a path. `SYS:INFO` with `SYS` assigned to `8://SYS/` is `8://SYS/:INFO`, wherever a spec is taken: a defined command, a typed program name, `$`, LOAD in a shell, CHOOSE.
 

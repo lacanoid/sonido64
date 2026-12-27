@@ -95,11 +95,15 @@ hm_line:
         lda #3
         sta fd_nm
         ldx #0                  ; C:, then TOOL:
+        stx fd_pl
 @p:     stx fd_i
         jsr fd_at
         bcs @n
         jsr sh_there
         beq @r
+        inc fd_pl               ; (the name's next place)
+        ldx fd_i
+        bpl @p
 @n:     ldx fd_i
         inx
         cpx #2

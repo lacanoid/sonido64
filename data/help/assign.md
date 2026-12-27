@@ -4,8 +4,12 @@ Names for places: `M:BACH.MID` is BACH.MID in drive 10's MUSIC folder once M: is
 
 - `ASSIGN` the assigns: name, drive, path
 - `ASSIGN M: 10//MUSIC/` M: set (`10://MUSIC/` too; `*` the system's drive)
-- `ASSIGN M:` M: cleared
+- `ASSIGN M: R:MUSIC/` M: the folder MUSIC in what `R:` is. Change `R:` and M: goes along
+- `ASSIGN C: 9 /A` one more place for C:, looked in after the others (`+` in the list)
+- `ASSIGN M:` M: cleared, all its places
 
-Given: `PROG:` the program's drive, `SYS:` the system's. A name is 1-4 letters; 5 more fit. They need XDOS64 and an REU, and stay there through programs and a reset.
+CLI and Bench look for programs in every place of `C:`, then of `TOOL:`.
+
+Given: `PROG:` the program's drive, `SYS:` the system's. A name is 1-4 letters; about ten more fit. They need XDOS64 and an REU, and stay there through programs and a reset.
 
 [All the help](HELP.MD)

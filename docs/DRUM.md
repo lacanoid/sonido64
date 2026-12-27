@@ -19,6 +19,18 @@ A row a pad, a column a step; the beats are numbered and grey. RETURN steps a ce
 
 Above: the pattern (F5, F7), its **meter**, its length, the tempo, the swing (50 to 71 %), the kit. `+` `-` or the wheel change what is chosen. Another meter sets the length to as many whole bars as fit. A pattern chosen while another plays starts when that one ends. C= + O opens, C= + S saves, C and P copy a pattern, U undoes the last change (again: redoes).
 
+## Chance
+
+| Key | |
+| --- | --- |
+| B | BEAT: a new beat in the pattern shown; with SHIFT only the chosen pad's row |
+| A | ALTER: four steps changed; with SHIFT two, in the chosen pad's row |
+| SHIFT + N | eight new drums, each of its kind: a kick stays a kick |
+| SHIFT + V | all eight varied a little |
+| L | LUCK, 0 to 3: while it plays, soft hits are left out, hits put in between, now and then a roll |
+
+A beat keeps the meter, length and tempo. Each drum plays the part of its idea (kick, snare, hat, open hat, percussion, bell, clap), one of four ways, some of them silent; the later bars repeat the first with a few steps thrown again. ALTER leaves empty rows empty and the bar's first beat alone. LUCK never changes the pattern, and accents always play: what must stay, make an accent. It is kept with the song. U undoes the others.
+
 ## The pages (F3)
 
 - **SOUND**: the chosen drum's 14 numbers, heard at each change. **N** makes a new drum of the same idea, **V** changes three numbers a little. Sixteen ideas (KICK, DEEP, PUNCH, SNARE, CRACK, HAT, OPEN, CLAP ...); any pad can be any of them.
@@ -42,12 +54,13 @@ The engine (`cmds/drumsnd.inc`) runs 200 times a second. How many voices a drum 
 
 ## Files
 
-`.DRM64`, USR, 1456 bytes: `DRM1`, tempo, swing, kit, mutes, pattern shown, song on, 6 free; eight drums of 16 bytes; 32 song places; 16 patterns of 80 bytes (eight rows of 32 steps, 2 bits each; length, meter, tempo, swing, a name of 12).
+`.DRM64`, USR, 1456 bytes: `DRM1`, tempo, swing, kit, mutes, pattern shown, song on, luck, 5 free; eight drums of 16 bytes; 32 song places; 16 patterns of 80 bytes (eight rows of 32 steps, 2 bits each; length, meter, tempo, swing, a name of 12).
 
 | File | What |
 | --- | --- |
 | `cmds/drum.s`, `drum.cfg` | the program |
 | `cmds/drumsnd.inc` | the voices, the sequencer |
+| `cmds/drumrnd.inc` | new beats, kits, LUCK |
 | `tools/drum_tab.py` | ideas, kits, meters, ready patterns |
 | `common/dfile.inc` | reading and writing a document |
 

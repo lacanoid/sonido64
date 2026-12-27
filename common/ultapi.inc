@@ -121,25 +121,32 @@ uf_su_ask  = 38
 uf_f_assign = 39                ; A = FAS_GET, FAS_PUT (X/Y a page: the
                                 ; table), FAS_RES (the name SETNAM and
                                 ; SETLFS set: FNADR, FNLEN, FA made the
-                                ; assign's, at AS_BUF; carry, A = FE_AS:
-                                ; not assigned)
+                                ; assign's, in AS_BUF's page; carry, A =
+                                ; FE_AS: not assigned), FAS_NTH (the same,
+                                ; X the place: 0 the name's first; carry:
+                                ; no more of them)
 UF_N       = 40                 ; how many
-FAS_GET    = 0
-FAS_PUT    = 1
 FAS_RES    = 2
-; the table (one page, RX_AS): AS_N entries of AS_E bytes, the first a
-; header (AS_SIG); an entry: the name (4, spaces after it), the drive (0:
-; free; AS_PROG the program's, k_dev; AS_SYS the system's, k_shdev), the
-; path's length and the path (AS_PMAX, as the drive takes it: "//MUSIC/")
-AS_E       = 32
-AS_N       = 8
-AS_NAME    = 0
-AS_DEV     = 4
-AS_PLEN    = 5
-AS_PATH    = 6
-AS_PMAX    = AS_E - AS_PATH
-AS_HOME    = 3                  ; (the header's: SYS:'s path is home's, its
-                                ;  length; common/home.inc)
+FAS_GET    = 3                  ; (0 and 1 until xdos64 0.31: the table of
+FAS_PUT    = 4                  ;  32-byte entries; refused now)
+FAS_NTH    = 5
+; the table (0.32; a page, RX_AS): "AS", its version, AS_HOME; the
+; lookup's variables; from AS_FIRST the entries, up to a 0 and at most to
+; AS_END; after it code of the lookup's own. An entry: its length (bits
+; 0-5, this byte in it) and AS_F_..., the drive (AS_PROG the program's,
+; k_dev; AS_SYS the system's, k_shdev), then the name, ":" and the path as
+; the drive takes it, one text ("M://MUSIC/")
+AS_VER     = 2
+AS_FIRST   = 16
+AS_END     = 192
+AS_LEN     = 0
+AS_DEV     = 1
+AS_TXT     = 2
+AS_F_AS    = $80                ; the path starts with an assign's name
+AS_F_MORE  = $40                ; one more place for the name before: no
+                                ;  name here, the path alone
+AS_LMAX    = 63
+AS_HOME    = 3                  ; (the header's: SYS:'s path is home's)
 AS_PROG    = $FE
 AS_SYS     = $FF
 AS_BUF     = XCHG+$133          ; the name made, for OPEN (ult_cbuf's place,

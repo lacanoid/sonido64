@@ -62,7 +62,7 @@ Designed or ideas, not built:
 | **FORTRAN: `REAL`, `COMPLEX`, the math functions** (the user: "so that it is not so feeble anymore") | built: `REAL`, `COMPLEX` and the functions, on the C64 ([FORTRAN.md](FORTRAN.md)) | `FORMAT` built (0.27); left: an FFT with COMPLEX, FORTRAN128's `REAL` |
 | **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one and CLI's `/M` built; left: `RUN "NAME"`, `::` |
 | **The languages and the REU** | optional, never required (a plain C64 stays): with one, more room, as CBASIC's `RUN` | FORTRAN and COBOL the same way; big arrays there |
-| **Assigns: one that names another; one name, several places** (the user's ideas) | proposed ([FILEAPI.md](FILEAPI.md#names-and-assigns)) | several places first, for C: and TOOL: |
+| **Assigns: one that names another; one name, several places** (the user's ideas) | built ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)) | several places in `f_open` too |
 | **APL and COBOL faster** | built: COBOL 0.26, APL 0.24 ([Benchmarks](LANGUAGES.md#benchmarks)) | |
 | **COBOL's big numbers**, packed decimal up to 36 digits; small ones stay binary (the user's idea) | designed ([languages/cobol/README.md](../languages/cobol/README.md#big-numbers-a-design-2026-12-27-not-built)) | four steps, 1.4 to 1.8 KB |
 | **One editor for BASIC, the languages, txed64** | designed ([EDITORS.md](EDITORS.md)); step 1 built: the pages shared, CEDIT's parts swapped in | step 2: CEDIT's hooks and its table of commands |

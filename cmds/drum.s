@@ -21,7 +21,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac
         .include "glyphs.inc"
 
-.define DRUM_VERSION "0.01"
+.define DRUM_VERSION "0.02"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -166,6 +166,8 @@ start:  lda #<__BSS_RUN__       ; the variables 0
         sta rnd
         lda TIME+2
         sta rnd+1
+        lda rnd
+        sta lk_r
         jsr defaults
         jsr irq_on
         jsr wait_frame
@@ -236,14 +238,14 @@ key:    sta kc
 keys:   .byte ' ', KEY_SSPC, KEY_STOP, KEY_RETURN, KEY_HOME, KEY_DEL, KEY_INST, KEY_CLR
         .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, '+', '-'
         .byte KEY_F1, KEY_BACK, KEY_F3, KEY_F5, KEY_F7
-        .byte 'N', 'V', 'U', 'M', 'R', 'C', 'P', 'T'
+        .byte 'N', 'V', 'B', 'A', 'L', 'N'+$80, 'V'+$80, 'B'+$80, 'A'+$80, 'U', 'M', 'R', 'C', 'P', 'T'
         .byte KEY_CBM_O, KEY_CBM_S, KEY_CBM_Q, KEY_CLOSE
 NKEYS = * - keys
 key_acts:
         .word k_play-1, k_song-1, k_stop-1, k_ret-1, k_home-1, k_del-1, k_row0-1, k_clr-1
         .word k_down-1, k_up-1, k_right-1, k_left-1, k_plus-1, k_minus-1
         .word k_grid-1, k_grid-1, k_page-1, k_prev-1, k_next-1
-        .word k_new-1, k_vary-1, k_undo-1, k_mute-1, k_rec-1, k_copy-1, k_paste-1, k_tap-1
+        .word k_new-1, k_vary-1, k_beat-1, k_alter-1, k_luck-1, k_kit-1, k_kit_v-1, k_beat1-1, k_alter1-1, k_undo-1, k_mute-1, k_rec-1, k_copy-1, k_paste-1, k_tap-1
         .word k_open-1, k_save-1, k_quit-1, k_quit-1
 pad_k:  .byte "12345678"
 pad_s:  .byte $21, $22, "#$%&'("
@@ -792,6 +794,11 @@ keep_snd:
 ; k_new: a new sound of the same idea; k_vary: the one there a little
 ; different (three of its numbers)
 k_new:  jsr keep_snd
+        jsr new_one
+snd_done:
+        jsr touched
+        jmp heard
+new_one:
         jsr idea_get
         jsr trk_at
         ldy #1
@@ -817,9 +824,11 @@ k_new:  jsr keep_snd
 @n:     iny
         cpy #P_N
         bne @p
-        jsr touched
-        jmp heard
+        rts
 k_vary: jsr keep_snd
+        jsr vary_one
+        jmp snd_done
+vary_one:
         lda #3
         sta e3+1
 @v:     jsr random
@@ -844,8 +853,7 @@ k_vary: jsr keep_snd
 @a:     jsr p_add
 :       dec e3+1
         bne @v
-        jsr touched
-        jmp heard
+        rts
 ; p_add: A more (signed) at kit+X, number Y, within 0 and p_max; a decay
 ; there never to 0
 p_add:  sta e2+1
@@ -1768,6 +1776,18 @@ draw_modes:
 :       txa
         sta COLRAM+BAR2_ROW*40+RC_COL+1
         sta COLRAM+BAR2_ROW*40+RC_COL+2
+        lda luck
+        ora #'0'+$80
+        sta SCREEN+BAR3_ROW*40+LK_COL+5
+        ldx #COL_BTN
+        lda luck
+        beq :+
+        ldx #COL_ON
+:       txa
+        ldx #4                  ; (its key's letter stays)
+:       sta COLRAM+BAR3_ROW*40+LK_COL+1,x
+        dex
+        bpl :-
         ldx #2
 @t:     stx d_i
         lda #COL_BTN
@@ -2350,6 +2370,9 @@ check:  lda f_pat
         lda f_mode
         and #1
         sta mode
+        lda luck
+        and #3
+        sta luck
         lda #0
         sta dirty
         sta u_what
@@ -2844,6 +2867,8 @@ CH_MASK = 1
         .include "sidfind.inc"
 
 ; ---------------------------------------------------------------------------
+        .include "drumrnd.inc"
+
         .segment "RODATA"
         .include "drum_tab.inc"
 txt_title:  .byte "DRUM V", DRUM_VERSION, " ", 0
@@ -2904,7 +2929,8 @@ PL_COL  = 7
 PL_N    = 4
 bar2:   .byte " { S{ P{ A{ C{ E|PLAY {RREC {MMUTE {TTAP  {", KEY_STOP, "S{", KEY_STOP, "T{", KEY_STOP, "O{", KEY_STOP, "P", 0
 RC_COL  = 12
-bar3:   .byte " THE PAD:  {NNEW {VVARY  ~+", "+ ~-- CHANGE", 0
+LK_COL  = 28
+bar3:   .byte " PAD: {NNEW {VVARY  {BBEAT {AALTER  {LLUCK|0  ~+", "+ ~--", 0
 bar4:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "SOUND ~", KEY_TAB+1, "PATTERNS ~", KEY_TAB+2, "SONG  {", KEY_F5, "F{", KEY_F5, "5 ~", KEY_F5, "< ~", KEY_F7, "> {", KEY_F7, "F{", KEY_F7, "7", 0
 tb_c:   .byte 4, 10, 19
 tb_n:   .byte 5, 8, 4
@@ -2955,7 +2981,8 @@ kitn:   .res 1                  ; the kit it came from
 mutes:  .res 1                  ; a bit a pad
 f_pat:  .res 1                  ; (pat, mode)
 f_mode: .res 1
-        .res 6
+luck:   .res 1                  ; 0-3 (drumrnd.inc)
+        .res 5
 kit:    .res 8*16               ; the eight drums
 song:   .res NSONG              ; the song: patterns, 1-16; 0 its end
 pats:   .res NPAT*PAT_SZ

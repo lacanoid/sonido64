@@ -94,7 +94,7 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 **CLI, built** (0.26; `find` in `imon/amon.inc`). A name is looked for, as NAME then NAME.R64, in:
 
 1. the current folder (`*:NAME`: home); a `NAME.BAT` there comes before the rest
-2. `C:`, then `TOOL:`: the assign ([FILEAPI.md](FILEAPI.md#as-built-083-step-4)), else the folder `BIN` (for `C:`) or `TOOLS` in home
+2. `C:`, then `TOOL:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder `BIN` (for `C:`) or `TOOLS` in home
 3. home
 
 `8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).

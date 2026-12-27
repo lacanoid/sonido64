@@ -4,6 +4,8 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **DRUM 0.02: chance** (the user: "add some randomization features to it"; [docs/DRUM.md](DRUM.md#chance)): B a new beat to suit the drums and the meter, A alters a few steps (SHIFT: the chosen row only), SHIFT + N and V eight new or varied drums, L LUCK: small changes by itself while it plays.
+- **ASSIGN 0.03: assigns that name others, and several places for one name** (the user's ideas; [docs/FILEAPI.md](FILEAPI.md#as-built-086-the-table)): `ASSIGN M: R:MUSIC/`; `ASSIGN C: 9 /A` adds a place, and CLI and Bench look for programs in each. About 12 assigns instead of 7, paths up to 56 characters. Assigns kept in the REU from before are to be set again.
 - **The disks** (full with DRUM and the larger languages): VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk ([docs/BUILD.md](BUILD.md)).
 - **DRUM 0.01, a drum machine** ([docs/DRUM.md](DRUM.md)): eight pads whose drums you make from 16 ideas and their variations, on as many voices as the SIDs give; 48 ready patterns in ten meters, from rock to maqsum, six kits, swing, recording, a song of 16 patterns. After the LinnDrum in its layout. Four example songs.
 - **ORGEL 0.03 and HARMONIC 0.02: the pattern's meter**: 4/4, 3/4, 2/4, 5/4, 6/8, 7/8, 9/8, 12/8, with bar lines and beats in the grid; C= on LENGTH goes a bar. Files as before.
@@ -14,7 +16,7 @@ By release, newest first. The README shows the last three as headlines, written 
 - **The languages' speed measured again**, with a graph ([docs/LANGUAGES.md](LANGUAGES.md)).
 - **CARDS 0.03: notes on a staff, practice in the lessons** ([docs/CARDS.md](CARDS.md)), and a new first lesson, NOTES.
 - **C= with F1, F3, F5, F7**: the top, a page up, a page down, the end, in CEDIT and the languages' editors.
-- **Designed**: one editor core for CEDIT and the languages ([docs/EDITORS.md](EDITORS.md)), the assembler MASM64 ([docs/ASSEMBLER.md](ASSEMBLER.md)), a tracker ([docs/TRACKER.md](TRACKER.md)), assigns that name others or several places ([docs/FILEAPI.md](FILEAPI.md)).
+- **Designed**: one editor core for CEDIT and the languages ([docs/EDITORS.md](EDITORS.md)), the assembler MASM64 ([docs/ASSEMBLER.md](ASSEMBLER.md)), a tracker ([docs/TRACKER.md](TRACKER.md)).
 - **The changelog by release**, all of it in docs/CHANGELOG.md, the last three in the README.
 - **What memory is in use** (the user's idea; xdos64 0.32, [docs/SYS.md](SYS.md#memory-taken-res_mem)): a byte in the nucleus says which areas resident programs hold. A program whose `#` letters clash with it is asked about before it runs (`MEMORY IN USE! RUN IT? Y/N`; with an REU); INFO shows it. New letter `I`, the RAM under the I/O, in the programs that use it. CEDIT 0.02 and SCREEN 0.08 say when they come and go; imon 0.19 has `X`.
 - **Fixed**: CHECKLIST and DEEPNOTE did not say that they use $C000 (for the feedback line), so SCREEN did not step aside.

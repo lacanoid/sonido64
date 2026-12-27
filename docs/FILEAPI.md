@@ -69,18 +69,25 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 
 ## As built (0.83): step 4
 
-- **The table**: a page of XDOS's partition in the REU (`RX_AS`), so it lasts through programs, XDOS64 put again and a reset ([XDOS.md](XDOS.md#assigns)). 8 entries of 32 bytes (`AS_` in ultapi.inc): a header ("AS" 1), then each the name (4, spaces after), the drive, the path's length and the path (26, as the drive takes it: `//MUSIC/`). No REU: no assigns (the user's "no REU: essentials only").
+- **The table**: a page of XDOS's partition in the REU (`RX_AS`), so it lasts through programs, XDOS64 put again and a reset ([XDOS.md](XDOS.md#assigns)). Its entries: [below](#as-built-086-the-table). No REU: no assigns (the user's "no REU: essentials only").
 - **The given ones**: `PROG:` the program's drive (KEEP's `k_dev`), `SYS:` the system's (`k_shdev`, the shell's), both 8 when KEEP has no shell. **Home** ([INSTALL.md](INSTALL.md#home-as-built-084)) is `SYS:`: xdos64 0.30 gives it home's path (`10 //SYS64/`) when run64 is installed in a folder.
 - **Names through `f_open`** (and so `f_dir`'s `$`): 1-4 letters and `:` at the start (after a `$` or `@`, kept), not on channel 15. With no path, `FILE` (no `:`: VICE's drive refused `:FILE`). `FA` is the drive after it (the FCB is not changed). An assign not set: carry, `FE_AS`.
 - **`f_assign`**: A = `FAS_GET` / `FAS_PUT` (X/Y a page in plain RAM: the program edits the table, the core keeps no logic for it), `FAS_RES` (the name SETNAM and SETLFS set made the assign's at `AS_BUF`, for a program that opens with the KERNAL). Carry, A = 0: none (no REU, XDOS64S, an older xdos64).
-- **The code is in the REU**: ASLIB, 252 bytes, brought into the window by RXLIB's `as_fo0` and `as_ask0`; 13 bytes in the library under the KERNAL. An `f_open` with an REU costs one RXLIB call more (about 10 ms).
+- **The code is in the REU**: ASLIB, a page, brought into the window by RXLIB's `as_fo0` and `as_ask0`; 13 bytes in the library under the KERNAL. An `f_open` with an REU costs one RXLIB call more (about 10 ms).
 - **The stub** (`fs_as`, 58 bytes): a name with an assign answers `FE_AS`; left out with `FS_DIR` (directory readers open `$` names only) or `FS_NOAS`.
 - **ASSIGN** (`cmds/assign.s`, 0.01; in BIN; CLI.APP's `ASSIGN *:ASSIGN %`): `ASSIGN` lists, `ASSIGN M: 10//MUSIC/` sets, `ASSIGN M:` clears ([CLI.md](CLI.md#commands)).
-- **Entries of their own length** (the user's idea, 2026-12-27; proposed, not built), first of the three: a byte with the entry's length in bits 0-5 (63 at most; 0 ends the table), the drive, then name and path as one text, `M://MUSIC/` (12 bytes in all). Bit 7: the path starts with another assign. Bit 6: another place for the name before it, the name left out. The table 192 bytes, about 12 usual assigns (now 7); the page's last 64 for the lookup's code, which has 4 bytes left in its own page. The header's version goes up: an older table is made anew.
-- **An assign that names another** (the user's idea, 2026-12-27; proposed, not built): `R: 10//RUN64/RUN64-MAIN.D81/`, then `M: R:MUSIC/`. The long path is then stored once, may be longer than one entry holds, and a new disk image is one ASSIGN, not one for each folder. `as_res` would go round again while the path starts with a name and `:`, at most 4 times (`A: B:`, `B: A:` ends as `FE_AS`); the entry's drive is then not used. ASSIGN shows it as typed. The whole name must still fit the drive's command.
-- **One name, several places** (the user's idea, 2026-12-27, after VMS's search lists; AmigaDOS has `ASSIGN ADD`; proposed, not built): programs in several images or folders. More than one entry for a name (bit 6), tried in order; `ASSIGN C: 10//TOOLS/ /A` adds one. Reading tries the next place when the drive says 62, FILE NOT FOUND; writing goes to the first; `$` lists the first. What it costs: the error channel read after each open (62 comes only there) and a wait for each place without the file. First for C: and TOOL:, where `common/progfind.inc` already looks in one place after another; `f_open` later.
 - **Who gains them**: FORTRAN's and COBOL's LOAD and SAVE (`LOAD "M:HELLO"`, `LOAD "SYS:DICE"`; FORTRAN adds `.FOR` only below 13 characters, the assign counted). **Not yet**: txed64 (it opens with the KERNAL's OPEN; it needs `FAS_RES` and room), CLI's typed program names and its `$`.
 - **To test on a real drive**: the path (VICE's host folder ignores `//MUSIC/`).
+
+## As built (0.86): the table
+
+The user's ideas (2026-12-27): entries of variable length, an assign that names another, several places for one name (VMS's search lists).
+
+- **An entry** (`AS_` in `common/ultapi.inc`): a byte with its length (bits 0-5, so 63 at most) and two flags, the drive, then name and path as one text, `M://MUSIC/`: 12 bytes in all. A 0 ends the table. 176 bytes of the page are entries, about 12 usual ones; 63 bytes at its end are code, for which ASLIB's page had no room.
+- **Bit 7, `AS_F_AS`**: the path starts with another assign: `R: 10//RUN64/MAIN.D81/`, `M: R:MUSIC/` gives `10//RUN64/MAIN.D81/MUSIC/`. A new disk image is one ASSIGN. Four names in a row at most; more, a circle or a missing one is `FE_AS`. The name is made from its end backwards in `AS_BUF`'s page, 119 characters at most; `FNADR` points at its start.
+- **Bit 6, `AS_F_MORE`**: one more place for the name before it, without the name. `f_assign`'s `FAS_NTH` gives the place X (0 the first), carry when there are no more. `ASSIGN C: 9 /A` adds one.
+- **Who looks in all places**: CLI and Bench for programs in `C:` and `TOOL:` (`common/progfind.inc`). `f_open`, and a name typed with its assign (`C:PIP`), take the first; to try the others `f_open` would have to read the error channel after each open.
+- **`FAS_GET` and `FAS_PUT` have new numbers** (3 and 4): a program that knows the old table is told there are none. An old table in the REU is made anew, so assigns are set once more after the update.
 
 ## Next
 

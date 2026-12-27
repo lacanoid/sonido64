@@ -502,6 +502,8 @@ find:   ldx #88
         lda BUF                 ; a letter: an assign's name?
         cmp #'A'
         bcc @here
+        lda #0
+        sta fd_pl
         lda fd_len
         ldx #<fd_buf
         ldy #>fd_buf
@@ -509,6 +511,7 @@ find:   ldx #88
         bcs @here
 @here:  jmp sh_r64
 @bare:  ldx #0                  ; anywhere else to look?
+        stx fd_pl
 :       stx fd_i
         jsr fd_at
         php
@@ -537,11 +540,15 @@ find:   ldx #88
         jsr sh_there
         beq fd_back
 @go:    ldx #0
+        stx fd_pl
 @l:     stx fd_i
         jsr fd_at
         bcs @nx
         jsr fd_try
         beq fd_r
+        inc fd_pl               ; (the name's next place)
+        ldx fd_i
+        bpl @l
 @nx:    ldx fd_i
         inx
         cpx #FD_N

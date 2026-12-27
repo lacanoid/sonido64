@@ -2,7 +2,8 @@
 ; progfind.inc - where a program is (docs/INSTALL.md, Programs in folders;
 ; the user: "cli and bench can use assigns to find bin and tools, no?"):
 ; its name in C:, TOOL: and home. C: and TOOL: are assigns (xdos64 with an
-; REU), else the folders BIN and TOOLS in home. CLI's find (imon/amon.inc)
+; REU), each with one place or more (ASSIGN C: ... /A: fd_pl counts them),
+; else the folders BIN and TOOLS in home. CLI's find (imon/amon.inc)
 ; and hm_line with HM_FIND (home.inc) go through the places in turn.
 ;
 ; The includer gives: fd_buf (89 bytes: the command line as it was), fd_len
@@ -14,7 +15,8 @@
 ; ===========================================================================
 
 ; fd_at: BUF, k_len, COUNT, k_dev for the name in the place X (0 C:,
-; 1 TOOL:, 2 home); carry set: no such place, or no room for its path
+; 1 TOOL:, 2 home), the place's fd_pl'th; carry set: no such place, or no
+; room for its path (fd_pl 0 again). Not there: INC fd_pl, the same X
 fd_at:  cpx #2
         beq @home
         ldy fd_as_i,x           ; "C:" or "TOOL:" and the name
@@ -38,7 +40,9 @@ fd_at:  cpx #2
         jsr fd_as
         bcc fd_ok
         ldx fd_i                ; not assigned: the folder in home
-@home:  lda HM_MARK
+@home:  lda fd_pl               ; (one only)
+        bne fd_no
+        lda HM_MARK
         cmp #HM_SET
         bne fd_no
         lda HM_DRV
@@ -80,36 +84,44 @@ fd_args:
         iny
         cpx #89
         bcc :-
-fd_no:  sec                     ; (too long)
+fd_no:  lda #0                  ; (or too long)
+        sta fd_pl
+        sec
         rts
 fd_ok:  clc
         rts
+fd_pl:  .byte 0
 
 ; fd_as: A, X/Y a name NAME:REST: with an assign NAME:, in BUF as its
 ; drive takes it, k_dev the drive, the arguments after it; else carry set
 fd_as:  jsr SETNAM
         jsr fd_xd
-        bne fd_no
+        bne @r
         lda #1                  ; (channel 15's names are left alone)
         ldx FD_LDEV
         ldy #0
         jsr SETLFS
-        lda #FAS_RES
+        lda #FAS_NTH
+        ldx fd_pl
         xcall "f_assign"
-        bcs fd_no
+        bcs @r
         lda FNADR+1             ; (as it was: not an assign's form)
         cmp #>AS_BUF
-        bne fd_no
+        bne @r
         lda FA
         sta k_dev
-        ldx #0
-:       cpx FNLEN
-        beq fd_args
-        lda AS_BUF,x
-        sta BUF,x
-        inx
-        cpx #60
-        bcc :-
+        ldy #0
+:       lda (FNADR),y
+        sta BUF,y
+        iny
+        cpy #60
+        bcs @r
+        cpy FNLEN
+        bne :-
+        tya
+        tax
+        bne fd_args
+@r:     sec                     ; (fd_pl kept: fd_at asks)
         rts
 
 fd_txt: .byte "C:"
