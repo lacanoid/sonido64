@@ -117,6 +117,8 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **MIDIPLAY: tracks without music do not count** (the user's CHRONO6.MID: 18 tracks, 9 of them only text, refused as `OVER 16 TRACKS`): 16 with something in them. PLAY after a file did not load tries it again and says why, not `NO FILE`.
+- **MIDIPLAY: the list of sounds has a close box** (the user: "option to close instrument list ... perhaps a close box?"), at the left of its head; a click on the track already chosen closes it too.
 - **CLI's COPY works again (PIP 0.08)**: since PIP 0.06, so in 0.84 too, a copy said `1 BYTES` and wrote nothing; joining files (`A=B+C`) was not affected.
 - **The file chooser no longer closes by itself in MIDIPLAY** (the user: "choose closing by itself still a problem"): a click made while the directory was read counted when the list was there, on whatever the pointer was over by then, OK or CANCEL too; the same in the other programs with this chooser. A RETURN still held after a folder opened does not open its first file.
 - **PRELUDE15MIX: closer sounds, pianos** (the user: "use more similar instuments, so that changes are more subtle"; "try with pianos and piano like sounds"): six pianos and a clavinet, 7 sounds in 44 changes.
