@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, AsmError, expand
 import build as fbuild
 
-VERSION = '0.01'
+VERSION = '0.02'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 XBASE, A TOY DBASE'), (22, '.DBF/R .XB64/R')]

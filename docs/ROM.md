@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-58 of the 73 undocumented routines and tables are used, by 47 of the 58 programs.
+62 of the 75 undocumented routines and tables are used, by 47 of the 58 programs.
 
 ## The undocumented routines used
 
@@ -19,33 +19,37 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | NEWSTT | $A7AE | run the next statement |  | (no return) runs the program: OLDTXT $3D-$3E, CURLIN $39-$3A, TXTPTR $7A-$7B, then BASIC's state (traced in c64disasm) | mb64, imon, boot, checklist, desk, getinfo, home64, prefs, read, run64, xdos64, txed64, kick64 |
 | LINGET | $A96B | read a line number into LINNUM | TXTPTR $7A-$7B (CHRGET $73), the digit in A | LINNUM $14-$15, CHARAC $07, INDEX $22, TXTPTR $7A-$7B; 64000 or more a syntax error (traced in c64disasm) | cedit |
 | PIVAL | $AEA8 | constants (MFLPT): pi |  | data, no RAM | calc |
-| GIVAYF | $B391 | FAC = the signed integer A (high) Y (low) |  | FAC $61-$66, FACOV $70, VALTYP $0D | calc |
-| SNGFLT | $B3A2 | FAC = Y (0-255) |  | FAC $61-$66, FACOV $70, VALTYP $0D | calc |
-| FSUB | $B850 | FAC = mem - FAC | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, OLDOV $56, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc |
-| FADD | $B867 | FAC = mem + FAC | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, OLDOV $56, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc |
+| GIVAYF | $B391 | FAC = the signed integer A (high) Y (low) |  | FAC $61-$66, FACOV $70, VALTYP $0D | calc, FORTRAN |
+| SNGFLT | $B3A2 | FAC = Y (0-255) |  | FAC $61-$66, FACOV $70, VALTYP $0D | calc, FORTRAN |
+| FSUB | $B850 | FAC = mem - FAC | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, OLDOV $56, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc, FORTRAN |
+| FADD | $B867 | FAC = mem + FAC | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, OLDOV $56, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc, FORTRAN |
 | FONE | $B9BC | 1 |  | data, no RAM | calc |
-| LOG | $B9EA | FAC = LOG(FAC), natural | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
-| FMULT | $BA28 | FAC = mem * FAC | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$29, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc |
-| CONUPK | $BA8C | ARG = mem | FACEXP $61, FACSGN $66 | INDEX $22-$23, ARG $69-$6E, ARISGN $6F | calc |
-| FDIV | $BB0F | FAC = mem / FAC | FAC $61-$66, FACOV $70, the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc |
-| MOVFM | $BBA2 | FAC = mem |  | FAC $61-$66, FACOV $70, INDEX $22-$23 | calc |
-| MOVMF | $BBD4 | mem (X/Y) = FAC, rounded | FAC $61-$66, FACOV $70 | FAC $61-$66, FACOV $70 (rounded), INDEX $22-$23 | calc |
-| ABS | $BC58 | FAC = ABS(FAC) |  | FACSGN $66 | calc |
-| FCOMP | $BC5B | compare FAC with mem: A = 0, 1 (FAC greater), $FF (FAC less) | FAC $61-$66, FACOV $70, the number at A/Y | INDEX2 $24-$25 (traced in c64disasm) | calc |
-| QINT | $BC9B | FAC to a 32-bit integer in FACHO.. | FAC $61-$66, FACOV $70 | FACHO-FACLO $62-$65, BITS $68 (left 0), FACOV $70 (traced in c64disasm) | calc |
-| INT | $BCCC | FAC = INT(FAC), the floor | FAC $61-$66, FACOV $70 | FAC $61-$66, FACOV $70, CHARAC $07, BITS $68 (traced in c64disasm) | calc |
-| FIN | $BCF3 | the number at TXTPTR (after CHRGET) to FAC | TXTPTR $7A-$7B (CHRGET $73), BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, DECCNT-EXPSGN $5D-$60, SGNFLG $67, ARG $69-$6E, ARISGN $6F, TXTPTR $7A-$7B (traced in c64disasm) | calc |
+| LOG | $B9EA | FAC = LOG(FAC), natural | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc, FORTRAN |
+| FMULT | $BA28 | FAC = mem * FAC | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$29, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc, FORTRAN |
+| CONUPK | $BA8C | ARG = mem | FACEXP $61, FACSGN $66 | INDEX $22-$23, ARG $69-$6E, ARISGN $6F | calc, FORTRAN |
+| FDIV | $BB0F | FAC = mem / FAC | FAC $61-$66, FACOV $70, the number at A/Y | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, ARG $69-$6E, ARISGN $6F (traced in c64disasm) | calc, FORTRAN |
+| MOVFM | $BBA2 | FAC = mem |  | FAC $61-$66, FACOV $70, INDEX $22-$23 | calc, FORTRAN |
+| MOVMF | $BBD4 | mem (X/Y) = FAC, rounded | FAC $61-$66, FACOV $70 | FAC $61-$66, FACOV $70 (rounded), INDEX $22-$23 | calc, FORTRAN |
+| ROUND | $BC1B | FAC rounded to its 4 mantissa bytes | FAC $61-$66, FACOV $70 | FAC $61-$65, FACOV $70 | FORTRAN |
+| SIGN | $BC2B | A = the sign of FAC: $FF, 0, 1 | FACEXP $61, FACSGN $66 |  | FORTRAN |
+| ABS | $BC58 | FAC = ABS(FAC) |  | FACSGN $66 | calc, FORTRAN |
+| FCOMP | $BC5B | compare FAC with mem: A = 0, 1 (FAC greater), $FF (FAC less) | FAC $61-$66, FACOV $70, the number at A/Y | INDEX2 $24-$25 (traced in c64disasm) | calc, FORTRAN |
+| QINT | $BC9B | FAC to a 32-bit integer in FACHO.. | FAC $61-$66, FACOV $70 | FACHO-FACLO $62-$65, BITS $68 (left 0), FACOV $70 (traced in c64disasm) | calc, FORTRAN |
+| INT | $BCCC | FAC = INT(FAC), the floor | FAC $61-$66, FACOV $70 | FAC $61-$66, FACOV $70, CHARAC $07, BITS $68 (traced in c64disasm) | calc, FORTRAN |
+| FIN | $BCF3 | the number at TXTPTR (after CHRGET) to FAC | TXTPTR $7A-$7B (CHRGET $73), BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, DECCNT-EXPSGN $5D-$60, SGNFLG $67, ARG $69-$6E, ARISGN $6F, TXTPTR $7A-$7B (traced in c64disasm) | calc, FORTRAN |
 | LINPRT | $BDCD | print the number X (low) A (high) | TEMPPT-LASTPT $16-$18, FRETOP $33-$34 (compared only), BITS $68 (0, as BASIC keeps it) | CHARAC-ENDCHR $07-$08, VALTYP $0D, TEMPPT-LASTPT $16-$17 and a descriptor at TEMPPT (TEMPST $19-$1B when empty; pushed and dropped), INDEX $22-$25, FDECPT $47, OLDOV $56, DECCNT-TENEXP $5D-$5E, FAC $61-$66, BITS $68, ARG $69-$6E, ARISGN $6F, FACOV $70, FBUFPT $71-$72, the digits at $00FF-$0109 (not copied to the string space); CHROUT (traced in c64disasm) | imon, assign, cedit, choose, clip, info, xdos64 |
+| FOUT | $BDDD | FAC as text at $0100 (A/Y), 0 at its end | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$25, RESHO $26-$2A, FDECPT $47, OLDOV $56, DECCNT-TENEXP $5D-$5E, BITS $68, ARG $69-$6E, ARISGN $6F, FBUFPT $71, the text at $0100-$010F (traced in c64disasm) | FORTRAN |
 | FHALF | $BF11 | 0.5 |  | data, no RAM | calc |
 | SQR | $BF71 | FAC = SQR(FAC) | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, CHARAC $07, INDEX $22-$25, RESHO $26-$2A, TEMPF3 $4E-$52, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, BITS $68, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
-| FPWRT | $BF7B | FAC = ARG ^ FAC (A = FACEXP before) | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), ARG $69-$6E | FAC $61-$66, FACOV $70, CHARAC $07, INDEX $22-$25, RESHO $26-$2A, TEMPF3 $4E-$52, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, BITS $68, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
-| NEGOP | $BFB4 | FAC = -FAC | FACEXP $61 | FACSGN $66 | calc |
+| FPWRT | $BF7B | FAC = ARG ^ FAC (A = FACEXP before) | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it), ARG $69-$6E | FAC $61-$66, FACOV $70, CHARAC $07, INDEX $22-$25, RESHO $26-$2A, TEMPF3 $4E-$52, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, BITS $68, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc, FORTRAN |
+| NEGOP | $BFB4 | FAC = -FAC | FACEXP $61 | FACSGN $66 | calc, FORTRAN |
 | EXP | $BFED | FAC = e ^ FAC | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, CHARAC $07, INDEX $22-$23, RESHO $26-$29, OLDOV $56, TEMPF2 $5C-$60, SGNFLG $67, BITS $68, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
-| RND | $E097 | FAC = RND(FAC) | FAC $61-$66, BITS $68 (0, as BASIC keeps it), RNDX $8B-$8F; the CIA timers for RND(0) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$29, OLDOV $56, ARG $69-$6E, ARISGN $6F, RNDX $8B-$8F (traced in c64disasm) | calc |
+| RND | $E097 | FAC = RND(FAC) | FAC $61-$66, BITS $68 (0, as BASIC keeps it), RNDX $8B-$8F; the CIA timers for RND(0) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$29, OLDOV $56, ARG $69-$6E, ARISGN $6F, RNDX $8B-$8F (traced in c64disasm) | calc, FORTRAN |
 | COS | $E264 | FAC = COS(FAC), radians | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, CHARAC $07, TANSGN $12, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, BITS $68, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
 | SIN | $E26B | FAC = SIN(FAC) | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, CHARAC $07, TANSGN $12, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, BITS $68, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
+| POLYX | $E043 | FAC = FAC * P(FAC^2): A/Y the table: the degree (a byte), the factors, the highest first | FAC $61-$66, FACOV $70 | FAC $61-$66, FACOV $70, TEMPF1 $57-$5B, INDEX $22-$23, $26-$29, DEGREE $67, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 | FORTRAN |
 | PI2 | $E2E0 | pi/2 |  | data, no RAM | calc |
-| ATN | $E30E | FAC = ATN(FAC) | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
+| ATN | $E30E | FAC = ATN(FAC) | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc, FORTRAN |
 | BASSFT | $E37B | BASIC's warm start (RUN/STOP + RESTORE) |  | (no return) CLRCHN, CHANNL $13, TEMPPT $16, OLDTXT+1 $3E, SUBFLG $10, the stack reset, then READY (IERROR with X = $80) (traced in c64disasm) | screen |
 | NERROR | $E38B | (our name) IERROR's value after a reset: BASIC's own error handler |  | (a vector value for IERROR, not called) if called: CLRCHN, CHANNL $13, TEMPPT $16, the stack reset, the message, then READY (traced in c64disasm) | prefs |
 | INITCZ | $E3BF | BASIC's RAM to start: CHRGET, the pointers (initcz in the 1994 map) | MEMSTR-MEMSIZ $0281-$0284 (MEMBOT, MEMTOP) | ADRAY1-2 $03-$06, CHANNL $13, TEMPPT $16, LASTPT+1 $18, TXTTAB $2B-$2C (MEMBOT + 1), FRETOP $33-$34, MEMSIZ $37-$38, FOUR6 $53, JMPER $54 (a JMP), BITS $68, CHRGET $73-$8A, RNDX $8B-$8F, $01FC-$01FD, USRPOK $0310-$0312, a 0 at MEMBOT ($0800); not VARTAB-STREND (traced in c64disasm) | mb64, boot, xdos64, kick64 |
@@ -67,7 +71,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | NMI_KERNAL | $FE47 | (our name) the KERNAL's NMI routine: NMINV as RESTOR sets it |  |  | xdos64 |
 | NMI_STOP | $FE5E | (our name) the NMI after its cartridge test: RUN/STOP + RESTORE | STKEY $91 | (no return) STKEY $91; on RUN/STOP: RESTOR ($0314-$0333), IOINIT (D6510-R6510 $00-$01: the ROMs back in), CINT (DFLTN-DFLTO $99-$9A, BLNSW-BLNCT $CC-$CD, BLNON $CF, PNT-PNTR $D1-$D3, LNMX-TBLX $D5-$D6, LDTB1-USER $D9-$F4, COLOR $0286, XMAX $0289, KOUNT-DELAY $028B-$028C, KEYLOG-MODE $028F-$0291), then BASIC's warm start through ($A002); else the RS-232 NMI ($A7-$AB, $B4-$B6, $BD, $0297, $029B, $029D, $02A1) and RTI (traced in c64disasm) | mb64, boot, kick64 |
 
-Not used: BLTU, CRUNCH, FNDLIN, QPLOP, TIMSET, GETTIM, MUL10, DIV10, MOVFA, MOVAF, SIGN, FOUT, FOUTIM, TAN, IRQ_END.
+Not used: BLTU, CRUNCH, FNDLIN, QPLOP, TIMSET, GETTIM, MUL10, DIV10, MOVFA, MOVAF, FOUTIM, TAN, IRQ_END.
 
 ## By unit
 
@@ -84,8 +88,8 @@ The ROMs by functional unit (the KERNAL's are its source files'), with the entry
 | BASIC VARIABLES | $B080-$B464 | 997 | DIM, a variable found or made, arrays, FRE, POS, DEF FN, numbers from integers | VARNAM $45, VARPNT $47, ARYTAB $2F, STREND $31, DIMFLG $0C, SUBFLG $10 | GIVAYF $B391 SNGFLT $B3A2 |
 | BASIC STRINGS | $B465-$B7EA | 902 | STR$, a string made, the garbage collected, CHR$ to ASC and VAL | TEMPPT-TEMPST $16-$21, INDEX $22, FRETOP $33, FRESPC $35, DSCPNT $50 | - |
 | BASIC PEEK AND POKE | $B7EB-$B848 | 94 | two numbers read, PEEK, POKE, WAIT | LINNUM $14 | - |
-| BASIC FLOATING POINT | $B849-$BFFF | 1975 | the arithmetic, LOG, compared, text to a number and back, SQR, powers, EXP (to $E042) | FAC $61-$66, ARG $69-$6E, ARISGN-FACOV $6F-$70, RESHO $26-$2A, INDEX $22, $57-$60, BITS $68, FBUFFR $0100 | FSUB $B850 FADD $B867 FONE $B9BC LOG $B9EA FMULT $BA28 CONUPK $BA8C FDIV $BB0F MOVFM $BBA2 MOVMF $BBD4 ABS $BC58 FCOMP $BC5B QINT $BC9B INT $BCCC FIN $BCF3 LINPRT $BDCD FHALF $BF11 SQR $BF71 FPWRT $BF7B NEGOP $BFB4 EXP $BFED |
-| BASIC FUNCTIONS IN THE KERNAL | $E000-$E0F8 | 249 | EXP's end, polynomials, RND | POLYPT $71, RNDX $8B-$8F and as FLOATING POINT | RND $E097 |
+| BASIC FLOATING POINT | $B849-$BFFF | 1975 | the arithmetic, LOG, compared, text to a number and back, SQR, powers, EXP (to $E042) | FAC $61-$66, ARG $69-$6E, ARISGN-FACOV $6F-$70, RESHO $26-$2A, INDEX $22, $57-$60, BITS $68, FBUFFR $0100 | FSUB $B850 FADD $B867 FONE $B9BC LOG $B9EA FMULT $BA28 CONUPK $BA8C FDIV $BB0F MOVFM $BBA2 MOVMF $BBD4 ROUND $BC1B SIGN $BC2B ABS $BC58 FCOMP $BC5B QINT $BC9B INT $BCCC FIN $BCF3 LINPRT $BDCD FOUT $BDDD FHALF $BF11 SQR $BF71 FPWRT $BF7B NEGOP $BFB4 EXP $BFED |
+| BASIC FUNCTIONS IN THE KERNAL | $E000-$E0F8 | 249 | EXP's end, polynomials, RND | POLYPT $71, RNDX $8B-$8F and as FLOATING POINT | POLYX $E043 RND $E097 |
 | BASIC FILES | $E0F9-$E263 | 363 | BASIC's calls into the KERNAL, SYS, SAVE, VERIFY, LOAD, OPEN, CLOSE | SAREG-SPREG $030C-$030F, VERCK $0A, FORPNT $49 | - |
 | BASIC TRIGONOMETRY | $E264-$E37A | 279 | COS, SIN, TAN, ATN | as FLOATING POINT, TANSGN $12 | COS $E264 SIN $E26B PI2 $E2E0 ATN $E30E |
 | BASIC START | $E37B-$E4FF | 389 | warm and cold start, CHRGET's copy, the power-on message, patches | $00-$8F set, $0300-$030B | BASSFT $E37B NERROR $E38B INITCZ $E3BF INITMS $E422 INITV $E453 |
@@ -155,7 +159,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 | xdos64 | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT, INITCZ, KEY, SER_LO, SER_HI, NMI_KERNAL | $01, $03-$08, $0D, $10, $13, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $53-$54, $56, $5D-$5E, $61-$66, $68-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $01F9-$01FA, $01FC-$01FD, $0277-$0284, $0287, $028B-$028F, $0310-$0312 |
 | txed64 | RESLST, ERRPTRS, RUNC, STXTPT, NEWSTT, CLSR | $10, $16, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $0288 |
 | kick64 | READY, LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITV, NMI_STOP | $00-$01, $03-$06, $10, $13, $16-$1B, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $9D, $A3, $A5, $A7-$AB, $B4-$B6, $BD, $CC-$CD, $CF, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0286, $0289, $028B-$028C, $028F-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
-| FORTRAN | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
+| FORTRAN | CLSR, MOVMF, MOVFM, GIVAYF, POLYX, FOUT, FADD, NEGOP, ROUND, QINT, SIGN, FSUB, CONUPK, FPWRT, FMULT, FDIV, FCOMP, INT, ABS, ATN, LOG, SNGFLT, RND, FIN | $07, $0D, $22-$2A, $47, $4E-$52, $56-$73, $7A-$7B, $8B-$8F, $D1-$D3, $D5-$D6, $D9-$F4, $0100-$010F, $0288 |
 | COBOL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | APL | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 
@@ -216,14 +220,14 @@ None: dup, fbline, patch64, pip, scrtest, u64probe, ultspeed, updatedb, fxpart, 
 - **txed64**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN
 - **kick128**: CHROUT
 - **kick64**: CINT IOINIT RAMTAS RESTOR SETMSG SECOND MEMTOP MEMBOT UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN CLALL
-- **FORTRAN**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
-- **COBOL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
-- **APL**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
+- **FORTRAN**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
+- **COBOL**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
+- **APL**: SECOND UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT SAVE STOP GETIN CLALL PLOT
 
 ## The languages' sources
 
 Their assembler takes plain addresses; JSR and JMP into $A000-$BFFF, $E000-$E4FF or an undocumented routine of rom.inc:
 
-- **FORTRAN** (languages/comp.asm, languages/rt.asm): CLSR $E544 (languages/rt.asm:2609)
-- **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:2609)
-- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm, languages/apl/build.asm): CLSR $E544 (languages/rt.asm:2609); CLSR $E544 (languages/apl/build.asm:1960)
+- **FORTRAN** (languages/comp.asm, languages/rt.asm, languages/cplx.asm, languages/real.asm): CLSR $E544 (languages/rt.asm:2612); MOVMF $BBD4 (languages/cplx.asm:340); MOVFM $BBA2 (languages/cplx.asm:348); GIVAYF $B391 (languages/cplx.asm:363); MOVMF $BBD4 (languages/cplx.asm:366); MOVMF $BBD4 (languages/cplx.asm:381); MOVFM $BBA2 (languages/cplx.asm:385); MOVMF $BBD4 (languages/cplx.asm:388); POLYX $E043 (languages/cplx.asm:568); MOVMF $BBD4 (languages/cplx.asm:571); FOUT $BDDD (languages/cplx.asm:590); MOVMF $BBD4 (languages/cplx.asm:603); GIVAYF $B391 (languages/real.asm:153); FADD $B867 (languages/real.asm:161); NEGOP $BFB4 (languages/real.asm:164); ROUND $BC1B (languages/real.asm:166); QINT $BC9B (languages/real.asm:174); SIGN $BC2B (languages/real.asm:192); MOVFM $BBA2 (languages/real.asm:203); MOVMF $BBD4 (languages/real.asm:240); GIVAYF $B391 (languages/real.asm:254); MOVMF $BBD4 (languages/real.asm:257); MOVFM $BBA2 (languages/real.asm:260); FSUB $B850 (languages/real.asm:265); NEGOP $BFB4 (languages/real.asm:266); CONUPK $BA8C (languages/real.asm:267); FPWRT $BF7B (languages/real.asm:269); MOVFM $BBA2 (languages/real.asm:285); MOVMF $BBD4 (languages/real.asm:297); FMULT $BA28 (languages/real.asm:300); FMULT $BA28 (languages/real.asm:305); FDIV $BB0F (languages/real.asm:311); MOVFM $BBA2 (languages/real.asm:316); FCOMP $BC5B (languages/real.asm:322); FCOMP $BC5B (languages/real.asm:333); FCOMP $BC5B (languages/real.asm:338); MOVMF $BBD4 (languages/real.asm:346); FDIV $BB0F (languages/real.asm:348); FMULT $BA28 (languages/real.asm:352); FSUB $B850 (languages/real.asm:354); INT $BCCC (languages/real.asm:359); SIGN $BC2B (languages/real.asm:367); ABS $BC58 (languages/real.asm:370); NEGOP $BFB4 (languages/real.asm:373); SIGN $BC2B (languages/real.asm:385); MOVFM $BBA2 (languages/real.asm:390); NEGOP $BFB4 (languages/real.asm:393); FDIV $BB0F (languages/real.asm:395); ATN $E30E (languages/real.asm:396); SIGN $BC2B (languages/real.asm:399); FADD $B867 (languages/real.asm:404); FSUB $B850 (languages/real.asm:407); NEGOP $BFB4 (languages/real.asm:408); LOG $B9EA (languages/real.asm:410); FMULT $BA28 (languages/real.asm:413); SNGFLT $B3A2 (languages/real.asm:416); RND $E097 (languages/real.asm:417); FOUT $BDDD (languages/real.asm:419); FIN $BCF3 (languages/real.asm:500); MOVMF $BBD4 (languages/real.asm:582)
+- **COBOL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm): CLSR $E544 (languages/rt.asm:2612)
+- **APL** (languages/comp.asm, languages/rt.asm, languages/cobol/cob.asm, languages/apl/apl1.asm, languages/apl/apl2.asm, languages/apl/apl3.asm, languages/apl/apl4.asm, languages/apl/build.asm): CLSR $E544 (languages/rt.asm:2612); CLSR $E544 (languages/apl/build.asm:1963)

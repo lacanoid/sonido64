@@ -28,7 +28,9 @@
 ; xdos64 and BALLS), stepped once a frame from the main loop; the timer
 ; rings with the same sound.
 ;
-; Two faces: digital, and analog (A, ANALOG FACE in the menu): the numbers 1-12 round a
+; Six faces (A the next, SHIFT + A the one before, 1-6 one of them, NEXT
+; FACE in the menu): digital, analog, and WORDS, LAMPS, SKY and SAND
+; (clockfaces.inc). The analog one: the numbers 1-12 round a
 ; circle in the ROM font, and three circles (sprites) sliding round: the
 ; hour's a ring round its number, the minute's and the second's filled
 ; (smaller, the second's in front) on a track a little inside,
@@ -81,8 +83,8 @@ KEY_RETURN = $0D
 
 SID     = $D400                 ; (the sound driver's names)
 SIGVOL  = $D418                 ; the volume
-TBL_BUF = $3200                 ; ALARMS.SN64, read here (after the
-TBL_MAX = 1024                  ;  sprites; at most this much)
+TBL_BUF = $4600                 ; ALARMS.SN64, read here (after APP_QUITFX's
+TBL_MAX = 1024                  ;  6 pages; at most this much)
 TBL_ROWS = 50                   ; a table of more rows is not taken
 NSOUNDS = 32                    ; the sounds offered, at most
 LF_TBL  = 2                     ; the file's channel
@@ -103,7 +105,7 @@ VIC_SPMC   = $D01C
 VIC_SPXEXP = $D01D
 VIC_SP0COL = $D027
 SPRPTR     = SCREEN + $3F8      ; the sprites' pointers
-FACE_SPR   = $3000              ; the three sprites (VIC bank 0, not $1000)
+FACE_SPR   = $3C00              ; the three sprites (VIC bank 0, not $1000)
 SPR_DATA   = FACE_SPR + 3*64    ; the mouse pointer's (ports.inc)
 CIA1_PRA   = $DC00              ; (ports.inc)
 SPR_SEC  = 0                    ; the sprites: the second's ring in front,
@@ -184,7 +186,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta CIA1_CRB
         lda #0
         sta ndate
-        sta analog
+        sta face
         sta full
         sta view
         ldx #cnt_end-cnt_start-1 ; the stopwatch and the timer: 0, stopped
@@ -241,9 +243,9 @@ frame:  jsr snd_tick            ; the sounds' step
         jsr tick
         jmp @tk
 :       jsr display
-        lda analog
+        lda fc
         beq :+
-        jmp face_tick
+        jmp fc_tick
 :       lda #1                  ; the colon: blinking on the clock
         ldx view
         bne :+
@@ -312,7 +314,7 @@ disp:   ldx alarm               ; ringing: the timer's, any key stops it;
         jmp loop
 @qt:    jmp quit
 @nr:    cmp #KEY_CLOSE          ; the close box
-        beq quit
+        jeq quit
         cmp #KEY_RMENU          ; the menu: the right button, SHIFT +
         bne :+                  ;  RETURN; what is chosen as its key
         jsr menu_ptr
@@ -341,11 +343,27 @@ disp:   ldx alarm               ; ringing: the timer's, any key stops it;
         beq @l
         jsr show_tab
         jmp loop
-:       cmp #'A'                ; ANALOG: a toggle, the analog face or
-        bne :+                  ;  the digital one
-        lda analog
-        eor #1
-        sta analog
+:       ldx face                ; the faces: A the next, SHIFT + A the
+        cmp #'A'                ;  one before, 1-6
+        bne :+
+        inx
+        cpx #F_N
+        bcc @face
+        ldx #0
+        beq @face
+:       cmp #'A'+$80
+        bne :+
+        dex
+        bpl @face
+        ldx #F_N-1
+        bne @face
+:       cmp #'1'
+        bcc :+
+        cmp #'1'+F_N
+        bcs :+
+        sbc #'1'-1              ; (carry clear)
+        tax
+@face:  stx face
         jsr draw_all
         jmp loop
 :       cmp #KEY_CBM_F          ; full screen, or back
@@ -1080,6 +1098,7 @@ cmd_time: .byte $01, $26        ; DOS target 1: GET_TIME
 
 ; draw_all: the whole screen
 draw_all:
+        jsr set_fc
         ldx #0                  ; white paper everywhere (reversed spaces)
 :       lda #$A0
         sta SCREEN,x
@@ -1172,9 +1191,9 @@ draw_all:
         sta last_s
         sta last_h
         jsr display
-        lda analog
+        lda fc
         beq :+
-        jmp draw_face
+        jmp fc_draw
 :       lda #0                  ; the colon's places, both rows drawn
         sta colon
         jmp draw_colon
@@ -1290,7 +1309,7 @@ put_bar:
         beq @col
         ldx #COL_BTN
         lda litm                ; a toggle that is on (the analog face,
-        and analog              ;  set mode)
+        and fc                  ;  set mode)
         bne :+
         lda lits
         and onv
@@ -2093,45 +2112,13 @@ face_tick:
         lda #(1<<SPR_SEC) | (1<<SPR_HOUR) | (1<<SPR_MIN)
 @on:    ora ptr_en          ; (the pointer, when the mouse is used)
         sta VIC_SPREN
-        ldx #CTR_ROW            ; in the middle: HH:MM:SS, or MM:SS.T
-        jsr row_at
-        ldy #CTR_COL
-        lda view
-        beq :+
-        cmp #V_ALARM
-        bne @mst
-:
-        lda dS                  ;  (at a new second)
-        cmp last_s
+        lda dT                  ; in the middle: HH:MM:SS, or MM:SS.T
+        cmp last_s              ;  (at a new tenth)
         bne :+
         rts
 :       sta last_s
-        lda dH
-        jsr put2
-        lda #':'
-        jsr put1
-        lda dM
-        jsr put2
-        lda #':'
-        jsr put1
-        lda dS
-        jmp put2
-@mst:   lda dT                  ;  (at a new tenth)
-        cmp last_s
-        bne :+
-        rts
-:       sta last_s
-        lda dM
-        jsr put2
-        lda #':'
-        jsr put1
-        lda dS
-        jsr put2
-        lda #'.'
-        jsr put1
-        lda dT
-        ora #'0'
-        jmp put1
+        ldx #CTR_ROW
+        jmp hms
 
 ; put2: A (0-99) as two digits at column Y of the row at sp, Y past them
 put2:   jsr bin2bcd
@@ -2249,6 +2236,7 @@ spr_bit:  .byte 1, 2, 4
 spr_nbit: .byte $FE, $FD, $FB
 
         .include "clockface.inc"
+        .include "clockfaces.inc"
 
         .include "uci.inc"
 
@@ -2266,7 +2254,7 @@ PU_MODE = PU_HYBRID             ;  it is open, the menu again over it)
 ; important and put them on the right mouse button menu"): the right
 ; button, at the pointer; SHIFT + RETURN, under the header, its first item
 ; lit. The tab's items: SET THE TIME (the clock), NEXT SOUND and PLAY
-; SOUND (the alarm), then ANALOG FACE (DIGITAL FACE when analog), FULL
+; SOUND (the alarm), then NEXT FACE, FULL
 ; SCREEN, QUIT; each with its key, which does the same. Carry clear: A the
 ; key of the item chosen; set: nothing.
 
@@ -2327,12 +2315,7 @@ mn_make:
         lda mn_keys,y
         ldx mn_n
         sta mn_act,x
-        cpy #I_FACE             ; analog: DIGITAL FACE
-        bne :+
-        lda analog
-        beq :+
-        ldy #I_DIGI
-:       tya                     ; its text: 16 codes
+        tya                     ; its text: 16 codes
         asl a
         asl a
         asl a
@@ -2385,7 +2368,6 @@ I_FULL  = 2
 I_SOUND = 3
 I_PLAY  = 4
 I_QUIT  = 5
-I_DIGI  = 6                     ; (I_FACE's text with the analog face)
 mn_keys: .byte 'S', 'A', KEY_CBM_F, 'S', 'P', 'Q'
 mn_ids:  .byte I_SET, I_FACE, I_FULL, I_QUIT, $FF          ; the clock
          .byte I_FACE, I_FULL, I_QUIT, $FF                 ; the stopwatch, the timer
@@ -2405,12 +2387,11 @@ MN_MAX  = 5
         .endrep
 .endmacro
 mn_str:  rtext "SET THE TIME   S"
-         rtext "ANALOG FACE    A"
+         rtext "NEXT FACE      A"
          rtext "FULL SCREEN  C=F"
          rtext "NEXT SOUND     S"
          rtext "PLAY SOUND     P"
          rtext "QUIT           Q"
-         rtext "DIGITAL FACE   A"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "ALARM CLOCK V", CLOCK_VERSION
         .include "feedback.inc"
@@ -2448,7 +2429,6 @@ ndate:   .res 1
 litm:    .res 1                  ; put_bar: in a toggle (*...*)
 lits:    .res 1                  ; put_bar: in set mode's toggle (%...%)
 setm:    .res 1                  ; the clock in set mode (1)
-analog:  .res 1                  ; the face: 1 analog, 0 digital
 full:    .res 1                  ; 1: full screen
 sn:      .res 1
 pi:      .res 1                  ; set_spr: the place, the next one

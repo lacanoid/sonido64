@@ -1560,7 +1560,7 @@ wd9:    RTS
 ; ---------------- )LOAD: each line run as typed, then QUAD-LX ----------------
 c_load: JSR needname
 wsload: JSR rt_prs              ; (0.18; the user: "APL takes a bit to
-        .byte "LOADING...",13,0 ;  start the program on c64 as well so it
+        .byte "LOADING...",0    ;  start the program on c64 as well so it
         JSR addext              ;  should display a message...")
         JSR ropen
         BCC lo_ok
@@ -1580,8 +1580,11 @@ lo_ok:  JSR wsclear
         LDA #0
         STA LEOF
         STA CUTN
+        STA PGN
 lo1:    LDA LEOF
-        BNE lo9
+        BEQ lo1a
+        JMP lo9
+lo1a:
         LDX #2
         JSR CHKIN
         LDA #0
@@ -1622,6 +1625,7 @@ lo5:    JSR CLRCHN
         STA XL
         JSR execline
         JSR CLRCHN
+        JSR pgstep              ; (0.24) how far: some lines take seconds
         JMP lo1
 lo_ie:  JSR CLRCHN
         LDA #2
@@ -1636,6 +1640,9 @@ lo9:    LDA #2
         LDA #0
         STA LOADING
         STA WSCH
+        JSR pgnum               ; LOADING... 57 LINES
+        JSR rt_prs
+        .byte " LINES",13,0
         LDA CUTN
         BEQ lo9a
         JSR rt_prs
@@ -1647,6 +1654,36 @@ lo9a:   JSR prfname
         BNE lo9b
         JMP runlx
 lo9b:   RTS
+; a line more: a step of a block that fills in 8, and the lines so far
+; (comp.asm's pgstep; our font has another character for one of the 8)
+pgstep: INC PGN
+        SEC
+        JSR PLOT                ; (X the row, Y the column)
+        STX PGX
+        STY PGY
+        LDA #32
+        JSR CHROUT
+        LDA PGN
+        AND #7
+        TAX
+        LDA #146
+        CPX #4                  ; (the fuller four: others, reversed)
+        BCC pgs2
+        LDA #18
+pgs2:   JSR CHROUT
+        LDA pgblk,X
+        JSR CHROUT
+        LDA #146
+        JSR CHROUT
+        JSR pgnum
+        LDX PGX
+        LDY PGY
+        CLC
+        JMP PLOT
+pgnum:  LDA PGN
+        LDX #0
+        JMP rt_pri
+pgblk:  .byte 164,175,185,162,183,183,163,32
 ; QUAD-LX, when the workspace has it: its text run as a line
 nm_lx:  .byte C_QUAD,"LX"
 runlx:  LDA #<nm_lx

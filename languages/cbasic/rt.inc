@@ -44,6 +44,7 @@ name:   .res 5
 .endmacro
 
 rt_init:
+        jsr noch
         lda #0
         sta BITS
         jmp rtstr
@@ -504,6 +505,18 @@ rt_idx: sta P
 @e:     ldx #18                 ; ?BAD SUBSCRIPT
         jmp (IERROR)
 
+; REM ** DL: before an empty loop's NEXT, NEXT I: BASIC's time for one turn
+rt_dlv: ldx #199
+        .byte $2C
+rt_dl:  ldx #160
+        ldy FSP
+        lda f_kind,y
+        beq @l
+        ldx #14                 ; (a fraction: most of it goes in adding)
+@l:     dex
+        bne @l
+        .assert >(*) = >(@l), error, "DL: a page boundary"
+        rts
 ; FOR: the variable at A/Y set already, the limit in f_lim, the step in the
 ; accumulator; the loop starts behind the call
 rt_for: sta P
@@ -803,7 +816,7 @@ rt_prn: jsr tofac
         jsr CHROUT
         iny
         bne @l
-@x:     lda #$1D
+@x:     jsr crsr
         jmp CHROUT
 
         .pushseg

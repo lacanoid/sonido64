@@ -1,4 +1,4 @@
-10 rem time of day: ti$, print @, plot
+10 rem time of day: ti$; print @ and plot are cbasic's own
 20 input "time, hhmmss";t$:if len(t$)<>6 then 20
 30 ti$=t$:print chr$(147)
 40 t$=ti$:if t$=l$ then 90

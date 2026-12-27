@@ -54,8 +54,9 @@ Both are resource files, next to `-APPS`:
 
 Limits: 8 pages, 64 icons, 11.5 KB of lines.
 
+**The shell at start**: PREFS, SHELL AT START, DESK (PREFS 0.16).
+
 ## Later
 
 - PREFS's SCAN making `-ICONS` too (it has no room now).
 - An icon editor. Icons for disks and folders, opening Bench there.
-- DESK as the shell at start (PREFS, SHELL AT START: OTHER starts Bench for now).

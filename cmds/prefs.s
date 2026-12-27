@@ -147,7 +147,12 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         dex
         bpl :-
         bmi @go
-@found: lda #BB_P               ; (pv: 0 but these)
+@found: ldx #7                  ; pv: 0 but these
+        lda #0
+:       sta pv,x
+        dex
+        bpl :-
+        lda #BB_P
         sta pv
         lda qu_vic+5            ; the background as sys_init found it,
         and #$0F                ;  the border
@@ -432,7 +437,19 @@ k_back: jsr get_val
 ; set_val: A = the chosen setting's new value, into pv; drawn
 set_val:
         ldx sel
-        ldy it_sh,x
+        ldy it_txt,x            ; the shell: 4 is a bit elsewhere
+        cpy #T_SHELL
+        bne @sh
+        pha
+        cmp #4
+        lda pv+3
+        and #<~KD_SHELL4
+        bcc :+
+        ora #KD_SHELL4
+:       sta pv+3
+        pla
+        and #K2_SHELL
+@sh:    ldy it_sh,x
 :       dey                     ; A << shift, the mask too
         bmi :+
         asl a
@@ -465,7 +482,13 @@ get_val:
         lsr a
         bpl :-
 :       and tmask
-        rts
+        ldy it_txt,x            ; (the shell: 4)
+        cpy #T_SHELL
+        bne :+
+        bit pv+3
+        bpl :+
+        lda #4
+:       rts
 
 ; k_use: U, USE: into KEEP (every program has them till the power goes
 ; off); the key repeat at once; then PREFS closes
@@ -988,17 +1011,17 @@ T_ONOFF = 5
 T_THEME = 7
 T_PORT  = 9
 T_SHELL = 11
-T_SPEED = 15
-T_DCLK  = 19
-T_REP   = 23
-T_DRV   = 26
+T_SPEED = 16
+T_DCLK  = 20
+T_REP   = 24
+T_DRV   = 27
 
 ; the settings, in the order shown: pv's byte, the field's shift, its
 ; values, their first text, its mask (not shifted), its label
 it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3, 3
 NIT = * - it_byte
 it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0, 5
-it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 3, 16, 2
+it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 5, 4, 4, 3, 16, 2
 it_txt:  .byte T_COL, T_COL, T_COL, T_COL, T_TURBO, T_OFFON, T_ONOFF
          .byte T_ONOFF, T_ONOFF, T_THEME, T_OFFON, T_PORT, T_SHELL
          .byte T_SPEED, T_DCLK, T_REP, T_DRV, T_ONOFF
@@ -1037,7 +1060,7 @@ vtxt:   .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
         .byte "ON     ", 0, "OFF    ", 0                   ; T_ONOFF
         .byte "LIGHT  ", 0, "DARK   ", 0                   ; T_THEME
         .byte "PORT 1 ", 0, "PORT 2 ", 0                   ; T_PORT
-        .byte "BENCH  ", 0, "IMON   ", 0, "CLI    ", 0, "OTHER  ", 0
+        .byte "BENCH  ", 0, "IMON   ", 0, "CLI    ", 0, "DESK   ", 0, "CARDS  ", 0
         .byte "NORMAL ", 0, "FAST   ", 0, "FASTER ", 0, "SLOW   ", 0
         .byte "NORMAL ", 0, "LONG   ", 0, "LONGER ", 0, "SHORT  ", 0
         .byte "CURSORS", 0, "ALL    ", 0, "NONE   ", 0     ; T_REP

@@ -92,6 +92,7 @@ ICRNCH  = $0304                 ; BASIC: tokenize
 IQPLOP  = $0306                 ; BASIC: LIST a token
 IGONE   = $0308                 ; BASIC: run a statement
 IEVAL   = $030A                 ; BASIC: evaluate a term
+USRPOK  = $0310                 ; BASIC: USR's JMP, to $0311/$0312
 CINV    = $0314                 ; IRQ
 CBINV   = $0316                 ; BRK
 NMINV   = $0318                 ; NMI
@@ -328,6 +329,9 @@ MOVAF   = $BC0C                 ; ARG = FAC, rounded
                                 ; reads: FAC $61-$66, FACOV $70
                                 ; writes: FAC $61-$66, FACOV $70, ARG
                                 ;   $69-$6E
+ROUND   = $BC1B                 ; FAC rounded to its 4 mantissa bytes
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$65, FACOV $70
 SIGN    = $BC2B                 ; A = the sign of FAC: $FF, 0, 1
                                 ; reads: FACEXP $61, FACSGN $66
 ABS     = $BC58                 ; FAC = ABS(FAC)
@@ -443,6 +447,13 @@ SIN     = $E26B                 ; FAC = SIN(FAC)
                                 ;   OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG
                                 ;   $67, BITS $68, ARG $69-$6E, ARISGN $6F,
                                 ;   POLYPT $71-$72 (traced in c64disasm)
+POLYX   = $E043                 ; FAC = FAC * P(FAC^2): A/Y the table: the degree
+                                ;   (a byte), the factors, the highest first
+                                ; reads: FAC $61-$66, FACOV $70
+                                ; writes: FAC $61-$66, FACOV $70, TEMPF1
+                                ;   $57-$5B, INDEX $22-$23, $26-$29, DEGREE
+                                ;   $67, ARG $69-$6E, ARISGN $6F, POLYPT
+                                ;   $71-$72
 TAN     = $E2B4                 ; FAC = TAN(FAC)
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it)
@@ -659,6 +670,8 @@ ARGEXP  = $69                   ; ARG, the second: the exponent ...
 ARGSGN  = $6E                   ;  ... the sign
 CHRGET  = $73                   ; the next character at TXTPTR (TXTPTR + 1)
 CHRGOT  = $79                   ; the character at TXTPTR again
+RNDX    = $8B                   ; RND's last number (5 bytes)
+FBUFFR  = $0100                 ; FOUT's text
 COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 LINNUM  = $14                   ; a line number (FNDLIN, LINGET)

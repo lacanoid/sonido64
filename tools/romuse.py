@@ -137,12 +137,12 @@ def main():
             if m and rom_range(int(m.group(2), 16)):
                 literal.append(f'{f}:{i} `{l.strip()}`')
 
-    # the languages: FORTRAN rt+comp, COBOL +cob, APL +apl1-4 (their build scripts)
+    # the languages: FORTRAN rt+comp+real, COBOL +cob, APL +apl1-4 (their build scripts)
     lang = {}
     base = [f for f in asm if os.path.basename(f) in ('rt.asm', 'comp.asm')]
     cob = [f for f in asm if f.endswith('cobol/cob.asm')]
     apl = [f for f in asm if '/apl/' in f]
-    for name, fs in (('FORTRAN', base), ('COBOL', base + cob), ('APL', base + cob + apl)):
+    for name, fs in (('FORTRAN', base + [f for f in asm if os.path.basename(f) in ('real.asm', 'cplx.asm')]), ('COBOL', base + cob), ('APL', base + cob + apl)):
         if fs: lang[name] = fs
     lang_hits = {}
     for name, fs in lang.items():

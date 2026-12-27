@@ -13,6 +13,7 @@ T_END = $80
 T_FOR = $81
 T_NEXT = $82
 T_DATA = $83
+T_INPUTN = $84
 T_INPUT = $85
 T_DIM = $86
 T_READ = $87
@@ -27,10 +28,16 @@ T_REM = $8F
 T_STOP = $90
 T_ON = $91
 T_DEF = $96
+T_WAIT = $92
+T_LOAD = $93
 T_POKE = $97
+T_PRINTN = $98
 T_PRINT = $99
 T_CLR = $9C
+T_CMD = $9D
 T_SYS = $9E
+T_OPEN = $9F
+T_CLOSE = $A0
 T_GET = $A1
 T_TAB = $A3
 T_TO = $A4
@@ -58,8 +65,13 @@ T_GO = $CB
 T_PI = $FF
 
 NTEMP   = 12
+NFI     = 32                    ; REM ** FI: names
+NKF     = 10                    ; REM ** KF: 8, the table, the code
+VX      = $44
 WP      = $42                   ; (the compiler's zero page, below)
 LNK     = $FD                   ; the source's line
+LNP     = $FB                   ; this line's entry in the table
+PC      = $3B                   ; where the code goes (at the address it runs at)
 
 ; ======================================================================
         .segment "RSEG"
@@ -68,6 +80,19 @@ LNK     = $FD                   ; the source's line
 srca:   .word 0                 ; $C006: the source, its end (the last 0),
 srce:   .word 0                 ; $C008
 entry:  .word 0                 ; $C00A: RUN 100's line (0: the first)
+        jmp makec               ; $C00C: MAKE: compile only, for the address
+        jmp mstart              ; $C00F: a made program starts
+morg:   .word 0                 ; $C012: morg
+mkend:  .word 0                 ; $C014: its end (0: an error)
+ltab:   .word 0                 ; $C016: the lines' table, here
+        jmp make2               ; $C018: MAKE: the program written (CHROUT)
+        jmp rnmi                ; $C01B: RUN/STOP + RESTORE while the editor is
+nmiv:   .word 0                 ; $C01E: in the REU: from here on in it
+ltop:   .word BASTOP            ; $C020: the lines' table's end when it runs
+kplace: .word 0                 ; $C022: where keep.inc waits
+kfini:  .word 0                 ; $C024: fini.inc
+ct0:    .word 0                 ; $C026: the time when it started
+htop0:  .word 0                 ; the strings' room ends
 NTST    = 10                    ; the strings' temporaries,
 NSS     = 16                    ; strings, numbers waiting (rt2.inc)
         .pushseg
@@ -88,14 +113,60 @@ tf2:    .res 5
         .include "rt2.inc"
         .popseg
         .pushseg
+        .segment "OVER"
+        .include "keep.inc"
+        .segment "OVER2"
+        .include "fini.inc"
+        .popseg
+        .pushseg
         .segment "RBSS"         ; the top of the memory (LOAD's buffer, too)
 temps:  .res 5 * NTEMP
         .popseg
-BASTOP  = $9300                 ; (rt2.inc above it)
+BASTOP  = $9000                 ; (rt2.inc above it)
 TOKB    = $9D00                 ; the line compiled (256 bytes; the tables here
                                 ; are the running program's)
+LINEB   = $9E00                 ; the source's line from the REU (256 bytes)
+KW1     = $9F00                 ; BASIC's words: their first letters,
+KWL     = KW1+NKW               ;  where they are (kwinit)
+KWH     = KWL+NKW
+NKW     = T_GO - $80 + 1
 
-start:  tsx
+makec:  lda #1
+        sta making
+start:  jsr hook
+        lda making
+        bne @src
+        jsr rout                ; RUN: all of the memory, if the REU has room
+        bcs @src
+        lda morg
+        ldx morg+1
+        bne @at
+@src:   lda srce                ; the code goes behind the source
+        ldx srce+1
+        clc
+        adc #1
+        bcc @at
+        inx
+@at:    sta VARTAB
+        stx VARTAB+1
+        jsr clr
+        jmp compile
+make2:  jsr hook
+        inc making
+        jsr mk2
+        jmp finish
+; a program MAKE made: as go, when all has been put in its place
+mstart: jsr hook
+        lda code
+        sta R
+        lda code+1
+        sta R+1
+        jsr rt_clr
+        jmp go1
+
+hook:   tsx                     ; (the stack as our caller's caller has it)
+        inx
+        inx
         stx spsave
         ldx #1                  ; BASIC's errors come to us
 @v:     lda IERROR,x
@@ -109,24 +180,18 @@ start:  tsx
         lda #0
         sta running
         inc hooked
-        lda srce                ; the code goes behind the source
-        clc
-        adc #1
-        sta VARTAB
-        lda srce+1
-        adc #0
-        sta VARTAB+1
         lda #<BASTOP
         sta MEMSIZ
         lda #>BASTOP
         sta MEMSIZ+1
-        jsr clr
-        jmp compile
+        rts
 
 ; back to the editor: IERROR its own again, the BASIC ROM out
 finish: ldx spsave
         txs
+        jsr CLRCHN              ; (CMD)
 restore:
+        jsr rback
         lda hooked
         beq @x
         lda olderr
@@ -136,35 +201,24 @@ restore:
 @x:     lda #0
         sta hooked
         sta running
+        sta making
         lda R6510
         and #$FE
         sta R6510
         rts
 rt_end  = finish
 
-clr:    lda VARTAB              ; no variables
-        sta ARYTAB
-        sta STREND
-        lda VARTAB+1
-        sta ARYTAB+1
-        sta STREND+1
-        lda MEMSIZ
-        sta FRETOP
-        lda MEMSIZ+1
-        sta FRETOP+1
-        rts
-
 ; the compiler is done: the program's address in R
-go:     lda R6510
-        ora #$01
-        sta R6510
-        ldx #1
-@h:     lda heap,x
-        sta heap0,x
-        lda htop,x
-        sta htop0,x
+go:     ldx #1
+@h:     lda heap0,x
+        sta heap,x
+        lda htop0,x
+        sta htop,x
         dex
         bpl @h
+go1:    lda R6510
+        ora #$01
+        sta R6510
         jsr rt_init
         ldx spsave
         txs
@@ -222,9 +276,9 @@ herr:   cpx #$80
         lda (P),y
         cmp #$20
         bne @s
-        lda MEMSIZ              ; the last line that starts at or before it
+        lda ltop                ; the last line that starts at or before it
         sta P
-        lda MEMSIZ+1
+        lda ltop+1
         sta P+1
 @l:     sec
         lda P
@@ -252,6 +306,8 @@ herr:   cpx #$80
         jmp @l
 @no:    ldx errx
 c_err:  stx errx                ; the error X in the line CURLIN
+        lda #0
+        sta mkend+1
         lda R6510
         ora #$01
         sta R6510
@@ -337,14 +393,22 @@ rom_cru:
         bcc @put0
 @kw:    sty si                  ; a word of BASIC's here?
         stx di
-        lda #<RESLST
+        ldx #0
+@w:     cmp KW1,x
+        beq @t
+@nx:    inx
+        cpx #NKW
+        bne @w
+        ldx di
+        ldy si
+        lda (LNK),y
+        bne @put
+@t:     stx tokn
+        lda KWL,x
         sta WP
-        lda #>RESLST
+        lda KWH,x
         sta WP+1
-        lda #$80
-        sta tokn
-@w:     lda si
-        sta sj
+        sty sj
 @c:     ldy sj
         lda (LNK),y
         ldy #0
@@ -353,24 +417,17 @@ rom_cru:
         beq @same
         cmp #$80                ; its last letter, or a short form
         beq @match
-@sk:    lda (WP),y              ; the next word
-        php
-        jsr incwp
-        plp
-        bpl @sk
-        inc tokn
-        lda (WP),y
-        bne @w
-        ldx di
+        ldx tokn
         ldy si
         lda (LNK),y
-        bne @put
+        bne @nx
 @same:  jsr incwp
         inc sj
         bne @c
 @match: ldx di
         ldy sj
         lda tokn
+        ora #$80
 @put:   sta TOKB,x
         inx
         iny
@@ -412,12 +469,41 @@ incwp:  inc WP
         bne @1
         inc WP+1
 @1:     rts
+; the words' first letters and places, for it
+kwinit: inc R6510
+        lda #<RESLST
+        sta WP
+        lda #>RESLST
+        sta WP+1
+        ldx #0
+        ldy #0
+@l:     lda WP
+        sta KWL,x
+        lda WP+1
+        sta KWH,x
+        lda (WP),y
+        and #$7F
+        sta KW1,x
+@s:     lda (WP),y
+        php
+        jsr incwp
+        plp
+        bpl @s
+        inx
+        cpx #NKW
+        bne @l
+        dec R6510
+        rts
 datafl: .byte 0
 si:     .byte 0
 sj:     .byte 0
 di:     .byte 0
 tokn:   .byte 0
 
+rom_lin: inc R6510
+        jsr LINPRT
+        dec R6510
+        rts
 ; the compiler's way to BASIC's number reader: the number at TXTPTR to KV
 rom_fin:
         inc R6510
@@ -433,6 +519,7 @@ rom_fin:
 
 olderr: .word 0
 running: .byte 0
+making: .byte 0
 spsave: .byte 0
 errx:   .byte 0
 hooked: .byte 0
@@ -447,14 +534,12 @@ KV:     .res 5                  ; the constant just read
         .segment "CSEG"
 ; the compiler's zero page (the runtime's, which is not running yet, and
 ; none of what FIN writes)
-PC      = $3B                   ; where the code goes
 OPA     = $3D                   ; the operand's address, not loaded yet
 OPK     = $3F                   ; 0: in the accumulator, 1: a variable at
                                 ; OPA, 2: a constant (KV too)
 PASS    = $40                   ; 0, 1
 TMPN    = $41                   ; temporaries in use
-VX      = $44
-LNP     = $FB                   ; this line's entry in the table
+QP      = $49                   ; where it is written: PC + delta (MAKE)
 
 .macro  JSRTO adr               ; write JSR adr
         lda #<(adr)
@@ -468,123 +553,241 @@ LNP     = $FB                   ; this line's entry in the table
 
 compile:
         lda #0
+        sta compact
+        lda PNTR
+        sta pcol
+        jsr kwinit
+; from the start; once more, with stubs, if the program does not fit
+again:  lda VARTAB
+        ldx VARTAB+1
+        ldy making
+        beq @run
+        lda morg
+        ldx morg+1
+@run:   sta code
+        stx code+1
+again2: ldx #>$1000             ; (the first pass: only different places)
+        lda #0
+        sta kbase
+        sta kbase+1
+        sta vbase
+        stx vbase+1
+        sta abase
+        ldx #>$2000
+        stx abase+1
+        lda #0
         sta nvar
         sta nk
         sta na
         sta PASS
         sta dfirst
         sta dfirst+1
-        lda VARTAB
-        sta code
-        lda VARTAB+1
-        sta code+1
-        lda srca                ; no program
-        sta WP
-        lda srca+1
-        sta WP+1
-        ldy #0
-        lda (WP),y
+        sta delta
+        sta delta+1
+        sta mkend+1
+        sta maxl
+        sta maxl+1
+        lda srce                ; no program
+        cmp srca
+        bne @prog
+        lda srce+1
+        cmp srca+1
         bne @prog
         jmp finish
-@prog:  jsr rt_ptxt
-        .byte "COMPILING...", 13, 0
-        jsr pass
-        lda PC                  ; the constants behind the code, then the
-        sta codend              ; variables, the arrays' pointers, the arrays
-        sta kbase
-        lda PC+1
-        sta codend+1
-        sta kbase+1
-        lda nk
-        ldx kbase
-        ldy kbase+1
-        jsr add5
-        stx vbase
-        sty vbase+1
-        lda nvar
-        jsr add5
-        stx abase
-        sty abase+1
-        txa
-        clc
-        adc na
-        bcc @1
+@prog:  jsr pass
+        lda kplace              ; keep.inc: where all goes
+        sta WP
+        lda kplace+1
+        sta WP+1
+        ldy #0
+@kc:    lda (WP),y
+@kd1:   sta $9D00,y
         iny
-        clc
-@1:     adc na
-        bcc @2
-        iny
-@2:     sta heap
-        sty heap+1
-        lda LNP
-        sta htop
-        lda LNP+1
-        sta htop+1
-        lda heap
-        cmp htop
-        lda heap+1
-        sbc htop+1
-        bcc @fit
+        bne @kc
+        inc WP+1
+        inc @kd1+2
+        lda @kd1+2
+        cmp #>$A000
+        bne @kc
+        lda #>$9D00
+        sta @kd1+2
+        jsr places
+        pha
+        php
+        jsr kwinit              ; (it was there)
+        plp
+        pla
+        bcs @big1
+        tay
+        beq @kd
+        jmp again2
+@kd:    lda making
+        bne @mak
+        jmp @fit
+@mak:
+        lda FP                  ; MAKE: the longest line's code between the
+        sta obuf                ;  source and the lines' table, till it is
+        clc                     ;  written
+        adc maxl
+        tax
+        lda FP+1
+        sta obuf+1
+        adc maxl+1
+        cpx LNP
+        sbc LNP+1
+        bcs @big
+        ldx #1
+@mk:    lda vbase,x
+        sta mkend,x
+        dex
+        bpl @mk
+        jmp finish
+@big1:
+@big:   lda compact
+        bne @err
+        lda #4
+        sta compact
+        jmp again
+@err:   jsr toobig
         ldx #16
         jmp c_err
-@fit:   inc PASS
-        jsr pass
-        ldx #0                  ; the constants
-        stx VX
-@k:     ldx VX
-        cpx nk
-        beq @kd
-        jsr kptr
-        ldy #4
-@kc:    lda (WP),y
-        sta KV,y
-        dey
-        bpl @kc
-        ldy #0
-@kw:    lda KV,y
-        sta (PC),y
-        iny
-        cpy #5
-        bne @kw
-        lda PC
-        clc
-        adc #5
-        sta PC
-        bcc @kn
-        inc PC+1
-@kn:    inc VX
-        jmp @k
-@kd:    ldy #0                  ; the variables and the pointers: 0
-@z:     lda PC
+@fit:   jsr comp2
+@z:     lda PC                  ; the variables and the pointers: 0
         cmp heap
         bne @z1
         lda PC+1
         cmp heap+1
         beq @zd
-@z1:    tya
-        sta (PC),y
-        inc PC
-        bne @z
-        inc PC+1
+@z1:    lda #0
+        jsr emit
         jmp @z
-@zd:    lda code
-        ldx code+1
-        ldy entry
-        bne @at
-        ldy entry+1
-        beq @go
-@at:    lda entry
-        sta LINNUM
-        lda entry+1
-        sta LINNUM+1
-        lda #$FF
-        sta CURLIN+1
-        jsr findln
-        lda WP
-        ldx WP+1
-@go:    sta R
-        stx R+1
-        jmp go
+@zd:    lda kfini               ; fini.inc: from the REU, or from the editor
+        sta LNK
+        lda kfini+1
+        sta LNK+1
+        lda reuout
+        beq @cp
+        jsr rline
+        jmp LINEB
+@cp:    tay
+@cl:    lda (LNK),y
+        sta LINEB,y
+        iny
+        bne @cl
+        jmp LINEB
+
+mk2:
+        lda morg                ; (KF: 0s to where the code starts)
+        sta WP
+        lda morg+1
+        sta WP+1
+@p:     lda WP
+        cmp code
+        lda WP+1
+        sbc code+1
+        bcs comp2
+        lda #0
+        jsr CHROUT
+        inc WP
+        bne @p
+        inc WP+1
+        bne @p
+; the second pass, the constants
+comp2:  lda #1
+        sta PASS
+        jsr pass
+        ldy #0                  ; the stubs: LDA #, LDY #, JMP
+@s:     cpy nstub
+        beq @k0
+        sty VX
+        jsr stget
+        lda AYL
+        ldx AYH
+        jsr eay
+        lda RL
+        ldx RH
+        jsr ejmp
+        jsr flush
+        ldy VX
+        iny
+        bne @s
+@k0:    ldx #0
+        stx VX
+@k:     ldx VX
+        cpx nk
+        beq @x
+        jsr kptr
+        ldy #0
+@kc:    lda (WP),y
+        sty sep
+        jsr emit
+        ldy sep
+        iny
+        cpy #5
+        bne @kc
+        jsr flush
+        inc VX
+        bne @k
+@x:     rts
+
+; a line is compiled. The first pass: how long its code is, at most (maxl).
+; MAKE's second: from the buffer behind the source (obuf) to the file
+lineend:
+        lda making
+        beq @x
+        lda PASS
+        bne flush
+        sec
+        lda PC
+        sbc lpc
+        tax
+        lda PC+1
+        sbc lpc+1
+        cpx maxl
+        tay
+        sbc maxl+1
+        bcc setd
+        stx maxl
+        sty maxl+1
+        bcs setd
+@x:     rts
+flush:  lda making
+        beq @x
+        lda obuf
+        sta QP
+        lda obuf+1
+        sta QP+1
+@l:     lda lpc
+        cmp PC
+        bne @o
+        lda lpc+1
+        cmp PC+1
+        beq setd
+@o:     ldy #0
+        lda (QP),y
+        jsr CHROUT
+        inc QP
+        bne @1
+        inc QP+1
+@1:     inc lpc
+        bne @l
+        inc lpc+1
+        bne @l
+@x:     rts
+setd:   ldx PC                  ; (the next goes to obuf again)
+        ldy PC+1
+        stx lpc
+        sty lpc+1
+        lda making
+        beq @x
+        sec
+        lda obuf
+        sbc lpc
+        sta delta
+        lda obuf+1
+        sbc lpc+1
+        sta delta+1
+@x:     rts
 
 ; X/Y = X/Y + 5 * A
 add5:   sta WP
@@ -614,14 +817,44 @@ pass:   lda code
         sta PC
         lda code+1
         sta PC+1
+        jsr setd
         lda MEMSIZ
         sta LNP
         lda MEMSIZ+1
         sta LNP+1
         lda srca
-        sta LNK
+        sta SRP
         lda srca+1
-        sta LNK+1
+        sta SRP+1
+        lda VARTAB
+        sta FP
+        lda VARTAB+1
+        sta stb+1
+        clc
+        adc compact
+        sta FP+1
+        lda VARTAB
+        sta stb
+        lda PASS
+        beq @st
+        lda making
+        bne @st
+        lda htop                ; (the code is where it was)
+        sta stb
+        lda htop+1
+        sec
+        sbc #4
+        sta stb+1
+@st:    lda #0
+        sta nstub
+        sta aypc+1
+        sta nfi
+        sta dlon
+        sta dotn
+        sta dotn+1
+        ldx PASS
+        bne *+5
+        sta nkf
         lda #<dfirst            ; the first DATA's address goes there
         sta DLK
         lda #>dfirst
@@ -631,7 +864,15 @@ pass:   lda code
         sta lastdiv+1
         sta lastrel
         sta lastrel+1
-line:   lda #0
+line:   lda SRP
+        sta LNK
+        lda SRP+1
+        sta LNK+1
+        lda reuout
+        beq @here
+        jsr rline               ; (LNK = LINEB)
+@here:  jsr prog
+        lda #0
         sta TMPN
         tay
         lda (LNK),y
@@ -642,7 +883,8 @@ line:   lda #0
         jsr entryln
         lda #<rt_end
         ldx #>rt_end
-        jmp ejmp
+        jsr ejmp
+        jmp lineend
 @l:     iny
         lda (LNK),y
         sta CURLIN
@@ -656,6 +898,8 @@ stmt:   cmp #0
         beq endln
         cmp #':'
         beq next
+        ldx #0
+        stx OPK
         jsr dispatch
         jsr CHRGOT
         cmp #0
@@ -667,12 +911,56 @@ syntax: ldx #11
 endln:  ldy #0
         lda (LNK),y
         clc
-        adc LNK
-        sta LNK
+        adc SRP
+        sta SRP
         bcc @1
-        inc LNK+1
-@1:     jmp line
+        inc SRP+1
+@1:     jsr lineend
+        jmp line
 
+clr:    lda VARTAB              ; no variables
+        sta ARYTAB
+        sta STREND
+        lda VARTAB+1
+        sta ARYTAB+1
+        sta STREND+1
+        lda MEMSIZ
+        sta FRETOP
+        lda MEMSIZ+1
+        sta FRETOP+1
+        rts
+
+; one line more: a block that fills in 8 steps, the number (MAKE's second pass:
+; the output is the file)
+prog:   inc dotn
+        bne @1
+        inc dotn+1
+@1:     lda making
+        and PASS
+        bne @x
+        lda dotn
+        and #7
+        tax
+        lda #0
+        cpx #4                  ; the fuller four are others, reversed
+        rol a
+        sta RVS
+        lda blocks,x
+        jsr CHROUT
+        lda #0
+        sta RVS
+        lda #' '
+        jsr CHROUT
+        ldx dotn
+        lda dotn+1
+        jsr rom_lin
+        lda #' '                ; (over the first pass's)
+        jsr CHROUT
+        jsr CHROUT
+        lda pcol
+        sta PNTR
+@x:     rts
+blocks: .byte $A4, $AF, $B9, $A2, $B8, $B7, $A3, $20
 ; the line CURLIN starts at PC
 entryln:
         sec
@@ -681,9 +969,9 @@ entryln:
         sta LNP
         bcs @1
         dec LNP+1
-@1:     lda VARTAB
+@1:     lda FP
         cmp LNP
-        lda VARTAB+1
+        lda FP+1
         sbc LNP+1
         bcs @m
         ldy #0
@@ -711,8 +999,9 @@ dispatch:
         jsr letter
         bcs @name
         cmp #T_END              ; another of BASIC's words?
-        bcc syntax
+        bcc @sy
         jmp c_cant
+@sy:    jmp syntax
 @name:  jsr isplot
         bne @let
         jmp s_plot
@@ -722,9 +1011,10 @@ dispatch:
         lda stmlo,x
         pha
         rts
-.define STMS s_end-1, s_for-1, s_next-1, s_dim-1, s_letw-1, s_goto-1, s_if-1, s_gosub-1, s_ret-1, s_rem-1, s_stop-1, s_poke-1, s_print-1, s_go-1, s_input-1, s_read-1, s_rest1-1, s_on-1, s_clr-1, s_sys-1, s_get-1, s_data-1, s_def-1, s_run-1
+.define STMS s_end-1, s_for-1, s_next-1, s_dim-1, s_letw-1, s_goto-1, s_if-1, s_gosub-1, s_ret-1, s_rem-1, s_stop-1, s_poke-1, s_print-1, s_go-1, s_input-1, s_read-1, s_rest1-1, s_on-1, s_clr-1, s_sys-1, s_get-1, s_data-1, s_def-1, s_run-1, s_open-1, s_close-1, s_cmd-1, s_printn-1, s_inputn-1, s_wait-1, s_load-1
 stmtok: .byte T_END, T_FOR, T_NEXT, T_DIM, T_LET, T_GOTO, T_IF, T_GOSUB, T_RETURN, T_REM, T_STOP, T_POKE, T_PRINT, T_GO
         .byte T_INPUT, T_READ, T_RESTORE, T_ON, T_CLR, T_SYS, T_GET, T_DATA, T_DEF, T_RUN
+        .byte T_OPEN, T_CLOSE, T_CMD, T_PRINTN, T_INPUTN, T_WAIT, T_LOAD
 NSTM    = * - stmtok
 stmlo:  .lobytes STMS
 stmhi:  .hibytes STMS
@@ -732,14 +1022,38 @@ stmhi:  .hibytes STMS
 ; ---- what is written --------------------------------------------------
 emit:   ldy PASS
         beq @1
+        pha
+        lda PC
+        clc
+        adc delta
+        sta QP
+        lda PC+1
+        adc delta+1
+        sta QP+1
+        pla
         ldy #0
-        sta (PC),y
+        sta (QP),y
 @1:     inc PC
         bne @x
         inc PC+1
 @x:     rts
 ejsr:   pha                     ; JSR A/X
-        lda #$20
+        lda #0
+        sta stubd
+        lda compact
+        beq @n
+        lda PC                  ; behind LDA #, LDY #: a stub for the three
+        cmp aypc
+        bne @n
+        lda PC+1
+        cmp aypc+1
+        bne @n
+        lda #0                  ; (once: PC goes back)
+        sta aypc+1
+        pla
+        jsr stub
+        pha
+@n:     lda #$20
         bne ej
 ejmp:   pha
         lda #$4C
@@ -748,7 +1062,9 @@ ej:     jsr emit
         jsr emit
         txa
         jmp emit
-eay:    pha                     ; LDA #A, LDY #X
+eay:    sta AYL
+        stx AYH
+        pha                     ; LDA #A, LDY #X
         lda #$A9
         jsr emit
         pla
@@ -756,8 +1072,100 @@ eay:    pha                     ; LDA #A, LDY #X
         lda #$A0
         jsr emit
         txa
-        jmp emit
-eopa:   lda OPA                 ; LDA/LDY the operand's address
+        jsr emit
+        lda PC
+        sta aypc
+        lda PC+1
+        sta aypc+1
+        rts
+; stubs, when memory is short: LDA #AYL, LDY #AYH, JSR A/X (7 bytes) once
+; behind the code, a JSR to it (3) here. Four columns of 256 at stb; both
+; passes meet them in the same order. Back: A/X where to; none left: as it was
+stub:   sta RL
+        stx RH
+        ldy #0
+@w:     lda stb
+        sta WP
+        lda stb+1
+        sta WP+1
+@s:     cpy nstub
+        beq @new
+        lda (WP),y
+        cmp AYL
+        bne @nx
+        inc WP+1
+        lda (WP),y
+        cmp AYH
+        bne @nw
+        inc WP+1
+        lda (WP),y
+        cmp RL
+        bne @nw
+        inc WP+1
+        lda (WP),y
+        cmp RH
+        beq @f
+@nw:    iny
+        bne @w
+@nx:    iny
+        bne @s
+@new:   cpy #255
+        bne @room
+        lda RL                  ; (no more)
+        ldx RH
+        rts
+@room:  inc nstub
+        ldx #0
+@p:     lda AYL,x
+        sta (WP),y
+        inc WP+1
+        inx
+        cpx #4
+        bne @p
+@f:     inc stubd
+        sec
+        lda PC
+        sbc #4
+        sta PC
+        bcs staddr
+        dec PC+1
+staddr: sty WP                  ; codend + 7 * Y
+        lda #0
+        sta WP+1
+        tya
+        ldx #3
+@a:     asl a
+        rol WP+1
+        dex
+        bne @a
+        sec
+        sbc WP
+        bcs @b
+        dec WP+1
+        sec
+@b:     clc
+        adc codend
+        pha
+        lda WP+1
+        adc codend+1
+        tax
+        pla
+        rts
+; the stub Y: AYL, AYH, RL, RH
+stget:  lda stb
+        sta WP
+        lda stb+1
+        sta WP+1
+        ldx #0
+@l:     lda (WP),y
+        sta AYL,x
+        inc WP+1
+        inx
+        cpx #4
+        bne @l
+        rts
+eopa:   jsr realk
+        lda OPA                 ; LDA/LDY the operand's address
         ldx OPA+1
         jmp eay
 
@@ -787,19 +1195,62 @@ mism:   ldx #22                 ; ?TYPE MISMATCH
 fwd:    lda #$4C
         jsr emit
 fwdw:   lda PC
-        sta FW
+        sta FWA
         lda PC+1
+        sta FWA+1
+        jsr fslot
+        lda SLP
+        sta FW
+        lda SLP+1
         sta FW+1
+        rts
+; two bytes for an address not known yet; SLP: where putpc puts it. MAKE's
+; code is gone by then: a table behind the source (at FP), from the first pass
+fslot:   lda making
+        bne @m
+        lda PC
+        sta SLP
+        lda PC+1
+        sta SLP+1
         lda #0
         jsr emit
         lda #0
+        jmp emit
+@m:     lda FP
+        sta SLP
+        sta WP
+        clc
+        adc #2
+        sta FP
+        lda FP+1
+        sta SLP+1
+        sta WP+1
+        adc #0
+        sta FP+1
+        ldy #0
+        lda PASS
+        bne @r
+        tya                     ; (0: DATA's last)
+        sta (WP),y
+        iny
+        sta (WP),y
+@r:     ldy #0
+        lda (WP),y
+        pha
+        iny
+        lda (WP),y
+        tax
+        pla
+        jsr emit
+        txa
         jmp emit
 land:   lda FW
         sta WP
         lda FW+1
         sta WP+1
 ; the address PC written to WP
-putpc:  lda PASS
+putpc:  lda making
+        ora PASS
         beq @x
         ldy #0
         lda PC
@@ -867,6 +1318,15 @@ nty:    lda NAM+1
 @0:     lda #0
 @x:     rts
 
+; the type of the variable X, just found: nty, or 2: REM ** FI
+vtyp:   txa
+        ldy nfi
+@l:     dey
+        bmi nty
+        cmp fil,y
+        bne @l
+        lda #2
+        rts
 ; the variable NAM: its address to OPA, its number to X
 findvar:
         ldx #0
@@ -886,8 +1346,6 @@ findvar:
         sta vtab0,x
         lda NAM+1
         sta vtab1,x
-        jsr nty
-        sta vfl,x
 @f:     stx VX
         txa
         ldx vbase
@@ -952,7 +1410,13 @@ kptr:   txa                     ; WP = the constant X in the table
         rts
 
 ; the constant KV: its address to OPA
-findk:  ldx #0
+findk:  lda #2                  ; (an entry only when it is used: realk)
+        sta OPK
+        rts
+realk:  lda OPK
+        cmp #2
+        bne rkx
+        ldx #0
 @s:     cpx nk
         beq @new
         jsr kptr
@@ -965,9 +1429,10 @@ findk:  ldx #0
         bmi @f
 @n:     inx
         bne @s
-@new:   inc nk
+@new:   cpx #NK
         bne *+5
         jmp toomany
+        inc nk
         jsr kptr
         ldy #4
 @w:     lda KV,y
@@ -980,9 +1445,9 @@ findk:  ldx #0
         jsr add5
         stx OPA
         sty OPA+1
-        lda #2
+        lda #1
         sta OPK
-        rts
+rkx:    rts
 
 ; a number: $hex or decimal. KV, OPA, OPK; UVF: 1 if it is a whole one of
 ; 0 to 65535, UV
@@ -1256,7 +1721,10 @@ exl:    lda TYP
         bne @p
         lda TMPN
         jsr tempst              ; (OPA = it)
-@p:     pla
+@p:     jsr realk
+        lda #0
+        sta OPK
+        pla
         sta TMPN
         lda OPA
         pha
@@ -1375,6 +1843,8 @@ tempad: cmp #NTEMP              ; the temporary A: its address to OPA
         ldy #>temps
         jsr add5
         stx OPA
+        ldx #0                  ; (not a constant to be looked up)
+        stx OPK
         sty OPA+1
         rts
 @m:     ldx #25
@@ -1454,6 +1924,7 @@ special:
 primary:
         lda #0
         sta TYP
+        sta OPK
         jsr CHRGOT
         bcs @1
 @num:   jmp number
@@ -1531,7 +2002,7 @@ name:   jsr getname
         jsr special
         bcs @sp
         jsr findvar
-        lda vfl,x
+        jsr vtyp
         cmp #1
         beq @str
         lda #1
@@ -1782,16 +2253,19 @@ func:   cmp #T_FN
         lda lastdiv+1
         cmp PC+1
         bne @f
-        sec
+        sec                     ; its JSR taken back
         lda PC
-        sbc #2
+        sbc #3
         sta PC
         bcs @i
         dec PC+1
-@i:     lda #<rt_idiv
-        jsr emit
-        lda #>rt_idiv
-        jmp emit
+@i:     lda stubd
+        beq @go
+        lda AYL                 ; (it was a stub's)
+        ldx AYH
+        jsr eay
+@go:    JSRTO rt_idiv
+        rts
 @f:     lda fnlo,x
         ldy fnhi,x
         bne *+5
@@ -1799,9 +2273,11 @@ func:   cmp #T_FN
         pha
         tya
         pha
+        cpx #3                  ; (USR)
+        beq @fac
         cpx #6
         bcc @own                ; SGN, INT, ABS know both kinds
-        JSRTO tofac
+@fac:   JSRTO tofac
 @own:   pla
         tax
         pla
@@ -1837,8 +2313,8 @@ func:   cmp #T_FN
 @run:   JSRTO rt_peek
         jmp inacc
 synt4:  jmp syntax
-fnlo:   .byte <rt_sgn, <rt_int, <rt_abs, 0, <rt_fre, <rt_pos, <SQR, <RND, <LOG, <EXP, <COS, <SIN, <TAN, <ATN
-fnhi:   .byte >rt_sgn, >rt_int, >rt_abs, 0, >rt_fre, >rt_pos, >SQR, >RND, >LOG, >EXP, >COS, >SIN, >TAN, >ATN
+fnlo:   .byte <rt_sgn, <rt_int, <rt_abs, <USRPOK, <rt_fre, <rt_pos, <SQR, <RND, <LOG, <EXP, <COS, <SIN, <TAN, <ATN
+fnhi:   .byte >rt_sgn, >rt_int, >rt_abs, >USRPOK, >rt_fre, >rt_pos, >SQR, >RND, >LOG, >EXP, >COS, >SIN, >TAN, >ATN
 
 ; an address, for PEEK and POKE. C: it is the constant AC; else it is in
 ; AD when the program gets there. k + a sum: added as 16 bits
@@ -1994,7 +2470,7 @@ lval:   jsr getname
         sta LVX
         rts
 @1:     jsr findvar
-        lda vfl,x
+        jsr vtyp
         sta LVT
         lda OPA
         sta LVA
@@ -2136,10 +2612,35 @@ s_for:  jsr CHRGET
         ldx LVA+1
         jsr eay
         JSRTO rt_for
+        lda PC
+        sta forpc
+        lda PC+1
+        sta forpc+1
         rts
 synt6:  jmp syntax
 
 s_next: jsr CHRGET
+        php
+        lda dlon                ; an empty loop: it waits, too
+        beq @nd
+        lda PC
+        cmp forpc
+        bne @nd
+        lda PC+1
+        cmp forpc+1
+        bne @nd
+        lda #<rt_dlv
+        ldx #>rt_dlv
+        plp
+        php
+        bne @dv
+        lda #<rt_dl
+        ldx #>rt_dl
+@dv:    jsr ejsr
+@nd:    plp
+        php
+        jsr CHRGOT
+        plp
         beq @top
         jsr letter
         bcc synt6
@@ -2407,8 +2908,18 @@ s_get:  lda #0
 s_read: lda #1
         sta VOP
         jsr CHRGET
-varlst: cmp #'#'
-        beq @cant
+        cmp #'#'
+        bne varlst
+        jsr CHRGET              ; GET#
+        jsr filein
+        jsr varlst
+unch:   JSRTO rt_unch
+        rts
+filein: jsr exprf
+        JSRTO rt_fin
+        EXPECT ','
+        rts
+varlst:
 @l:     jsr lval
         lda LVT
         lsr a                   ; (C: a string)
@@ -2425,7 +2936,6 @@ varlst: cmp #'#'
         jsr CHRGET
         jmp @l
 @x:     rts
-@cant:  jmp c_cant
 vlo:    .byte <rt_getn, <rt_gets, <rt_rdn, <rt_rds, <rt_iin, <rt_iis
 vhi:    .byte >rt_getn, >rt_gets, >rt_rdn, >rt_rds, >rt_iin, >rt_iis
 s_input:
@@ -2436,12 +2946,120 @@ s_input:
         bne @1
         jsr text
         EXPECT $3B
-@1:     JSRTO rt_inp
+@1:     jsr inplst
+        jmp land
+s_inputn:
+        jsr CHRGET
+        jsr filein
+        lda #2
+        sta VOP
+        jsr inplst
+        jsr land
+        jmp unch
+inplst: JSRTO rt_inp
         jsr fwdw                ; (an empty line: behind the statement)
         jsr CHRGOT
         jsr varlst
         JSRTO rt_ine
-        jmp land
+        rts
+
+; OPEN, CLOSE: numbers wait, up to three, then a name; X how many
+s_open: ldy #0
+        .byte $2C
+s_close:
+        ldy #1
+        sty VOP
+        jsr CHRGET
+        lda #0
+@l:     pha
+        jsr exprf
+        JSRTO rt_ixb
+        pla
+        clc
+        adc #1
+        pha
+        jsr CHRGOT
+        cmp #','
+        bne @e
+        jsr CHRGET
+        pla
+        cmp #3
+        bne @l
+        jsr exprs0
+        lda #4
+        pha
+@e:     pla
+        ldy VOP
+        beq @o
+        jsr eldx
+        JSRTO rt_close
+        rts
+@o:     jsr eldx
+        JSRTO rt_open
+        rts
+eldx:   pha
+        lda #$A2
+        jsr emit
+        pla
+        jmp emit
+; LOAD "NAME",D,S
+s_load: jsr CHRGET
+        jsr exprs0
+        JSRTO rt_spu
+        lda #0
+@l:     pha
+        jsr CHRGOT
+        cmp #','
+        bne @e
+        jsr CHRGET
+        jsr exprf
+        JSRTO rt_ixb
+        pla
+        clc
+        adc #1
+        bne @l
+@e:     pla
+        jsr eldx
+        JSRTO rt_load
+        rts
+; CMD, PRINT#
+s_printn:
+        jsr s_cmd
+        jmp unch
+s_cmd:  jsr CHRGET
+        jsr exprf
+        JSRTO rt_cmd
+        lda #0
+        sta sep
+        jsr CHRGOT
+        cmp #','
+        bne @1
+        jsr CHRGET
+@1:     jmp item
+; WAIT A,M[,X]
+s_wait: jsr CHRGET
+        jsr addr
+        jsr adconst
+        JSRTO rt_ada
+        EXPECT ','
+        jsr exprf
+        JSRTO rt_ixb
+        jsr CHRGOT
+        cmp #','
+        bne @2
+        jsr CHRGET
+        jsr exprf
+        JSRTO rt_wai3
+        rts
+@2:     JSRTO rt_wai2
+        rts
+adconst:                        ; behind addr: a constant's address to AD
+        bcc @x
+        lda AC
+        ldx AC+1
+        jsr eay
+        JSRTO rt_adk
+@x:     rts
 s_rest1:
         jsr CHRGET
         JSRTO rt_rset
@@ -2458,12 +3076,8 @@ s_run:  jsr CHRGET
         jmp ejmp
 s_sys:  jsr CHRGET
         jsr addr
-        bcc @run
-        lda AC
-        ldx AC+1
-        jsr eay
-        JSRTO rt_adk
-@run:   jsr CHRGOT
+        jsr adconst
+        jsr CHRGOT
         cmp #','
         bne *+5
         jmp c_cant
@@ -2477,14 +3091,11 @@ s_data: jsr fwd
         lda DLK+1
         sta WP+1
         jsr putpc
-        lda PC
+        jsr fslot
+        lda SLP
         sta DLK
-        lda PC+1
+        lda SLP+1
         sta DLK+1
-        lda #0
-        jsr emit
-        lda #0
-        jsr emit
         lda CURLIN
         jsr emit
         lda CURLIN+1
@@ -2562,11 +3173,11 @@ s_on:   jsr CHRGET
         lda #$20
         jsr toline
         JSRTO rt_unmark
-        lda FW                  ; to the way out
+        lda FWA                 ; to the way out
         sec
         sbc #1
         pha
-        lda FW+1
+        lda FWA+1
         sbc #0
         tax
         pla
@@ -2616,15 +3227,38 @@ eword:  jsr emit
         txa
         jmp emit
 
-; REM ** FI A,B: these are integer variables
+; REM ** FI A,B     these are integer variables, from here on
+; REM ** KF $3000-$3FFF,12288   this memory is not ours (keep.inc)
+; REM ** DL         empty FOR loops take BASIC's time, from here on
 s_rem:  ldx #0
 @c:     jsr CHRGET
-        cmp fitxt,x
-        bne @no
+        beq @no
+        sta KV,x
         inx
         cpx #4
         bne @c
-@v:     jsr CHRGET
+        lda #'*'
+        cmp KV
+        bne @no
+        cmp KV+1
+        bne @no
+        lda KV+2
+        ldx KV+3
+        cmp #'F'
+        bne @1
+        cpx #'I'
+        beq @fi
+@1:     cmp #'K'
+        bne @2
+        cpx #'F'
+        beq @kf
+@2:     cmp #'D'
+        bne @no
+        cpx #'L'
+        bne @no
+        sta dlon
+@no:    jmp s_rest
+@fi:    jsr CHRGET
         jsr letter
         bcc @no
         jsr getname
@@ -2632,17 +3266,54 @@ s_rem:  ldx #0
         cmp #1
         beq @no
         jsr findvar
-        lda #2
-        sta vfl,x
+        txa
+        ldx nfi
+        cpx #NFI
+        beq @many
+        sta fil,x
+        inc nfi
         jsr CHRGOT
         cmp #','
-        beq @v
-@no:    jmp s_rest
-fitxt:  .byte "**FI"
-        
+        beq @fi
+        bne @no
+@many:  jmp toomany
+@kf:    lda PASS
+        bne @no
+        lda CURLIN
+        sta kfln
+        lda CURLIN+1
+        sta kfln+1
+@k:     jsr kfnum
+        cpx #NKF-2
+        beq @many
+        sta kfa,x
+        sta kfe,x
+        inc nkf
+        jsr CHRGOT
+        cmp #'-'
+        bne @k1
+        jsr kfnum
+        sta kfe-1,x
+        cmp kfa-1,x
+        bcs @k1
+        jmp syntax
+@k1:    jsr CHRGOT
+        cmp #','
+        beq @k
+        bne @no
+kfnum:  jsr CHRGET              ; an address's page, X = nkf
+        jsr number
+        lda UVF
+        beq @bad
+        lda UV+1
+        ldx nkf
+        rts
+@bad:   jmp syntax
+
 ; ---- its variables and tables (RAM under the ROM) ---------------------
         .segment "CBSS"
 nk:     .res 1
+delta:  .res 2
 na:     .res 1
 kbase:  .res 2
 abase:  .res 2
@@ -2662,13 +3333,39 @@ LVT:    .res 1
 LVX:    .res 1
 VOP:    .res 1
 FW:     .res 2
+FWA:    .res 2
+FP:     .res 2
+SLP:    .res 2
+SRP:    .res 2
+lpc:    .res 2
+maxl:   .res 2
+obuf:   .res 2
+dotn:   .res 2                  ; the lines done
+pcol:   .res 1                  ; the column they are shown in
 DLK:    .res 2
 lastdiv: .res 2
 lastrel: .res 2
 vtab0:  .res 256
 vtab1:  .res 256
-vfl:    .res 256
+nfi:    .res 1
+fil:    .res NFI
+nkf:    .res 1
+kfln:   .res 2
+kfa:    .res NKF
+kfe:    .res NKF
+dlon:   .res 1
+forpc:  .res 2
 atab0:  .res 64
 atab1:  .res 64
 atabn:  .res 64
-ktab:   .res 256*5
+compact: .res 1                 ; 0, 4 (pages): stubs
+nstub:    .res 1
+stb:    .res 2
+aypc:   .res 2
+stubd:  .res 1                  ; the last JSR written: 1 a stub's
+AYL:    .res 1                  ; (these four together)
+AYH:    .res 1
+RL:     .res 1
+RH:     .res 1
+NK      = 170
+ktab:   .res NK*5

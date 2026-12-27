@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-Under its name it shows the room for your program, as BASIC does: `8486 SOURCE, 17756 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `8382 SOURCE, 17594 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO
@@ -54,7 +54,7 @@ Commands:
 
 ## Numbers and formulas
 
-Every number is a whole number from -32768 to 32767. A variable is a name of letters and digits, starting with a letter: X, SCORE, LIVES2. Only the first 6 letters count.
+A number is a whole number from -32768 to 32767, unless you ask for more (REAL, below). A variable is a name of letters and digits, starting with a letter: X, SCORE, LIVES2. Only the first 6 letters count.
 
 - `+` add, `-` subtract, `*` multiply, `/` divide, `**` power
 - `7/2` is 3: division drops the part after the point
@@ -66,6 +66,54 @@ Every number is a whole number from -32768 to 32767. A variable is a name of let
 AREA = WIDTH * HEIGHT
 F = C * 9 / 5 + 32
 ```
+
+## Numbers with a point: REAL
+
+```
+REAL X, Y
+X = 2.5
+Y = SQRT(X) + X / 3
+PRINT *, Y
+```
+
+A REAL variable has 9 digits and goes up to 1.7E38, like BASIC's numbers. Say REAL before you use it; every other variable is a whole number (an INTEGER).
+
+- `1.5`, `.5`, `2.` and `1E-3` (0.001) are REAL numbers, `3` is a whole one. `7/2` is 3, but `7/2.0` is 3.5: one REAL makes the answer REAL
+- `I = X` drops the part after the point; `NINT(X)` rounds. Above 32767 the C64 says TOO BIG FOR AN INTEGER
+- Lists and tables: `REAL T(10)`; `DATA T /1.5, -2/` and `READ *, X` work too
+- A function that gives a REAL: `REAL FUNCTION HALF(X)`, with `REAL X` in the line under it. Give it what it expects: `HALF(3.0)`, not `HALF(3)` (TYPE MISMATCH)
+- Programs from books: `IMPLICIT REAL (A-H,O-Z)` as the first line makes all names REAL, except those from I to N
+- DO counts with whole numbers only
+
+The functions:
+
+- `SQRT(X)`: the square root
+- `SIN(X)` `COS(X)` `TAN(X)`: of an angle in radians (180 degrees is 3.14159265)
+- `ATAN(X)`, `ATAN2(Y, X)`: the angle back
+- `EXP(X)`, `LOG(X)`, `LOG10(X)`: e to the X, the natural logarithm, the one of 10
+- `ABS(X)` `MOD(X, Y)` `MIN(X, Y)` `MAX(X, Y)`: as for whole numbers
+- `SIGN(X, Y)`: X with Y's sign
+- `INT(X)`, `NINT(X)`, `AINT(X)`: cut to a whole number, rounded to one, cut but still REAL
+- `REAL(I)`: a whole number as a REAL
+- `RAND()`: a random number from 0 up to 1
+
+The old names `ALOG` `ALOG10` `AMOD` `AMIN1` `AMAX1` `FLOAT` `IFIX` work too. REAL is slower than whole numbers, so count with whole ones. On the C128 there is no REAL yet.
+
+## Numbers in two parts: COMPLEX
+
+```
+COMPLEX Z
+Z = (1.5, -2.0)
+PRINT *, Z * Z, CSQRT(Z)
+```
+
+A COMPLEX number is two REAL ones, the real part and the imaginary part, in brackets. `+ - * / **` work, also with whole and REAL numbers; `.EQ.` and `.NE.` compare. The program needs a line with COMPLEX in it before it can use them.
+
+- `CMPLX(X, Y)`: one made of two; `REAL(Z)`, `AIMAG(Z)`: its parts; `CONJG(Z)`: the second part's sign changed
+- `CABS(Z)`: its size; `CSQRT` `CEXP` `CLOG` `CSIN` `CCOS`: as for REAL (`SQRT(Z)`, `ABS(Z)` and the others do the same)
+- `DATA Z /(1.5, -2)/`; `READ *, Z` takes `(1.5,-2)` or two numbers
+- `X = Z` takes the real part
+- `COMPLEX FUNCTION F(Z)`, `COMPLEX T(10)` and `IMPLICIT COMPLEX (Z)` as with REAL
 
 ## Printing and asking
 
@@ -212,7 +260,7 @@ CLOSE (2)
 ## Notes
 
 - A line that starts with `C ` (C and a space) or `*` is a note for people, and so is anything after `!`. Careful: `C = 1` at the start of a line is a note too, so call that variable something else.
-- `PROGRAM NAME` at the start is optional, and so is `INTEGER X` (all variables are whole numbers anyway).
+- `PROGRAM NAME` at the start is optional, and so is `INTEGER X` (variables are whole numbers unless you say REAL).
 
 ## When something goes wrong
 
@@ -225,7 +273,13 @@ The C64 says what and where, as BASIC does: `?SYNTAX ERROR IN 30` means line 30 
 - ARGUMENT COUNT: a subroutine called with the wrong number of things
 - UNDEFINED NAME: a subroutine or function you have not written yet
 - DUPLICATE LABEL, REDEFINED: the same label or name twice
+- TYPE MISMATCH: a whole number where a REAL is expected, or the other way round; COMPLEX numbers compared with .LT.
+- NO COMPLEX DECLARED: `(1, 2)` in a program with no COMPLEX line
+- REAL IN DO: DO counts with whole numbers
 - DIVISION BY ZERO: while running, something was divided by 0
+- ILLEGAL QUANTITY: while running, the root of a number below 0, or the LOG of 0
+- OVERFLOW, TOO BIG FOR AN INTEGER: a number got too big
+- FORTRAN OVERWRITTEN: a program POKEd where REAL or COMPLEX lives; LOAD FORTRAN again
 - OUT OF MEMORY, TABLE FULL: the program is too big
 - Disk messages are the drive's own, like 62,FILE NOT FOUND,00,00
 
@@ -243,6 +297,9 @@ Load an example, LIST it, RUN it, then change it and RUN it again. That's how pr
 - `LOAD "BREAKOUT"`: knock out the bricks with the mouse, the joystick or Z and X. Make the bat wider (PW = 6 * XS), or the ball faster (S = MIN(LEVEL + 4, 9)). Draw your own level in PATTRN.
 - `LOAD "FFT"`: how a computer finds the notes in a sound, step by step. Change the loudness of the three tones (A(1) = 100), or leave the noise out (RND(9) - 5).
 - `LOAD "LIFE"`: the Game of Life, with music. G, R and N start a glider, the R-pentomino or a random board; T tweaks it (6 cells flipped), and the run goes on. Change the scale in P (DATA P /...), or the colour (the 13 in PLOTS).
+- `LOAD "CURVE"`: a wave that dies away. Change the 10 in EXP to 30, or try COS.
+- `LOAD "ROOTS"`: solves A*X**2 + B*X + C = 0. Try 1, -3.5, 1.5, or 1, 2, 5: two COMPLEX ones.
+- `LOAD "MANDEL"`: the Mandelbrot set, in about a minute. Look closer: `I * .02 - 1.6` and `J * .03`.
 - `LOAD "CIRCLE"`: change R = 11 to R = 5. Use another character than 160 (try 81).
 
 Or start a program of your own:
@@ -283,7 +340,9 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 - BREAKOUT: a game: knock out the bricks (mouse, joystick or keys)
 - FFT: the Fast Fourier Transform finds the tones in a sound
 - LIFE: Conway's Game of Life that plays its births and deaths as notes
+- CURVE, ROOTS: with REAL numbers, a sine wave and a quadratic equation (texts only)
+- MANDEL: the Mandelbrot set with COMPLEX numbers (text only)
 
 ## What it cannot do
 
-No numbers with a point (no REAL), no lists with three dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 17 KB once compiled (on the C128 20 KB each).
+No COMPLEX numbers, no lists with three dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 15 KB once compiled, 17 KB with its variables (on the C128 20 KB each).

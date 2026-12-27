@@ -688,6 +688,9 @@ LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64
 # (NAME, a PRG tokenized here; NAME.BAS its text, for CBASIC), docs/LANGUAGES.md
 $(BUILD)/bench_%.prg: languages/benchmarks/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
+# CBASIC's programs: tokenized, so that BASIC runs the same file
+$(BUILD)/cbas_%.prg: languages/cbasic/examples/%.bas | $(BUILD)
+	$(PETCAT) -w2 -o $@ -- $<
 LANG_APPS_PRG = $(BUILD)/appslang.prg
 languages: $(LANG_D81)
 # make u64 uploads it too

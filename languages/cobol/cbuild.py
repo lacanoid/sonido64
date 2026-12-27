@@ -306,6 +306,9 @@ DSST:   .res 1
 LCH:    .res 1
 LST:    .res 1
 CUTN:   .res 1
+PGN:    .res 2                  ; pgstep (comp.asm)
+PGX:    .res 1
+PGY:    .res 1
 CUTF:   .res 1
 ZERN:   .res 1
 NFILE:  .res 1                  ; (0.15) files: SELECT's, up to 4 (0.20, .DBF: 5)

@@ -58,7 +58,12 @@ Designed or ideas, not built:
 | **a MIDI editor** | idea (2026-12-11): an editor and sequencer for MIDI files, the next big sound app, on MIDIPLAY's reader and player | a basic version without an REU; with one, the song in the REU ([NEEDS.md](NEEDS.md#not-yet-met-but-kling-will-need)) |
 | **MML**, music as text | designed ([MML.md](MML.md)) | step 1: `tools/mml.py`, `.MML` to `.MID` for MIDIPLAY |
 | **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
-| **CBASIC**, Compiled BASIC | steps 1 and 2 built ([CBASIC.md](CBASIC.md#steps)) | step 3: `MAKE`, BASIC's own PRG files, files (`OPEN` to `CLOSE`) |
+| **C= + F1, F3, F5, F7** (top, page up, page down, bottom) in CEDIT and the languages' editor | to do: the guide has it ([GUI.md](GUI.md#keys-used-everywhere)); now they do what SHIFT + F does | next |
+| **ASM64**, an assembler: Turbo Assembler's flavour with ca65's simple forms | designed ([ASSEMBLER.md](ASSEMBLER.md)) | step 1, when the user says; its name and ending to decide |
+| **FORTRAN: `REAL`, `COMPLEX`, the math functions** (the user: "so that it is not so feeble anymore") | built: `REAL`, `COMPLEX` and the functions, on the C64 ([FORTRAN.md](FORTRAN.md)) | printing with a format; FORTRAN128 |
+| **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one, `RUN "NAME"`, `::` |
+| **The languages and the REU** | optional, never required (a plain C64 stays): with one, more room, as CBASIC's `RUN` | FORTRAN and COBOL the same way; big arrays there |
+| **APL and COBOL faster** | ideas from the benchmarks | APL: a function's text kept worked out after its first call; COBOL: short ways for whole numbers and for comparing with a constant |
 | **One editor for the languages and CEDIT** | an idea (the user, 2026-12-27: "we should probably unify language editors and cedit at some point..."); FORTRAN, COBOL, FORTH and CBASIC already share `languages/comp.asm`'s, [CEDIT](CEDIT.md) has its own | to design: one scrolling listing and key set |
 | **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.02, eight examples ([ORGEL.md](ORGEL.md)): PIANO, ORGAN, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer, a drum machine | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
 | **PATCH64**, the ROMs in RAM, patched | 0.01 ([PATCH64.md](PATCH64.md)): `.PATCH` files, genpatch, plain patched BASIC | step 3: NOTAPE, NORS232, KEYS, STAY |

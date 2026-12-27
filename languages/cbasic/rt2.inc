@@ -823,16 +823,24 @@ rt_inp: pla
         sta iret+1
         tsx
         stx isp
-@again: jsr rt_ptxt
+@again: lda chan                ; (INPUT#: no question mark)
+        bne @f
+        jsr rt_ptxt
         .byte "? ", 0
-        jsr getl
+@f:     jsr getl
         lda iret
         sta R
         lda iret+1
         sta R+1
         lda BUF
         bne @go
-        ldy #1
+        lda chan                ; a file's empty lines: passed over, unless
+        beq @skip               ; the device does not answer
+        jsr rt_brk
+        lda STATUS
+        and #2
+        beq @again
+@skip:  ldy #1
         lda (R),y
         tax
         iny
@@ -852,7 +860,11 @@ rt_inp: pla
         txa
         pha
         rts
-redo:   jsr rt_ptxt
+redo:   lda chan
+        beq @k
+        ldx #24                 ; ?FILE DATA
+        jmp (IERROR)
+@k:     jsr rt_ptxt
         .byte "?REDO FROM START", 13, 0
         ldx isp
         txs
@@ -878,23 +890,30 @@ getl:   ldx #0                  ; a line to BUF
 @e:     lda #0
         sta BUF,x
         jsr tobuf
+        lda chan
+        bne @r
         jmp rt_cr
+@r:     rts
 nxf:    lda inxt                ; the next field; the line over: another one
         beq @f
         jsr CHRGOT
         bne @x
+        lda chan
+        bne @n
         jsr rt_ptxt
         .byte "?? ", 0
-        jmp getl
+@n:     jmp getl
 @f:     inc inxt
 @x:     rts
 rt_iin: jsr nxf
         jsr fldn
-        bcs redo
+        bcc *+5
+        jmp redo
         rts
 rt_iis: jsr nxf
         jsr flds
-        bcs redo
+        bcc *+5
+        jmp redo
         lda SR+1
         sta W
         lda SR+2
@@ -904,6 +923,8 @@ rt_iis: jsr nxf
 rt_ine: ldy #0
         lda (TXTPTR),y
         beq @x
+        lda chan
+        bne @x
         jsr rt_ptxt
         .byte "?EXTRA IGNORED", 13, 0
 @x:     rts
@@ -1268,10 +1289,296 @@ dimp:   lda dims
         sta (P),y
         rts
 
+; ---- files ------------------------------------------------------------
+; OPEN's and CLOSE's numbers, X of them (4: the name, SD, too)
+fpar:   stx L
+        cpx #4
+        bne @n
+        dec L
+        jsr sdtxt
+        ldx N
+        ldy N+1
+        jsr SETNAM
+        jsr dropsd              ; (the text stays until the next is made)
+        jmp @p
+@n:     lda #0
+        jsr SETNAM
+@p:     lda #1
+        jsr devsa
+        jsr ixpop
+        ldx M
+        cpx #2                  ; (RS-232: its buffers would be our tables)
+        beq @ill
+        cpx #3
+        bcs @k
+        ldy L
+        cpy #3
+        bcs @k
+        inc M+1                 ; no secondary address: 0
+@k:     ldy M+1
+        jsr SETLFS
+        lda AL
+        rts
+@ill:   ldx #9                  ; ?ILLEGAL DEVICE NUMBER
+        jmp (IERROR)
+; M the device, M+1 the secondary address: L - A of them given
+devsa:  sta T
+        ldx #1
+        stx M
+        ldx #$FF
+        stx M+1
+        lda L
+        sec
+        sbc T
+        beq @x
+        cmp #1
+        beq @1
+        jsr ixpop
+        sta M+1
+@1:     jsr ixpop
+        sta M
+@x:     rts
+rt_open:
+        jsr fpar
+        jsr OPEN
+        bcs ioerr
+        rts
+rt_close:
+        jsr fpar
+        jsr CLOSE
+        bcs ioerr
+        rts
+ioerr:  tax                     ; the KERNAL's error A: BASIC's number
+        bne *+4
+        ldx #30                 ; (0: RUN/STOP)
+        jmp (IERROR)
+rt_cmd: jsr rt_byte             ; what is printed goes to the file
+        sta L
+        tax
+        jsr CHKOUT
+io1:    bcs ioerr
+        lda L
+        sta chan
+        rts
+rt_fin: jsr rt_byte             ; what is read comes from it
+        sta L
+        tax
+        jsr CHKIN
+        jmp io1
+noch:   jsr CLALL
+rt_unch:
+        jsr CLRCHN
+        lda #0
+        sta chan
+        rts
+; LOAD "NAME",D,1: the name waits, X numbers. Then the program from its
+; first line, as BASIC does it, its variables kept
+rt_load:
+        stx L
+        lda #0
+        jsr devsa
+        jsr spop
+        ldy #1
+        lda (W),y
+        tax
+        iny
+        lda (W),y
+        pha
+        ldy #0
+        lda (W),y
+        sta T
+        pla
+        tay
+        lda T
+        jsr SETNAM
+        ldy M+1
+        beq @no
+        lda L
+        cmp #2
+        bcc @no
+        lda #1
+        ldx M
+        jsr SETLFS
+        lda #0
+        jsr LOAD
+        bcc *+5
+        jmp ioerr
+        lda STATUS
+        and #$BF
+        bne @e
+        jsr dropw
+        jsr rtstr
+        ldx spsave
+        txs
+        jmp (code)
+@e:     ldx #29                 ; ?LOAD
+        jmp (IERROR)
+@no:    jmp c_cant              ; (the next program: not yet)
+
+rt_wai2:                        ; WAIT AP,mask
+        lda #0
+        beq wai1
+rt_wai3:
+        jsr rt_byte
+wai1:   sta L
+        jsr ixpop
+        sta M
+@l:     jsr rt_brk
+        ldy #0
+        lda (AP),y
+        eor L
+        and M
+        beq @l
+        rts
+
+chan:   .byte 0                 ; the file CMD, PRINT#, INPUT#, GET# use; 0: none
 zero:   .byte 0
 dfirst: .word 0                 ; the compiler's: the first DATA
+; ---- the REU: while the program is compiled and runs, all of the memory
+; from the editor's end is its own; the editor and the source wait in
+; xdos64's block CBASIC.MEM (rx_put: always the same pages again)
+XSIG    = $CDFE                 ; (common/ultapi.inc: the stub, the function,
+XSTUB   = $CE00                 ;  the exchange area)
+XFN     = $CC0E
+rx_name = $CDC1
+rx_nlen = $CDD1
+rx_start = $CDD2
+rx_end  = $CDD4
+rxc_ok  = $CDD8
+CAP_REU = $CFDF
+REU_CMD = $DF01
+REU_C64 = $DF02
+REU_ADDR = $DF04
+REU_BANK = $DF06
+REU_LEN = $DF07
+REU_ACR = $DF0A
+; the memory from morg's page to BASTOP there. C: no xdos64, REU, room
+rout1:  sec
+        rts
+rout:   lda XSIG
+        cmp #'X'
+        bne rout1
+        lda XSIG+1
+        cmp #'U'
+        bne rout1
+        lda rxc_ok
+        cmp #1
+        bne rout1
+        ldx #rxnl
+        stx rx_nlen
+@n:     lda rxnm-1,x
+        sta rx_name-1,x
+        dex
+        bne @n
+        stx rx_start
+        stx rx_end
+        lda morg+1
+        sta rx_start+1
+        lda #>BASTOP
+        sta rx_end+1
+        lda #16                 ; uf_rx_put
+        sta XFN
+        jsr XSTUB
+        bcs rout1
+        lda #0                  ; the EBR, the REU's last page: where it is
+        ldy #$FF
+        ldx CAP_REU
+        jsr rfar
+        ldx #80
+@b:     lda LINEB+16,x
+        cmp #rxnl
+        bne @nb
+        lda LINEB+17,x
+        bne @nb
+        lda LINEB+18,x
+        cmp morg+1
+        bne @nb
+        lda LINEB,x
+        cmp #'C'
+        bne @nb
+        lda LINEB+1,x
+        cmp #'B'
+        bne @nb
+        lda LINEB+21,x
+        sec
+        sbc morg+1
+        sta reupg
+        lda LINEB+22,x
+        sta reubk
+        lda #1
+        sta reuout
+        clc
+        rts
+@nb:    txa
+        clc
+        adc #24
+        tax
+        cpx #248
+        bcs *+5
+        jmp @b
+        sec
+        rts
+rxnm:   .byte "CBASIC.MEM"
+rxnl    = * - rxnm
+; the source's line at LNK (there) to LINEB; LNK = LINEB
+rline:  lda LNK+1
+        clc
+        adc reupg
+        tay
+        lda LNK
+        ldx #<LINEB
+        stx LNK
+        ldx #>LINEB
+        stx LNK+1
+        ldx reubk
+; 256 bytes from the REU's A, Y, X to LINEB
+rfar:   sta REU_ADDR
+        sty REU_ADDR+1
+        stx REU_BANK
+        lda #>LINEB
+        ldx #1
+; X pages from there to the page A
+rget:   sta REU_C64+1
+        stx REU_LEN+1
+        ldx #0
+        stx REU_C64
+        stx REU_LEN
+        stx REU_ACR
+        lda #$91
+        sta REU_CMD
+        rts
+; all of it back
+rback:  lda reuout
+        beq @x
+        lda #0
+        sta reuout
+        sta REU_ADDR
+        lda morg+1
+        clc
+        adc reupg
+        sta REU_ADDR+1
+        lda reubk
+        sta REU_BANK
+        sec
+        lda #>BASTOP
+        sbc morg+1
+        tax
+        lda morg+1
+        jmp rget
+@x:     rts
+rnmi:   jsr rback
+        jmp (nmiv)
+toobig: lda making              ; (RUN with the text in memory, too)
+        ora reuout
+        bne @x
+        jsr rt_ptxt
+        .byte 13, "NO ROOM BESIDE THE TEXT: TRY MAKE", 0
+@x:     rts
+reuout: .byte 0
+reupg:  .byte 0
+reubk:  .byte 0
 heap0:  .word 0                 ; the strings' room begins
-htop0:  .word 0
+vend:   .word 0                 ; the variables end
 dnx:    .word 0
 dptr:   .word 0
 dlin:   .word 0
@@ -1283,6 +1590,69 @@ ssp:    .byte 0
 ixp:    .byte 0
 dims:   .byte 0
 
+
+; ---- CLR, RUN, SYS ----------------------------------------------------
+rt_clr: jsr noch
+        lda vbase               ; (vbase to vend: the variables, 0)
+        sta M
+        lda vbase+1
+        sta M+1
+        ldy #0
+@l:     lda M
+        cmp vend
+        lda M+1
+        sbc vend+1
+        bcs @d
+        tya
+        sta (M),y
+        inc M
+        bne @l
+        inc M+1
+        bne @l
+@d:     lda heap0
+        sta heap
+        lda heap0+1
+        sta heap+1
+        lda htop0
+        sta htop
+        lda htop0+1
+        sta htop+1
+rtstr:  lda #0                  ; (rt_init, too)
+        sta tsp
+        sta ssp
+        sta ixp
+        sta FSP
+        jmp rt_rset
+rt_run: ldx spsave
+        txs
+        jsr rt_clr
+        lda code
+        sta R
+        lda code+1
+        sta R+1
+        jmp (R)
+rt_adk: sta AD                  ; the address A/Y
+        sty AD+1
+        rts
+rt_sys: lda AD                  ; the address in AD
+        sta AP
+        lda AD+1
+        sta AP+1
+        lda SPREG
+        pha
+        lda SAREG
+        ldx SAREG+1
+        ldy SAREG+2
+        plp
+        jsr @go
+        php
+        sta SAREG
+        stx SAREG+1
+        sty SAREG+2
+        pla
+        sta SPREG
+        rts
+@go:    jmp (AP)
 
         .segment "RSEG"             ; (the room left at $C000)
 ; ---- the screen -------------------------------------------------------
@@ -1341,66 +1711,3 @@ plo_:   sta L
         sta (M),y
         rts
 @e:     jmp iqerr
-
-; ---- CLR, RUN, SYS ----------------------------------------------------
-rt_clr: lda vbase               ; (vbase to heap0: the variables, 0)
-        sta M
-        lda vbase+1
-        sta M+1
-        ldy #0
-@l:     lda M
-        cmp heap0
-        lda M+1
-        sbc heap0+1
-        bcs @d
-        tya
-        sta (M),y
-        inc M
-        bne @l
-        inc M+1
-        bne @l
-@d:     lda heap0
-        sta heap
-        lda heap0+1
-        sta heap+1
-        lda htop0
-        sta htop
-        lda htop0+1
-        sta htop+1
-rtstr:  lda #0                  ; (rt_init, too)
-        sta tsp
-        sta ssp
-        sta ixp
-        sta FSP
-        jmp rt_rset
-rt_run: ldx spsave
-        txs
-        jsr rt_clr
-        lda code
-        sta R
-        lda code+1
-        sta R+1
-        jmp (R)
-rt_adk: sta AD                  ; the address A/Y
-        sty AD+1
-        rts
-rt_sys: lda AD                  ; the address in AD
-        sta AP
-        lda AD+1
-        sta AP+1
-        lda SPREG
-        pha
-        lda SAREG
-        ldx SAREG+1
-        ldy SAREG+2
-        plp
-        jsr @go
-        php
-        sta SAREG
-        stx SAREG+1
-        sty SAREG+2
-        pla
-        sta SPREG
-        rts
-@go:    jmp (AP)
-

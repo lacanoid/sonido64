@@ -44,8 +44,19 @@ By release, the newest first.
 [ ] CBASIC: WORDS, NAMES, CLOCK: OK?
 [ ] ORGEL, HARMONIC: WALTZ, REGGAE
 [ ] ORGEL: SONG LONGER THAN 16: OK?
+[ ] CBASIC WITH REU: LARGE PROGRAM OF
+    YOUR OWN: RUN, STOP, LIST: OK?
+[ ] CBASIC: REM ** KF $3000-$3FFF WITH
+    SPRITES THERE: OK?
 [ ] CBASIC: BALLS.BAS FROM BENCH: OK?
 [ ] CBASIC: STOP+RESTORE ASKS TO SAVE?
+[ ] CBASIC: LOAD ONE OF YOUR OWN BASIC
+    PROGRAMS (PRG), RUN: OK?
+[ ] CBASIC: MAKE"X": X FROM BENCH: OK?
+[ ] CBASIC: PHONE: SAVES, READS BACK?
+[ ] PREFS: SHELL DESK; SAVE; REBOOT
+[ ] CLOCK: A: THE NEW FACES: NICE?
+[ ] FORTRAN: CURVE, MANDEL: OK?
 
 0.85:
 [ ] CLI ON MAIN DISK, 8:
@@ -74,7 +85,6 @@ By release, the newest first.
 [ ] CARDS ALONE: HOME, ALL LESSONS
 [ ] CARDS: DO ONE, SCORE AND STARS?
 [ ] CARDS F5: LIST, STARS, TOTAL
-[ ] CARDS SEVENTHS: READS WELL?
 [ ] CARDS: HOME KEY AND BUTTON
 [ ] CARDS SWING, RIFFS: READ, SOUND?
 [ ] CARDS HOCKET, ARRANGE: SOUND?
@@ -101,7 +111,6 @@ By release, the newest first.
 [ ] DISKUTIL: DIR, DRAG A FILE, WRITE
 [ ] DISKUTIL: THEN UNDO: AS BEFORE?
 [ ] DISKUTIL: PROFILE OF 10, MORE,SAVE
-[ ] DISKUTIL: DIR ON 10: FOLDERS
 [ ] PATCH64 COLOURS PROMPT, SYS 64738
 [ ] CLI: BOOT NAME, A PROGRAM
 [ ] ORGEL: C= + L SLIDE: TIME RIGHT?
@@ -131,7 +140,6 @@ By release, the newest first.
 [ ] SAME SID COUNT: SYSINFO, KLANG,
     MIDIPLAY, DEEPNOTE, INFO
 [ ] MIDIPLAY: PLAY IS STOP, REWIND
-[ ] MIDIPLAY: GFX FULL SCREEN, FAST?
 [ ] MIDIPLAY: LONG.MID PLAYS (REU)
 [ ] KLANG: WHEEL STEPS THE SOUNDS
 [ ] KLANG: NOTES AND CHORDS SOUND
@@ -189,11 +197,6 @@ Fixed: you reported it
     a message, no hang
 [ ] BENCH: a quick double click on
     a file not chosen opens it
-[ ] LOAD"-APPS",8 RUN: it says
-    RUN64 RESOURCE (no crash)
-[ ] BENCH on drive 10: into MUSIC,
-    run a program, back: no 71,
-    the header matches the list
 [ ] UILAB D: on HDMI the border
     above is black from the top
     ^UILAB
@@ -204,9 +207,6 @@ Fixed: you reported it
 [ ] txed64 C= + R: PRESS A KEY at
     the end; the @ top right
     ^TXED64
-[ ] MIDIPLAY: a load that ends in
-    NO FILE: what did the status
-    line say before? ____
 [ ] quitting (ALARM CLOCK, BALLS):
     the cursor not white, typing ok
 

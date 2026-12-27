@@ -80,3 +80,27 @@ out.append('; its number), then the minute and the second, filled, each smaller'
 for name, s in (('spr_hour', hour), ('spr_min', minute), ('spr_sec', second)):
     rows(name, s)
 print('\n'.join(out))
+
+# the other faces (cmds/clockfaces.inc)
+out = ['', '; SKY: the sun\'s (the moon\'s) way, a place each quarter of an hour of 12:',
+       '; the sprite\'s x (low, high) and y (twice as large: 48 x 42)']
+way = []
+for i in range(48):
+    t = (i + 0.5) / 48
+    way.append((round(34 + 252 * t), round(110 - 68 * math.sin(math.pi * t))))
+rows('sk_xlo', [x & 255 for x, y in way])
+rows('sk_xhi', [x >> 8 for x, y in way])
+rows('sk_y', [y + 50 - 21 for x, y in way])
+out.append('; the hills: their height in each column')
+rows('sk_hill', [round(1.5 + 1.1 * math.sin(c / 5.2) + 0.7 * math.sin(c / 2.7 + 1)) for c in range(40)])
+moon = sprite(lambda x, y: math.hypot(x * 1.06, y) <= 9 and math.hypot((x - 4.5) * 1.06, y + 1.5) > 7.6)
+rows('spr_moon', moon)
+out.append('; SAND: the 60 grains, in the order they leave: the row (from the top')
+out.append('; one; the lower half its mirror) and the column')
+g = []
+for r, w in enumerate((14, 14, 12, 10, 6, 4)):
+    g += [(r, c) for c in sorted(range(20 - w // 2, 20 + w // 2), key=lambda c: abs(c - 19.5))]
+assert len(g) == 60
+rows('sa_row', [r for r, c in g])
+rows('sa_col', [c for r, c in g])
+print('\n'.join(out))

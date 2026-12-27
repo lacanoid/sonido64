@@ -5,7 +5,20 @@ CORER  = $C003          ;  put back what a run changes,
 CSRCA  = $C006          ;  the source, its end, RUN's line
 CSRCE  = $C008
 CENTRY = $C00A
-SRCTOP = $9300          ; the core's second part above, the line table down
+CMAKE  = $C00C          ;  MAKE: compile for CMORG, to CMEND, the lines' table
+CSTART = $C00F          ;  from CMTAB on; a made program starts
+CMORG  = $C012
+CMEND  = $C014
+CMTAB  = $C016
+CLTOP  = $C020          ; the lines' table's end when the program runs
+CFINI  = $C024          ; fini.inc: after the second pass; the time it prints
+PTIME  = $9E03
+CT0    = $C026          ; the jiffy clock when the compiler starts
+CPLACE = $C022          ; keep.inc, for REM ** KF
+CMAKE2 = $C018          ; MAKE's second pass, to the file (CHROUT)
+CNMI   = $C01B          ; RUN/STOP + RESTORE: the editor back from the REU, then
+CNMIV  = $C01E          ;  there
+SRCTOP = $9000          ; the core's second part above, the line table down
 FREETOP = SRCTOP
 LDBUF  = $9D00          ; LOAD's and SAVE's buffer: the temporaries' room
 LDBUFN = $0200
@@ -45,15 +58,8 @@ c_run:  LDA #0
         JSR next
         LDA TOK
         BNE crusyn
-cru1:   JSR srcend
-        LDA Z2
-        STA CSRCE
-        LDA Z2+1
-        STA CSRCE+1
-        LDA #<SRC
-        STA CSRCA
-        LDA #>SRC
-        STA CSRCA+1
+cru1:   JSR csrc
+        JSR cmsg
         LDA CSP
         PHA
         JSR CORE
@@ -62,6 +68,198 @@ cru1:   JSR srcend
         JSR rt_fclall
         JMP cmdok
 crusyn: JMP synerr
+; the time starts here (the core prints it)
+cmsg:   LDA TIME+2
+        STA CT0
+        LDA TIME+1
+        STA CT0+1
+        JSR rt_prs
+        .byte "COMPILING... ",0
+        RTS
+csrc:   JSR srcend
+        LDA Z2
+        STA CSRCE
+        LDA Z2+1
+        STA CSRCE+1
+        LDA #<SRC
+        STA CSRCA
+        LDA #>SRC
+        STA CSRCA+1
+        LDA #<rt_end            ; where the program goes: MAKE, RUN with the REU
+        STA CMORG
+        LDA #>rt_end
+        STA CMORG+1
+        LDA #<placer
+        STA CPLACE
+        LDA #>placer
+        STA CPLACE+1
+        LDA #<finish2
+        STA CFINI
+        LDA #>finish2
+        STA CFINI+1
+        RTS
+
+; ---------------- MAKE "NAME" ----------------
+; The file: $0801 to rt_end (its own header; mk_main starts it), the program
+; compiled for rt_end (the first pass sees how long all is, the second writes
+; it), the lines' table, the runtime as it stands
+c_make: JSR takename
+        LDA TOK
+        BNE crusyn
+        JSR csrc
+        LDA #0
+        STA CENTRY
+        STA CENTRY+1
+        JSR cmsg
+        LDA CSP
+        PHA
+        JSR CMAKE
+        PLA
+        STA CSP
+        LDA CMEND+1
+        BNE cm1
+        JMP cmdok               ; (its error is on the screen)
+cm1:    JSR mkscr
+        JSR dstatus
+        LDA DSC
+        CMP #20
+        BCC cm2
+cmerr:  LDA #13
+        JSR CHROUT
+        JMP derr
+cm2:    JSR open15
+        LDA #0
+        LDX #0
+        JSR mkopn
+        LDA #2
+        LDX DEV
+        LDY #1
+        JSR SETLFS
+        JSR OPEN
+        JSR dstat0
+        LDA DSC
+        BNE cmcl
+        LDX #2
+        JSR CHKOUT
+        BCS cmcl
+        JSR mkplan
+        JSR hswap
+        LDA #<PRGSTART
+        JSR CHROUT
+        LDA #>PRGSTART
+        JSR CHROUT
+        LDX #0
+        JSR cmpart
+        JSR hswap
+        LDA CSP
+        PHA
+        JSR CMAKE2
+        PLA
+        STA CSP
+        LDA CMEND+1
+        BEQ cmbad
+        LDX #2
+        JSR CHKOUT
+        BCS cmcl
+        LDX #1
+cm3:    JSR cmpart
+        INX
+        CPX #4
+        BNE cm3
+        JSR CLRCHN
+cmcl:   LDA #2
+        JSR CLOSE
+        JSR dstat0
+        LDA DSC
+        BNE cmerr
+        JSR close15
+        LDX #0                  ; the time
+cmo1:   LDA finish2,X
+        STA $9E00,X
+        INX
+        BNE cmo1
+        JSR PTIME
+        JMP cmdok
+cmbad:  LDA #2                  ; an error in the second pass (a line that is
+        JSR CLOSE               ;  not there; told): no file
+        JSR close15
+        JSR mkscr
+        JSR dstatus
+        JMP cmdok
+; the part X: the head, the lines' table, the runtime's two
+cmpart: LDA mkfl,X
+        STA PTR
+        LDA mkfh,X
+        STA PTR+1
+        STX MKX
+        LDY #0
+cm4:    LDA (PTR),Y
+        JSR CHROUT
+        INC PTR
+        BNE cm5
+        INC PTR+1
+cm5:    LDX MKX
+        LDA PTR
+        CMP mktl,X
+        BNE cm4
+        LDA PTR+1
+        CMP mkth,X
+        BNE cm4
+        RTS
+mkfl:   .byte <PRGSTART,0,0,0
+mkfh:   .byte >PRGSTART,0,$90,$C0
+mktl:   .byte <rt_end,0,0,0
+mkth:   .byte >rt_end,$90,$9D,$CC
+; the parts' places, here and in the program (mk_main's)
+mkplan:
+        LDA CMTAB
+        STA mkfl+1
+        LDA CMTAB+1
+        STA mkfh+1
+        SEC                     ; the table's end in the file
+        LDA CMEND
+        SBC CMTAB
+        STA mk_sl
+        STA mk_sl+1
+        STA mk_sl+2
+        LDA CMEND+1
+        SBC CMTAB+1
+        CLC
+        ADC #>SRCTOP
+        STA mk_sh+2             ; (each its last page's start)
+        DEC mk_sh+2
+        CLC
+        ADC #$0C                ; (behind it $0D pages, then $0C)
+        STA mk_sh+1
+        CLC
+        ADC #$0C
+        STA mk_sh
+        SEC                     ; the table's pages
+        LDA #<SRCTOP
+        SBC CMTAB
+        TAX
+        LDA #>SRCTOP
+        SBC CMTAB+1
+        STA mk_n+2
+        TXA
+        BEQ mkp1
+        INC mk_n+2
+mkp1:   LDX CLTOP+1
+        DEX
+        STX mk_dh+2
+        RTS
+hswap:  LDX #0
+hs1:    LDA PRGSTART,X
+        LDY proghdr,X
+        STA proghdr,X
+        TYA
+        STA PRGSTART,X
+        INX
+        CPX #HDRLEN+3
+        BNE hs1
+        RTS
+proghdr: PROGHDR_BYTES
+        JMP mk_main
 lexdot: JMP synerr
 
 c_bye:  JMP shquit
@@ -88,6 +286,152 @@ svnum:  LDY #2
         JSR rt_pru
         LDA #32
         JMP CHROUT
+
+; ---------------- BASIC's own programs ----------------
+; LOAD of a tokenized file: it starts with $01 (a text never does). Each
+; line made text again; the words are the ROM's (RESLST)
+lotok:  LDA TLEN
+        ORA SRC
+        BEQ tk0
+        LDA LCH
+        JMP lo1a
+tk0:    JSR tkget               ; ($08)
+        LDA #0
+        STA TKE
+tk1:    JSR tkget               ; the next line's address: 0, the end
+        JSR tkget
+        BEQ tk9
+        JSR tkget
+        STA LNUM
+        JSR tkget
+        STA LNUM+1
+        LDA #0
+        STA TLEN
+        STA RNQ
+        STA TKR
+tk2:    JSR tkget
+        BEQ tk6
+        CMP #34
+        BNE tk3
+        TAX
+        LDA RNQ
+        EOR #1
+        STA RNQ
+        TXA
+tk3:    TAX
+        BPL tk5
+        LDA RNQ
+        ORA TKR
+        BNE tk4
+        CPX #$FF
+        BEQ tk4
+        CPX #$CC
+        BCS tk3a
+        CPX #$8F                ; REM: the rest as it is
+        BNE tk3b
+        STX TKR
+tk3b:   JSR tkword
+        JMP tk2
+tk3a:   LDX #91                 ; (another BASIC's word: a syntax error there)
+tk4:
+tk5:    TXA
+        JSR tkput
+        JMP tk2
+tk6:    LDA CUTF
+        BEQ tk7
+        INC CUTN
+        LDA #0
+        STA CUTF
+tk7:    LDA TLEN
+        BEQ tk1
+        LDA #<LNBUF
+        STA TP
+        LDA #>LNBUF
+        STA TP+1
+        JSR el5
+        JSR pgstep
+        JMP tk1
+tk9:    LDA LST                 ; more than the program?
+        AND #$40
+        BNE tk10
+        INC TKE
+tk10:   LDA #0                  ; (SAVE is not to write over it)
+        STA CURLEN
+        LDA TKE
+        BEQ tk11
+        JSR rt_prs
+        .byte 13,"MACHINE CODE BEHIND IT: LEFT OUT",0
+tk11:   JMP lo_end
+; the next byte, Z; the file's end too early: done
+tkget:  LDA LST
+        AND #$40
+        BEQ tkg1
+        PLA
+        PLA
+        JMP tk10
+tkg1:   JSR rt_getc
+        STA LCH
+        LDA RST
+        STA LST
+        AND #$BF
+        BEQ tkg2
+        PLA
+        PLA
+        JMP lo_ie
+tkg2:   LDA LCH
+        RTS
+tkput:  LDX TLEN
+        CPX #250
+        BCC tkp1
+        STA CUTF
+        RTS
+tkp1:   STA LNBUF,X
+        INC TLEN
+        RTS
+; the word X; a space first when a letter is before it (T OR, not TOR)
+tkword: LDA #<RESLST
+        STA PTR
+        LDA #>RESLST
+        STA PTR+1
+        LDY #0
+tkw1:   CPX #$80
+        BEQ tkw3
+tkw2:   JSR tkrom
+        BPL tkw2
+        DEX
+        BNE tkw1
+tkw3:   JSR tkrom
+        STA RNC
+        AND #$7F
+        CMP #'A'
+        BCC tkw5
+        PHA
+        LDX TLEN
+        BEQ tkw4
+        LDA LNBUF-1,X
+        CMP #'A'
+        BCC tkw4
+        CMP #91
+        BCS tkw4
+        LDA #32
+        JSR tkput
+tkw4:   PLA
+tkw5:   JSR tkput
+        LDA RNC
+        BMI tkw6
+        JSR tkrom
+        STA RNC
+        AND #$7F
+        JMP tkw5
+tkw6:   RTS
+tkrom:  INC R6510               ; a byte of the ROM's table, the flags its
+        LDA (PTR),Y
+        DEC R6510
+        INY
+        BNE tkr1
+        INC PTR+1
+tkr1:   ORA #0
+        RTS
 
 ; ---------------- RENUM ----------------
 ; the numbers behind GOTO, GOSUB and THEN first (each line made again in
@@ -348,16 +692,19 @@ c_help: JSR rt_prs
         .byte "CMDS: LIST [A-B] RUN [N] NEW RENUM",13
         .byte "      DIR [*] DRIVE N",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .BAS)",13
-        .byte "      EXIT (QUIT, BYE)",13
-        .byte "BASIC V2, BUT FOR FILES AND LOAD, WAIT,",13
-        .byte "  USR, LIST, CONT, NEW IN A PROGRAM",13
+        .byte "      MAKE",34,"F",34," (A PROGRAM)  EXIT (QUIT, BYE)",13
+        .byte "BASIC V2, BUT FOR SAVE, VERIFY,",13
+        .byte "  LIST, CONT, NEW IN A PROGRAM",13
         .byte "HEX: POKE $D020,0",13
         .byte "SCREEN: PRINT @X,Y;A$   PLOT X,Y,CH,C",13
         .byte "REM ** FI A,B: A AND B ARE INTEGERS",13,0
         JSR keyhelp
         JMP cmdok
 
-cmdtab: .byte "LIST",0
+cmdtab: .byte "MAKE",0
+        .word c_make
+        .byte 0
+        .byte "LIST",0
         .word c_list
         .byte 0
         .byte "RUN",0

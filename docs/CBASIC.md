@@ -1,6 +1,6 @@
 # CBASIC: Compiled BASIC
 
-**Steps 1 and 2 are built** (0.02, 2026-12-27, `CBASIC.R64` on the languages disk; [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2 but for files, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
+**Steps 1 and 2 and most of 3 are built** (0.03, 2026-12-27, `CBASIC.R64` on the languages disk; [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
 
 ```
 10 FOR I=$0400 TO $07E7
@@ -14,9 +14,9 @@ COMPILING...
 The user: "we should make it work like other languages alltogether and call it CBASIC", "make it like other languages, with editor, etc..."
 
 - **FORTRAN's editor** (`languages/comp.asm`): numbered lines, the scrolling `LIST`, `RUN`, `LOAD`, `SAVE`, `DIR`, `RENUM`, the F-keys, RUN/STOP + RESTORE; not BASIC's `READY.` with direct commands.
-- **`.BAS` files**: PETSCII text with the line numbers (FORTRAN's have none; `GOTO` needs them). `CBASIC NAME`, `CBASIC NAME /R`; from Bench RETURN runs one. BASIC's own programs (tokenized PRGs) are not read yet: step 3.
+- **`.BAS` files**: PETSCII text with the line numbers (FORTRAN's have none; `GOTO` needs them). `CBASIC NAME`, `CBASIC NAME /R`; from Bench RETURN runs one. `LOAD` reads BASIC's own programs (tokenized PRGs), too, and makes them text; `SAVE` alone then asks for a name, so the original stays.
 - **An error** found when compiling is BASIC's message with the line, before anything has run (BASIC runs up to it).
-- **`MAKE "NAME"`**, `RUN "NAME"`: step 3.
+- **`MAKE "NAME"`** (0.03): a program of its own. `RUN "NAME"`: to do (the editor's file, when it comes back, loads over the source).
 
 ## What to expect
 
@@ -37,6 +37,16 @@ FORTRAN's compiled code runs the [benchmarks](LANGUAGES.md#benchmarks) 8 to 25 t
 | GOSUB (3000 calls, an `IF`; BASIC searches past 30 lines) | 3005 | 104 | 103 | 29 |
 | THIRDS (`S=S+I/3`, 1000 times) | 439 | 298 | 298 | 1.5 |
 | SQUARES (`S=S+I*I`, past 32767) | 357 | 237 | 237 | 1.5 |
+
+**The examples** (0.03; the same file runs in both, all but CLOCK), seconds:
+
+| | BASIC | CBASIC | times as fast |
+| --- | ---: | ---: | ---: |
+| BALLS (50 moves of 8 balls) | 33.55 | 2.47 | 14 |
+| MANDEL | 383.7 | 38.3 | 10 |
+| PRIMES (to 2000, printing them) | 42.5 | 7.3 | 6 |
+
+![CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks; `tools/langchart.py` draws it](img/speeds_cbasic.svg)
 
 - **Fast enough**: over 5 times on LOOP, SIEVE and FILL, even as first designed. Fractions and large numbers gain little: the ROM does that work.
 - **Two additions, to keep**: `INT(A/B)` of whole numbers divided as integers; `POKE 55296+A` added as a 16-bit address (55296 is no signed integer, so it went through floating point).
@@ -60,6 +70,8 @@ Blitz!'s, so that programs written for it compile here (the user, 2026-12-27: "b
 | Directive | Here |
 | --- | --- |
 | `REM ** FI A,B,C` (Blitz! 128's) | these variables are integers, as if written `A%`; most useful for loop counters and sums the compiler cannot be sure of |
+| `REM ** KF $3000-$3FFF,...` (ours) | keep free: code, variables and strings go round this memory (sprites, letters, a bitmap). The user's idea. The code stays in one piece: it goes to the first free stretch that holds it, the strings to the longest left |
+| `REM ** DL` (ours) | empty `FOR` loops from here on take BASIC's time (within 2%: 62 jiffies for 1000 turns, 80 with `NEXT I`). The user's idea |
 | `REM ** SE`, `REM ** SA` | RUN/STOP on, off. **On** at the start, as in BASIC (Blitz!: off) |
 | `:: command` | left to the BASIC interpreter when it runs; later, with step 3 |
 | `REM ** NE`, `IE`, `IA` | accepted, nothing done (Blitz!: no list of `::` lines; `INPUT` in the runtime or not, which the compiler sees by itself) |
@@ -102,7 +114,7 @@ The compiled code's own zero page is outside what these write: $3B-$46 and $49-$
 
 **Twice through the source.** The first pass finds the variables, the constants, the lines and every address; the second writes the code. Up to 255 variables, 255 constants and 64 arrays.
 
-**Where it all goes** ([the map](../languages/cbasic/README.md#memory)): the compiler is under the BASIC ROM, the runtime at $C000 and below $9D00, so the source and the compiled program share 26 KB. Later: with an REU the source waits there while the program runs; `MAKE` reads it from disk and writes the result as it goes.
+**Where it all goes** ([the map](../languages/cbasic/README.md#memory)): the compiler is under the BASIC ROM, the runtime at $C000 and at $9000, so the source and the compiled program share 24 KB. **With an REU** (and xdos64) `RUN` keeps source and editor there and the program has 32 KB; `MAKE` writes its file as it goes, so it needs no REU. Room for about 18 KB of text either way; `RUN` without an REU: about 8 KB.
 
 The core is new, in ca65; the editor is the languages'.
 
@@ -117,11 +129,12 @@ It cannot see these, so the manual must tell:
 
 - `POKE`s into BASIC's own memory or the program's lines, `SYS` to a routine that expects BASIC's variables
 - machine code in the program's file after its last line: warned about when there are more bytes than BASIC's end
-- programs that wait with an empty loop (`FOR I=1 TO 500:NEXT`): they wait less
+- programs that wait with an empty loop (`FOR I=1 TO 500:NEXT`): they wait less, but for `REM ** DL`
+- memory used by `POKE` or the VIC: `REM ** KF`
 
 ## In run64
 
-- **Made from CLI**, later: `CBASIC NAME NEW /M [/Dn]` makes the file and comes back.
+- **Made from CLI**, to do: `CBASIC NAME NEW /M [/Dn]` makes the file and comes back.
 - The made program starts and ends as FORTRAN's MAKE does: back to the shell that ran it, its arguments in BUF where a BASIC program finds them ([SHELL.md](SHELL.md#arguments)). REMX lines at its start are kept, so its letters and template stay.
 
 ## Our own extras
@@ -137,7 +150,7 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | keys, joystick, mouse | `PEEK(197)`, `PEEK($DC00)`; the mouse no | `KEY()`, `GETKEY()`, `JOY(P)`, `MOUSE(N)` |
 | disk, clock, SYS with registers | no | `DOS "S0:X"`, `IDOS()`, `CLOCK H,M,S` |
 
-`RND(N)`, `TI`, `ST`, `PEEK` are BASIC's own; `RUN "NAME"` and `MAKE` are step 3. FORTRAN's routines (`languages/rt.asm`) can be taken over.
+`RND(N)`, `TI`, `ST`, `PEEK` are BASIC's own; `MAKE` is there; `RUN "NAME"` to do. FORTRAN's routines (`languages/rt.asm`) can be taken over.
 
 ## Steps
 
@@ -145,13 +158,15 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | --- | --- | --- |
 | 1, **done** | numbers `+ - * / ^`, `REM ** FI`, hex numbers, comparisons, `AND OR NOT`, the number functions, arrays of one dimension; `IF`, `FOR`, `GOTO`, `GOSUB`, `PRINT`, `PEEK`, `POKE`, `TI`; the editor, `.BAS` files | the benchmarks and 13 test programs, the screens compared with BASIC's |
 | 2, **done** | strings and their functions, all arrays, `INPUT`, `GET`, `DATA`, `ON`, `DEF FN`, `TI$`, `FRE`, `POS`, `CLR`, `SYS`, `RUN` in a program; `PRINT @`, `PLOT` | 16 more test programs, the screens compared with BASIC's |
-| 3 | `MAKE`; BASIC's own PRG files; `::`; files (`OPEN` to `CLOSE`, `ST`), `USR`, `WAIT`, `LOAD` of the next program; the REU; Bench | larger programs |
+| 3, **most done** (0.03) | `MAKE`; BASIC's own PRG files; files (`OPEN` to `CLOSE`, `CMD`, `ST`), `USR`, `WAIT`, `LOAD "NAME",8,1` | 6 more test programs with files, the screens compared with BASIC's; made programs run from BASIC and CLI |
+| 3, **done** (0.03) | **larger programs**: the REU, `MAKE` straight to disk, stubs; `REM ** KF`, `DL`; the lines done and the time shown | programs of 5, 12 and 18 KB with BASIC's results, by `RUN` and `MAKE`; the tests again in three ways (plain, stubs, REU) |
+| 3, to do | `LOAD` of the next program, `RUN "NAME"`; `::`; `/M` from CLI | |
 | Later | C128 mode (BASIC 7's own commands: another project) | |
 
 ## To decide
 
 | Question | Proposed |
 | --- | --- |
-| The made file's name | the one given to `MAKE`; from CLI the second argument, else `NAME.CMP` (Blitz!'s `C/NAME` would look like a folder) |
+| The made file's name | the one given to `MAKE` (built; an older file is replaced, as FORTRAN does); from CLI the second argument, else `NAME.CMP` (Blitz!'s `C/NAME` would look like a folder) |
 | `NAME.CMP` is there already | ask, as COPY's `/Q`; `/F` writes over it |
 | Stop at the first error, or list them all | `RUN`: the first, as BASIC; `MAKE`: all |

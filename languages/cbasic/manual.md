@@ -21,25 +21,39 @@ It is the one FORTRAN has. A line with a number goes into the program, a number 
 - RUN, RUN 100: compiles, then runs (from line 100)
 - NEW, NEW "NAME"
 - RENUM: 10, 20, 30 ...; GOTO, GOSUB and THEN follow
-- LOAD "NAME", SAVE "NAME", SAVE: .BAS files, text with the line numbers
+- MAKE "NAME": a program of its own on the disk (below)
+- LOAD "NAME", SAVE "NAME", SAVE: .BAS files, text with the line numbers. LOAD reads BASIC's own programs, too; SAVE "NAME" then writes a .BAS file
 - DIR, DIR *: the .BAS files, all files; DRIVE 9
 - HELP, EXIT (QUIT, BYE)
 
-F1 RUN, F2 DIR, F3 LIST, F4 DIR *, F5 LOAD, F7 HELP, F8 SAVE. RUN/STOP stops a program; RUN/STOP + RESTORE brings back READY, and at READY leaves; a program not saved is asked about first (EXIT does not ask).
+F1 RUN, F2 DIR, F3 LIST, F4 DIR *, F5 LOAD, F6 MAKE, F7 HELP, F8 SAVE. RUN/STOP stops a program; RUN/STOP + RESTORE brings back READY, and at READY leaves; a program not saved is asked about first (EXIT does not ask).
 
 A mistake is shown with its line, before the program starts: `?SYNTAX ERROR IN 20`.
 
 ## What it knows
 
-All of BASIC V2 but files:
+All of BASIC V2 but SAVE and VERIFY:
 
 - LET, IF THEN, GOTO, GOSUB, RETURN, ON, FOR TO STEP NEXT, DIM, PRINT, INPUT, GET, DATA, READ, RESTORE, DEF FN, POKE, SYS, CLR, RUN, REM, STOP, END
 - + - * / and the arrow up, = < >, AND OR NOT
 - ABS INT SGN SQR RND SIN COS TAN ATN LOG EXP PEEK FRE POS, TI, TI$, ST, TAB, SPC
+- OPEN, CLOSE, PRINT#, INPUT#, GET#, CMD, WAIT, USR
+- LOAD "NAME",8,1: machine code, a font; then the program starts again with its variables, as in BASIC
 - LEN LEFT$ RIGHT$ MID$ STR$ VAL ASC CHR$, + joins strings
 - arrays of numbers, whole numbers and strings: A(100), A%(20,20), A$(5,5,5)
 
-**Not yet**: OPEN, PRINT#, INPUT#, GET#, CLOSE, LOAD, SAVE, WAIT, USR. It says `?CBASIC CANNOT DO THIS YET` with the line.
+**Not yet**: LOAD of the next program (without the ,1), RS-232 (device 2), SAVE, VERIFY. It says `?CBASIC CANNOT DO THIS YET` with the line.
+
+## A program of its own
+
+`MAKE "MAZE2"` writes the program as machine code, 36 blocks and more; an older file of that name is replaced. It runs without CBASIC: from Bench, CLI or with LOAD and RUN in BASIC. What it printed stays on the screen when it ends; the colours go back.
+
+## Larger programs
+
+- With a RAM expansion (REU) and started from Bench or CLI, RUN keeps your text there: programs up to about 18,000 characters.
+- Without one the text and the compiled program share the memory: about 8000 characters. A larger program: `NO ROOM BESIDE THE TEXT: TRY MAKE`. MAKE takes up to 18,000 as well; run the program it writes.
+
+`COMPILING...` shows a block that fills up and the lines done, then the time it took.
 
 ## The screen
 
@@ -62,10 +76,20 @@ All of BASIC V2 but files:
 
 ## Faster
 
-- `A%` is always a whole number, -32768 to 32767. So are the names in a line like `REM ** FI A,B`, which BASIC passes over.
+- `A%` is always a whole number, -32768 to 32767. So are the names in `REM ** FI A,B` (below).
 - Whole numbers are fast; fractions and numbers over 32767 gain only half as much again.
-- An empty loop used as a pause is much shorter. Wait with TI: `T=TI`, then `IF TI-T<60 THEN` the same line.
+- An empty loop used as a pause is over much sooner. `REM ** DL` keeps its time, or wait with TI: `T=TI`, then `IF TI-T<60 THEN` the same line.
+
+## Options in a REM
+
+BASIC passes over them, so the program still runs there. Put them at the start.
+
+- `REM ** FI A,B`: A and B are always whole numbers, as `A%`.
+- `REM ** DL` (delay loops): an empty loop, `FOR I=1 TO 500:NEXT`, takes as long as in BASIC.
+- `REM ** KF $3000-$3FFF` (keep free): the program stays out of this memory, where you POKE sprites, letters or a picture. Several with commas, up to 8; `12288-16383` will do, too.
+
+Where a program may keep such things: $1300 to $8FFF, for RUN only with an REU (else your text is there), or in a program MAKE wrote. $A000 to $BFFF only in a program MAKE wrote. $0800 to $12FF, $9000 to $9FFF and $C000 to $CFFF never: CBASIC's own part is there. Without KF your data at $3000 may well land on the program itself.
 
 ## Examples
 
-In the CBASIC folder: WORDS (guess the word), NAMES (sorts them), CLOCK, MAZE, PRIMES, BALLS, WAVES, MANDEL. In BENCHMARKS the four .BAS files; the same names without .BAS are for BASIC, to compare.
+In the CBASIC folder: PHONE (a phone book in a file), WORDS (guess the word), NAMES (sorts them), CLOCK, MAZE, PRIMES, BALLS, WAVES, MANDEL. All but CLOCK run in BASIC as well, to compare: `LOAD"BALLS.BAS",8` and RUN there. BALLS, PRIMES and MANDEL say how long they took. In BENCHMARKS the four .BAS files; the same names without .BAS are for BASIC, to compare.

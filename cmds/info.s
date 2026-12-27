@@ -959,9 +959,10 @@ keep_rep:
         jsr puts
         lda KEEP_PREFS2
         and #K2_SHELL
-        clc
-        adc #S_SHELLS
-        tax
+        bit KEEP_DRIVE          ; (KD_SHELL4)
+        bpl :+
+        lda #S_CARDS
+:       tax
         jsr sayln
         lda #<t_ddrive          ; DRIVE    8 (DEFAULT)
         ldy #>t_ddrive
@@ -2126,6 +2127,8 @@ S_XNOT   = 24
 S_CLASS  = 26
 S_KK     = 32
 S_ALSO   = 40
+S_CARDS  = 44
+        .assert S_SHELLS = 0, error, "INFO: the shells' names"
 S_NONE   = 39                   ; (n_none)
 s_lo:   .byte <n_bench, <n_imon, <n_cli, <n_other
         .byte <t_off, <n_auto, <n_on, <n_q
@@ -2137,7 +2140,7 @@ s_lo:   .byte <n_bench, <n_imon, <n_cli, <n_other
         .byte <n_xnot, <n_xtried
         .byte <n_disk, <n_screen, <n_pointer, <n_sound, <t_reuc, <n_q
         .byte <n_q, <n_1541, <n_1571, <n_1581, <n_sd2i, <n_cmd, <n_uiec, <n_none
-        .byte <n_80col, <n_dark, <n_quiet, <n_busy
+        .byte <n_80col, <n_dark, <n_quiet, <n_busy, <n_cards
 s_hi:   .byte >n_bench, >n_imon, >n_cli, >n_other
         .byte >t_off, >n_auto, >n_on, >n_q
         .byte >n_normal, >n_fast, >n_faster, >n_slow
@@ -2148,12 +2151,13 @@ s_hi:   .byte >n_bench, >n_imon, >n_cli, >n_other
         .byte >n_xnot, >n_xtried
         .byte >n_disk, >n_screen, >n_pointer, >n_sound, >t_reuc, >n_q
         .byte >n_q, >n_1541, >n_1571, >n_1581, >n_sd2i, >n_cmd, >n_uiec, >n_none
-        .byte >n_80col, >n_dark, >n_quiet, >n_busy
-        .assert s_hi - s_lo = S_ALSO + 4, error, "INFO: the names' tables"
+        .byte >n_80col, >n_dark, >n_quiet, >n_busy, >n_cards
+        .assert s_hi - s_lo = S_ALSO + 5, error, "INFO: the names' tables"
 n_bench:   .byte "BENCH", 0
 n_imon:    .byte "IMON", 0
 n_cli:     .byte "CLI", 0
-n_other:   .byte "OTHER", 0
+n_other:   .byte "DESK", 0
+n_cards:   .byte "CARDS", 0
 t_off:     .byte "OFF", 0
 n_auto:    .byte "AUTO", 0
 n_on:      .byte "ON", 0

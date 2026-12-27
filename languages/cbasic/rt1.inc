@@ -328,10 +328,15 @@ rt_tab: jsr rt_byte             ; TAB(: cursor right to the column
         adc T
         bcs spcs
         rts
+crsr:   lda #$1D                ; cursor right; to a file, a space
+        ldy chan
+        beq @s
+        lda #' '
+@s:     rts
 rt_spc: jsr rt_byte
 spcs:   tax
 @l:     beq @x
-        lda #$1D
+        jsr crsr
         jsr CHROUT
         dex
         jmp @l

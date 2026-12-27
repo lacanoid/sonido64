@@ -158,13 +158,7 @@ The Modems,No Answer,1992,33,12.5""".split('\n'))]
     open(os.path.join(DISK, 'xbase.md'), 'wb').write(asc2pet.convert(open(os.path.join(D, 'xbase', 'manual.md'), encoding='utf-8').read()))
 
 def cbasic():
-    """disk/cbasic/: CBASIC's programs (cbasic/examples/*.bas), PETSCII text
-    with their line numbers; disk/cbasic.md its manual"""
-    d = os.path.join(DISK, 'cbasic')
-    os.makedirs(d, exist_ok=True)
-    for f in sorted(glob.glob(os.path.join(D, 'cbasic', 'examples', '*.bas'))):
-        lines = open(f, encoding='ascii').read().strip('\n').split('\n')
-        open(os.path.join(d, os.path.basename(f)), 'wb').write(''.join(l.upper() + '\r' for l in lines).encode('ascii'))
+    """disk/cbasic.md, CBASIC's manual (its programs: make, cbas_%.prg)"""
     open(os.path.join(DISK, 'cbasic.md'), 'wb').write(asc2pet.convert(open(os.path.join(D, 'cbasic', 'manual.md'), encoding='utf-8').read()))
 
 os.makedirs(DISK, exist_ok=True)

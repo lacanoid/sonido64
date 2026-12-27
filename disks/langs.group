@@ -2,17 +2,19 @@
 # languages/make_disks.py), on the languages' disk its made programs too
 # (COBOL's left off: FORTRAN has a GUESS and a STARS too, SHOP is 97
 # blocks, no room beside XBASE; FORTRAN's FFT and LIFE too, 90
-# blocks, then CIRCLE, FUNCS, TABLES and TEMPS, 39, for CBASIC; MAKE makes them); PEOPLE.DAT
+# blocks, then CIRCLE, FUNCS, TABLES and TEMPS, 39, for CBASIC, COUNTDOWN
+# and DICE, 18, for COMPLEX; MAKE makes them); PEOPLE.DAT
 # and PEOPLE.DBF are POLYSORT's and EDITDAT's input; CAVE (forth64) needs
 # the C64's FORTH; GAME.SN64 FORTH's
 # JUKEBOX's; ALJABR's demos (step 1: lines to type; no C128 build yet,
-# so on the languages' disk only), XBASE's programs (text) and tables, CBASIC's programs; then the
+# so on the languages' disk only), XBASE's programs (text) and tables, CBASIC's programs (tokenized: BASIC
+# runs them too); then the
 # benchmarks (NAME.BAS CBASIC's text, NAME the same for BASIC),
 # each in FORTRAN, COBOL, APL, FORTH and BASIC V2 (docs/LANGUAGES.md)
 folder fortran
 glob languages/disk/fortran/*.for %.for,u
 if DISK=languages
-each languages/disk/fortran/%.prg % bounce breakout catch countdown dice guess hello music paint primes quiz stars
+each languages/disk/fortran/%.prg % bounce breakout catch guess hello music paint primes quiz stars
 end
 folder cobol
 glob languages/disk/cobol/*.cbl %.cbl,u
@@ -37,7 +39,7 @@ folder xbase
 glob languages/disk/xbase/*.xb64 %.xb64,u
 glob languages/disk/xbase/*.dbf %.dbf,s
 folder cbasic
-glob languages/disk/cbasic/*.bas %.bas,u
+each cbas_%.prg %.bas languages/cbasic/examples/*.bas
 end
 folder benchmarks
 glob languages/disk/benchmarks/*.for %.for,u

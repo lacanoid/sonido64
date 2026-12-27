@@ -67,6 +67,7 @@ The user: "we need to make them a bit like a game, where a user can come back ag
 - **The last card** has the score, the best and the stars on row 2 (keep it free); from there back to the first card a new run begins.
 - **CARDS.SAV** (SEQ, on the stack's drive), written when the last card is reached with a better score, or the first time: `CSV`, 1, the count, three zeros, then 16 bytes a stack: its name (12), the best (2), the stars, the runs. 40 stacks. A disk that cannot be written: `SCORE NOT KEPT:` and why. `make u64` keeps the file when it puts a new lessons disk on the U64.
 - **The page** (F5; C= + O the file chooser): every `.CRD` of the drive but HOME, stars and best score; the first one not done yet is chosen.
+- **As the shell at start**: PREFS, SHELL AT START, CARDS: a disk that opens in its lessons (it opens HOME.CRD).
 - **HOME.CRD** is a stack like any other (`lessons/home.txt`): a card for each part of the course, a button a lesson.
 
 ## The file

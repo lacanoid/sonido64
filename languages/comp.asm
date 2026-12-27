@@ -18,11 +18,13 @@ MS   = $19
 MD   = $1B
 MC   = $1D
 LXT  = $1F
+KP   = MD                      ; (0.26, REAL) the constants' table (real.asm)
 
 T_EOL = 0
 T_NUM = 1
 T_ID  = 2
 T_STR = 3
+T_REAL = 4              ; (0.26) 1.5: its 5 bytes in RCON (real.asm)
 T_POW = $80
 T_EQ  = $81
 T_NE  = $82
@@ -45,6 +47,9 @@ L_CONST = 1
 L_SCALAR = 2
 L_IND = 3
 L_ADDR = 4
+L_RVAR = 5              ; REALs in memory at LADDR: a variable,
+L_RCON = 6              ;  a constant,
+L_RPTR = 7              ;  a dummy (its address at LADDR)
 C_IF = 1
 C_DO = 2
 C_WHILE = 3
@@ -78,6 +83,9 @@ co1:    STA DEV
         STA C15
         STA RUNF
         STA FNLEN
+.ifdef FREAL
+        STA RUSED
+.endif
         JSR shstart             ; KEEP: back from a program we ran?
         CMP #1
         BNE co2
@@ -137,6 +145,12 @@ mloop:  LDA #0
 
 nmrepl: LDX qu_sp
         TXS
+.ifdef FREAL
+        LDA RUSED               ; (a program with REALs: the ROM out again)
+        BEQ nmr1
+        JSR rl_off
+nmr1:
+.endif
         JMP mready
 getline: JSR edwait             ; (0.80) the line typed, up to RETURN
         LDX #0
@@ -1403,7 +1417,16 @@ dstatus: JSR io_slow             ; a command (SETNAM) and its answer
         JSR dsread
         LDA #15
         JMP CLOSE
-dsread: LDX #15
+dsread: LDA #0                  ; there at all? The KERNAL would wait for it
+        STA STATUS              ;  for ever when another drive is on the bus
+        LDA DEV
+        JSR LISTEN
+        LDA #$6F
+        JSR SECOND
+        JSR UNLSN
+        LDA STATUS
+        BMI dsnd
+        LDX #15
         JSR CHKIN
         BCS dsnd
         LDY #0
@@ -1551,7 +1574,8 @@ ldbuf:  LDA #<LDBUF
 c_load: JSR takename
 lnamed: JSR rt_prs              ; (0.21; the user: "languages should display
         .byte "LOADING...",0    ;  a message when loading a program as this
-        JSR addext              ;  tends to take long"; a dot each 25.6 lines)
+        JSR pginit              ;  tends to take long"; how far: pgstep)
+        JSR addext
         JSR ropen
         BCC lo_ok
         LDA EXTF
@@ -1617,7 +1641,8 @@ lo_end: JSR rt_fend
         LDA #2
         JSR rt_fclose
         JSR close15
-        LDA #13                 ; LOADING...'s line ends
+        JSR pglines             ; LOADING... 57 LINES
+        LDA #13
         JSR CHROUT
         LDA CUTN
         BEQ lo_e1
@@ -1655,11 +1680,56 @@ lsl1:   LDA #<IBUF
         STA LNUM
         BCC lsl2
         INC LNUM+1
-        LDA #'.'                ; a dot each 256 of LNUM: each 25.6 lines
-        JSR CHROUT
 lsl2:   LDA #0
         STA TLEN
+; how far (0.86; the user: "something distinctive petscii ... that works in
+; upper and lowercase. perhaps a block that gets filled in 8 steps ...
+; followed by a number"): pgstep a line more: each fourth a step of the
+; block and the lines so far, where the cursor is and stays. pginit: none
+; yet. pglines: " 57 LINES" over it
+pgstep: INC PGN
+        BNE pgs1
+        INC PGN+1
+pgs1:   LDA PGN
+        AND #3
+        BNE pgs9
+        SEC
+        JSR PLOT                ; (X the row, Y the column)
+        STX PGX
+        STY PGY
+        LDA #32
+        JSR CHROUT
+        LDA PGN
+        LSR A
+        LSR A
+        AND #7
+        TAX
+        LDA #$92
+        CPX #4                  ; (the fuller four: others, reversed)
+        BCC pgs2
+        LDA #$12
+pgs2:   JSR CHROUT
+        LDA pgblk,X
+        JSR CHROUT
+        LDA #$92
+        JSR CHROUT
+        JSR pgnum
+        LDX PGX
+        LDY PGY
+        CLC
+        JMP PLOT
+pglines: JSR pgnum
+        JSR rt_prs
+        .byte " LINES",0
+pgs9:   RTS
+pgnum:  LDA PGN
+        LDX PGN+1
+        JMP rt_pri
+pginit: LDA #0
+        STA PGN
+        STA PGN+1
         RTS
+pgblk:  .byte $A4,$AF,$B9,$A2,$B8,$B7,$A3,$20
 
 ; (0.17) the file worked on: CURNM (CURLEN, 0: none) on drive CURDEV, set by
 ; LOAD (and a file from the shell), SAVE and NEW "NAME"; NEW clears it
@@ -1881,11 +1951,30 @@ cm3:    JSR mkscr
         CMP #20
         BCC cm4
         JMP derr
-cm4:    JSR hswap
+cm4:
+.ifdef FREAL
+        LDA #32                 ; (REAL's routines go to $C000: #TE)
+        LDX RUSED
+        BEQ cm4e
+        LDA #'E'
+cm4e:   STA proghdr+PHE1
+        STA proghdr+PHE2
+.endif
+        JSR hswap
         LDA #<rt_main
         STA entry+1
         LDA #>rt_main
         STA entry+2
+.ifdef FREAL
+        LDA RUSED               ; (the REAL routines go with it)
+        BEQ cm4a
+        JSR rmake
+        LDA MKENT
+        STA entry+1
+        LDA MKENT+1
+        STA entry+2
+cm4a:
+.endif
         LDA #0
         LDX #0
         JSR mkopn
@@ -2407,6 +2496,11 @@ ewc9:   RTS
 
 c_bye:  JMP shquit
 
+.ifdef FREAL
+c_help: LDY #10                 ; (its text and what follows: cplx.asm)
+        JSR ioget
+        JMP LDBUF
+.else
 c_help: JSR rt_prs
         .byte 13,"EDIT: 10 PRINT *, 'HI'  (10=LINE NO.)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
@@ -2430,6 +2524,7 @@ c_help: JSR rt_prs
         .byte "  WRITE (2,*) X  READ (2,*) X  CLOSE (2)",13,0
         JSR keyhelp
         JMP cmdok
+.endif
 
 ; the function keys (docs/LANGUAGES.md; the same in the three languages):
 ; what each types, F1-F8, and the line that names them
@@ -2817,6 +2912,10 @@ singles: .byte 40,41,43,44,45,58,61
 lexnum: LDA #0
         STA TOKV
         STA TOKV+1
+.ifdef FREAL
+        STA LXOV
+        JSR lxs
+.endif
 ln1:    LDY #0
         LDA (TP),Y
         SEC
@@ -2842,17 +2941,106 @@ ln1:    LDY #0
         STA TOKV+1
         ASL TOKV
         ROL TOKV+1
+.ifdef FREAL
+        ROL LXOV                ; (past 65535)
+.endif
         PLA
         CLC
         ADC TOKV
         STA TOKV
         BCC ln2
         INC TOKV+1
+.ifdef FREAL
+        BNE ln2
+        INC LXOV
+.endif
 ln2:    JSR inctp
         JMP ln1
 ln9:    LDA #T_NUM
         STA TOK
+.ifdef FREAL
+        LDA CURLINE+1           ; (at the prompt: a line's number)
+        CMP #$FF
+        BEQ ln9x
+        LDA LXOV                ; too big for an integer: a REAL
+        BNE lnr
+        SEC
+        LDA TP
+        SBC LXS
+        CMP #6
+        BCS lnr
+        LDY #0
+        LDA (TP),Y
+        CMP #'.'
+        BNE ln9a
+        INY                     ; 1.5, 1., 1.E5; not 1.EQ.
+        LDA (TP),Y
+        JSR isletter
+        BCC lnr
+ln9a:   JSR lxexp
+        BCC ln9x
+lnr:    JSR rneed
+        JMP lexreal
+; lxs: LXS where the number starts; lxexp: C set: an exponent at (TP),Y
+lxs:    LDA TP
+        STA LXS
+        LDA TP+1
+        STA LXS+1
         RTS
+lxexp:  LDA (TP),Y
+        CMP #'E'
+        BNE lxe9
+        INY
+        LDA (TP),Y
+        CMP #'+'
+        BEQ lxe8
+        CMP #'-'
+        BEQ lxe8
+        SEC
+        SBC #48
+        CMP #10
+        BCS lxe9
+lxe8:   SEC
+        RTS
+lxe9:   CLC
+.endif
+ln9x:   RTS
+; rneed: REALs are used: their routines at $C000 whole (a program may have
+; POKEd there)? then the compiler's tables for them
+.ifdef FREAL
+rneed:  LDA RUSED
+        BNE rnd9
+        TAY
+        JSR sumck
+        INC RUSED
+        JMP rinit
+; sumck: rsum's Y: up to, from, the sum there should be
+sumck:  LDX #0
+        STX SHS1
+        STX SHS2
+smk1:   LDA rsum,Y
+        STA ARG,X
+        INY
+        INX
+        CPX #4
+        BNE smk1
+        TYA
+        PHA
+        JSR shadd
+        PLA
+        TAY
+        LDA SHS1
+        CMP rsum,Y
+        BNE rnd8
+        LDA SHS2
+        CMP rsum+1,Y
+        BEQ rnd9
+rnd8:   JSR cerr
+        .byte "FORTRAN OVERWRITTEN: LOAD IT AGAIN",0
+rsum:   .word RREND,RL0,0       ; (the sums: build.py)
+        .word COVEND,COVL,0,CXEND,CXR,0
+rnd9:   RTS
+.endif
 
 lexid:  LDX #0
 li1:    LDY #0
@@ -2905,6 +3093,25 @@ lserr:  JSR cerr
         .byte "STRING",0
 
 lexdot: JSR inctp
+        LDY #0                  ; .5
+        LDA (TP),Y
+        SEC
+        SBC #48
+        CMP #10
+.ifdef FREAL
+        BCS ldt1
+        JSR lxs                 ; (from the point)
+        LDA LXS
+        BNE ldt2
+        DEC LXS+1
+ldt2:   DEC LXS
+        JMP lnr
+ldt1:
+.else
+        BCS ldt1
+        JMP noreal
+ldt1:
+.endif
         JSR lexid
         LDY #0
         LDA (TP),Y
@@ -2992,6 +3199,9 @@ pp1:    LDA (TP),Y
 pp2:    SEC
         RTS
 
+comma:  LDA #','
+        .byte $2C               ; (BIT abs: the LDA skipped)
+rparen: LDA #')'
 expect: CMP TOK
         BNE synerr
         JMP next
@@ -3181,6 +3391,7 @@ e_argv: STA TMPW
 ejrt:   JMP ejsr
 knone:  LDA #L_NONE
         STA LKIND
+        STA ETYP
         RTS
 
 ; chain of forward JMPs: Z1 points to 2-byte chain head
@@ -3245,6 +3456,8 @@ clrunit: LDA #0
         STA NLAB
         STA NLFIX
         STA NCTL
+        STA RTD
+        STA RTM
         RTS
 alloc2: LDA #2
         LDX #0
@@ -3309,12 +3522,39 @@ adl2:   LDA NAME,Y
         STA (SYM),Y
         INC NLOC
         RTS
-newvar: JSR alloc2
+newvar:
+.ifdef FREAL
+        JSR ntype
+        PHA
+        JSR allocty
+        PLA
+        ORA #K_VAR
+.else
+        JSR alloc2
         LDA #K_VAR
+.endif
         JMP addloc
 symkind: LDY #6
         LDA (SYM),Y
+.ifdef FREAL
+        AND #$3F                ; (bit 7: REAL, 6 with it: COMPLEX)
+.endif
         RTS
+.ifdef FREAL
+symtyp: LDY #6
+        LDA (SYM),Y
+        AND #$C0
+        RTS
+; ntype: A = $80 when NAME is REAL, $C0 COMPLEX (as declared now, or IMPLICIT's rule), 0
+ntype:  LDA DCLT
+        BNE ntp1
+        LDA RUSED
+        BEQ ntp1
+        LDX NAME
+        LDA IMPT-65,X
+ntp1:   AND #$C0
+        RTS
+.endif
 symaddr: LDY #8
         LDA (SYM),Y
         TAX
@@ -3322,40 +3562,24 @@ symaddr: LDY #8
         LDA (SYM),Y
         RTS
 
-procptr: STA Z1
-        ASL
-        STA TMPW2
-        LDA Z1
-        ASL
-        ASL
-        ASL
+procptr: LDX #<PROCS           ; (32 of PROCN bytes)
+        STX Z1
+        LDX #>PROCS
+        STX Z1+1
+        TAX
+        BEQ ppt9
+ppt1:   LDA Z1
         CLC
-        ADC TMPW2
+        ADC #PROCN
         STA Z1
-        LDA #0
-        ADC #0
-        STA Z1+1
-        CLC
-        LDA Z1
-        ADC #<PROCS
-        STA Z1
-        LDA Z1+1
-        ADC #>PROCS
-        STA Z1+1
-        RTS
+        BCC ppt2
+        INC Z1+1
+ppt2:   DEX
+        BNE ppt1
+ppt9:   RTS
 findproc: STA FPK
-        LDA #0
-        STA FPI
-fp1:    LDA FPI
-        CMP NPROC
-        BEQ fpnew
-        JSR procptr
-        LDY #5
-fp2:    LDA (Z1),Y
-        CMP NAME,Y
-        BNE fp3
-        DEY
-        BPL fp2
+        JSR pfind
+        BCC fpnew
         LDY #6
         LDA (Z1),Y
         CMP FPK
@@ -3363,9 +3587,27 @@ fp2:    LDA (Z1),Y
         JMP rederr
 fp2a:   LDA FPI
         RTS
+; pfind: C set: NAME is a routine's (FPI, Z1)
+pfind:  LDA #0
+        STA FPI
+fp1:    LDA FPI
+        CMP NPROC
+        BEQ fpnf
+        JSR procptr
+        LDY #5
+fp2:    LDA (Z1),Y
+        CMP NAME,Y
+        BNE fp3
+        DEY
+        BPL fp2
+        SEC
+        RTS
+fpnf:   CLC
+        RTS
 fp3:    INC FPI
         JMP fp1
-fpnew:  CMP #32
+fpnew:  LDA FPI
+        CMP #32
         BCC fp4
         JMP toomany
 fp4:    JSR procptr
@@ -3385,6 +3627,13 @@ fp5:    LDA NAME,Y
         INY
         LDA #$FF
         STA (Z1),Y
+.ifdef FREAL
+        LDA #0                  ; bits 7, 6 the result's type, 4 known, 5
+fp6:    INY                     ;  the arguments' types known: a bit each;
+        STA (Z1),Y              ;  the line of the first call (real.asm);
+        CPY #14                 ;  the COMPLEX ones' bits
+        BNE fp6
+.endif
         INC NPROC
         LDA FPI
         RTS
@@ -3657,211 +3906,252 @@ chkls3: CLC
         RTS
 ck9:    CLC
         RTS
-; emit "JSR routine" from table of 2-byte addresses, index in A
-bsave:  PHA
-        JSR bpush
-        STA Z2
-        PLA
-        TAY
-        LDA Z2
-        RTS
-
-e_or:   JSR e_and
-eo1:    LDA TOK
-        CMP #T_OR
-        BNE eo9
-        JSR next
-        JSR bpush
+; ex: an expression, its operators of level A and up (optab's; 3 .NOT., 5
+; a sign before it): the value's code, the right one's after the left one's
+e_or:   LDA #1
+ex:     STA EXL
         PHA
-        TXA
-        PHA
-        JSR e_and
-        PLA
-        TAX
-        PLA
-        JSR bfin
-        LDA #<rt_lor
-        LDX #>rt_lor
-        JSR ejsr
-        JSR knone
-        JMP eo1
-eo9:    RTS
-
-e_and:  JSR e_not
-ea1:    LDA TOK
-        CMP #T_AND
-        BNE ea9
-        JSR next
-        JSR bpush
-        PHA
-        TXA
-        PHA
-        JSR e_not
-        PLA
-        TAX
-        PLA
-        JSR bfin
-        LDA #<rt_land
-        LDX #>rt_land
-        JSR ejsr
-        JSR knone
-        JMP ea1
-ea9:    RTS
-
-e_not:  LDA TOK
+        LDX EXL
+        LDA TOK
         CMP #T_NOT
-        BNE e_rel
+        BNE ex1
+        CPX #4
+        BCS ex3
         JSR next
-        JSR e_not
+        LDA #3
+        JSR ex
+.ifdef FREAL
+        JSR etruth
+.endif
         LDA #<rt_not
         LDX #>rt_not
         JSR ejsr
-        JMP knone
-
-e_rel:  JSR e_add
-        LDA TOK
-        CMP #T_EQ
-        BCC er9
-        CMP #T_GE+1
-        BCS er9
-        PHA
+        JSR knone
+        JMP exl
+ex1:    CPX #6
+        BCS ex3
+        CMP #'-'
+        BNE ex2
         JSR next
-        JSR bpush
+        LDA #6
+        JSR ex
+        JSR eneg
+        JMP exl
+ex2:    CMP #'+'
+        BNE ex3
+        JSR next
+        LDA #6
+        JSR ex
+        JMP exl
+ex3:    JSR e_prim
+exl:    PLA
+        STA EXL
+        LDX #OPN4-4
+exl1:   LDA optab,X
+        CMP TOK
+        BEQ exl2
+        DEX
+        DEX
+        DEX
+        DEX
+        BPL exl1
+exl9:   RTS
+exl2:   LDA optab+1,X
+        CMP EXL
+        BCC exl9
+        LDA EXL
         PHA
         TXA
         PHA
-        JSR e_add
+.ifdef FREAL
+        CPX #O_AND4            ; .AND. .OR.: 0 or not
+        BCC exl3
+        JSR etruth
+        PLA
+        PHA
+        TAX
+exl3:
+.endif
+        LDA optab+1,X           ; (** from the right)
+        CMP #7
+        BCS exl4
+        ADC #1
+exl4:   JSR bside
+        PLA
+        TAX
+.ifdef FREAL
+        CPX #O_AND4
+        BCC exl5
+        PHA
+        JSR etruth
+        PLA
+        TAX
+exl5:   LDA ETYP
+        ORA LTY
+        BPL exl6
+        TXA
+        LSR
+        LSR
+        JSR rbin
+        JMP exl
+exl6:
+.endif
+        LDA optab+2,X
+        PHA
+        LDA optab+3,X
+        PHA
+        LDA BPT
+        LDX BPT+1
+        JSR bfin
         PLA
         TAX
         PLA
-        JSR bfin
-        PLA
-        SEC
-        SBC #T_EQ
-        ASL
-        TAY
-        LDA reltab,Y
-        LDX reltab+1,Y
         JSR ejsr
-        JMP knone
-er9:    RTS
-reltab: .word rt_eq,rt_ne,rt_lt,rt_le,rt_gt,rt_ge
-
-e_add:  LDA TOK
-        CMP #'-'
-        BNE ead1
+        JSR knone
+        JMP exl
+; bside: the value just read kept (BPT where; a REAL: LTY, LAD), the
+; operator passed, the right one's code, of level A and up. bcomma: both
+; of a function's, after the comma
+bcomma: LDA #','
+        CMP TOK
+        BEQ bsi0
+        JMP synerr
+bsi0:   LDA #1
+bside:  STA EXL
         JSR next
-        JSR e_term
+        LDA CP
+        STA BPT
+        LDA CP+1
+        STA BPT+1
+.ifdef FREAL
+        LDA ETYP
+        BEQ bsi1
+        JSR rbinl
+        JMP bsi3
+bsi1:   LDX LKIND               ; (an integer; 1 a constant, 3 below 0)
+        CPX #L_CONST
+        BNE bsi2
+        LDA CNEG
+        SEC
+        ROL
+bsi2:   STA LTY
+.endif
+        JSR epush
+bsi3:   LDX #BSTN-1
+bsi4:   LDA BPT,X
+        PHA
+        DEX
+        BPL bsi4
+        LDA EXL
+        JSR ex
+        LDX #0
+bsi5:   PLA
+        STA BPT,X
+        INX
+        CPX #BSTN
+        BNE bsi5
+        RTS
+; eneg: the value's sign changed (a constant's where it stands)
+eneg:
+.ifdef FREAL
+        LDA ETYP
+        BEQ eng1
+        LDX #TY_NEG
+        JSR ejty
+        LDA #L_NONE
+        STA LKIND
+        RTS
+eng1:
+.endif
         LDA LKIND
         CMP #L_CONST
-        BNE ead0
-        ; fold: negate constant in place (A9 lo A2 hi at LSTART)
+        BNE eng2
         LDA LSTART
         STA Z2
         LDA LSTART+1
         STA Z2+1
-        LDY #1
-        LDA (Z2),Y
-        TAX
         LDY #3
         LDA (Z2),Y
-        STA TMPW
-        TXA
-        LDX TMPW
+        TAX
+        LDY #1
+        LDA (Z2),Y
         JSR rt_neg
         LDY #1
         STA (Z2),Y
         TXA
         LDY #3
         STA (Z2),Y
-        JMP ead2
-ead0:   LDA #<rt_neg
+.ifdef FREAL
+        LDA CNEG
+        EOR #1
+        STA CNEG
+.endif
+        RTS
+eng2:   LDA #<rt_neg
         LDX #>rt_neg
         JSR ejsr
-        JSR knone
-        JMP ead2
-ead1:   CMP #'+'
-        BNE ead1a
-        JSR next
-ead1a:  JSR e_term
-ead2:   LDA TOK
-        CMP #'+'
-        BEQ ead3
-        CMP #'-'
-        BEQ ead3
-        RTS
-ead3:   PHA
-        JSR next
-        JSR bpush
-        PHA
-        TXA
-        PHA
-        JSR e_term
-        PLA
-        TAX
-        PLA
-        JSR bfin
-        PLA
-        CMP #'+'
-        BNE ead4
-        LDA #<rt_add
-        LDX #>rt_add
-        JMP ead5
-ead4:   LDA #<rt_sub
-        LDX #>rt_sub
-ead5:   JSR ejsr
-        JSR knone
-        JMP ead2
-
-e_term: JSR e_fac
-et1:    LDA TOK
-        CMP #'*'
-        BEQ et2
-        CMP #'/'
-        BEQ et2
-        RTS
-et2:    PHA
-        JSR next
-        JSR bpush
-        PHA
-        TXA
-        PHA
-        JSR e_fac
-        PLA
-        TAX
-        PLA
-        JSR bfin
-        PLA
-        CMP #'*'
-        BNE et3
-        LDA #<rt_mul
-        LDX #>rt_mul
-        JMP et4
-et3:    LDA #<rt_div
-        LDX #>rt_div
-et4:    JSR ejsr
-        JSR knone
-        JMP et1
-
-e_fac:  JSR e_prim
-        LDA TOK
-        CMP #T_POW
-        BNE ef9
-        JSR next
-        JSR bpush
-        PHA
-        TXA
-        PHA
-        JSR e_fac
-        PLA
-        TAX
-        PLA
-        JSR bfin
-        LDA #<rt_pow
-        LDX #>rt_pow
-        JSR ejsr
         JMP knone
-ef9:    RTS
+; the operators: the token, the level, the integers' routine; their numbers
+OPN4   = 52                     ; (4 bytes each)
+O_SUB  = 1
+O_EQ   = 3
+O_DIV  = 9
+O_POW  = 10
+O_AND4 = 44
+O_MOD  = 13                     ; (functions of two: real.asm's rops)
+O_MIN  = 14
+O_MAX  = 15
+O_SIGN = 16
+O_ATAN2 = 17
+optab:  .byte '+',5
+        .word rt_add
+        .byte '-',5
+        .word rt_sub
+        .byte '*',6
+        .word rt_mul
+        .byte T_EQ,4
+        .word rt_eq
+        .byte T_NE,4
+        .word rt_ne
+        .byte T_LT,4
+        .word rt_lt
+        .byte T_LE,4
+        .word rt_le
+        .byte T_GT,4
+        .word rt_gt
+        .byte T_GE,4
+        .word rt_ge
+        .byte '/',6
+        .word rt_div
+        .byte T_POW,7
+        .word rt_pow
+        .byte T_AND,2
+        .word rt_land
+        .byte T_OR,1
+        .word rt_lor
+.ifdef FREAL
+; e_int: an expression where only an integer will do: a REAL cut to one;
+; etruth: a REAL's sign, for IF and the logical ones
+e_int:  JSR e_or
+wantint: LDA ETYP
+        BEQ wni9
+        JSR trlc
+        LDA #<rl_f2i
+        LDX #>rl_f2i
+wni1:   JSR ejsr
+        JMP knone
+etruth: LDA ETYP
+        BEQ wni9
+        ASL
+        BMI etr1
+        LDA #<rl_sgn
+        LDX #>rl_sgn
+        BNE wni1
+etr1:   JMP tyerr
+wni9:   RTS
+.else
+e_int = e_or
+.endif
 
 e_prim: LDA TOK
         CMP #T_NUM
@@ -3873,6 +4163,8 @@ ep0:    LDY CP
         LDY CP+1
         STY LSTART+1
         JSR e_ldc
+        JSR knone
+        STA CNEG
         LDA #L_CONST
         STA LKIND
         JMP next
@@ -3894,11 +4186,29 @@ ep3:    CMP #'('
         LDA #0
         STA ARGCTX
         JSR e_or
+.ifdef FREAL
+        LDA TOK                 ; (1.5, -2.0)
+        CMP #','
+        BNE ep3a
+        BIT CUSED
+        BVS ep3b
+        JSR cerr
+        .byte "NO COMPLEX DECLARED",0
+ep3b:   JSR cpair
+ep3a:
+.endif
         PLA
         STA ARGCTX
-        LDA #')'
-        JMP expect
-ep4:    CMP #T_ID
+        JMP rparen
+ep4:
+.ifdef FREAL
+        CMP #T_REAL
+        BNE ep5
+        JSR econst
+        JMP next
+ep5:
+.endif
+        CMP #T_ID
         BEQ e_id
         JMP synerr
 
@@ -3912,11 +4222,31 @@ e_id:   JSR peekparen
         BEQ ei0
         JMP e_call
 ei0:    JSR newvar
-ei1:    JSR symkind
+ei1:
+.ifdef FREAL
+        JSR symtyp
+        STA ETYP
+        STA ECTY
+        JSR symkind
+        LDX ETYP
+        BEQ ei1b
+        CMP #K_DVAR+1
+        BCS ei3
+        JMP rid
+ei1b:
+.else
+        JSR symkind
+.endif
         CMP #K_VAR
         BNE ei2
         LDA PAREN
         BEQ ei1a
+.ifdef FREAL
+        LDA RUSED               ; (INTEGER F, then F(X): a function)
+        BEQ ei1c
+        JMP e_calld
+ei1c:
+.endif
         JMP notarr
 ei1a:   JSR symaddr
         STA LADDR
@@ -3962,10 +4292,18 @@ ei4e:   LDA #L_ADDR
         STA LKIND
         RTS
 ei5:    JSR subscr
+.ifdef FREAL
+        JSR symtyp
+        STA ETYP
+        BEQ ejld
+        LDX #TY_LDX
+        JSR ejty
+        JMP ejl2
+.endif
 ejld:   LDA #<rt_ld
         LDX #>rt_ld
         JSR ejsr
-        LDA #L_IND
+ejl2:   LDA #L_IND
         STA LKIND
         RTS
 
@@ -3982,16 +4320,15 @@ subscr: LDA SYM
         LDA #0
         STA ARGCTX
         JSR next
-        JSR e_or
+        JSR e_int
         PLA
         PHA
         BEQ sb0
         LDA #','                ; B(I,J), column-major: AX = I, ARG = J
         JSR expect
         JSR epush
-        JSR e_or
-        JSR eseq
-        .byte 7,$85,$FB,$86,$FC,$68,$AA,$68
+        JSR e_int
+        JSR bfpop
 sb0:    LDA #')'
         JSR expect
         PLA
@@ -4007,6 +4344,10 @@ sb0:    LDA #')'
         BEQ sb0a
         CMP #K_ARR
         BNE sb0b
+.ifdef FREAL
+        JSR symtyp              ; (a REAL one's has none)
+        BNE sb0b
+.endif
         JSR symaddr             ; an array's own: its column table (rt_ea2)
         STA TMPW
         STX TMPW+1
@@ -4036,7 +4377,7 @@ sb0b:   LDA #$A0                ; a dummy: I + (J-1)*N1, as 1-D
         LDA #<rt_ix2
         LDX #>rt_ix2
         JSR ejsr
-        LDA #K_DARR
+        JSR symkind
 sb0a:   CMP #K_ARR
         BNE sb1
         JSR symaddr
@@ -4044,68 +4385,163 @@ sb0a:   CMP #K_ARR
         JMP sb2
 sb1:    JSR symaddr
         JSR e_argv
-sb2:    LDA #<rt_ea
+sb2:
+.ifdef FREAL
+        JSR symtyp
+        BEQ sb2r
+        LDX #TY_EA
+        JMP ejty
+sb2r:
+.endif
+        LDA #<rt_ea
         LDX #>rt_ea
         JMP ejsr
 
 ; NAME( ... ) in an expression that is not an array: intrinsic or user function
-e_call: LDA #<ifuntab
+e_call:
+.ifdef FREAL
+        LDA #$FF
+        STA ECTY
+e_calld:                        ; (ECTY: its type, declared here)
+.endif
+        LDA #<ifuntab
         STA Z0
         LDA #>ifuntab
         STA Z0+1
         JSR lookup
-        BCC ec_user
+.ifdef FREAL
+        BCS ec_in
+        JSR pfind               ; the program's own before the new ones
+        BCS ec_usr
+        JSR rneed
+        LDA #<rfuntab
+        STA Z0
+        LDA #>rfuntab
+        STA Z0+1
+        JSR lookup
+        BCS ec_rl
+        BIT CUSED
+        BVC ec_usr
+        JMP cfind
+ec_rl:  JMP rintr
+.else
+        BCS ec_in
+.endif
+ec_usr: JMP ec_user
+ec_in:
         LDA ARGCTX
         PHA
-        LDA #0
-        STA ARGCTX
-        LDY #2
+        LDY #0
+        STY ARGCTX
+        LDA (Z0),Y              ; how many, and rops' number * 4 (0: integers)
+        PHA
+        INY
+        INY
         LDA (Z0),Y
         PHA
         DEY
         LDA (Z0),Y
         PHA
-        LDY #0
-        LDA (Z0),Y
-        STA ICN
         JSR next
         JSR next
-        LDA ICN
+        PLA
+        STA ICA
+        PLA
+        STA ICA+1
+        PLA
         BEQ ec0
-        CMP #1
+        PHA                     ; (kept while the arguments are read)
+        LDA ICA+1
+        PHA
+        LDA ICA
+        PHA
+        JSR e_or
+        JSR ecint
+        AND #2
         BEQ ec1
-        JSR e_or
-        JSR epush
-        LDA #','
-        JSR expect
-        JSR e_or
-        JSR eseq
-        .byte 7,$85,$FB,$86,$FC,$68,$AA,$68
-        JMP ec0
-ec1:    JSR e_or
-ec0:    LDA #')'
-        JSR expect
+        JSR bcomma
+        JSR ecint
+.ifdef FREAL
+        LDA ETYP
+        ORA LTY
+        BPL ec2
         PLA
-        STA TMPW
         PLA
-        TAX
-        LDA TMPW
+        PLA
+        LSR
+        LSR
+        JSR rbin
+        JMP ec9
+ec2:
+.endif
+        JSR bfpop
+ec1:    PLA
+        STA ICA
+        PLA
+        STA ICA+1
+        PLA
+.ifdef FREAL
+        LDA ETYP
+        BEQ ec0
+        LDX #TY_ABS             ; (ABS of a REAL)
+        JSR ejty
+        JSR rres
+        JMP ec9
+.endif
+ec0:    LDA ICA
+        LDX ICA+1
         JSR ejsr
-        PLA
+        JSR knone
+ec9:    PLA
         STA ARGCTX
-        JMP knone
+        JMP rparen
+; ecint: A how many of the function whose arguments are read (on the stack,
+; under its address); one of integers only: the argument made one
+ecint:  TSX
+        LDA $0105,X
+.ifdef FREAL
+        CMP #4
+        BCS eci1
+        JSR wantint
+        TSX
+        LDA $0105,X
+eci1:
+.endif
+        RTS
 ec_user: LDA #2
         JSR findproc
         PHA
+.ifdef FREAL
+        LDA #0
+        STA FTYP
+        LDA RUSED
+        BEQ ecu1
+        JSR rftyp
+ecu1:   LDA FTYP
+        PHA
+.endif
         JSR next
         JSR callargs
+.ifdef FREAL
+        PLA
+        STA FTYP
+.endif
         PLA
         JSR fincall
+.ifdef FREAL
+        JSR knone
+        LDA FTYP
+        STA ETYP
+        RTS
+.else
         JMP knone
+.endif
 
 ; parse ( args ) of a user procedure; pushes each argument address at run time
 callargs: LDA #0
         STA NARGS
+        STA ATM
+        STA ATC
         LDA TOK
         CMP #'('
         BNE ca9
@@ -4118,7 +4554,24 @@ ca1:    LDA NARGS
         BCC ca2
         JMP argerr
 ca2:    PHA
+.ifdef FREAL
+        LDA ATM
+        PHA
+        LDA ATC
+        PHA
         JSR onearg
+        PLA
+        STA ATC
+        PLA
+        STA ATM
+        LDA ETYP
+        ASL
+        ROL ATM
+        ASL
+        ROL ATC
+.else
+        JSR onearg
+.endif
         PLA
         CLC
         ADC #1
@@ -4170,7 +4623,14 @@ oa2:    CMP #L_IND
 oa2a:   JMP epush
 oa4:    CMP #L_ADDR
         BEQ oa2a
-oa3:    JSR alloc2
+oa3:
+.ifdef FREAL
+        LDA ETYP
+        BEQ oa5
+        JMP ronea
+oa5:
+.endif
+        JSR alloc2
         LDA TMPW
         PHA
         LDA TMPW+1
@@ -4196,7 +4656,14 @@ fincall: STA FPI
 fc1:    CMP NARGS
         BEQ fc2
         JMP argerr
-fc2:    LDA NARGS
+fc2:
+.ifdef FREAL
+        LDA RUSED
+        BEQ fc2a
+        JSR rmask
+fc2a:
+.endif
+        LDA NARGS
         STA FCI
 fc3:    LDA FCI
         BEQ fc4
@@ -4247,7 +4714,12 @@ fc5:    JMP ejsr
 compile: TSX
         STX CSP
         JSR rt_prs              ; (0.20, the user: "language compilers should say
-        .byte "COMPILING...",13,0 ;  \"compiling...\" when compiling")
+        .byte "COMPILING...",0  ;  \"compiling...\" when compiling")
+        JSR pginit
+        LDA TIME+2
+        STA PGT
+        LDA TIME+1
+        STA PGT+1
 .ifdef FBANK1
         JSR s1out               ; (0.24) the source to bank 1, the room ours
 .endif
@@ -4262,6 +4734,18 @@ compile: TSX
         STA ARGCTX
         STA CURLINE
         STA CURLINE+1
+        STA DCLT
+.ifdef FREAL
+        STA RUSED
+        STA CUSED
+        LDA #<CTABS
+        STA KP
+        STA KTOP
+        LDA #>CTABS
+        STA KP+1
+        STA KTOP+1
+        JSR prescan
+.endif
         JSR clrunit
         LDA #<OBJ
         STA CP
@@ -4283,6 +4767,15 @@ compile: TSX
         LDA #0
         TAX
         JSR ejmp
+.ifdef FREAL
+        BIT CUSED               ; (COMPLEX's routines are there: cneed)
+        BVC cp0
+        LDA #<CXTOP
+        STA CP
+        LDA #>CXTOP
+        STA CP+1
+cp0:
+.endif
 .ifdef FBANK1
         LDA #<SRC1              ; (0.24) a line at a time from bank 1
         STA LP
@@ -4308,34 +4801,11 @@ cp1:    JSR s1line
         INC LP+1
         JMP cp1
 .else
-        LDA #<SRC
-        STA LP
-        LDA #>SRC
-        STA LP+1
-cp1:    LDY #0
-        LDA (LP),Y
+        JSR lpfirst
+cp1:    JSR lpline
         BEQ cp9
-        INY
-        LDA (LP),Y
-        STA CURLINE
-        INY
-        LDA (LP),Y
-        STA CURLINE+1
-        CLC
-        LDA LP
-        ADC #3
-        STA TP
-        LDA LP+1
-        ADC #0
-        STA TP+1
         JSR cline
-        LDY #0
-        CLC
-        LDA LP
-        ADC (LP),Y
-        STA LP
-        BCC cp1
-        INC LP+1
+        JSR lpnext
         JMP cp1
 .endif
 cp9:    LDA UNIT
@@ -4376,6 +4846,7 @@ cpu6:   LDA #13
 cp13:   INC FPI
         JMP cp12
 cp14:   JSR cdata               ; (0.18) DATA's values first
+        JSR room
         LDA DP
         STA OBJ+3
         LDA DP+1
@@ -4384,10 +4855,159 @@ cp14:   JSR cdata               ; (0.18) DATA's values first
         STA OBJ+5
         LDA CP+1
         STA OBJ+6
+; COMPILING... 57 LINES, 1.2 S
+        JSR pglines
+        LDA #','
+        JSR CHROUT
+        LDX #0                  ; X: the seconds
+        SEC
+        LDA TIME+2
+        SBC PGT
+        TAY
+        LDA TIME+1
+        SBC PGT+1
+        STA PGY
+cpt1:   TYA
+        SEC
+        SBC #60
+        STA PGX
+        LDA PGY
+        SBC #0
+        BCC cpt2
+        STA PGY
+        LDY PGX
+        INX
+        BNE cpt1
+cpt2:   STY PGX
+        TXA
+        LDX #0
+        JSR rt_pri
+        LDA #'.'
+        JSR CHROUT
+        LDA PGX
+        LDX #'0'-1
+        SEC
+cpt3:   INX
+        SBC #6
+        BCS cpt3
+        TXA
+        JSR CHROUT
+        JSR rt_prs
+        .byte " S",13,0
         CLC
         RTS
 
-cline:  LDY #0
+.ifdef FREAL
+; lpfirst, lpnext: LP the program's first line, the next one; lpline: that
+; line's number (CURLINE) and text (TP); Z set: none
+lpfirst: LDA #<SRC
+        STA LP
+        LDA #>SRC
+        STA LP+1
+        RTS
+lpnext: LDY #0
+        CLC
+        LDA LP
+        ADC (LP),Y
+        STA LP
+        BCC lpl9
+        INC LP+1
+lpl9:   RTS
+lpline: LDY #0
+        LDA (LP),Y
+        BEQ lpl9
+        INY
+        LDA (LP),Y
+        STA CURLINE
+        INY
+        LDA (LP),Y
+        STA CURLINE+1
+        CLC
+        LDA LP
+        ADC #3
+        STA TP
+        LDA LP+1
+        ADC #0
+        STA TP+1                ; (not 0)
+        RTS
+; prescan: before the first line: is REAL declared anywhere (rneed), and the
+; functions of the program, REAL FUNCTION F's type known where F is called
+prescan: JSR lpfirst
+psc1:   JSR lpline
+        BEQ lpl9
+        LDY #0
+psc2:   LDA (TP),Y              ; the first word (a label before it)
+        INY
+        CMP #32
+        BEQ psc2
+        CMP #48
+        BCC psc8
+        CMP #58
+        BCC psc2
+        JSR isletter
+        BCC psc8
+        JSR next
+        LDA TOK
+        CMP #T_NUM
+        BNE psc3
+        JSR next
+psc3:   LDX #0
+        STX DCLT
+        LDA #<s_impl
+        LDX #>s_impl
+        JSR chkname
+        BCC psc4
+psci:   JSR next                ; IMPLICIT: REAL, COMPLEX anywhere in it
+        LDA TOK
+        BEQ psc8
+        JSR ptype
+        JMP psci
+psc4:   JSR ptype
+        BCS psc6
+psc5:   LDA #<s_int
+        LDX #>s_int
+        JSR chkname
+        BCC psc7
+        LDA #$10                ; (known)
+psc6:   STA DCLT
+        JSR next
+psc7:   LDA #<s_func
+        LDX #>s_func
+        JSR chkname
+        BCC psc8
+        JSR next
+        LDA TOK
+        CMP #T_ID
+        BNE psc8
+        LDA #2
+        JSR findproc
+        LDA DCLT
+        LDY #10
+        STA (Z1),Y
+psc8:   JSR lpnext
+        LDA #0
+        STA DCLT
+        JMP psc1
+; ptype: C set: REAL or COMPLEX, wanted; A what says it is known
+ptype:  LDA #<s_cplx
+        LDX #>s_cplx
+        JSR chkname
+        BCC pty1
+        JSR cneed
+        LDA #$D0
+        SEC
+        RTS
+pty1:   LDA #<s_real
+        LDX #>s_real
+        JSR chkname
+        BCC pty9
+        JSR rneed
+        LDA #$90
+        SEC
+pty9:   RTS
+.endif
+cline:  JSR pgstep
+        LDY #0
         LDA (TP),Y
         CMP #'*'
         BEQ clr
@@ -4420,12 +5040,19 @@ cl4:    LDA TOK
         BEQ cl5
         JMP synerr
 cl5:    JSR lclose
-        LDA CP
+room:   LDA CP                  ; the code below the variables
         CMP DP
         LDA CP+1
         SBC DP+1
+.ifdef FREAL
+        BCS clo
+        LDA CP                  ;  and the tables
+        CMP KP
+        LDA CP+1
+        SBC KP+1
+.endif
         BCC clr
-        JMP oom
+clo:    JMP oom
 clr:    RTS
 
 stmt:   LDA TOK
@@ -4530,7 +5157,17 @@ eu3:    INX
         INX
         DEY
         JMP eu2
-eu4:    LDA #0
+eu4:
+.ifdef FREAL
+        LDA UNIT
+        CMP #2
+        BCC eu5
+        LDA RUSED
+        BEQ eu5
+        JSR rendu
+eu5:
+.endif
+        LDA #0
         STA UNIT
         RTS
 emitret: LDA UNIT
@@ -4541,6 +5178,21 @@ emitret: LDA UNIT
         JMP ejmp
 er1:    CMP #3
         BNE er2
+.ifdef FREAL
+        LDA LOCSYM+6            ; (the result, its first name)
+        AND #$C0
+        BEQ er3
+        STA ETYP
+        LDA UNITRES
+        STA LADDR
+        LDA UNITRES+1
+        STA LADDR+1
+        LDA #L_RVAR
+        STA LKIND
+        JSR eload
+        JMP er2
+er3:
+.endif
         LDA UNITRES
         LDX UNITRES+1
         JSR e_ldv
@@ -4555,7 +5207,12 @@ lv_prep: JSR findloc
         BNE lp0
         JMP notarr
 lp0:    JSR newvar
-lp1:    JSR symkind
+lp1:
+.ifdef FREAL
+        JSR symtyp
+        STA LVT
+.endif
+        JSR symkind
         CMP #K_VAR
         BNE lp2
         LDA #1
@@ -4581,7 +5238,14 @@ lp4:    JSR subscr
         LDA #3
         STA LVK
         RTS
-lstore: LDA LVK
+lstore:
+.ifdef FREAL
+        LDA LVT
+        BEQ lst0
+        JMP rstore
+lst0:   JSR wantint
+.endif
+        LDA LVK
         CMP #1
         BNE lst2
         LDA LVA
@@ -4627,7 +5291,27 @@ lvid:   JSR n2sn
 ; statements
 ; ===================================================================
 h_cont: RTS
-h_impl: JMP skiprest
+h_impl:
+.ifdef FREAL
+        LDA RUSED               ; (no REAL: nothing to say)
+        BEQ him1
+        LDA #<s_none
+        LDX #>s_none
+        JSR chkname
+        BCS him1
+        JMP rimpl
+.else
+        LDA #<s_real
+        LDX #>s_real
+        JSR chkname
+        BCS noreal
+.endif
+him1:   JMP skiprest
+.ifndef FREAL
+h_real:
+noreal: JSR cerr
+        .byte "NO REAL ON THE C128 YET",0
+.endif
 h_stop: LDA #<rt_stop
         LDX #>rt_stop
         JMP ejmp
@@ -4659,7 +5343,9 @@ hp0a:   LDA HPK
         ORA (Z1),Y
         BEQ hp1
         JMP rederr
-hp1:    LDY #7
+hp1:    LDA FPI
+        STA UPROC
+        LDY #7
         LDA CP
         STA (Z1),Y
         INY
@@ -4678,7 +5364,10 @@ hp1:    LDY #7
         JSR symaddr
         STA UNITRES
         STX UNITRES+1
-hp2:    LDA #0
+hp2:    LDA DCLT
+        STA FUNX
+        LDA #0
+        STA DCLT
         STA NARGS
         JSR next
         LDA TOK
@@ -4702,7 +5391,12 @@ hp3b:   JSR findloc
         BCC hp4
         JMP rederr
 hp4:    JSR alloc2
+.ifdef FREAL
+        JSR ntype
+        ORA #K_DVAR
+.else
         LDA #K_DVAR
+.endif
         JSR addloc
         LDA NARGS
         ASL
@@ -4762,7 +5456,19 @@ hp10:   LDA NARGS
         STA (Z1),Y
 hp11:   RTS
 
+.ifdef FREAL
+h_cplx: JSR cneed
+        LDA #$C0
+        BNE hi0
+h_real: JSR rneed
+        LDA #$80
+        BNE hi0
+h_int:  LDA #1
+hi0:    STA DCLT
+        LDA #<s_func
+.else
 h_int:  LDA #<s_func
+.endif
         LDX #>s_func
         JSR chkname
         BCC hi1
@@ -4786,7 +5492,9 @@ hd2:    JSR declname
         BNE hd9
         JSR next
         JMP hd1
-hd9:    RTS
+hd9:    LDA #0
+        STA DCLT
+        RTS
 h_dim:  JMP hdecl
 
 ; DATA A /1, 2, -3/, N /5/ (0.18): initial values, set once before the main
@@ -4800,7 +5508,12 @@ hda0:
         JSR findloc
         BCS hda1
         JSR newvar
-hda1:   JSR symkind
+hda1:
+.ifdef FREAL
+        JSR symtyp
+        STA LVT
+.endif
+        JSR symkind
         CMP #K_VAR
         BEQ hda2
         CMP #K_ARR
@@ -4848,7 +5561,19 @@ hda5:   LDA #0
         BNE hda6
         INC DNEG
         JSR next
-hda6:   LDA TOK
+hda6:
+.ifdef FREAL
+        LDA RUSED
+        BEQ hda6a
+        BIT LVT
+        BVC hda6b
+        JSR cdat
+        JMP hda7b
+hda6b:  JSR rdat
+        JMP hda7b
+hda6a:
+.endif
+        LDA TOK
         CMP #T_NUM
         BNE hda8
         LDA TOKV
@@ -4857,9 +5582,9 @@ hda6:   LDA TOK
         BEQ hda7
         JSR rt_neg
 hda7:   JSR ew
-        LDA DCNT
-        CLC
-        ADC #2
+        LDA #2
+hda7b:  CLC
+        ADC DCNT
         STA DCNT
         CMP #252
         BCC hda7a
@@ -4899,6 +5624,9 @@ hda10:  RTS
 ; JMP to the main program, which now starts here
 cdata:  LDA NDATA
         ORA NTAB2
+.ifdef FREAL
+        ORA RUSED
+.endif
         BNE cdt9a
         RTS
 cdt9a:
@@ -4910,6 +5638,12 @@ cdt9a:
         STA OBJ+8
         LDA CP+1
         STA OBJ+9
+.ifdef FREAL
+        LDA RUSED
+        BEQ cdt1a
+        JSR rcdata
+cdt1a:
+.endif
         LDX #0
         LDA NTAB2
         BEQ cdt0
@@ -4984,15 +5718,33 @@ declname: JSR findloc
         BEQ dn2
         LDA DNF
         BNE dn1
-        JSR newvar
-dn1:    RTS
+        JMP newvar
+dn1:
+.ifdef FREAL
+        LDA RUSED
+        BEQ dn1a
+        LDA DCLT
+        BEQ dn1a
+        JMP rdcl
+dn1a:
+.endif
+        RTS
 dn2:    LDA DNF
         BEQ dn5
         JSR symkind
         CMP #K_DVAR
         BEQ dn3
         JMP rederr
-dn3:    LDA #K_DARR
+dn3:
+.ifdef FREAL
+        LDA DCLT                ; (DIMENSION: its type as it was)
+        BNE dn3a
+        JSR symtyp
+dn3a:   AND #$C0
+        ORA #K_DARR
+.else
+        LDA #K_DARR
+.endif
         LDY #6
         STA (SYM),Y
         JSR next                ; (0.18) A(N1,...): a 2-D dummy array, N1 a number
@@ -5076,13 +5828,53 @@ dn7:    LDA DSZ
         ROL
         TAX
         PLA
+.ifdef FREAL
+        PHA
+        STX DN3
+        JSR ntype
+        LDX DN3
+        STA LVT
+        TAY
+        BEQ dn7c
+        PLA                     ; * 2 * 2 + 1: a REAL's 5 bytes
+        CPX #$40
+        BCC dn7d
+        JMP oom
+dn7d:   STX DN3
+        ASL
+        ROL DN3
+        CLC
+        ADC DSZ
+        PHA
+        LDA DN3
+        ADC DSZ+1
+        TAX
+        BIT LVT                 ; (a COMPLEX's 10)
+        BVC dn7c
+        PLA
+        ASL
+        PHA
+        TXA
+        ROL
+        TAX
+        BCC dn7c
+        JMP oom
+dn7c:   PLA
+.endif
         JSR alloc
         LDA #K_ARR
+.ifdef FREAL
+        ORA LVT
+.endif
         JSR addloc
         LDY #9
         LDA DN1
         STA (SYM),Y
         BEQ dn7b
+.ifdef FREAL
+        LDA LVT                 ; (a REAL one: no column table)
+        BNE dn7b
+.endif
         LDA NTAB2               ; 2-D: its column table under it, 2*N2 bytes,
         CMP #8                  ;  filled at the start (cdata, rt_tab2)
         BCC dn7a
@@ -5146,21 +5938,21 @@ hgo1:   JSR next
 h_if:   LDA #'('
         JSR expect
         JSR e_or
-        LDA #')'
-        JSR expect
+.ifdef FREAL
+        JSR etruth
+.endif
+        JSR rparen
         LDA TOK
         CMP #T_NUM
         BNE hf2
         JSR eseq
         .byte 4,$E0,$80,$90,$03
         JSR aiflab
-        LDA #','
-        JSR expect
+        JSR comma
         JSR eseq
         .byte 6,$86,$22,$05,$22,$D0,$03
         JSR aiflab
-        LDA #','
-        JSR expect
+        JSR comma
         JMP aiflab
 hf2:    LDA #<s_then
         LDX #>s_then
@@ -5229,8 +6021,10 @@ h_elseif: JSR needif
         LDA #'('
         JSR expect
         JSR e_or
-        LDA #')'
-        JSR expect
+.ifdef FREAL
+        JSR etruth
+.endif
+        JSR rparen
         LDA #<s_then
         LDX #>s_then
         JSR chkname
@@ -5283,8 +6077,10 @@ hda:    LDA #<s_while
         LDA #'('
         JSR expect
         JSR e_or
-        LDA #')'
-        JSR expect
+.ifdef FREAL
+        JSR etruth
+.endif
+        JSR rparen
         JSR ctop
         LDA #5
         JSR cfield
@@ -5296,7 +6092,15 @@ hdb:    LDA TOK
 hdb1:   JSR findloc
         BCS hdc
         JSR newvar
-hdc:    JSR symkind
+hdc:
+.ifdef FREAL
+        JSR symtyp
+        BEQ hdc2
+        JSR cerr
+        .byte "REAL IN DO",0
+hdc2:
+.endif
+        JSR symkind
         CMP #K_VAR
         BEQ hdc1
         JMP synerr
@@ -5309,12 +6113,11 @@ hdc1:   JSR symaddr
         JSR next
         LDA #'='
         JSR expect
-        JSR e_or
+        JSR e_int
         JSR dovar
         JSR e_stv
-        LDA #','
-        JSR expect
-        JSR e_or
+        JSR comma
+        JSR e_int
         JSR alloc2
         JSR ctop
         LDY #9
@@ -5513,6 +6316,14 @@ pr2b:   LDA #0
 pr3:    JSR e_or
         LDA #<rt_pri
         LDX #>rt_pri
+.ifdef FREAL
+        LDY ETYP
+        BEQ pr3a
+        LDX #TY_PR
+        JSR ejte
+        JMP pr4
+pr3a:
+.endif
         JSR ejsr
 pr4:    INC PRC
         LDA TOK
@@ -5530,7 +6341,7 @@ h_write: LDA #'('
         LDA TOK                 ; (0.15) WRITE (U, *): to file U
         CMP #'*'
         BEQ hw1
-        JSR e_or
+        JSR e_int
         LDA #<rt_fout
         LDX #>rt_fout
         JSR ejsr
@@ -5552,15 +6363,14 @@ h_read: LDA TOK
         CMP #'*'
         BNE hr0
         JSR next
-        LDA #','
-        JSR expect
+        JSR comma
         JMP hr1
 hr0:    LDA #'('
         JSR expect
         LDA TOK                 ; (0.15) READ (U, *): from file U
         CMP #'*'
         BEQ hr0a
-        JSR e_or
+        JSR e_int
         LDA #<rt_fin
         LDX #>rt_fin
         JSR ejsr
@@ -5584,7 +6394,20 @@ hr2:    LDA TOK
 hr3:    JSR lvid
         LDA #<rt_rdi
         LDX #>rt_rdi
+.ifdef FREAL
+        LDY LVT
+        BEQ hr4
+        LDX #TY_RD
+        TYA
+        JSR ejty
+        JMP hr4a
+hr4:    JSR ejsr
+hr4a:   JSR knone
+        LDA LVT
+        STA ETYP
+.else
         JSR ejsr
+.endif
         JSR lstore
         LDA TOK
         CMP #','
@@ -5633,7 +6456,7 @@ fhc0b:   LDA #0
         BEQ hc4
 hc1:    LDA NARGS
         PHA
-        JSR e_or
+        JSR e_int
         JSR epush
         PLA
         CLC
@@ -5700,8 +6523,7 @@ fhc1:   PLA
         JSR ejsr
         JSR fhstr
         JSR next
-        LDA #')'
-        JMP expect
+        JMP rparen
 ; TEXT: X, Y pushed, C into IA+6, then JSR rt_text with the length, the
 ; text, 0; PLOTS: X, Y, the array's address, N pushed, C into IA+6, then
 ; N into IA+4, the address into ARG, Y, X (JSR rt_plots)
@@ -5709,14 +6531,12 @@ fhtext: PLA
         STA TXK
         LDA #'('
         JSR expect
-        JSR e_or
+        JSR e_int
         JSR epush
-        LDA #','
-        JSR expect
-        JSR e_or
+        JSR comma
+        JSR e_int
         JSR epush
-        LDA #','
-        JSR expect
+        JSR comma
         LDA TXK
         CMP #$FE
         BNE ftx2
@@ -5727,15 +6547,19 @@ fhtext: PLA
 ftx1:   JSR next
         JMP ftx3
 ftx2:   JSR onearg
-        LDA #','
-        JSR expect
-        JSR e_or
+.ifdef FREAL
+        LDA ETYP
+        BEQ ftx2a
+        JMP tyerr
+ftx2a:
+.endif
+        JSR comma
+        JSR e_int
         JSR epush
 ftx3:   LDA #','
         JSR expect
-        JSR e_or
-        LDA #')'
-        JSR expect
+        JSR e_int
+        JSR rparen
         JSR eseq
         .byte 4,$85,IA+6,$86,IA+7
         LDA TXK
@@ -5776,7 +6600,7 @@ fhs2:    LDA #0
 ; (0.15): JSR ff_open with the CBM name after it, "@0:NAME,S,W" and the like
 h_open: LDA #'('
         JSR expect
-        JSR e_or
+        JSR e_int
         LDA #0
         STA OPM
         STA OPNL
@@ -5867,9 +6691,8 @@ foptab:  .byte "FILE",0,0,0,0
         .byte 0
 h_close: LDA #'('
         JSR expect
-        JSR e_or
-        LDA #')'
-        JSR expect
+        JSR e_int
+        JSR rparen
         LDA #<rt_fclose          ; (0.19: at 1 MHz)
         LDX #>rt_fclose
         JMP ejsr
@@ -5882,6 +6705,7 @@ hcuser: LDA #1
         PLA
         JMP fincall
 
+REALMAIN
 ; ===================================================================
 ; tables
 ; ===================================================================
@@ -5891,6 +6715,13 @@ s_if:   .byte "IF",0
 s_do:   .byte "DO",0
 s_to:   .byte "TO",0
 s_func: .byte "FUNCTION",0
+s_real: .byte "REAL",0
+.ifdef FREAL
+s_int:  .byte "INTEGER",0
+s_logi: .byte "LOGICAL",0
+s_impl: .byte "IMPLICIT",0
+s_none: .byte "NONE",0
+.endif
 
 kwtab:  .byte "PRINT",0
         .word h_print
@@ -5952,6 +6783,18 @@ kwtab:  .byte "PRINT",0
         .byte "INTEGER",0
         .word h_int
         .byte 3
+        .byte "REAL",0
+        .word h_real
+        .byte 3
+.ifdef FREAL
+s_cplx: .byte "COMPLEX",0
+        .word h_cplx
+        .byte 3
+.else
+        .byte "COMPLEX",0
+        .word h_real
+        .byte 3
+.endif
         .byte "LOGICAL",0
         .word h_int
         .byte 3
@@ -5988,13 +6831,13 @@ dottab: .byte "EQ",0,T_EQ,0,0
         .byte "FALSE",0,T_FALSE,0,0
         .byte 0
 
-ifuntab: .byte "ABS",0,1
+ifuntab: .byte "ABS",0,$81
         .word rt_abs
-        .byte "MOD",0,2
+        .byte "MOD",0,54       ; (O_MOD * 4 + 2)
         .word rt_mod
-        .byte "MIN",0,2
+        .byte "MIN",0,58       ; (O_MIN * 4 + 2)
         .word rt_min
-        .byte "MAX",0,2
+        .byte "MAX",0,62       ; (O_MAX * 4 + 2)
         .word rt_max
         .byte "PEEK",0,1
         .word rt_peek
@@ -6120,6 +6963,8 @@ compend:
         .bss
         .align 16
 KWH:    .res 2
+RUSED:                          ; (0.26, REAL; early here: read with the ROM in)
+        .res 1
 NAME:   .res 12
 SNAME:  .res 12
 STRBUF: .res 84
@@ -6159,7 +7004,6 @@ JLN:    .res 2
 JLA:    .res 2
 DLY:    .res 1
 PAREN:  .res 1
-ICN:    .res 1
 DNF:    .res 1
 DNEG:   .res 1
 DN1:    .res 1                  ; (0.18) 2-D arrays, DATA
@@ -6181,7 +7025,36 @@ AV:     .res 1
 SL:     .res 2
 EO1:    .res 1
 EO2:    .res 1
-BPT:    .res 2
+BPT:    .res 2                  ; the left operand (bside): where its value
+LTY:    .res 1                  ;  was kept; 0 an integer, 1 (3) a constant
+LAD:    .res 2                  ;  (below 0), $80 on a REAL, at LAD
+.ifdef FREAL
+BSTN = 5
+.else
+BSTN = 2
+.endif
+EXL:    .res 1
+ETYP:   .res 1                  ; the value's type: $80 a REAL, 0
+CNEG:   .res 1                  ; the integer constant's sign was changed
+ICA:    .res 2
+DCLT:   .res 1                  ; the type being declared: $80, 1, 0 none
+LVT:    .res 1
+ECTY:   .res 1                  ; a function's type, declared ($FF not)
+FTYP:   .res 1
+ATM:    .res 1                  ; the arguments' types, a bit each
+ATC:    .res 1                  ;  ($80 on), the COMPLEX ones
+UPROC:  .res 1                  ; the routine being compiled, its type said
+FUNX:   .res 1                  ;  in its first line
+RTD:    .res 1                  ; the REALs kept now, at most (rbinl)
+RTM:    .res 1
+DN3:    .res 1
+CUSED:  .res 1                  ; $40: the program has COMPLEX (cneed)
+KTOP:   .res 2                  ; the constants' table's end
+LXS:                            ; (lines of their own: cbbuild.py's variables())
+        .res 2
+LXOV:                           ;
+        .res 1
+MKENT:  .res 2                  ; where a made program with REALs starts
 ESY:    .res 1
 LXQ:    .res 1
 LNUM:   .res 2
@@ -6221,16 +7094,36 @@ DSST:   .res 1
 LCH:    .res 1
 LST:    .res 1
 CUTN:   .res 1
+PGN:    .res 2                  ; pgstep: the lines; the cursor
+PGX:    .res 1
+PGY:    .res 1
+.ifdef FORTRAN
+PGT:    .res 2                  ; when COMPILING started (TIME's low two)
+.endif
 CUTF:   .res 1
 ZERN:   .res 1
 OPNBUF: .res 24
 STBUF:  .res 42
+.ifdef FREAL
+; (0.26) the tables a program is compiled with: at the top of its own room,
+; where only its variables come, when it runs (cline: the code stays below)
+CTABS  = DATATOP-2080
+LOCSYM = CTABS
+PROCS  = LOCSYM+640
+PFIX   = PROCS+480
+LABS   = PFIX+192
+LFIX   = LABS+256
+CTLS   = LFIX+256
+PROCN  = 15
+.else
 LOCSYM: .res 640
 PROCS:  .res 320
 PFIX:   .res 192
 LABS:   .res 256
 LFIX:   .res 256
 CTLS:   .res 256
+PROCN = 10
+.endif
 .ifdef FBANK1
 FLBUF:  .res 96                 ; (0.24) a line from bank 1
 FLBUFN = 96

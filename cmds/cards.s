@@ -4026,7 +4026,15 @@ add_crd:
 take_args:
         lda BUF                 ; run from BASIC: none
         bmi @r0
-        ldy COUNT
+        ldy COUNT               ; (started as the shell, after XDOS64:
+        beq :+                  ;  COUNT is inside "//:CARDS.R64")
+        lda BUF-1,y
+        cmp #' '
+        beq :+
+        lda BUF,y
+        beq @r0
+        cmp #' '
+        bne @r0
 :       lda BUF,y               ; spaces
         cmp #' '
         bne :+

@@ -344,23 +344,27 @@ rb_name:
 rb_shell:
         lda KEEP_PREFS2
         and #K2_SHELL
-        tax
+        bit KEEP_DRIVE          ; (KD_SHELL4 is bit 7)
+        bpl :+
+        lda #4
+:       tax
         lda sh_at,x
         tax
         rts
 
-; the shells by K2_SHELL: 0 Bench, 1 imon, 2 CLI, 3 another (UBENCH for
-; now: the name is not kept yet); BENCH is sh_mb+1 (rb_find's others)
+; the shells by K2_SHELL: 0 Bench, 1 imon, 2 CLI, 3 DESK, 4 CARDS; BENCH is sh_mb+1 (rb_find's others)
 .ifdef C128                     ; (KICK128 in C128 mode: the C128 builds;
-sh_at:  .byte sh_am-sh_names, sh_im-sh_names, sh_am-sh_names, sh_am-sh_names
+sh_at:  .byte sh_am-sh_names, sh_im-sh_names, sh_am-sh_names, sh_am-sh_names, sh_am-sh_names
 sh_names:                       ;  no Bench: CLI128)
 sh_im:  .byte "IMON128", 0
 sh_am:  .byte "CLI128", 0
 .else
-sh_at:  .byte sh_mb-sh_names, sh_im-sh_names, sh_am-sh_names, sh_mb-sh_names
+sh_at:  .byte sh_mb-sh_names, sh_im-sh_names, sh_am-sh_names, sh_de-sh_names, sh_ca-sh_names
 sh_names:
 sh_mb:  .byte "UBENCH", 0
 sh_im:  .byte "IMON", 0
 sh_am:  .byte "CLI", 0
+sh_de:  .byte "DESK.R64", 0
+sh_ca:  .byte "CARDS.R64", 0
 t_core: .byte "XDOS64"
 .endif

@@ -2,7 +2,7 @@
 """Run FORTRAN.R64 in a 6502 simulator with a fake C64 KERNAL and a fake
 1541 (drive 8 only): typed lines in, screen text out. The disk is a dict
 name -> (type 'P'/'S'/'U', bytes); PRG bytes include the load address."""
-import sys
+import os, sys
 from py65.devices.mpu6502 import MPU
 
 
@@ -23,8 +23,55 @@ def petscii_to_text(b):
 K = dict(CHROUT=0xFFD2, CHRIN=0xFFCF, GETIN=0xFFE4, STOP=0xFFE1, PLOT=0xFFF0, SETLFS=0xFFBA,
          SETNAM=0xFFBD, LOAD=0xFFD5, SAVE=0xFFD8, OPEN=0xFFC0, CLOSE=0xFFC3, CHKIN=0xFFC6,
          CHKOUT=0xFFC9, CLRCHN=0xFFCC, CLALL=0xFFE7, READST=0xFFB7, CLSR=0xE544,
+         LISTEN=0xFFB1, SECOND=0xFF93, UNLSN=0xFFAE,   # (a drive there: ST stays 0)
          BSOUT=0xF1CA)          # (0.80) CHROUT goes through IBSOUT ($0326), as the KERNAL's
 DONE = 0xFF00
+
+
+# (FORTRAN 0.26, REAL) the BASIC ROM, for programs that call its floating
+# point: VICE's own images, read where they are (VICE_ROMS: another folder);
+# None when they are not there
+ROMDIR = os.environ.get('VICE_ROMS', '/Applications/vice-x86-64-sdl2-3.10/VICE.app/Contents/Resources/share/vice/C64')
+
+
+def roms():
+    try:
+        return [open(os.path.join(ROMDIR, n), 'rb').read() for n in ('basic-901226-01.bin', 'kernal-901227-03.bin')]
+    except OSError:
+        return None
+
+
+class IoRam(bytearray):
+    """(FORTRAN 0.26) RAM, and the RAM under the I/O with all ROMs out ($01)"""
+    def __init__(self, n):
+        bytearray.__init__(self, n)
+        self.under = bytearray(4096)
+        bytearray.__setitem__(self, 1, 0x37)
+
+    def __getitem__(self, a):
+        if a.__class__ is int and 0xD000 <= a < 0xE000 and not bytearray.__getitem__(self, 1) & 3:
+            return self.under[a - 0xD000]
+        return bytearray.__getitem__(self, a)
+
+    def __setitem__(self, a, v):
+        if a.__class__ is int and 0xD000 <= a < 0xE000 and not bytearray.__getitem__(self, 1) & 3:
+            self.under[a - 0xD000] = v
+        else:
+            bytearray.__setitem__(self, a, v)
+
+
+class RomRam(IoRam):
+    """RAM with the BASIC ROM over $A000-$BFFF as $01 says, and its last part
+    ($E000-$E4FF); a slice is the RAM's, a write goes to the RAM"""
+    def __getitem__(self, a):
+        if a.__class__ is int and (0xA000 <= a < 0xC000 or 0xE000 <= a < 0xE500):
+            p = bytearray.__getitem__(self, 1)
+            if a >= 0xE000:
+                if p & 2:
+                    return self.kernal[a - 0xE000]
+            elif p & 3 == 3:
+                return self.basic[a - 0xA000]
+        return IoRam.__getitem__(self, a)
 
 
 class Disk:
@@ -37,8 +84,14 @@ class Disk:
 
 
 class C64:
-    def __init__(self, lines, keys=(), disk=None, args=None, max_steps=80_000_000, plot_marks=False):
+    def __init__(self, lines, keys=(), disk=None, args=None, max_steps=80_000_000, plot_marks=False, rom=None):
         self.mpu = MPU()
+        m = RomRam(65536) if rom else IoRam(65536)
+        if rom:                                # (roms()) as BASIC leaves its zero page
+            m.basic, m.kernal = rom
+            m[0x73:0x90] = m.kernal[0x3A2:0x3BF]   # CHRGET, RNDX
+        self.mpu.memory = m
+        self.mpu.m = m                         # (the stand-in's name for it)
         self.plot_marks = plot_marks           # (COBOL 0.20) {@row,col} in the output at each PLOT,
         self.row = self.col = 0                #  {R} and {r} where reverse goes on and off
         self.rvs = 0

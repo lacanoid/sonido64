@@ -1,14 +1,16 @@
-# RUN64 CBASIC V2 (0.02)
+# RUN64 CBASIC V2 (0.03)
 
-Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/languages.d81`): BASIC V2 behind the languages' editor; `RUN` compiles to 6502 code in memory and starts it. How to use it: [manual.md](manual.md). The design, the speed, what is still to come: [docs/CBASIC.md](../../docs/CBASIC.md).
+Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/languages.d81`): BASIC V2 behind the languages' editor; `RUN` compiles to 6502 code in memory and starts it, `MAKE` writes it as a program. How to use it: [manual.md](manual.md). The design, the speed, what is still to come: [docs/CBASIC.md](../../docs/CBASIC.md).
 
 | File | |
 | --- | --- |
 | `cbbuild.py` | builds `cbasic.r64`: the editor from pieces of `../comp.asm` and `../rt.asm` (as FORTH and XBASE), `fe.asm`, and behind them the core (needs ca65) |
-| `fe.asm` | what differs from FORTRAN's editor: line numbers kept in the files, `RENUM` that changes `GOTO`, `GOSUB`, `THEN`, `RUN 100`, the call to the core |
+| `fe.asm` | what differs from FORTRAN's editor: line numbers kept in the files, `RENUM` that changes `GOTO`, `GOSUB`, `THEN`, `RUN 100`, `MAKE`, `LOAD` of tokenized programs, the call to the core |
 | `cbasic.s`, `cbasic.cfg` | the core: the compiler ($A000), the tokenizer, errors |
 | `rt.inc`, `rt1.inc` | the runtime ($C000): numbers, `FOR`, arrays, `PRINT` |
-| `rt2.inc` | its second part ($9300): strings, `DATA`, `INPUT`, `DEF FN`, arrays of more dimensions; `PLOT` |
+| `rt2.inc` | its second part ($9000): strings, `DATA`, `INPUT`, `DEF FN`, arrays of more dimensions, files; `PLOT` |
+| `keep.inc` | between the two passes: where code, variables, strings and the lines' table go, round `REM ** KF`'s memory; runs at $9D00 |
+| `fini.inc` | after the second: the time, off to the program; runs at $9E00. Both wait in the editor's part |
 | `examples/`, `tests/` | the disk's programs; the tests (each run in BASIC and here, the screens compared; `hex.bas`, `zren.bas`, `zext.bas` here only) |
 | `gen.py`, `check.s`, `speed.bas`, `bas.cfg` | the speed trial that came first |
 
@@ -16,11 +18,11 @@ Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/langu
 
 | | |
 | --- | --- |
-| the editor | $0801-$2B8D |
-| the source, then the compiled program and its data; the line table down from the top | $2B8D-$9300, 26,482 bytes |
-| the runtime's second part | $9300-$9D00 |
+| the editor | $0801-$32DA |
+| the source, then the compiled program and its data; the line table down from the top | $32DA-$9000, 23,845 bytes |
+| the runtime's second part | $9000-$9D00 |
 | the running program's tables; the line being compiled; LOAD's and SAVE's buffer | $9D00-$A000 |
-| the compiler and its tables, under the BASIC ROM | $A000-$BE00 |
+| the compiler and its tables, under the BASIC ROM | $A000-$C000 |
 | the runtime | $C000-$CC00 |
 
 The BASIC ROM is out in the editor and the compiler, in while a program runs.
@@ -28,5 +30,9 @@ The BASIC ROM is out in the editor and the compiler, in while a program runs.
 ## How it works
 
 - **Two passes over the source**; the first only counts, so every address is known when the second writes. Each line is tokenized (as the ROM's CRUNCH, but up to 250 characters) and compiled from the tokens.
-- **The core's calls**: $C000 compile and run, $C003 put back what a run changes (RUN/STOP + RESTORE), $C006 the source, its end, `RUN`'s line.
+- **The core's calls**: $C000 compile and run, $C003 put back what a run changes (RUN/STOP + RESTORE), $C006 the source, its end, `RUN`'s line, $C00C `MAKE`, $C00F a made program starts, $C012 what `MAKE` needs, $C018 its second pass, $C01B RUN/STOP + RESTORE while the editor is in the REU, $C020 to $C026 what `keep.inc` and `fini.inc` need.
+- **`RUN` with an REU and xdos64**: $1200 to $9000 is kept in the REU's block `CBASIC.MEM`, the source read from there line by line, the program compiled for `rt_end` ($1268): all to $9000 is its own. All comes back when it ends.
+- **`MAKE` straight to the disk**: the first pass gives the size and every address, the second writes the code line by line.
+- **Stubs**: when a program does not fit, once more with each `LDA #`, `LDY #`, `JSR` that repeats (7 bytes) written once and called (3): 18 KB of text makes 21 KB of code, 36 without.
 - **Errors** while it runs: the return address on the stack is looked up in the line table.
+- **A made program**: the editor's first part ($0801 to `rt_end`: the header, what the shell needs), the program compiled for the address behind it, the lines' table, the runtime as it stood after compiling. `mk_main` (`cbbuild.py`) moves the last two to $9000 and $C000.

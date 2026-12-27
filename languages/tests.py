@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
+import re
 import sys
-from sim import session
+import math
+from sim import session, roms
+ROM = roms()
 
 def prog(src):
     lines = []
@@ -8,12 +11,11 @@ def prog(src):
         lines.append('%d %s' % ((i + 1) * 10, l))
     return lines
 
-def run(src, inp=(), extra=()):
-    text, c = session(['NEW'] + prog(src) + ['RUN'] + list(inp) + list(extra))
+def run(src, inp=(), extra=(), **kw):
+    text, c = session(['NEW'] + prog(src) + ['RUN'] + list(inp) + list(extra), **kw)
     out = text.split('\nRUN\n', 1)[1] if '\nRUN\n' in text else text
     out = out.rsplit('\nREADY.', 1)[0]
-    if out.startswith('COMPILING...\n'):    # (0.20) said before each compile
-        out = out[13:]
+    out = re.sub(r'^COMPILING\.\.\.[^\n?]*(\n(?!\?))?', '', out)   # (0.20) said before each compile; how far, how long
     return out, c
 
 TESTS = []
@@ -277,6 +279,487 @@ for name, src, expect in ERRS:
     ok = expect in out
     fails += not ok
     print('%-28s %s' % ('error: ' + name, 'ok' if ok else 'FAIL'))
+    if not ok:
+        print('  expected:', repr(expect)); print('  got:     ', repr(out))
+
+# ---------------- REAL (0.26): with the BASIC ROM (sim.roms) ----------------
+# the expected: text as it is printed, or numbers (to 8 digits)
+REALS = []
+def f(name, src, expect, inp=()):
+    REALS.append((name, src, expect, inp))
+
+f('real: constants', """
+PRINT *, 1.5, 2., .5, 1E-3, 2.5E+10, -1.25, 1E5, 100000, 70000
+IF (1.EQ.1) PRINT *, 'INTEGER THEN .EQ.'
+IF (3.GT.2.AND.2.LT.3.) PRINT *, 'AND', 1.E2, 1.5E2
+PRINT *, 40000 + 0.0, -40000 + 0.0, 40000
+END""", """ 1.5 2 .5 1E-03 2.5E+10 -1.25 100000 100000 70000
+INTEGER THEN .EQ.
+AND 100 150
+ 40000 -40000 -25536""")
+f('real: mixed', """
+REAL X, Y
+X = 2.5
+Y = 7
+I = 3
+PRINT *, 7/2, 7/2.0, 7.0/2, I/2, I/2., X*I, I*X, I-X, X-I, I/X, X/I
+PRINT *, (I+1)*X, X*(I+1), (I+1)-X*2, X*2-(I+1), (I+1)/(X+1)
+PRINT *, -X, -(X+I), +X
+PRINT *, 2-X, 2*X+1, 1+2*X, X-2, X/2, 2/X, (X+Y)*(X-Y), (X+Y)-(X-Y)
+PRINT *, X-Y, X/Y, X-0.5, 0.5-X, (X*2)-Y, (X*2)/Y, Y-(X*2)
+PRINT *, 100/(Y/X)
+END""", [3, 3.5, 3.5, 1, 1.5, 7.5, 7.5, .5, -.5, 1.2, 2.5/3,
+  10, 10, -1, 1, 4/3.5, -2.5, -5.5, 2.5,  -.5, 6, 6, .5, 1.25, .8, -42.75, 14,
+  -4.5, 2.5/7, 2, -2, -2, 5/7, 2, 250/7])
+f('real: powers', """
+REAL X, Y
+X = -1.5
+Y = 2
+N = 5
+PRINT *, X**2, X**3, X**0, X**(-2), X**N, Y**0.5, 2**0.5
+PRINT *, 2**N, 2.0**N, N**Y, 2**Y, -X**2
+PRINT *, (X+1)**2, (X+1)**(N-2), Y**(X+1), 1.5**10
+PRINT *, 2**(-1), 2.**(-1), Y**2**3
+END""", [2.25, -3.375, 1, 1/2.25, (-1.5)**5, 2**.5, 2**.5, 32, 32, 25, 4, -2.25,
+  .25, -.125, 2**-.5, 1.5**10, 0, .5, 256])
+f('real: comparisons', """
+REAL X, Y
+X = 1.5
+Y = 2.5
+I = 2
+PRINT *, X.LT.Y, X.LE.Y, X.GT.Y, X.GE.Y, X.EQ.Y, X.NE.Y
+PRINT *, (X+1).LT.Y, (X+1).LE.Y, (X+1).GT.Y, (X+1).GE.Y
+PRINT *, (X+1).EQ.Y, (X+1).NE.Y
+PRINT *, X.LT.I, X.GT.I, I.LT.X, I.GT.X, 2.LT.X, X.LT.2
+PRINT *, (I*1).GE.(X+0.5), (I+1).LE.(X+1)
+PRINT *, (X+Y).GT.(Y+1), (X+Y).LT.(Y+1), X.GT.1 .AND. Y.LT.3
+PRINT *, .NOT. X, X .OR. 0, X .AND. 0.0
+IF (X) PRINT *, 'NOT 0'
+IF (X - 1.5) 10, 20, 10
+10 PRINT *, 'WRONG'
+20 IF (-X) 30, 10, 10
+30 DO WHILE (X .LT. 4)
+X = X + 1
+END DO
+PRINT *, X
+END""", """ 1 1 0 0 0 1
+ 0 1 0 1
+ 1 0
+ 1 0 0 1 0 1
+ 1 0
+ 1 0 1
+ 0 1 0
+NOT 0
+ 4.5""")
+f('real: to an integer and back', """
+REAL X
+X = 7.9
+I = X
+J = -X
+K = -32768.0
+PRINT *, I, J, K, INT(X), INT(-7.9), NINT(X), NINT(-7.9)
+PRINT *, NINT(2.5), NINT(-2.5), NINT(2.4), INT(5), NINT(5)
+X = I
+PRINT *, X/2, REAL(I)/2, FLOAT(I)/2, IFIX(3.7), AINT(-3.7)
+PRINT *, INT(X/2*10), 0.0
+I = 32767.4
+PRINT *, I
+END""", [7, -7, -32768, 7, -7, 8, -8, 3, -3, 2, 5, 5, 3.5, 3.5, 3.5, 3, -3, 35, 0, 32767])
+f('real: functions', """
+PRINT *, SQRT(2.0), SQRT(9), EXP(1), LOG(10), ALOG(2.5)
+PRINT *, LOG10(1000.), ALOG10(2.)
+PRINT *, SIN(1), COS(1), TAN(1), ATAN(1), ATAN(-0.5)
+PRINT *, ATAN2(1.,1.), ATAN2(1.,-1.), ATAN2(-1.,-1.)
+PRINT *, ATAN2(-1.,1.), ATAN2(2,0), ATAN2(-2,0), ATAN2(0,1)
+PRINT *, ATAN2(0.,-1.)
+PRINT *, ABS(-2.5), ABS(2.5), ABS(-3), SIGN(2.5,-1.)
+PRINT *, SIGN(-2.5,1), SIGN(3,-2), SIGN(-3,2), SIGN(-3,-2)
+PRINT *, MOD(7.5,2.), MOD(-7.5,2), MOD(7,4), AMOD(9,3.5), MOD(5,2.5)
+PRINT *, MIN(1.5,2), MIN(2,1.5), MAX(1.5,2), MAX(2.5,2)
+PRINT *, MIN(3,4), AMIN1(3,4), AMAX1(3.,4), MAX(-1.5,-2.5)
+END""", [2**.5, 3, math.e, math.log(10), math.log(2.5), 3, math.log10(2),
+  math.sin(1), math.cos(1), math.tan(1), math.atan(1), math.atan(-.5)]
+  + [math.atan2(*a) for a in ((1,1),(1,-1),(-1,-1),(-1,1),(2,0),(-2,0),(0,1),(0,-1))]
+  + [2.5, 2.5, 3, -2.5, 2.5, -3, 3, -3, 1.5, -1.5, 3, 2, 0, 1.5, 1.5, 2, 2.5, 3, 3, 4, -1.5])
+f('real: arrays, DATA', """
+REAL A(5), B(3,4), S
+INTEGER K(5)
+DATA A /1.5, -2.5, 3, -4, 1E2/, S /-0.25/, K /1, -2, 3/
+DATA B /1,2,3,4,5,6,7,8,9,10,11,12.5/
+PRINT *, A(1), A(2), A(3), A(4), A(5), S, K(1), K(2), K(5)
+PRINT *, B(1,1), B(3,1), B(1,2), B(2,3), B(3,4)
+DO I = 1, 5
+A(I) = A(I) * 2 + I
+END DO
+B(2,2) = A(1) + A(2) * B(3,4) - B(1,2)
+K(2) = A(5)
+K(A(3)-6.5) = 9
+PRINT *, A(1), A(4), B(2,2), K(2), B(1,2), B(3,2), A(K(1))
+PRINT *, A(6-5), K(2)
+END""", [1.5, -2.5, 3, -4, 100, -.25, 1, -2, 0, 1, 3, 4, 8, 12.5,
+  4, -4, 4-3*12.5-4, 9, 4, 6, 4, 4, 9])
+f('real: functions, arguments', """
+REAL X, V(4), G
+X = 2
+CALL HALVE(X)
+PRINT *, X, F(3.0), F(X+1), F(F(X)), G(X, 3), H(4), 1+F(X)
+PRINT *, F(X)*F(3.)
+V(2) = 5
+CALL HALVE(V(2))
+CALL SET(V, 4, 1.5)
+PRINT *, V(1), V(2), V(4), TOTAL(V, 4)
+END
+SUBROUTINE HALVE(Y)
+REAL Y
+Y = Y / 2
+END
+REAL FUNCTION F(X)
+REAL X
+F = X * X + 1
+END
+FUNCTION G(X, N)
+REAL G, X
+G = X * N
+END
+FUNCTION H(N)
+H = N / 3
+END
+SUBROUTINE SET(A, N, X)
+REAL A(N), X
+DO I = 3, N
+A(I) = X * I
+END DO
+A(1) = X
+END
+REAL FUNCTION TOTAL(A, N)
+REAL A(*)
+TOTAL = 0
+DO I = 1, N
+TOTAL = TOTAL + A(I)
+END DO
+END""", [1, 10, 5, 5, 3, 1, 3, 20, 1.5, 2.5, 6, 14.5])
+f('real: IMPLICIT', """
+IMPLICIT REAL (A-H,O-Z)
+INTEGER C
+DIMENSION D(3)
+X = 7
+I = 7
+ C = 7
+D(2) = 1.5
+PRINT *, X/2, I/2, C/2, D(2), CUBE(X), NSQ(X)
+END
+FUNCTION CUBE(X)
+CUBE = X**3
+END
+INTEGER FUNCTION NSQ(X)
+NSQ = X*X + 0.5
+END""", [3.5, 3, 3, 1.5, 343, 49])
+f('real: IMPLICIT after FUNCTION', """
+REAL F
+PRINT *, F(2.5)
+END
+FUNCTION F(X)
+IMPLICIT REAL (A-H,O-Z), INTEGER (I-N)
+Y = X * 2
+F = Y
+END""", [5])
+f('real: READ', """
+REAL X, Y, Z
+READ *, X, N, Y
+PRINT *, X, N, Y
+READ *, X, Y, Z
+PRINT *, X, Y, Z
+END""", '? 1.5 12 -.25\n 1.5 12 -.25\n? A 1E2,-2.5E-1\n? \n? 7\n 100 -.25 7',
+  ['1.5 12 -.25', 'A 1E2,-2.5E-1', '', '7'])
+f('real: RAND', """
+REAL R, S
+K = 1
+DO I = 1, 50
+R = RAND()
+IF (R .LT. 0 .OR. R .GE. 1) K = 0
+S = S + R
+END DO
+IF (S .LT. 10 .OR. S .GT. 40) K = 0
+IF (RND(6) .GT. 6) K = 0
+PRINT *, K
+END""", ' 1')
+f('real: a formula', """
+REAL A, B, C, D
+A = 1
+B = -3.5
+ C = 1.5
+D = B*B - 4*A*C
+PRINT *, (-B + SQRT(D)) / (2*A), (-B - SQRT(D)) / (2*A)
+PRINT *, 1/(1+1/(1+1/(1+1.0)))
+PRINT *, ((A+B)*(C+D)-(A-B)*(C-D))/((A+C)*(B+D))
+PRINT *, SQRT(SIN(A)**2 + COS(A)**2), EXP(LOG(D))
+PRINT *, ABS(A-ABS(B-ABS(C-D)))
+CALL PLOT(2*D, C, 81.9, 7)
+PRINT *, PEEK(1024+40+12)
+END""", [3, .5, .6, ((-2.5)*7.75-4.5*(-4.75))/(2.5*2.75), 1, 6.25, 7.25, 81])
+f('integers beside it', """
+REAL FUNCTION HALF(N)
+HALF = N / 2.0
+END
+PROGRAM M
+INTEGER SQRT
+PRINT *, HALF(5), SQRT(9), INT(4)
+END
+FUNCTION SQRT(N)
+SQRT = N * 100
+END
+FUNCTION INT(N)
+INT = -N
+END""", [2.5, 900, -4])
+
+ERRS2 = [
+ ('SQRT(-1)', "PRINT *, 'A'\nX = SQRT(-1.0)\nPRINT *, 'B'\nEND", "A\n\n?ILLEGAL QUANTITY\n"),
+ ('LOG(0)', "PRINT *, LOG(0.0)\nEND", "?ILLEGAL QUANTITY"),
+ ('1/0', "REAL X\nPRINT *, 1/X\nEND", "?DIVISION BY ZERO"),
+ ('overflow', "REAL X\nX = 1E30\nPRINT *, X*X\nEND", "?OVERFLOW"),
+ ('too big for an integer', "I = 40000.0\nEND", "?TOO BIG FOR AN INTEGER"),
+ ('a constant too big', "PRINT *, 1E99\nEND", "?OVERFLOW ERROR IN 10"),
+ ('DO', "REAL X\nDO X = 1, 2\nEND DO\nEND", "?REAL IN DO ERROR IN 20"),
+ ('an integer for a REAL', "CALL S(1.0)\nCALL S(2)\nEND\nSUBROUTINE S(A)\nREAL A\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('the call before the routine', "X = 1\nCALL S(2)\nEND\nSUBROUTINE S(A)\nREAL A\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('the routine before the call', "SUBROUTINE S(A)\nREAL A\nEND\nPROGRAM M\nCALL S(2)\nEND", "?TYPE MISMATCH ERROR IN 50"),
+ ('a function not declared', "PRINT *, F(1)\nEND\nFUNCTION F(N)\nREAL F\nEND", "?TYPE MISMATCH ERROR IN 10"),
+ ('declared twice', "INTEGER A\nREAL A\nEND", "?REDEFINED ERROR IN 20"),
+ ('DATA', "INTEGER N\nREAL X\nDATA N /1.5/\nEND", "?TYPE MISMATCH ERROR IN 30"),
+ ('PLOTS', "REAL A(3)\nCALL PLOTS(1,1,A,3,1)\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('IMPLICIT', "REAL X\nIMPLICIT REAL A-H\nEND", "?SYNTAX ERROR IN 20"),
+ ('too big an array', "REAL A(9000)\nEND", "?OUT OF MEMORY ERROR IN 10"),
+]
+def near(out, want):
+    try:
+        got = [float(w) for w in out.split()]
+    except ValueError:
+        return False
+    return len(got) == len(want) and all(abs(g - w) <= 2e-9 * max(1, abs(w)) * 5 for g, w in zip(got, want))
+if not ROM:
+    print('REAL: not tested, no BASIC ROM (sim.py, ROMDIR)')
+    REALS = ERRS2 = []
+for name, src, expect, inp in REALS:
+    out, c = run(src, inp, rom=ROM)
+    ok = near(out, expect) if isinstance(expect, list) else out.strip('\n') == expect.strip('\n')
+    fails += not ok
+    print('%-28s %s  (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
+    if not ok:
+        print('  expected:', expect); print('  got:     ', repr(out))
+for name, src, expect in ERRS2:
+    out, c = run(src, rom=ROM)
+    out += '\n'
+    ok = expect in out and 'returned' != c.halt and c.mem[1] & 1 == 0 and c.mem[0x300] == 0
+    fails += not ok
+    print('%-28s %s' % ('real error: ' + name, 'ok' if ok else 'FAIL'))
+    if not ok:
+        print('  expected:', repr(expect)); print('  got:     ', repr(out))
+# ---------------- COMPLEX (0.26) ----------------
+# the expected: numbers, COMPLEX ones as Python's (to 8 digits of the size), or text
+CPLX = []
+def z(name, src, expect, inp=()):
+    CPLX.append((name, src, expect, inp))
+P, Q = 1.5-2j, -0.75+3.25j
+z('complex: printed', """
+COMPLEX Z
+PRINT *, (1.5,-2.0), (1,2), (0,0), -(1,0)
+Z = (3, -4)
+PRINT *, 'Z=', Z, Z
+END""", " (1.5,-2) (1,2) (0,0) (-1,0)\nZ= (3,-4) (3,-4)")
+z('complex: arithmetic', """
+COMPLEX P, Q
+P = (1.5,-2.0)
+Q = (-0.75,3.25)
+PRINT *, P+Q, P-Q, P*Q, P/Q
+PRINT *, (P+Q)*(P-Q)/(P*P-Q), -P*Q+P/(Q-P)
+PRINT *, P*(1,1), (1,1)*P, (1,1)/P
+END""", [P+Q, P-Q, P*Q, P/Q, (P+Q)*(P-Q)/(P*P-Q), -P*Q+P/(Q-P), P*(1+1j), P*(1+1j), (1+1j)/P])
+z('complex: with others', """
+COMPLEX P
+REAL X
+P = (1.5,-2.0)
+X = 2.5
+N = 3
+PRINT *, P+N, N-P, 2*P, P/2, N/P
+PRINT *, P+X, X-P, X*P, P/X, X/P
+PRINT *, P*(X+1), (X*2)-P, P-(N+1), (N+1)*P, 1.0/P, X*N*P+N
+END""", [P+3, 3-P, 2*P, P/2, 3/P, P+2.5, 2.5-P, 2.5*P, P/2.5, 2.5/P,
+         P*3.5, 5-P, P-4, 4*P, 1/P, 7.5*P+3])
+z('complex: powers', """
+COMPLEX P, Q
+P = (1.5,-2.0)
+Q = (-0.75,3.25)
+N = 5
+PRINT *, P**2, P**N, P**0, P**(-3), P**1
+PRINT *, P**0.5, P**Q, 2**P, 2.5**P, P**(1,0), (0,0)**2, (0,0)**P
+END""", [P**2, P**5, 1+0j, P**-3, P, P**.5, P**Q, 2**P, 2.5**P, P, 0j, 0j])
+z('complex: assigned', """
+COMPLEX Z
+REAL X
+Z = 5
+PRINT *, Z
+Z = 2.5
+PRINT *, Z
+X = (1.5,7)
+I = (3.75,7)
+PRINT *, X, I, INT((2.5,1)), NINT((2.5,1))
+END""", [5+0j, 2.5+0j, 1.5, 3, 2, 3])
+import cmath
+z('complex: functions', """
+COMPLEX P, Q
+P = (1.5,-2.0)
+Q = (-0.75,3.25)
+PRINT *, CMPLX(1,2), CMPLX(2.5,-1), CMPLX(3), CMPLX(1.5), CMPLX(P), CMPLX(P*P)
+PRINT *, REAL(P), AIMAG(P), CONJG(P), CABS((3,4)), CABS(Q), ABS(P*Q)
+PRINT *, CSQRT(P), CSQRT(Q), SQRT((-4,0)), SQRT((0,0)), SQRT(CONJG(Q))
+PRINT *, CEXP(P), CEXP(Q), EXP((0,0)), CLOG(P), CLOG(Q), LOG((-1,0))
+PRINT *, CSIN(P), CCOS(P), CSIN(Q), CCOS(Q), SIN((1,.01)), COS((1,.2)), SIN((0,.2))
+PRINT *, REAL(P*Q)+AIMAG(P)*2, CMPLX(REAL(Q),AIMAG(P)+1), CMPLX(X,Y)
+END""", [1+2j, 2.5-1j, 3+0j, 1.5+0j, P, P*P, P.real, P.imag, P.conjugate(), 5, abs(Q), abs(P*Q),
+         cmath.sqrt(P), cmath.sqrt(Q), 2j, 0j, cmath.sqrt(Q.conjugate()),
+         cmath.exp(P), cmath.exp(Q), 1+0j, cmath.log(P), cmath.log(Q), cmath.log(-1+0j),
+         cmath.sin(P), cmath.cos(P), cmath.sin(Q), cmath.cos(Q), cmath.sin(1+.01j), cmath.cos(1+.2j), cmath.sin(.2j),
+         (P*Q).real+P.imag*2, complex(Q.real, P.imag+1), 0j])
+z('complex: compared', """
+COMPLEX P, Q
+P = (1.5,-2.0)
+Q = CONJG(P)
+IF (P .EQ. CONJG(Q)) PRINT *, 1
+IF (P .NE. Q) PRINT *, 2
+IF (P .EQ. Q .OR. Q .NE. Q) PRINT *, 3
+IF ((2,0) .EQ. 2 .AND. 2.5 .NE. (2.5,1)) PRINT *, 4
+IF (.NOT. (Q-Q .EQ. 0)) PRINT *, 5
+END""", [1, 2, 4])
+z('complex: arrays', """
+COMPLEX A(8), B(3,2), S
+REAL R(4)
+DO 10 I = 1, 8
+10 A(I) = CMPLX(I, -I) * (0,1)
+S = 0
+DO 20 I = 1, 8
+S = S + A(I)
+20 CONTINUE
+PRINT *, S, A(1), A(8)
+B(2,1) = A(3)
+B(3,2) = B(2,1) / 3
+B(1,1) = 7
+PRINT *, B(1,1), B(2,1), B(3,2)
+R(2) = A(5)
+R(3) = AIMAG(A(5))
+PRINT *, R(2), R(3)
+END""", [36+36j, 1+1j, 8+8j, 7+0j, 3+3j, 1+1j, 5, 5])
+z('complex: arguments', """
+COMPLEX F, Z, A(3), G
+Z = (1,2)
+A(2) = (5,6)
+PRINT *, F(Z, 2), F((0,1), 3), F(A(2), 1), F(Z+1, 1)
+CALL SWAP(Z, A(2))
+CALL FILL(A, 3, 2.5)
+PRINT *, Z, A(1), A(2), A(3), G(3.0)
+END
+COMPLEX FUNCTION F(X, N)
+COMPLEX X
+F = X * N
+END
+FUNCTION G(R)
+COMPLEX G
+REAL R
+G = CMPLX(R, -R)
+END
+SUBROUTINE SWAP(X, Y)
+COMPLEX X, Y, T
+T = X
+X = Y
+Y = T
+END
+SUBROUTINE FILL(V, N, R)
+COMPLEX V(N)
+REAL R
+DO 10 I = 1, N
+10 V(I) = V(I) + CMPLX(R, I)
+END""", [2+4j, 3j, 5+6j, 2+2j, 5+6j, 2.5+1j, 3.5+4j, 2.5+3j, 3-3j])
+z('complex: IMPLICIT, DATA', """
+IMPLICIT REAL (A-H), COMPLEX (P-Z)
+REAL Y
+INTEGER W
+DATA Z /(1.5,-2)/, Q /(-3,.5)/
+A = 2.5
+Y = 1.5
+W = 7
+P = Z + A
+PRINT *, Z, Q, P, Y, W, A
+END""", [1.5-2j, -3+.5j, 4-2j, 1.5, 7, 2.5])
+z('complex: DATA, an array', """
+COMPLEX A(3)
+REAL X(2)
+DATA A /(1,2), (-3.5,-4), (5,0)/, X /1.5, -2/
+PRINT *, A(1), A(2), A(3), X(1), X(2)
+END""", [1+2j, -3.5-4j, 5+0j, 1.5, -2])
+z('complex: READ', """
+COMPLEX Z
+READ *, Z, N
+PRINT *, Z, N
+READ *, Z
+PRINT *, Z
+END""", "? (1.5,-2) 7\n (1.5,-2) 7\n? 3 4\n (3,4)", ["(1.5,-2) 7", "3 4"])
+z('complex: roots of X**5-1', """
+COMPLEX X, F
+DO 20 K = 1, 5
+X = CMPLX(COS(K*1.3), SIN(K*1.3))
+DO 10 I = 1, 12
+F = X**5 - 1
+10 X = X - F / (5*X**4)
+20 PRINT *, CABS(X), CABS(X**5-1) .LT. 1E-7
+END""", [1, 1]*5)
+z('complex: temporaries', """
+COMPLEX A, B, D
+A = (1,2)
+B = (3,-1)
+D = (-2,.5)
+PRINT *, (A+B)*((B+D)*((A-D)*(A+2*D)-(B-1)*(D+N))-(A*B-D*B))
+PRINT *, CSQRT(A*A)*CMPLX(1+REAL(A*B), ABS(B)*2)
+END""", (lambda A, B, C: [(A+B)*((B+C)*((A-C)*(A+2*C)-(B-1)*C)-(A*B-C*B)),
+                         A*complex(1+(A*B).real, abs(B)*2)])(1+2j, 3-1j, -2+.5j))
+ERRS3 = [
+ ('no declaration', "PRINT *, (1,2)\nEND", "?NO COMPLEX DECLARED ERROR IN 10"),
+ ('.LT.', "COMPLEX Z\nIF (Z .LT. 1) PRINT *, 1\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('IF (Z)', "COMPLEX Z\nIF (Z) PRINT *, 1\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('TAN(Z)', "COMPLEX Z\nPRINT *, TAN(Z)\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('MAX(Z)', "COMPLEX Z\nPRINT *, MAX(Z,1)\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('a REAL for a COMPLEX', "COMPLEX Z\nCALL S(1.5)\nEND\nSUBROUTINE S(A)\nCOMPLEX A\nEND", "?TYPE MISMATCH ERROR IN 20"),
+ ('a COMPLEX for a REAL', "COMPLEX Z\nREAL X\nCALL S(X)\nCALL S(Z)\nEND\nSUBROUTINE S(A)\nREAL A\nEND", "?TYPE MISMATCH ERROR IN 40"),
+ ('by zero', "COMPLEX Z\nPRINT *, (1,2)/Z\nEND", "?DIVISION BY ZERO"),
+ ('CLOG(0)', "COMPLEX Z\nPRINT *, CLOG(Z)\nEND", "?ILLEGAL QUANTITY"),
+ ('DATA', "COMPLEX Z\nDATA Z /1.5/\nEND", "?SYNTAX ERROR IN 20"),
+ ('too big', "COMPLEX A(2000)\nEND", "?OUT OF MEMORY ERROR IN 10"),
+]
+def nearz(out, want):
+    if isinstance(want, str):
+        return out.strip('\n') == want.strip('\n')
+    try:
+        got = [float(w) for w in re.sub('[(),]', ' ', out).split()]
+    except ValueError:
+        return False
+    for w in want:
+        n = 2 if isinstance(w, complex) else 1
+        g, got = got[:n], got[n:]
+        if len(g) != n or abs((complex(*g) if n == 2 else g[0]) - w) > 2e-8 * max(1, abs(w)):
+            return False
+    return not got
+if not ROM:
+    CPLX = ERRS3 = []
+for name, src, expect, inp in CPLX:
+    out, c = run(src, inp, rom=ROM)
+    ok = nearz(out, expect)
+    fails += not ok
+    print('%-28s %s  (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
+    if not ok:
+        print('  expected:', expect); print('  got:     ', repr(out))
+for name, src, expect in ERRS3:
+    out, c = run(src, rom=ROM)
+    ok = expect in out + '\n' and c.mem[1] & 1 == 0
+    fails += not ok
+    print('%-28s %s' % ('complex error: ' + name, 'ok' if ok else 'FAIL'))
     if not ok:
         print('  expected:', repr(expect)); print('  got:     ', repr(out))
 print('FAILURES:', fails)

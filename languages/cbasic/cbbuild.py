@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
 import build as fbuild
 
-VERSION = '0.02'
+VERSION = '0.03'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 CBASIC, A COMPILED BASIC'), (22, '.BAS/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -40,8 +40,72 @@ FIX = [("SH_ID = 'F'", "SH_ID = 'B'"), ('.byte ".FOR"', '.byte ".BAS"'),
        ('" A TOY FORMULA TRANSLATOR FOR THE C64"', '" COMPILED BASIC FOR THE C64, %s"' % VERSION),
        ('JSR shback ', 'JSR src0 '), ('        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n'), ('c_renum: LDA #<SRC', 'renhdr: LDA #<SRC'),
        ('        JSR el5\n        CLC\n        LDA LNUM', '        JSR lsnum\n        CLC\n        LDA LNUM'),
-       ('        BEQ sv6\n', '        BEQ sv6\n        JSR svnum\n'), ('fk6:    .byte "MAKE",34,0', 'fk6:    .byte 0'),
+       ('        BEQ sv6\n', '        BEQ sv6\n        JSR svnum\n'),
+       ('        LDA #<nmrepl            ', '        LDA #<nmrepl\n        STA CNMIV\n        LDA #>nmrepl\n        STA CNMIV+1\n        LDA #<CNMI              '),
+       ('        LDA #>nmrepl\n        STA NMIGO+1', '        LDA #>CNMI\n        STA NMIGO+1'),
        ('nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR CORER\n')]
+MKMAIN = '''
+; a program MAKE made starts here: the lines' table below $9000, the runtime
+; to $9000 and $C000 (from the file's end down: the last page first), then
+; the program. It ends as a text command does: what it printed stays
+mk_main: JSR sys_init
+        LDA #<mk_quit           ; RUN/STOP + RESTORE
+        STA NMIQUIT
+        LDA #>mk_quit
+        STA NMIQUIT+1
+        LDA R6510               ; (a large file ends under the BASIC ROM)
+        AND #$FE
+        STA R6510
+        LDX #0
+mm1:    LDA mk_sl,X
+        STA PTR
+        LDA mk_sh,X
+        STA PTR+1
+        LDA #0
+        STA ARG
+        LDA mk_dh,X
+        STA ARG+1
+mm2:    LDY #0
+mm3:    DEY
+        LDA (PTR),Y
+        STA (ARG),Y
+        TYA
+        BNE mm3
+        DEC PTR+1
+        DEC ARG+1
+        DEC mk_n,X
+        BNE mm2
+        INX
+        CPX #3
+        BNE mm1
+        JSR $C00F
+        JSR rt_fclall
+        JSR rt_hush
+        LDX qu_sp
+        TXS
+        SEI
+        LDA qu_nmi
+        STA NMINV
+        LDA qu_nmi+1
+        STA NMINV+1
+        LDX #5                  ; the colours, the sprites
+mm4:    LDY qu_regs,X
+        LDA qu_vic,X
+        STA VIC,Y
+        DEX
+        BPL mm4
+        CLI
+        JSR zpback
+        LDA qu_r6510
+        STA R6510
+        RTS
+mk_quit: JSR $C003
+        JMP sys_quit
+mk_sl:  .byte 0,0,0
+mk_sh:  .byte 0,0,0
+mk_dh:  .byte $CB,$9C,$8F
+mk_n:   .byte $0C,$0D,0
+'''
 VARS = '''
 RNP: .res 1
 RNG: .res 2
@@ -55,6 +119,8 @@ RNJ: .res 1
 RNX: .res 1
 RNY: .res 1
 RNC: .res 1
+TKR: .res 1
+TKE: .res 1
 src0:   LDA #0
         STA SRC
         STA CURLEN
@@ -76,7 +142,7 @@ def core():
         subprocess.run(['ca65', '-g', '-I', D, '-I', inc, '-o', o + '.o', os.path.join(D, 'cbasic.s')], check=True)
         subprocess.run(['ld65', '-C', os.path.join(D, 'cbasic.cfg'), '-Ln', os.path.join(D, 'core.lbl'),
                         '-o', o, o + '.o'], check=True)
-        return [open(o + x, 'rb').read() for x in ('.a', '.c', '.b')]
+        return [open(o + x, 'rb').read() for x in ('.a', '.c', '.b', '.d', '.e')]
 
 
 def variables(c, used):
@@ -90,7 +156,7 @@ def variables(c, used):
     return '\n'.join(out) + '\n'
 
 
-def source(a, c, b):
+def source(a, c, b, d, e):
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
     fh, ph, entry = fbuild.headers()
@@ -109,12 +175,18 @@ def source(a, c, b):
         whole = whole.replace(x, y)
     i, j = whole.index('; LOAD "NAME": a PETSCII'), whole.index('; (0.17) the file worked on: CURNM')
     load = whole[i:j]                   # (LOAD's lines: 250 characters, not 80, in a buffer of their own)
+    x = '        LDA LCH\n        CMP #13\n        BEQ lo_eol\n'       # (a BASIC program's file: fe.asm)
+    assert load.count(x) == 1
+    load = load.replace(x, '        LDA LCH\n        CMP #1\n        BNE lo1a\n        JMP lotok\nlo1a:\n' + x)
     for x, y in (('CPX #80', 'CPX #250'), ('CUT TO 80', 'CUT TO 250'), ('IBUF', 'LNBUF')):
         assert x in load
         load = load.replace(x, y)
     whole = whole[:i] + load + whole[j:]
     zp, comp = whole.split('\n;@@\n')
-    comp += open(os.path.join(D, 'fe.asm')).read() + VARS
+    comp += open(os.path.join(D, 'fe.asm')).read().replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph)) + VARS
+    for n, x in (('placer', d), ('finish2', e)):
+        comp += n + ':\n' + ''.join(
+            '        .byte ' + ','.join('$%02X' % y for y in x[i:i + 16]) + '\n' for i in range(0, len(x), 16))
     boot = '''
 CLEN = %d
 RLEN = %d
@@ -143,18 +215,22 @@ bt1:    LDA (PTR),Y
         CPX #3
         BNE bt0
         JMP cold
-bttop:  .byte $A0,$C0,$93
+bttop:  .byte $A0,$C0,$90
 btpag:  .byte %d,%d,%d
 ''' % (len(a), len(c), len(a) // 256, len(c) // 256, len(b) // 256)
-    return head + zp + rt + boot + comp + variables(cs, comp) + 'payload:\nSRC:\n'
+    rom = open(os.path.join(D, '..', '..', 'common', 'rom.inc')).read()
+    head += re.search(r'^RESLST\s+= \$\w+', rom, re.M)[0] + '\n'
+    return head + 'HDRLEN = %d\n' % len(fh) + zp + MKMAIN + rt + boot + comp + variables(cs, comp) + 'payload:\nSRC:\n'
 
 
 def build():
     fbuild.setup(False)
-    a, c, b = (x + bytes(-len(x) % 256) for x in core())
-    code, syms = Assembler(fbuild.BASE).assemble(source(a, c, b))
+    a, c, b, d, e = core()
+    a, c, b = a + bytes(-len(a) % 256), c.ljust(0xC00, b'\0'), b.ljust(0xD00, b'\0')
+    code, syms = Assembler(fbuild.BASE).assemble(source(a, c, b, d, e))
+    assert (len(c), len(b)) == (0xC00, 0xD00), 'MAKE counts on these'
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + c + b
-    assert syms['payload'] + len(a) + len(c) + len(b) < 0x9300, 'the copy runs over the compiler'
+    assert syms['payload'] + len(a) + len(c) + len(b) < 0x9000, 'the copy runs over the compiler'
     open(os.path.join(D, 'cbasic.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))
