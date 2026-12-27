@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; mbparts.inc - Bench: partitions as folders, the way up, the path, names
 ; alike, the blocks free of a big drive (docs/PARTITIONS.md). In HICODE3
-; ($4900-$4CFF, copied there at the start: mb64.cfg); cd_cmd in MAIN.
+; ($4900-$4FFF, copied there at the start: mb64.cfg); cd_cmd in MAIN.
 ;
 ; A drive with partitions (G-P answers, or it is the Ultimate's software
 ; IEC drive) and more than one: at its top (no partition chosen: pt_cur 0)

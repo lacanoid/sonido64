@@ -11,7 +11,7 @@ A memory check before adding features. Measured 2026-12-18 (0.79) from `make siz
 | **ubench** (0.82) | BSS to $73FF | 259 | its UCI buffers (about 426) are the BSS it has more than bench |
 | | HICODE at $7300-$7FFF | 9 | |
 | | HICODE2 + HIBSS to $9EFF | **27** | |
-| | HICODE3 to $4CFF | 50 | |
+| | HICODE3 to $4FFF (0.84) | [SIZES](SIZES.md) | |
 | | code to the pointer's sprite, $3700 (asserted) | 1196 (0.79) | |
 | **bench**, mb64 (0.83) | BSS; HICODE; HIRUN2; HICODE3 | 685; 10 (mb64 32); 27 (mb64 1359); 50 (84) | as ubench |
 | DEEPNOTE | $0801-$37FF | 1866 (plain 2296) | 0.07: the font loaded at $3800, BSS (181) in bank 1 from $54E8 (to $5FFF: 2659 left); the file is padded to $3EFF |

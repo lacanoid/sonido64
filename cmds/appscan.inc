@@ -4,7 +4,8 @@
 ; PREFS's SCAN (cmds/prefs.s, its APPS page); docs/RESOURCES.md, Minibench's
 ; apps table
 ;
-; dir_read: the directory ("$") read, its NAME.R64 files (PRG) kept
+; dir_read: the directory ("$"; run64 in a folder: C:, TOOL: and home,
+; progfind.inc) read, its NAME.R64 files (PRG) kept
 ; (nfiles); then the drive's answer with read_status. as_build: each read
 ; to BASIC's end: its SYS line (an app), line 20 (REMX +... !... #...: its
 ; letters) and its REMX lines (. and ,: the documents it opens), -APPS
@@ -301,49 +302,88 @@ op_next:
 dir_read:
         lda #0
         sta nfiles
-        lda drive               ; (home's folder, wherever the drive is)
+        sta fd_i
+        lda #'*'
+        sta fd_buf
+        lda #0
+        sta fd_buf+1
+        sta fd_nm
+        lda #1
+        sta fd_len
+        lda drive               ; (home's folders, wherever the drive is)
+        sta fd_dev
         jsr hm_ok
+        bcs @flat
+@pl:    ldx fd_i                ; C:, TOOL:, home last: what is in more
+        jsr fd_at               ;  than one is taken from the first, as
+        bcs @nx                 ;  when it is run (progfind.inc)
+        ldx k_len
+:       lda BUF-1,x             ; "$" before it
+        sta BUF,x
+        dex
+        bne :-
+        lda #'$'
+        sta BUF
+        ldy k_len
+        iny
+        tya
+        ldx #<BUF
+        ldy #>BUF
+        jsr dr_one
+@nx:    inc fd_i
+        lda fd_i
+        cmp #3
+        bcc @pl
+        rts
+@flat:  lda #2
+        sta fd_i
+        lda drive
+        sta k_dev
         lda #1
         ldx #<t_dollar
         ldy #>t_dollar
-        bcs :+
-        lda #T_DIRH_N
-        ldx #<t_dirh
-        ldy #>t_dirh
-        jsr hm_name
-:       jsr open2_0
-        bcs close2
+dr_one: jsr open2_0
+        bcs @end
 @line:  jsr getline             ; (the header line: no PRG after its
-        bcs close2              ;  name)
+        bcs @end                ;  name)
         jsr dir_file
         jsr stop_chk
         jmp @line
+@end:   jmp close2
 
-; open2: the file A/X/Y names (SETNAM's) opened as 2 on the drive for
-; reading, its address read; carry set when it is not there
-; (a bare name: in home, when home is on the drive); open2_0: as named
-open2:  sta o2_n
-        stx hm_r+1
-        sty hm_r+2
-        lda drive
-        jsr hm_ok
-        ldx hm_r+1
-        lda o2_n
-        bcs open2_0
-        ldy #0                  ; "//:" and the name, hm_name's path in
-:       jsr hm_r
-        sta o2_nm,y
+; open2: the file fi opened as 2 for reading, where it was found, its
+; address read; carry set when it is not there; open2_0: as named (SETNAM's
+; A/X/Y), on k_dev
+open2:  ldy #0
+:       lda (ptr),y
+        sta fd_buf,y
         iny
-        cpy o2_n
-        bcc :-
-        lda o2_n
-        adc #2                  ; (carry set: 3)
-        ldx #<t_root
-        ldy #>t_root
-        jsr hm_name
+        cpy f_n
+        bne :-
+        lda #0
+        sta fd_buf,y
+        sta fd_nm
+        sty fd_len
+        ldx fi
+        lda f_pl,x
+        sta fd_i
+        tax
+        jsr fd_at
+        lda k_len
+        ldx #<BUF
+        ldy #>BUF
+        bcc open2_0
+        lda drive               ; (no home: the bare name)
+        sta k_dev
+        lda f_n
+        ldx ptr
+        ldy ptr+1
 open2_0: jsr SETNAM
+        lda #2
+        ldx k_dev
         ldy #0
-        jsr open_ch
+        jsr SETLFS
+        jsr OPEN
         bcs @r
         ldx #2
         jsr CHKIN
@@ -398,10 +438,10 @@ getline:
 dir_file:
         lda nfiles
         cmp #MAX_FILES
-        bcs @r
+        bcs @q
         ldx #0
 :       cpx d_n                 ; the first quote
-        bcs @r
+        bcs @q
         lda d_buf,x
         inx
         cmp #$22
@@ -412,16 +452,17 @@ dir_file:
         ldy #0
 @nm:    ldx tp                  ; the name, to the second quote
         cpx d_n
-        bcs @r
+        bcs @q
         lda d_buf,x
         inc tp
         cmp #$22
         beq @end
         cpy #NAME_LEN
-        bcs @r
+        bcs @q
         sta (ptr),y
         iny
         bne @nm
+@q:     rts
 @end:   sty tp+1                ; its length
         ldx nfiles
         tya
@@ -450,7 +491,31 @@ dir_file:
         bne @r
         dex
         bpl :--
-        inc nfiles
+        ldx nfiles              ; found in a place before: that one
+        lda fd_i
+        sta f_pl,x
+        lda ptr
+        sta lp
+        lda ptr+1
+        sta lp+1
+@dup:   dex
+        bmi @new
+        lda f_len,x
+        cmp tp+1
+        bne @dup
+        txa
+        pha
+        jsr name_addr
+        pla
+        tax
+        ldy tp+1
+:       dey
+        bmi @r
+        lda (ptr),y
+        cmp (lp),y
+        beq :-
+        bne @dup
+@new:   inc nfiles
 @r:     rts
 
 ; name_addr: A = a file -> ptr = its name (f_names + A x 16)
@@ -494,10 +559,7 @@ app:    jsr stop_chk
         iny
         cpy tp
         bne :-
-        lda f_n                 ; read it, to BASIC's end
-        ldx ptr
-        ldy ptr+1
-        jsr open2
+        jsr open2               ; read it, to BASIC's end
         bcs @shut
 @line:  jsr getline
         bcs @shut
@@ -847,17 +909,16 @@ cmd_status:
 HM_NAMES = 1
 HM_DEV   = drive
         .include "home.inc"     ; (run64 in a folder: -APPS there)
+FD_XDHERE = 1
+FD_LDEV  = fd_dev
+        .include "progfind.inc" ; (0.86: its apps in C:, TOOL: and there)
 
         .segment "CODE"         ; (written: the name after it)
-t_root:   .byte "//:"           ; (open2)
-o2_nm:    .res NAME_LEN
 
         .segment "RODATA"
 t_kinds:  .byte ".,+!#"         ; the kinds read: documents, letters
 t_r64:    .byte ".R64"
 t_dollar: .byte "$"
-t_dirh:   .byte "$//:*"
-T_DIRH_N = * - t_dirh
 t_put:                          ; (put_n)
 t_stub:   .byte $99, $22, "RUN64 RESOURCE", $22, ":", $80  ; PRINT ... :END
 T_STUB_N = * - t_stub
@@ -870,7 +931,13 @@ T_SCR_N = * - t_scr
 T_W_N = * - t_apps_f
 
         .segment "BSS"
-o2_n:     .res 1
+f_pl:     .res MAX_FILES        ; each file's place (progfind.inc's)
+fd_buf:   .res 89               ; (progfind.inc)
+fd_exp:   .res 40
+fd_len:   .res 1
+fd_nm:    .res 1
+fd_i:     .res 1
+fd_dev:   .res 1
 nfiles:   .res 1                ; the .R64 files
 f_len:    .res MAX_FILES        ;  each one's name's length
 f_names:  .res MAX_FILES*NAME_LEN

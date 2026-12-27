@@ -34,8 +34,11 @@
 
         .include "sys.inc"
         .include "proginfo.inc"
+ULT_XDOS = 0                    ; (ultapi.inc: xcall)
+        .include "ultapi.inc"
+        .include "keep.inc"
 
-.define UPDATEDB_VERSION "0.09"
+.define UPDATEDB_VERSION "0.10"
 .define ARGS_TEMPLATE "DRIVE/N,/D/N,/Q"
 
 COL_WORDS = 11                  ; a report line: the name, then from here

@@ -101,11 +101,16 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 
 Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimate. VICE goes to the folder of a path it is given, even when the file is not there.
 
+**Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `TOOL:`, then home, by the same rule.
+
+- `-APPS` keeps its format, `^*://:NAME.R64`: a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all three (one twice: the first counts).
+- An assign goes before the folder: with `C:` set elsewhere, what is only in BIN is not found.
+- VICE's CMD drive stays in the folder a program was loaded from, so there (not in 0.85's Bench either) a document may not be found, and without an REU Bench does not come back. To see on the Ultimate.
+
 **Not built**: the folders themselves (INSTALLER still puts BIN's and TOOLS's programs beside RUN64), and:
 
-1. `-APPS`: the folder with the name (`TOOL:CALC.R64`), written by SCAN and UPDATEDB, read by Bench, GETINFO, READ's EDIT and CHOOSE's swap.
-2. `C:` and `TOOL:` set at the start, as `SYS:`.
-3. INSTALLER last. SYSTEM (UBENCH, XDOS64, GETINFO, MB64) stays in home: the starters and the launcher name them.
+1. `C:` and `TOOL:` set at the start, as `SYS:`.
+2. INSTALLER last. SYSTEM (UBENCH, XDOS64, GETINFO, MB64) stays in home: the starters and the launcher name them.
 
 ## What was missing (checked in the code before home, 0.83)
 

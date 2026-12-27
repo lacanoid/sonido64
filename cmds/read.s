@@ -54,7 +54,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define READ_VERSION "0.13"
+.define READ_VERSION "0.14"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -120,9 +120,9 @@ MSG_LONG = 250                  ;  an error
 ; the rows: MAXR of them, three tables (each row's start, low and high,
 ; and its flags) from R_BASE; the text from TXT to TXT_END
 MAXR     = $0600                ; (a multiple of 256)
-R_BASE   = $5300                ; ($5200 before 0.13: home's HELP; $5100 before 0.07: CRSR right; $4F00 before 0.05, the swap's chooser;
+R_BASE   = $5500                ; ($5300 before 0.14: C: and TOOL:; $5200 before 0.13: home's HELP; $5100 before 0.07: CRSR right; $4F00 before 0.05, the swap's chooser;
                                 ;  $4E00 before 0.03, the wheel)
-TXT      = R_BASE + 3*MAXR      ; $6500: 25.7 KB of text
+TXT      = R_BASE + 3*MAXR      ; $6700: 25.2 KB of text
 TXT_END  = $CBFF                ; (the CR after the text at most here)
 
 ; a row's flags
@@ -1382,6 +1382,10 @@ cs_try: lda #0                  ; (CHOOSE has its own pointer)
 @r:     rts
 HM_LINE = 1
 HM_SURE = 1
+HM_FIND = 1                     ; (0.86: programs in C: and TOOL: too)
+FD_THERE = 1
+FD_XDHERE = 1
+FD_LDEV = fd_dev
 HM_OKCODE = 1
         .include "chooseswap.inc"
         .include "home.inc"
@@ -3557,6 +3561,13 @@ font:   .incbin "chars14_mac.bin", 0, CH_LARR*8
 FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
 
         .segment "BSS"
+fd_buf:  .res 89                ; (progfind.inc) the command line as it was,
+fd_exp:  .res 40
+fd_len:  .res 1                 ;  its name's length,
+fd_nm:   .res 1                 ;  where the bare name starts,
+fd_i:    .res 1                 ;  the place looked in
+fd_dev:  .res 1
+fd_sht:  .res 1
 drive:     .res 1               ; the text's drive
 mydrv:     .res 1               ; the drive READ came from
 hp_try:    .res 1               ; 1: home's HELP looked at (doc_open)

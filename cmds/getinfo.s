@@ -24,12 +24,14 @@
         .import __LAUNCH_LOAD__, __LAUNCH_RUN__, __LAUNCH_SIZE__
         .import __FONT_LOAD__, __FONT_RUN__
         .include "proginfo.inc"
+ULT_XDOS = 0                    ; (ultapi.inc: xcall)
+        .include "ultapi.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define GI_VERSION "0.08"
+.define GI_VERSION "0.09"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2231,6 +2233,10 @@ LAUNCH_ONLY = 1
         .include "launcher.inc"
         .segment "CODE"
 HM_LINE  = 1
+HM_FIND  = 1                    ; (0.86: programs in C: and TOOL: too)
+FD_THERE = 1
+FD_XDHERE = 1
+FD_LDEV  = fd_dev
 HM_NAMES = 1
 HM_DEV   = mydrv
         .include "home.inc"
@@ -2428,3 +2434,10 @@ l1_off:  .res 1                 ; the first letters line's, in FILE_BUF
 pi_d:    .res 1                 ; not 0: the PI block holds the same
 mb_prev: .res 1
 mc_btn:  .res 1
+fd_buf:  .res 89                ; (progfind.inc) the command line as it was,
+fd_exp:  .res 40
+fd_len:  .res 1                 ;  its name's length,
+fd_nm:   .res 1                 ;  where the bare name starts,
+fd_i:    .res 1                 ;  the place looked in
+fd_dev:  .res 1
+fd_sht:  .res 1

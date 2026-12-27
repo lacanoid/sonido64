@@ -9,9 +9,9 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | Program | Bytes | Blocks | What |
 | --- | ---: | ---: | --- |
 | RUN64 | 1675 | 7 | the boot program: the preferences, then the shell (the first file on the disk) |
-| UBENCH | 21177 | 84 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
-| BENCH | 20583 | 82 | Minibench, the Ultimate library from xdos64 |
-| MB64 | 16751 | 66 | Minibench in the ROM font, the library from xdos64 |
+| UBENCH | 21450 | 85 | Minibench, the Ultimate library built in (the second file on the disk, started by RUN64) |
+| BENCH | 20856 | 83 | Minibench, the Ultimate library from xdos64 |
+| MB64 | 17024 | 68 | Minibench in the ROM font, the library from xdos64 |
 | KLING | 23215 | 92 | the effect editor |
 | IMON | 2062 | 9 | the command-line shell |
 | AMON | 8690 | 35 | CLI: imon with defined commands, and xdos64's REU part |
@@ -24,7 +24,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | XDOS64 | 14647 | 58 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 15531 | 62 | the text and BASIC editor |
 | CHECKLIST | 19672 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
-| READ | 15097 | 60 | the text reader: pages, find, a small Markdown (font at $2000 included) |
+| READ | 15445 | 61 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17401 | 69 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14302 | 57 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
@@ -51,16 +51,16 @@ By file (bytes in the program file):
 
 | File | UBENCH | BENCH | MB64 | AMON | IMON | XDOS64 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| mb/mb64.s | 12987 | 13006 | 12912 |  |  |  |
+| mb/mb64.s | 12824 | 12843 | 12749 |  |  |  |
 | common/ports.inc | 1246 | 1246 | 1246 |  |  |  |
 | mb/apps.inc | 1234 | 1234 | 1234 |  |  |  |
 | mb/persist.inc | 1204 | 1204 | 234 |  |  |  |
 | mb/mbparts.inc | 1019 | 1019 | 985 |  |  |  |
 | common/popup.inc | 873 | 873 | 873 |  |  |  |
-| mb/menu.inc | 669 | 669 | 637 |  |  |  |
-| mb/boot.inc | 589 | 555 | 269 |  |  |  |
-| common/launcher.inc | 504 | 503 | 502 | 501 | 502 |  |
-| common/font.inc | 450 | 483 | 383 |  |  |  |
+| mb/menu.inc | 669 | 669 | 633 |  |  |  |
+| mb/boot.inc | 590 | 555 | 269 |  |  |  |
+| common/font.inc | 487 | 521 | 425 |  |  |  |
+| common/launcher.inc | 445 | 444 | 443 | 442 | 443 |  |
 | common/prefs.inc | 389 | 389 | 389 | 74 | 74 |  |
 | common/text.inc | 388 | 388 | 388 |  |  |  |
 | common/feedback.inc | 348 | 348 | 348 |  |  |  |
@@ -70,15 +70,17 @@ By file (bytes in the program file):
 | common/app.inc | 268 | 268 | 268 |  |  |  |
 | common/bootstub.inc | 267 | 267 |  |  |  |  |
 | common/fstub.inc | 244 | 244 | 244 |  |  | 254 |
-| common/home.inc | 162 | 162 | 162 | 162 |  |  |
+| common/progfind.inc | 229 | 229 | 229 | 229 |  |  |
+| common/home.inc | 203 | 203 | 203 | 162 |  |  |
 | common/turbo.inc | 143 | 143 | 143 |  |  | 143 |
 | common/parts.inc | 127 | 127 | 127 |  |  |  |
 | common/fcall.inc | 97 | 97 | 97 |  |  |  |
+| common/there.inc | 59 | 59 | 59 | 59 | 59 |  |
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
 | other | 23 | 23 | 23 | 24 | 24 |  |
-| imon/amon.inc |  |  |  | 2915 |  |  |
 | xdosemb.bin |  |  |  | 2753 |  |  |
+| imon/amon.inc |  |  |  | 2686 |  |  |
 | imon/imon.s |  |  |  | 1508 | 1274 |  |
 | build/amon_info.inc |  |  |  | 515 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
@@ -89,8 +91,8 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26396 | 25802 | 21970 | 8833 | 2060 | 14708 |
-| BSS | 9691 | 9265 | 9265 | 401 | 103 | 79 |
+| **in the file** | 26541 | 25947 | 22115 | 8833 | 2060 | 14708 |
+| BSS | 8603 | 8177 | 8177 | 401 | 103 | 79 |
 
 ## Minibench's build options
 
@@ -98,10 +100,10 @@ The settings in `mb/config.inc` ([MINIBENCH.md](MINIBENCH.md)): `MB_ROMFONT` (1:
 
 | Build | ROMFONT | SMALL | ULT_BUILTIN | Bytes | Blocks | Code + data | Font | BSS |
 | --- | :---: | :---: | :---: | ---: | ---: | ---: | ---: | ---: |
-| UBENCH | 0 | 0 | 1 | 20812 | 82 | 12008 | 2048 | 9689 |
-| BENCH | 0 | 0 | 0 | 20218 | 80 | 11415 | 2048 | 9263 |
-| MB64 | 1 | 1 | 0 | 16386 | 65 | 11204 | 0 | 9263 |
-| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17681 | 70 | 11288 | 2048 | 9689 |
+| UBENCH | 0 | 0 | 1 | 21085 | 84 | 12011 | 2048 | 8601 |
+| BENCH | 0 | 0 | 0 | 20491 | 81 | 11418 | 2048 | 8175 |
+| MB64 | 1 | 1 | 0 | 16659 | 66 | 11207 | 0 | 8175 |
+| UBENCH (PLAIN DISK) | 0 | 1 | 1 | 17954 | 71 | 11291 | 2048 | 8601 |
 
 What each option costs in the file, from the table:
 

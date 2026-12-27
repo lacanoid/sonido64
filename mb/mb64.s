@@ -306,7 +306,7 @@ copy_parts:
         .import __HICODE_LOAD__, __HICODE_RUN__, __HICODE_SIZE__
         .import __HICODE2_LOAD__, __HICODE2_RUN__, __HICODE2_SIZE__
         .import __HICODE3_LOAD__, __HICODE3_RUN__, __HICODE3_SIZE__
-        .assert __HICODE3_SIZE__ < $400, error, "HICODE3: past $4CFF (the BSS)"
+        .assert __HICODE3_SIZE__ < $700, error, "HICODE3: past $4FFF (the BSS)"
         .assert MN_BUF + $100 <= __HICODE3_RUN__, error, "HICODE3: over the menu's buffer"
         .if MB_SMALL
         .assert <__HICODE3_RUN__ = 0, error, "HICODE3: not at a page (copy_parts)"
@@ -396,8 +396,8 @@ clear_bss:
         inc ptr+1
         dex
         bne :-
-        ldy #NDRV*NAMEW         ; nav_r too (HIBSS, not cleared)
-:       sta nav_r-1,y
+        ldy #4*NAMEW            ; nav_r too (HIBSS, not cleared)
+:       sta nav_rb-1,y
         dey
         bne :-
         rts
@@ -954,8 +954,9 @@ op_end: lda op_opt              ; the kind's run switch (.FOR/R): " /R"
         jsr put_sw
 :       lda #0
         sta BUF,y
-        lda k_dev               ; home's path before the program's name
-        jsr hm_line             ;  (common/home.inc)
+        jsr busy_on
+        lda k_dev               ; the program's place before its name: C:,
+        jsr hm_line             ;  TOOL: or home (common/home.inc)
         jmp run_go
 ; op_line: the place kept; the command line begun: the program ptr3 names,
 ; from drive op_drv (Y its length)
@@ -1574,9 +1575,18 @@ nav_name:
         .pushseg
         .segment "HICODE"
 HM_LINE  = 1
+HM_FIND  = 1                    ; (0.86: C: and TOOL: too)
 HM_NAMES = 1
 HM_DEV   = mb_drive
 HM_NAMECODE = 1
+HM_FINDHI3 = 1
+fd_xd    = xd_here
+fd_buf   = MN_RAM               ; (the menu's cells: it is closed then)
+fd_exp   = MN_RAM+89
+fd_len   = MN_RAM+$F0
+fd_nm    = MN_RAM+$F1
+fd_i     = MN_RAM+$F2
+FD_LDEV  = MN_RAM+$F3
         .include "home.inc"
 
 ; hm_nav: at a start without a place kept, on home's drive: down to home
@@ -4439,8 +4449,10 @@ NAMEW = 16                      ;  and a name's characters
 BACK_LEN = 12                   ;  (on the back button)
 nav_d:    .res NDRV             ; each drive's levels gone down
 nav_rt:   .res NDRV             ; its root made sure of (ps_root)
-nav_s:    .res NDRV*NLEV        ; the line chosen at each
-nav_n:    .res NDRV*NLEV*NAMEW  ; each one's name
+nav_sb:   .res 4*NLEV           ; the line chosen at each (drives 8-11, as
+nav_s = nav_sb - 8*NLEV         ;  the next: 0-7 took 1 KB until 0.86)
+nav_nb:   .res 4*NLEV*NAMEW     ; each one's name
+nav_n = nav_nb - 8*NLEV*NAMEW
 nav_dir:  .res 1                ; cd_send: 1 in, $FF out
 nav_len:  .res 1
 nav_t:    .res 1
@@ -4484,5 +4496,6 @@ fd_all:   .res FD_ALL           ; the whole list read (fd_save)
 f_ind:    .res MAX_FILES        ; (fd_filter) a fake folder ($80 + its
                                 ;  number), a file of an open one (its
                                 ;  number), 0; cleared by read_dir
-nav_r:    .res NDRV*NAMEW       ; the top's name, when gone down from it
+nav_rb:   .res 4*NAMEW          ; the top's name, when gone down from it
                                 ;  (0.78: from BSS, ubench's was full)
+nav_r = nav_rb - 8*NAMEW

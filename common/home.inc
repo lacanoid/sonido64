@@ -22,7 +22,9 @@
 ;                             BUF starting "//:" gets the path (k_len and
 ;                             COUNT, the same before, with it; keep.inc);
 ;                             HM_SURE: it does start so, and is short:
-;                             not looked at
+;                             not looked at. HM_FIND = 1 too: C: and TOOL:
+;                             first (sh_there from launcher.inc, and what
+;                             progfind.inc asks for)
 ;   HM_NAMES = 1    hm_name   A, X/Y a name as SETNAM takes it, on drive
 ;                             HM_DEV (a variable): the same with the path
 ;                             before its ":" (at HM_BUF, default BUF), or
@@ -60,7 +62,67 @@ hm_ok:  cmp HM_DRV
         .popseg
 .endif
 
-.ifdef HM_LINE
+.ifdef HM_FIND
+.ifdef HM_FINDHI3               ; (Bench: HICODE3)
+        .pushseg
+        .segment "HICODE3"
+.endif
+; hm_line: A = the program's drive, the command line in BUF starting "//:":
+; where the program is (0.86): in C: or TOOL: (progfind.inc), else home's
+; path before it. On another drive than home's, or with no home and no
+; assign, as it was, and the drive is asked nothing
+hm_line:
+        sta k_dev
+        sta FD_LDEV
+        ldx HM_MARK
+        cpx #HM_SET
+        bne :+
+        cmp HM_DRV
+        bne @r
+:
+.ifndef HM_SURE
+        lda BUF+2
+        cmp #':'
+        bne @r
+.endif
+        ldx #88
+:       lda BUF,x
+        sta fd_buf,x
+        dex
+        bpl :-
+        lda k_len
+        sta fd_len
+        lda #3
+        sta fd_nm
+        ldx #0                  ; C:, then TOOL:
+@p:     stx fd_i
+        jsr fd_at
+        bcs @n
+        jsr sh_there
+        beq @r
+@n:     ldx fd_i
+        inx
+        cpx #2
+        bne @p
+        lda FD_LDEV             ; home
+        sta k_dev
+        stx fd_i
+        jsr fd_at
+        bcc @r
+        ldx #88                 ; (none: as it was)
+:       lda fd_buf,x
+        sta BUF,x
+        dex
+        bpl :-
+        lda fd_len
+        sta k_len
+        sta COUNT
+@r:     rts
+        .include "progfind.inc"
+.ifdef HM_FINDHI3
+        .popseg
+.endif
+.elseif .defined(HM_LINE)
 hm_line:
         jsr hm_ok
         bcs @r
