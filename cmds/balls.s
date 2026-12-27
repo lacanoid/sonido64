@@ -10,11 +10,18 @@
 ; pointer on sprite 0, in front of them, not multiplexed. + (or N)
 ; adds a ball at a random place, - takes the last one away; a click in
 ; the window adds one where the pointer is (when full: the oldest moved
-; there). In the button bar, each with its value:
-;   GRAV    gravity, 0-9 (0: none, the balls float)
+; there): held, it is a balloon being inflated (0.12, the user), from 8
+; pixels across, hissing, its size as the cube root of its volume; let go,
+; it flies on as the pointer moved it, light (hardly any gravity, the air
+; slows it) and wandering a little, and gives points, the more the bigger
+; (its volume); too big (39 to 42 pixels, by chance), it pops and the
+; score is 0 again. In the button bar, each with its value:
+;   GRAV    gravity, 0-9 (0: none, the balls float; + and N's balls,
+;           a balloon let go hardly feels it)
 ;   BOUNCE  0-8: how much of its speed a ball keeps in a bounce (8 all of
 ;           it, 0 none), off the walls and off each other
-;   BIG     the balls twice the size (a toggle, lit when on)
+;   BIG     every ball as big as they get (a toggle, lit when on; off:
+;           sizes by chance)
 ;   + -     a ball more, one less;  KICK  every ball thrown up, the window
 ;           shaken a little (the VIC's smooth scroll, in the split)
 ;   CLEAR   no balls;  QUIT
@@ -22,9 +29,8 @@
 ; letter shifted lowers it; a click raises it, the right button lowers it,
 ; the wheel over it does both (in the window: a ball more, one less).
 ; SPACE stops and goes on, F or C= + F full screen (again, or RUN/STOP:
-; back), Q, C= + Q or the close box quits. The status line: the balls,
-; the time a step takes (ms, the mean over a second) and the steps a
-; second (50 on PAL, 60 on NTSC when each frame has its step).
+; back), Q, C= + Q or the close box quits. The status line: the score and
+; the best, the balls, the time a step takes (ms, the mean over a second).
 ;
 ; In the GUI64 skin (0.10, the user: "put RASTER and gui64 skin into
 ; balls"): chars14_mac (font.inc, copied to FONT), the title bar with the
@@ -41,7 +47,9 @@
 ;
 ; The physics, each step: positions and speeds in 1/16 pixel (16 bits,
 ; signed), gravity added to each speed down, the speeds to the positions.
-; Two balls closer than a ball's size (dx and dy in pixels, d = dx^2 + dy^2
+; A ball's x and y are its middle's, its size its own (dias, 8 to 42 pixels
+; across; over 21 the sprite expanded). Two balls closer than half their
+; sizes together (dx and dy in pixels, d = dx^2 + dy^2
 ; from a table of squares) and coming closer get the impulse of a
 ; collision of equal masses: along the line between their middles, the
 ; part of their speed against each other along it, times (1 + BOUNCE/8)/2,
@@ -87,7 +95,14 @@ VIC_SPMC1  = $D026
 CH_BLOCK = $A0                  ; a reversed space: the cell all colour
 CIA1_PRA = $DC00                ; (ports.inc)
 FONT     = $3800                ; chars14_mac, copied here (VIC bank 0)
-BALL_SPR = $3F00                ; the balls' sprite (after the font)
+NSIZE    = 25                   ; the balls' sizes: 8-21 pixels, and 22-42 by
+SZ_EXP   = 14                   ;  twos, from here: sizes 11-21 expanded
+NIMG     = SZ_EXP + 3           ; the sprites: 8-21, the pop's three
+NOHELD   = $FF
+BSTATE   = 15                   ; a ball's bytes from xl on (pops)
+POP_T    = 12                   ; a pop's frames
+SPRS     = (font_src + 63) / 64 ; their pointers: where the font was loaded
+MAXD     = 42
 SPR_DATA = $3FC0                ; the pointer's sprite (ports.inc)
 FONT_MEM = <(((SCREEN >> 6) & $F0) | ((FONT >> 10) & $0E)) ; $D018: ours
 PTR_SPR  = 0                    ; the pointer: sprite 0, in front (ports.inc)
@@ -124,6 +139,10 @@ S_WALL  = 2
 S_HIT   = 3
 S_POP   = 4
 S_CLICK = 5
+S_HISS  = 6                     ; (voice 3: V_HISS)
+S_BANG  = 7                     ; (chained: a wail, sinking)
+S_FREE  = 10                    ; let go (three, rising)
+V_HISS  = 2
 .ifndef RTH
 RTH     = 12                    ; slower towards each other than this (1/16
 .endif                          ;  pixels a frame): resting, the push alone
@@ -201,13 +220,20 @@ RS_ZP:  .res 2                  ; (raster.inc)
 .endif
 
 start:  jsr sys_init            ; what quit gives back (app.inc)
-        lda #<font_src          ; the font to FONT, 7 pages
-        sta cp
-        lda #>font_src
+        ldx #0                  ; the sprites' rows out of the font's way
+:       .repeat 4, i            ;  (into mul8's tables, not made yet)
+        lda spr_rows+256*i,x
+        sta sql+256*i,x
+        .endrepeat
+        inx
+        bne :-
+        lda #<font_src          ; the font to FONT, 7 pages (the last first:
+        sta cp                  ;  its end may lie past FONT)
+        lda #>(font_src+$600)
         sta cp+1
         lda #<FONT
         sta dp
-        lda #>FONT
+        lda #>(FONT+$600)
         sta dp+1
         ldx #7
         ldy #0
@@ -215,8 +241,8 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta (dp),y
         iny
         bne :-
-        inc cp+1
-        inc dp+1
+        dec cp+1
+        dec dp+1
         dex
         bne :-
         lda #$80                ; SHIFT + C= does not switch the font
@@ -240,6 +266,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta lo4,x
         inx
         bne :-
+        jsr spr_make
         jsr sq_make
 .ifdef BALLS_PROF
         ldx #19
@@ -257,6 +284,10 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta nb
         sta xs_on
         sta oldest
+        sta score
+        sta score+1
+        sta best
+        sta best+1
         sta cidx
         sta st_n
         sta st_f
@@ -273,11 +304,8 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         jsr mouse_init
         jsr mux_init
         jsr wake
-        ldx #63                 ; the ball
-:       lda ball,x
-        sta BALL_SPR,x
-        dex
-        bpl :-
+        lda #NOHELD
+        sta held
         lda #COL_HI
         sta VIC_SPMC0
         lda #COL_SH
@@ -294,7 +322,6 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         lda TIME+2
         sta seed+1
         jsr limits
-        jsr pt_make             ; (the small balls' d2 and rr)
         jsr draw_screen
         ldx #START_N            ; eight to start with
 :       txa
@@ -358,11 +385,14 @@ loop:   lda rs_frame            ; the frame after the last list given
         lda mx_ll,x
         tax
 .else
+        jsr let_go
         lda paused
         bne :+
         jsr collide             ; (the balls as shown)
         jsr step
+        jsr hold
         jsr walls
+        jsr pops
 :       jsr shake
         jsr show
         jsr template
@@ -393,6 +423,7 @@ quit:   jsr rs_stop             ; the IRQ as found (the KERNAL's)
         jmp sys_quit            ; the machine as it was (app.inc)
 QUIT_HOOK = 1
 quit_hook:                      ; (then app.inc: silent, sprites off, ...)
+        jsr let_off
         lda #$C8
         sta VIC_CTRL2
         lda #0
@@ -586,8 +617,6 @@ t_count:
         bcc @r
         lda rs_frame
         sta st_f
-        lda st_n
-        sta st_steps
         lda st_sum              ; the mean, ms x 10 = lines x 0.64
         sta n0
         lda st_sum+1
@@ -622,18 +651,27 @@ t_count:
 ; The physics
 
 ; step: gravity into the speeds down, the speeds into the positions
-step:   ldx nb
+step:   inc ticks
+        ldx nb
         dex
         bmi @r
 @b:     lda slp,x               ; (asleep: still)
         bmi @n
-        lda vyl,x
+        lda pop,x
+        bne @n
+        lda lite,x
+        beq @g
+        jsr wander
+        lda ticks               ; (a 32nd of the gravity)
+        and #31
+        bne @p
+@g:     lda vyl,x
         clc
         adc grav
         sta vyl,x
-        bcc :+
+        bcc @p
         inc vyh,x
-:       lda xl,x
+@p:     lda xl,x
         clc
         adc vxl,x
         sta xl,x
@@ -648,12 +686,81 @@ step:   ldx nb
         adc vyh,x
         sta yh,x
 @n:     dex
-        bpl @b
+        bmi @r
+        jmp @b
 @r:     rts
 
+; wander: ball X, let go: a push by chance every fourth step (-7 to 7 each
+; way), and every eighth the air: a sixteenth of its speed less
+wander: txa                     ; (not all in the same step)
+        clc
+        adc ticks
+        and #3
+        beq :+
+        rts
+:       jsr rnd
+        and #15
+        sbc #7                  ; (C set or not: a little either way)
+        jsr sx_t
+        clc
+        lda vxl,x
+        adc t0
+        sta vxl,x
+        lda vxh,x
+        adc t1
+        sta vxh,x
+        jsr rnd
+        and #15
+        sbc #7
+        jsr sx_t
+        clc
+        lda vyl,x
+        adc t0
+        sta vyl,x
+        lda vyh,x
+        adc t1
+        sta vyh,x
+        txa
+        clc
+        adc ticks
+        and #4
+        bne @r
+        lda vxl,x
+        sta t0
+        lda vxh,x
+        sta t1
+        jsr asr4
+        sec
+        lda vxl,x
+        sbc t0
+        sta vxl,x
+        lda vxh,x
+        sbc t1
+        sta vxh,x
+        lda vyl,x
+        sta t0
+        lda vyh,x
+        sta t1
+        jsr asr4
+        sec
+        lda vyl,x
+        sbc t0
+        sta vyl,x
+        lda vyh,x
+        sbc t1
+        sta vyh,x
+@r:     rts
+; sx_t: t = A, signed
+sx_t:   sta t0
+        and #$80
+        beq :+
+        lda #$FF
+:       sta t1
+        rts
+
 ; collide: the pairs closer than a ball's size across and down: the
-; balls' pixels as last shown (the sprites' mux_xl/xh, mux_y: no ball has
-; moved since show, and the offset is the same for all), sorted by x, each
+; balls' pixels as last shown (cmx, cmy: no ball has moved since show),
+; sorted by x, each
 ; with those after it while they are less than a ball's size further right.
 ; Before step: the balls shown at the start, cn of them
 collide:
@@ -682,17 +789,25 @@ collide:
         ldy sw_b
         lda xs_ord,y
         tay
-        lda kx,y                ; x / 2 apart: kbr or more, a ball's size
-        sec                     ;  or more: none further right touches
+        lda kx,y                ; x / 2 apart: half the largest ball's
+        sec                     ;  size or more: none further right touches
         sbc kx,x
         cmp kbr
         bcs @na
         lda slp,x               ; both asleep: nothing to do
         and slp,y
-        bmi @nb
-        lda mux_xl,y               ; x apart (-1 at the least: the left one
+        bmi @nbj
+        lda pop,x
+        ora pop,y
+        bne @nbj
+        lda dia,x               ; touching: half their sizes together
+        clc
+        adc dia,y
+        lsr a
+        sta dsz
+        lda cmx,y               ; x apart (-1 at the least: the left one
         sec                     ;  the other, then)
-        sbc mux_xl,x
+        sbc cmx,x
         bpl :+
         eor #$FF
         adc #1
@@ -702,11 +817,11 @@ collide:
         ldy tx
 :       cmp dsz
         bcc :+
-        jmp @nb
+@nbj:   jmp @nb
 :       sta dx
-        lda mux_y,y                ; |y apart| less than the size: the pair
+        lda cmy,y               ; |y apart| less than the size: the pair
         sec
-        sbc mux_y,x
+        sbc cmy,x
         bne :+                  ; level: as if one were a little lower (by
         txa                     ;  turns, which: so they climb onto each
         eor sw_b                ;  other rather than squeeze in a row)
@@ -808,66 +923,95 @@ walls:  ldx nb
         bpl @b
         rts
 @b:     lda slp,x               ; (asleep: where it was)
-        bpl :+
-        jmp @nx
-:       lda xh,x                ; well inside (by the high bytes): only
-        beq @sl                 ;  the speeds capped
-        bmi @sl
-        cmp xmax+1
+        bmi @nj
+        lda pop,x
+        beq :+
+@nj:    jmp @nx
+:       lda xh,x                ; well inside, whatever its size (by the
+        cmp #>(MAXD*8)+1        ;  high bytes): only the speeds capped
+        bcc @sl
+        cmp #>(320*16-MAXD*8)
         bcs @sl
         lda yh,x
-        cmp ytop+1
-        beq @sl
-        bcc @sl
-        cmp ybot+1
-        bcs @sl
+        cmp #>(16*16+MAXD*8)+1
+        bcc @tp
+        cmp #>(192*16-MAXD*8)
+        bcs @btj
         jmp @cap
-@sl:    lda xh,x                ; the left side: x < 0
-        bpl @rt
-        lda #0
+@btj:   jmp @bt
+@sl:    lda xl,x                ; the left side: x < half its size (r)
+        cmp rl,x
+        lda xh,x
+        sbc rh,x
+        bvc :+
+        eor #$80
+:       bpl @rt
+        lda rl,x
         sta xl,x
+        lda rh,x
         sta xh,x
         lda vxh,x
         bpl @rt
         jsr bvx
-@rt:    lda xl,x                ; the right: x >= xmax
-        cmp xmax
+@rt:    sec                     ; the right: x >= 320 - r
+        lda #<(320*16)
+        sbc rl,x
+        sta w0
+        lda #>(320*16)
+        sbc rh,x
+        sta w1
+        lda xl,x
+        cmp w0
         lda xh,x
-        sbc xmax+1
+        sbc w1
         bvc :+
         eor #$80
 :       bmi @tp
-        lda xmax
+        lda w0
         sta xl,x
-        lda xmax+1
+        lda w1
         sta xh,x
         lda vxh,x
         bmi @tp
         jsr bvx
-@tp:    lda yl,x                ; the top: y < ytop
-        cmp ytop
+@tp:    clc                     ; the top: y < ytop + r
+        lda ytop
+        adc rl,x
+        sta w0
+        lda ytop+1
+        adc rh,x
+        sta w1
+        lda yl,x
+        cmp w0
         lda yh,x
-        sbc ytop+1
+        sbc w1
         bvc :+
         eor #$80
 :       bpl @bt
-        lda ytop
+        lda w0
         sta yl,x
-        lda ytop+1
+        lda w1
         sta yh,x
         lda vyh,x
         bpl @bt
         jsr bvy
-@bt:    lda yl,x                ; the floor: y >= ybot
-        cmp ybot
+@bt:    sec                     ; the floor: y >= ybot - r
+        lda ybot
+        sbc rl,x
+        sta w0
+        lda ybot+1
+        sbc rh,x
+        sta w1
+        lda yl,x
+        cmp w0
         lda yh,x
-        sbc ybot+1
+        sbc w1
         bvc :+
         eor #$80
 :       bmi @cap
-        lda ybot
+        lda w0
         sta yl,x
-        lda ybot+1
+        lda w1
         sta yh,x
         jsr fric                ; rolling on it: slower
         lda vyh,x
@@ -887,88 +1031,83 @@ walls:  ldx nb
         jmp @b
 :       rts
 
-; show: the virtual sprites where the balls are (x / 16 + ox, y / 16 + oy)
-show:   ldx nb
+; show: the virtual sprites where the balls are: a ball's middle (cmx, cmy:
+; x / 16, y / 16) and ox, oy, less its sprite's middle
+show:   ldy #1                  ; from a middle to its sprite's corner
+        sty maxd
+:       sec
+        lda ox                  ; (24, shaken)
+        sbc mid_x,y
+        sta of_x,y
+        sec
+        lda oy                  ; (50, shaken)
+        sbc mid_y,y
+        sta of_y,y
+        dey
+        bpl :-
+        ldx nb
         stx mux_n
         dex
         bmi @r
-@b:     ldy xh,x
+@b:     lda dia,x               ; (the largest: collide's kbr)
+        cmp maxd
+        bcc :+
+        sta maxd
+:
+        ldy xh,x
+        lda hi4,y
+        lsr a                   ; kx: x / 2, a byte (collide's sort)
         lda lo4,y
         ldy xl,x
         ora hi4,y
-        clc
-        adc ox                  ; (24, shaken)
-        sta mux_xl,x
-        ldy xh,x
-        lda hi4,y
-        adc #0
-        sta mux_xh,x
-        lsr a                   ; kx: x / 2, a byte (collide's sort)
-        lda mux_xl,x
+        sta cmx,x
+        php
         ror a
         sta kx,x
+        plp
+        lda #0
+        rol a
+        sta w2                  ; (bit 8)
+        ldy mux_ex,x
+        lda cmx,x
+        clc
+        adc of_x,y
+        sta mux_xl,x
+        lda w2
+        adc #0
+        sta mux_xh,x
         ldy yh,x
         lda lo4,y
         ldy yl,x
         ora hi4,y
+        sta cmy,x
+        ldy mux_ex,x
         clc
-        adc oy                  ; (50, shaken)
+        adc of_y,y
         sta mux_y,x
         dex
         bpl @b
-@r:     rts
-
-; limits: the ball's size and the window's sides, from big and full
-limits: ldx big
-        lda sizes,x
-        sta dsz
-        sta mux_h               ; (21 or 42 lines: the sprites' height)
+        lda maxd
         clc
         adc #2
         lsr a
         sta kbr
-        lda d2s_lo,x
-        sta d2
-        lda d2s_hi,x
-        sta d2+1
-        lda rrs,x
-        sta rr
-        lda exps,x              ; the sprites expanded (not the pointer)
-        sta VIC_SPXEXP
-        sta VIC_SPYEXP
-        lda maxs,x
-        sta maxb
-        lda dsz                 ; smin: dsz RTH (an impulse from RTH/16
-        sta m0                  ;  pixels a frame towards each other)
-        lda #0
-        sta m1
-        lda #RTH
-        sta m2
-        jsr umul
-        lda p0
-        sta smin
-        lda p1
-        sta smin+1
-        lda #<320               ; xmax = (320 - D) 16
-        sec
-        sbc dsz
-        sta t0
-        lda #>320
-        sbc #0
-        sta t1
-        jsr shl4
-        lda t0
-        sta xmax
-        lda t1
-        sta xmax+1
+@r:     rts
+mid_x:  .byte 12, 24
+mid_y:  .byte 10, 21
+
+; limits: the window's top and floor, from full
+limits: lda #MAXB
+        ldx big
+        beq :+
+        lda #MAXB_BIG
+:       sta maxb
         ldx full                ; ytop: 0 or row 2's (16 16)
         lda ytops,x
         sta ytop+1
         lda #0
         sta ytop
-        lda bottoms,x           ; ybot = (bottom - D) 16
-        sec
-        sbc dsz
+        lda bottoms,x           ; ybot = bottom 16
         sta t0
         lda #0
         sta t1
@@ -987,10 +1126,311 @@ limits: ldx big
 :       rts
 
 ; ---------------------------------------------------------------------------
+; Sizes, and the balloon being inflated
+
+; set_size: ball X the size A (0 - NSIZE-1); keeps X
+set_size:
+        sta sz,x
+        cmp #SZ_EXP
+        tay
+        lda #0
+        rol a                   ; (22 and more: expanded)
+        sta mux_ex,x
+        lda dias,y
+        sta dia,x
+        asl a                   ; r: half of it, in 1/16 pixels
+        asl a
+        sta rl,x
+        lda #0
+        rol a
+        asl rl,x
+        rol a
+        sta rh,x
+        lda img_t,y
+        clc
+        adc #<SPRS
+        sta mux_ptr,x
+        rts
+
+; any_size: A a size by chance, or BIG's
+any_size:
+        lda big
+        beq :+
+        lda #NSIZE-1
+        rts
+:       jsr rnd
+        and #15
+        clc
+        adc #5                  ; (13-34 pixels)
+        rts
+
+; resize: BIG: every ball's (not the one held, nor one popping)
+resize: ldx nb
+        dex
+        bmi @r
+@b:     cpx held
+        beq @n
+        lda pop,x
+        bne @n
+        jsr any_size
+        jsr set_size
+@n:     dex
+        bpl @b
+@r:     rts
+
+; let_go: the button no longer down: the balloon free: its sound (in the
+; hiss's voice), its points; or the ball gone (-, CLEAR): the hiss off
+let_go: ldx held
+        bmi lg_r
+        cpx nb
+        bcs @gone
+        lda in_p1
+        and #MB_LEFT
+        bne lg_r
+        lda #1
+        sta lite,x
+        lda #S_FREE
+        jsr snd_play
+        lda hv+1                ; the points: its volume / 256, from 16
+        cmp #8                  ;  pixels across on (8 to 146)
+        bcc let_off
+        clc
+        adc score
+        sta score
+        bcc :+
+        inc score+1
+:       lda best
+        cmp score
+        lda best+1
+        sbc score+1
+        bcs @st
+        lda score
+        sta best
+        lda score+1
+        sta best+1
+@st:    jsr draw_status
+        jmp let_off
+@gone:  lda #V_HISS
+        jsr sfx_stop
+let_off:
+        lda #NOHELD
+        sta held
+        lda #0                  ; the filter off again
+        sta SID+$17
+        lda #$0F
+        sta SIGVOL
+lg_r:   rts
+
+; hold: the balloon held: at the pointer, its speed the pointer's (half of
+; it and half of what it had), its volume (hv, d^3 / 2) a little more, its
+; size the largest that holds; past pop_at it pops
+hold:   ldx held
+        bpl :+
+        rts
+:       lda #0                  ; (awake)
+        sta slp,x
+        php                     ; (the IRQ moves the pointer)
+        sei
+        lda px
+        sta t0
+        lda px+1
+        sta t1
+        lda py
+        plp
+        sta tmp
+        jsr shl4
+        sec                     ; across: the speed, the place
+        lda t0
+        sbc xl,x
+        tay
+        lda t1
+        sbc xh,x
+        jsr @half
+        clc
+        tya
+        adc vxl,x
+        sta vxl,x
+        lda w0
+        adc vxh,x
+        jsr @hv
+        sta vxh,x
+        ror vxl,x
+        lda t0
+        sta xl,x
+        lda t1
+        sta xh,x
+        lda tmp                 ; down
+        sta t0
+        lda #0
+        sta t1
+        jsr shl4
+        sec
+        lda t0
+        sbc yl,x
+        tay
+        lda t1
+        sbc yh,x
+        jsr @half
+        clc
+        tya
+        adc vyl,x
+        sta vyl,x
+        lda w0
+        adc vyh,x
+        jsr @hv
+        sta vyh,x
+        ror vyl,x
+        lda t0
+        sta yl,x
+        lda t1
+        sta yh,x
+        ldy ntsc                ; more air
+        lda hv
+        clc
+        adc air_t,y
+        sta hv
+        bcc :+
+        inc hv+1
+:       lda hv+1                ; the hiss through the filter, opening
+        lsr a
+        clc
+        adc #$18
+        sta SID+$16
+        lda #$C4                ; (resonance, voice 3)
+        sta SID+$17
+        lda #$3F                ; (low and band pass)
+        sta SIGVOL
+        lda hv+1
+        cmp pop_at
+        bcs @pop
+@s:     ldy sz,x                ; the next size's volume reached?
+        cpy #NSIZE-1
+        bcs @r
+        lda hv
+        cmp vol_lo+1,y
+        lda hv+1
+        sbc vol_hi+1,y
+        bcc @r
+        tya
+        adc #0                  ; (C set: + 1)
+        jsr set_size
+        jmp @s
+@r:     rts
+@half:  sta w0                  ; (the difference, as it is)
+        rts
+@hv:    cmp #$80                ; A and the byte under it / 2, signed: C into
+        ror a                   ;  that
+        rts
+@pop:   lda #POP_T
+        sta pop,x
+        jsr let_off
+        lda #0                  ; the score lost
+        sta score
+        sta score+1
+        jsr draw_status
+        lda #S_BANG
+        jsr snd_play
+        lda #S_KICK+1
+        jmp snd_play
+air_t:  .byte 150, 125          ; a frame's: PAL, NTSC (4 to 5 seconds)
+
+; pops: those popping: their picture, then gone (the last one in their
+; place)
+pops:   ldx nb
+        dex
+        bmi @r
+@b:     lda pop,x
+        beq @n
+        dec pop,x
+        beq @gone
+        lda #POP_T-1
+        sec
+        sbc pop,x
+        lsr a
+        lsr a
+        clc
+        adc #<(SPRS+SZ_EXP)
+        sta mux_ptr,x
+        lda #1
+        sta mux_ex,x
+@n:     dex
+        bpl @b
+@r:     rts
+@gone:  dec nb
+        lda #0
+        sta oldest
+        ldy nb                  ; ball Y to X
+        cpy held
+        bne :+
+        stx held
+:       .repeat BSTATE, i
+        lda xl+i*MAXB,y
+        sta xl+i*MAXB,x
+        .endrepeat
+        lda mux_col,y
+        sta mux_col,x
+        lda mux_ptr,y
+        sta mux_ptr,x
+        lda mux_ex,y
+        sta mux_ex,x
+        jmp @n
+
+; spr_make: the sprites, from their rows (sql: spr_rows): sizes 8-21, each
+; in the middle of its 21 rows, and the pop's
+spr_make:
+        lda #<(SPRS*64)
+        sta dp
+        lda #>(SPRS*64)
+        sta dp+1
+        lda #<sql
+        sta cp
+        lda #>sql
+        sta cp+1
+        lda #0
+        sta tmp
+@s:     ldy #63                 ; empty
+        lda #0
+:       sta (dp),y
+        dey
+        bpl :-
+        ldx tmp                 ; its bytes, from which
+        lda im_at,x
+        sta tx
+        lda im_n,x
+        tax
+        ldy #0
+@c:     lda (cp),y
+        sty ty
+        ldy tx
+        sta (dp),y
+        inc tx
+        ldy ty
+        iny
+        dex
+        bne @c
+        tya
+        clc
+        adc cp
+        sta cp
+        bcc :+
+        inc cp+1
+:       lda dp
+        clc
+        adc #64
+        sta dp
+        bcc :+
+        inc dp+1
+:       inc tmp
+        lda tmp
+        cmp #NIMG
+        bne @s
+        rts
+
+; ---------------------------------------------------------------------------
 ; New balls
 
 ; slot: X a ball to use: a new one, or the oldest when full; its colour
-; (the next of ball_col) and pointer
+; (the next of ball_col), its size by chance
 slot:   ldx nb
         cpx maxb
         bcs @full
@@ -1004,6 +1444,8 @@ slot:   ldx nb
 :       stx oldest
 @c:     lda #0                  ; (awake)
         sta slp,x
+        sta pop,x
+        sta lite,x
         ldy cidx
         lda ball_col,y
         sta mux_col,x
@@ -1012,9 +1454,8 @@ slot:   ldx nb
         bcc :+
         ldy #0
 :       sty cidx
-        lda #<(BALL_SPR/64)
-        sta mux_ptr,x
-        rts
+        jsr any_size
+        jmp set_size
 
 ; new_ball: at a random place across, at the top, going sideways (none
 ; when full: carry set)
@@ -1051,55 +1492,47 @@ new_ball:
         clc
         rts
 
-; add_ball: one where the pointer is (its middle there), a little up
+; add_ball: one where the pointer is, a small one, held (hold inflates it)
 add_ball:
-        lda dsz                 ; x: px - D/2 (0 at least)
-        lsr a
-        sta tmp
+        jsr slot
+        lda #0
+        jsr set_size
+        stx held
+        php
+        sei
         lda px
-        sec
-        sbc tmp
         sta t0
         lda px+1
-        sbc #0
         sta t1
-        bcs :+
-        lda #0
-        sta t0
-        sta t1
-:       jsr shl4
-        jsr slot
+        lda py
+        plp
+        sta tmp
+        jsr shl4
         lda t0
         sta xl,x
         lda t1
         sta xh,x
-        lda py                  ; y: py - D/2 (the walls keep it in)
-        sec
-        sbc tmp
+        lda tmp
         sta t0
         lda #0
-        sbc #0
         sta t1
         jsr shl4
         lda t0
         sta yl,x
         lda t1
         sta yh,x
-        jsr rnd
-        and #$1F
-        sec
-        sbc #$10
+        lda #0
         jsr set_v
-        jsr rnd                 ; up: -16 to -47
-        and #$1F
+        sta hv                  ; (A 0)
+        lda #1
+        sta hv+1
+        jsr rnd                 ; it pops from 39 pixels across to 42
+        and #31
         clc
-        adc #$10
-        eor #$FF
-        clc
-        adc #1
-        sta vyl,x
-        lda #$FF
-        sta vyh,x
+        adc #115
+        sta pop_at
+        lda #S_HISS
+        jsr snd_play
         clc                     ; (poll: not quit)
         rts
 
@@ -1241,48 +1674,54 @@ pair:
         lda sq_hi,x
         adc sq_hi,y
         sta dd+1
-        lda dd                  ; not touching: dd >= D^2
+        ldy dsz                 ; not touching: dd >= D^2
+        lda sq_lo,y
+        sta d2
+        lda sq_hi,y
+        sta d2+1
+        lda dd
         cmp d2
         lda dd+1
         sbc d2+1
         bcs @r
+        ldx bi                  ; the one held wakes what it pushes
+        cpx held
+        bne :+
+        ldx bj
+        jmp @wk
+:       ldx bj
+        cpx held
+        bne :+
+        ldx bi
+@wk:    lda #0
+        sta slp,x
+:       lda rrs,y               ; R, and smin: D RTH (an impulse from RTH/16
+        sta rr                  ;  pixels a frame towards each other)
+        lda #0
+        sta smin+1
+        tya
+        asl a
+        asl a                   ; (4 D: within a byte)
+        sta smin
+        asl a
+        rol smin+1
+        adc smin
+        sta smin
+        bcc :+
+        inc smin+1
+:
         lda dd                  ; one on the other: as if side by side
         ora dd+1
         bne :+
         lda #1
         sta dx
         sta dd
-:       jsr push
+:       jsr push_f
         jmp impulse
 @r:     rts
 
-; push: apart along (dx, dy), each by about half the overlap:
-; f = (D^2 - dd) R / 256 (R = 16384 / D^2), then d f / 16 (1/16 pixels).
-; The small balls' from a table of every dx (0-20) and dy (-20-20), made
-; at the start by the same sums (pt_make)
-push:   lda big
-        bne push_f
-        ldx dx
-        lda dy
-        clc
-        adc #20
-        asl a
-        clc
-        adc prl,x
-        sta cp
-        lda prh,x
-        adc #0
-        sta cp+1
-        ldy #1
-        lda (cp),y
-        sta u1
-        dey
-        lda (cp),y
-        jsr sx_t
-        jsr push_x
-        lda u1
-        jsr sx_t
-        jmp push_y
+; push_f: apart along (dx, dy), each by about half the overlap:
+; f = (D^2 - dd) R / 256 (R = 16384 / D^2), then d f / 16 (1/16 pixels)
 push_f: jsr pf_calc
         lda dx
         jsr dmul_f
@@ -1305,14 +1744,6 @@ pf_calc:
         jsr umul
         lda p1
         sta fpush
-        rts
-
-; sx_t: t = A, signed
-sx_t:   sta t0
-        and #$80
-        beq :+
-        lda #$FF
-:       sta t1
         rts
 
 ; push_x, push_y: balls bi and bj t apart across, down
@@ -1349,78 +1780,6 @@ j:      lda lo,y                ; j +
 .endmacro
 push_x: pushax xl, xh
 push_y: pushax yl, yh
-
-; pt_make: push's table for the small balls (d2, rr theirs): for each dx
-; 0-20 a row (prl, prh), for each dy -20-20 the push across and down
-pt_make:
-        lda #<ptab
-        sta cp
-        lda #>ptab
-        sta cp+1
-        lda #0
-        sta dx
-@r:     ldx dx
-        lda cp
-        sta prl,x
-        lda cp+1
-        sta prh,x
-        lda #<-20
-        sta dy
-@c:     ldx dx                  ; dd
-        lda sq_lo,x
-        sta dd
-        lda sq_hi,x
-        sta dd+1
-        lda dy
-        jsr absa
-        tax
-        lda sq_lo,x
-        clc
-        adc dd
-        sta dd
-        lda sq_hi,x
-        adc dd+1
-        sta dd+1
-        lda #0
-        sta u0
-        sta u1
-        lda dd                  ; (not touching: none)
-        cmp d2
-        lda dd+1
-        sbc d2+1
-        bcs @st
-        jsr pf_calc
-        lda dx
-        jsr dmul_f
-        lda t0
-        sta u0
-        lda dy
-        jsr dmul_f
-        lda t0
-        sta u1
-@st:    ldy #0
-        lda u0
-        sta (cp),y
-        iny
-        lda u1
-        sta (cp),y
-        lda cp
-        clc
-        adc #2
-        sta cp
-        bcc :+
-        inc cp+1
-:       inc dy
-        lda dy
-        cmp #21
-        beq :+
-        jmp @c
-:       inc dx
-        lda dx
-        cmp #21
-        beq :+
-        jmp @r
-:       rts
 
 ; dmul_f: t = A (signed) * f / 16
 dmul_f: sta sgn
@@ -1534,6 +1893,9 @@ impulse:
         lda m1                  ; hard enough: heard
         cmp #HARD_H
         bcc :+
+        ldy sz,x
+        lda note_t,y
+        sta sfx_tab+12*S_HIT+3
         lda #S_HIT
         jsr snd_play
 :       lda elast
@@ -1724,7 +2086,10 @@ hard:   lda t1
         cmp #HARD_W
         bcs @s
         rts
-@s:     lda #S_WALL
+@s:     ldy sz,x                ; its note: the bigger the lower
+        lda note_t,y
+        sta sfx_tab+12*S_WALL+3
+        lda #S_WALL
         jmp snd_play
 
 ; bounce: t = -t * BOUNCE / 8
@@ -2132,6 +2497,7 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         eor #1
         sta big
         jsr limits
+        jsr resize
         jmp @show
 :       jsr value_key           ; G E, shifted or not
 @show:  jsr draw_bar
@@ -2247,9 +2613,9 @@ mouse:  jsr mouse_get             ; (the IRQ moved the pointer: on once
 ; key_snd: A = a key (kept): its sound (KICK's own, in kick)
 key_snd:
         pha
+        cmp #KEY_ADD            ; (its hiss)
+        beq @r
         ldx #S_POP
-        cmp #KEY_ADD
-        beq @p
         cmp #'+'
         beq @p
         cmp #'N'
@@ -2257,7 +2623,7 @@ key_snd:
         ldx #S_CLICK
         cmp #'K'
         bne @p
-        pla
+@r:     pla
         rts
 @p:     txa
         jsr snd_play
@@ -2393,8 +2759,8 @@ draw_bar:
         bne @rest
 @r:     rts
 
-; draw_status: the status line: the balls, the step's mean time (ms) and
-; the steps in the last second; "STOPPED" when stopped
+; draw_status: the status line: the score, the best, the balls and the
+; step's mean time (ms), or "STOPPED"
 draw_status:
         lda full
         beq :+
@@ -2410,21 +2776,40 @@ draw_status:
         sta dp
         lda #>(SCREEN+STA_ROW*40+1)
         sta dp+1
-        lda nb
-        sta t0
         lda #0
-        sta t1
         sta dig_dot
-        jsr put_num
-        lda #<txt_balls
-        ldy #>txt_balls
+        lda #<txt_score
+        ldy #>txt_score
         jsr puts
+        lda score
+        sta t0
+        lda score+1
+        sta t1
+        jsr put_num
+        lda #<txt_best
+        ldy #>txt_best
+        jsr puts
+        lda best
+        sta t0
+        lda best+1
+        sta t1
+        jsr put_num
+        inc dp
+        inc dp
         lda paused
         beq :+
         lda #<txt_stopped
         ldy #>txt_stopped
         jmp puts
-:       lda st_ms               ; ms, a tenth
+:       lda nb
+        sta t0
+        lda #0
+        sta t1
+        jsr put_num
+        lda #<txt_balls
+        ldy #>txt_balls
+        jsr puts
+        lda st_ms               ; ms, a tenth
         sta t0
         lda st_ms+1
         sta t1
@@ -2432,15 +2817,6 @@ draw_status:
         jsr put_num
         lda #<txt_ms
         ldy #>txt_ms
-        jsr puts
-        lda st_steps
-        sta t0
-        lda #0
-        sta t1
-        sta dig_dot
-        jsr put_num
-        lda #<txt_steps
-        ldy #>txt_steps
         ; (on to puts)
 
 ; puts: the text at A/Y (font codes, fcode; $00 at its end) on the
@@ -2522,13 +2898,15 @@ scr_rev:
 
 txt_title:  fcode "BALLS  V", BALLS_VERSION, " "
             .byte 0
-txt_balls:  fcode " BALLS   "
+txt_score:  fcode "SCORE "
             .byte 0
-txt_ms:     fcode " MS A STEP   "
+txt_best:   fcode "  BEST "
             .byte 0
-txt_steps:  fcode " STEPS/S"
+txt_balls:  fcode " BALLS "
             .byte 0
-txt_stopped: fcode "STOPPED (SPACE)"
+txt_ms:     fcode " MS"
+            .byte 0
+txt_stopped: fcode "STOPPED"
             .byte 0
 
 ; the button bar: the values written in (draw_bar)
@@ -2541,13 +2919,6 @@ NVAL = 2
 val_key: .byte 'G', 'E'
 val_max: .byte 9, 8
 
-; the two sizes: small, big
-sizes:   .byte 21, 42
-d2s_lo:  .byte <441, <1764
-d2s_hi:  .byte >441, >1764
-rrs:     .byte 37, 9            ; 16384 / D^2
-exps:    .byte 0, BALL_HW
-maxs:    .byte MAXB, MAXB_BIG
 ytops:   .byte >(16*16), 0      ; window, full screen
 bottoms: .byte 192, 200
 sec_frs: .byte 50, 60           ; a second's frames: PAL, NTSC
@@ -2560,10 +2931,21 @@ shk_y:   .byte 3,3,4,3,2,4,2,4,2,5,1,5,1,5,2
 sfx_tab:
 .byte $00, $80, $00, $28, $00, $FE, $0C, $09, $00, $00, $00, $FF   ; 0 KICK: noise falling
 .byte $01, $10, $00, $0C, $C0, $FF, $0A, $09, $00, $00, $00, $FF   ; 1 (KICK: a low thud)
-.byte $FF, $10, $00, $14, $00, $FF, $02, $05, $00, $00, $00, $FF   ; 2 WALL: a soft tock
-.byte $FF, $40, $00, $30, $00, $00, $02, $04, $00, $08, $00, $FF   ; 3 HIT: a click
+.byte $FF, $10, $00, $14, $00, $FE, $0A, $08, $00, $00, $03, $FF   ; 2 WALL: a rubber boing (its pitch the
+                                                                   ;  ball's: hard)
+.byte $FF, $14, $00, $30, $C0, $00, $08, $07, $00, $00, $02, $FF   ; 3 HIT: a glassy blip (ringing with the
+                                                                   ;  voice before it; the pitch the ball's)
 .byte $FF, $10, $00, $18, $00, $03, $05, $06, $00, $00, $00, $FF   ; 4 POP: a rising bloop
 .byte $FF, $80, $00, $80, $00, $00, $01, $00, $A0, $00, $00, $FF   ; 5 CLICK (as the UI's)
+.byte V_HISS, $80, $00, $30, $38, $00, $FF, $60, $C4, $00, $00, $FF ; 6 HISS: air, rising
+.byte V_HISS, $80, $00, $90, $00, $F4, $09, $07, $00, $00, $00, $08 ; 7 BANG, then
+.byte V_HISS, $10, $00, $38, $00, $FF, $18, $09, $00, $00, $06, $09 ; 8  it wails,
+.byte V_HISS, $10, $00, $1C, $C0, $FF, $26, $0B, $00, $00, $05, $FF ; 9  sinking away
+.byte V_HISS, $10, $00, $10, $00, $03, $08, $07, $00, $00, $04, $0B ; 10 FREE: a rubber chirp, up,
+.byte V_HISS, $10, $00, $1C, $00, $05, $08, $07, $00, $00, $04, $0C ; 11  up,
+.byte V_HISS, $10, $00, $30, $80, $01, $18, $0A, $00, $00, $03, $FF ; 12  and shimmering off
+note_t: .byte 48, 42, 38, 34, 31, 29, 27, 25, 23, 22, 20, 19, 18, 17, 17, 15, 14, 13, 12, 11, 11, 10, 9, 9, 8  ; by size
+        .assert RTH = 12, error, "pair: smin = 12 D"
 
 ; the balls' colours, in turn (not the paper's, the highlight's, the
 ; shadow's)
@@ -2612,6 +2994,7 @@ tf_x = * + 2
         RS_KERNAL
         RS_END
 
+MUX_EX  = 1                     ; (each ball's sprite expanded or not)
 MUX_N   = MAXB                  ; the multiplexer (docs/SPRITES.md)
 MUX_HW0 = 1                     ;  on sprites 1-7
 MUX_HWN = 7
@@ -2621,6 +3004,7 @@ MUX_SPTR = SPR_PTRS
 ; the font (chars14_mac's codes $00-$DF), copied to FONT at the start
         .segment "FONT"
 font_src: .incbin "chars14_mac.bin", 0, $E0*8
+        .include "balls_spr.inc" ; spr_rows: past $3800, moved first (start)
 
         .segment "BSS"
 grav:    .res 1                 ; GRAV, 0-9 (1/16 pixel a frame, a frame)
@@ -2632,19 +3016,40 @@ nb:      .res 1                 ; the balls: 0 - nb-1
 maxb:    .res 1                 ;  at most (MAXB, MAXB_BIG)
 oldest:  .res 1                 ; the ball moved next when full
 cidx:    .res 1                 ; the next ball's colour
-xl:      .res MAXB              ; positions, 1/16 pixel (the sprite's
-xh:      .res MAXB              ;  top left: x 0-319, y 0-199)
+xl:      .res MAXB              ; positions, 1/16 pixel (the middle's:
+xh:      .res MAXB              ;  x 0-319, y 0-199)
 yl:      .res MAXB
 yh:      .res MAXB
 vxl:     .res MAXB              ; speeds, 1/16 pixel a frame
 vxh:     .res MAXB
 vyl:     .res MAXB
 vyh:     .res MAXB
-cn:      .res 1                 ; (collide: the balls it sees)
 slp:     .res MAXB              ; (doze: the steps still; $80 asleep)
+dia:     .res MAXB              ; their sizes: pixels across
+sz:      .res MAXB              ;  its number (dias)
+rl:      .res MAXB              ;  half of it, 1/16 pixels
+rh:      .res MAXB
+pop:     .res MAXB              ; popping: the frames left
+lite:    .res MAXB              ; 1: a balloon let go (floats, wanders)
+         .assert lite - xl = (BSTATE-1)*MAXB, error, "a ball's state"
+cmx:     .res MAXB              ; its middle as shown, pixels (low byte)
+cmy:     .res MAXB
+held:    .res 1                 ; the ball being inflated, or NOHELD
+hv:      .res 2                 ;  its volume, d^3 / 2
+ticks:   .res 1                 ; the steps
+score:   .res 2
+best:    .res 2                 ; (since the start)
+pop_at:  .res 1                 ;  it pops at this (high byte)
+w0:      .res 1
+w1:      .res 1
+w2:      .res 1
+of_x:    .res 2
+of_y:    .res 2
+maxd:    .res 1                 ; the largest ball's size
+kbr:     .res 1                 ;  (it + 2) / 2
+cn:      .res 1                 ; (collide: the balls it sees)
 ady:     .res 1                 ;  |dy|
 kx:      .res MAXB              ;  x / 2
-kbr:     .res 1                 ;  (dsz + 2) / 2
 xs_ord:  .res MAXB              ;  the balls by x
 xs_on:   .res 1                 ;  nb as last sorted
 sw_a:    .res 1
@@ -2667,16 +3072,14 @@ t_f0:    .res 1
 st_f:    .res 1                 ; the second's start (rs_frame)
 st_n:    .res 1                 ; the steps in it so far
 st_sum:  .res 3                 ;  their lines
-st_steps: .res 1                ; the last second's: steps, ms x 10
-st_ms:   .res 2
+st_ms:   .res 2                 ; the last second's: ms x 10
 dig_dot: .res 1
 digits:  .res 5
 shk_v:   .res 1                 ; $D016 in the playfield (the shake)
-dsz:     .res 1                 ; the ball's size (pixels)
+dsz:     .res 1                 ; two balls' (half their sizes together)
 d2:      .res 2                 ; its square
 rr:      .res 1                 ; 16384 / its square
-xmax:    .res 2                 ; the window's sides, 1/16 pixel
-ytop:    .res 2
+ytop:    .res 2                 ; the window's top and floor, 1/16 pixel
 ybot:    .res 2
 bi:      .res 1                 ; the two balls (pair)
 bj:      .res 1
@@ -2684,11 +3087,6 @@ dx:      .res 1                 ; between them, pixels
 dy:      .res 1
 dd:      .res 2                 ; dx^2 + dy^2
 fpush:   .res 1
-u0:      .res 1                 ; (pt_make)
-u1:      .res 1
-prl:     .res 21                ; push's table: its rows, by dx
-prh:     .res 21
-ptab:    .res 21*41*2           ;  by dy: across, down
 wy0:     .res 1                 ; (impulse: vi - vj down)
 wy1:     .res 1
 smin:    .res 2                 ; an impulse from this speed (s) on

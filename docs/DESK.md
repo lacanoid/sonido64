@@ -8,8 +8,9 @@ A shell for starting programs, as the Amiga's Workbench has icons: pictures made
 | --- | --- |
 | a click, the cursor keys, the joystick | chooses an icon |
 | two clicks, RETURN, fire | starts it |
-| a letter | the next icon whose name starts with it, on any page |
-| a click on a tab, 1-8, F3, F5, CRSR past the last icon | another page |
+| C | CLI; its X comes back here |
+| another letter | the next icon whose name starts with it, on any page |
+| a click on a tab or on the screen's left or right edge, 1-8, F3, F5, CRSR past the last icon | another page |
 | dragging | moves the icon; onto a tab: to that page |
 | C= + M | moves it with the cursor keys, over the side to the next page; RETURN ends |
 | C= + A | adds an icon, from the list of the disk's programs; OTHER ... types a name (`9:GAME` for drive 9) |

@@ -4,9 +4,11 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **BALLS 0.12: balloons** (the user's idea): a click held inflates one, hissing; let go, it floats off with the pointer's speed, wandering, and scores by its size; too big, it pops and the score is 0. Balls of every size (the sprite multiplexer expands each by itself, `MUX_EX`), odder sounds, pitched by size.
+- **From the feedback**: DESK: C starts CLI, a click on the screen's left or right edge turns the page, the pointer is bright red. ALARM CLOCK: DEL zeroes the stopwatch. RASTER left the plain .d64, for room (it is on the CLI disk).
 - **INSTALLER 0.03 puts the programs in folders**: the commands in `C`, the tools in `TOOLS`, the demos in `DEMOS`; CLI, Bench, DESK, READ and GETINFO find them there (`DEMOS` is new). An older install is tidied up ([docs/INSTALL.md](INSTALL.md#programs-in-folders)).
 - **VI128 0.04: patterns in `/` and `:s`** (`. * [a-z] ^ $ \`), `:set ic`, and `~` (SHIFT + ↑) for the other case. `make config` can make it text only, or REGEX's whole engine (the user's idea; [docs/VI128.md](VI128.md#patterns)).
-- **LISSAJOUS 0.10 sounds** (the user: "some sounds corresponding to the motion"): A and B are two tones, 3:2 a fifth, the first ball moves the filter; M off. N a new figure.
+- **LISSAJOUS 0.10 sounds** (the user: "some sounds corresponding to the motion", then "for each ball"): A and B are two tones, 3:2 a fifth; each ball hums and plucks where it turns, one or two voices a ball on all the SIDs. A second row for the sound: MUTE, KEY, TONE, DEC, CHORD, HUM. Finer steps: A, B and SPEED in tenths, PHASE in 256. N a new figure.
 - **The mouse wheel in more programs**: KLING 0.59 (values, the list), MIDIPLAY 0.37 (the bar: on, back), BALLS 0.12, BOXES 0.19, PLANETS 0.14, RASTER 0.07, PUZZLE 0.13, which also keeps the fewest moves for each picture.
 - **BOOT 0.03 takes assigns**, `BOOT M:GAME`; **KEYREPEAT.PATCH** for PATCH64: every key repeats, the cursor faster.
 - **DRUM 0.02: chance** (the user: "add some randomization features to it"; [docs/DRUM.md](DRUM.md#chance)): B a new beat to suit the drums and the meter, A alters a few steps (SHIFT: the chosen row only), SHIFT + N and V eight new or varied drums, L LUCK: small changes by itself while it plays.

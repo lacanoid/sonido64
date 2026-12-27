@@ -181,7 +181,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 115 | Use | Key, What it does | 17 | [MINIBENCH](MINIBENCH.md#use) |
 | 116 | The disks' folders | Where, sonido64.d81, plain.d64 | 10 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
 | 117 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
-| 118 | Using it |  | 12 | [DESK](DESK.md#using-it) |
+| 118 | Using it |  | 13 | [DESK](DESK.md#using-it) |
 | 119 | Icons |  | 7 | [DESK](DESK.md#icons) |
 | 120 | Our shells | Shell, What, Status | 6 | [SHELL](SHELL.md#our-shells) |
 | 121 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |

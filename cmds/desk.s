@@ -250,11 +250,11 @@ key:    ldx mode
 
 keys:   .byte $91, $11, $9D, $1D, KEY_RET, KEY_DEL
         .byte KEY_CBM_A, KEY_CBM_M, KEY_CBM_S, KEY_CBM_Q, $13
-        .byte KEY_CBM_N, KEY_CBM_R, KEY_F3, KEY_F5
+        .byte KEY_CBM_N, KEY_CBM_R, KEY_F3, KEY_F5, 'C'
 N_KEYS = * - keys
 acts:   .word k_dir-1, k_dir-1, k_dir-1, k_dir-1, k_return-1, k_del-1
         .word k_add-1, k_move-1, k_save-1, quit-1, sel_page-1
-        .word k_new-1, k_rename-1, k_prev-1, k_next-1
+        .word k_new-1, k_rename-1, k_prev-1, k_next-1, k_cli-1
 
 ; k_prev, k_next: the page before, after (round)
 k_prev: lda #2
@@ -583,7 +583,10 @@ keep:   lda dirty
 ; ---------------------------------------------------------------------------
 ; The mouse
 
-mouse:  jsr mouse_get
+COL_POINT = 10                  ; (bright red: seen on the blue)
+mouse:  lda #COL_POINT
+        sta VIC_SPRCOL
+        jsr mouse_get
         beq :+                  ; (moved: the pointer shown)
         lda mouse_on
         bne :+
@@ -645,8 +648,13 @@ mouse:  jsr mouse_get
         jmp page_go
 @r1:    rts
 :       jsr hit
-        bcc @r1
-        stx tmp
+        bcs :+
+        lda mc_col              ; no icon there: at the screen's side, the
+        jeq k_prev              ;  page that way
+        cmp #39
+        jeq k_next
+        rts
+:       stx tmp
         lda frame               ; the second soon after the first: start
         sec
         sbc c_frame
@@ -1035,8 +1043,11 @@ fx_back:
         lda #C_DESK
         jmp fx_go
 fx_open:
-        ldx sel                 ; from its middle
-        lda i_bh,x
+        ldx sel                 ; from its middle (none: the first's)
+        cpx #NONE
+        bne :+
+        ldx #0
+:       lda i_bh,x
         lsr a
         clc
         adc i_y,x
@@ -1829,20 +1840,36 @@ in_page:
 
 ; run: what the chosen icon starts, through the launcher; DESK is loaded
 ; again after it
+; k_cli: C: CLI, from DESK's own drive, back here after it (as in Bench)
+k_cli:  jsr keep
+        bcs :+
+        ldx sel
+        stx k_state
+        lda page
+        sta k_state+1
+        lda #<(t_cli-T_AT)
+        ldy #>(t_cli-T_AT)
+        ldx #1
+        jmp run_q
+:       rts
+t_cli:  .byte "*://:CLI", 0
+
 run:    ldx sel
         inx
-        beq @r
+        beq run_r
         jsr keep                ; (not saved: said; again: started)
         bcc :+
-@r:     rts
+run_r:  rts
 :       ldx sel
         stx k_state
         lda page
         sta k_state+1
         lda t_lo,x
+        ldy t_hi,x
+        ldx #0
+run_q:  stx as_cli              ; (1: CLI, not the icon chosen)
         sta q
-        lda t_hi,x
-        sta q+1
+        sty q+1
         lda drive
         jsr sh_self
         ldy #T_AT
@@ -1900,7 +1927,7 @@ run:    ldx sel
 :       stx k_len
         stx COUNT
         txa
-        jeq @r
+        jeq run_r
         lda dev
         sta k_dev
         lda BUF
@@ -1918,10 +1945,16 @@ run:    ldx sel
         jsr CHROUT
         inx
         bne :-
-:       ldx sel                 ; "LOADING", then its name on the desk
+:       lda #<(t_cli-T_AT-1)    ; "LOADING", then its name on the desk
+        sta q
+        lda #>(t_cli-T_AT-1)
+        sta q+1
+        ldx as_cli
+        bne @cn
+        ldx sel
         jsr label_of
         bcs :++
-        ldy #T_AT+6
+@cn:    ldy #T_AT+6
 :       lda (q),y
         beq :+
         jsr CHROUT
@@ -2959,6 +2992,7 @@ del_on: .res 1                  ; 1: DEL asked
 msg_on: .res 1
 drag:   .res 1                  ; 1 held, 2 dragged
 mb_prev: .res 1
+as_cli: .res 1
 c_any:  .res 1                  ; 1: c_frame is a click's
 err:    .res 1                  ; how the program ended (k_err)
 a_in:   .res 1                  ; 1: -ICONS is in memory

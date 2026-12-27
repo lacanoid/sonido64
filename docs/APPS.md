@@ -8,7 +8,7 @@ How to write a program that fits into run64: started from a shell, on the system
 
 | You are writing | Start from | Why |
 | --- | --- | --- |
-| a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (600 lines) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
+| a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (1300 lines, a third of them its sound) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
 | the same with sounds | `cmds/balls.s`, `cmds/puzzle.s` | the sound driver built in, a table of the program's own sounds |
 | something that reads the keyboard itself | `cmds/keycaps.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
 | a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read byte by byte with the drive's errors and converted as it comes into a compact form, BASIC's ROM switched out for the RAM under it, its own linker config |

@@ -7,7 +7,7 @@
 Before the include: `RS_SOON = 1` (and raster.inc), `MUX_N` (8-64), `MUX_HW0` and `MUX_HWN` (the hardware sprites used: 0 and 8 by default), `MUX_ZP` (2 bytes of zero page), `MUX_SPTR` (the screen + $3F8).
 
 - `jsr mux_init` once.
-- Each frame the program fills `mux_y`, `mux_xl`, `mux_xh` (bit 8 of X), `mux_col`, `mux_ptr` for sprites 0 to `mux_n`-1, and `mux_h` (21, or 42 Y-expanded).
+- Each frame the program fills `mux_y`, `mux_xl`, `mux_xh` (bit 8 of X), `mux_col`, `mux_ptr` for sprites 0 to `mux_n`-1, and `mux_h` (21, or 42 Y-expanded). With `MUX_EX` defined, each has its own size instead: `mux_ex` 1 expanded both ways, 0 not; the hardware sprite free first is then taken (BALLS).
 - Then `jsr mux_build`, X/Y the **template** (the program's own list: its WAITs, POKEs, CALLs, KERNAL, END; no JUMP). It returns X/Y the frame's list for `rs_set`.
 - Build again only after `rs_frame` has changed since the last `rs_set`. There are two buffers: the list being shown is never written.
 - `mux_shown` and `mux_dropped` say how many sprites were shown and dropped this frame.

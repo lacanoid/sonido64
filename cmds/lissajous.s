@@ -5,27 +5,30 @@
 ;   LISSAJOUS         the curve until Q
 ;
 ; The curve: x = sin(A t + PHASE), y = sin(B t). Seven balls (sprites 0-6)
-; follow it, GAP steps of t apart, t going on by SPEED steps a frame (256
-; steps the whole way round). In the button bar, each with its value:
-;   A, B    the frequencies across and down, 1-9 (A = B: a line, a circle
-;           or an ellipse, by the phase; A:B = 1:2 a figure eight ...)
-;   PHASE   A's start against B's, 0-337 degrees in 16 steps of 22.5
-;   GAP     0-31: the balls' distance along the curve (0: one on another)
-;   SPEED   0-9: steps of t a frame (0 stands still)
-; The letter raises a value (round to the lowest after the highest), the
-; letter shifted lowers it; a click on the button raises it, the right
-; button lowers it, the wheel over it does both. N another figure, by
-; chance; M the sound off and on; R the values at the start again, SPACE stops and goes
-; on, F or C= + F full screen (again, or RUN/STOP: back), Q, C= + Q or the
-; close box quits.
+; follow it, GAP apart in t, t going on by SPEED a frame (256 is the whole
+; way round). In the button bar, each with its value:
+;   A, B    the frequencies across and down, 0.1-9.9 (A = B: a line, a
+;           circle or an ellipse, by the phase; A:B = 1:2 a figure eight;
+;           between whole numbers the figure turns). 1-9: A whole, shifted B
+;   PH      A's start against B's, in 256ths of a turn, shown in degrees
+;   GAP     0-99, in quarters of a 256th: the balls' distance (0: one on
+;           another)
+;   SPEED   0-9.9 a frame (0 stands still)
+; and the sound's in the row under it (below, The sound): MUTE, KEY, TONE,
+; DEC, CHORD, HUM. The letter raises a value (round to the lowest after the
+; highest; held, it goes on), the letter shifted lowers it; a click on the
+; button raises it, the right button lowers it, the wheel over it does both.
+; N another figure, by chance; R the values at the start again, SPACE stops
+; and goes on, F or C= + F full screen (again, or RUN/STOP: back), Q, C= + Q
+; or the close box quits.
 ;
 ; In a window as our programs' (docs/GUI.md): the title bar, the button
 ; bar, the curve between them and the status line. The mouse (1351, port
 ; 1): the pointer (sprite 7) shows when it moves. Once a frame, below the
 ; screen (the raster at FRAME_LINE): the balls moved, the keys and the
 ; mouse looked at. The positions are tables (lissajous_tab.inc, made by
-; tools/lissajous_tab.py): A t + PHASE and B t, taken modulo 256, index
-; them; A t is t added A times.
+; tools/lissajous_tab.bty), indexed by A t + PHASE and B t, kept as two sums
+; (atx, bty: 256ths and their fractions), so A and B need not be whole.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -62,18 +65,26 @@ KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CBM_F = $BB                 ; C= + F
 KEY_CLOSE = $FF                 ; (the close box clicked)
 BAR_ROW  = 1
+BAR_ROW2 = 2                    ; the sound's
 STA_ROW  = 24
 
 ; the values at the start (R)
-DEF_A = 3
-DEF_B = 2
-DEF_P = 4                       ; 90 degrees
-DEF_G = 6
-DEF_S = 1
+DEF_A = 30                      ; (tenths)
+DEF_B = 20
+DEF_P = 64                      ; 90 degrees
+DEF_G = 24
+DEF_S = 10
+DEF_TONE = 5
+DEF_DEC = 6
+DEF_CHORD = 1                   ; MA
 
         .segment "ZEROPAGE"
 cp:     .res 2                  ; (puts, value_key)
 dp:     .res 2                  ; (puts: where on the screen)
+sp:     .res 2                  ; a voice's registers, a SID's
+sid_at_z = cp                   ; (sidfind.inc, at the start)
+sid_of_z = dp
+det_p    = dp                   ; (detect.inc, in sys_init)
 
         .segment "LOADADDR"
         .word $0801
@@ -97,7 +108,13 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta mb_prev
         sta NDX
         sta quiet
-        sta edges
+        ldx #BALLS-1
+:       sta edges,x
+        dex
+        bpl :-
+        lda app_caps
+        and #CM_C128
+        jsr sid_find
         jsr snd_init
         jsr defaults
         jsr mouse_init
@@ -130,10 +147,19 @@ loop:   lda VIC_RASTER          ; below the screen
         bne loop
 :       cmp VIC_RASTER          ; (that line left: once a frame)
         beq :-
-        lda t
-        clc
-        adc speed
-        sta t
+        ldx #0                  ; t, atx, bty on
+        ldy #0
+:       clc
+        lda t,x
+        adc dt,x
+        sta t,x
+        lda t+1,x
+        adc dt+1,x
+        sta t+1,x
+        inx
+        inx
+        cpx #6
+        bne :-
         jsr move_balls
         jsr sound
         jsr poll
@@ -143,48 +169,62 @@ loop:   lda VIC_RASTER          ; below the screen
 quit:   jmp sys_quit            ; the machine as it was (app.inc)
 QUIT_HOOK = 1
 quit_hook:
+        jsr snd_off
         lda #0
+        sta RPTFLG
         sta VIC_SPXMSB
         rts
 
 ; ---------------------------------------------------------------------------
 ; Quitting: the machine as it was (common/app.inc)
 
+APP_DETECT = 1                  ; the C128 too, without xdos64 (sid_find)
 APP_QUITFX = $4000              ; the TV off on quitting: 6 pages lent (past the BSS)
         .include "app.inc"
 
-; move_balls: ball i at ti = t - i GAP: x from A ti + PHASE, y from B ti
+; move_balls: ball i i GAPs behind: x from atx + PHASE, y from bty; ix, iy: each
+; ball's places in the tables (the sound's)
 move_balls:
-        lda t
-        sta ti
+        ldx #3
+:       lda atx,x
+        sta cx,x
+        dex
+        bpl :-
         lda #0
         sta msb
-        ldy #0                  ; Y: the ball's registers (2 per ball)
-@ball:  lda phase               ; A ti + PHASE
-        ldx fa
-:       clc
-        adc ti
-        dex
-        bne :-
+        tay                     ; Y: the ball's registers (2 per ball)
+        sta ball_n
+@ball:  ldx ball_n
+        lda cy+1
+        sta iy,x
+        lda cx+1
+        clc
+        adc phase
+        sta ix,x
         tax
         lda lj_xlo,x
         sta VIC_SP0X,y
         lda lj_xhi,x
         lsr a                   ; bit 8: into msb, from the right (ball 0
         ror msb                 ;  ends up in bit 0 after BALLS rotations)
-        lda #0                  ; B ti
-        ldx fb
-:       clc
-        adc ti
-        dex
-        bne :-
-        tax
+        ldx cy+1
         lda lj_y,x
         sta VIC_SP0Y,y
-        lda ti                  ; the next ball, GAP behind
+        sec                     ; the next ball, GAP behind
+        lda cx
+        sbc gx
+        sta cx
+        lda cx+1
+        sbc gx+1
+        sta cx+1
         sec
-        sbc gap
-        sta ti
+        lda cy
+        sbc gy
+        sta cy
+        lda cy+1
+        sbc gy+1
+        sta cy+1
+        inc ball_n
         iny
         iny
         cpy #BALLS*2
@@ -198,146 +238,476 @@ move_balls:
         sta VIC_SPXMSB
         rts
 
-; ---------------------------------------------------------------------------
-; The sound (0.10, the user: "add some sounds corresponding to the motion"):
-; the curve is two frequencies, so they are heard: voice 1 plays A times a
-; low C, voice 2 B times (3:2 a fifth, 2:1 an octave), the pulse of each as
-; wide as the first ball is across, or down; the filter opens as it goes up.
-; Voice 3 a pluck where it turns: at the left and right A's note, at the top
-; and bottom B's, two octaves up. Standing still it is silent; M: off.
+; recalc: what follows from the values: dt the steps of t, atx, bty a frame,
+; gx, gy a gap's; then the sound's (snd_set). A whole A (B): atx (bty) is A t
+; again, so the figure is the one PHASE says
+recalc: lda #0                  ; t's step: SPEED/10 x 256
+        ldy #1
+        ldx speed
+        jsr mul10
+        sta dt
+        sty dt+1
+        ldx fa
+        jsr mul10
+        sta dpx
+        sty dpx+1
+        lda dt
+        ldy dt+1
+        ldx fb
+        jsr mul10
+        sta dpy
+        sty dpy+1
+        lda gap                 ; GAP x 64
+        lsr a
+        ror tmp
+        lsr a
+        ror tmp
+        tay
+        lda tmp
+        and #$C0
+        sta gt
+        sty gt+1
+        ldx fa
+        jsr mul10
+        sta gx
+        sty gx+1
+        lda gt
+        ldy gt+1
+        ldx fb
+        jsr mul10
+        sta gy
+        sty gy+1
+        ldx fa
+        jsr whole
+        bne :+
+        lda t
+        ldy t+1
+        jsr mul10
+        sta atx
+        sty atx+1
+:       ldx fb
+        jsr whole
+        bne :+
+        lda t
+        ldy t+1
+        jsr mul10
+        sta bty
+        sty bty+1
+:       jmp snd_set
+; whole: Z set: X is so many tens (X kept)
+whole:  txa
+        sec
+:       sbc #10
+        beq :+
+        bcs :-
+:       rts
 
-SID      = $D400
-SND_BASE = 1114                 ; C-2 (65 Hz) on PAL
-snd_init:
-        ldx #$18
-:       lda snd_t,x
-        sta SID,x
-        dex
-        bpl :-
+; mul10: A/Y (low, high) = A/Y x X / 10 (rounded down; its low 16 bits)
+mul10:  jsr mul
+        ldx #24                 ; prod / 10
+        lda #0
+@d:     asl prod
+        rol prod+1
+        rol prod+2
+        rol a
+        cmp #10
+        bcc :+
+        sbc #10
+        inc prod
+:       dex
+        bne @d
+        lda prod
+        ldy prod+1
         rts
-snd_t:  .byte 0, 0, 0, 8, $40, $88, $78         ; two pulses, slow to come
-        .byte 0, 0, 0, 8, $40, $88, $78
-        .byte 0, 0, 0, 8, $10, $09, $00         ; the pluck
-        .byte 0, $20, $43, $1B                  ; 1 and 2 through the low pass
+; mul: prod (24 bits) = A/Y x X
+mul:    sta mt
+        sty mt+1
+        stx mx
+        lda #0
+        sta mt+2
+        sta prod
+        sta prod+1
+        sta prod+2
+@m:     lsr mx
+        bcc :+
+        clc
+        lda prod
+        adc mt
+        sta prod
+        lda prod+1
+        adc mt+1
+        sta prod+1
+        lda prod+2
+        adc mt+2
+        sta prod+2
+:       asl mt
+        rol mt+1
+        rol mt+2
+        lda mx
+        bne @m
+        rts
 
-sound:  ldx #$40                ; the gates: it moves, and is wanted
+; ---------------------------------------------------------------------------
+; The sound (0.10, the user: "add some sounds corresponding to the motion";
+; then "sound for each ball", on all the SIDs there are): the curve is two
+; frequencies, so they are heard. A ball has up to two voices:
+;   the hum: A times the KEY's note (balls 0, 2, 4, 6) or B times it (1, 3,
+;     5): 3:2 a fifth, 2:1 an octave; the later ones an octave and more up;
+;     the pulse as wide as the ball is across, or down; the filter of its
+;     SID opens as the ball goes up. HUM: how loud, 0 none
+;   the pluck where the ball turns: at the left and right A's note, at the
+;     top and bottom B's, two octaves up, each ball its own note of CHORD.
+;     DEC: how long it rings
+; 1 SID: two hums and a pluck the balls share; 2: four plucks; 3: seven,
+; one a ball; 4: five hums too; 5 or more: seven of both. The voices go
+; round the SIDs, so with two they are left and right.
+; Standing still it is silent; MUTE: off.
+
+VOICES  = 2*BALLS
+snd_init:
+        ldx nsid
+        cpx #6
+        bcc :+
+        ldx #5
+:       lda nhum_t-1,x
+        sta nhum
+        lda nplk_t-1,x
+        sta nplk
+        clc
+        adc nhum
+        sta nvoice
+        ldx #0                  ; voice X: SID X mod nsid, its voice X / nsid
+        stx tmp
+@s:     ldy #0
+@v:     lda sid_lo,y
+        clc
+        adc tmp
+        sta v_lo,x
+        lda sid_hi,y
+        sta v_hi,x
+        inx
+        cpx nvoice
+        beq @f
+        iny
+        cpy nsid
+        bcc @v
+        lda tmp
+        adc #7-1                ; (C set)
+        sta tmp
+        bcc @s
+@f:     ldy #SID_MAX-1          ; the voices of each that are hums: filtered
+        lda #0
+:       sta fmask,y
+        dey
+        bpl :-
+        ldx #0
+        lda #1
+        sta tmp
+@m:     ldy #0
+@n:     lda fmask,y
+        ora tmp
+        sta fmask,y
+        inx
+        cpx nhum
+        beq @q
+        iny
+        cpy nsid
+        bcc @n
+        asl tmp
+        bne @m
+@q:     jsr snd_off
+        ldx nsid                ; the volume, the filter
+@c:     jsr sid_ptr
+        lda fmask,x
+        ora #$20
+        ldy #$17
+        sta (sp),y
+        lda #$1F
+        iny
+        sta (sp),y
+        txa
+        bne @c
+        rts
+nhum_t: .byte 2, 2, 2, 5, 7
+nplk_t: .byte 1, 4, 7, 7, 7
+
+; sid_ptr: X one less, sp SID X
+sid_ptr:
+        dex
+        lda sid_lo,x
+        sta sp
+        lda sid_hi,x
+        sta sp+1
+        rts
+snd_off:
+        ldx nsid                ; every register of every SID 0
+@c:     jsr sid_ptr
+        ldy #$18
+        lda #0
+:       sta (sp),y
+        dey
+        bpl :-
+        txa
+        bne @c
+        rts
+
+; v_ptr: sp voice X
+v_ptr:  lda v_lo,x
+        sta sp
+        lda v_hi,x
+        sta sp+1
+        rts
+
+; snd_set: the notes and the envelopes, from the values
+snd_set:
+        ldx key_n               ; A's note and B's
+        lda key_lo,x
+        ldy key_hi,x
+        ldx fa
+        jsr mul10
+        sta na
+        sty na+1
+        ldx key_n
+        lda key_lo,x
+        ldy key_hi,x
+        ldx fb
+        jsr mul10
+        sta nb
+        sty nb+1
+        lda chord               ; the balls' plucks: X from here in chords
+        asl a
+        asl a
+        asl a
+        sta ch_at
+        ldy #0
+        sty ball_n
+@p:     ldx ch_at
+        lda chords,x
+        tax
+        lda na
+        ldy na+1
+        jsr mul16
+        ldx ball_n
+        sta pa_lo,x
+        tya
+        sta pa_hi,x
+        ldx ch_at
+        lda chords,x
+        tax
+        lda nb
+        ldy nb+1
+        jsr mul16
+        ldx ball_n
+        sta pb_lo,x
+        tya
+        sta pb_hi,x
+        inc ch_at
+        inc ball_n
+        ldx ball_n
+        cpx #BALLS
+        bne @p
+        ldx #0                  ; the hums
+@h:     stx ball_n
+        lda hum_x,x
+        pha
+        txa
+        lsr a
+        pla
+        tax
+        lda na
+        ldy na+1
+        bcc :+
+        lda nb
+        ldy nb+1
+:       jsr mul16
+        sta mt
+        sty mt+1
+        ldx ball_n
+        jsr v_ptr
+        ldy #0
+        lda mt
+        sta (sp),y
+        iny
+        lda mt+1
+        sta (sp),y
+        ldy #5                  ; slow to come, slow to go
+        lda #$88
+        sta (sp),y
+        iny
+        lda hum
+        asl a
+        asl a
+        asl a
+        asl a
+        ora #8
+        sta (sp),y
+        inx
+        cpx nhum
+        bne @h
+@k:     jsr v_ptr               ; the plucks
+        ldy #5
+        lda dec_n
+        clc
+        adc #3
+        sta (sp),y
+        iny
+        lda #0
+        sta (sp),y
+        inx
+        cpx nvoice
+        bne @k
+        lda hum                 ; louder: the hums come again (an envelope
+        cmp hum_was             ;  does not go up by itself)
+        beq :+
+        sta hum_was
+        inc regate
+:       rts
+; mul16: A/Y = A/Y x X / 16, an octave down until it fits
+mul16:  jsr mul
+        ldx #4
+@s:     lsr prod+2
+        ror prod+1
+        ror prod
+        dex
+        bne @s
+@o:     lda prod+2
+        beq :+
+        lsr prod+2
+        ror prod+1
+        ror prod
+        jmp @o
+:       lda prod
+        ldy prod+1
+        rts
+
+; sound: once a frame
+sound:  ldx #$40                ; the hums' gates: it moves, and is wanted
         lda quiet
         bne :+
         lda speed
         beq :+
+        lda hum
+        beq :+
+        lda regate
+        bne :+
         inx
-:       stx SID+4
-        stx SID+11
-        lda phase               ; across
-        ldx fa
-        jsr angle
-        sta sn_x
-        tax
-        ldy #0
-        jsr width
-        lda #0                  ; down
-        ldx fb
-        jsr angle
-        sta sn_y
-        tax
-        ldy #7
-        jsr width
-        lda lj_y,x              ; the higher the brighter
+:       stx gate
+        lda #0
+        sta regate
+        ldx #0
+@h:     jsr v_ptr
+        ldy #4
+        lda gate
+        sta (sp),y
+        txa                     ; the pulse: $200 + 8 x the height at its
+        lsr a                   ;  place across (A's), down (B's)
+        lda ix,x
+        bcc :+
+        lda iy,x
+:       tay
+        lda #0
+        sta mt+1
+        lda lj_y,y
+        asl a
+        rol mt+1
+        asl a
+        rol mt+1
+        asl a
+        rol mt+1
+        ldy #2
+        sta (sp),y
+        lda mt+1
+        clc
+        adc #2
+        iny
+        sta (sp),y
+        inx
+        cpx nhum
+        bne @h
+        ldx nsid                ; the filters: SID X's by ball X
+@f:     jsr sid_ptr
+        cpx #BALLS
+        bcs @fn
+        ldy iy,x                ; the higher the brighter
+        lda lj_y,y
         eor #$FF
         lsr a
+        ldy tone
         clc
-        adc #$14
-        sta SID+$16
-        lda fa                  ; the two notes
-        jsr note
-        lda sn_f
-        sta SID
-        lda sn_f+1
-        sta SID+1
-        lda fb
-        jsr note
-        lda sn_f
-        sta SID+7
-        lda sn_f+1
-        sta SID+8
-        lda sn_x                ; the ends, at 64 and 192: bit 7 of the angle
-        clc                     ;  + 64 changes there
+        adc tone_t,y
+        ldy #$16
+        sta (sp),y
+@fn:    txa
+        bne @f
+        ldx #0                  ; the ends: at 64 and 192, where bit 7 of
+@e:     lda ix,x                ;  the place + 64 changes
+        clc
         adc #64
         asl a
         lda #0
         rol a
         sta sn_e
-        lda sn_y
+        lda iy,x
         clc
         adc #64
         asl a
         rol sn_e
-        lda edges
+        lda edges,x
         eor sn_e
-        ldx sn_e
-        stx edges
-        ldx speed
-        beq @r                  ; (PHASE turned by hand)
-        ldx quiet
-        bne @r
-        ldx fa
-        cmp #2
-        bcs @pluck              ; (across; at a corner both: A's)
-        ldx fb
-        cmp #1
-        bcc @r
-@pluck: txa
-        jsr note
-        asl sn_f
-        rol sn_f+1
-        asl sn_f                ; (9 x 1114 x 4: within 16 bits)
-        rol sn_f+1
-        lda sn_f
-        sta SID+14
-        lda sn_f+1
-        sta SID+15
+        beq @en
+        tay
+        lda sn_e
+        sta edges,x
+        lda speed               ; (PHASE turned by hand: no)
+        beq @en
+        lda quiet
+        bne @en
+        cpy #2                  ; across (at a corner too), or down
+        lda pb_lo,x
+        ldy pb_hi,x
+        bcc :+
+        lda pa_lo,x
+        ldy pa_hi,x
+:       sta mt
+        sty mt+1
+        stx ball_n
+        txa                     ; the ball's voice, or its share of one
+:       cmp nplk
+        bcc :+
+        sbc nplk
+        bcs :-
+:       adc nhum                ; (C clear)
+        tax
+        jsr v_ptr
+        ldy #0
+        lda mt
+        sta (sp),y
+        iny
+        lda mt+1
+        sta (sp),y
+        ldy #4
         lda #$10
-        sta SID+18
+        sta (sp),y
         lda #$11
-        sta SID+18
-@r:     rts
-; angle: A + X t
-angle:  clc
-        adc t
-        dex
-        bne angle
+        sta (sp),y
+        ldx ball_n
+@en:    inx
+        cpx #BALLS
+        bne @e
         rts
-; width: voice Y's pulse by lj_y at X (kept): $200 + 8 times it
-width:  lda #0
-        sta sn_f+1
-        lda lj_y,x
-        asl a
-        rol sn_f+1
-        asl a
-        rol sn_f+1
-        asl a
-        rol sn_f+1
-        sta SID+2,y
-        lda sn_f+1
-        clc
-        adc #2
-        sta SID+3,y
-        rts
-; note: sn_f = A times SND_BASE
-note:   tax
-        lda #0
-        sta sn_f
-        sta sn_f+1
-:       clc
-        lda sn_f
-        adc #<SND_BASE
-        sta sn_f
-        lda sn_f+1
-        adc #>SND_BASE
-        sta sn_f+1
-        dex
-        bne :-
-        rts
+
+; the KEY's notes: C-2 (65 Hz) to B-2 on PAL
+key_lo: .lobytes 1114, 1180, 1250, 1325, 1404, 1487, 1576, 1669, 1769, 1874, 1985, 2103
+key_hi: .hibytes 1114, 1180, 1250, 1325, 1404, 1487, 1576, 1669, 1769, 1874, 1985, 2103
+; the balls' plucks, x 16 (64: two octaves up; a chord up and down again)
+NCHORD = 5
+chords: .byte 64, 64, 64, 64, 64, 64, 64, 0             ; 1
+        .byte 64, 80, 96, 128, 96, 80, 64, 0            ; MA
+        .byte 64, 77, 96, 128, 96, 77, 64, 0            ; MI
+        .byte 64, 96, 128, 192, 128, 96, 64, 0          ; 5
+        .byte 32, 64, 128, 64, 32, 64, 128, 0           ; 8
+hum_x:  .byte 16, 16, 32, 32, 48, 48, 64
+tone_t: .byte 0, 4, 8, 12, 16, 20, 40, 64, 96, 128
 
 ; poll: RUN/STOP, a key, the mouse; carry set: quit
 poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
@@ -347,25 +717,28 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         cmp #$7F
         beq :-
         lda full
-        bne @full
-        sec
+        beq @quit
+@fs:    jmp @full
+@quit:  sec
         rts
 @key:   jsr GETIN
-        bne :+
+        bne @k1
         jsr mouse               ; a click: as its key
-        bcs :+
+        bcs @k2
         clc
         rts
-:       cmp #'Q'
+@k1:    ldx #0                  ; (only a value's letter repeats: value_key)
+        stx RPTFLG
+@k2:    cmp #'Q'
         beq @quit
         cmp #KEY_CBM_Q
         beq @quit
         cmp #KEY_CLOSE
         beq @quit
         cmp #'F'
-        beq @full
+        beq @fs
         cmp #KEY_CBM_F
-        beq @full
+        beq @fs
         cmp #' '
         bne @r
         lda speed               ; stop, or on at the speed it had
@@ -373,19 +746,37 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         sta speed_go
         lda #0
         sta speed
-        beq @show
+        jsr recalc
+        jmp @show
 @go:    lda speed_go
         bne :+
-        lda #1                  ; (stopped by S to 0: on at 1)
+        lda #DEF_S              ; (stopped by S to 0)
 :       sta speed
+        jsr recalc
         jmp @show
 @r:     cmp #'M'
         bne :+
         lda quiet
         eor #1
         sta quiet
-        clc
-        rts
+        jmp @show
+:       cmp #'1'                ; 1-9: A, whole; shifted (! ... )): B
+        bcc @sh
+        cmp #'9'+1
+        bcs :++
+        and #$0F
+        jsr tens
+        sta fa
+:       jsr recalc
+        jmp @show
+@sh:    cmp #'!'
+        bcc :+
+        cmp #')'+1
+        bcs :+
+        and #$0F
+        jsr tens
+        sta fb
+        bne :-
 :       cmp #'N'
         bne :+
         jsr random
@@ -394,11 +785,9 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         bne :+
         jsr defaults
         jmp @show
-:       jsr value_key           ; A B P G S, shifted or not
+:       jsr value_key           ; a value's letter, shifted or not
 @show:  jsr draw_bar
         clc
-        rts
-@quit:  sec
         rts
 @full:  lda full                ; full screen, or back
         eor #1
@@ -423,7 +812,9 @@ value_key:
         dey
         bpl :-
         rts
-@val:   lda val_lo,y            ; the value
+@val:   lda #$80                ; (held: it goes on)
+        sta RPTFLG
+        lda val_lo,y            ; the value
         sta cp
         lda #>fa                ; (all in one page: val_lo)
         sta cp+1
@@ -433,6 +824,8 @@ value_key:
         lda (cp),y
         clc
         adc dir
+        cpx #2                  ; PHASE: all 256
+        beq @put
         cmp val_min,x
         bmi @top
         cmp val_max,x
@@ -445,45 +838,42 @@ value_key:
         cpx #4                  ; SPEED: kept for SPACE too
         bne :+
         sta speed_go
-:       cpx #2                  ; PHASE: steps of 22.5 degrees
-        bne :+
+:       jmp recalc
+; tens: A x 10
+tens:   asl a
+        sta tmp
         asl a
         asl a
-        asl a
-        asl a
-        sta phase
-:       rts
+        adc tmp                 ; (C clear)
+        rts
 
-; random: N: another figure: A and B of 1-9 (not both the same), PHASE, GAP
-; from 1 to 16; the speed stays
+; random: N: another figure: A and B whole, 1-9 (not both the same), PHASE,
+; GAP; the speed and the sound stay
 random: jsr rnd
         and #15
         cmp #9
         bcs random
         adc #1
+        jsr tens
         sta fa
 :       jsr rnd
         and #15
         cmp #9
         bcs :-
         adc #1
+        jsr tens
         cmp fa
         beq :-
         sta fb
         jsr rnd
-        and #15
-        sta pstep
-        asl a
-        asl a
-        asl a
-        asl a
+        and #$F0
         sta phase
         jsr rnd
-        and #15
+        and #63
         clc
-        adc #1
+        adc #4
         sta gap
-        rts
+        jmp recalc
 rnd:    lda seed                ; (a byte's shift register, the raster in it)
         asl a
         bcc :+
@@ -501,18 +891,32 @@ defaults:
         lda #DEF_B
         sta fb
         lda #DEF_P
-        sta pstep
-        asl a
-        asl a
-        asl a
-        asl a
         sta phase
         lda #DEF_G
         sta gap
         lda #DEF_S
         sta speed
         sta speed_go
-        rts
+        lda #0
+        sta key_n
+        lda #DEF_TONE
+        sta tone
+        lda #DEF_DEC
+        sta dec_n
+        lda #DEF_CHORD
+        sta chord
+        lda #7                  ; (softer when there are many)
+        ldx nhum
+        cpx #3
+        bcc :+
+        lda #5
+:       sta hum
+        ldx #7                  ; from the start of the curve
+        lda #0
+:       sta t,x
+        dex
+        bpl :-
+        jmp recalc
 
 ; mouse: the pointer follows the mouse; a click on a button: carry set, A
 ; its key (shifted: the right button), a click on the close box KEY_CLOSE
@@ -549,11 +953,16 @@ mouse:  jsr mouse_get
         lda #KEY_CLOSE
         sec
         rts
+:       ldx mc_col
+        cmp #BAR_ROW2
+        bne :+
+        lda bar_key2,x
+        jmp @bk
 :       cmp #BAR_ROW
         bne @no
         ldx mc_col
         lda bar_key,x           ; the button there (0: none)
-        beq @no
+@bk:    beq @no
         ldx tmp
         cpx #MB_RIGHT
         bne :+
@@ -614,6 +1023,17 @@ draw_screen:
         lda #<txt_help
         ldy #>txt_help
         jsr puts
+        lda nvoice              ; "14 VOICES"
+        jsr two
+        sta SCREEN+STA_ROW*40+31
+        txa
+        ora #$80
+        cmp #'0'+$80
+        beq :+
+        sta SCREEN+STA_ROW*40+30
+:       lda SCREEN+STA_ROW*40+31
+        ora #$80
+        sta SCREEN+STA_ROW*40+31
         ldx #39
         lda #COL_BTN
 :       sta COLRAM+STA_ROW*40,x
@@ -628,36 +1048,85 @@ draw_bar:
         beq :+
         rts
 :       lda fa
-        ora #'0'
-        sta v_a
+        jsr two
+        stx v_a
+        sta v_a+2
         lda fb
-        ora #'0'
-        sta v_b
-        lda pstep               ; the phase in degrees, 3 digits
-        asl a
-        adc pstep
-        tax
-        lda deg,x
-        sta v_p
-        lda deg+1,x
-        sta v_p+1
-        lda deg+2,x
-        sta v_p+2
-        lda gap                 ; the gap, 2 digits
-        ldx #'0'-1
-        sec
-:       inx
-        sbc #10
-        bcs :-
-        adc #'0'+10
-        sta v_g+1
-        stx v_g
+        jsr two
+        stx v_b
+        sta v_b+2
         lda speed
-        ora #'0'
-        sta v_s
-        ldx #0                  ; X: the text, Y: the column
+        jsr two
+        stx v_s
+        sta v_s+2
+        lda gap
+        jsr two
+        stx v_g
+        sta v_g+1
+        lda #<1800              ; the phase in degrees: x 180 / 128
+        ldy #>1800
+        ldx phase
+        jsr mul10
+        asl a
+        tya
+        rol a
         ldy #0
-        stx key
+        bcc :+
+        iny
+:       ldx #'0'-1              ; (Y A: 0-358)
+@h:     inx
+        sec
+        sbc #100
+        bcs @h
+        dey
+        bpl @h
+        adc #100
+        stx v_p
+        jsr two
+        stx v_p+1
+        sta v_p+2
+        lda key_n
+        asl a
+        tax
+        lda key_t,x
+        sta v_k
+        lda key_t+1,x
+        sta v_k+1
+        lda chord
+        asl a
+        tax
+        lda chord_t,x
+        sta v_c
+        lda chord_t+1,x
+        sta v_c+1
+        lda tone
+        ora #'0'
+        sta v_t
+        lda dec_n
+        ora #'0'
+        sta v_d
+        lda hum
+        ora #'0'
+        sta v_h
+        ldx #0                  ; X: the text, Y: the column, or 40 more
+        ldy #0
+        jsr bar_line
+        ldx #bar2-bar
+        ldy #40
+        jsr bar_line
+        lda quiet               ; MUTE lit when it is on
+        beq :+
+        lda #COL_ON
+        ldx #3
+@lit:   sta COLRAM+BAR_ROW2*40,x
+        dex
+        bpl @lit
+:       rts
+
+bar_line:
+        lda #0
+        sta key
+        sta kcol
 @n:     lda bar,x
         beq @rest
         inx
@@ -670,7 +1139,15 @@ draw_bar:
         bne @n
 :       cmp #' '
         bne :+
-        lda #CH_BLOCK           ; between buttons: the paper, no key
+        lda key                 ; (KEY:C and a space: the button's)
+        beq @sp
+        lda bar,x
+        beq @sp
+        cmp #'^'
+        beq @sp
+        lda #' '
+        bne :+
+@sp:    lda #CH_BLOCK           ; between buttons: the paper, no key
         sta SCREEN+BAR_ROW*40,y
         lda #COL_PAPER
         sta COLRAM+BAR_ROW*40,y
@@ -691,15 +1168,27 @@ draw_bar:
         sta bar_key,y
         iny
         bne @n
-@rest:  lda #CH_BLOCK           ; the rest of the row: paper
+@rest:  cpy #40                 ; the rest of the row: paper
+        beq @r
+        cpy #80
+        beq @r
+        lda #CH_BLOCK
         sta SCREEN+BAR_ROW*40,y
         lda #COL_PAPER
         sta COLRAM+BAR_ROW*40,y
         lda #0
         sta bar_key,y
         iny
-        cpy #40
-        bcc @rest
+        bne @rest
+@r:     rts
+
+; two: A (0-99): X its tens, A its ones, as digits
+two:    ldx #'0'-1
+        sec
+:       inx
+        sbc #10
+        bcs :-
+        adc #'0'+10
         rts
 
 ; puts: the text at A/Y ($00 at its end) on the screen at dp, reversed
@@ -724,26 +1213,32 @@ scr_rev:
         rts
 
 txt_title: .byte "LISSAJOUS  V", LISSAJOUS_VERSION, " ", 0
-txt_help:  .byte "LETTER+ SHIFT-  N NEW  R FIRST  M SOUND", 0
+txt_help:  .byte "LETTER+ SHIFT- N NEW R FIRST    VOICES", 0
 
 ; the button bar: the values written in (draw_bar)
-bar:    .byte " ^A:"
-v_a:    .byte "3 ^B:"
-v_b:    .byte "2 ^PHASE:"
+bar:    .byte "^A:"
+v_a:    .byte "3.0 ^B:"
+v_b:    .byte "2.0 ^PH:"
 v_p:    .byte "090 ^GAP:"
-v_g:    .byte "06 ^SPEED:"
-v_s:    .byte "1 ^QUIT", 0
+v_g:    .byte "24 ^SPEED:"
+v_s:    .byte "1.0 ^QUIT", 0
         .assert * - bar - 7 <= 40, error, "the button bar: more than 40"
-
-; the phase's 16 steps in degrees
-deg:    .byte "000023045068090113135158180203225248270293315338"
+bar2:   .byte "^MUTE ^KEY:"     ; (the sound's)
+v_k:    .byte "C  ^TONE:"
+v_t:    .byte "5 ^DEC:"
+v_d:    .byte "6 ^CHORD:"
+v_c:    .byte "MA ^HUM:"
+v_h:    .byte "7", 0
+        .assert * - bar2 - 7 <= 40, error, "the second bar: more than 40"
+key_t:   .byte "C C#D D#E F F#G G#A A#B "
+chord_t: .byte "1 MAMI5 8 "
 
 ; the values the keys change: A B PHASE GAP SPEED
-NVAL = 5
-val_key: .byte 'A', 'B', 'P', 'G', 'S'
-val_lo:  .byte <fa, <fb, <pstep, <gap, <speed
-val_min: .byte 1, 1, 0, 0, 0
-val_max: .byte 9, 9, 15, 31, 9
+NVAL = 10
+val_key: .byte 'A', 'B', 'P', 'G', 'S', 'K', 'T', 'D', 'C', 'H'
+val_lo:  .byte <fa, <fb, <phase, <gap, <speed, <key_n, <tone, <dec_n, <chord, <hum
+val_min: .byte 1, 1, 0, 0, 0, 0, 0, 0, 0, 0
+val_max: .byte 99, 99, 0, 99, 99, 11, 9, 9, NCHORD-1, 9
 
 ; the balls' colours: a rainbow
 ball_col: .byte 2, 8, 7, 5, 3, 14, 4
@@ -759,21 +1254,42 @@ PORTS_WHEEL = 1
 PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
         .include "wheelkey.inc"
+        .include "sidfind.inc"
 wk_keys = val_key
 WK_N = NVAL
 
         .segment "BSS"
 ; the values (in one page: value_key reaches them through val_lo)
-fa:      .res 1                 ; A, 1-9
-fb:      .res 1                 ; B, 1-9
-pstep:   .res 1                 ; PHASE, 0-15 (phase = 16 x it)
-gap:     .res 1                 ; GAP, 0-31
-speed:   .res 1                 ; SPEED, 0-9
-        .assert >fa = >speed, error, "the values: not in one page"
-phase:   .res 1
+fa:      .res 1                 ; A, 1-99 tenths
+fb:      .res 1                 ; B
+phase:   .res 1                 ; PH, 0-255
+gap:     .res 1                 ; GAP, 0-99
+speed:   .res 1                 ; SPEED, 0-99 tenths
+key_n:   .res 1                 ; KEY, 0-11
+tone:    .res 1                 ; TONE, 0-9
+dec_n:   .res 1                 ; DEC, 0-9
+chord:   .res 1                 ; CHORD, 0-NCHORD-1
+hum:     .res 1                 ; HUM, 0-9
+        .assert >fa = >hum, error, "the values: not in one page"
 speed_go: .res 1                ; the speed SPACE goes on at
-t:       .res 1
-ti:      .res 1
+t:       .res 2                 ; (these three in order, as dt's)
+atx:      .res 2                 ; A t, B t: 256ths, the fraction first
+bty:      .res 2
+         .res 2                 ; (defaults clears 8)
+dt:      .res 2                 ; their steps a frame
+dpx:     .res 2
+dpy:     .res 2
+gt:      .res 2                 ; a gap in t, across, down
+gx:      .res 2
+gy:      .res 2
+cx:      .res 2                 ; (move_balls: a ball's atx, bty)
+cy:      .res 2
+ix:      .res BALLS             ; the balls' places in the tables
+iy:      .res BALLS
+ball_n:  .res 1
+prod:    .res 3                 ; (mul)
+mt:      .res 3
+mx:      .res 1
 msb:     .res 1
 dir:     .res 1
 tmp:     .res 1
@@ -783,11 +1299,27 @@ full:    .res 1                 ; 1: full screen, the curve alone
 mb_prev: .res 1                 ; the buttons, as last seen
 seed:   .res 1
 quiet:  .res 1                  ; 1: no sound
-edges:  .res 1                  ; the first ball's halves (sound)
+edges:  .res BALLS              ; each ball's halves (sound)
 sn_e:   .res 1
-sn_x:   .res 1
-sn_y:   .res 1
-sn_f:   .res 2
+nsid:   .res 1
+nhum:   .res 1                  ; the voices that hum, that pluck, all
+nplk:   .res 1
+nvoice: .res 1
+v_lo:   .res VOICES             ; each voice's registers
+v_hi:   .res VOICES
+fmask:  .res SID_MAX
+na:     .res 2                  ; A's note, B's
+nb:     .res 2
+ch_at:  .res 1
+pa_lo:  .res BALLS              ; each ball's plucks
+pa_hi:  .res BALLS
+pb_lo:  .res BALLS
+pb_hi:  .res BALLS
+gate:   .res 1
+hum_was: .res 1
+regate: .res 1
+sf_v:   .res SF_VARS            ; (sidfind.inc)
 bar_key: .res 40                ; the key of the button in each column
+bar_key2: .res 40               ;  (the second row's right after)
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

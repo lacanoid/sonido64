@@ -9,7 +9,7 @@
 ; bar at the bottom; each tab's own buttons in the header (0.29: only
 ; those; SET, SOUND, PLAY, ANALOG and QUIT in the pop-up menu of the
 ; right button or SHIFT + RETURN, their keys as before). The stopwatch:
-; SPACE starts and stops it, Z zeroes it. The timer: M a minute more, S
+; SPACE starts and stops it, Z or DEL zeroes it. The timer: M a minute more, S
 ; ten seconds, SPACE starts and stops, Z zeroes; at 0 it rings, for a
 ; minute or until a key. Both go on counting while another tab is shown.
 ; They show minutes and seconds (up to 99:59), and tenths.
@@ -646,9 +646,11 @@ tab_key:
         eor #1
         sta sw_run
         jmp draw_status
-:       cmp #'Z'                ; Z: zero, stopped
+:       cmp #'Z'                ; Z, DEL: zero, stopped
+        beq :+
+        cmp #$14
         bne @r
-        ldx #sw_run-sw_m
+:       ldx #sw_run-sw_m
         lda #0
 :       sta sw_m,x
         dex

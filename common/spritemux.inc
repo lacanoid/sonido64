@@ -32,6 +32,9 @@
 ;   MUX_N     the most virtual sprites (8-64)
 ;   MUX_HW0   the first hardware sprite used, MUX_HWN how many (0 and 8
 ;             by default: BALLS 1 and 7, the pointer on sprite 0)
+;   MUX_EX    defined: each virtual sprite its own size: mux_ex, 0 as it
+;             is, 1 expanded (both ways, 42 lines); mux_h is not used. The
+;             hardware sprite free first is taken, not the next in turn
 ;   MUX_ZP    2 bytes of zero page (mux_build's list pointer)
 ;   MUX_SPTR  the sprite pointers (the screen + $3F8)
 ; The template: a list of WAIT, SOON, POKE, POKES, CALL, KERNAL entries
@@ -57,7 +60,13 @@ MUX_COL  = $D027                ; sprite 0's colour
 .ifndef MUX_LEAD
 MUX_LEAD = 2                    ; lines: a sprite's writes done before its top
 .endif
-MUX_OVH  = 4                    ; lines: from the IRQ's line to the first write
+.ifdef MUX_EX
+MUX_OVH  = 5                    ; lines: from the IRQ's line to the first write
+MUX_YEXP = $D017
+MUX_XEXP = $D01D
+.else
+MUX_OVH  = 4
+.endif
 MUX_POST = 2                    ;  from a group's last write to the next IRQ
 MUX_T    = 4                    ; lines: the sort's tolerance (the turns)
 .ifndef MUX_GAP
@@ -102,6 +111,13 @@ mux_grp:
         and #<~MUX_HWM
         ora g_msb,x
         sta MUX_XMSB
+.ifdef MUX_EX
+        lda MUX_XEXP
+        and #<~MUX_HWM
+        ora g_ex,x
+        sta MUX_XEXP
+        sta MUX_YEXP            ; (no sprite written now is being shown)
+.endif
         ldy g_n,x
         beq @r
         sty mx_c
@@ -220,6 +236,10 @@ mx_assign:
         lda #0
         sta g_n,x               ; the top group: written at line 0
         sta g_msb,x
+.ifdef MUX_EX
+        sta g_ex,x
+        sta ma_ex
+.endif
         sta ma_n
         sta ma_ring
         sta ma_msb
@@ -239,6 +259,24 @@ mx_assign:
 @next:  ldx ma_i
         ldy mux_ord,x
         sty ma_v
+.ifdef MUX_EX
+        ldx ma_ring             ; the next in turn, if well free; else the
+        lda ma_free,x           ;  one free first
+        adc #8                  ; (C either way)
+        bcs @f0
+        cmp mux_y,y
+        bcc @f2
+@f0:    ldx #MUX_HWN-1
+@f:     stx ma_ring
+        lda ma_free,x
+@f1:    dex
+        bmi @f2
+        cmp ma_free,x
+        bcc @f1
+        beq @f1
+        bcs @f
+@f2:
+.endif
         ldx ma_ring
         ; join the group? free by its writes' start, and written in time:
         ; s + m + m/2 + 1 + MUX_LEAD <= y
@@ -310,11 +348,24 @@ mx_assign:
         ldx ma_ring
         lda mux_y,y             ; free from y + h + 1 + gap
         clc
+.ifdef MUX_EX
+        pha
+        lda mux_ex,y
+        lsr a                   ; (C: expanded)
+        pla
+        bcc @h1
+        clc
+        adc #21
+        bcs @hf
+@h1:    adc #21
+        bcs @hf
+.else
         adc mux_h
-        bcs :+
+        bcs @hf
+.endif
         adc #1 + MUX_GAP
-        bcc :++
-:       lda #$FF
+        bcc :+
+@hf:    lda #$FF
 :       sta ma_free,x
         lda #0
         sta mux_dr,y
@@ -331,7 +382,22 @@ mx_assign:
         lda mx_hwb,x
         ora ma_msb
         sta ma_msb
+:
+.ifdef MUX_EX
+        lda mx_hwb,x            ; its bit: expanded
+        eor #$FF
+        and ma_ex
+        sta ma_ex
+        lda mux_ex,y
+        beq :+
+        lda mx_hwb,x
+        ora ma_ex
+        sta ma_ex
 :       ldx ma_g
+        lda ma_ex
+        sta g_ex,x
+.endif
+        ldx ma_g
         lda ma_msb
         sta g_msb,x
         ldx ma_t                ; the tables
@@ -634,6 +700,11 @@ t_c:      .res 2*MUX_N
 t_p:      .res 2*MUX_N
 g_n:      .res 2*MUX_G          ; by buffer, the groups: sprites, X msb
 g_msb:    .res 2*MUX_G
+.ifdef MUX_EX
+mux_ex:   .res MUX_N            ; 1: expanded (the program's)
+g_ex:     .res 2*MUX_G          ; by buffer, the groups: expanded
+ma_ex:    .res 1
+.endif
 mx_ge:    .res MUX_G            ; (mux_build: each group's line)
 ma_free:  .res 8                ; each hardware sprite free from
 ma_t:     .res 1

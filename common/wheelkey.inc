@@ -18,11 +18,18 @@ wheel_key:
         bne @no
         jsr mouse_cell
         lda mc_row
+        ldx mc_col
+.ifdef BAR_ROW2                 ; (a second row of them: bar_key2)
+        cmp #BAR_ROW2
+        bne :+
+        lda bar_key2,x
+        jmp @k
+:
+.endif
         cmp #BAR_ROW
         bne @no
-        ldx mc_col
         lda bar_key,x
-        ldx #WK_N-1
+@k:     ldx #WK_N-1
 :       cmp wk_keys,x
         beq @yes
         dex
