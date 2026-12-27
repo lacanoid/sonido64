@@ -117,6 +117,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **BASCOMP's speed tried** (the user: "to see if it is fast enough"): the code it would write runs loops, `GOSUB`, arrays and `POKE` 7 to 29 times as fast as BASIC, fractions and large numbers 1.5 times, with the same results ([docs/BASCOMP.md](docs/BASCOMP.md#tried-the-speed)). No compiler yet.
 - **Bench finds programs in `C:` and `TOOL:` too** (0.86, Bench 0.84), as CLI does: CLI, the editor, READ and every app may be in the folders `BIN` and `TOOLS`, or where the assigns say; GETINFO, READ, PREFS and UPDATEDB the same ([docs/INSTALL.md](docs/INSTALL.md#programs-in-folders)).
 - **BASCOMP designed**, a compiler for BASIC programs ([docs/BASCOMP.md](docs/BASCOMP.md); the user: "basic compiler would be nice"): for after 0.86, nothing built.
 - **CLI finds programs in `C:` and `TOOL:`** (0.86, CLI 0.26; the user: "cli and bench can use assigns to find bin and tools, no?"; "use C: instead of BIN: for better conformity with amiga convetions"): a name not in the current folder is looked for there, then in home ([docs/INSTALL.md](docs/INSTALL.md#programs-in-folders)); they are assigns, or without one the folders `BIN` and `TOOLS` in home, so it works without an REU. `X:NAME` runs a program through any assign. PIP, DUP, CLIP, INFO and CHOOSE now work on CLI's current drive, wherever they were found.

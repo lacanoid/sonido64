@@ -1,6 +1,6 @@
 # BASCOMP: a compiler for BASIC programs (a design)
 
-**A design (2026-12-27), nothing built; for after 0.86.** BASCOMP (a working name) is BASIC V2 with a compiler behind `RUN`: the same results, faster. The user: "basic compiler should work nicely like basic does now, run should compile and run." It works on the C64 itself, as our FORTRAN does ([LANGUAGES.md](LANGUAGES.md)), for existing programs and new ones.
+**A design (2026-12-27), for after 0.86; its speed tried ([below](#tried-the-speed)), no compiler yet.** BASCOMP (a working name) is BASIC V2 with a compiler behind `RUN`: the same results, faster. The user: "basic compiler should work nicely like basic does now, run should compile and run." It works on the C64 itself, as our FORTRAN does ([LANGUAGES.md](LANGUAGES.md)), for existing programs and new ones.
 
 ```
 READY.
@@ -25,7 +25,27 @@ MAKE "BALLS"
 
 FORTRAN's compiled code runs the [benchmarks](LANGUAGES.md#benchmarks) 8 to 25 times as fast as BASIC, but its numbers are always 16-bit integers. BASIC's are not, so BASCOMP will be slower than FORTRAN on the same program. The most is gained in loops, `IF`, `GOTO` (no line search), `PEEK` and `POKE`; the least where the ROM does the work: `SIN`, division, long strings, `PRINT`, the disk.
 
-**Step 1 decides whether it goes on**: at least 5 times BASIC's speed on LOOP, SIEVE and FILL.
+**The test for going on**: at least 5 times BASIC's speed on LOOP, SIEVE and FILL. The patterns pass it; step 1 must show it again with the compiler itself.
+
+## Tried: the speed
+
+2026-12-27, `languages/bascomp/`: the numbers' runtime (`rt.inc`), and the benchmarks turned into the compiler's patterns by a small script on the PC (`gen.py`), a call for each operation, nothing tuned by hand. Jiffies, VICE 3.10, PAL; the results are the same as BASIC's in all seven. Not yet run on the Ultimate.
+
+| | BASIC | as designed | with the two below | times as fast |
+| --- | ---: | ---: | ---: | ---: |
+| LOOP | 2501 | 213 | 213 | 11.7 |
+| SIEVE | 350 | 28 | 28 | 12.5 |
+| MULT | 900 | 278 | 120 | 7.5 |
+| FILL | 2682 | 418 | 147 | 18 |
+| GOSUB (3000 calls, an `IF`; BASIC searches past 30 lines) | 3005 | 104 | 103 | 29 |
+| THIRDS (`S=S+I/3`, 1000 times) | 439 | 298 | 298 | 1.5 |
+| SQUARES (`S=S+I*I`, past 32767) | 357 | 237 | 237 | 1.5 |
+
+- **Fast enough**: over 5 times on LOOP, SIEVE and FILL, even as first designed. Fractions and large numbers gain little: the ROM does that work.
+- **Two additions, to keep**: `INT(A/B)` of whole numbers divided as integers; `POKE 55296+A` added as a 16-bit address (55296 is no signed integer, so it went through floating point).
+- **The same numbers**: 41 values, every pair, by `+ - * /`, `INT(A/B)` and compared (about 10,000 sums): no bit different from the ROM's (`check.s`).
+- **Size**: the seven programs are 867 bytes in BASIC, 1977 compiled, and the runtime so far 1.4 KB and its tables.
+- **Still faster if wanted**: the commonest operations written out in place of a call, at the cost of size.
 
 ## Numbers
 
