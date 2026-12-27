@@ -165,12 +165,14 @@ warm:   JSR sys_init
         JMP wsgo
 nmset:  LDA #<nmbrk             ; RUN/STOP + RESTORE: a line running: back
         STA NMIGO               ;  to > at the next safe place; at the
-        LDA #>nmbrk             ;  prompt, on the worksheet: the worksheet
+        LDA #>nmbrk             ;  prompt the worksheet; on it, Bench
         STA NMIGO+1
-        LDA #<wsgo
+        LDA #<nmquit
         STA NMIQUIT
-        LDA #>wsgo
+        LDA #>nmquit
         STA NMIQUIT+1
+        LDA #0
+        STA ATPR
         LDA #<CHROUT            ; the output: the screen
         STA OUTV
         LDA #>CHROUT
@@ -188,6 +190,14 @@ nmbrk:  LDA #1
         TAX
         PLA
         RTI
+; at the prompt (or STOP there just took us to the worksheet, no key since:
+; ATPR), the worksheet; on the worksheet, the end, as in every program
+nmquit: LDA ATPR
+        BNE nmq1
+        LDX qu_sp
+        TXS
+        JMP shquit
+nmq1:   JMP wsgo
 clroot: LDX #NROOT+NROOT-1
         LDA #0
 cr1:    STA V0,X
@@ -212,6 +222,8 @@ ready:  LDX qu_sp
         .byte "> ",0
         LDA #0
         STA NMIRUN
+        LDA #1
+        STA ATPR
         JSR getline
         LDA #$80
         STA NMIRUN

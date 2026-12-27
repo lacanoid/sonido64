@@ -915,8 +915,8 @@ wcl1:   LDY qu_regs,X
         JSR CHROUT
         LDA #14
         JMP CHROUT
-; wsgo: the worksheet (the start; F3, RUN/STOP or SHEET at the prompt;
-; RUN/STOP + RESTORE)
+; wsgo: the worksheet (the start; F3, RUN/STOP, SHEET or RUN/STOP + RESTORE
+; at the prompt)
 wsgo:   LDX qu_sp
         TXS
         JSR wsin
@@ -943,6 +943,7 @@ wsin:   JSR clroot
         JMP wopen
 ; dokey: the key A's command
 dokey:  LDX #0
+        STX ATPR                ; (nmquit: on the worksheet now)
 dk1:    LDY ktab,X
         BEQ dk9
         CMP ktab,X
@@ -2085,6 +2086,7 @@ BTK:    .res 1
 BTL:    .res 1
 BTF:    .res 1                ;  the one with the focus
 BTS:    .res 1                ;  the first one a click finds
+ATPR:   .res 1                ; 1: at the prompt, or just come from it (nmquit)
 DIRTY:  .res 1                ; not saved: 1 by the prompt, $80 too here
 WNAME:  .res 21               ; the file's name
 WNL:    .res 1
