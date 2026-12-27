@@ -1,6 +1,6 @@
 # BUILD: the Makefile and the disks' manifests
 
-The `Makefile` builds the programs; **what goes on each disk, in which order, is the disk's manifest**, `disks/NAME.disk`, a plain text file. `tools/mkdisk.py` reads it and writes the image with `c1541` (in the manifest's order: the directory's order, what the user sees), then makes the folders' separators 0-block DEL entries (`tools/dirsep.py`) and prints the blocks free. With `--deps` it names the files the disk needs: the Makefile's rule for each disk is two lines (`DISK_NEEDS`, `DISK_MAKE`), so a disk is rebuilt when a file on it, or its manifest, changes, and only then. `--args` prints c1541's arguments, to check a change.
+The `Makefile` builds the programs (`make` alone lists what can be made, `make all` builds everything); **what goes on each disk, in which order, is the disk's manifest**, `disks/NAME.disk`, a plain text file. `tools/mkdisk.py` reads it and writes the image with `c1541` (in the manifest's order: the directory's order, what the user sees), then makes the folders' separators 0-block DEL entries (`tools/dirsep.py`) and prints the blocks free. With `--deps` it names the files the disk needs: the Makefile's rule for each disk is two lines (`DISK_NEEDS`, `DISK_MAKE`), so a disk is rebuilt when a file on it, or its manifest, changes, and only then. `--args` prints c1541's arguments, to check a change.
 
 | Manifest | Image | On the Ultimate |
 | --- | --- | --- |
@@ -33,3 +33,19 @@ A source with a `/` is from the repository's top (`data/midi/test/elytra.mid`), 
 ## Not in manifests
 
 The programs' own rules (each has its sources, options and configs), the `-APPS` lists, KICK64's cartridges, xdos64 and the languages' builders. (2026-12-19: the manifests replaced the Makefile's file lists; every disk came out the same, byte for byte, but the build time.)
+
+## Options
+
+**`make config`** (`tools/config.py`) shows the build's options in a menu in the terminal: arrows choose and change, RETURN types a value, S saves, B saves and builds, R puts the standard back. What differs from the standard is kept in `config.mk` at the top of the repository (not in git), which the `Makefile` reads as `NAME ?= VALUE`: a setting on the command line (`make THEME=dark all`) or in the environment wins. Without the menu: `tools/config.py --show`, `--set THEME=dark`.
+
+| Option | What | Standard |
+| --- | --- | --- |
+| `THEME` | `light` or `dark`, for every program that can be both | each its own |
+| `TITLE_COLOR` | the title bar in the ROM-font programs, 0-15 | each its own |
+| `FEEDBACK` | the feedback line ([FEEDBACK.md](FEEDBACK.md)) | 1 |
+| `MP_VIS` | MIDIPLAY's graphics and staff | 1 |
+| `DU_PROFILE` | DISK UTILITY's PROFILE | 1 |
+| `UTC_OFFSET` | PLANETS: hours the Ultimate's clock is ahead of UTC | 0 |
+| `DEV` | the crash dump, the test tools | 1 for `make u64` and `release`, else 0 |
+| `XDOS_REU` | the REU's partitions ([XDOS.md](XDOS.md#partitions)) | XDOS the top two banks |
+| `U64_HOST`, `U64_DIR` | the Ultimate's address, and its folder for the disks | none, `/SD/RUN64` |

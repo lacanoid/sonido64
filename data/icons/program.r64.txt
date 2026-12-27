@@ -1,0 +1,2 @@
+10 ; PROGRAM'S ICON (DOCS/DESK.MD)
+4352 %#E[      /#F ]_T_T_T_T[ / .... / ]_I_I_I_I[ ]

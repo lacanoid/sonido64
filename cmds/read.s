@@ -817,6 +817,8 @@ name_ch:
         and #$7F
 :       rts
 
+        .pushseg                ; (CODE is full: the icon, 0.86)
+        .segment "HICODE"
 ; k_back: <-: the file before (the stack), at the place it was
 k_back: ldx bs_n
         bne :+
@@ -854,6 +856,7 @@ k_back: ldx bs_n
         ldy bs_i
         lda bs_thi,y
         jmp set_top
+        .popseg
 
 ; bs_addr: X = A x (NAME_MAX+LINK_MAX), the name's place in bs_name
 bs_addr:

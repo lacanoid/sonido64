@@ -2,3 +2,4 @@
 20 ; CHECKLIST.R64 (DOCS/RESOURCES.MD).
 100 ?CHECKLIST, A CHECKLIST TO TICK OFF
 120 .CHK
+4352 %.#C_P[_V_C]_P./#1[ #5]^Q#1[  ^* / #5]^Q#1[  ^* / #C]^W#1[  ^* ]

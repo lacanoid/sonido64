@@ -55,14 +55,12 @@ Small choices made along the way, easy to change:
 ## Apps and files
 
 - What the system gives apps: dialogs from the core or carried by each app; a frame IRQ owned by the system or an include; dialogs in the app's font or the ROM's. ([NEEDS.md](NEEDS.md#questions))
-- Whether an app names its icon in its resource lines. ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table))
 - Whose bits win when a program carries its own and the apps table gives others: the table's (it is the user's), or the stricter of the two. ([SYS.md](SYS.md#capabilities))
 - Which files Minibench and the chooser hide as unimportant, and the key that shows them all. ([DEVICES.md](DEVICES.md#files-and-drives))
 
 ## Resources
 
-- The line format of pictures (sprites, characters, icons): the header word, the characters for the colours. ([RESOURCES.md](RESOURCES.md#to-settle))
-- Whether one file may hold resources of several kinds. ([RESOURCES.md](RESOURCES.md#to-settle))
+- The line format of pictures (sprites, characters): the header word, the characters for the colours. ([RESOURCES.md](RESOURCES.md#to-settle))
 - Where a program finds its resources: beside it, through an assign (`RES:`), kept by the core. ([RESOURCES.md](RESOURCES.md#to-settle))
 - Which identifier groups (the line number's high byte) are which kinds of resources. ([RESOURCES.md](RESOURCES.md#finding-a-resource-by-its-number))
 

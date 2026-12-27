@@ -17,6 +17,11 @@ file apps.prg -apps
 # topmost folder on disks")
 r64 prefs sysinfo
 r64 tasks
+# DESK, icons that start programs, its desk and the programs' icons
+# (docs/DESK.md)
+r64 desk
+file desk0.prg -desk
+file icons.prg -icons
 include texts.group
 include help.group
 file calc.pet calc.md,s
@@ -64,5 +69,5 @@ prg hello oops tbuf
 include system.group
 # what INSTALLER copies, and where: these in folders, the rest beside RUN64
 # (the programs and what they load by name; ~: beside RUN64 until 0.84)
-install install.inf,s -apps!,release.chk!,alarms.sn64!,readme.txt,cli128,prefs128,imon128,vi128 texts help~ music sounds math lessons~ patches~ demos tests
+install install.inf,s -apps!,-desk!,-icons!,release.chk!,alarms.sn64!,readme.txt,cli128,prefs128,imon128,vi128 texts help~ music sounds math lessons~ patches~ demos tests
 folder

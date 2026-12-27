@@ -54,7 +54,7 @@ DP_BUF_END = $C000
 DP_TMPBLK  = 31                 ; (PROBE.TMP's blocks: DP_BUF's room)
 .endif
 
-.define DU_VERSION "0.03"
+.define DU_VERSION "0.04"
 
         .segment "BSS"          ; (first in BSS, below FB_MOD: the IRQ counts
 fcount: .res 1                  ;  on while FBLINE is at $C100-$CBFF)

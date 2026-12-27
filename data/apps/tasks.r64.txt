@@ -1,3 +1,4 @@
 10 ; TASKS'S RESOURCE LINES, IN TASKS.R64
 20 ; (DOCS/RESOURCES.MD).
 100 ?TASKS, THE PROGRAMS SUSPENDED
+4352 %#F[^\    _*/ #5]^Q^Q^Q#7^Q#F[ / #5]^Q^Q#2^Q^Q#F[ /]_*[    ]^\/.#C_P[  ]_P.

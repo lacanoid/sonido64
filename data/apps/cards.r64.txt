@@ -2,3 +2,4 @@
 20 ; (DOCS/RESOURCES.MD): THE STACKS
 100 ?CARDS, LESSONS AS STACKS OF CARDS
 120 .CRD
+4352 %.#C_I_I_I_I_I/#1[     #C]_K/#1[ _D_I_F #C]_K/#1[ ]_K#2^Q#1[_K #C]_K/#1[ _C]_I[_V .

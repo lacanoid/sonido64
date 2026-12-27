@@ -2,3 +2,4 @@
 20 ; (DOCS/RESOURCES.MD).
 100 ?KLANG, THE INSTRUMENT EDITOR
 120 .IN64
+4352 %..#7[^\_*../.    ./^\    _*/..#8]^Q^Q..

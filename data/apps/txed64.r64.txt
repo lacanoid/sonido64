@@ -5,3 +5,4 @@
 50 ; (EDIT THERE, OR E IN MINIBENCH: HERE).
 100 ?TXED64, THE TEXT AND BASIC EDITOR
 120 .CFG .BAT .CMD .BAS
+4352 %#1[    _*#8]_D[_*/#1^*^*^*^*#8^\ ]^\/#1[^*^*^*#8^\ ]^\./#1[   ]_K#7^\#1[ ./      .

@@ -15,6 +15,7 @@ This page is what every shell shares; imon and CLI, the command-line shells, are
 | Shell | What | Status |
 | --- | --- | --- |
 | Minibench (`bench`) | a GUI shell: the directory as a list with icons, drive buttons, directories and disk images, the Ultimate's mounting ([MINIBENCH.md](MINIBENCH.md)) | built |
+| DESK | a desktop of icons, for starting programs only: pages of icons, moved about ([DESK.md](DESK.md)) | built |
 | CHECKLIST | a checklist that runs the program an item is about (`    ^NAME ARGS` lines) and comes back to the same item ([CHECKLIST.md](CHECKLIST.md#running-programs-checklist-as-a-shell)) | built |
 | imon, CLI | command-line shells in the manner of run64's kmon64: type a program's name and its arguments, see how it ended; CLI with defined commands ([CLI.md](CLI.md)) | built |
 | FORTRAN, COBOL, APL | the languages ([LANGUAGES.md](LANGUAGES.md#as-shells)): `RUN "NAME"` (APL `)RUN NAME`) runs a program and comes back to the editor, the source kept; shell ids F, O, L; EXIT puts back the shell that started them | built (0.14) |
@@ -44,7 +45,7 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 2 | READY's vector as it was before the hook |
 | 1 + 1 | the program's drive, the length of its name (the name is the start of the command line in BUF) |
 | 1 | how it ended ($FF: nothing to report) |
-| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` CLI, `C` CHECKLIST) and that shell's own state (Minibench: the chosen file and the first row) |
+| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` CLI, `C` CHECKLIST, `D` DESK) and that shell's own state (Minibench: the chosen file and the first row) |
 | 1 + 1 + 12 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name without `//:` ($011A-$0127; Minibench keeps its fake folder in the name's last 2 bytes) |
 | 1 + 1 + 12 | the shell that started this one, if one did ($0128-$0135) |
 | 9 | **the tiny preferences**, `KEEP_TINY` ($0136-$013E): a mark, the default drive, a byte of 2-bit fields, the colours (border, background, text, pointer: nybbles), the preference byte (turbo, activity, the core, sounds, dark, 80 columns, port 2); 3 bytes kept for more. The map: [PREFERENCES.md](PREFERENCES.md#the-map) |

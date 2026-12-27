@@ -1,3 +1,4 @@
 10 ; NETUTIL'S RESOURCE LINES, IN NETUTIL.R64
 20 ; (DOCS/RESOURCES.MD).
 100 ?NETUTIL, A NETWORK UTILITY
+4352 %.#E[^\#5  #E_*./^\#5 _I_C #E_*/]_*#5[_F#E ]_I#5[ #E]^\/._*[ #5 #E]^\.

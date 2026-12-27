@@ -38,6 +38,7 @@ ULT_XDOS = 0                    ; (ultapi.inc: xcall)
         .include "ultapi.inc"
         .include "keep.inc"
 
+; UPDATEDB 0.10: -ICONS too, the programs' icons for DESK (docs/DESK.md)
 .define UPDATEDB_VERSION "0.10"
 .define ARGS_TEMPLATE "DRIVE/N,/D/N,/Q"
 
@@ -47,6 +48,8 @@ IMG       = $3000               ; -APPS, made here (cmds/appscan.inc)
 NEW       = $5000               ;  the apps' lines, read
 NEW_PAGES = $20
 OVB       = $7000               ;  the override lines kept
+ICB       = $7800               ; the programs' icons, to $9FFF
+AS_ICONS  = 1
 
         .segment "ZEROPAGE"
 wp:     .res 2                  ; -APPS: where the next byte goes
@@ -108,7 +111,8 @@ start:  tsx
         jsr pr_num
         ldx #t_files-t_msg
         jsr msg
-:       jsr as_build            ; -APPS made, each app told
+:       jsr ic_init
+        jsr as_build            ; -APPS made, each app told
         jsr gone                ; the old -APPS's apps not on the disk
         jsr kinds
         jsr ov_merge
@@ -127,6 +131,15 @@ start:  tsx
         plp                     ; -APPS SAVED
         bne @fail
         ldx #t_saved-t_msg
+        jsr msg
+        jsr ic_build            ; -ICONS SAVED, 29 ICONS (DESK's)
+        jsr ic_save
+        bne @fail
+        ldx #t_isaved-t_msg
+        jsr msg
+        lda nicons
+        jsr pr_num
+        ldx #t_nicons-t_msg
         jsr msg
         jmp quit
 @fail:  ldx #t_nosave-t_msg          ; -APPS NOT SAVED, then the drive's answer
@@ -405,6 +418,8 @@ t_secs:   .byte " SECONDS", 0
 t_gone:   .byte "GONE: ", 0
 t_notd:   .byte ", NOT ON THE DISK", 0
 t_saved:  .byte "-APPS SAVED", $0D, 0
+t_isaved: .byte "-ICONS SAVED, ", 0
+t_nicons: .byte " ICONS", $0D, 0
 t_nosave: .byte "NOT SAVED", $0D, 0
 t_stop:   .byte "STOPPED, -APPS KEPT", $0D, 0
 t_notapp: .byte " NOT AN APP", 0

@@ -36,7 +36,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | `d64.py`, `make_disks.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
-For the disks: `make` in the repo, then `python3 run_examples.py` here and in `cobol/`, `apl/`, then `python3 make_disks.py --pkl /tmp` (or without `--pkl`: the files in `disk/` as they are), then `make languages` in the repo.
+For the disks: `make all` in the repo, then `python3 run_examples.py` here and in `cobol/`, `apl/`, then `python3 make_disks.py --pkl /tmp` (or without `--pkl`: the files in `disk/` as they are), then `make languages` in the repo.
 
 ## C128 mode: FORTRAN128, COBOL128, APL128
 

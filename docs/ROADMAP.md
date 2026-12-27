@@ -66,7 +66,7 @@ Designed or ideas, not built:
 
 ## Three main disks (built in 0.76; the user, 2026-12-18)
 
-"disks meant for weaker systems should omit programs which won't run or make sense there." `make` builds them (manifests in `disks/`, [BUILD.md](BUILD.md)); `make plain`, `make c128` one; `make u64` uploads them as `run64-plain.d64`, `run64-main.d81`, `run64-c128.d81` with the other disks. A program needing an Ultimate or an REU (`!U`, `!R`, [SYS.md](SYS.md#the-letters)) is left off the plain disk.
+"disks meant for weaker systems should omit programs which won't run or make sense there." `make all` builds them (manifests in `disks/`, [BUILD.md](BUILD.md)); `make plain`, `make c128` one; `make u64` uploads them as `run64-plain.d64`, `run64-main.d81`, `run64-c128.d81` with the other disks. A program needing an Ultimate or an REU (`!U`, `!R`, [SYS.md](SYS.md#the-letters)) is left off the plain disk.
 
 | Disk | For | Format | On it | Free (0.83) |
 | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Built: the launcher, KEEP, arguments ([SHELL.md](SHELL.md), [RUNNING.md](RUNNING
 | Command sets: AmigaDOS first; CP/M, MS-DOS, Unix, VMS, RT-11 | designed | [COMMANDS.md](COMMANDS.md#command-sets) |
 | Small command programs for the sets: TYPE, COPY | idea (ASSIGN built, 0.83) | [CLI.md](CLI.md#commands) |
 | Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE; search paths | idea | [XDOS.md](XDOS.md#builds) |
-| Resources: icons, sprites and characters written as text | designed (LINES mode built) | [RESOURCES.md](RESOURCES.md) |
+| Resources: icons, sprites and characters written as text | icons built ([DESK.md](DESK.md)), the others designed | [RESOURCES.md](RESOURCES.md) |
 | Exit codes beyond how a program ended | open | [SHELL.md](SHELL.md#arguments) |
 | RUN64's fast loader when there is no JiffyDOS | designed | [RUN64.md](RUN64.md) |
 | Booting from a reset with KEEP | idea | [SHELL.md](SHELL.md#the-launcher) |

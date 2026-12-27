@@ -269,7 +269,7 @@ The user (2026-12-18): "when c64 is reset it keeps most of it's memory. if crash
 
 Built with **`make DEV=1`** (0.76; `build/devset.inc`): RUN64 and KICK64 (run once, so it does not belong in a shell), and for RESTORE a development-build-only piece of xdos64; nothing in Bench or CLI; the release builds are byte for byte as before. `common/crashdump.inc`, `cmds/run64dev.inc`, `cart/kick64d.s`.
 
-**`make u64` and `make release` build DEV=1** unless DEV is given: the user's own Ultimate runs the development build, and `make u64get` / `u64watch` fetch its dumps; plain `make`, the files sent as a release, stays DEV=0.
+**`make u64` and `make release` build DEV=1** unless DEV is given: the user's own Ultimate runs the development build, and `make u64get` / `u64watch` fetch its dumps; plain `make all`, the files sent as a release, stays DEV=0.
 
 **A reset's dump is not necessarily a bug report**; with RESTORE before it, it is more so: dumpview says which (`kind:`); RESTORE before the reset adds the registers and the PC.
 
@@ -365,7 +365,7 @@ XDOS64S keeps the nucleus and its launcher, the capabilities, the sound driver (
 
 **The build's letter** is at `XD_BLD` ($CFDA, `common/caps.inc`, before `XD_VER`): 0 for XDOS64, `O`, `S`; written at the start, so INFO and SYSINFO show `XDOS64O 0.28`. Older ones did not write it: shown only when it is a letter.
 
-**Which disk has which.** The .d81s (main, CLI, MIDI, languages) carry XDOS64 and XDOS64O, in SYSTEM; RUN64 and Bench's "load xdos64 at start" (KP_NOCORE clear) load `XDOS64` by name, so the new firmware's is the default. On old firmware: run XDOS64O from Bench (or copy it to the disk as XDOS64); everything of ours works with XDOS64 too, but fatmnt cannot mount there (it never could). plain.d64 carries XDOS64S (2 blocks are left free); its boot sector does not load it (KP_NOCORE: a stock 1541, about 400 bytes a second, would take some 14 s); run it from Bench for the sounds and, with an REU, the cache and the clipboard. c128.d81: none. (`tools/mkdisk.py`: a disk full only while the folders' separators hold a block each is written again, each freed as it comes.)
+**Which disk has which.** The .d81s carry XDOS64, in SYSTEM, and all but the main one XDOS64O (CLI, MIDI, languages, lessons; not the main one since 0.86: DESK's room); RUN64 and Bench's "load xdos64 at start" (KP_NOCORE clear) load `XDOS64` by name, so the new firmware's is the default. On old firmware: run XDOS64O from one of those disks (or copy it to the disk as XDOS64); everything of ours works with XDOS64 too, but fatmnt cannot mount there (it never could). plain.d64 carries XDOS64S (2 blocks are left free); its boot sector does not load it (KP_NOCORE: a stock 1541, about 400 bytes a second, would take some 14 s); run it from Bench for the sounds and, with an REU, the cache and the clipboard. c128.d81: none. (`tools/mkdisk.py`: a disk full only while the folders' separators hold a block each is written again, each freed as it comes.)
 
 **Assigns in every program** (planned, [COMMANDS.md](COMMANDS.md#file-specs-and-assigns)): today a name such as `SYS:NOTES` works through `f_open` ([Assigns](#assigns)); hooking the KERNAL's OPEN, LOAD and SAVE vectors would make it work in every program, and an assign a search path. A build option, so the plain build stays as small as it is.
 

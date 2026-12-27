@@ -63,7 +63,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define KEYCAPS_VERSION "0.12"
+.define KEYCAPS_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800

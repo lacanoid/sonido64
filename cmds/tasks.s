@@ -27,7 +27,7 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 ULT_XDOS = 1                    ; (xcall: su_ask, rx_put)
         .include "ultapi.inc"
 
-.define TASKS_VERSION "0.01"
+.define TASKS_VERSION "0.02"
 
 FILE_END = __RODATA_RUN__ + __RODATA_SIZE__     ; (the file's end: pin)
         .import __RODATA_RUN__, __RODATA_SIZE__

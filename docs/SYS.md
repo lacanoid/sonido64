@@ -292,5 +292,5 @@ The arguments say how too, but not reliably: a GUI passes a document's name, a C
 ## Versions and builds
 
 - Each program has a `version.inc`; the version is in the title bar and goes up with every build.
-- `make` builds everything (after `syscheck`); `make prebuilt` keeps `prebuilt/kling.prg` current; the disk images (`build/sonido64.d81`, the main disk, and the others: [BUILD.md](BUILD.md)) are built, not kept in the repository.
+- `make all` builds everything (after `syscheck`); `make prebuilt` keeps `prebuilt/kling.prg` current; the disk images (`build/sonido64.d81`, the main disk, and the others: [BUILD.md](BUILD.md)) are built, not kept in the repository.
 - Tests run in VICE (`tools/vicetest.py`: keys, memory, screen text and pictures). Hardware VICE does not have (the Ultimate's command interface) is tried in a small 6502 interpreter with a stand-in for the device.

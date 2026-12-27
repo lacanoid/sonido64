@@ -43,7 +43,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.18"
+.define IS_VERSION "0.19"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1350,6 +1350,8 @@ need_last:
         sta ds_keep
 @r:     rts
 
+        .pushseg                ; (CODE is full: the icon, 0.86)
+        .segment "HICODE"
 ; add_last: the last name (else SPEEDTEST.PRG) into cmdbuf from X; X the
 ; length
 add_last:
@@ -1399,6 +1401,7 @@ kl_line:
         dex
         bpl :-
 @r:     rts
+        .popseg
 
 ; kl_try: slot A's line: its name (between the quotes) into kl_nm, kl_len,
 ; its type kl_ty; carry clear: a file to open (PRG, SEQ, USR)

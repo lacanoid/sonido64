@@ -4865,6 +4865,8 @@ wh_val: jsr mouse_cell
 :       jmp snd_step
 @r:     rts
 
+        .pushseg                ; (CODE is full: the icon, 0.86)
+        .segment "HICODE"
 ; fld_at: A, Y: field X's row and column on this page (X kept); fld_w: A
 ; its cells
 fld_at: stx d_w
@@ -4903,6 +4905,7 @@ fld_at: stx d_w
         lda f_row,x
         ldx d_w
         rts
+        .popseg
 fld_w:  txa
         tay
         cpx #F_SPLIT

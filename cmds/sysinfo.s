@@ -28,7 +28,7 @@ ULT_XDOS = 1                    ; (ultapi.inc: the core's names; clip.inc)
         .include "ultapi.inc"
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.13"
+.define SI_VERSION "0.14"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -197,6 +197,8 @@ loop:   jsr tick
         jsr do_key
         jmp loop
 
+        .pushseg                ; (CODE is full: the icon, 0.86)
+        .segment "HICODE"
 ; do_key: the key A, if it is one of ours
 do_key: ldx #NKEYS-1
 :       cmp keys,x
@@ -212,6 +214,7 @@ do_key: ldx #NKEYS-1
         lda key_acts,x
         pha
         rts
+        .popseg
 
 keys:   .byte 'M', 'S', 'Y', 'D', KEY_LEFT, KEY_RIGHT, 'R'
         .byte 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE

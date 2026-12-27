@@ -29,7 +29,7 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 ULT_XDOS = 1                    ; (app.inc's TV)
         .include "ultapi.inc"
 
-.define INSTALLER_VERSION "0.02"
+.define INSTALLER_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2747,7 +2747,7 @@ t_load_b: .byte "LOAD", $22, "BOOT64", $22, ",", 0
 t_load_r: .byte "LOAD", $22, "RUN64", $22, ",", 0
 t_run:   .byte "RUN", 0
 t_kept:  .byte "KEPT AS THEY WERE: ", 0
-t_kept2: .byte "(-APPS, RELEASE.CHK, ALARMS.SN64)", 0
+t_kept2: .byte "(-APPS, -DESK, RELEASE.CHK, ALARMS)", 0
 t_foreign: .byte "BOOT64, UBENCH OR CLI IN THE ROOT", 0
 t_foreign2: .byte "IS NOT OURS AND WAS LEFT ALONE.", 0
 t_ddone: .byte "RETURN QUITS", 0

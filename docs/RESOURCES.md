@@ -49,7 +49,7 @@ So the line number is an identifier in a resource file, a BASIC line's number in
 | `NAME.APP` | a program file: what a program is, where, what it opens and needs; CLI's holds its commands (built: `CLI.APP`) | below |
 | `ASSIGNS` | device names and paths (`SYS:`, `C:`) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | `-APPS` | which program opens which documents: Minibench's apps table, made from the apps' (`.R64`) lines | [below](#minibenchs-apps-table--apps), [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
-| icons | Minibench's file icons, a program's own icon | below |
+| icons | a program's own icon, for DESK: lines 4352 ($1100) and 4353; `-ICONS` (all of a disk's), `-DESK` (the desk) | [DESK.md](DESK.md#icons) |
 | sprites | mouse pointers, a game's figures | below |
 | characters | custom characters, a whole font | below |
 
@@ -65,6 +65,8 @@ A **program file**, `NAME.APP`, tells how to run a program, as Windows's `.PIF` 
 | `=` | an assign the program wants ([COMMANDS.md](COMMANDS.md#file-specs-and-assigns)) | `=SND 8://SOUNDS/` |
 | `.` `,` | documents it opens: an extension, a CBM type | `.SN64 .SON64 ,U` |
 | `+` `!` `#` | its letters: capabilities, requirements, memory written ([SYS.md](SYS.md#the-letters)); `+...H` marks a program **turbo-OK** (runs right at a U64's 48 MHz), read by Minibench before it runs one ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64)); a letter in lower case is one switched off | `+PNEAJKGH !M #TB` |
+| `%` | a picture of PETSCII characters and colours ([DESK.md](DESK.md#icons)) | `%#F[  ]_K` |
+| `@` | a place, `XX,YY NAME`; `:` a page's name (`-DESK`'s) | `@03,02 KLING` |
 | `&` | data: a name, then bytes in base32 (below): a sprite, a character, a sound | `&POINTER AAAAAH...` |
 | `;` | a note, for people | `; SAVE WITH S` |
 | a letter | the program's own lines: CLI's commands | `DIR $%` |
@@ -244,14 +246,13 @@ Pictures are small grids of bits, so they can be written as lines of text, a cha
 
 - **A sprite**: its name, then 21 lines of 24 pixels (`*` set, `.` clear). A multicolour sprite: 12 pixels a line, a character for each of its four colours (`.`, `1`, `2`, `3`).
 - **A character**: 8 lines of 8 pixels, after a line with its code; a font is many of them.
-- **An icon**: a few characters with their codes, or the pixels of each, as the glyph tables are ([GLYPHS.md](GLYPHS.md)).
+- **An icon**, built: PETSCII characters with escapes for the graphics and the colours, a line a picture ([DESK.md](DESK.md#icons)).
 
 A program turns them into bytes when it loads them (or a build tool does, for the ones built in). The text is larger than the bytes (a sprite: about 600 bytes of text for 63 of data), so resources are for what a user changes; what is built in stays bytes.
 
 ## To settle
 
-- The line format of pictures: the header word, the characters for the colours.
-- Whether one file may hold resources of several kinds (an app's icon in its `APPS` line, a set of pointers).
+- The line format of pictures but icons (sprites, characters): the header word, the characters for the colours.
 - Which groups (high bytes) are which kinds.
 - A picture over several lines: its first line's number names it (data: one line in base32, above).
 - Where a program finds its resources: beside it, through an assign (`RES:`), kept by the core.

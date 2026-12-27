@@ -29,7 +29,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"
 
-.define CARDS_VERSION "0.02"
+.define CARDS_VERSION "0.03"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -1447,6 +1447,8 @@ kscan:  php
         plp
         rts
 
+        .pushseg                ; (CODE is full: the icon, 0.86)
+        .segment "HICODE"
 ; piano: each of the piano's keys pressed: its note on; let go: off. No
 ; new note with C= held, on a card without a piano, or over the map
 piano:  lda #KM_CBM
@@ -1492,6 +1494,7 @@ piano:  lda #KM_CBM
         dex
         bpl @k
         rts
+        .popseg
 
 ; arp_step: ARP: once a frame: the next of the keys held, upwards and
 ; round, arp_sp frames each; faster than ARP_SOFT the pitch alone moves

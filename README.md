@@ -22,14 +22,16 @@ It began as **Sonido64**, the sound effect editor (now **KLING**), still its fir
 
 ## Download
 
-A ready program is in [prebuilt/kling.prg](prebuilt/kling.prg) (the latest version; `LOAD"KLING.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make` (or `make d64`): `LOAD"*",8` and `RUN` start Minibench, or with JiffyDOS just SHIFT + RUN/STOP, which loads and runs the first file.
+A ready program is in [prebuilt/kling.prg](prebuilt/kling.prg) (the latest version; `LOAD"KLING.PRG",8` and `RUN`, or drag it into VICE). Minibench's boot disk, with all the other programs on it, is built by `make all` (or `make d81`): `LOAD"*",8` and `RUN` start Minibench, or with JiffyDOS just SHIFT + RUN/STOP, which loads and runs the first file.
 
 ## Building
 
 Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtable.py` turns `data/tables/game.s` into the built-in table with its names, and into a table file).
 
 ```
-make          # every program (build/*.prg) and the disk, build/sonido64.d81 (1581; the .d64 is dropped since 0.74), with a C128 boot block: Minibench mb64u first (it boots), then mb64, mb64m, Sonido64, imon, CHOOSE, INFO, XDOS64, TXED64, the tables GAME, ARCADE, UI, DRUMS and SCIFI (.SN64), the text README, the manual (*.TXT) and the BASIC test programs HELLO, OOPS and TBUF
+make          # the list of what can be made
+make config   # the options, in a menu
+make all      # every program (build/*.prg) and the disks: build/sonido64.d81 (1581), build/plain.d64, build/c128.d81; what is on each: docs/BUILD.md
 make d81      # the disk only
 make u64      # the .d81s copied by FTP to an Ultimate 64's /SD/RUN64 (U64_HOST=...), to mount from its menu (make u64-run: the main .d81 also mounted on drive A and run)
 make u64watch # stays running: the results sent from the C64 (CHECKLIST's SEND) fetched from the Ultimate's /SD/RUN64/RESULTS by FTP into build/results/ and read, as they arrive (U64_HOST=...; Ctrl-C stops it; make u64get: once) (docs/CHECKLIST.md)
@@ -117,6 +119,11 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **`make config`**, the build's options in a menu in the terminal (the user: "a unix terminal program to configure system build options in a nice menu"): the theme, the title bar's colour, the feedback line, development builds, the Ultimate's address ...; kept in `config.mk`, so `make release` needs no `U64_HOST=` in front ([docs/BUILD.md](docs/BUILD.md#options)).
+- **`make` alone shows what can be made** (the user: "make make by itself show a user friendly list of what can be made"); **`make all`** builds everything, as `make` did.
+- **DESK 0.01, a desktop of icons** (0.86, new; the user: "a shell with "icons" to run programs, like amiga workbench"): icons of PETSCII characters in colours, moved about with the mouse or the keys, on several pages with names (the user: "make it have several pages"); RETURN or two clicks starts, C= + A adds a program, dropping on a tab moves an icon to that page. Pages slide, a program grows from its icon (the user: "desk should have transitions"). On the main disk ([docs/DESK.md](docs/DESK.md)).
+- **Our programs have icons** (the user: "add some icons to the programs we have already"), in their resource lines, so 17 programs are a version up for that alone; UPDATEDB collects them into `-ICONS`.
+- **XDOS64O is off the main disk**, DESK's room: it is for firmware before 3.15, and still on the CLI, MIDI, languages and lessons disks.
 - **CBASIC 0.02: strings and the rest of BASIC but files**: strings and their functions, `INPUT`, `GET`, `DATA`, `ON`, `DEF FN`, arrays of more dimensions, `TI$`, `SYS`, `CLR`; the screens the same as BASIC's in every test. Ours: `PRINT @X,Y;"HI"` (the user: "you can use print @") and `PLOT X,Y,CH,C`. Three more examples: WORDS, NAMES, CLOCK ([manual](languages/cbasic/manual.md)). To make room on the languages disk FORTRAN's made CIRCLE, FUNCS, TABLES and TEMPS are off it; their sources stay.
 - **ORGEL 0.03, HARMONIC 0.02: songs of 64 patterns** (16 before; the user: "allow for longer song"). A new file format; **files saved before do not open** (the user: "never mind old format"). The examples redone with longer songs, and WALTZ and REGGAE new for both.
 - **HARMONIC 0.02, ORGEL 0.03: the sound list by mouse** (the user: "clicking on the selected sound in bars page should go to sound selection"): and the list has a close box, back to the page it was opened from.

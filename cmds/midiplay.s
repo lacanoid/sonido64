@@ -129,7 +129,7 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 CH_LIT     = $20                ; a space: the cell all ink (a mark)
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-MBUF     = $6600                ; the compact events, up to MBUF_END (0.36: the sounds' banks, the chord, seeking; $6200, 0.36: 24 voices' variables below; 0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
+MBUF     = $6600 + (MP_VIS = 0)*$200 ; (MP_MBUF, midiplay.cfg) the compact events, up to MBUF_END (0.36: the sounds' banks, the chord, seeking; $6200, 0.36: 24 voices' variables below; 0.28: $5A92, not a page: the pointer in the IRQ; 0.27: $5A00, room for the visualizers; 0.26: $5800, the TV off)
 MBUF_END = $A600                ;  (16896 bytes, 19310 in 0.28, 19456 in 0.27, 19.75 KB in 0.26; $A000- under BASIC's ROM;
                                 ;  from $5600 until 0.24's wheel, $5500
                                 ;  until the tiny preferences; to

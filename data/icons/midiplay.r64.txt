@@ -1,0 +1,4 @@
+10 ; MIDIPLAY'S ICON (DOCS/DESK.MD)
+100 ^*://:MIDIPLAY.R64
+4352 %..#7^O^P../..^Q^Q../#1[_K_K _K_K_K/_G_G_G_G_G_G
+4353 %...#3^O^P./...^Q^Q./#1[_K_K _K_K_K/_G_G_G_G_G_G

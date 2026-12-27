@@ -48,7 +48,7 @@ CH_CHAIN  = $E3                 ;  chain: an arrow on (0.08, the same)
 CH_HALF_INK_L = $E1             ; (not used)
         .include "glyphs.inc"
 
-.define KLANG_VERSION "0.33"
+.define KLANG_VERSION "0.34"
 
 SCREEN  = $0400
 COLRAM  = $D800

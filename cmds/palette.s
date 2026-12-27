@@ -49,7 +49,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .include "font.inc"     ; (fcode; glyphs.inc)
 
-.define PAL_VERSION "0.03"
+.define PAL_VERSION "0.04"
 
 SCREEN   = $0400
 COLRAM   = $D800

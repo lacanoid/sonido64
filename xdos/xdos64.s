@@ -567,7 +567,34 @@ reu:    lda CAP_MACH
         jsr say
         .endif
 @def:
-.if .strlen(XDOS_REU) > 0
+.if XDOS_EMBED && .strlen(XDOS_REU) > 0
+        jsr p_clear             ; (CLI's: the build made the table)
+        ldx #reu_tab_n-1
+:       lda reu_tab,x
+        sta rx_tab,x
+        dex
+        bpl :-
+        ldx #reu_tab_n-16
+@rt:    lda rx_tab+15,x         ; the last bank: $FF the REU's; inside it
+        cmp #$FF
+        bne :+
+        lda CAP_REU
+        sta rx_tab+15,x
+:       cmp CAP_REU
+        bcc :+
+        bne @none
+        lda rx_tab+14,x         ; up to its end: not the EBR's page
+        cmp #$FF
+        bne :+
+        dec rx_tab+14,x
+:       txa
+        sec
+        sbc #16
+        tax
+        bcs @rt
+        bcc @mount
+@none:  rts                     ; (a smaller REU: no partitions)
+.elseif .strlen(XDOS_REU) > 0
         lda #<reu_def
         sta ptr
         lda #>reu_def
@@ -578,6 +605,7 @@ reu:    lda CAP_MACH
         ldy #>txt_bad
         jsr say
 .endif
+.if !(XDOS_EMBED && .strlen(XDOS_REU) > 0)
         jsr p_clear             ; XDOS: the top two banks (0.24; the top
         ldx #3                  ;  bank alone with 128 KB): room for the
 :       lda txt_xdos,x          ;  swap's frame (READ's EDIT) above the
@@ -615,6 +643,7 @@ reu:    lda CAP_MACH
         ldx #2
 :       stx rx_tab+16+13
         .endif
+.endif
 @mount: sei                     ; rx_mount, here: not through the stub
         lda R6510               ; (the code is not in the REU yet:
         pha                     ; rx_mount puts it there)
@@ -685,7 +714,7 @@ reu:    lda CAP_MACH
         rts
 
 ; the parser: for the command line's REU:, and a build's XDOS_REU
-XD_PARSE = XD_FULL || (.strlen(XDOS_REU) > 0)
+XD_PARSE = XD_FULL || (.strlen(XDOS_REU) > 0 && XDOS_EMBED = 0)
         .if XD_PARSE
 ; parse: the partitions at ptr ("NAME FIRST [LAST],...", hex as Supermon
 ; writes it, without $: 2 digits a bank, 4 a bank and a page, 6 a full
@@ -1039,7 +1068,10 @@ txt_susp:  .byte "SUSPEND"
         .endif
 txt_drv:   .byte "DRIVER"
         .endif
-.if .strlen(XDOS_REU) > 0
+.if XDOS_EMBED && .strlen(XDOS_REU) > 0
+reu_tab:   .include "xdosreutab.inc"
+reu_tab_n = * - reu_tab
+.elseif .strlen(XDOS_REU) > 0
 reu_def:   .byte XDOS_REU, 0
 .endif
 was:       .byte 0

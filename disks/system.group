@@ -8,7 +8,12 @@ prg mb64
 end
 # XDOS64O beside XDOS64 (0.28, the user: "xdos64o for old firmware";
 # RUN64 and Bench load XDOS64 by name)
-prg getinfo xdos64 xdos64o
+prg getinfo xdos64
+# (not on the main disk since 0.86: DESK's room; CLI, MIDI, languages and
+# lessons have it)
+if DISK=cli
+prg xdos64o
+end
 file cli.app.prg cli.app
 if FEEDBACK
 prg fbline

@@ -26,10 +26,21 @@
 ; close2, then out of it), tell_end (after each file: A = read_status's,
 ; Z set when the drive said other than 00; is_app). pr_words and pr_word
 ; tell a line's words with out and crlf.
+;
+; AS_ICONS = 1 (UPDATEDB's): -ICONS too (docs/DESK.md): the programs' icon
+; lines (%), read with the rest, kept at ICB (to $9FFF); ic_build then
+; makes -ICONS at IMG from them and from the old -ICONS (read to NEW): an
+; entry there whose program has no icon of its own now stays. ic_save
+; writes it. op2, iw: 2 bytes each.
 ; ===========================================================================
 
 MAX_FILES = 64                  ; the .R64 files of a directory, at most
 NAME_LEN  = 16                  ; a file's name
+.ifdef AS_ICONS
+D_MAX     = 253                 ; a line's text
+.else
+D_MAX     = 79
+.endif
 RES_AT    = $A000               ; -APPS made as if at $A000 (tools/lines.py)
 TOK_SYS   = $9E                 ; BASIC's SYS token (a program's line 10)
 TOK_REM   = $8F                 ; BASIC's REM token (REMX: a resource line)
@@ -418,13 +429,15 @@ getline:
         beq @end
         jsr getb                ; the number (the blocks, in "$")
         jsr getb
-        ldx #0                  ; the text, to its 0
-:       jsr getb
+        ldx #0                  ; the text, to its 0 (what is past D_MAX
+:       jsr getb                ;  read, not kept)
         beq :+
+        cpx #D_MAX
+        bcs @more
         sta d_buf,x
         inx
-        cpx #79
-        bcc :-
+@more:  lda STATUS
+        beq :-
 :       stx d_n
         lda #0                  ; (a 0 after it: pr_words)
         sta d_buf,x
@@ -545,6 +558,9 @@ app:    jsr stop_chk
         lda #0
         sta is_app
         sta let_on              ; (col 0: each line ends with crlf)
+.ifdef AS_ICONS
+        sta ic_on
+.endif
         lda fi                  ; told: its name, without .R64
         jsr name_addr
         ldx fi
@@ -579,6 +595,13 @@ app:    jsr stop_chk
         cmp #'X'
         bne @line
         lda d_buf+3             ; its kind
+.ifdef AS_ICONS
+        cmp #'%'
+        bne :+
+        jsr ic_line
+        jmp @line
+:
+.endif
         ldx #4
 :       cmp t_kinds,x
         beq :+
@@ -763,7 +786,7 @@ save:   lda #T_SCR_N            ; S//:-APPS (its answer not looked at)
         lda #T_W_N
         ldx #<t_apps_f
         ldy #>t_apps_f
-        jsr hm_name
+sv_as:  jsr hm_name
         jsr SETNAM
         ldy #2
         jsr open_ch
@@ -795,6 +818,199 @@ save:   lda #T_SCR_N            ; S//:-APPS (its answer not looked at)
         jsr read_status
         eor #1
         rts
+
+.ifdef AS_ICONS
+; ---------------------------------------------------------------------------
+; -ICONS (docs/DESK.md)
+
+ic_init:
+        lda #<ICB
+        sta iw
+        lda #>ICB
+        sta iw+1
+        rts
+; ic_swap: wp and iw changed over; ic_line: d_buf's icon line to ICB, the
+; program's ^ line before its first
+ic_swap:
+        ldx #1
+:       lda wp,x
+        ldy iw,x
+        sta iw,x
+        sty wp,x
+        dex
+        bpl :-
+        rts
+ic_line:
+        lda iw+1                ; (no room: left out)
+        cmp #$9E
+        bcs @r
+        jsr ic_swap
+        lda ic_on
+        bne @t
+        inc ic_on
+        jsr ln_start
+        ldx #t_spec-t_put
+        ldy #T_SPEC_N
+        jsr put_n
+        lda fi                  ; (ptr: its name)
+        jsr name_addr
+        ldy #0
+:       lda (ptr),y
+        jsr put
+        iny
+        cpy f_n
+        bne :-
+        jsr ln_end
+@t:     jsr ln_start
+        ldx #3
+:       lda d_buf,x
+        jsr put
+        inx
+        cpx d_n
+        bne :-
+        jsr ln_end
+        jmp ic_swap
+@r:     rts
+
+; ic_build: -ICONS at IMG (to wp)
+ic_build:
+        jsr ic_swap             ; the end of the new ones
+        lda #0
+        jsr put
+        jsr put
+        lda #t_icons_n          ; the old ones, to NEW
+        ldx #<t_icons
+        ldy #>t_icons
+        jsr hm_name
+        jsr SETNAM
+        lda #1
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        lda #0
+        ldx #<NEW
+        ldy #>NEW
+        jsr LOAD
+        bcc :+
+        ldx #<NEW
+        ldy #>NEW
+:       stx lp
+        sty lp+1
+        lda #0
+        sta nicons
+        tay
+        sta (lp),y
+        iny
+        sta (lp),y
+        jsr read_status
+        lda #<IMG
+        sta wp
+        lda #>IMG
+        sta wp+1
+        lda #0
+        sta ln
+        sta ln+1
+        sta ln_base
+        sta ln_base+1
+        jsr ln_head
+        ldx #t_stub-t_put
+        ldy #T_STUB_N
+        jsr put_n
+        jsr ln_end
+        lda #<ICB
+        ldx #>ICB
+        clc                     ; (all of them)
+        jsr @list
+        lda #<NEW
+        ldx #>NEW
+        sec                     ; (those ICB does not have)
+        jsr @list
+        lda #0
+        jsr put
+        jmp put
+@list:  ror ic_old
+        jsr op_set
+@l:     jsr op_line
+        bcs @end
+        beq @n
+        cmp #'^'
+        bne @c
+        lda #0
+        sta ic_on
+        bit ic_old
+        bpl :+
+        jsr ic_has
+        bcs @n
+:       inc ic_on
+        inc nicons
+        lda ln_base
+        clc
+        adc #100
+        sta ln_base
+        sta ln
+        lda ln_base+1
+        adc #0
+        sta ln_base+1
+        sta ln+1
+        jsr ln_start
+        jmp @t
+@c:     lda ic_on
+        beq @n
+        jsr ln_next
+@t:     ldy #7
+:       lda (op),y
+        beq :+
+        jsr put
+        iny
+        bne :-
+:       jsr ln_end
+@n:     jsr op_next
+        jmp @l
+@end:   rts
+
+; ic_has: carry set when ICB has the program of the ^ line at op
+ic_has: lda op
+        sta op2
+        clc
+        adc #8
+        sta ptr
+        lda op+1
+        sta op2+1
+        adc #0
+        sta ptr+1
+        lda #<ICB
+        ldx #>ICB
+        jsr op_set
+@l:     jsr op_line
+        bcs @no
+        cmp #'^'
+        bne :+
+        lda #8
+        ldx #0
+        jsr ov_eq
+        bcs @r
+:       jsr op_next
+        jmp @l
+@no:    clc
+@r:     php
+        lda op2
+        ldx op2+1
+        jsr op_set
+        plp
+        rts
+
+; ic_save: //:-ICONS written, as save
+ic_save:
+        lda #t_iscr_n
+        ldx #<t_iscr
+        ldy #>t_iscr
+        jsr hm_name
+        jsr cmd_status
+        lda #t_iw_n
+        ldx #<t_icons
+        ldy #>t_icons
+        jmp sv_as
+.endif
 
 ; ---------------------------------------------------------------------------
 ; Telling
@@ -929,8 +1145,23 @@ t_apps_f: .byte "//:-APPS"
 T_SCR_N = * - t_scr
           .byte ",P,W"
 T_W_N = * - t_apps_f
+.ifdef AS_ICONS
+t_iscr:   .byte "S"
+t_icons:  .byte "//:-ICONS"
+t_icons_n = * - t_icons
+t_iscr_n = * - t_iscr
+          .byte ",P,W"
+t_iw_n = * - t_icons
+.endif
 
         .segment "BSS"
+.ifdef AS_ICONS
+op2:      .res 2
+iw:       .res 2                ; ICB: where the next byte goes
+ic_on:    .res 1                ; 1: the program's ^ line is written
+ic_old:   .res 1                ; bit 7: the old -ICONS's
+nicons:   .res 1
+.endif
 f_pl:     .res MAX_FILES        ; each file's place (progfind.inc's)
 fd_buf:   .res 89               ; (progfind.inc)
 fd_exp:   .res 40
@@ -952,7 +1183,7 @@ d_n:      .res 1                ; d_buf's characters
 d_ok:     .res 1                ; 1: the drive said 00
 d_x:      .res 1
 d_y:      .res 1
-d_buf:    .res 80               ; a line; the drive's answer
+d_buf:    .res D_MAX+1          ; a line; the drive's answer
 col:      .res 1                ; the report line's column
 w_len:    .res 1
 ov_s:     .res 1                ; ov_ok: where the app's name starts

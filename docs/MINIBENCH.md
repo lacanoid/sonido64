@@ -6,7 +6,7 @@ A small shell for the C64 in the style of KLING: it lists the files on the curre
 
 ## Starting
 
-`make` builds the disks, `build/sonido64.d81` and the smaller `build/plain.d64` ([BUILD.md](BUILD.md)): the first file is **RUN64** ([RUN64.md](RUN64.md)), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, the second file: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** (the .d81) is the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it.
+`make all` builds the disks, `build/sonido64.d81` and the smaller `build/plain.d64` ([BUILD.md](BUILD.md)): the first file is **RUN64** ([RUN64.md](RUN64.md)), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, the second file: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** (the .d81) is the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it.
 
 ## Use
 
@@ -163,7 +163,7 @@ Bench is full, and must slim down. Making room, in this order (the user, 2026-12
 In [mb/config.inc](https://github.com/lacanoid/sonido64/blob/main/mb/config.inc); change and rebuild:
 
 - `MB_QUIT`: 0 (the default) leaves out the close box and the keys Q and C= + Q, so Minibench is the machine's shell; 1 puts them in (there is no QUIT button either way).
-- `MB_ROMFONT`: 0 (the default) KLING's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make` builds both: **bench** and **mb64** (the ROM font, nothing at $3800, and `MB_SMALL`, below; on the .d81 only). mb64 comes back to `//:MB64`.
+- `MB_ROMFONT`: 0 (the default) KLING's font; 1 the ROM's own, with PETSCII icons ([GUI.md](GUI.md), Fonts). `make all` builds both: **bench** and **mb64** (the ROM font, nothing at $3800, and `MB_SMALL`, below; on the .d81 only). mb64 comes back to `//:MB64`.
 - `MB_ULT_BUILTIN`: the Ultimate library (`common/ult.inc`: the command interface, mounting): 1 built in, the build **ubench** (the one RUN64 starts; it comes back to `//:UBENCH`); 0 (the default: **bench** and **mb64**) xdos64's copy under the KERNAL ([SYS.md](SYS.md), The core), used when xdos64 is loaded. Without xdos64 those two do not mount images.
 - `MB_SMALL`: 1 for **mb64**, the small Bench (0.65; sizes: [SIZES.md](SIZES.md)). It keeps the triangles and TURBO, the list, the keys, the mouse and the scroll bar, paging, drives 8-11, directories and disk images, fake folders, the short list, RETURN (a program run, a document opened through `-APPS` or the built-in rules, EDIT), coming back (KEEP's few bytes: the drive, the folder, the line). It leaves out, each an option of its own (`mb/config.inc`; the triangles and TURBO can go too: `MB_TRIANGLES`, `MB_TURBO`, 0.3 KB, 0.6 KB): BOOT (`MB_BOOT`: B, SHIFT + RETURN, `!B` run as any program), and the place kept in the REU and MB64.CFG (`MB_PERSIST`). `!B` is not looked at (the program runs as any).
 - `DCLICK`: the time for a double click, in frames.

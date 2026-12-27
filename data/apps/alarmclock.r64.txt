@@ -1,3 +1,5 @@
 10 ; ALARM CLOCK'S RESOURCE LINES, IN
 20 ; ALARMCLOCK.R64 (DOCS/RESOURCES.MD).
 100 ?ALARM CLOCK, THE TIME AND AN ALARM
+4352 %#7[^\]_V._C[_*/#1^\ ^- _*/  _Z^* /]_*[   ]^\/#7^N...^M
+4353 %#2[^\]_V._C[_*/#1^\   _*/ ^*_X  /]_*[ ^- ]^\/#2^N...^M

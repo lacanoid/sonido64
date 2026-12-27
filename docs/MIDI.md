@@ -248,7 +248,7 @@ The prelude needs more than three voices to sound as written: on one SID the hel
 | TOOLS | `READ` (the text reader) |
 | SYSTEM | `UBENCH` (Bench), `XDOS64`, `XDOS64O`, `GM.IN64` (the instruments, read when MIDIPLAY starts), `UI.SN64`, `FBLINE` (the feedback line, with `FEEDBACK=1`, the default), as on the main disks |
 
-194 blocks free (2026-12-26). The groups are fake folders (separators, `tools/dirsep.py`). Not in `make` nor `make prebuilt` (`make midi`). xdos64 is on it, so with an REU the cache works ([above](#loading-and-the-cache-010)).
+194 blocks free (2026-12-26). The groups are fake folders (separators, `tools/dirsep.py`). Not in `make all` nor `make prebuilt` (`make midi`). xdos64 is on it, so with an REU the cache works ([above](#loading-and-the-cache-010)).
 
 
 ### ELECTRO: our own, in the spirit of Jarre and Kraftwerk
