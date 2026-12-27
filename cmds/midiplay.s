@@ -518,9 +518,7 @@ k_rewind:                       ; W, HOME, REWIND: from the start, played
 ; play: from where it stopped, or from the start after the end
 play:   lda loaded
         bne :+
-        lda #<txt_nofile
-        ldy #>txt_nofile
-        jmp msg
+        jmp no_song
 :       lda playing
         bne @r
         lda ended
@@ -2083,12 +2081,8 @@ convert:
         lda fmt
         cmp #2
         bcc cv_chunk
-        lda #<txt_type2
+cv_smpte: lda #<txt_type2
         ldy #>txt_type2
-        sec
-        rts
-cv_smpte: lda #<txt_smpte
-        ldy #>txt_smpte
         sec
         rts
 cv_many:  lda #<txt_many
@@ -2407,7 +2401,18 @@ cv_track:
         bne @r
         lda teof
         beq @ev
-@end:   lda #ESC_END            ; the end, after the waits left
+@end:   ldx ntracks             ; nothing in it (a text's, a name's): no
+        lda lp                  ;  track (0.36, the user's CHRONO6.MID:
+        cmp t_beg_lo,x          ;  18, 9 of them only text)
+        bne @put
+        lda lp+1
+        clc
+        adc rl_pg
+        cmp t_beg_hi,x
+        bne @put
+        dec ntracks             ; (cv_chunk adds 1; 0: it reads past the
+        jmp skip_chunk          ;  chunk again, which is at its end)
+@put:   lda #ESC_END            ; the end, after the waits left
         jsr put_esc
         lda slen                ; the longest so far?
         cmp tick
@@ -2762,6 +2767,16 @@ put_esc:
         jmp put
 
         .segment "HICODE"
+; no_song: PLAY with nothing loaded: the file named is tried again, so the
+; reason it did not load is said again (0.36), else NO FILE
+no_song:
+        lda flen
+        beq :+
+        jmp load_file
+:       lda #<txt_nofile
+        ldy #>txt_nofile
+        jmp msg
+
 ; put_fe: a wait alone ($FE L H), as much of wait as 16 bits hold
 put_fe: lda #0
         sta e_run
@@ -5541,9 +5556,6 @@ tl_screen:
         lda #<txt_tl_head
         ldy #>txt_tl_head
         jsr puts
-        lda view                ; (0.35) the panel's head over VOICES
-        cmp #2
-        bcc tl_help
 tl_help:                        ; the keys: the tracks', or the panel's
         inc tl_dirty
         ldx #TL_HELP
@@ -5810,7 +5822,7 @@ tl_click:
         bcc @no
         lda mc_col
         sbc #PK_HC
-        bcc @no
+        bcc @close              ; its close box, or left of it (0.36)
         cmp #15                 ; (A-O)
         bcs @no
         asl a
@@ -5826,12 +5838,18 @@ tl_click:
         bcs pk_click
 :       cmp tl_n
         bcs @no
+        cpx #2                  ; (the panel there: the row chosen, no
+        bcc :+                  ;  more; chosen already: the panel closed)
+        cmp tl_sel
+        beq @close
         sta tl_sel
-        cpx #2                  ; (the panel there: the row chosen, no more)
-        bcc :+
         jsr pk_tracks
         clc
         rts
+@close: jsr pk_close
+        clc
+        rts
+:       sta tl_sel
 :       lda mc_col              ; on its sound: the list of sounds
         cmp #TL_SCOL
         bcc :+
@@ -6560,7 +6578,12 @@ pk_sync:
 .if MP_VIS
         .segment "VISOV"
 .endif
-pk_head: ldx #14                ; the head: the library's banks, A to O
+pk_head:
+        lda #CH_CLOSE           ; (0.36, the user: "perhaps a close box?")
+        sta SCREEN+TL_HEAD*40+PK_COL
+        lda #COL_CLOSE
+        sta COLRAM+TL_HEAD*40+PK_COL
+        ldx #14                 ; the head: the library's banks, A to O
 @b:     txa
         asl a
         asl a
@@ -6652,6 +6675,9 @@ pk_draw:
 @r:     rts
         .segment "HICODE"
 
+txt_solo:   .byte "S", 0     ; (the three in one page: txt_solo's)
+txt_mute:   .byte "M", 0
+txt_none4:  .byte " ", 0
 txt_rt:     .byte " RASTER LINES ", 0
 txt_pk2:    .byte "CRSR F3 F5 BANK RETURN TAKE STOP BACK ", 0
 
@@ -6661,9 +6687,6 @@ txt_tl_head: .byte "CH TRACK      SOUND            VOICES", 0
 txt_tl_help: .byte "SPACE MUTE X SOLO  I + - SOUND  F FILE", 0
 txt_kit:    .byte "KIT", 0
 txt_drums:  .byte "DRUMS           ", 0
-txt_solo:   .byte "S", 0     ; (the three in one page: txt_solo's)
-txt_mute:   .byte "M", 0
-txt_none4:  .byte " ", 0
         .assert >txt_solo = >txt_none4, error, "txt_solo, txt_mute, txt_none4: one page"
         .segment "CODE"
 
@@ -6718,16 +6741,15 @@ txt_stopped: .byte "STOPPED", 0
 txt_start:  .byte "AT THE START", 0
 txt_end:    .byte "END", 0
 txt_nofile: .byte "NO FILE: O TO OPEN ONE", 0
-txt_long:   .byte "TOO LONG: 16 KB AT MOST, 63 WITH A REU", 0
+txt_long:   .byte "OVER 16 KB, 63 WITH A REU", 0
 txt_nomidi: .byte "NOT A MIDI FILE", 0
-txt_notrk:  .byte "NO TRACK IN THE FILE", 0
+txt_notrk:  .byte "NO TRACKS", 0
 txt_many:   .byte "OVER 16 TRACKS", 0
-txt_type2:  .byte "TYPE 2: NOT PLAYED", 0
-txt_smpte:  .byte "SMPTE TIME: NOT YET", 0
+txt_type2:  .byte "TYPE 2 OR SMPTE: NOT PLAYED", 0
 txt_libok:  .byte "SOUNDS LOADED", 0
 txt_trackn: .byte "TRACK ", 0
 txt_nolib:  .byte "NO GM.IN64: BUILT-IN SOUNDS", 0
-txt_libbad: .byte "NOT AN IN64 LIBRARY: BUILT-IN SOUNDS", 0
+txt_libbad: .byte "NOT A LIBRARY: BUILT-IN SOUNDS", 0
         .popseg
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
