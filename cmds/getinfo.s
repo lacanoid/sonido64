@@ -2348,10 +2348,10 @@ lw_need:   .byte "RSVFCUMJPNXB", 0
            .byte "REU", 0, "2ND-SID", 0, "VDC", 0, "JIFFYDOS", 0
            .byte "C128", 0, "ULTIMATE", 0, "MOUSE", 0, "JOYSTICK", 0
            .byte "PADDLES", 0, "NETWORK", 0, "XDOS64", 0, "CLEAN-BOOT", 0
-lw_mem:    .byte "TECNKLBHR", 0
+lw_mem:    .byte "TECNKLBHIR", 0
            .byte "TPA", 0, "EDITOR", 0, "CORE", 0, "NUCLEUS", 0
            .byte "KEEP", 0, "LAUNCHER", 0, "UNDER-BASIC", 0
-           .byte "UNDER-KERNAL", 0, "REU", 0
+           .byte "UNDER-KERNAL", 0, "UNDER-I/O", 0, "REU", 0
 t_apps:    .byte "//:-APPS"
 t_apps_n = * - t_apps
 e_r64:     .byte ".R64", 0

@@ -34,7 +34,8 @@ The smallest resident part, one page. For now it holds a copy of the shells' lau
 | $CF02 | the launcher's version (`LAUNCH_VERSION`) |
 | $CF03 | `JMP`: run a program (the launcher's run code) |
 | $CF06 | `JMP`: the hook for READY and errors (IERROR) |
-| $CF09-$CFD6 | the launcher, the same code as in the tape buffer, and (here only) the shell brought back from the REU |
+| $CF09-$CFD8 | the launcher, the same code as in the tape buffer, and (here only) the shell brought back from the REU |
+| $CFD9 | `RES_MEM`, what is resident ([SYS.md](SYS.md#memory-taken-res_mem)) |
 | $CFDB-$CFDE | xdos64's version, 4 characters as it shows it ("0.29"), for INFO and other programs |
 | $CFDF-$CFF9 | the capability bytes: `CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, one per drive ([SYS.md](SYS.md), Capabilities; `common/caps.inc`) |
 | $CFFA | `CAP_TYPE`, what the machine is: bits (`CT_C65`, `CT_U64`, `CT_SX64`, `CT_ULTC`, `CT_TC64`, `CT_FAST`; 0 a plain C64; `CK_TYPE`; [SYS.md](SYS.md#capabilities), `common/machine.inc`) |

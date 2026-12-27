@@ -88,7 +88,12 @@ ONCE_PG  = 6
 .endif
 BI_N     = 17                   ; the built-in sounds
 INSTR_CHIPS = 8                 ; (instr.inc)
-CH_MAX   = 72                   ; (chooser.inc: files listed, ch_mask's)
+.ifdef HARMONIC
+CH_MAX   = 56                   ; (chooser.inc: files listed, ch_mask's)
+KB_LSEG  = 1                    ; (piano.inc: kb_lw, kb_lit in BSS3)
+.else
+CH_MAX   = 64
+.endif
 .ifdef HARMONIC
         .segment "BSS3"         ; (its first: rbuf runs on into it)
 ch_names: .res CH_MAX*16
@@ -273,7 +278,7 @@ sid_of_z = zt
         .include "harmonic.r64.inc"
 .endif
         .segment "EXEHDR"
-        prog_info "+PNCEIDAGKJH #TE"
+        prog_info "+PNCEIDAGKJH #TEI"
         jmp start
 
         .segment "INIT"         ; (run once; then the piano's characters)
@@ -281,14 +286,26 @@ start:
 .ifdef HARMONIC
         jsr h_unp               ; (what lies where that code will run)
 .endif
-        ldx #0                  ; more of the start's code, from where the
-:                               ;  variables will be to where the library
-        .repeat ONCE_PG, i
-        lda __ONCE_LOAD__+i*256,x
-        sta __ONCE_RUN__+i*256,x
-        .endrep
-        inx
+        lda #<__ONCE_LOAD__     ; more of the start's code, from where the
+        sta cp                  ;  variables will be to where the library
+        lda #>(__ONCE_LOAD__+(ONCE_PG-1)*256)   ; (from its end down: the
+        sta cp+1                ;  two may overlap)
+        lda #<__ONCE_RUN__
+        sta dp
+        lda #>(__ONCE_RUN__+(ONCE_PG-1)*256)
+        sta dp+1
+        ldx #ONCE_PG
+        ldy #0
+:       dey
+        lda (cp),y
+        sta (dp),y
+        tya
         bne :-
+        dec cp+1
+        dec dp+1
+        dex
+        bne :-
+        .assert __ONCE_RUN__ >= __ONCE_LOAD__, lderror, "ONCE: copied downwards"
         .assert __ONCE_SIZE__ <= ONCE_PG*256, lderror, "ONCE: ONCE_PG pages"
         ldx #(CLR_N-1)*4        ; the variables 0 (to their end, no further:
 @s:     lda clr_t,x             ;  the start's code is right after them)
@@ -1104,16 +1121,17 @@ type_off:
 ; Fields: a manual's sound, octave, volume and SIDs (0-3 the upper's, 4-7
 ; the lower's), the split (8); on the ARP page the arpeggiator's (9-14: S_ARP)
 
-NFIELDS = 31
+NFIELDS = 32
 F_SPLIT = 8
 F_ARP   = 9
 F_TEMPO = F_ARP+SA_TEMPO        ; (SEQ has it too)
 F_SEQ   = F_ARP+SA_N            ; the SEQ page's: S_SEQ,
 F_PAT   = F_SEQ+SQ_N            ;  the pattern, its length, its steps, the
 F_LEN   = F_PAT+1               ;  song
-F_STEP  = F_PAT+2
-F_SONG  = F_PAT+3
-F_RHY   = F_PAT+4               ; the DRUMS page's: S_RHY,
+F_MTR   = F_PAT+2               ;  (its meter)
+F_STEP  = F_PAT+3
+F_SONG  = F_PAT+4
+F_RHY   = F_PAT+5               ; the DRUMS page's: S_RHY,
 F_FILL  = F_RHY+1               ;  S_FILL, S_SYN
 F_MIX   = F_RHY+3               ; the mixer's, on every page but SOUND
 
@@ -4194,10 +4212,12 @@ draw_field:
         lda d_f
         cmp #F_LEN
         beq :+
+        bcs @met
         txa
         clc
         adc #'1'
         jmp putc
+@met:   jmp mt_draw
 :       lda q_lens,x
         jmp put2
 @split: lda cur+S_LAY           ; (BASSES: the first column's)
@@ -4241,14 +4261,14 @@ draw_field:
 ; the fields' places, PLAY's then SOUND's
 f_row:  .byte 5, 6, 6, 6, 7, 8, 8, 8, 10
 aw_row: .byte 6, 7, 8, 6, 7, 8          ; (ARP's, its words' too)
-        .byte 5, 6, 7, 6, 7, 7, 5, 6, 10, 8     ; SEQ's
+        .byte 5, 6, 7, 6, 7, 7, 5, 6, 9, 10, 8  ; SEQ's
         .byte 5, 6, 6                   ; DRUMS'
         .byte MIX_ROW, MIX_ROW, MIX_ROW
         .byte 6, 7, 8, 9, 12, 13, 14, 15, 17
         .byte 5, 5                      ; TEMPO on SEQ, DRUMS
 f_col:  .byte 7, 11, 18, 27, 7, 11, 18, 27, 7
         .byte 9, 9, 9, 28, 28, 28
-        .byte 20, 20, 20, 33, 6, 33, 9, 9, 4, 6
+        .byte 20, 20, 20, 33, 6, 33, 9, 9, 33, 4, 6
         .byte 9, 9, 28
         .byte 1, 15, 27
         .byte 20, 28, 28, 28, 20, 28, 28, 28, 28
@@ -4257,7 +4277,7 @@ f_w:    .byte NM_LMAX+4, 1, 2, 8
         .res F_SPLIT-4
         .byte 9                         ; the split, ARP's
         .byte 5, 9, 1, 5, 4, 3
-        .byte 5, 5, 4, 3, 7, 6, 1, 2, 0, 0      ; (the steps, the song: seq_click)
+        .byte 5, 5, 4, 3, 7, 6, 1, 2, 4, 0, 0      ; (the steps, the song: seq_click)
         .byte 10, 10, 10
         .byte 6+MIX_N, 4+MIX_N, 6+MIX_N
 aw_col: .byte 1, 1, 1, 21, 21, 21
@@ -4270,7 +4290,7 @@ pw_col: .byte 1, 7, 14, 22, 1, 7, 14, 22, 1
 pw_t:   .byte 0, 9, 10, 11, 1, 9, 10, 11, 12
 sw_row: .byte 5, 7, 8, 9, 11, 13, 14, 15, 17
 sw_t:   .byte 0, 13, 14, 11, 1, 13, 14, 11, 12
-.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t, w_patt, w_len, w_swing, w_loop, w_keys, w_song, w_hint, w_play, w_trans, w_bass, w_from
+.define WORDS w_pia, w_pia, w_pia, w_rgt, w_upp, w_wth, w_lft, w_low, w_snd, w_oct, w_vol, w_sids, w_spl, w_octv, w_volu, w_plays, w_order, w_octs, w_rate, w_gate, w_tempo, w_chord, w_both, w_tied, w_up, w_down, w_updn, w_asp, w_rnd, w_chord, w_r4, w_r4t, w_r8, w_r8t, w_r16, w_r16t, w_r32, w_r32t, w_patt, w_len, w_swing, w_loop, w_keys, w_song, w_hint, w_play, w_trans, w_bass, w_from, w_mtr
 W_ARP   = 15
 W_CHORD = 21
 W_BOTH  = 22
@@ -4280,6 +4300,7 @@ W_RATE  = 30
 W_SEQ   = 38
 W_BASS  = 47
 W_FROM  = 48
+W_MTR   = 49
 w_lo:   .lobytes WORDS
 w_hi:   .hibytes WORDS
 w_pia:  .byte "PIANO", 0
@@ -4328,6 +4349,7 @@ w_play: .byte "PLAY", 0
 w_trans: .byte "TRANSP", 0
 w_bass: .byte "BASS", 0
 w_from: .byte "FROM", 0
+w_mtr:  .byte "METER", 0
 mw_t:   .byte W_CHORD, W_BASS, W_SEQ+4, 5
 txt_0pc: .byte "0%", 0
 pk_let: .byte "ZSXDCVGBHNJM,L.;/Q2W3ER5T6Y7UI9O0P"
@@ -6475,6 +6497,9 @@ q_cur:     .res 1
 q_sc:      .res 1               ;  the song's place chosen,
 q_sw:      .res 1               ;  the first one shown
 q_last:    .res 1               ; the note put last
+mt_p:      .res 1               ; (mt_mark: its place in the beat, the meter)
+mt_v:      .res 1
+q_mk:      .res 2               ; the grid's meter and rate, its length
 q_sh:      .res 1               ; the step, the song's place shown lit
 q_ss:      .res 1
 q_st:      .res 1               ;  PLAY, REC as shown

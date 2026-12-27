@@ -64,6 +64,13 @@ PHRASE OUT3     =OUT  T112 O4 L4 G>C<BA GFEC#
 
 ; ---- the cards
 
+BACK PRACTICE
+  STAFF 2
+  PIANO 11
+  BUTTON 20 1 F1 "Next": ANY PA PB PC PD PE PF
+  BUTTON 20 21 F7 "Names" LIT NAMES: SET NAMES FLIP
+  BUTTON 20 32 F8 "End": GO END
+
 BACK QUIZ
   ON RIGHT: SAY "Right! > is the next card."
 
@@ -367,6 +374,56 @@ CARD PICTURE "Side by side"
   | the *modes*. A later lesson.
   ON OPEN: WAIT 0.3; PLAY S1; WAIT; PLAY S2; WAIT; PLAY S3
 
+; ---- practice: for as long as you like, no score; the notes on a staff
+
+CARD PA PRACTICE "Practice"
+  TEXT 3 2 30
+  | Practice, as long as you like, and no score. C major, C is 1.
+  | Play the *3*, in any octave.
+  BUTTON 20 11 F2 "Help": SET STEPS ON
+  ON OPEN: SCALE C MAJOR; WANT E
+  ON RIGHT: SAY "3 is E."; WAIT 1; ANY PA PB PC PD PE PF
+
+CARD PB PRACTICE "Practice"
+  TEXT 3 2 30
+  | C major, C is 1.
+  | Play the *5*, in any octave.
+  BUTTON 20 11 F2 "Help": SET STEPS ON
+  ON OPEN: SCALE C MAJOR; WANT G
+  ON RIGHT: SAY "5 is G."; WAIT 1; ANY PA PB PC PD PE PF
+
+CARD PC PRACTICE "Practice"
+  TEXT 3 2 30
+  | C major, C is 1.
+  | Play the *6*, in any octave.
+  BUTTON 20 11 F2 "Help": SET STEPS ON
+  ON OPEN: SCALE C MAJOR; WANT A
+  ON RIGHT: SAY "6 is A."; WAIT 1; ANY PA PB PC PD PE PF
+
+CARD PD PRACTICE "Practice"
+  TEXT 3 2 30
+  | C major, C is 1.
+  | Play the *7*, in any octave.
+  BUTTON 20 11 F2 "Help": SET STEPS ON
+  ON OPEN: SCALE C MAJOR; WANT B
+  ON RIGHT: SAY "7 is B."; WAIT 1; ANY PA PB PC PD PE PF
+
+CARD PE PRACTICE "Practice"
+  TEXT 3 2 30
+  | C major, C is 1.
+  | Play the *4*, in any octave.
+  BUTTON 20 11 F2 "Help": SET STEPS ON
+  ON OPEN: SCALE C MAJOR; WANT F
+  ON RIGHT: SAY "4 is F."; WAIT 1; ANY PA PB PC PD PE PF
+
+CARD PF PRACTICE "Practice"
+  TEXT 3 2 30
+  | C major, C is 1.
+  | Play the *2*, in any octave.
+  BUTTON 20 11 F2 "Help": SET STEPS ON
+  ON OPEN: SCALE C MAJOR; WANT D
+  ON RIGHT: SAY "2 is D."; WAIT 1; ANY PA PB PC PD PE PF
+
 CARD END "These are scales"
   TEXT 4 3 35
   | You had *{RIGHT}* of {QUESTIONS} right the first time.
@@ -383,6 +440,7 @@ CARD END "These are scales"
   | With *five* notes nothing leans.
   |
   | Next: *INTERVALS*. Press *HOME*.
-  BUTTON 21 3 1 "From the start": GO FIRST
-  BUTTON 21 24 2 "Snap": GO SNAP
+  BUTTON 21 1 1 "Again": GO FIRST
+  BUTTON 21 14 2 "Snap": GO SNAP
+  BUTTON 21 26 3 "Practice": GO PA
   ON OPEN: WAIT 0.3; PLAY TUNE

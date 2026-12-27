@@ -154,6 +154,7 @@ def build(name):
     d += bytes(s).ljust(64, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
     d += b''.join(sets[8:])             # 9 and 0
     assert len(d) == 960
+    d = meter(d, name)
     for n, r in zip((O1, O2, O3), own):  # the changed instruments: a number, 16 bytes
         r = reg(*r)
         if r != reg_bytes(INST[NAMES.index(n)][1]):

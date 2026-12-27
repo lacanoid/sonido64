@@ -772,24 +772,32 @@ kc9:    LDA #0
 ; 32-bit decimal arithmetic
 ; ===================================================================
 add32:  CLC
-        LDX #0
-        LDY #4
-a32:    LDA RA,X
-        ADC RB,X
-        STA RA,X
-        INX
-        DEY
-        BNE a32
+        LDA RA+0
+        ADC RB+0
+        STA RA+0
+        LDA RA+1
+        ADC RB+1
+        STA RA+1
+        LDA RA+2
+        ADC RB+2
+        STA RA+2
+        LDA RA+3
+        ADC RB+3
+        STA RA+3
         RTS
 sub32:  SEC
-        LDX #0
-        LDY #4
-s32:    LDA RA,X
-        SBC RB,X
-        STA RA,X
-        INX
-        DEY
-        BNE s32
+        LDA RA+0
+        SBC RB+0
+        STA RA+0
+        LDA RA+1
+        SBC RB+1
+        STA RA+1
+        LDA RA+2
+        SBC RB+2
+        STA RA+2
+        LDA RA+3
+        SBC RB+3
+        STA RA+3
         RTS
 nega:   SEC
         LDX #0
@@ -821,11 +829,16 @@ nr1:    LDA #0
         DEY
         BNE nr1
         RTS
-copyab: LDX #4
-cab:    LDA RA,X
-        STA RB,X
-        DEX
-        BPL cab
+copyab: LDA RA
+        STA RB
+        LDA RA+1
+        STA RB+1
+        LDA RA+2
+        STA RB+2
+        LDA RA+3
+        STA RB+3
+        LDA RA+4
+        STA RB+4
         RTS
 swapab: LDX #4
 swp:    LDA RA,X
@@ -836,10 +849,11 @@ swp:    LDA RA,X
         BPL swp
         RTS
 rzero:  LDA #0
-        LDX #4
-rz1:    STA RA,X
-        DEX
-        BPL rz1
+        STA RA+0
+        STA RA+1
+        STA RA+2
+        STA RA+3
+        STA RA+4
         RTS
 mul32:  LDA RA+3
         EOR RB+3
@@ -1105,6 +1119,15 @@ tr1:    LDA TRN
         ASL
         ASL
         TAX
+        LDA RA                  ; (0.25) compared where it is
+        CMP p10t,X
+        LDA RA+1
+        SBC p10t+1,X
+        LDA RA+2
+        SBC p10t+2,X
+        LDA RA+3
+        SBC p10t+3,X
+        BCC tr3
         LDY #0
 tr2:    LDA p10t,X
         STA RB,Y
@@ -1112,16 +1135,6 @@ tr2:    LDA p10t,X
         INY
         CPY #4
         BNE tr2
-        SEC
-        LDA RA
-        SBC RB
-        LDA RA+1
-        SBC RB+1
-        LDA RA+2
-        SBC RB+2
-        LDA RA+3
-        SBC RB+3
-        BCC tr3
         LDA RA+4
         PHA
         JSR udiv32
@@ -1144,32 +1157,46 @@ vpush:  LDX VSP
         BCC vp1
         JSR rterr
         .byte "TOO COMPLEX",0
-vp1:    LDY #0
-vp2:    LDA RA,Y
+vp1:    LDA RA
         STA VSTK,X
-        INX
-        INY
-        CPY #5
-        BNE vp2
-        STX VSP
+        LDA RA+1
+        STA VSTK+1,X
+        LDA RA+2
+        STA VSTK+2,X
+        LDA RA+3
+        STA VSTK+3,X
+        LDA RA+4
+        STA VSTK+4,X
+        TXA
+        CLC
+        ADC #5
+        STA VSP
         RTS
 vpopa:  JSR vtop
         STX VSP
 vpa1:   LDA VSTK,X
-        STA RA,Y
-        INX
-        INY
-        CPY #5
-        BNE vpa1
+        STA RA
+        LDA VSTK+1,X
+        STA RA+1
+        LDA VSTK+2,X
+        STA RA+2
+        LDA VSTK+3,X
+        STA RA+3
+        LDA VSTK+4,X
+        STA RA+4
         RTS
 vpopb:  JSR vtop
         STX VSP
 vpb1:   LDA VSTK,X
-        STA RB,Y
-        INX
-        INY
-        CPY #5
-        BNE vpb1
+        STA RB
+        LDA VSTK+1,X
+        STA RB+1
+        LDA VSTK+2,X
+        STA RB+2
+        LDA VSTK+3,X
+        STA RB+3
+        LDA VSTK+4,X
+        STA RB+4
         RTS
 vpeeka: JSR vtop
         JMP vpa1
@@ -1406,19 +1433,18 @@ pa10:   RTS
 ; 3 flags (1 signed, 2 point shown) 4 Z digits 5 OCCURS 6-7 address
 ; 8-9 name 10 element size
 ; ===================================================================
-itemptr: STA IP
-        LDA #0
+itemptr: PHA                    ; 16 bytes each (X, Y kept)
+        LSR
+        LSR
+        LSR
+        LSR
         STA IP+1
-        ASL IP
-        ROL IP+1
-        ASL IP
-        ROL IP+1
-        ASL IP
-        ROL IP+1
-        ASL IP
-        ROL IP+1
+        PLA
+        ASL
+        ASL
+        ASL
+        ASL
         CLC
-        LDA IP
         ADC #<ITEMS
         STA IP
         LDA IP+1
@@ -1505,14 +1531,19 @@ ldnum:  LDY #0
         LDA (IP),Y
         CMP #1
         BNE ldn2
-        LDY #3
-ldn1:   LDA (DPTR),Y
-        STA RA,Y
-        DEY
-        BPL ldn1
-        LDY #2
-        LDA (IP),Y
+        LDA (DPTR),Y
+        STA RA
+        INY
+        LDA (DPTR),Y
+        STA RA+1
+        INY
+        LDA (IP),Y              ; (its decimals)
         STA RA+4
+        LDA (DPTR),Y
+        STA RA+2
+        INY
+        LDA (DPTR),Y
+        STA RA+3
         RTS
 ldn2:   LDA DPTR
         STA SP1
@@ -1544,11 +1575,18 @@ stnum:  LDY #0
         LDA RA+3
         BPL stn2
         JSR nega
-stn2:   LDY #3
-stn3:   LDA RA,Y
+stn2:   LDY #0
+        LDA RA
         STA (DPTR),Y
-        DEY
-        BPL stn3
+        INY
+        LDA RA+1
+        STA (DPTR),Y
+        INY
+        LDA RA+2
+        STA (DPTR),Y
+        INY
+        LDA RA+3
+        STA (DPTR),Y
         RTS
 stn5:   JSR fmtlit
         JSR s1num
@@ -2809,15 +2847,25 @@ rr5:    JSR exec_list
 ; statements until a period, ELSE, END-IF, END-PERFORM or the end
 exec_list:
 xl1:    JSR xpeek
+        SEC
+        SBC #KW_DISPLAY
+        CMP #22
+        BCS xl2
+        CMP #KW_ELSE-KW_DISPLAY ; (ELSE, END-IF, END-PERFORM: among the verbs)
+        BCC xl3
+        CMP #KW_END_IF+1-KW_DISPLAY
+        BCC xl9
+        CMP #KW_END_PERFORM-KW_DISPLAY
+        BEQ xl9
+xl3:    PHA
+        JSR rt_brk
+        PLA
+        JSR esgo
+        JMP xl1
+xl2:    ADC #KW_DISPLAY-1       ; (C set)
         CMP #TK_PERIOD
         BEQ xl9
         CMP #TK_EOF
-        BEQ xl9
-        CMP #KW_ELSE
-        BEQ xl9
-        CMP #KW_END_IF
-        BEQ xl9
-        CMP #KW_END_PERFORM
         BEQ xl9
         CMP #KW_NOT             ; (NOT AT END)
         BEQ xl9
@@ -2833,7 +2881,7 @@ exec_stmt: JSR xpeek
         BCC esbad
         CMP #22
         BCS esbad
-        ASL
+esgo:   ASL
         TAX
         LDA stmttab,X
         STA JV
@@ -3018,7 +3066,11 @@ rmexp:  JSR expr                ; a whole number 1-255 -> A
 rmbad:  JMP grbad
 ; a number: a literal, an item, ZERO, or -operand
 opnum:  JSR xpeek
-        CMP #TK_SNUM
+        CMP #TK_DATA
+        BNE onn
+        JSR getref
+        JMP ldnum
+onn:    CMP #TK_SNUM
         BNE on0
         JSR rzero
         LDY #1
@@ -3033,11 +3085,7 @@ on1:    LDA (XP),Y
         DEY
         BNE on1
         JMP xskip1
-on2:    CMP #TK_DATA
-        BNE on3
-        JSR getref
-        JMP ldnum
-on3:    CMP #KW_ZERO
+on2:    CMP #KW_ZERO
         BCC on5
         CMP #KW_ZEROES+1
         BCS on5
@@ -3132,7 +3180,24 @@ inu1:   SEC
         RTS
 
 ; ---------------- arithmetic expressions ----------------
-expr:   JSR term
+expr:   JSR xpeek               ; (0.25) an operand alone, the usual: at once
+        CMP #TK_DATA
+        BEQ exq
+        CMP #TK_SNUM
+        BEQ exq
+        CMP #TK_NUM
+        BNE ex0
+exq:    JSR opnum
+        JSR xpeek
+        CMP #TK_PLUS
+        BCC exq9
+        CMP #TK_POW+1
+        BCC exq1
+exq9:   RTS
+exq1:   JSR fa1                 ; (more: on from there)
+        JSR te1
+        JMP ex1
+ex0:    JSR term
 ex1:    JSR xpeek
         CMP #TK_PLUS
         BEQ ex2
@@ -3173,7 +3238,7 @@ te2:    PHA
 te3:    JSR opdiv
         JMP te1
 factor: JSR unary
-        JSR xpeek
+fa1:    JSR xpeek
         CMP #TK_POW
         BNE fa9
         JSR xskip1
@@ -3329,6 +3394,12 @@ sg0:    LDA #0
 ; or POSITIVE NEGATIVE ZERO (6 7 8)
 relop:  LDA #0
         STA RNOT
+        JSR xpeek               ; (a sign: no words to look for)
+        CMP #TK_EQ
+        BCC relw
+        CMP #TK_GE+1
+        BCC qro2
+relw:
         LDA #KW_IS
         JSR xopt
         JSR xpeek
@@ -4221,15 +4292,68 @@ skipops: JSR xpeek
         JMP skipops
 sko9:   RTS
 
-h_add:  JSR xskip1
-        JSR sumlist
+; (0.25) upd1: RA to be added to / taken from one name alone, the usual: at
+; once, C set; else (GIVING, more names, ROUNDED) C clear, XP and RA as they were
+upd1:   STA UOP
         JSR vpush
+        JSR xpeek
+        CMP #TK_DATA
+        BNE up8
+        LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        JSR getref
+        JSR xpeek
+        CMP #KW_GIVING
+        BEQ up7
+        CMP #KW_ROUNDED
+        BEQ up7
+        JSR isopnd
+        BCS up7
+        PLA
+        PLA
+        JSR ldnum
+        JSR vpopb
+        JSR doop
+        JSR stnum
+        SEC
+        RTS
+up7:    PLA
+        STA XP+1
+        PLA
+        STA XP
+up8:    JSR vpopa
+        CLC
+        RTS
+h_add:  JSR xskip1
+        JSR xpeek
+        JSR isopnd
+        BCC had2
+        JSR opnum
+        JSR xpeek
+        CMP #KW_TO
+        BNE had1
+        JSR xskip1
+        LDA #0
+        JSR upd1
+        BCC had4
+        RTS
+had1:   JSR vpush               ; (more to add up)
+        JSR sl1
+        JMP had3
+had2:   JSR rzero
+had3:   JSR vpush
+        JMP had5
+had4:   JSR vpush
+        JMP had6
+had5:
         JSR xpeek
         CMP #KW_GIVING
         BEQ hadg
         LDA #KW_TO
         JSR xexpect
-        JSR xsave
+had6:   JSR xsave
         JSR skipops
         JSR xpeek
         CMP #KW_GIVING
@@ -4251,6 +4375,12 @@ h_subtract: JSR xskip1
         JSR vpush
         LDA #KW_FROM
         JSR xexpect
+        JSR vpopa
+        LDA #1
+        JSR upd1
+        BCC hsb1
+        RTS
+hsb1:   JSR vpush
         JSR xsave
         JSR opnum
         JSR xpeek
@@ -4647,13 +4777,20 @@ hpl2:   LDY #F_RES
         JSR getref
         JSR ldnum
         LDY #F_BY
-        LDX #0
-hpl2a:  LDA (PF),Y
-        STA RB,X
+        LDA (PF),Y
+        STA RB+0
         INY
-        INX
-        CPX #5
-        BNE hpl2a
+        LDA (PF),Y
+        STA RB+1
+        INY
+        LDA (PF),Y
+        STA RB+2
+        INY
+        LDA (PF),Y
+        STA RB+3
+        INY
+        LDA (PF),Y
+        STA RB+4
         JSR opadd
         JSR stnum
 hpl3:   LDY #F_COND
@@ -4708,8 +4845,17 @@ h_go:   JSR xskip1
         JSR xopt
         JSR xpeek
         CMP #TK_PARA
+        BEQ hgo0
+hgosyn: JMP synrt
+hgo0:   LDY #2                  ; (a period after it, the usual: at once)
+        LDA (XP),Y
+        CMP #TK_PERIOD
         BEQ hgo1
-        JMP synrt
+        JSR xpeek2
+        CMP #TK_PARA
+        BEQ hgol
+        CMP #KW_DEPENDING
+        BEQ hgol
 hgo1:   LDY #1
         LDA (XP),Y
         JSR paraptr
@@ -4720,6 +4866,54 @@ hgo1:   LDY #1
         LDA (Z1),Y
         STA XP+1
         RTS
+; GO TO a b c DEPENDING ON n (0.26): the n-th of them; no such one: on
+hgol:   LDA XP
+        PHA
+        LDA XP+1
+        PHA
+hgl1:   JSR xskip1
+        JSR xpeek
+        CMP #TK_PARA
+        BEQ hgl1
+        LDA #KW_DEPENDING
+        JSR xexpect
+        LDA #KW_ON
+        JSR xopt
+        JSR expr
+        JSR toint
+        PLA
+        STA CADR+1
+        PLA
+        STA CADR
+        LDA RA+1
+        ORA RA+2
+        ORA RA+3
+        BNE hgl9                ; (negative too)
+        LDA RA
+        BEQ hgl9
+        LDA XP
+        PHA
+        LDA XP+1
+        PHA
+        LDA CADR
+        STA XP
+        LDA CADR+1
+        STA XP+1
+hgl2:   JSR xpeek
+        CMP #TK_PARA
+        BNE hgl8
+        DEC RA
+        BEQ hgl3
+        JSR xskip1
+        JMP hgl2
+hgl3:   PLA
+        PLA
+        JMP hgo1
+hgl8:   PLA
+        STA XP+1
+        PLA
+        STA XP
+hgl9:   RTS
 h_stop: JMP rt_stop
 h_exit: JSR xskip1
         JSR xpeek

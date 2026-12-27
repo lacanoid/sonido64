@@ -152,7 +152,7 @@ FR_ZP = dp                      ; (frame.inc: dp, ep)
 
         .include "diskutil.r64.inc"     ; (its resource lines: DISKUTIL.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIGKXH #TBER"
+        prog_info "+PNCEIGKXH #TBERI"
 
         .segment "CODE"
 

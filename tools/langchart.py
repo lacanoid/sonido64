@@ -25,7 +25,7 @@ def num(v):
 
 
 def head(w, h, title, sub):
-    return [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="{INK}">',
+    return [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="{INK}">',
             f'<rect width="{w}" height="{h}" fill="white"/>',
             f'<text x="12" y="24" font-size="16" font-weight="bold">{title}</text>',
             f'<text x="12" y="42" fill="{DIM}">{sub}</text>']

@@ -249,7 +249,15 @@ datasize: CPY #0
         BNE ds9
         STA TSZ2
         STX TSZ2+1
+        CPX #0                  ; (up to 50, the usual)
+        BNE ds1
+        CMP #51
+        BCS ds1
         ASL
+        ASL
+        ADC TSZ2
+        RTS
+ds1:    ASL
         STA TSZ3
         TXA
         ROL
@@ -504,31 +512,22 @@ ag3:    LDA (E2),Y
         JMP needint
 
 ; ---------------- names: 20-byte entries: length, 15 characters, value, flags ----------------
-symptr: STA SYMP                ; SYMP = SYMS + A*20
-        LDA #0
-        STA SYMP+1
-        ASL SYMP
-        ROL SYMP+1
-        ASL SYMP
-        ROL SYMP+1
-        LDA SYMP
+symptr: ASL                     ; SYMP = SYMS + A*20 (A < 64)
+        ASL
         STA TSZ2
-        LDA SYMP+1
-        STA TSZ2+1
-        ASL SYMP
-        ROL SYMP+1
-        ASL SYMP
-        ROL SYMP+1
-        CLC
-        LDA SYMP
-        ADC TSZ2
+        ASL
         STA SYMP
-        LDA SYMP+1
-        ADC TSZ2+1
+        LDA #0
+        ROL
+        ASL SYMP
+        ROL
         STA SYMP+1
-        CLC
         LDA SYMP
-        ADC #<SYMS
+        ADC TSZ2                ; (C clear)
+        BCC sya1
+        INC SYMP+1
+        CLC
+sya1:   ADC #<SYMS
         STA SYMP
         LDA SYMP+1
         ADC #>SYMS
@@ -537,11 +536,21 @@ symptr: STA SYMP                ; SYMP = SYMS + A*20
 ; find the name NP/NL (the newest first): C set, SYMI its number
 findsym: LDA SYMN
         STA SYMI
+        BEQ fs9
+        SEC
+        SBC #1
+        JSR symptr              ; (0.24: from there an entry back each time)
+        JMP fs1b
 fs1:    LDA SYMI
         BEQ fs9
-        DEC SYMI
-        LDA SYMI
-        JSR symptr
+        SEC
+        LDA SYMP
+        SBC #20
+        STA SYMP
+        BCS fs1a
+        DEC SYMP+1
+fs1a:
+fs1b:   DEC SYMI
         LDY #0
         LDA (SYMP),Y
         CMP NL
@@ -1450,20 +1459,19 @@ tke1:   LDA TN
         CMP #120
         BCC tke2
         JMP wsfull
-tke2:   STA Z4
+tke2:   ASL                     ; (0-119)
+        ASL
+        TAY
         LDA #0
-        STA Z4+1
-        ASL Z4
-        ROL Z4+1
-        ASL Z4
-        ROL Z4+1
-        CLC
-        LDA Z4
-        ADC TB
-        STA Z4
-        LDA Z4+1
         ADC TB+1
         STA Z4+1
+        TYA
+        CLC
+        ADC TB
+        STA Z4
+        BCC tke4
+        INC Z4+1
+tke4:
         CLC                     ; room in the arena?
         LDA Z4
         ADC #8
@@ -1592,31 +1600,42 @@ systab: .byte "CLS",0,"KEY",0,"TI",0,"ST",0,"DS",0,"DM",0,"TS",0,"WA",0,"POS",0,
         .byte "WAVE",0,"VOICE",0,"RVS",0,"PEEK",0,"JOY",0,"SYS",0,"SCREEN",0,"FREAD",0,"DOS",0,"FWRITE",0
         .byte 0
 
-; the token TI: A its type (TT_END past the end); Z3 points at it
+; the token TI: A its type (TT_END past the end; Z as it is 0), Y 0
 tkat:   LDA TI
         CMP TEND
-        BCC ta1
-        LDA #TT_END
+        BCS ta9
+        ASL                     ; (0-119: C clear)
+        ASL
+        BCS ta2
+        TAY
+        LDA (TB),Y
+        LDY #0
+        CMP #0
         RTS
-ta1:    STA Z3
-        LDA #0
-        STA Z3+1
-        ASL Z3
-        ROL Z3+1
-        ASL Z3
-        ROL Z3+1
-        CLC
-        LDA Z3
-        ADC TB
-        STA Z3
-        LDA Z3+1
-        ADC TB+1
-        STA Z3+1
+ta9:    LDA #TT_END
+        RTS
+ta2:    JSR tkz                 ; (from the 65th on)
         LDY #0
         LDA (Z3),Y
         RTS
+; Z3 = the token TI
+tkz:    LDA TI
+        ASL
+        ASL
+        TAY
+        LDA #0
+        ADC TB+1                ; (C: the next page)
+        STA Z3+1
+        TYA
+        CLC
+        ADC TB
+        STA Z3
+        BCC tkz9
+        INC Z3+1
+tkz9:   RTS
 ; the token's a (length or primitive), its text -> XT
-tkinfo: LDY #1
+tkinfo: JSR tkz
+        LDY #1
         LDA (Z3),Y
         STA TKA
         INY
@@ -1625,6 +1644,11 @@ tkinfo: LDY #1
         INY
         LDA (Z3),Y
         STA XT+1
+        RTS
+; a system name's number
+tkid:   JSR tkz
+        LDY #3
+        LDA (Z3),Y
         RTS
 ; the token after TI: its type
 tknext: INC TI
@@ -1652,7 +1676,21 @@ ie1:    SEC
 ; ---------------- numbers ----------------
 ; the number text XT, TKA characters (with the high minus) -> RA
 parsenum: LDY #0
-        LDX #0
+        LDX TKA                 ; (a digit alone: at once)
+        DEX
+        BNE pn0
+        LDA (XT),Y
+        SEC
+        SBC #48
+        CMP #10
+        BCS pn0
+        STA RA
+        STY RA+1
+        STY RA+2
+        STY RA+3
+        STY RA+4
+        RTS
+pn0:    LDX #0
 pn1:    CPY TKA
         BEQ pn3
         LDA (XT),Y

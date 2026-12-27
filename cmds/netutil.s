@@ -126,7 +126,7 @@ fk_p:   .res 2                  ; (netutil_fake.inc)
 
         .include "netutil.r64.inc"      ; (its resource lines: an app, NETUTIL.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDGKJH #TE"
+        prog_info "+PNCEIDGKJH #TEI"
 
         .segment "CODE"
 

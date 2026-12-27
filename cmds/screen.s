@@ -77,12 +77,14 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "caps.inc"
+        .include "resmem.inc"
         .include "proginfo.inc"
         .include "driver.inc"
         .include "screen.inc"
         .include "theme.inc"
 
-.define SCREEN_VERSION "0.07"
+.define SCREEN_VERSION "0.08"
 SC_VER   = $06                  ; (BCD, in the driver; SCREEN MOUSE: + $80)
         .import __DRV_LOAD__, __DRV_RUN__, __BMP_LOAD__, __BMP_RUN__
         .import __FUL_LOAD__, __FUL_RUN__
@@ -129,7 +131,8 @@ D_MAX       = 24                ; rows dragged at most
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEODAK #H"
+        prog_info "+PNCEODAXK #H"  ; (E and I, by what it is asked for, in
+                                ;  RES_MEM: with #E its guard would park it)
 
 ; ===========================================================================
 ; SCREEN MOUSE, the mouse alone: no part, no guard. Its code is under the
@@ -503,9 +506,11 @@ start:  lda BUF                 ; run from BASIC (a token): no word
         bne :+
         jmp mouse
 :       cmp #'F'
-        beq full
-        cmp #'B'
-        bne small
+        bne :+
+        jmp full
+:       cmp #'B'
+        beq :+
+        jmp small
 :       lda BUF,x               ; BITMAP: to its word's end,
         beq @auto
         inx
@@ -537,7 +542,9 @@ start:  lda BUF                 ; run from BASIC (a token): no word
         jsr part_free
         bcs @r
         jsr bmp_load
-:       lda #SC_BMP_OFF         ; (on in another layout: off first)
+:       lda #RM_EDITOR | RM_IO
+        jsr res_set
+        lda #SC_BMP_OFF         ; (on in another layout: off first)
         jsr CHROUT
         lda lay
         jsr bm_lay
@@ -554,8 +561,32 @@ lay:    .byte 0                 ; 0 HIGH, 1 LOW
 
 small:  jsr install
         bcs :+
+        lda #RM_EDITOR          ; (DRIVER0-2)
+        jsr res_set
         jmp g_put
 :       rts
+
+; res_set: A, the areas SCREEN holds now (RES_MEM, resmem.inc: E and I are
+; its), the others' bits kept
+res_set:
+        pha
+        res_there
+        bne @no
+        lda RES_MEM
+        and #<~(RM_EDITOR | RM_IO)
+        sta RES_MEM
+        lda IMAIN+1             ; (CEDIT there: EDITOR is its too)
+        cmp #>MEM_EDITOR
+        bcc :+
+        cmp #>MEM_DRIVERS
+        bcs :+
+        inc RES_MEM             ; (bit 0)
+:       pla
+        ora RES_MEM
+        sta RES_MEM
+        rts
+@no:    pla
+        rts
 
 full:   jsr install
         bcs @r
@@ -573,6 +604,8 @@ full:   jsr install
         bne :-
         lda #2
         sta sc_part
+        lda #RM_EDITOR
+        jsr res_set
         lda #<ft_frame
         sta sc_frame
         lda #>ft_frame
@@ -819,6 +852,8 @@ remove: jsr mm_there
         sta SC_SIG              ; not there any more
         sta sc_part
         plp
+        lda #0
+        jsr res_set
         jsr core_up
         bcs not_there
         lda DRV_MAP

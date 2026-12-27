@@ -35,6 +35,7 @@
         .include "sys.inc"
         .include "proginfo.inc"
         .include "caps.inc"
+        .include "resmem.inc"
         .include "curdrv.inc"
         .include "driver.inc"
 ULT_XDOS = 0                    ; (ultapi.inc: only the core's names)
@@ -609,11 +610,49 @@ xdos:   lda #<t_xdos
 :       jsr putsi
         .byte "RXLIB IN THE REU", 0
 @nl:    jsr newline
+        jsr res_rep
         jmp drv_rep
 @gone:  lda #<t_none
         ldy #>t_none
         jsr puts
         jmp newline
+
+; res_rep: what is resident (RES_MEM, docs/SYS.md, Memory taken):
+;   IN USE   EDITOR KEEP CORE NUCLEUS UNDER-KERNAL
+res_rep:
+        lda CAP_KNOWN
+        and #CK_MEM
+        beq @r                  ; (before xdos64 0.32)
+        jsr putsi
+        .byte "IN USE  ", 0
+        lda RES_MEM
+        sta res_m
+        ldx #0
+@l:     lsr res_m
+        php
+        bcc :+
+        lda #' '
+        jsr CHROUT
+:       plp
+        php
+@c:     lda res_t,x             ; the word: printed, or passed over
+        beq @e
+        inx
+        plp
+        php
+        bcc @c
+        jsr CHROUT              ; (X kept)
+        jmp @c
+@e:     inx
+        plp
+        cpx #res_e-res_t
+        bne @l
+        jmp newline
+@r:     rts
+res_m:  .byte 0
+res_t:  .byte "EDITOR", 0, "KEEP", 0, "CORE", 0, "NUCLEUS", 0 ; (bits 0-7)
+        .byte "LAUNCH", 0, "UNDER-I/O", 0, "UNDER-BASIC", 0, "UNDER-KERNAL", 0
+res_e:
 
 ; rx_up: Z set when RXLIB (the library's REU part) is in the REU
 rx_up:  lda rxc_ok

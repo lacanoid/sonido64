@@ -788,6 +788,11 @@ qxno:   LDA SKEY                ; (C set: not ours, A kept for the echo)
         RTS
 edscrl: STA SKEY
         SEC
+        SBC #$89                ; C= + F1, F3, F5, F7 (fkwait's: $89-$8C)
+        CMP #4
+        BCS qxpl
+        JMP edpage
+qxpl:   SEC
         JSR PLOT                ; X the row, Y the column
         STY SCOL
         LDA QTSW
@@ -971,6 +976,60 @@ qs8a:   CLC
         JSR PLOT
 qx9:    CLC
         RTS
+; the names as common/edpage.inc wants them (SYMI the one in hand). A
+; name's rows are counted going back, and 24 are enough
+EPK = SCUR
+EPN = SFREE
+        .include "edpage.inc"
+ed_first: LDA #0
+        STA SYMI
+edat:   LDA SYMI                ; C set: past the last
+        CMP SYMN
+        RTS
+ed_end: LDA SYMN
+        STA SYMI
+        RTS
+ed_next: INC SYMI
+        JMP edat
+ed_prev: LDA SYMI
+        BEQ edno
+        DEC SYMI
+        JSR acount
+        LDA EPN                 ; (the first: from none)
+        BNE edp1
+        STA SCUT
+edp1:   LDA SCUT
+        CLC
+        ADC SN
+        BCC edp2
+        LDA #$FF
+edp2:   STA SCUT
+        CLC
+        RTS
+ed_full: LDA SCUT
+        CMP #24
+        RTS
+ed_top: LDX #0                  ; the first name on the screen, the last
+        LDA #1
+        BNE edsk
+ed_bot: LDX #24
+        LDA #$FF
+edsk:   STA SDIR
+eds1:   JSR aprow
+        BCS edyes
+        TXA
+        CLC
+        ADC SDIR
+        TAX
+        CPX #25
+        BCC eds1
+edno:   SEC
+        RTS
+edyes:  CLC
+        RTS
+ed_show: SEC
+        JSR PLOT
+        JMP aplist
 ; acount: (0.21) SN the rows SYMI's lines take as they are printed: a row
 ; each 40 characters (the 128's 80 columns: 80), a line two rows at most,
 ; then another; a RETURN the next row (C64: after a line of 40 or 80 too;
@@ -1199,7 +1258,11 @@ qa2:    LDA (PTR),Y
 .endif
         CMP #$1F                ; the arrow
         BEQ qa4
-        CMP #64                 ; screen codes 0-63 (no name has others)
+        CMP #$4C                ; QUAD's screen code (QUAD-LX)
+        BNE qa2b
+        LDA #C_QUAD
+        BNE qa3
+qa2b:   CMP #64                 ; screen codes 0-63 (no other name has more)
         BCS qano
         CMP #32
         BCS qa3

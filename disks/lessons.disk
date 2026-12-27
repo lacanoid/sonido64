@@ -11,7 +11,7 @@ r64 cards orgel klang checklist sysinfo prefs
 file appslessons.prg -apps
 each %.crd %.crd home
 folder foundations
-each %.crd %.crd pitch rhythm scales intervals chords arpeggio motif cadence
+each %.crd %.crd notes pitch rhythm scales intervals chords arpeggio motif cadence
 folder voices
 each %.crd %.crd inversions voices sevenths functions visitors borrowed loops reharm
 folder groove

@@ -1,0 +1,205 @@
+; NOTES: reading notes (docs/LESSONS.md, 0): the staff, its lines and
+; spaces, middle C, the two clefs, sharps, ledger lines; then to read a
+; note and play it, with a score and, after that, for as long as one likes.
+; The lines: docs/CARDS.md. All of it written for this.
+
+STACK NOTES
+
+INST TONE AD=0A SR=99 WAVE=TRI
+INST LEAD AD=09 SR=88 WAVE=PUL PULSE=40%
+
+PHRASE HI      T112 @"LEAD" O4 L8 C4EGA4G4 F4DFE2
+PHRASE STEPS   T112 L4 O4 CDEFGAB>C2
+PHRASE LINES   T92 L4 O4 EGB>DF2
+PHRASE SPACES  T92 L4 O4 FA>CE2
+PHRASE LOWL    T92 L4 O2 GB>DFA2
+PHRASE MIDC    T80 O4 C1
+PHRASE SHARP   T92 L4 O4 FF#G2
+PHRASE HIGHER  T92 L4 O5 FGAB2
+PHRASE UPA     =UP   T100 @"LEAD" O4 L4 CEG>C2
+PHRASE DOWNA   =DOWN T100 @"LEAD" O5 L4 C<GEC2
+PHRASE UPB     =UP   T100 @"LEAD" O4 L4 DEFG2
+PHRASE DOWNB   =DOWN T100 @"LEAD" O4 L4 AGFD2
+
+BACK SHOW
+  STAFF 2
+  PIANO 11
+
+BACK QUIZ
+  STAFF 2
+  PIANO 11
+  ON RIGHT: SAY "Right! > is the next card."
+
+BACK PRACTICE
+  STAFF 2
+  PIANO 10
+  BUTTON 21 1 1 "Easy": GO PEASY
+  BUTTON 21 11 2 "More": GO PMORE
+  BUTTON 21 21 3 "Low": GO PLOW
+  BUTTON 21 30 4 "Sharp": GO PSHARP
+  BUTTON 19 1 F7 "Names" LIT NAMES: SET NAMES FLIP
+
+
+CARD WELCOME SHOW "Reading notes"
+  TEXT 3 2 30
+  | Five lines, and dots on them.
+  | High dots are high notes, and
+  | time goes to the right.
+  |
+  | Here only the notes of *now* are
+  | shown, one above the other.
+  BUTTON 20 3 F1 "Listen": PLAY HI
+  ON OPEN: SET NAMES ON; WAIT 0.5; PLAY HI
+
+CARD STEPS SHOW "Line, space, line"
+  TEXT 3 2 30
+  | One white key up is one place
+  | up: from a line to the space
+  | above it, then the next line.
+  |
+  | Watch it climb.
+  BUTTON 20 3 F1 "Climb": PLAY STEPS
+  ON OPEN: WAIT 0.5; PLAY STEPS
+
+CARD MIDDLE SHOW "Middle C"
+  TEXT 3 2 30
+  | The upper five lines are for
+  | high notes, the lower five for
+  | low ones. Between them, on a
+  | short line of its own:\
+  | *middle C*, *C-4* here.
+  BUTTON 20 3 F1 "Middle C": MARK C-4; PLAY MIDC
+  ON OPEN: MARK C-4; WAIT 0.5; PLAY MIDC
+
+CARD UPPER SHOW "The upper staff"
+  TEXT 3 2 30
+  | Its sign curls around *G*. The
+  | lines are *E G B D F*, the spaces
+  | spell *F A C E*.
+  BUTTON 20 3 F1 "Lines": MARK E-4 G-4 B-4 D-5; PLAY LINES
+  BUTTON 20 15 F7 "Spaces": MARK F-4 A-4 C-5 E-5; PLAY SPACES
+  ON OPEN: MARK E-4 G-4 B-4 D-5; WAIT 0.5; PLAY LINES; WAIT; MARK F-4 A-4 C-5 E-5; PLAY SPACES
+
+CARD LOWER SHOW "The lower staff"
+  TEXT 3 2 30
+  | The two dots of its sign sit
+  | around *F*. The lines are\
+  | *G B D F A*. The top one, A, is the
+  | second white key below middle C.
+  BUTTON 20 3 F1 "Lines": PLAY LOWL
+  ON OPEN: MARK D-3 F-3 A-3; WAIT 0.5; PLAY LOWL
+
+CARD SHARPS SHOW "A sharp"
+  TEXT 3 2 30
+  | A black key has no place of its
+  | own. It takes the one below it,
+  | with a sign before it: a *sharp*,
+  | a semitone up.
+  BUTTON 20 3 F1 "F, F#, G": PLAY SHARP
+  ON OPEN: MARK F-4 F#4 G-4; WAIT 0.5; PLAY SHARP
+
+CARD LEDGER SHOW "Off the staff"
+  TEXT 3 2 30
+  | Too high for five lines? Then
+  | the note brings short lines of
+  | its own.
+  BUTTON 20 3 F1 "Higher": PLAY HIGHER
+  ON OPEN: WAIT 0.5; PLAY HIGHER
+
+CARD WHICHWAY QUIZ "Up or down?"
+  QUESTION
+  TEXT 3 2 30
+  | Watch the staff, and listen.
+  | Which way does the tune go?
+  BUTTON 7 2 1 "Up": ANSWER UP
+  BUTTON 7 12 2 "Down": ANSWER DOWN
+  BUTTON 20 3 3 "Another": SAY ""; ASK UPA DOWNA UPB DOWNB
+  ON OPEN: WAIT 0.5; ASK UPA DOWNA UPB DOWNB
+
+CARD READ1 QUIZ "Play it: C to G"
+  QUESTION
+  TEXT 3 2 30
+  | Here is a note. Find its key and
+  | play it.
+  |
+  | The one on the short line is C.
+  ON OPEN: READ C-4 G-4
+
+CARD READ2 QUIZ "Play it: one more"
+  QUESTION
+  TEXT 3 2 30
+  | Count from the line around which
+  | the sign curls: *G*.
+  ON OPEN: READ E-4 C-5
+
+CARD READ3 QUIZ "Without the names"
+  QUESTION
+  TEXT 3 2 30
+  | The names under the keys are
+  | gone. F A C E are the spaces.
+  ON OPEN: SET NAMES OFF; READ F-4 E-5
+  ON RIGHT: SET NAMES ON; SAY "Right! > is the next card."
+
+CARD READ4 QUIZ "Down below"
+  QUESTION
+  TEXT 3 2 30
+  | The lower staff. The two dots
+  | sit around *F*.
+  ON OPEN: SET NAMES ON; READ C-3 B-3
+
+CARD READ5 QUIZ "With a sharp"
+  QUESTION
+  TEXT 3 2 30
+  | Now the black keys, too. Look
+  | for the sharp before the note.
+  ON OPEN: READ C-4 C-5 SHARPS
+
+; ---- practice: for as long as you like, no score
+
+CARD PEASY PRACTICE "Practice: easy"
+  TEXT 3 2 30
+  | For as long as you like, and no
+  | score. A note, then its key.
+  |
+  | C to G.
+  ON OPEN: READ C-4 G-4
+  ON RIGHT: SAY "Right!"; WAIT 0.5; SAY ""; READ C-4 G-4
+
+CARD PMORE PRACTICE "Practice: the upper staff"
+  TEXT 3 2 30
+  | Middle C to the high E. Put the
+  | names off when it gets easy.
+  ON OPEN: READ C-4 E-5
+  ON RIGHT: SAY "Right!"; WAIT 0.5; SAY ""; READ C-4 E-5
+
+CARD PLOW PRACTICE "Practice: the lower staff"
+  TEXT 3 2 30
+  | C-3 up to middle C.
+  ON OPEN: READ C-3 C-4
+  ON RIGHT: SAY "Right!"; WAIT 0.5; SAY ""; READ C-3 C-4
+
+CARD PSHARP PRACTICE "Practice: everything"
+  TEXT 3 2 30
+  | Both staves, black keys and
+  | white.
+  ON OPEN: READ C-3 E-5 SHARPS
+  ON RIGHT: SAY "Right!"; WAIT 0.5; SAY ""; READ C-3 E-5 SHARPS
+
+CARD END "You can read notes"
+  TEXT 4 3 35
+  | You had *{RIGHT}* of {QUESTIONS} right the first time.
+  |
+  | What you know now:
+  |
+  | A white key up is a place up.
+  |
+  | Upper staff: *E G B D F*, and *F A C E*\
+  | between. Lower: *G B D F A*.
+  |
+  | *Middle C* is between the two.
+  |
+  | The other lessons show the staff\
+  | where you practise. Press *HOME*.
+  BUTTON 21 3 1 "From the start": GO FIRST
+  BUTTON 21 24 2 "Practice": GO PEASY
+  ON OPEN: SET NAMES ON; WAIT 0.3; PLAY HI

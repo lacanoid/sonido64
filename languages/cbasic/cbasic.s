@@ -92,6 +92,8 @@ ltop:   .word BASTOP            ; $C020: the lines' table's end when it runs
 kplace: .word 0                 ; $C022: where keep.inc waits
 kfini:  .word 0                 ; $C024: fini.inc
 ct0:    .word 0                 ; $C026: the time when it started
+chain:  .byte 0                 ; $C028: LOAD in a made program: the drive of the
+made:   .byte 0                 ;  next one (mk_main sets made)
 htop0:  .word 0                 ; the strings' room ends
 NTST    = 10                    ; the strings' temporaries,
 NSS     = 16                    ; strings, numbers waiting (rt2.inc)
@@ -130,6 +132,27 @@ KW1     = $9F00                 ; BASIC's words: their first letters,
 KWL     = KW1+NKW               ;  where they are (kwinit)
 KWH     = KWL+NKW
 NKW     = T_GO - $80 + 1
+; what one pass alone uses (keep.inc comes over it between the two)
+NAM     = KWH+NKW
+UV      = NAM+2
+UVF     = UV+2
+AC      = UVF+1
+digits  = AC+2
+cprec   = digits+1
+opi     = cprec+1
+mask    = opi+1
+sep     = mask+1
+TYP     = sep+1  ; the expression: 0 a number, 1 a string
+DIMN    = TYP+1
+LVA     = DIMN+1
+LVT     = LVA+2
+LVX     = LVT+1
+VOP     = LVX+1
+FW      = VOP+1
+FWA     = FW+2
+passp   = FWA+2  ; MAKE's errors: the stack,
+nerr    = passp+1  ;  how many
+        .assert nerr+1 <= $A000, error, "the pass's variables"
 
 makec:  lda #1
         sta making
@@ -202,7 +225,12 @@ restore:
         sta hooked
         sta running
         sta making
-        lda R6510
+        beq romoff
+romon:  lda R6510
+        ora #$01
+        sta R6510
+        rts
+romoff: lda R6510
         and #$FE
         sta R6510
         rts
@@ -216,9 +244,7 @@ go:     ldx #1
         sta htop,x
         dex
         bpl @h
-go1:    lda R6510
-        ora #$01
-        sta R6510
+go1:    jsr romon
         jsr rt_init
         ldx spsave
         txs
@@ -308,9 +334,7 @@ herr:   cpx #$80
 c_err:  stx errx                ; the error X in the line CURLIN
         lda #0
         sta mkend+1
-        lda R6510
-        ora #$01
-        sta R6510
+        jsr romon
         jsr CLRCHN
         lda #13
         jsr CHROUT
@@ -350,13 +374,15 @@ inline: ldx CURLIN+1            ; ($FF: no line)
         jsr LINPRT
 @x:     lda #13
         jsr CHROUT
-        jmp finish
+        lda making
+        beq @f
+        jsr romoff
+        jmp moreerr             ; (MAKE: the other lines too)
+@f:     jmp finish
 ; what this step does not know
-c_cant: lda R6510
-        ora #$01
-        sta R6510
+c_cant: jsr romon
         jsr rt_ptxt
-        .byte 13, "?CBASIC CANNOT DO THIS YET", 0
+        .byte 13, "?CBASIC CANNOT DO THIS", 0
         jmp inline
 
 ; the line LNK tokenized into TOKB, as the ROM's CRUNCH does it (which works
@@ -813,7 +839,11 @@ add5:   sta WP
         rts
 
 ; ---- once through the source ----------------------------------------
-pass:   lda code
+pass:   tsx                     ; (moreerr's)
+        stx passp
+        lda #0
+        sta nerr
+        lda code
         sta PC
         lda code+1
         sta PC+1
@@ -884,6 +914,9 @@ line:   lda SRP
         lda #<rt_end
         ldx #>rt_end
         jsr ejmp
+        lda nerr
+        beq *+5
+        jmp errend
         jmp lineend
 @l:     iny
         lda (LNK),y
@@ -917,6 +950,26 @@ endln:  ldy #0
         inc SRP+1
 @1:     jsr lineend
         jmp line
+; MAKE, the first pass: an error is told, then on with the next line (10 at
+; most); no file
+moreerr:
+        lda PASS
+        bne errend
+        inc nerr
+        lda nerr
+        cmp #10
+        bcs errend
+        ldx CURLIN+1            ; (the end's own, no line: enough)
+        inx
+        beq errend
+        ldx passp
+        txs
+        lda PNTR
+        sta pcol
+        jmp endln
+errend: lda #0
+        sta mkend+1
+        jmp finish
 
 clr:    lda VARTAB              ; no variables
         sta ARYTAB
@@ -3317,23 +3370,10 @@ delta:  .res 2
 na:     .res 1
 kbase:  .res 2
 abase:  .res 2
-NAM:    .res 2
-UV:     .res 2
-UVF:    .res 1
-AC:     .res 2
-digits: .res 1
-cprec:  .res 1
-opi:    .res 1
-mask:   .res 1
-sep:    .res 1
-TYP:    .res 1                  ; the expression: 0 a number, 1 a string
-DIMN:   .res 1
-LVA:    .res 2
-LVT:    .res 1
-LVX:    .res 1
-VOP:    .res 1
-FW:     .res 2
-FWA:    .res 2
+nkf:    .res 1
+kfln:   .res 2
+kfa:    .res NKF                ; REM ** KF's areas
+kfe:    .res NKF
 FP:     .res 2
 SLP:    .res 2
 SRP:    .res 2
@@ -3349,10 +3389,6 @@ vtab0:  .res 256
 vtab1:  .res 256
 nfi:    .res 1
 fil:    .res NFI
-nkf:    .res 1
-kfln:   .res 2
-kfa:    .res NKF
-kfe:    .res NKF
 dlon:   .res 1
 forpc:  .res 2
 atab0:  .res 64

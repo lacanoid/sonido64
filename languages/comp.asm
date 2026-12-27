@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 FORTRAN - resident editor + one-pass compiler (runs at $6000)
+; RUN64 FORTRAN - resident editor + one-pass compiler (runs at $5C00)
 ; ===================================================================
 ; zero page used by the compiler (BASIC's area; BASIC is not running)
 TP   = $02
@@ -214,6 +214,11 @@ qsno:   LDA EDK
         RTS
 edscrl: STA EDK
         SEC
+        SBC #$89                ; C= + F1, F3, F5, F7 (fkwait's: $89-$8C)
+        CMP #4
+        BCS qspl
+        JMP edpage
+qspl:   SEC
         JSR PLOT                ; X the row, Y the column
         STY EDC
         LDA QTSW
@@ -242,16 +247,8 @@ qs3:    LDA EDK
         JMP qs1
 qs4:    CPX #24
         BNE qsno
-qs5:    STX EDR                 ; the last line on the screen, from the bottom
-        JSR edcont
-        BCS qs5b
-        TXA
-        JSR edrow
-        BCS qs6
-qs5b:   LDX EDR
-        DEX
-        BPL qs5
-qs6:    INC LNUM                ; the line after it (none: $FFFF + 1, the
+        JSR edlast
+        INC LNUM                ; the line after it (none: $FFFF + 1, the
         BNE qs7                 ;  first)
         INC LNUM+1
 qs7:    JSR findline
@@ -329,17 +326,7 @@ qs8a:   CLC
         JSR PLOT
 qs9:    CLC
         RTS
-qs1:    STX EDR                 ; the first line on the screen, from the top
-        JSR edcont
-        BCS qs1b
-        TXA
-        JSR edrow
-        BCS qs2
-qs1b:   LDX EDR
-        INX
-        CPX #25
-        BCC qs1
-qs2:    JSR findline            ; (none: LNUM $FFFF, the end)
+qs1:    JSR ed_top              ; (none: the end)
         JSR edprev              ; the line before it
         BCS qs9
         LDA #0                  ; the rows put in at the top
@@ -394,6 +381,79 @@ qv6:    LDA #32
 qv8:    LDX EDR                 ; the cursor: the row above the old top one
         DEX
         JMP qs8
+; the lines as common/edpage.inc wants them (Z1 the one in hand)
+EPK = EDP
+EPN = EDC
+        .include "edpage.inc"
+; edlast: LNUM the last line on the screen (C set), else $FFFF
+edlast: LDX #24
+qs5:    STX EDR
+        JSR edcont
+        BCS qs5b
+        TXA
+        JSR edrow
+        BCS qs6
+qs5b:   LDX EDR
+        DEX
+        BPL qs5
+        CLC
+qs6:    RTS
+ed_bot: JSR edlast
+        BCC edno
+        JSR findline
+        CLC
+        RTS
+edno:   SEC
+        RTS
+ed_top: LDX #0                  ; Z1 the first line on the screen; none (C
+qs1a:   STX EDR                 ;  set): the end
+        JSR edcont
+        BCS qs1b
+        TXA
+        JSR edrow
+        BCS qs2
+qs1b:   LDX EDR
+        INX
+        CPX #25
+        BCC qs1a
+        JSR findline
+        SEC
+        RTS
+qs2:    JSR findline
+        CLC
+        RTS
+ed_first: LDA #0
+        STA LNUM
+        STA LNUM+1
+        JSR findline
+edat:   LDY #0                  ; C set: Z1 is the end
+        LDA (Z1),Y
+        CMP #1
+        LDA #0
+        ROL
+        EOR #1
+        LSR
+        RTS
+ed_end: LDA #$FF
+        STA LNUM
+        STA LNUM+1
+        JMP findline
+ed_next: LDY #0
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC edat
+        INC Z1+1
+        BCS edat
+ed_full: LDA EPN
+        CMP #24
+        RTS
+ed_show: JSR prline
+        LDA #0
+        STA QTSW
+        STA RVS
+        RTS
 ; edend: (0.82) C= + CRSR right: the cursor after the last character of
 ; its line (its two rows one; the spaces after it not counted), as
 ; txed64's END
@@ -490,6 +550,7 @@ qy2:    JSR scr_ld
         RTS
 .endif
 ; edprev: Z1 the line before Z1's (C set: none, Z1 the first)
+ed_prev:
 edprev: LDA Z1
         STA Z2
         LDA Z1+1
@@ -2387,7 +2448,24 @@ hfw1:    LDA KEYD
         BCS hfw9
         TAX
         LDA hfknum,X
-hfwf:    ASL
+hfwf:    LSR                     ; F2 F4 F6 F8 with C= held, not SHIFT: C= +
+        BCC hfwg                ;  F1 F3 F5 F7, edscrl's ($89-$8C)
+        PHA
+        LDA SHFLAG
+        AND #3
+        CMP #2
+        BNE hfwh
+        PLA
+        ORA #$88                ; (0-3: + $89 with the carry)
+        ADC #0
+        STA KEYD
+        LDX #1
+        STX NDX
+        RTS
+hfwh:   PLA
+        SEC
+hfwg:   ROL
+        ASL
         TAX
         LDA fkeys,X
         STA PTR
@@ -2403,7 +2481,8 @@ hfw2:    LDA (PTR),Y
 hfw3:    STY NDX
         CLI
         TYA
-        BEQ fkwait              ; (a key with nothing: passed over)
+        BNE hfw9
+        JMP fkwait              ; (a key with nothing: passed over)
 hfw9:    RTS
 hfknum:  .byte 0,2,4,6,1,3,5,7
 ; edwait: (0.80) the keys of a line up to RETURN, echoed as the editor's
@@ -6280,9 +6359,19 @@ hx2:    LDA #5
         JSR cfield
         JMP jchain
 
-h_print: LDA TOK
+h_print: LDA #0
+        STA FMF
+        LDA TOK
         CMP #'*'
-        BNE pr1
+        BEQ pr0
+        JSR fmtsel              ; (0.27) PRINT 100, X; PRINT '(F8.3)', X
+        BCC pr1
+        JSR next
+        LDA TOK
+        BEQ pr1
+        JSR comma
+        JMP pr1
+pr0:
         JSR next
         LDA TOK
         CMP #','
@@ -6291,8 +6380,13 @@ h_print: LDA TOK
 pr1:    LDA #0
         STA PRC
         LDA TOK
-        BEQ prnl
-pr2:    LDA TOK
+        BEQ jprnl
+pr2:    LDA FMF
+        BEQ pr2d
+        JSR fmitem
+        JMP pr4
+jprnl:  JMP prnl
+pr2d:   LDA TOK
         CMP #T_STR
         BNE pr3
         LDA #<rt_prs
@@ -6332,11 +6426,22 @@ pr4:    INC PRC
         JSR next
         LDA TOK
         BNE pr2
-        RTS
-prnl:   LDA #<rt_nl
+        LDA FMF
+        BEQ prn9
+        JMP fmend
+prnl:   LDA FMF
+        BEQ prn1
+        JSR fmend
+        LDA FNL
+        BNE prn9
+prn1:   LDA #<rt_nl
         LDX #>rt_nl
         JMP ejsr
-h_write: LDA #'('
+prn9:   RTS
+h_format = skipln               ; (read where it is used: fmtsel)
+h_write: LDA #0
+        STA FMF
+        LDA #'('
         JSR expect
         LDA TOK                 ; (0.15) WRITE (U, *): to file U
         CMP #'*'
@@ -6354,10 +6459,467 @@ hw1:    LDA TOK
         JMP synerr
 hw1a:   CMP #')'
         BEQ hw2
-        JSR next
+        JSR fmtsel
+        BCS hw1b
+        LDA TOK
+        CMP #T_NUM
+        BNE hw1b
+        JSR cerr
+        .byte "NO SUCH FORMAT",0
+hw1b:   JSR next
         JMP hw1
 hw2:    JSR next
         JMP pr1
+
+; ---------------- FORMAT (0.27) ----------------
+; Settled as it is compiled: the list's items are known, so each is given
+; its field's width and decimals (rt_fmi, rt_fmf, rt_fme), the texts between
+; are printed as PRINT's.
+skipln: LDA #T_EOL              ; FORMAT: the rest of the line passed over
+        STA TOK
+        RTS
+fmterr: JSR cerr
+        .byte "FORMAT",0
+; fmtsel: TOK a text '(...)' or a FORMAT's label: it in FMTB, FMF 1, C set;
+; else C clear, TOK as it was
+fmtsel: LDA TOK
+        CMP #T_NUM
+        BEQ fsl
+        CMP #T_STR
+        BNE fsno
+        LDX STRLEN
+        BEQ fsno
+        LDA STRBUF
+        CMP #'('
+        BNE fsno
+        LDA #0
+        STA FMTB,X
+fs1:    LDA STRBUF-1,X
+        STA FMTB-1,X
+        DEX
+        BNE fs1
+fsok:   LDX #1
+        STX FX
+        STX FRV
+        STX FMF
+        DEX
+        STX FRC
+        STX FGD
+        STX FANY
+        STX FNL
+        LDA FMTB
+        CMP #'('
+        BNE fmterr
+        SEC
+        RTS
+fsno:   CLC
+        RTS
+fsl:    LDA TOKV                ; the label looked for in the whole program:
+        STA FLN                 ;  the next after this line, before the
+        LDA TOKV+1              ;  unit's END; else the last before it
+        STA FLN+1
+        LDA TP
+        PHA
+        LDA TP+1
+        PHA
+        LDA CURLINE
+        PHA
+        LDA CURLINE+1
+        PHA
+        LDA LP
+        STA FLP
+        LDA LP+1
+        STA FLP+1
+        LDA #0
+        STA FMTB
+        STA FPAST
+.ifdef FBANK1
+        LDA #<SRC1
+        STA LP
+        LDA #>SRC1
+        STA LP+1
+fsl1:   JSR s1line
+        LDA FLBUF
+        BEQ fsl9j
+        LDA #<FLBUF+3
+        STA TP
+        LDA #>FLBUF+3
+        STA TP+1
+.else
+        JSR lpfirst
+fsl1:   JSR lpline
+        BEQ fsl9j
+.endif
+        LDA LP
+        CMP FLP
+        BNE fsl2
+        LDA LP+1
+        CMP FLP+1
+        BNE fsl2
+        INC FPAST
+        BNE fsl8
+fsl2:   LDY #0                  ; (its first word only when it can matter:
+        LDA (TP),Y              ;  a label, an E)
+        CMP #32
+        BNE fsl2a
+        JSR inctp
+        JMP fsl2
+fsl2a:  CMP #'E'
+        BEQ fsl2b
+        CMP #48
+        BCC fsl8
+        CMP #58
+        BCS fsl8
+fsl2b:  JSR next
+        LDA TOK
+        CMP #T_NUM
+        BNE fsl5
+        LDA TOKV
+        CMP FLN
+        BNE fsl5a
+        LDA TOKV+1
+        CMP FLN+1
+        BNE fsl5a
+        JSR next
+        LDA #<s_fmt
+        LDX #>s_fmt
+        JSR chkname
+        BCC fsl5
+        LDY #0
+fsl3:   LDA (TP),Y              ; its text (the spaces before the ( not)
+        CMP #32
+        BNE fsl3a
+        JSR inctp
+        JMP fsl3
+fsl3a:  LDA (TP),Y
+        STA FMTB,Y
+        BEQ fsl4
+        INY
+        CPY #87
+        BNE fsl3a
+fsl4:   LDA FPAST
+        BNE fsl9
+        BEQ fsl8
+fsl9j:  JMP fsl9
+fsl5a:  JSR next                ; (20 END)
+fsl5:   LDA FPAST
+        BEQ fsl8
+        LDA #<s_end
+        LDX #>s_end
+        JSR chkname
+        BCC fsl8
+        JSR next
+        LDA TOK
+        BEQ fsl9
+fsl8:
+.ifdef FBANK1
+        CLC
+        LDA LP
+        ADC FLBUF
+        STA LP
+        BCC fsl8a
+        INC LP+1
+fsl8a:
+.else
+        JSR lpnext
+.endif
+        JMP fsl1
+fsl9:   LDA FLP
+        STA LP
+        LDA FLP+1
+        STA LP+1
+.ifdef FBANK1
+        JSR s1line
+.endif
+        PLA
+        STA CURLINE+1
+        PLA
+        STA CURLINE
+        PLA
+        STA TP+1
+        PLA
+        STA TP
+        LDA #T_NUM
+        STA TOK
+        LDA FLN
+        STA TOKV
+        LDA FLN+1
+        STA TOKV+1
+        LDA FMTB
+        BNE fsok1
+        CLC
+        RTS
+fsok1:  JMP fsok
+; fmend: after the last item: what is left up to the next field or the end
+fmend:  LDA #1
+        .byte $2C               ; (BIT abs)
+fnext:  LDA #0                  ; fnext: up to the next field: FDT its
+        STA FEND                ;  letter, FW, FD
+        LDA FRC
+        BEQ fn0
+        LDA FEND
+        BNE ft_fn9
+        DEC FRC
+ft_fn9: RTS
+fn0:    LDX FX                  ; the next piece starts here
+        STX FST
+        LDA #1
+        STA FN
+ft_fn1: LDX FX
+        LDA FMTB,X
+        BEQ fnerr
+        INC FX
+        CMP #32
+        BEQ ft_fn1
+        CMP #','
+        BEQ fn0
+        CMP #48
+        BCC ft_fn2
+        CMP #58
+        BCS ft_fn2
+        DEC FX
+        JSR fnum
+        STA FN
+        JMP ft_fn1
+ft_fn2: CMP #')'
+        BEQ fnclo
+        CMP #'('
+        BEQ fnopn
+        CMP #'/'
+        BEQ fnsl
+        CMP #'$'
+        BEQ fndol
+        CMP #39
+        BEQ fnjt
+        CMP #34
+        BNE fn2b
+fnjt:   JMP fntxt
+fndatj: JMP fndat
+fn2b:   CMP #'X'
+        BEQ fnsp
+        CMP #'H'
+        BEQ fnhol
+        LDX #3
+fn3:    CMP fmtlt,X
+        BEQ fndatj
+        DEX
+        BPL fn3
+fnerr:  JMP fmterr
+fmtlt:  .byte "IFEA"
+fnsl:   LDA #<rt_nl
+        LDX #>rt_nl
+        JSR ejsr
+        JMP fn0
+fndol:  STA FNL
+        JMP fn0
+fnopn:  LDA FGD                 ; n( : one level
+        BNE fnerr
+        LDA FN
+        STA FGD
+        LDX FX
+        STX FGX
+        LDX FST
+        STX FRV
+        JMP fn0
+fnclo:  LDA FGD
+        BEQ fnend
+        DEC FGD
+        BEQ fnjn
+        LDX FGX
+        STX FX
+fnjn:   JMP fn0
+fnend:  LDA FEND                ; the end: more items: a new line, again
+        BEQ fnen1               ;  from the last group
+        RTS
+fnen1:
+        LDA FANY
+        BEQ fnerr
+        LDA #0
+        STA FANY
+        LDX FRV
+        STX FX
+        BNE fnsl
+fnsp:   JSR eprs                ; nX
+fnsp1:  LDA #32
+        JSR eb
+        DEC FN
+        BNE fnsp1
+        JMP fnz
+fnhol:  JSR eprs                ; nH, as on the cards
+fnh1:   JSR fnch
+        JSR eb
+        DEC FN
+        BNE fnh1
+        JMP fnz
+fntxt:  STA FQ
+        JSR eprs
+fnt1:   JSR fnch
+        CMP FQ
+        BNE fnt2
+        LDX FX                  ; (two: one in the text)
+        CMP FMTB,X
+        BNE fnz
+        INC FX
+fnt2:   JSR eb
+        JMP fnt1
+fnz:    LDA #0
+        JSR eb
+        JMP fn0
+fndat:  STA FDT
+        STA FANY
+        LDA FN
+        STA FRC
+        JSR fnum
+        STA FW
+        LDA #0
+        STA FD
+        LDX FX
+        LDA FMTB,X
+        CMP #'.'
+        BNE fnd1
+        INC FX
+        JSR fnum
+        STA FD
+fnd1:   LDA FEND
+        BNE fnd9
+        DEC FRC
+fnd9:   RTS
+; fnch: the next character (none: an error)
+fnch:   LDX FX
+        LDA FMTB,X
+        BEQ fnerr1
+        INC FX
+        RTS
+fnerr1: JMP fmterr
+; fnum: a number at FX: A (up to 99; none: 0)
+fnum:   LDA #0
+fnu1:   STA FNT
+        LDX FX
+        LDA FMTB,X
+        SEC
+        SBC #48
+        BCC fnu9
+        CMP #10
+        BCS fnu9
+        INC FX
+        PHA
+        LDA FNT
+        CMP #10
+        BCS fnerr1
+        ASL
+        STA FNT
+        ASL
+        ASL
+        ADC FNT
+        STA FNT
+        PLA
+        ADC FNT
+        JMP fnu1
+fnu9:   LDA FNT
+        RTS
+eprs:   LDA FN
+        BEQ fnerr1
+        LDA #<rt_prs
+        LDX #>rt_prs
+        JMP ejsr
+; fmitem: an item of the list in its field
+fmitem: JSR fnext
+        LDA TOK
+        CMP #T_STR
+        BNE fmi1
+        LDA FDT                 ; a text: A, padded here
+        CMP #'A'
+        BNE fmbad
+        JSR eprs
+        LDX STRLEN
+        LDA FW
+        BEQ fms2
+        CMP STRLEN
+        BCS fms1
+        TAX                     ; (too long: its start)
+fms1:   STX FNT
+        SEC
+        SBC FNT
+        BEQ fms2
+        STA FNT
+        TXA
+        PHA
+fms1a:  LDA #32
+        JSR eb
+        DEC FNT
+        BNE fms1a
+        PLA
+        TAX
+fms2:   STX FNT
+        LDX #0
+fms3:   CPX FNT
+        BEQ fms4
+        LDA STRBUF,X
+        JSR eb
+        INX
+        BNE fms3
+fms4:   LDA #0
+        JSR eb
+        JMP next
+fmbad:  JMP fmterr
+fmi1:   LDA FDT
+        CMP #'A'
+        BEQ fmbad
+.ifdef FREAL
+        CMP #'I'
+        BEQ fmi1a
+        JSR rneed               ; (F or E: the ROM's numbers)
+fmi1a:  JSR e_or
+        LDA FDT
+        CMP #'I'
+        BEQ fmi2
+        LDA ETYP
+        ASL
+        BPL fmr1
+        JSR trlc                ; COMPLEX: two fields
+        JSR fmreal
+        JSR fnext
+        LDA FDT
+        CMP #'F'
+        BEQ fmc1
+        CMP #'E'
+        BNE fmbad
+fmc1:   LDA #<cx_im
+        LDX #>cx_im
+        JSR ejsr
+        JMP fmreal
+fmr1:   JSR toreal
+fmreal: LDA #$A9                ; LDA #width, LDX #decimals
+        JSR eb
+        LDA FW
+        JSR eb
+        LDA #$A2
+        JSR eb
+        LDA FD
+        JSR eb
+        LDY FDT
+        LDA #<rt_fmf
+        LDX #>rt_fmf
+        CPY #'F'
+        BEQ fmr2
+        LDA #<rt_fme
+        LDX #>rt_fme
+fmr2:   JSR ejsr
+        JMP knone
+fmi2:   JSR wantint
+.else
+        CMP #'I'
+        BEQ fmi1a
+        JMP h_real
+fmi1a:  JSR e_or
+.endif
+        LDA #$A0                ; LDY #width
+        JSR eb
+        LDA FW
+        JSR eb
+        LDA #<rt_fmi
+        LDX #>rt_fmi
+        JMP ejsr
 
 h_read: LDA TOK
         CMP #'*'
@@ -6732,7 +7294,7 @@ kwtab:  .byte "PRINT",0
         .byte "DO",0
         .word h_do
         .byte 2
-        .byte "END",0
+s_end:  .byte "END",0
         .word h_end
         .byte 2
         .byte "ENDIF",0
@@ -6771,6 +7333,9 @@ kwtab:  .byte "PRINT",0
         .byte "WRITE",0
         .word h_write
         .byte 0
+s_fmt:  .byte "FORMAT",0
+        .word h_format
+        .byte 2
         .byte "OPEN",0
         .word h_open
         .byte 0
@@ -6969,6 +7534,26 @@ NAME:   .res 12
 SNAME:  .res 12
 STRBUF: .res 84
 STRLEN: .res 1
+FMTB:   .res 88                 ; (0.27) the FORMAT in use, 0 behind it
+FMF:    .res 1                  ;  1: there is one
+FX:     .res 1                  ;  where in it
+FST:    .res 1                  ;  a piece's start
+FRV:    .res 1                  ;  where it starts again
+FRC:    .res 1                  ;  the field once more so many times
+FGD:    .res 1                  ;  the group's turns left, its start
+FGX:    .res 1
+FANY:   .res 1                  ;  a field seen
+FNL:    .res 1                  ;  $: no new line
+FEND:   .res 1
+FN:     .res 1
+FNT:    .res 1
+FQ:     .res 1
+FDT:    .res 1                  ;  the field: its letter, width, decimals
+FW:     .res 1
+FD:     .res 1
+FLN:    .res 2                  ;  a label looked for
+FLP:    .res 2
+FPAST:  .res 1
 CURLINE: .res 2
 CURLAB: .res 2
 UNIT:   .res 1

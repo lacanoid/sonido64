@@ -107,7 +107,29 @@ A program's bytes:
 | `PC_BEHAVE` | capability: what it promises | ends back in BASIC or the shell (does not reset or hang the machine), leaves the IRQ and NMI vectors as it found them, keeps the KERNAL's I/O usable (no fast loader of its own, no CLRCHN behind a redirection), leaves the drives alone (no resets, no drive code), takes arguments from the shell, knows the core (uses it, does not overwrite it), reads the joystick where it is expected: port 2, or the port `CAP_PREFS` names (a program that wants it in port 1 misbehaves), **relocatable**: runs from any TXTTAB, loaded with `LOAD"NAME",8` wherever BASIC's program starts (BASIC programs without machine code; machine code that finds its own address, as Supermon64 does) |
 | `PC_UI` | capability: its user interface | text only (it prints through CHROUT and reads through GETIN: its output can be redirected, it runs in imon as well as anywhere), full-screen text (it writes the screen itself), graphical (its own font, sprites, raster interrupts: Minibench, KLING), can be used with the keyboard alone (every action has a key), can be used with a joystick alone (no keyboard: a console-like setup, a cabinet), works in lower case |
 
-Memory is checked against what is resident now, not against a capability: `lda PR_MEM` / `and RES_MEM` / `bne @conflict`. The shell can warn, refuse, or (later) save the part that would be lost and bring it back from disk or an REU when the program ends. The resident parts declare theirs the same way: the editor's resident build uses EDITOR, xdos64 CORE, NUCLEUS and UNDERKERNAL. And their requirements are checked against the program's capabilities: output redirection requires `PC_BEHAVE`'s "keeps the KERNAL's I/O usable" and `PC_UI`'s "text only"; the nucleus requires "ends back in BASIC or the shell".
+Memory is checked against what is resident now, not against a capability ([Memory taken](#memory-taken-res_mem)). Output redirection requires `PC_BEHAVE`'s "keeps the KERNAL's I/O usable" and `PC_UI`'s "text only"; the nucleus requires "ends back in BASIC or the shell".
+
+### Memory taken (RES_MEM)
+
+`RES_MEM` ($CFD9, in the nucleus; `common/resmem.inc`; built in xdos64 0.32) has a bit for each named area a resident part holds now, so any program can ask before it uses one. It is there when `CAP_KNOWN` has `CK_MEM` (`res_there`: Z set).
+
+| Bit | Letter | Area | Held by |
+| --- | --- | --- | --- |
+| `RM_EDITOR` $01 | E | $C000-$CBFF | CEDIT, SCREEN |
+| `RM_KEEP` $02 | K | $0110-$013E | xdos64 |
+| `RM_CORE` $04 | C | $CC00-$CEFF, and $DD00-$DFFF under the I/O (the clipboard, CLI's batch) | xdos64 |
+| `RM_NUC` $08 | N | $CF00-$CFFF | xdos64 |
+| `RM_LAUNCH` $10 | L | $0334-$03FB | nobody yet |
+| `RM_IO` $20 | I | $D000-$DCFF under the I/O | SCREEN BITMAP |
+| `RM_BASIC` $40 | B | $A000-$BFFF under BASIC | nobody yet |
+| `RM_KERNAL` $80 | H | $E000-$FFFF under the KERNAL | xdos64 |
+
+- **Who writes it**: xdos64 at its start (it finds CEDIT and SCREEN if they came first); a resident part sets its bits when it comes and clears them when it goes. No bit for T (the running program's) and R (the REU has its own partitions).
+- **Who checks it**: xdos64, after a shell's launcher has loaded a program (`rm_ck`, with an REU). A `#` letter in use, and the screen's bottom line asks `MEMORY IN USE! RUN IT? Y/N` with the letters; N goes back to the shell.
+- **Not asked**: a program with `+X` about K, C, N, H (it knows the core); one with `#E` about E and I (CEDIT and SCREEN step aside for it); one with no letters (old programs: nothing is known about them).
+- INFO shows it: `IN USE   KEEP CORE NUCLEUS UNDER-KERNAL`.
+
+Under the I/O the RAM is read and written with $01 = $34 (or $30) and the interrupts off.
 
 **Settings are bits in the same place.** Not everything is found by testing: which port the joystick is in is the user's choice, and many games and programs fix it (most read port 2, some port 1). `CAP_PREFS` holds it: one bit, joystick in port 1 (swapped) or 2. A program that follows it (`PC_BEHAVE`: reads the joystick where it is expected) reads `lda CAP_PREFS` / `and #CP_JOY1` and picks the CIA register once at the start: $DC00 for port 2, $DC01 for port 1. Our programs read both ports now (`common/ports.inc`: port 2, and port 1 until a mouse is seen); with the setting they read the one the user named, and a mouse in port 1 never looks like a joystick. The setting is made in a small settings command (or Minibench), kept in the core, and saved with the other settings in a file so it outlives a cold start.
 
@@ -192,6 +214,7 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 | L | LAUNCH, $0334-$03FB |
 | B | UNDERBASIC, $A000-$BFFF |
 | H | UNDERKERNAL, $E000-$FFFF (high) |
+| I | UNDERIO, $D000-$DCFF, the RAM under the I/O |
 | R | the REU |
 
 Letters are capitals, so a list reads the same in either character set; within one kind each letter is used once (`+R` relocatable and `!R` a REU are different kinds, told by the sign). A new bit takes a free letter; one kind can grow past eight letters into a second byte without changing the text.
@@ -203,15 +226,15 @@ Where a program's bits are written: in its file, right after the BASIC `SYS` lin
 
 | Program | `+` capabilities | `#` writes |
 | --- | --- | --- |
-| KLING | `PNCEIDAJGKH` | `TBE`: its data runs into the RAM under BASIC ($A000) |
-| Minibench | `PNCEIDXJGKSH`: knows the core, joystick alone too (up, down, fire) | `TKLRE`: KEEP and LAUNCH (a shell), the REU (itself kept there), EDITOR (FBLINE) |
-| txed64 | `PNCEIDAFKLH`: full-screen text, works in lower case | `TE` |
+| KLING | `PNCEIDAJGKH` | `TBEI`: its data runs into the RAM under BASIC ($A000) |
+| Minibench | `PNCEIDXJGKSH`: knows the core, joystick alone too (up, down, fire) | `TKLREI`: KEEP and LAUNCH (a shell), the REU (itself kept there), EDITOR (FBLINE) |
+| txed64 | `PNCEIDAFKLH`: full-screen text, works in lower case | `TEI` |
 | imon | `PNCEIODATKLH`: text only, its output redirectable | `TKL` |
 | CLI | `PNCEIODAXTKLH` | `TKLCNHR`: the REU part of xdos64 it carries |
 | CHOOSE | `PNCEIDAFKH` | `T` |
 | INFO | `PNCEIOAXTKH`: not D, `/D` resets the drives | `T` |
-| SYSINFO | `PNCEIDGKJH` | `TE` |
-| READ | `PNCEIDAGKJHW`: can wait in the REU | `TBE` |
+| SYSINFO | `PNCEIDGKJH` | `TEI` |
+| READ | `PNCEIDAGKJHW`: can wait in the REU | `TBEI` |
 | XDOS64 | `PNCEIODAXTH`: `REU:` as an argument | `TCNHR` |
 
 None needs anything (`!`). The demos and the other apps: their sources.

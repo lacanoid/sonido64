@@ -154,7 +154,7 @@ RS_ZP:  .res 2                  ; (raster.inc)
         .word $0801
 
         .segment "EXEHDR"               ; 10 SYS 2061
-        prog_info "+PNCEIDJGKH #TE"
+        prog_info "+PNCEIDJGKH #TEI"
 
         .segment "STARTUP"              ; (the pictures after it, then
         jmp start                       ;  the fonts: puzzle.cfg)

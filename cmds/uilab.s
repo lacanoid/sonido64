@@ -148,7 +148,7 @@ RS_ZP:  .res 2                  ; (raster.inc: D, SPLITS)
 
         .include "uilab.r64.inc"      ; (its resource lines: an app, UILAB.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGK #TE"
+        prog_info "+PNCEIDGK #TEI"
 
         .segment "CODE"
 

@@ -1,0 +1,5 @@
+10 ; DRUM'S RESOURCE LINES, IN DRUM.R64
+20 ; (DOCS/RESOURCES.MD): ITS SONGS
+100 ?DRUM, A DRUM MACHINE
+120 .DRM64
+4352 %#F[         / #5^O^P^O^P^O^P^O#F /         / #2 #F #2 #F #8 #F #8 #F / #7 #F #7 #F #E #F #E #F /_I_I_I_I_I_I_I_I_I

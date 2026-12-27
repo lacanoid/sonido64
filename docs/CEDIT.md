@@ -4,12 +4,13 @@ The user (2026-12-19): "our own version of this, with scrolling and load/save (r
 
 ## Using it
 
-`LOAD "CEDIT",8` and `RUN` (or from Bench or CLI: BIN): CEDIT goes to $C000, says `CEDIT 0.01 ON. SYS 49155 OFF` and does a NEW. Started again: `CEDIT IS ON`. Off: `SYS 49155`, or a reset. `SYS 49152` shows the mode and the file kept. RUN/STOP + RESTORE and RUN leave it on.
+`LOAD "CEDIT",8` and `RUN` (or from Bench or CLI: BIN): CEDIT goes to $C000, says `CEDIT 0.02 ON. SYS 49155 OFF` and does a NEW. Started again: `CEDIT IS ON`. Off: `SYS 49155`, or a reset. `SYS 49152` shows the mode and the file kept. RUN/STOP + RESTORE and RUN leave it on.
 
 | Key or command | What |
 | --- | --- |
 | CRSR UP on the top row | the line before the first one on the screen, listed at the top (the screen moves down) |
 | CRSR DOWN on the bottom row | the line after the last one on the screen, at the bottom (the screen scrolls); past the last line, or no numbered line on the screen: the key as usual (an empty row comes in) |
+| C= + F1, F3, F5, F7 | the program's first page, a page up, a page down, its last page |
 | C= + CRSR DOWN | the cursor to the bottom row |
 | C= + CRSR RIGHT | the cursor after the last character of its line (two rows: the whole line) |
 | `LOAD "NAME"[,DRIVE]` | the name and drive kept; a SEQ or USR file is read as text: text mode |
@@ -32,7 +33,9 @@ The drive is the one last used, at first the one CEDIT was loaded from (8 if low
 
 | Where | What |
 | --- | --- |
-| $C000-$C7FC | CEDIT (2045 bytes of 2048: code 2015, variables 30); $C800 up (DRIVERS) untouched, tested |
+| $C000-$C5A9 | CEDIT's core and variables; free to $C5FF |
+| $C600-$C7FF | the slot, 512 bytes: the part in use. $C800 up (DRIVERS) untouched |
+| $D000-$D5FF | under the I/O: the three parts, 512 bytes each: scrolling and pages; text files; RENUM and MERGE. Copied into the slot when wanted (13 ms) and summed: one a program wrote over says `?FILE DATA ERROR`; start CEDIT again. RES_MEM has E and I set ([SYS.md](SYS.md)) |
 | $0302-$0309 | BASIC's vectors IMAIN, ICRNCH, IQPLOP, IGONE, the old ones kept and put back by `SYS 49155` (if IMAIN is still CEDIT's); RESTORE leaves these vectors |
 | $0200-$0258 | BUF: the name in hand at BUF+2 (where BASIC's LOAD and SAVE find it), the drive's answer at BUF+48 |
 | zero page | FREKZP $FB-$FE; BASIC's $03-$06, $09-$0A, $0C-$0D, $10-$11, $14-$15 (LINNUM), $22-$23, $2A, between BASIC's statements; the tape's $AA-$AB, $B0-$B1, $B4, $B6; TXTPTR while a command or the screen is read |

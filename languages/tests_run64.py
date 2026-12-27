@@ -45,7 +45,7 @@ while True:
     lines.append((num, prg[p+4:end]))
     p = nxt - 0x0801 + 2
 check('BASIC lines 10 SYS, 20 REMX letters, 21-22 REMX resources', [n for n, _ in lines] == [10, 20, 21, 22], lines)
-check('line 20 is REMX +letters #TEB', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TEB', lines[1][1])
+check('line 20 is REMX +letters #TEBI', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TEBI', lines[1][1])
 check('PI and the letters after BASIC\'s end', prg[p+2:p+4] == b'PI')
 check('SYS points just past the PI letters', sys_address(prg) == 0x0801 + prg.index(b'\0', p + 4) + 1 - 2)
 

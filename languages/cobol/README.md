@@ -35,7 +35,7 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
   - COMPUTE (`+ - * / **`, brackets); ROUNDED is accepted but the result is truncated
   - IF / ELSE / END-IF (a period closes every open IF)
   - PERFORM, in each of these forms, out of line or inline with END-PERFORM: a paragraph, THRU, `n TIMES`, UNTIL, VARYING ... FROM ... BY ... UNTIL
-  - GO TO, STOP RUN, EXIT [PROGRAM], CONTINUE
+  - GO TO (0.26: `GO TO A B C DEPENDING ON N`, the N-th; none such: the next statement), STOP RUN, EXIT [PROGRAM], CONTINUE
   - CALL "name" USING ...
   - OPEN INPUT / OUTPUT / EXTEND, READ [INTO] [AT END] [NOT AT END] [END-READ], WRITE [FROM], CLOSE
 - **Conditions**: `= < > <= >=` and the word forms (`IS [NOT] EQUAL TO`, `GREATER THAN OR EQUAL TO`, ...), AND, OR, NOT, `IS POSITIVE / NEGATIVE / ZERO`. Text compares padded with spaces, so `NAME = SPACES` works.
@@ -152,3 +152,23 @@ The source is out only while RUN runs; at the prompt it is in bank 0, so it is s
 - **Costs**: about 1-1.5 KB more editor code in each language, which a C64 without an REU pays too (less room there) unless it is a build of its own; LIST and RENUM a DMA or a copy a line (fast with the REU, a few ms a line on the 128).
 - **Risks**: the source then lives only in the REU or bank 1: a program that writes the REU outside xdos64's map (MIDIPLAY's cache without a partition, another system's RAM disk) or a crash loses it; suspend and the crash record keep the C64's 64 KB only. The editor is the heart of three languages: a regression there costs all of them.
 - **Worth it?** Only with step 4: a 40 KB source makes some 20 KB of tokens and items, more than the 19.4 KB to run in, so it still could not RUN until the tokens or the data go far too. Step 2 (the editor, 5.3 KB, and the DATA and PROCEDURE readers, 2 KB, out of memory while a program runs) and step 4 (big tables in the REU) give running programs more for less risk; step 3 is for programs that are mostly text.
+
+## Big numbers: a design (2026-12-27, not built)
+
+The user: "could we use numbers of any length, perhaps in BCD for bignums in cobol? small integers would still be binary." Yes; packed decimal is COBOL's own `COMP-3`.
+
+- **Which**: a PICTURE of up to 9 digits stays a 32-bit integer. More digits make a big one: a sign and two digits a byte, up to 36 digits (18 is the standard's limit, 31 newer compilers').
+- **A value** (`RA`, `RB`, the value stack: 4 bytes and a scale) keeps its size. Bit 7 of the scale says big: the 4 bytes then hold the address of its digits, in a small arena emptied after each statement. So the fast path costs one test an operation.
+- **Mixed**: a small operand is turned into BCD when the other is big. A small sum or product that does not fit in 32 bits becomes big too, where today it silently wraps.
+- **Arithmetic**: ADC and SBC in decimal mode; multiply by adding shifted copies, divide by subtracting them. A scale is a shift by digits. Printing, editing (`Z,ZZ9.99`), DISPLAY, files and .DBF need no conversion.
+- **Speed**, by counting cycles, not measured: an 18-digit add about 0.5 ms, a multiply 10 to 15 ms, a divide about twice that. Programs with small numbers: about as now.
+- **Size**: 1.4 to 1.8 KB of code, from the source's 16 KB. An item takes its digits / 2 + 1 bytes.
+
+| Step | What |
+| --- | --- |
+| 1 | the BCD routines, tested against Python's integers (`tests.py`) |
+| 2 | PICTURE, MOVE, VALUE, DISPLAY, comparisons |
+| 3 | ADD to COMPUTE, ROUNDED, overflow into big |
+| 4 | files, .DBF, ACCEPT; an example (factorials, compound interest) |
+
+`**` stays with whole exponents.

@@ -189,10 +189,12 @@ q_get:  lda cur+S_SEQ+SQ_LOOP
         cpx #NSONG
         bcs @z
         lda q_song,x
+        and #$0F                ; (bits 4-6: pattern x's meter)
         bne @got
 @z:     ldx #0
         stx q_si
         lda q_song
+        and #$0F
         beq @pat
 @got:   sec
         sbc #1
@@ -597,11 +599,13 @@ seq_snd:
         cmp #0
         bmi @dn
         lda q_song,x
+        and #$0F
         cmp #NPAT
         bcs @r
         inc q_song,x
         bne @s
 @dn:    lda q_song,x
+        and #$0F
         beq @r
         dec q_song,x
 @s:     lda #1
@@ -625,6 +629,8 @@ ch_seq: lda #1
         jmp cur_step
 :       cpx #F_LEN
         beq @len
+        cpx #F_MTR
+        beq @met
         bcs @song
         ldy fdir                ; PATTERN: round
         beq :+
@@ -639,7 +645,23 @@ ch_seq: lda #1
         lda #0
         sta q_cur
         jmp draw_body
-@len:   ldy q_pat
+@met:   ldy q_pat               ; METER: round
+        ldx fdir
+        lda mt_d,x
+        clc
+        adc q_song,y
+        and #$7F
+        sta q_song,y
+        ldx #F_MTR
+        bne @chg
+@len:   ldy fbig                ; (C=: a bar)
+        beq :+
+        jsr mt_bar
+        ldy fdir
+        beq :+
+        eor #$FF
+        adc #1                  ; (carry clear)
+:       ldy q_pat
         clc
         adc q_lens,y
         beq :+
@@ -654,11 +676,10 @@ ch_seq: lda #1
         bcs :++
 :       ldx #0
         stx q_cur
-:       lda #1
+:       ldx #F_LEN
+@chg:   lda #1
         sta dirty
-        jsr draw_grid
-        ldx #F_LEN
-        jmp draw_field
+        jmp draw_field          ; (seq_show: the grid)
 @song:  adc q_sc                ; (carry set: X past F_LEN; C=: 8 places)
         sec
         sbc #1
@@ -720,7 +741,20 @@ seq_show:
 :       lda page
         cmp #PG_SEQ
         bne @r
-        ldy #$FF                ; the step, if its pattern is shown
+        jsr mt_x                ; the grid's bars: another rate, meter, length
+        ldy q_pat
+        eor cur+S_SEQ+SQ_RATE
+        cmp q_mk
+        bne :+
+        lda q_lens,y
+        cmp q_mk+1
+        beq :++
+        lda q_mk
+:       sta q_mk
+        lda q_lens,y
+        sta q_mk+1
+        jsr draw_grid
+:       ldy #$FF                ; the step, if its pattern is shown
         lda q_on
         beq :+
         lda q_pl
@@ -813,9 +847,22 @@ draw_step:
         tay
         lda q_colt,y
         tay
+        dey
         jsr at
+        jsr mt_mark             ; a bar's first step: a line before it
+        bcc :+
+        lda #CH_EDGE_R
+        .byte $2C
+:       lda #CH_BLOCK
+        ldy #0
+        sta (dp),y
+        inc dp
+        inc ep
+        lda #COL_BTN            ; a beat's: grey
+        ldy mt_p
+        beq :+
         lda #COL_PAPER
-        ldy q_i
+:       ldy q_i
         cpy q_cur
         bne :+
         lda #COL_SEL
@@ -887,6 +934,7 @@ draw_song:
 :       ldy #0
         sta (ep),y
         lda q_song,x
+        and #$0F
         ora #'0'
         cmp #'0'
         bne :+
@@ -971,8 +1019,106 @@ seq_clear:
         bpl :-
         rts
 
+; The meter (docs/ORGEL.md, The meter): pattern p's is in the song's byte p,
+; bits 4-6 (files from before: 0, 4/4). In 24ths of a quarter: a step is
+; mt_u[RATE] long, a bar mt_b, a beat mt_t
+; mt_x: X, Y = the shown pattern's meter; A = it x 16
+mt_x:   ldx q_pat
+        lda q_song,x
+        and #$70
+        pha
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        tax
+        tay
+        pla
+        rts
+; mt_draw: the field: 3/4
+mt_draw:
+        jsr mt_x                ; 3/4: how many, of what
+        lda mt_n,x
+        cmp #10                 ; (12, else a digit)
+        bcs :+
+        ora #'0'
+        jsr putc
+        bne @q                  ; (A: its code)
+:       jsr put2
+@q:     lda #'/'
+        jsr putc
+        lda #'4'
+        cpy #MT_8
+        bcc @p
+        lda #'8'
+@p:    jmp putc
+; mt_bar: A = a bar's steps (carry clear)
+mt_bar: jsr mt_x
+        lda mt_b,x
+        ldy cur+S_SEQ+SQ_RATE
+        ldx #0
+:       inx
+        sec
+        sbc mt_u,y
+        beq :+
+        bcs :-
+:       txa
+        clc
+        rts
+; mt_mark: step q_i: carry set: a bar's first (not past the pattern); mt_p 0:
+; a beat's first
+mt_mark:
+        jsr mt_x
+        sty mt_v
+        ldx q_pat
+        lda q_lens,x
+        ldx q_i
+        stx mt_p                ; (past the end: no beat)
+        cmp mt_p
+        beq @no
+        bcc @no
+        lda #0
+        dex
+        bmi @b
+@l:     ldy cur+S_SEQ+SQ_RATE
+        clc
+        adc mt_u,y
+        ldy mt_v
+        cmp mt_b,y
+        bcc :+
+        sbc mt_b,y
+:       dex
+        bpl @l
+@b:     ldy mt_v
+        sta mt_p
+        cmp #1                  ; (0: a bar's first)
+        php
+        cmp #72                 ; (7/8: 2+2+3)
+        bne :+
+        cpy #MT_78
+        beq @x
+:       sec
+:       sbc mt_t,y
+        bcs :-
+        adc mt_t,y
+        sta mt_p
+@x:     plp
+        rol a                   ; carry set: 0
+        eor #1
+        ror a
+        rts
+@no:    clc
+        rts
+
         .pushseg
         .segment "RODATA"
+mt_n:   .byte 4, 3, 2, 5, 6, 7, 9, 12   ; 4/4 3/4 2/4 5/4 6/8 7/8 9/8 12/8
+MT_8    = 4
+MT_78   = 5
+mt_b:   .byte 96, 72, 48, 120, 72, 84, 108, 144
+mt_t:   .byte 24, 24, 24, 24, 36, 24, 36, 36
+mt_u:   .byte 24, 16, 12, 8, 6, 4, 3, 2 ; (a_mul)
+mt_d:   .byte $10, $F0
 pat_lo: .repeat NPAT, i
         .byte <(q_pats+i*NSTEP)
         .endrep
@@ -986,8 +1132,8 @@ q_colt: .byte 4, 8, 12, 16, 21, 25, 29, 33
 txt_rest:  .byte "---", 0
 txt_tie:   .byte "===", 0
 txt_none3: .byte $A0, $A0, $A0, 0
-sqw_row: .byte 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 18
-sqw_col: .byte 1, 14, 27, 1, 14, 27, 1, 14, 27, 1, 1
-sqw_t:   .byte W_SEQ, W_ARP, W_ARP+5, W_SEQ+1, W_ARP+3, W_SEQ+2, W_SEQ+3, W_ARP+4, W_SEQ+4, W_SEQ+5, W_SEQ+6
+sqw_row: .byte 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 18, 9
+sqw_col: .byte 1, 14, 27, 1, 14, 27, 1, 14, 27, 1, 1, 27
+sqw_t:   .byte W_SEQ, W_ARP, W_ARP+5, W_SEQ+1, W_ARP+3, W_SEQ+2, W_SEQ+3, W_ARP+4, W_SEQ+4, W_SEQ+5, W_SEQ+6, W_MTR
 SQW_N = * - sqw_t
         .popseg

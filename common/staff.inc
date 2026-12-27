@@ -45,6 +45,10 @@ st_on:  ldx #2
         lda #<(24+ST_COL*8)
         sta VIC_SPR0X+ST_SN*2,y
         lda st_ys,x
+.ifdef ST_ROWV                  ; (CARDS: 8 x its row; ST_ROW 0)
+        clc
+        adc ST_ROWV
+.endif
         sta VIC_SPR0Y+ST_SN*2,y
         dex
         bpl :-

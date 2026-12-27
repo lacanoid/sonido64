@@ -57,6 +57,13 @@ PHRASE AWAY2  =AWAY T100 @"SAW" L2 O4 (CEG)(<GB>D)(CEG)(CFA)1
 
 ; ---- the cards
 
+BACK PRACTICE
+  STAFF 2
+  PIANO 11
+  BUTTON 20 1 F1 "Next": ANY PA PB PC PD PE PF
+  BUTTON 20 21 F7 "Names" LIT NAMES: SET NAMES FLIP
+  BUTTON 20 32 F8 "End": GO END
+
 BACK QUIZ
   ON RIGHT: SAY "Right! > is the next card."
 
@@ -319,6 +326,62 @@ CARD VOICES "Only three voices"
   | lesson is about that.
   ON OPEN: WAIT 0.3; PLAY FULL; WAIT; PLAY THIN; WAIT; PLAY FASTC
 
+; ---- practice: for as long as you like, no score; the notes on a staff
+
+CARD PA PRACTICE "Practice"
+  TEXT 3 2 30
+  | Practice, as long as you like, and no score. Hold *C*,
+  | C major, all three notes at once and in any order.
+  CHORD 10
+  BUTTON 20 11 F2 "Help": MARK C-4 E-4 G-4
+  ON OPEN: SET KEYS ON; HOLD C
+  ON RIGHT: SAY "C: C E G."; WAIT 1.2; ANY PA PB PC PD PE PF
+
+CARD PB PRACTICE "Practice"
+  TEXT 3 2 30
+  | Hold *F*,
+  | F major, all three notes at once and in any order.
+  CHORD 10
+  BUTTON 20 11 F2 "Help": MARK F-4 A-4 C-4
+  ON OPEN: SET KEYS ON; HOLD F
+  ON RIGHT: SAY "F: F A C."; WAIT 1.2; ANY PA PB PC PD PE PF
+
+CARD PC PRACTICE "Practice"
+  TEXT 3 2 30
+  | Hold *G*,
+  | G major, all three notes at once and in any order.
+  CHORD 10
+  BUTTON 20 11 F2 "Help": MARK G-4 B-4 D-4
+  ON OPEN: SET KEYS ON; HOLD G
+  ON RIGHT: SAY "G: G B D."; WAIT 1.2; ANY PA PB PC PD PE PF
+
+CARD PD PRACTICE "Practice"
+  TEXT 3 2 30
+  | Hold *Am*,
+  | A minor, all three notes at once and in any order.
+  CHORD 10
+  BUTTON 20 11 F2 "Help": MARK A-4 C-4 E-4
+  ON OPEN: SET KEYS ON; HOLD Am
+  ON RIGHT: SAY "Am: A C E."; WAIT 1.2; ANY PA PB PC PD PE PF
+
+CARD PE PRACTICE "Practice"
+  TEXT 3 2 30
+  | Hold *Dm*,
+  | D minor, all three notes at once and in any order.
+  CHORD 10
+  BUTTON 20 11 F2 "Help": MARK D-4 F-4 A-4
+  ON OPEN: SET KEYS ON; HOLD Dm
+  ON RIGHT: SAY "Dm: D F A."; WAIT 1.2; ANY PA PB PC PD PE PF
+
+CARD PF PRACTICE "Practice"
+  TEXT 3 2 30
+  | Hold *Em*,
+  | E minor, all three notes at once and in any order.
+  CHORD 10
+  BUTTON 20 11 F2 "Help": MARK E-4 G-4 B-4
+  ON OPEN: SET KEYS ON; HOLD Em
+  ON RIGHT: SAY "Em: E G B."; WAIT 1.2; ANY PA PB PC PD PE PF
+
 CARD END "These are chords"
   TEXT 4 3 35
   | You had *{RIGHT}* of {QUESTIONS} right the first time.
@@ -334,6 +397,7 @@ CARD END "These are chords"
   | on 1 is home.
   |
   | Next: *ARPEGGIO*. Press *HOME*.
-  BUTTON 21 3 1 "From the start": GO FIRST
-  BUTTON 21 24 2 "Now you": GO YOURS
+  BUTTON 21 1 1 "Again": GO FIRST
+  BUTTON 21 14 2 "Now you": GO YOURS
+  BUTTON 21 27 3 "Practice": GO PA
   ON OPEN: WAIT 0.3; PLAY HELLO

@@ -16,23 +16,27 @@ LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
-VEND = 0x8D00
-ARENA, ARENAEND = 0x8D00, 0xB200      # the arena and the tables run under BASIC's ROM
+VEND = 0x8E00
+ARENA, ARENAEND = 0x8E00, 0xB300      # the arena and the tables run under BASIC's ROM
 # (0.18: the arena's end a page down, $B200 to $B100: 256 bytes more for the tables;
 # 0.20: both a page up again, the arena's 9.25 KB kept: the tables 174 bytes
 # smaller since 0.80, so the workspace takes the page the scrolling needs)
+# (0.24: the arena's end a page up too: a 30 by 30 product needs its 9.25 KB;
+# SPILL 128 bytes less for it, still 48 calls deep)
 # the C128 mode's build (abuild.py c128: apl128.prg): at $1C01, the code
 # 5 KB higher, so the workspace and the arena share what is left to $B200
 # (the arena kept big enough for a 30 by 30 outer product and one more;
+# 0.24: $8E00, a page more for the workspace (the paging keys, faster calls);
 # 0.16: $8D00, the workspace given back half of what 80 columns took;
 # 0.17: $8C00, the workspace near only for functions' texts: the data in
 # bank 1, $0400-$BFFF)
-C128_VEND = 0x9E00                  # (0.20: the scrolling took a page; given back from the arena: the user, "Give it the page";
-                                    # 0.21: two more, the near room for functions' texts kept, LIFESND's 360 bytes)
+C128_VEND = 0x9F00                  # (0.20: the scrolling took a page; given back from the arena: the user, "Give it the page";
+                                    # 0.21: two more, the near room for functions' texts kept, LIFESND's 360 bytes;
+                                    # 0.24: one more, for the paging keys and the faster calls)
 # (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
 # low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
-C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX']
-C128_ARENAEND = 0xBB00              # (0.20: $BA00, the arena's 8.5 KB kept)
+C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX', 'PWID', 'STBUF']
+C128_ARENAEND = 0xBC00              # (0.20: $BA00, the arena's 8.5 KB kept)
 C128 = False
 
 def asm():
@@ -40,11 +44,11 @@ def asm():
     base = fbuild.BASE
     return Assembler(base, defines={'C128', 'KFILES'}, names=c128names()) if C128 else Assembler(base, defines={'KFILES'})
 BSSORG = 0xB200
-SPILLN = 1024
+SPILLN = 896
 
 # variables of more than 2 bytes
 SIZES = dict(NUMBUF=24, DIGBUF=12, IBUF=90, IBUF2=90, LBUF=256, FNAME=20, OPNBUF=24,
-             STBUF=42, OUTB=4, ESTK=256, FRAMES=16*48, SPILL=1024, SYMIX=256, NAME=20, PWID=82, CMDW=10, CARG=8, DA=5, DB=5, DC=5, FL0=5,
+             STBUF=42, OUTB=4, ESTK=256, FRAMES=16*48, SPILL=896, SYMIX=256, NAME=20, PWID=82, CMDW=10, CARG=8, DA=5, DB=5, DC=5, FL0=5,
              FL1=5, ACC=5, qu_zp=142, FHDR=4, WSN=21)
 ONE = set()
 
@@ -194,7 +198,7 @@ HDRLEN = %d
 boot:   JSR sys_init
         JMP cold
 ''' % len(fh)
-    apl = [open(os.path.join(D, 'apl%d.asm' % i)).read() for i in (1, 2, 3, 4)]
+    apl = [expand(open(os.path.join(D, 'apl%d.asm' % i)).read()) for i in (1, 2, 3, 4)]
     if C128:
         apl[3] = apl[3].replace('shname: .byte "APL.R64"', 'shname: .byte "APL128"')
     ed, m = borrowed()
@@ -272,8 +276,8 @@ def setup(c128):
     global C128, VEND, ARENA, ARENAEND, BSSORG
     fbuild.setup(c128)
     C128 = c128
-    VEND = ARENA = C128_VEND if c128 else 0x8D00
-    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB200
+    VEND = ARENA = C128_VEND if c128 else 0x8E00
+    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB300
 
 def build(outdir=D, c128=False):
     setup(c128)

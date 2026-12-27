@@ -530,6 +530,60 @@ ERRS2 = [
  ('IMPLICIT', "REAL X\nIMPLICIT REAL A-H\nEND", "?SYNTAX ERROR IN 20"),
  ('too big an array', "REAL A(9000)\nEND", "?OUT OF MEMORY ERROR IN 10"),
 ]
+# ---------------- FORMAT (0.27) ----------------
+f('format: integers', """
+PRINT '(I5)', 42
+PRINT '(I5,I3,I7)', -42, 7, -32768
+PRINT '(I2)', 123
+PRINT '(I0,1X,I0)', 5, -6
+END""", '   42\n  -42  7 -32768\n**\n5 -6')
+f('format: a label, after', """
+N=7
+WRITE (*,100) N, 12
+PRINT 100, 1, 2
+100 FORMAT (1X,'N =',I4,' AND',I4,'.')
+END""", ' N =   7 AND  12.\n N =   1 AND   2.')
+f('format: again, groups, H, $, A', """
+PRINT 20, 1, 2, 3, 4, 5
+20 FORMAT ('A',3I3)
+PRINT 30, 1, 2, 3, 4, 5
+30 FORMAT ('B',I2,2(I3,'-'))
+PRINT '(2(I2,1H,),I2/''END'')', 1,2,3
+PRINT '(5X,$)'
+PRINT '(A5,A2,A)', 'ABC','XYZ','Q'
+END""", 'A  1  2  3\nA  4  5\nB 1  2-  3-\n  4-  5-\n 1, 2, 3\nEND\n       ABCXYQ')
+f('format: F, E', """
+REAL X
+X = 3.14159265
+PRINT '(F8.3,F6.1,F4.0)', X, -X, X
+PRINT '(F3.2,F4.2,F5.2,F5.2)', .5, .5, -.25, -.004
+PRINT '(F12.8,F0.2,F5.1)', X, 2.005, 12345.6
+PRINT '(E12.4,E10.3,E9.2,E12.4)', X, -.000123456, 9.999E10, 0.
+PRINT '(F6.2,I4)', 3, 7.9
+END""", '   3.142  -3.1  3.\n.500.50-0.25 0.00\n  3.141592652.00*****\n  0.3142E+01-0.123E-03 0.10E+12  0.0000E+00\n  3.00   7')
+f('format: COMPLEX: two fields', """
+COMPLEX Z
+Z = (1.5,-2.25)
+PRINT '(1H(,F6.2,1H,,F6.2,1H))', Z
+END""", '(  1.50, -2.25)')
+f('format: a label in each unit', """
+CALL S(3)
+PRINT 5, 1
+5 FORMAT ('MAIN',I3)
+END
+SUBROUTINE S(N)
+PRINT 5, N
+5 FORMAT ('SUB',I3)
+RETURN
+END""", 'SUB  3\nMAIN  1')
+f('format: PRINT without *', """
+PRINT 5
+PRINT 'HI'
+WRITE (*,*) 'X', 1
+END""", ' 5\nHI\nX 1')
+ERRS2.append(('format: no such label', 'WRITE (*,77) 5\nEND', '?NO SUCH FORMAT ERROR IN 10'))
+ERRS2.append(('format: no field', "PRINT '(1X)', 5\nEND", '?FORMAT ERROR IN 10'))
+ERRS2.append(('format: A for a number', "PRINT '(A)', 5\nEND", '?FORMAT ERROR IN 10'))
 def near(out, want):
     try:
         got = [float(w) for w in out.split()]

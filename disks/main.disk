@@ -11,7 +11,7 @@ prg run64
 r64 installer
 file totest-main.pet release.chk,u
 file readme.pet readme.txt,u
-r64 kling midiplay klang orgel harmonic
+r64 kling midiplay klang orgel harmonic drum
 file apps.prg -apps
 # PREFS and SYSINFO at the top (0.76, the user: "put prefs and sysinfo in
 # topmost folder on disks")
@@ -27,11 +27,14 @@ include help.group
 file calc.pet calc.md,s
 # MUSIC: the showcase pieces, PRELUDE (CHASE and the rest on midi.d81)
 folder music
-each %.mid %.mid,u tour groove nocturne prelude fat chain
+# (GROOVE, NOCTURNE, FAT on the MIDI disk since 0.86, for room)
+each %.mid %.mid,u tour prelude chain
 # ORGEL's examples (tools/orgel_sets.py; docs/ORGEL.md)
 glob data/orgel/*.org64 %.org64,u
 # HARMONIC's (tools/harmonic_sets.py; docs/HARMONIC.md)
 glob data/harmonic/*.har64 %.har64,u
+# DRUM's songs (tools/drum_sets.py; docs/DRUM.md)
+glob data/drum/*.drm64 %.drm64,u
 # SOUNDS: KLING's tables (UI.SN64 in SYSTEM)
 folder sounds
 each %.sn64 %.sn64,u game arcade drums scifi alarms
@@ -56,18 +59,15 @@ r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette regex netut
 # DISK UTILITY (docs/DISKUTIL.md); its DEV build (make u64) has PROBE, so
 # DRVPROBE is on no disk now (the user, 2026-12-19: "so we have less tools")
 r64 diskutil
-# how fast is the Ultimate's own file access (docs/FILEAPI.md, Next)?
-if DEV
-prg ultspeed
-end
+# (ULTSPEED, DEV: on the CLI disk since 0.86, for room)
 folder demos
-# (UILAB on the CLI disk: 0.85, HARMONIC's room)
-prg puzzle boxes planets lissajous balls raster
+# (on the CLI disk, for room: UILAB, 0.85; PLANETS, RASTER, 0.86)
+prg puzzle boxes lissajous balls
 r64 deepnote
 folder tests
 prg hello oops tbuf
 include system.group
 # what INSTALLER copies, and where: these in folders, the rest beside RUN64
 # (the programs and what they load by name; ~: beside RUN64 until 0.84)
-install install.inf,s -apps!,-desk!,-icons!,release.chk!,alarms.sn64!,readme.txt,cli128,prefs128,imon128,vi128 texts help~ music sounds math lessons~ patches~ demos tests
+install install.inf,s -apps!,-desk!,-icons!,release.chk!,alarms.sn64!,readme.txt,cli128,prefs128,imon128 texts help~ music sounds math lessons~ patches~ demos tests
 folder

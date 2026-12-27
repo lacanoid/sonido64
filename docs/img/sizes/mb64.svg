@@ -3,9 +3,9 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="254" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">Minibench, mb64: the ROM font</text>
-<text x="20" y="36" fill="#444444">By source file: 22115 bytes in the file, 8177 in BSS (hatched); to the scale of the overview</text>
+<text x="20" y="36" fill="#444444">By source file: 22116 bytes in the file, 8177 in BSS (hatched); to the scale of the overview</text>
 <rect x="20.0" y="44" width="312.0" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="176.0" y="61.0" text-anchor="middle" fill="#111111">mb64.s 12749</text>
+<text x="176.0" y="61.0" text-anchor="middle" fill="#111111">mb64.s 12750</text>
 <rect x="332.0" y="44" width="30.5" height="26" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
 <rect x="362.5" y="44" width="30.2" height="26" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
 <rect x="392.7" y="44" width="24.1" height="26" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
@@ -32,7 +32,7 @@
 <rect x="561.2" y="44" width="200.1" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <text x="661.2" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8177</text>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="92" fill="#222222">mb64.s 12749</text>
+<text x="36.0" y="92" fill="#222222">mb64.s 12750</text>
 <rect x="129.2" y="82" width="12" height="12" fill="#f28e2b" stroke="#777777" stroke-width="0.5"/>
 <text x="145.2" y="92" fill="#222222">ports.inc 1246</text>
 <rect x="251.6" y="82" width="12" height="12" fill="#e15759" stroke="#777777" stroke-width="0.5"/>
@@ -84,7 +84,7 @@
 <text x="20" y="172" fill="#444444">In memory, $0800-$9FFF (the launcher also runs at $0334, the tape buffer)</text>
 <rect x="20" y="180" width="860" height="26" fill="#f7f7f7" stroke="#9a9a9a"/>
 <rect x="20.0" y="180" width="248.1" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
-<text x="144.1" y="197.0" text-anchor="middle" fill="#ffffff">code and data 11224</text>
+<text x="144.1" y="197.0" text-anchor="middle" fill="#ffffff">code and data 11225</text>
 <rect x="268.1" y="180" width="17.8" height="26" fill="#cfe8cf" stroke="#666666" stroke-width="0.5"/>
 <rect x="285.9" y="180" width="5.7" height="26" fill="#f1ce63" stroke="#666666" stroke-width="0.5"/>
 <rect x="291.6" y="180" width="45.3" height="26" fill="#e0e0e0" stroke="#666666" stroke-width="0.5"/>
@@ -102,7 +102,7 @@
 <line x1="20.0" y1="206" x2="20.0" y2="210" stroke="#666666"/>
 <text x="20.0" y="221" text-anchor="start" font-size="10" fill="#444444">$0800</text>
 <line x1="268.1" y1="206" x2="268.1" y2="210" stroke="#666666"/>
-<text x="268.1" y="221" text-anchor="middle" font-size="10" fill="#444444">$33D9</text>
+<text x="268.1" y="221" text-anchor="middle" font-size="10" fill="#444444">$33DA</text>
 <line x1="336.8" y1="206" x2="336.8" y2="210" stroke="#666666"/>
 <text x="336.8" y="221" text-anchor="middle" font-size="10" fill="#444444">$4000</text>
 <line x1="404.7" y1="206" x2="404.7" y2="210" stroke="#666666"/>
@@ -115,5 +115,5 @@
 <text x="839.0" y="221" text-anchor="middle" font-size="10" fill="#444444">$98C1</text>
 <line x1="880.0" y1="206" x2="880.0" y2="210" stroke="#666666"/>
 <text x="880.0" y="221" text-anchor="end" font-size="10" fill="#444444">$A000</text>
-<text x="20" y="234" fill="#222222">Free: 807 at $33D9-$36FF, 783 at $6FF1-$72FF, 1087 at $98C1-$9CFF</text>
+<text x="20" y="234" fill="#222222">Free: 806 at $33DA-$36FF, 783 at $6FF1-$72FF, 1087 at $98C1-$9CFF</text>
 </svg>

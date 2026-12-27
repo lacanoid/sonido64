@@ -28,7 +28,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
 | `fortran.r64`, `fortran128.prg` | the compiler alone (73 blocks), and its C128-mode build (77 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL, FORTH and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
-| `comp.asm`, `rt.asm` | the editor and compiler, and the runtime library (6502 assembly) |
+| `comp.asm`, `rt.asm`, `fmt.asm` | the editor and compiler, the runtime library, FORMAT's part of it (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
@@ -121,6 +121,13 @@ PRINT *, 'X =', X       WRITE (*,*) X           READ *, A, B
   `.AND. .OR. .NOT.`, `.TRUE. .FALSE.`. Division truncates toward zero, as FORTRAN's does.
 - **PRINT**: text as written, each number with a space in front. A comma at the end
   keeps the cursor on the line (an extension): `PRINT *, 'YOUR GUESS',` then `READ`.
+- **FORMAT** (0.27): `PRINT 100, I, X`, `WRITE (*,100)`, `WRITE (2,100)`, or the text itself,
+  `PRINT '(I5,F8.2)', I, X`. `Iw`, `Fw.d`, `Ew.d`, `Aw` (a text in the list), `nX`, texts, `nH`,
+  `/`, a count before a field or one level of `( )`, `$` last: no new line. Width 0: as wide as
+  needed. Too wide: stars. More items than fields: a new line, again from the last group. The first
+  character is printed, not a line printer's control. Settled while compiling (`fmtsel`, `fnext`);
+  the fields' routines are `rt_fmi`, `rt_fmf`, `rt_fme`. `READ` with one reads as `*`. Integers in
+  an `F` and reals in an `I` are converted.
 - **Strings**: `'IT''S'` or `"..."`. Inside double quotes the screen editor's quote
   mode works, so colour and cursor codes can be typed into a string.
 - **Comments**: a line starting with `C ` or `*`, or anything after `!`. Watch out:

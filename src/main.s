@@ -90,7 +90,7 @@ ptr3:   .res 2                  ; names, texts
 
         .include "kling.r64.inc"      ; (its resource lines: an app, KLING.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDAJGKH #TBE"
+        prog_info "+PNCEIDAJGKH #TBEI"
 
 ; ---------------------------------------------------------------------------
 

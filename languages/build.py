@@ -12,10 +12,10 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names, expand
 
-VERSION = '0.26'                     # (0.23: a long line's two rows in the scrolled listing; empty rows past the end; C= + CRSR down, right)
-VERSION128 = '0.28'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1; 0.25: as 0.23)
-COMPBASE = 0x6000
-COVL = 0x55D0                       # COMPLEX's part of the compiler, below its tables (cplx.asm)
+VERSION = '0.27'                     # (0.23: a long line's two rows in the scrolled listing; empty rows past the end; C= + CRSR down, right)
+VERSION128 = '0.29'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1; 0.25: as 0.23)
+COMPBASE = 0x5C00
+COVL = 0x51D0                       # COMPLEX's part of the compiler, below its tables (cplx.asm)
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
 # $BFFF while it runs (rt.asm, sys_init). 0.24 (FBANK1): the compiler at
@@ -24,7 +24,7 @@ COVL = 0x55D0                       # COMPLEX's part of the compiler, below its 
 C128 = False
 BASE = 0x0801
 
-FORT_LETTERS = '+PNCEIODAJKLTH #TEB'
+FORT_LETTERS = '+PNCEIODAJKLTH #TEBI'
 FORT_LINES = [(21, '?RUN64 FORTRAN, A TOY FORTRAN COMPILER'), (22, '.FOR/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTRAN'
@@ -177,7 +177,9 @@ boot:   JSR sys_init            ; first thing: what we change is kept
     e1 = ph.index(b'#T ') + 2           # (MAKE writes an E there, #TE, for a program with REALs)
     head += 'PHE1 = %d\nPHE2 = %d\n' % (e1, ph.index(b'#T ', e1) + 2)
     comp = comp.replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph))
-    rt = expand(open(os.path.join(d, 'rt.asm')).read()).replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
+    rt = open(os.path.join(d, 'rt.asm')).read()
+    assert rt.count('\nrt_nl: ') == 1
+    rt = expand(rt.replace('\nrt_nl: ', '\n' + open(os.path.join(d, 'fmt.asm')).read() + 'rt_nl: ')).replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
     if C128:                            # (0.24) $30-$50 too: the bank copy's loop
         rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 79')
     if C128:
@@ -189,7 +191,7 @@ boot:   JSR sys_init            ; first thing: what we change is kept
 def setup(c128):
     """The C64's build, or the C128 mode's."""
     global C128, BASE, COMPBASE
-    C128, BASE, COMPBASE = c128, (0x1C01 if c128 else 0x0801), (0x6800 if c128 else 0x6000)
+    C128, BASE, COMPBASE = c128, (0x1C01 if c128 else 0x0801), (0x6800 if c128 else 0x5C00)
 
 
 def assemble():

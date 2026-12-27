@@ -30,6 +30,7 @@ each data/midi/test/%.mid %.mid,u mountainking anitra troldtog troldhaugen ameri
 # 16 notes at once)
 folder electro
 # CHASE: from the main disk (2026-12-27: no room there)
+each %.mid %.mid,u groove nocturne fat
 each % %,u chase.mid nebula.mid nebula.in64 signalbox.mid signalbox.in64 aurora.mid aurora.in64 telemetry.mid telemetry.in64 assembly.mid assembly.in64
 file data/midi/test/quantum2.mid quantum2.mid,u
 file quantum3.mid quantum3.mid,u

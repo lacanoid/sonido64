@@ -10,8 +10,13 @@ INST TONE AD=0A SR=99 WAVE=TRI
 PHRASE HELLO    T100 L8 O4 CEG>CE4
 
 CARD FIRST "Foundations"
-  TEXT 3 2 30
-  | Your score: *{TOTAL}*
+  TEXT 2 18 22
+  | Score: *{TOTAL}*
+  BUTTON 3 2 0 "NOTES": OPEN NOTES
+  TEXT 3 18 17
+  | reading them
+  TEXT 3 36 3 YELLOW
+  | {STARS:NOTES}
   BUTTON 5 2 1 "PITCH": OPEN PITCH
   TEXT 5 18 17
   | a note, a number

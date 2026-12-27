@@ -129,7 +129,7 @@ ep:     .res 2                  ;  and its colour RAM
 
         .include "calc.r64.inc"         ; (its resource lines: CALC.R64)
         .segment "EXEHDR"
-        prog_info "+PNCEIDGKAH #TE"
+        prog_info "+PNCEIDGKAH #TEI"
 
         .segment "CODE"
 

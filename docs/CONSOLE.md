@@ -1,6 +1,6 @@
 # SCREEN, the console driver
 
-A console for run64. **SCREEN 0.07** (`cmds/screen.s`, the names `common/screen.inc`, the mouse's code `common/scmouse.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory; with a part, [PETSCII extensions](#petscii-extensions) in PRINT. Standalone, installed from CLI (in BIN on the disk); xdos64 not needed.
+A console for run64. **SCREEN 0.08** (`cmds/screen.s`, the names `common/screen.inc`, the mouse's code `common/scmouse.inc`): the mouse and its pointer for every program; **FULL**, a raster list that programs can add to and the screen dragged down by its top row; the text on a hires bitmap as an option; a guard for the programs that write its memory; with a part, [PETSCII extensions](#petscii-extensions) in PRINT. Standalone, installed from CLI (in BIN on the disk); xdos64 not needed.
 
 ```
 SCREEN          install, small: the mouse alone (again: its vectors hooked again)

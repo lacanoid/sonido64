@@ -134,7 +134,8 @@ It cannot see these, so the manual must tell:
 
 ## In run64
 
-- **Made from CLI**, to do: `CBASIC NAME NEW /M [/Dn]` makes the file and comes back.
+- **Made from CLI**: `CBASIC NAME [NEW] /M [/Dn]` makes the file (no second name: `NAME.CMP`) and comes back; an error stays in the editor with the text.
+- **`LOAD "NEXT",8`** in a made program ends it, and BASIC loads and runs the next one.
 - The made program starts and ends as FORTRAN's MAKE does: back to the shell that ran it, its arguments in BUF where a BASIC program finds them ([SHELL.md](SHELL.md#arguments)). REMX lines at its start are kept, so its letters and template stay.
 
 ## Our own extras
@@ -160,13 +161,14 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | 2, **done** | strings and their functions, all arrays, `INPUT`, `GET`, `DATA`, `ON`, `DEF FN`, `TI$`, `FRE`, `POS`, `CLR`, `SYS`, `RUN` in a program; `PRINT @`, `PLOT` | 16 more test programs, the screens compared with BASIC's |
 | 3, **most done** (0.03) | `MAKE`; BASIC's own PRG files; files (`OPEN` to `CLOSE`, `CMD`, `ST`), `USR`, `WAIT`, `LOAD "NAME",8,1` | 6 more test programs with files, the screens compared with BASIC's; made programs run from BASIC and CLI |
 | 3, **done** (0.03) | **larger programs**: the REU, `MAKE` straight to disk, stubs; `REM ** KF`, `DL`; the lines done and the time shown | programs of 5, 12 and 18 KB with BASIC's results, by `RUN` and `MAKE`; the tests again in three ways (plain, stubs, REU) |
-| 3, to do | `LOAD` of the next program, `RUN "NAME"`; `::`; `/M` from CLI | |
+| 3, **done** (0.03) | `LOAD` of the next program, `/M` from CLI | made programs that chain, run from CLI |
+| 3, left | `RUN "NAME"`; `::` | |
 | Later | C128 mode (BASIC 7's own commands: another project) | |
 
 ## To decide
 
 | Question | Proposed |
 | --- | --- |
-| The made file's name | the one given to `MAKE` (built; an older file is replaced, as FORTRAN does); from CLI the second argument, else `NAME.CMP` (Blitz!'s `C/NAME` would look like a folder) |
+| The made file's name | built: the one given to `MAKE` (an older file is replaced, as FORTRAN does); from CLI the second argument, else `NAME.CMP` (Blitz!'s `C/NAME` would look like a folder) |
 | `NAME.CMP` is there already | ask, as COPY's `/Q`; `/F` writes over it |
 | Stop at the first error, or list them all | `RUN`: the first, as BASIC; `MAKE`: all |

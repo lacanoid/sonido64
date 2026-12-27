@@ -7,8 +7,8 @@
 3  9  orgel     ORGEL
 16 9  harmonic  HARMONIC
 31 8  cards     CARDS
-4  16 song      TOUR      "*://:MIDIPLAY.R64 TOUR.MID"
-17 16 song      PRELUDE   "*://:MIDIPLAY.R64 PRELUDE.MID"
+4  16 drum      DRUM
+17 16 song      TOUR      "*://:MIDIPLAY.R64 TOUR.MID"
 30 16 deepnote  DEEPNOTE
 [WORK]
 3  2  txed64    TXED64
@@ -32,7 +32,5 @@
 [DEMOS]
 4  2  balls     BALLS
 16 2  boxes     BOXES
-29 2  planets   PLANETS
 4  10 puzzle    PUZZLE
 16 10 lissajous LISSAJOUS
-30 9  raster    RASTER

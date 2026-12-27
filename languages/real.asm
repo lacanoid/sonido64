@@ -7,7 +7,7 @@
 ;
 ; A REAL is 5 bytes, BASIC's. Its value while it is worked out is in FAC,
 ; an operand in memory at A/Y: the BASIC ROM's own way. The ROM is in from
-; rl_begin to rl_end: a program and its data end at $6000.
+; rl_begin to rl_end: a program and its data end at $5C00.
 ; ===================================================================
 NEGOP  = $BFB4        ; the ROM's, by common/rom.inc's names
 FADD   = $B867
@@ -24,6 +24,9 @@ ABS    = $BC58
 FCOMP  = $BC5B
 QINT   = $BC9B
 INT    = $BCCC
+MUL10  = $BAE2
+DIV10  = $BAFE
+FADDH  = $B849
 FIN    = $BCF3
 FOUT   = $BDDD
 GIVAYF = $B391

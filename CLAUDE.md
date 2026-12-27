@@ -32,7 +32,7 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 - The user names features and checks every build on the real machine or in VICE. Each build: the disk (.d81 and .d64) and the programs that changed, sent as files; the version on screen goes up in every program that changed (its `version.inc` or `VERSION`), with the version table in `docs/README.md` kept to match.
 - "Should" is a requirement; "could" is a suggestion, to do or to weigh against its cost.
 - Ask before big changes of direction; small choices, make and mention.
-- A changelog entry for each change in README.md, under "## Changelog", newest first.
+- A changelog entry for each change in `docs/CHANGELOG.md`, under its release, newest first; the README's last three releases are written from it (`make docindex`).
 - **The release number** lives in the file `RELEASE` (0.58): bumped by hand for each release pushed to the user for testing; it names the files sent to the Ultimate (`RELEASE-0.58-001.CHK`) and heads the TO TEST list (`@RELEASE@` in `data/examples/totest.chk.txt`).
 - Commit and push only when the user says so, each time.
 

@@ -113,7 +113,7 @@ u:      .res 2
 
         .include "desk.r64.inc"
         .segment "EXEHDR"       ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDGKJH #TE"
+        prog_info "+PNCEIDGKJH #TEI"
 
         .segment "CODE"
 

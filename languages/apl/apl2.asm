@@ -279,8 +279,7 @@ isfunc: JSR tkat
         BEQ if1
         CMP #TT_SYS
         BNE if2
-        LDY #3
-        LDA (Z3),Y
+        JSR tkid
         CMP #11                 ; CLS, KEY, TI ... COLORS take no argument
         BCS if1
         CLC
@@ -411,8 +410,7 @@ pf5a:   INC TI
         JMP pfops
 pf6:    CMP #TT_SYS
         BNE pf7
-        LDY #3
-        LDA (Z3),Y
+        JSR tkid
         INC TI
         TAX
         LDA #K_SYS
@@ -541,8 +539,7 @@ pop9:   CMP #TT_QQUAD
         JMP poidx
 pop10:  CMP #TT_SYS
         BNE pop11
-        LDY #3
-        LDA (Z3),Y
+        JSR tkid
         INC TI
         JSR sysnil
         JMP poidx

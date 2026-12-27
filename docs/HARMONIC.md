@@ -2,7 +2,7 @@
 
 `HARMONIC ["NAME"]` (`cmds/harmonic.s`, `cmds/harmonic.inc`): an additive synthesizer played like an organ. Each SID voice is one harmonic with its own envelope; sliders set how much of each, and how they come and go. Nearer to the RMI Harmonic Synthesizer (1974: sets of 16 harmonic sliders, envelopes that may be percussive, an LFO, a bend at the attack, an arpeggiator) than to a Hammond.
 
-It is [ORGEL](ORGEL.md)'s source with `HARMONIC = 1`: the keyboards, arpeggiator, sequencer, drums, setups, staff and chord names are ORGEL's and work the same. In place of its library: 128 instruments of its own. Without the define ORGEL is built as before.
+It is [ORGEL](ORGEL.md)'s source with `HARMONIC = 1`: the keyboards, arpeggiator, sequencer (each pattern with its own meter), drums, setups, staff and chord names are ORGEL's and work the same. In place of its library: 128 instruments of its own. Without the define ORGEL is built as before.
 
 ## The instruments
 

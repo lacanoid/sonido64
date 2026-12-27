@@ -80,6 +80,13 @@ PHRASE FIFTHS
 
 ; ---- the cards
 
+BACK PRACTICE
+  STAFF 2
+  PIANO 11
+  BUTTON 20 1 F1 "Next": ANY PA PB PC PD PE
+  BUTTON 20 21 F7 "Names" LIT NAMES: SET NAMES FLIP
+  BUTTON 20 32 F8 "End": GO END
+
 BACK QUIZ
   ON RIGHT: SAY "Right! > is the next card."
 
@@ -362,6 +369,58 @@ CARD TWOVOICES "A second voice"
   | organ.
   ON OPEN: WAIT 0.3; PLAY THIN; WAIT; PLAY THIRDS; WAIT; PLAY FIFTHS
 
+; ---- practice: for as long as you like, no score; the notes on a staff
+
+CARD PA PRACTICE "Practice"
+  TEXT 3 2 30
+  | Practice, as long as you like, and no score. A note sounds.\
+  | Play a *major third*\
+  | above it: 4 semitones, bright.
+  |
+  | The staff shows the two.
+  ON OPEN: SET INTERVAL ON; KEY ANY; WAIT 0.3; ASK START1 START2 START3; WANT +4
+  ON RIGHT: SAY "Right!"; WAIT 1.2; ANY PA PB PC PD PE
+
+CARD PB PRACTICE "Practice"
+  TEXT 3 2 30
+  | A note sounds.\
+  | Play a *minor third*\
+  | above it: 3 semitones, dark.
+  |
+  | The staff shows the two.
+  ON OPEN: SET INTERVAL ON; KEY ANY; WAIT 0.3; ASK START1 START2 START3; WANT +3
+  ON RIGHT: SAY "Right!"; WAIT 1.2; ANY PA PB PC PD PE
+
+CARD PC PRACTICE "Practice"
+  TEXT 3 2 30
+  | A note sounds.\
+  | Play a *fourth*\
+  | above it: 5 semitones, clear.
+  |
+  | The staff shows the two.
+  ON OPEN: SET INTERVAL ON; KEY ANY; WAIT 0.3; ASK START1 START2 START3; WANT +5
+  ON RIGHT: SAY "Right!"; WAIT 1.2; ANY PA PB PC PD PE
+
+CARD PD PRACTICE "Practice"
+  TEXT 3 2 30
+  | A note sounds.\
+  | Play a *fifth*\
+  | above it: 7 semitones, open.
+  |
+  | The staff shows the two.
+  ON OPEN: SET INTERVAL ON; KEY ANY; WAIT 0.3; ASK START1 START2 START3; WANT +7
+  ON RIGHT: SAY "Right!"; WAIT 1.2; ANY PA PB PC PD PE
+
+CARD PE PRACTICE "Practice"
+  TEXT 3 2 30
+  | A note sounds.\
+  | Play a *tritone*\
+  | above it: 6 semitones, restless.
+  |
+  | The staff shows the two.
+  ON OPEN: SET INTERVAL ON; KEY ANY; WAIT 0.3; ASK START1 START2 START3; WANT +6
+  ON RIGHT: SAY "Right!"; WAIT 1.2; ANY PA PB PC PD PE
+
 CARD END "These are intervals"
   TEXT 4 3 35
   | You had *{RIGHT}* of {QUESTIONS} right the first time.
@@ -378,6 +437,7 @@ CARD END "These are intervals"
   | The *tritone* wants to move.
   |
   | Next: *CHORDS*. Press *HOME*.
-  BUTTON 21 3 1 "From the start": GO FIRST
-  BUTTON 21 24 2 "All": GO ALL
+  BUTTON 21 1 1 "Again": GO FIRST
+  BUTTON 21 20 2 "All": GO ALL
+  BUTTON 21 28 3 "Practice": GO PA
   ON OPEN: WAIT 0.3; PLAY HI

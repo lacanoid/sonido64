@@ -154,7 +154,7 @@ PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5
 END-PERFORM.
 ```
 
-`GO TO PARA` jumps to a paragraph, `STOP RUN` ends the program, and RUN/STOP stops a program that runs forever.
+`GO TO PARA` jumps to a paragraph, `GO TO ONE TWO THREE DEPENDING ON N` to the N-th of them (N another number: it goes on with the next statement), `STOP RUN` ends the program, and RUN/STOP stops a program that runs forever.
 
 ## Fun with the C64: CALL
 

@@ -42,7 +42,12 @@ pfree:  JSR rt_prs
         RTS
 
 ; RUN, RUN 100; c_run0: /R
-c_run0: LDA #T_EOL
+c_run0: LDA RUNF
+        CMP #2
+        BNE cru00
+        JMP mkcli
+cru00:
+        LDA #T_EOL
         STA TOK
 c_run:  LDA #0
         STA CENTRY
@@ -99,14 +104,79 @@ csrc:   JSR srcend
         STA CFINI+1
         RTS
 
+; ---------------- NAME [NEW] /M: made, and back to the shell ----------------
+mkarg:  LDX FNLEN               ; a second name: the first kept (A, Y too)
+        BEQ mkar9
+        STX MKNL
+        PHA
+mkar1:  LDA FNAME-1,X
+        STA MKNM-1,X
+        DEX
+        BNE mkar1
+        PLA
+mkar9:  RTS
+mkarg2: LDY MKNL                ; two names: the first is the file, the second
+        BEQ mkar9               ;  waits
+        LDX #15
+mkar2:  LDA FNAME,X
+        PHA
+        LDA MKNM,X
+        STA FNAME,X
+        PLA
+        STA MKNM,X
+        DEX
+        BPL mkar2
+        LDA FNLEN
+        STA MKNL
+        STY FNLEN
+        RTS
+mkcli:  LDX MKNL
+        BEQ mkcl2
+        STX FNLEN
+mkcl1:  LDA MKNM-1,X
+        STA FNAME-1,X
+        DEX
+        BNE mkcl1
+        BEQ mkcl5
+mkcl2:  LDX #0                  ; none: NAME.CMP
+mkcl3:  LDA FNAME,X
+        CMP #'.'
+        BEQ mkcl4
+        INX
+        CPX FNLEN
+        BCC mkcl3
+        CPX #13
+        BCC mkcl4
+        LDX #12
+mkcl4:  LDY #0
+mkcl6:  LDA s_cmp,Y
+        STA FNAME,X
+        INX
+        INY
+        CPY #4
+        BNE mkcl6
+        STX FNLEN
+mkcl5:  JSR c_mk1
+        LDA CMEND+1             ; errors: here, with the text, to be mended
+        BEQ mkcl7
+        LDA DSC                 ; (the drive's too)
+        CMP #20
+        BCS mkcl7
+        JMP shquit
+mkcl7:  RTS
+s_cmp:  .byte ".CMP"
+MKNL:   .byte 0
+MKNM:   .res 16
+
 ; ---------------- MAKE "NAME" ----------------
 ; The file: $0801 to rt_end (its own header; mk_main starts it), the program
 ; compiled for rt_end (the first pass sees how long all is, the second writes
 ; it), the lines' table, the runtime as it stands
 c_make: JSR takename
         LDA TOK
-        BNE crusyn
-        JSR csrc
+        BEQ c_mk1
+        JMP synerr
+c_mk1:  JSR csrc
         LDA #0
         STA CENTRY
         STA CENTRY+1

@@ -1879,7 +1879,35 @@ tt3:    LDA AV
         JSR epop
         STA AV
         STX AV+1
-tt5:    ; both copied to the top, then down to the call's start
+tt5:    LDA CALLTOP             ; both copied to the top, then down to the
+        STA TDS                 ;  call's start; when it calls itself, past
+        LDA CALLTOP+1           ;  its tokens: those stay (0.24)
+        STA TDS+1
+        LDA #0
+        STA TSELF
+        LDA TFT
+        CMP CURDFN
+        BNE tt5a
+        LDA TFT+1
+        CMP CURDFN+1
+        BNE tt5a
+        INC TSELF
+        LDA FULL                ; TB + 4 * (FULL + 1), as talloc_tokens
+        CLC
+        ADC #1
+        ASL
+        ASL
+        TAY
+        LDA #0
+        ADC TB+1
+        STA TDS+1
+        TYA
+        CLC
+        ADC TB
+        STA TDS
+        BCC tt5a
+        INC TDS+1
+tt5a:
         LDA TTOP
         STA TTS
         LDA TTOP+1
@@ -1902,12 +1930,12 @@ tt5:    ; both copied to the top, then down to the call's start
         JSR dupz0
         STA TA
         STX TA+1
-tt6:    SEC                     ; the shift: TTS - CALLTOP
+tt6:    SEC                     ; the shift: TTS - TDS
         LDA TTS
-        SBC CALLTOP
+        SBC TDS
         STA TSH
         LDA TTS+1
-        SBC CALLTOP+1
+        SBC TDS+1
         STA TSH+1
         SEC
         LDA TTOP
@@ -1920,9 +1948,9 @@ tt6:    SEC                     ; the shift: TTS - CALLTOP
         STA MS
         LDA TTS+1
         STA MS+1
-        LDA CALLTOP
+        LDA TDS
         STA MD
-        LDA CALLTOP+1
+        LDA TDS+1
         STA MD+1
         JSR bmove
         SEC
@@ -1973,8 +2001,15 @@ tt8:    LDA TFT                 ; the function's body: its tokens
         LDA TFL
         STA CURDL
         STA XL
+        LDA TSELF
+        BNE tt8a
         JSR tokenize
-        LDA TTOP
+        JMP tt8b
+tt8a:   LDA #0
+        STA TI
+        LDA FULL
+        STA TEND
+tt8b:   LDA TTOP
         STA LOCTOP
         LDA TTOP+1
         STA LOCTOP+1
@@ -2081,8 +2116,9 @@ stmtrange: LDA TI
         STA SDEP
         LDA FULL
         STA TEND
-srg1:   JSR tkat
-        CMP #TT_END
+srg1:   JSR tkz                 ; (the first; from there token by token)
+        JSR tkat
+srg2:   CMP #TT_END
         BEQ srg9
         CMP #TT_LP
         BEQ srgin
@@ -2108,7 +2144,17 @@ srgin:  INC SDEP
         JMP srgn
 srgout: DEC SDEP
 srgn:   INC TI
-        JMP srg1
+        LDA TI
+        CMP TEND
+        BCS srg9
+        LDA Z3                  ; (C clear)
+        ADC #4
+        STA Z3
+        BCC srgn1
+        INC Z3+1
+srgn1:  LDY #0
+        LDA (Z3),Y
+        JMP srg2
 srg9:   LDA TI
         STA SEND
         PLA

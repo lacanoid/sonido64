@@ -19,13 +19,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mml import MMLError, compile_mml, onsets
 
 LOAD = 0x7000                   # cards.s: STK
-ROOM = 0x2C00                   #  STK_END - STK
+ROOM = 0x2700                   #  STK_END - STK
 VERSION = 1
-MAX_CARDS, MAX_BUTTONS = 42, 12
+MAX_CARDS, MAX_BUTTONS = 42, 14
 ROW0, ROW1 = 2, 22              # the rows a card may use
 OPS = {n: i for i, n in enumerate(
-    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE HOLD SPEED RECORD MINE ECHO AB OPEN LIST'.split())}
-T_TEXT, T_BUTTON, T_PIANO, T_NOTE, T_CHORD, T_SHAPE = 1, 2, 3, 4, 5, 6
+    'END PLAY STOP WAIT GO SHOW HIDE SAY MARK KEY ASK HEAR ANSWER WANT RIGHT WRONG SET TAP SCALE HOLD SPEED RECORD MINE ECHO AB OPEN LIST READ ANY'.split())}
+T_TEXT, T_BUTTON, T_PIANO, T_NOTE, T_CHORD, T_SHAPE, T_STAFF = 1, 2, 3, 4, 5, 6, 7
 def shown(s):
     """how many cells a text takes: the fields as wide as they get"""
     wide = lambda m: '' if m[0] == '*' else '0' * (3 if ':' in m[0] else 14 if m[0].upper() == '{TOTAL}' else 2)
@@ -250,10 +250,10 @@ class Stack:
                 fail(w, f'the key {it.key}: a digit, a letter or F1 F2 F4 to F8 (F3 is the map)')
             it.width = 3 + len(it.key) + len(it.label)
             it.acts = acts
-        elif word in ('PIANO', 'NOTE', 'CHORD', 'SHAPE'):
-            it = Item(w, dict(PIANO=T_PIANO, NOTE=T_NOTE, CHORD=T_CHORD, SHAPE=T_SHAPE)[word], group)
+        elif word in ('PIANO', 'NOTE', 'CHORD', 'SHAPE', 'STAFF'):
+            it = Item(w, dict(PIANO=T_PIANO, NOTE=T_NOTE, CHORD=T_CHORD, SHAPE=T_SHAPE, STAFF=T_STAFF)[word], group)
             (it.row,), _ = nums(head, 1)
-            it.col, it.width = (2, 35) if word == 'PIANO' else (0, 40)
+            it.col, it.width = dict(PIANO=(2, 35), STAFF=(34, 5)).get(word, (0, 40))
             if group:
                 fail(w, f'{word}: always shown (no IN)')
         else:
@@ -374,6 +374,23 @@ class Stack:
                 out.append(0xFF if a[0].upper() == 'HEARD' else note(w, a[0], True))
                 if a[0].upper() != 'HEARD' and out[-1] < 0x80 and not P_LOW <= out[-1] <= P_HIGH:
                     fail(w, f'WANT {a[0]}: the piano goes from C-3 to E-5')
+            elif word == 'READ':
+                need(2, 3)
+                low, high = note(w, a[0]), note(w, a[1])
+                if a[2:] and a[2].upper() != 'SHARPS':
+                    fail(w, 'READ LOWEST HIGHEST [SHARPS]')
+                if not P_LOW <= low <= high <= P_HIGH:
+                    fail(w, f'{p}: from low to high, C-3 to E-5')
+                if high - low < 4:
+                    fail(w, f'{p}: at least from C to E')
+                out += bytes([low, high - low + 1, len(a) - 2])
+            elif word == 'ANY':
+                need(2, 12)
+                names = [c.name for c in self.cards]
+                for x in a:
+                    if x.upper() not in names:
+                        fail(w, f'no card {x.upper()}')
+                out += bytes([len(a)] + [names.index(x.upper()) for x in a])
             elif word == 'TAP':
                 need(1)
                 self.phrase(w, a[0])
@@ -438,7 +455,7 @@ class Stack:
                 if v not in ('OFF', 'ON', 'FLIP'):
                     fail(w, 'SET FLAG ON, OFF or FLIP')
                 out += bytes([self.flag(w, a[0]), ('OFF', 'ON', 'FLIP').index(v)])
-            if word in ('GO', 'RIGHT', 'WRONG', 'ANSWER', 'OPEN', 'LIST') and k + 1 < len(parts):
+            if word in ('GO', 'RIGHT', 'WRONG', 'ANSWER', 'OPEN', 'LIST', 'ANY') and k + 1 < len(parts):
                 fail(w, f'{word} ends a script: nothing after it')
         out.append(0)
         return bytes(out), did
@@ -547,10 +564,10 @@ class Stack:
                 for r in range(7):
                     claim(it, it.row + r, it.col, it.width)
                 add(T_PIANO, it, bytes([it.row]))
-            elif it.kind == T_SHAPE:
+            elif it.kind in (T_SHAPE, T_STAFF):
                 for r in range(8):
                     claim(it, it.row + r, it.col, it.width)
-                add(T_SHAPE, it, bytes([it.row]))
+                add(it.kind, it, bytes([it.row]))
             elif it.kind == T_CHORD:
                 claim(it, it.row, it.col, it.width)
                 add(T_CHORD, it, bytes([it.row]))
@@ -632,7 +649,7 @@ class Stack:
                         fail(x.where, f'the key {x.key} plays the piano on this card: a digit or F1 to F8')
                 words = [(wh, a) for wh, did in c.did for a in did]
                 for wh, (op, a) in words:
-                    if op in ('WANT', 'MARK', 'HOLD', 'ECHO', 'RECORD') and not piano:
+                    if op in ('WANT', 'MARK', 'HOLD', 'ECHO', 'RECORD', 'READ') and not piano:
                         fail(wh, f'{op}: no PIANO on this card')
                 self.check_question(c, words)
                 for x in btn:               # (docs/GUI.md: room between things)
@@ -702,8 +719,8 @@ class Stack:
                 last = compile_mml(self.phr[x][3], self.insts)[2]
                 if not P_LOW + low <= last + n <= P_HIGH - high:
                     fail(c.where, f'{c.name}: {x} may end outside the piano, C-3 to E-5')
-        if c.question and not ops & {'RIGHT', 'ANSWER', 'WANT', 'TAP', 'HOLD', 'ECHO'}:
-            fail(c.where, f'{c.name}: a QUESTION with no right answer (RIGHT, ANSWER, WANT, TAP, HOLD or ECHO)')
+        if c.question and not ops & {'RIGHT', 'ANSWER', 'WANT', 'TAP', 'HOLD', 'ECHO', 'READ'}:
+            fail(c.where, f'{c.name}: a QUESTION with no right answer (RIGHT, ANSWER, WANT, TAP, HOLD, ECHO or READ)')
 
 
 def main():

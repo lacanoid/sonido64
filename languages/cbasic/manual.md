@@ -42,11 +42,15 @@ All of BASIC V2 but SAVE and VERIFY:
 - LEN LEFT$ RIGHT$ MID$ STR$ VAL ASC CHR$, + joins strings
 - arrays of numbers, whole numbers and strings: A(100), A%(20,20), A$(5,5,5)
 
-**Not yet**: LOAD of the next program (without the ,1), RS-232 (device 2), SAVE, VERIFY. It says `?CBASIC CANNOT DO THIS YET` with the line.
+`LOAD "NEXT",8` in a program MAKE made goes on with that program, as in BASIC (RUN in the editor cannot: it would load over your text).
+
+**Not there**: RS-232 (device 2), SAVE, VERIFY. It says `?CBASIC CANNOT DO THIS` with the line.
 
 ## A program of its own
 
 `MAKE "MAZE2"` writes the program as machine code, 36 blocks and more; an older file of that name is replaced. It runs without CBASIC: from Bench, CLI or with LOAD and RUN in BASIC. What it printed stays on the screen when it ends; the colours go back.
+
+From CLI: `CBASIC MAZE.BAS MAZE2 /M` makes it and comes back to CLI; without the second name it is MAZE.CMP.
 
 ## Larger programs
 

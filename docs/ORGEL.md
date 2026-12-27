@@ -43,6 +43,7 @@ As on a small synth's step sequencer:
 - **16 steps** (up to 64), a note or a rest or a tie each; **8 patterns**, chained into a song.
 - **Recorded by playing**: in step time (a key a step, SPACE a rest) or live against the click; edited on a grid of the steps.
 - **Played** in a loop at the tempo (40-240 bpm), with SWING; **transposed live**: while it plays, a key on the lower manual moves the whole pattern to that note, so a one-finger bass line plays the song.
+- **The meter**, each pattern's own (METER on the SEQ page: 4/4, 3/4, 2/4, 5/4, 6/8, 7/8, 9/8, 12/8): the grid shows a line before each bar and the beats in grey, at any RATE (7/8 as 2+2+3). It counts nothing by itself: LENGTH says when a pattern ends, and C= with + or - on it goes a bar at a time. In the file it is bits 4 to 6 of the song's first eight bytes, so older files are 4/4.
 - **Saved** with the setup (below); later out as MML text ([MML.md](MML.md)) or a `.MID`.
 
 ## The screen

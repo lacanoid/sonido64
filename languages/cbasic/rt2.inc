@@ -1413,7 +1413,17 @@ rt_load:
         jmp (code)
 @e:     ldx #29                 ; ?LOAD
         jmp (IERROR)
-@no:    jmp c_cant              ; (the next program: not yet)
+; the next program: a made one ends, mk_main starts it (chain; its name FNADR's);
+; in the editor it would load over the text
+@no:    lda made
+        bne *+5
+        jmp c_cant
+        lda M
+        ldx L
+        bne @d
+        lda FA                  ; (no drive given: the last one)
+@d:     sta chain
+        jmp finish
 
 rt_wai2:                        ; WAIT AP,mask
         lda #0

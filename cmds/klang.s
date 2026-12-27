@@ -161,7 +161,7 @@ sid_at_z = sidp                 ;  sidfind.inc and the test too)
 
         .include "klang.r64.inc"      ; (its resource lines: an app, KLANG.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJH #TE"
+        prog_info "+PNCEIDAGKJH #TEI"
         jmp start               ; (SYS comes here; then the piano's KBGLYPH)
 
         .segment "CODE"

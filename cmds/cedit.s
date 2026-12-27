@@ -25,10 +25,17 @@
 ; ===========================================================================
 
         .include "sys.inc"
+        .include "caps.inc"
+        .include "resmem.inc"
         .include "proginfo.inc"
         .include "screen.inc"
 
-.define CEDIT_VERSION "0.01"
+.define CEDIT_VERSION "0.02"
+        .import __OVSCR_LOAD__, __OVFILE_LOAD__, __OVTOOL_LOAD__
+OV_KEEP = MEM_UNDERIO           ; the parts' place, OV_SZ each
+OV_SZ   = 512
+OV_LOAD = __OVSCR_LOAD__
+        .assert __OVFILE_LOAD__ = OV_LOAD+OV_SZ && __OVTOOL_LOAD__ = OV_LOAD+2*OV_SZ, error, "the parts: OV_SZ each"
         .import __RESCODE_LOAD__, __RESCODE_RUN__, __RESCODE_SIZE__
 
 TK_RUN  = $8A                   ; BASIC's tokens
@@ -44,6 +51,7 @@ E_NOTFOUND = 4                  ; BASIC's error numbers
 E_NONAME = 8
 E_ILLQ  = $0E
 E_OOM   = $10
+E_DATA  = $18                   ; ?FILE DATA
 
 LFN     = $7E                   ; our files
 LFN15   = $7F
@@ -133,6 +141,32 @@ start:  lda SC_SIG              ; SCREEN FULL or BITMAP: its part in EDITOR
 :       sta bss-1,x
         dex
         bne :-
+        dec OVN                 ; ($FF)
+        lda R6510               ; the parts under the I/O
+        pha
+        sei
+        lda #$34
+        sta R6510
+        ldx #0
+        .repeat 3, n
+        stx OVS
+        clc
+:       lda OV_LOAD+n*OV_SZ,x
+        sta OV_KEEP+n*OV_SZ,x
+        adc OVS
+        sta OVS
+        lda OV_LOAD+n*OV_SZ+256,x
+        sta OV_KEEP+n*OV_SZ+256,x
+        adc OVS
+        sta OVS
+        inx
+        bne :-
+        lda OVS
+        sta ov_sum+n
+        .endrep
+        pla
+        sta R6510
+        cli
         lda FA                  ; the drive loaded from, 8 if lower
         cmp #8
         bcs :+
@@ -155,7 +189,12 @@ start:  lda SC_SIG              ; SCREEN FULL or BITMAP: its part in EDITOR
         lda TXTTAB+1
         sta P+1
         jsr setend
-        ldx #0
+        res_there               ; EDITOR taken (resmem.inc)
+        bne :+
+        lda RES_MEM
+        ora #RM_EDITOR | RM_IO
+        sta RES_MEM
+:       ldx #0
 @pr:    lda lmsgs,x
         beq @cr
         jsr CHROUT
@@ -178,6 +217,8 @@ ocrnch  = oldv+2
 oqplop  = oldv+4
 ogone   = oldv+6
 bss:
+OVN:    .res 1                  ; the part in SLOT ($FF: none)
+OVS:    .res 1                  ; its sum
 TXMODE: .res 1                  ; $80 text mode
 DEVC:   .res 1                  ; the drive last used
 MFLAG:  .res 1                  ; not 0: MERGE of a PRG going on
@@ -204,6 +245,11 @@ off:    lda IMAIN+1             ; $C003: CEDIT off (if still ours: the
         sta IMAIN,x
         dex
         bpl :-
+        res_there               ; its memory free again (resmem.inc)
+        bne @f2
+        lda RES_MEM
+        and #<~(RM_EDITOR | RM_IO)
+        sta RES_MEM
 @f2:    rts
 
 ; gone: IGONE. At a program's first statement (TXTPTR at TXTTAB+3): a
@@ -282,7 +328,13 @@ main:   lda MFLAG
         ldy SHFLAG              ; C= alone (C= + SHIFT: the case switch)
         cpy #2
         bne @k
-        cmp #$9D                ; C= + CRSR RIGHT (the C= table's $9D)
+        cmp #$89                ; C= + F1, F3, F5, F7 (SHIFT's codes)
+        bcc @k
+        cmp #$8D
+        bcs @c
+        sbc #$88                ; (C clear: $89)
+        jmp page
+@c:     cmp #$9D                ; C= + CRSR RIGHT (the C= table's $9D)
         beq lnend
         cmp #$91                ; C= + CRSR DOWN ($91): the bottom row
         bne @k
@@ -300,7 +352,8 @@ main:   lda MFLAG
 @up:    sty ROW
         sta TYP                 ; (the key: scroll's when no line)
         cpx ROW
-        beq scroll
+        bne @prt
+        jmp scroll
 @prt:   jmp CHROUT
 @ret:   lda #0                  ; the line read from its start
         sta PNTR
@@ -329,119 +382,6 @@ lnend:  ldy LNMX
         sty PNTR
 lnrts:  rts
 
-; scroll: ROW 0: the line before the first on the screen, put at the top
-; (the screen down a row); ROW 24: the one after the last, at the bottom;
-; none after it: the key as it is (an empty row comes in)
-scroll: lda PNTR
-        cmp #40
-        bcc :+
-        sbc #40
-:       sta COL
-        ldx ROW
-@s1:    jsr rownum
-        bcc @s2
-        lda ROW
-        bne @bk
-        inx                     ; down from the top
-        cpx #25
-        bne @s1
-        beq @s0
-@bk:    dex                     ; up from the bottom
-        bpl @s1
-@s0:    lda TYP                 ; none: the key as it is
-        jmp CHROUT
-@s2:    lda ROW
-        beq @s3
-        inc NUM                 ; after it: NUM + 1 or more
-        bne @s3
-        inc NUM+1
-@s3:    jsr findge
-        ldx ROW
-        bne @dn
-        lda PREV+1              ; none before the first: nothing
-        beq lnrts
-        sta P+1
-        lda PREV
-        sta P
-        jsr shdn
-        lda #1                  ; (a second row pushes the rest down)
-        bne @pr
-@dn:    bcs @s0
-        lda #13
-        jsr CHROUT
-        lda #0
-@pr:    sta AUTODN
-        ldx TBLX
-        ldy #0
-        clc
-        jsr PLOT
-        jsr prline
-        ldx ROW                 ; the cursor to the row it was on
-        ldy COL
-        clc
-        jmp PLOT
-
-; rownum: X a row. C clear: a logical line starts there with a number and
-; a space (LINGET reads it, from the screen: TXTPTR is free here), NUM the
-; number. X kept
-rownum: stx SX
-        lda LDTB1,x
-        bpl @no
-        and #3
-        ora HIBASE
-        sta TXTPTR+1
-        lda LDTB2,x
-        sta TXTPTR
-        jsr CHRGOT              ; a digit first (as LIST prints it;
-        bcs @no                 ;  CHRGOT: spaces before it too)
-        jsr LINGET
-        dec TXTPTR+1            ; a space before what follows (TXTPTR - 1:
-        ldy #$FF                ;  256 back, 255 on)
-        lda (TXTPTR),y
-        cmp #' '
-        bne @no
-        clc
-        .byte $24
-@no:    sec
-        ldx SX
-        rts
-
-; findge: P the first line numbered NUM or more (C clear; C set: none,
-; W the program's end), PREV the one before (high byte 0: none)
-findge: lda TXTTAB
-        ldx TXTTAB+1
-        ldy #0
-        sty PREV+1
-@f1:    sta W
-        stx W+1
-        ldy #1
-        lda (W),y
-        beq @no
-        ldy #3
-        lda (W),y
-        cmp NUM+1
-        bne @f2
-        dey
-        lda (W),y
-        cmp NUM
-@f2:    bcs @yes
-        lda W
-        sta PREV
-        stx PREV+1
-        ldy #1
-        lda (W),y
-        tax
-        dey
-        lda (W),y
-        bcc @f1
-@yes:   lda W
-        sta P
-        stx P+1
-        clc
-        rts
-@no:    sec
-        rts
-
 ; prline: the line at P, as LIST prints it (text mode: as it is)
 prline: ldy #2
         lda (P),y
@@ -463,8 +403,7 @@ prline: ldy #2
         cmp #$FF
         beq @p1
         sty SX                  ; a keyword, from BASIC's table
-        sec
-        sbc #$7F
+        sbc #$7E                ; (C clear, from the CMP: $7F)
         tax
         ldy #$FF
 @k1:    dex
@@ -486,26 +425,6 @@ prline: ldy #2
         sta RVS
         sta INSRT
         rts
-
-; shdn: the screen's rows 0-23 down a row (the KERNAL's line copy, as its
-; insert does), row 0 cleared and a line's start
-shdn:   ldx #24
-:       jsr SETPNT              ; PNT row X
-        lda LDTB2-1,x           ; the row above it
-        sta SAL
-        lda LDTB1-1,x
-        jsr MOVLIN
-        lda LDTB1-1,x           ; its link bit too
-        eor LDTB1,x
-        and #$80
-        eor LDTB1,x
-        sta LDTB1,x
-        dex
-        bne :-
-        lda LDTB1
-        ora #$80
-        sta LDTB1
-        jmp CLRLN               ; (X 0)
 
 ; ---------------------------------------------------------------------------
 ; crunch: ICRNCH. A numbered line: text mode keeps it as typed, after the
@@ -664,175 +583,6 @@ mkdev:
         sta BUF+8,x
         rts
 
-; MERGE "NAME": text mode, a text appended after the last line; BASIC
-; mode, a PRG's lines put in by number (BASIC's own line insert, a line
-; at a time from IMAIN: mstep)
-c_merge: ldx #5
-        jsr pname
-        bcs @r
-        bit TXMODE              ; (no name: the drive's, the KERNAL's error)
-        bpl @prg
-        jsr qtop0               ; numbered on from the last line, P to
-@m0:    lda (P),y
-        beq @t
-        iny
-        lda (P),y
-        sta VAL
-        iny
-        lda (P),y
-        sta VAL+1
-        jsr qnext
-        bne @m0
-@t:     jsr tload
-        ldx #E_NOTFOUND
-        bcs @e
-        jmp swal
-@prg:   lda #0                  ; loaded after the program: each line is
-        jsr nam                 ;  taken before the program grows into it
-        ldy #0
-        jsr lfs
-        lda #0
-        ldx VARTAB
-        ldy VARTAB+1
-        stx Q
-        sty Q+1
-        jsr LOAD
-        bcc :+
-        tax
-@e:     jmp (IERROR)
-@r:     rts
-:       inc MFLAG
-mstep:  ldy #1                  ; the next line, or the end
-        lda (Q),y
-        bne @m1
-        sta MFLAG
-        jmp READY
-@m1:    iny
-        lda (Q),y
-        sta LINNUM
-        iny
-        lda (Q),y
-        sta LINNUM+1
-        ldx #0
-@m2:    iny
-        lda (Q),y
-        beq @m3
-        cpx #88                 ; (BUF's size)
-        bcs @m2
-        sta BUF,x
-        inx
-        bne @m2
-@m3:    sta BUF,x
-        tya
-        sec
-        adc Q
-        sta Q
-        bcc :+
-        inc Q+1
-:       txa
-        clc
-        adc #5
-        tay
-        jmp INSLIN
-
-; RENUM [START[,STEP]]: every line, 10,10. BASIC mode: refused (nothing
-; changed, the line shown) if a line uses a line's number (GOTO, GOSUB,
-; THEN, RUN, LIST, GO TO with a digit after it, not in quotes or a REM):
-; the numbers in the program are not changed (no room in 2 KB)
-c_renum: ldx #5
-        lda #10
-        jsr rnum                ; START
-        sta VAL
-        sty VAL+1
-        jsr bskip
-        beq :+
-        cmp #','
-        bne @syn
-        inx
-:       lda #10                 ; STEP (at the end: 10)
-        jsr rnum
-        sta STEP
-        sty STEP+1
-        ora STEP+1
-        beq @syn
-        jsr bskip
-        bne @syn
-        sta FIX                 ; (0) checked first, then changed
-@ps:    jsr qtop
-        lda VAL
-        sta NUM
-        lda VAL+1
-        sta NUM+1
-@r1:    lda (P),y
-        bne @r4
-        bit FIX                 ; the end: checked, then changed, done
-        bmi @r2
-        sec
-        ror FIX
-        bmi @ps
-@r2:    jmp swal
-@syn:   ldx #E_ILLQ
-        jmp (IERROR)
-@r4:    lda NUM+1               ; 63999 at most
-        cmp #$FA
-        bcs @syn
-        bit FIX
-        bmi @wr
-        bit TXMODE
-        bmi @add
-        ldy #3                  ; BASIC mode, the check: a line's numbers
-@b:     iny
-@b1:    lda (P),y
-        beq @add
-        cmp #'"'
-        bne @t
-@q:     iny                     ; quotes skipped
-        lda (P),y
-        beq @add
-        cmp #'"'
-        bne @q
-        beq @b
-@t:     cmp #TK_REM
-        beq @add
-        ldx #njt-1
-:       cmp jtk,x
-        beq @j
-        dex
-        bpl :-
-        bmi @b
-@j:     iny                     ; spaces, TO, - after it
-        lda (P),y
-        cmp #' '
-        beq @j
-        cmp #TK_TO
-        beq @j
-        cmp #TK_MINUS
-        beq @j
-        eor #'0'                ; a digit: refused
-        cmp #10
-        bcs @b1
-        ldx #m_goto-msgs
-        jsr pmsg
-        jsr prline
-        jmp crsw
-@wr:    iny
-        lda NUM
-        sta (P),y
-        iny
-        lda NUM+1
-        sta (P),y
-@add:   clc
-        lda NUM
-        adc STEP
-        sta NUM
-        lda NUM+1
-        adc STEP+1
-        sta NUM+1
-        bcs @syn                ; (past 65535)
-        jsr qnext
-        jmp @r1
-jtk:    .byte $89, $8D, $A7, TK_RUN, $9B, $CB   ; GOTO GOSUB THEN RUN LIST GO
-njt     = * - jtk
 rnum:   sta LINNUM              ; a number at BUF,X (A/Y), else A (0-255)
         lda #0
         sta LINNUM+1
@@ -923,6 +673,94 @@ m_q:    .byte ' ', '"'|$80
 m_yn:   str "? Y/N "
 m_on:   .byte '"', " ON", ' '|$80
 m_goto: str "?GOTO IN "
+
+; ---------------------------------------------------------------------------
+; the parts swapped in (SLOT, docs/CEDIT.md): X the part, and on to it
+
+OV_SCR  = 0                     ; the listing scrolled, the pages
+OV_FILE = 1                     ; text files
+OV_TOOL = 2                     ; RENUM, a program merged
+
+scroll: ldx #OV_SCR
+        jsr ovl
+        jmp o_scroll
+page:   ldx #OV_SCR             ; (A: C= + F's number)
+        jsr ovl
+        jmp edpage
+tload:  ldx #OV_FILE
+        jsr ovl
+        jmp o_tload
+tsave:  ldx #OV_FILE
+        jsr ovl
+        jmp o_tsave
+c_merge: ldx #5
+        jsr pname
+        bcs @r                  ; (no name: the drive's, the KERNAL's error)
+        bit TXMODE
+        bpl @p
+        ldx #OV_FILE
+        jsr ovl
+        jmp mtext
+@p:     ldx #OV_TOOL
+        jsr ovl
+        jmp mprg
+@r:     rts
+mstep:  ldx #OV_TOOL
+        jsr ovl
+        jmp o_mstep
+c_renum: ldx #OV_TOOL
+        jsr ovl
+        jmp o_renum
+ierr:   jmp (IERROR)
+
+; ovl: part X in SLOT, from the RAM under the I/O (OV_SZ each), unless it is
+; there. A, Y kept. One written over: ?FILE DATA ERROR
+ovl:    cpx OVN
+        beq @r
+        stx OVN
+        pha
+        tya
+        pha
+        lda ov_hi,x
+        sta @a+2
+        sta @b+2
+        inc @b+2
+        lda R6510
+        pha
+        sei
+        lda #$34
+        sta R6510
+        ldx #0
+        stx OVS
+        clc                     ; (summed as the loader did)
+@a:     lda OV_KEEP,x
+        sta SLOT,x
+        adc OVS
+        sta OVS
+@b:     lda OV_KEEP+256,x
+        sta SLOT+256,x
+        adc OVS
+        sta OVS
+        inx
+        bne @a
+        pla
+        sta R6510
+        cli
+        ldx OVN
+        lda OVS
+        cmp ov_sum,x
+        beq @k
+        ldx #$FF                ; a program wrote over it: an error, no crash
+        stx OVN
+        ldx #E_DATA
+        jmp (IERROR)
+@k:
+        pla
+        tay
+        pla
+@r:     rts
+ov_hi:  .byte >OV_KEEP, >OV_KEEP+2, >OV_KEEP+4
+ov_sum: .res 3                  ; the parts' sums (the loader)
 
 ; ---------------------------------------------------------------------------
 ; names, drives, files
@@ -1085,10 +923,273 @@ cmd15:  ror QT
         dec LDTND               ; 15 out of the KERNAL's table, not closed
 @y:     rts                     ;  (the drive would close every file)
 
+; getrem: the file kept to WORK (none: MISSING FILE NAME)
+getrem: ldx #E_NONAME
+        lda REMLEN
+        bne grcopy
+        jmp ierr
+grcopy: lda REMDEV
+        sta DEVX
+        ldy REMLEN
+        sty WLEN
+:       lda REM-1,y
+        sta WORK+1,y
+        dey
+        bne :-
+        rts
+
+
+; setend: VARTAB, ARYTAB, STREND = P + 2 (P the end's 0 0), FRETOP =
+; MEMSIZ (as CLR)
+setend: lda P
+        clc
+        adc #2
+        ldx P+1
+        bcc :+
+        inx
+:       sta VARTAB
+        stx VARTAB+1
+        sta ARYTAB
+        stx ARYTAB+1
+        sta STREND
+        stx STREND+1
+        lda MEMSIZ
+        sta FRETOP
+        lda MEMSIZ+1
+        sta FRETOP+1
+        rts
+
+; ---------------------------------------------------------------------------
+; the parts, run at SLOT (kept under the I/O, $D000 up, by the loader)
+
+        .segment "OVSCR"
+SLOT:
+; scroll: ROW 0: the line before the first on the screen, put at the top
+; (the screen down a row); ROW 24: the one after the last, at the bottom;
+; none after it: the key as it is (an empty row comes in)
+o_scroll: lda PNTR
+        cmp #40
+        bcc :+
+        sbc #40
+:       sta COL
+        ldx ROW
+@s1:    jsr rownum
+        bcc @s2
+        lda ROW
+        bne @bk
+        inx                     ; down from the top
+        cpx #25
+        bne @s1
+        beq @s0
+@bk:    dex                     ; up from the bottom
+        bpl @s1
+@s0:    lda TYP                 ; none: the key as it is
+        jmp CHROUT
+@s2:    lda ROW
+        beq @s3
+        inc NUM                 ; after it: NUM + 1 or more
+        bne @s3
+        inc NUM+1
+@s3:    jsr findge
+        ldx ROW
+        bne @dn
+        lda PREV+1              ; none before the first: nothing
+        bne :+
+        rts
+:       sta P+1
+        lda PREV
+        sta P
+        jsr shdn
+        lda #1                  ; (a second row pushes the rest down)
+        bne @pr
+@dn:    bcs @s0
+        lda #13
+        jsr CHROUT
+        lda #0
+@pr:    sta AUTODN
+        ldx TBLX
+        ldy #0
+        clc
+        jsr PLOT
+        jsr prline
+        ldx ROW                 ; the cursor to the row it was on
+        ldy COL
+        clc
+        jmp PLOT
+
+; rownum: X a row. C clear: a logical line starts there with a number and
+; a space (LINGET reads it, from the screen: TXTPTR is free here), NUM the
+; number. X kept
+rownum: stx SX
+        lda LDTB1,x
+        bpl @no
+        and #3
+        ora HIBASE
+        sta TXTPTR+1
+        lda LDTB2,x
+        sta TXTPTR
+        jsr CHRGOT              ; a digit first (as LIST prints it;
+        bcs @no                 ;  CHRGOT: spaces before it too)
+        jsr LINGET
+        dec TXTPTR+1            ; a space before what follows (TXTPTR - 1:
+        ldy #$FF                ;  256 back, 255 on)
+        lda (TXTPTR),y
+        cmp #' '
+        bne @no
+        clc
+        .byte $24
+@no:    sec
+        ldx SX
+        rts
+
+; findge: P the first line numbered NUM or more (C clear; C set: none,
+; W the program's end), PREV the one before (high byte 0: none)
+findge: lda TXTTAB
+        ldx TXTTAB+1
+        ldy #0
+        sty PREV+1
+@f1:    sta W
+        stx W+1
+        ldy #1
+        lda (W),y
+        beq @no
+        ldy #3
+        lda (W),y
+        cmp NUM+1
+        bne @f2
+        dey
+        lda (W),y
+        cmp NUM
+@f2:    bcs @yes
+        lda W
+        sta PREV
+        stx PREV+1
+        ldy #1
+        lda (W),y
+        tax
+        dey
+        lda (W),y
+        bcc @f1
+@yes:   lda W
+        sta P
+        stx P+1
+        clc
+        rts
+@no:    sec
+        rts
+
+; shdn: the screen's rows 0-23 down a row (the KERNAL's line copy, as its
+; insert does), row 0 cleared and a line's start
+shdn:   ldx #24
+:       jsr SETPNT              ; PNT row X
+        lda LDTB2-1,x           ; the row above it
+        sta SAL
+        lda LDTB1-1,x
+        jsr MOVLIN
+        lda LDTB1-1,x           ; its link bit too
+        eor LDTB1,x
+        and #$80
+        eor LDTB1,x
+        sta LDTB1,x
+        dex
+        bne :-
+        lda LDTB1
+        ora #$80
+        sta LDTB1
+        jmp CLRLN               ; (X 0)
+
+
+; the lines as edpage.inc wants them (P the one in hand)
+EPK     = SY
+EPN     = STV
+        .include "edpage.inc"
+ed_first: jsr qtop
+edat:   ldy #1                  ; C set: the end
+        lda (P),y
+        eor #$FF
+        cmp #$FF
+        rts
+ed_next: jsr qnext
+        jmp edat
+ed_end: lda #$FF
+        sta NUM
+        sta NUM+1
+        jsr findge
+        lda W
+        sta P
+        lda W+1
+        sta P+1
+        rts
+ed_prev: lda TXTTAB             ; the line whose link is P
+        ldx TXTTAB+1
+        cmp P
+        bne @l
+        cpx P+1
+        beq edno
+@l:     sta W
+        stx W+1
+        ldy #1
+        lda (W),y
+        tax
+        dey
+        lda (W),y
+        cmp P
+        bne @l
+        cpx P+1
+        bne @l
+        lda W
+        sta P
+        lda W+1
+        sta P+1
+        clc
+        rts
+ed_top: ldx #0                  ; a line on the screen, from the top
+@s:     jsr rownum
+        bcc edf
+        inx
+        cpx #25
+        bne @s
+edno:   sec
+        rts
+ed_bot: ldx #24                 ;  or from the bottom
+@s:     jsr rownum
+        bcc edf
+        dex
+        bpl @s
+        sec
+        rts
+edf:    jmp findge
+ed_full: lda EPN
+        cmp #24
+        rts
+ed_show = prline
+
+        .res OV_SZ - (* - SLOT)
+        .segment "OVFILE"
+SLOT1:
+; mtext: MERGE in text mode: a text appended after the last line, numbered
+; on from it, P to
+mtext:  jsr qtop0
+@m0:    lda (P),y
+        beq @t
+        iny
+        lda (P),y
+        sta VAL
+        iny
+        lda (P),y
+        sta VAL+1
+        jsr qnext
+        bne @m0
+@t:     jsr tload
+        ldx #E_NOTFOUND
+        bcc :+
+        jmp ierr
+:       jmp swal
+
 ; tload: the text file WORK ("NAME,S,R") read into lines from P on,
 ; numbered from VAL + 10 by 10: CR ends a line, LF dropped, 250 bytes at most
 ; a line. C set: not opened (the drive's answer in STB, not printed)
-tload:  lda #'S'                ; a SEQ, else a USR (VAL, FIX: qtop0)
+o_tload: lda #'S'                ; a SEQ, else a USR (VAL, FIX: qtop0)
 @ty:    sta TYP
         lda #'R'
         jsr open2
@@ -1180,27 +1281,12 @@ tload:  lda #'S'                ; a SEQ, else a USR (VAL, FIX: qtop0)
         ldx #E_OOM
         bit FIX
         bpl :+
-ierr:   jmp (IERROR)
+        jmp (IERROR)
 :       clc
         rts
 
-; getrem: the file kept to WORK (none: MISSING FILE NAME)
-getrem: ldx #E_NONAME
-        lda REMLEN
-        beq ierr
-grcopy: lda REMDEV
-        sta DEVX
-        ldy REMLEN
-        sty WLEN
-:       lda REM-1,y
-        sta WORK+1,y
-        dey
-        bne :-
-        rts
-
-
 ; tsave: the lines' text to WORK as REMTYPE (SEQ, USR), CR after each
-tsave:  lda REMTYPE
+o_tsave: lda REMTYPE
         sta TYP
         lda #'W'
         jsr open2
@@ -1232,22 +1318,156 @@ tsave:  lda REMTYPE
 @x:     jsr close
         jmp nonam
 
-; setend: VARTAB, ARYTAB, STREND = P + 2 (P the end's 0 0), FRETOP =
-; MEMSIZ (as CLR)
-setend: lda P
-        clc
-        adc #2
-        ldx P+1
+
+        .res OV_SZ - (* - SLOT1)
+        .segment "OVTOOL"
+SLOT2:
+; mprg: MERGE "NAME" in BASIC mode, a PRG's lines put in by number (BASIC's own line insert, a line
+; at a time from IMAIN: mstep)
+mprg:   lda #0                  ; loaded after the program: each line is
+        jsr nam                 ;  taken before the program grows into it
+        ldy #0
+        jsr lfs
+        lda #0
+        ldx VARTAB
+        ldy VARTAB+1
+        stx Q
+        sty Q+1
+        jsr LOAD
         bcc :+
+        tax
+        jmp (IERROR)
+:       inc MFLAG
+o_mstep: ldy #1                  ; the next line, or the end
+        lda (Q),y
+        bne @m1
+        sta MFLAG
+        jmp READY
+@m1:    iny
+        lda (Q),y
+        sta LINNUM
+        iny
+        lda (Q),y
+        sta LINNUM+1
+        ldx #0
+@m2:    iny
+        lda (Q),y
+        beq @m3
+        cpx #88                 ; (BUF's size)
+        bcs @m2
+        sta BUF,x
         inx
-:       sta VARTAB
-        stx VARTAB+1
-        sta ARYTAB
-        stx ARYTAB+1
-        sta STREND
-        stx STREND+1
-        lda MEMSIZ
-        sta FRETOP
-        lda MEMSIZ+1
-        sta FRETOP+1
-        rts
+        bne @m2
+@m3:    sta BUF,x
+        tya
+        sec
+        adc Q
+        sta Q
+        bcc :+
+        inc Q+1
+:       txa
+        clc
+        adc #5
+        tay
+        jmp INSLIN
+
+; RENUM [START[,STEP]]: every line, 10,10. BASIC mode: refused (nothing
+; changed, the line shown) if a line uses a line's number (GOTO, GOSUB,
+; THEN, RUN, LIST, GO TO with a digit after it, not in quotes or a REM):
+; the numbers in the program are not changed (no room in 2 KB)
+o_renum: ldx #5
+        lda #10
+        jsr rnum                ; START
+        sta VAL
+        sty VAL+1
+        jsr bskip
+        beq :+
+        cmp #','
+        bne @syn
+        inx
+:       lda #10                 ; STEP (at the end: 10)
+        jsr rnum
+        sta STEP
+        sty STEP+1
+        ora STEP+1
+        beq @syn
+        jsr bskip
+        bne @syn
+        sta FIX                 ; (0) checked first, then changed
+@ps:    jsr qtop
+        lda VAL
+        sta NUM
+        lda VAL+1
+        sta NUM+1
+@r1:    lda (P),y
+        bne @r4
+        bit FIX                 ; the end: checked, then changed, done
+        bmi @r2
+        sec
+        ror FIX
+        bmi @ps
+@r2:    jmp swal
+@syn:   ldx #E_ILLQ
+        jmp (IERROR)
+@r4:    lda NUM+1               ; 63999 at most
+        cmp #$FA
+        bcs @syn
+        bit FIX
+        bmi @wr
+        bit TXMODE
+        bmi @add
+        ldy #3                  ; BASIC mode, the check: a line's numbers
+@b:     iny
+@b1:    lda (P),y
+        beq @add
+        cmp #'"'
+        bne @t
+@q:     iny                     ; quotes skipped
+        lda (P),y
+        beq @add
+        cmp #'"'
+        bne @q
+        beq @b
+@t:     cmp #TK_REM
+        beq @add
+        ldx #njt-1
+:       cmp jtk,x
+        beq @j
+        dex
+        bpl :-
+        bmi @b
+@j:     iny                     ; spaces, TO, - after it
+        lda (P),y
+        cmp #' '
+        beq @j
+        cmp #TK_TO
+        beq @j
+        cmp #TK_MINUS
+        beq @j
+        eor #'0'                ; a digit: refused
+        cmp #10
+        bcs @b1
+        ldx #m_goto-msgs
+        jsr pmsg
+        jsr prline
+        jmp crsw
+@wr:    iny
+        lda NUM
+        sta (P),y
+        iny
+        lda NUM+1
+        sta (P),y
+@add:   clc
+        lda NUM
+        adc STEP
+        sta NUM
+        lda NUM+1
+        adc STEP+1
+        sta NUM+1
+        bcs @syn                ; (past 65535)
+        jsr qnext
+        jmp @r1
+jtk:    .byte $89, $8D, $A7, TK_RUN, $9B, $CB   ; GOTO GOSUB THEN RUN LIST GO
+njt     = * - jtk
+        .res OV_SZ - (* - SLOT2)
+        .assert SLOT1 = SLOT && SLOT2 = SLOT, error, "the slot"

@@ -50,7 +50,7 @@ SPR_WHITE  = $2840              ;  on a white one
 CH_BLOCK   = $A0                ; a paper cell
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
 
-STK      = $7400                ; the stack, 11 KB at most (tools/stack.py:
+STK      = $7900                ; the stack, 9.75 KB at most (tools/stack.py:
 STK_END  = $A000                ;  ROOM); its file says STK_LD, its places
 STK_LD   = $7000                ;  count from its start
 ; its header (tools/stack.py, build)
@@ -84,6 +84,7 @@ T_PIANO  = 3
 T_NOTE   = 4
 T_CHORD  = 5
 T_SHAPE  = 6
+T_STAFF  = 7
 RC_MAX   = 8                    ; RECORD: notes at most
 RC_END   = 75                   ;  frames without one: done
 SH_MAX   = 16                   ; SHAPE: notes across, rows
@@ -97,7 +98,7 @@ P_TRK    = 8                    ; its tracks, from STK
 NTRK     = 4
 
 MAX_CARDS = 42
-MAX_BTN  = 12
+MAX_BTN  = 14
 NFLAG    = 8                    ; the flags: NAMES, KEYS, LIGHTS, SNAP, STEPS,
                                 ;  INTERVAL, ARP
 FL_NAMES = 0
@@ -190,7 +191,7 @@ sid_of_z = zt
 
         .include "cards.r64.inc"        ; (its resource lines: CARDS.R64)
         .segment "EXEHDR"               ; 10 SYS ..., then the letters
-        prog_info "+PNCEIDAGKJH #TE"
+        prog_info "+PNCEIDAGKJH #TEI"
 
         .segment "CODE"
 
@@ -284,6 +285,7 @@ loop:   lda frame
         jsr note_show
         jsr chord_show
         jsr shape_show
+        jsr staff_step
         jsr rc_step
         jsr mo_step
         jsr script_step
@@ -388,6 +390,7 @@ go_card:
         bpl :-
         sta sc_on
         sta want_on
+        sta st_rd
         sta tp_on
         sta rc_st
         sta sh_n
@@ -600,6 +603,7 @@ ops:    .word 0, op_play, sq_stop, op_wait, op_go, op_show, op_hide, op_say
         .word is_right, is_wrong, op_set, op_tap
         .word op_scale, op_hold, op_speed
         .word op_record, op_mine, op_echo, op_ab, op_open, op_list
+        .word op_read, op_any
 NOPS = (* - ops) / 2
 
 ; sc_byte: A = the script's next byte; sc_next: past it (A kept)
@@ -1117,6 +1121,7 @@ mul16:  sta tp_a
         bne @b
         rts
 
+        .segment "HICODE"
 ; rnd: A = 0 to A-1, by chance (the raster, the frames, the last one)
 rnd:    sta rn_n
         lda seed
@@ -1145,6 +1150,7 @@ count:  ldx #0
         bcc :--
         tya
         rts
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; The phrases: MIDIPLAY's compact form (docs/MIDI.md), 96 ticks a quarter,
@@ -1412,6 +1418,137 @@ nr_new: ldx nr_a
 :       sta sh_nt,x
         inc sh_n
 @r:     rts
+
+; ---------------------------------------------------------------------------
+; STAFF: the notes sounding on a grand staff (common/staff.inc), in sprites
+; 4-6 at the right of the card; READ's note until the next one. What LIGHTS
+; hides on the piano (a question's phrase) it does not show either
+
+        .segment "HICODE"
+ST_COL   = 35
+ST_ROW   = 0
+ST_ROWV  = st_rowv
+ST_SN    = 4
+ST_SPR   = $2880
+st_buf   = ch_names             ; (256: the chooser's, never at once)
+.define ST_CODE "HICODE"
+.define ST_CODE2 "HICODE"
+.define ST_RODATA "RODATA"
+.define ST_BSS "BSS"
+        .pushseg
+        .include "staff.inc"
+        .popseg
+
+it_staff:
+        asl a
+        asl a
+        asl a
+        sta st_rowv
+        lda #1
+        sta st_here
+        lda #PTR_BIT|ST_BITS
+        sta st_keep
+        jmp st_on
+
+staff_step:                     ; (once a frame)
+        lda st_here
+        beq @r
+        lda map_on
+        beq @on
+        lda st_vis              ; the map over it
+        beq @r
+        lda #0
+        sta st_vis
+        php
+        sei
+        lda VIC_SPREN
+        and #<~ST_BITS
+        sta VIC_SPREN
+        plp
+@r:     rts
+@on:    ldx #INSTR_NV-1
+@v:     ldy #0
+        lda v_state,x
+        cmp #1
+        bne :+
+        lda v_ch,x              ; (as lights')
+        beq @k
+        lda fl+FL_LIGHTS
+        beq :+
+@k:     ldy v_key,x
+:       tya
+        cmp st_k,x
+        beq :+
+        sta st_k,x
+        inc st_chg
+:       dex
+        bpl @v
+        lda st_vis
+        eor #1
+        ora st_chg
+        beq @r
+        lda #1
+        sta st_vis
+        jmp staff
+
+st_has: lda st_n                ; note st_n shown? (X, Y free)
+        cmp st_rd
+        beq @y
+        ldx #INSTR_NV-1
+:       cmp st_k,x
+        beq @y
+        dex
+        bpl :-
+        lda #0
+        rts
+@y:     lda #1
+        rts
+
+; READ low, how many, 1: the black ones too: a note by chance on the staff,
+; not the one before, to be played
+op_read:
+        jsr sc_byte
+        sta rd_lo
+        jsr sc_byte
+        sta rd_n
+        jsr sc_byte
+        sta rd_sh
+@a:     lda rd_n
+        jsr rnd
+        clc
+        adc rd_lo
+        cmp st_rd
+        beq @a
+        tay
+        ldx rd_sh
+        bne @ok
+        sec                     ; a black one?
+:       sbc #12
+        bcs :-
+        adc #12
+        tax
+        lda st_d,x
+        bmi @a
+@ok:    sty st_rd
+        inc st_chg
+        lda #0
+        sta ec_n
+        tya
+        jmp want_a
+
+; ANY n, cards: to one of them by chance, not this one
+op_any: jsr sc_byte
+        sta rd_n
+@a:     lda rd_n
+        jsr rnd
+        tay
+        lda (scp),y
+        cmp cur
+        beq @a
+        ldx #0
+        stx sc_on
+        jmp go_card
+        .segment "CODE"
 
 ; ---------------------------------------------------------------------------
 ; The user's notes: the C64's keys (KLANG's places), the mouse
@@ -2044,6 +2181,9 @@ draw_items:
         sta n_on
         sta c_on
         sta sh_on
+        sta st_here
+        ldx #PTR_BIT
+        stx st_keep
         ldx #NPK-1
 :       sta pk_off,x
         dex
@@ -2084,7 +2224,7 @@ draw_items:
         lda (ip),y              ; its group shown?
         and shown
         beq @nx
-        cpx #T_SHAPE+1
+        cpx #T_STAFF+1
         bcs @nx                 ; (a newer stack's)
         lda it_hi-1,x
         sta sc_jmp+1
@@ -2103,8 +2243,8 @@ draw_items:
         bne @i
 @r:     rts
 @do:    jmp (sc_jmp)
-it_lo:  .byte <it_text, <it_btn, <it_piano, <it_note, <it_chord, <it_shape
-it_hi:  .byte >it_text, >it_btn, >it_piano, >it_note, >it_chord, >it_shape
+it_lo:  .byte <it_text, <it_btn, <it_piano, <it_note, <it_chord, <it_shape, <it_staff
+it_hi:  .byte >it_text, >it_btn, >it_piano, >it_note, >it_chord, >it_shape, >it_staff
 
 ; it_text: row, column, colour, the text: 0 its end, 1 a new line, 2 the
 ; highlight on or off, 3 and 4 the right answers, the questions
@@ -2463,7 +2603,11 @@ lights: ldx #0
 @v:     ldy #0
         cpx nvoices
         jcs @no
-        lda p_on
+        cpx #ST_SN-1            ; (4-6: the staff's, when the card has one)
+        bcc :+
+        lda st_here
+        jne @no
+:       lda p_on
         jeq @no
         lda map_on
         jne @no
@@ -2543,11 +2687,11 @@ lights: ldx #0
         php                     ; (the pointer's bits: the IRQ's too)
         sei
         lda VIC_SPRXHI
-        and #PTR_BIT
+        and st_keep
         ora lt_hi
         sta VIC_SPRXHI
         lda VIC_SPREN
-        and #PTR_BIT
+        and st_keep
         ora lt_en
         sta VIC_SPREN
         plp
@@ -4411,8 +4555,19 @@ FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
         .byte $FF, $FE, 0
         .endrep
         .res 64-45
+st_spr: .res 192                ; the staff's (staff.inc)
+        .assert st_spr = ST_SPR, error, "ST_SPR"
 
         .segment "BSS"
+st_here:   .res 1               ; STAFF on the card, 8 x its row, 1: shown
+st_rowv:   .res 1
+st_vis:    .res 1
+st_keep:   .res 1               ; (lights) the sprites that are not its own
+st_k:      .res INSTR_NV        ; the notes shown (0: none); READ's
+st_rd:     .res 1
+rd_lo:     .res 1
+rd_n:      .res 1
+rd_sh:     .res 1
 drive:     .res 1
 adrive:    .res 1               ; the drive from /Dn (0: none)
 ta_d:      .res 1               ; (take_args)

@@ -266,6 +266,7 @@ SNGFLT  = $B3A2                 ; FAC = Y (0-255)
 ; number in memory is 5 bytes (MFLPT), its address in A (low) and Y
 ; (high), for MOVMF in X (low) and Y. An error (overflow, division by
 ; zero, illegal quantity) goes to ERROR, through IERROR, X its number
+FADDH   = $B849                 ; FAC = FAC + 0.5
 FSUB    = $B850                 ; FAC = mem - FAC
                                 ; reads: FAC $61-$66, FACOV $70, BITS $68 (0,
                                 ;   as BASIC keeps it), the number at A/Y
@@ -774,6 +775,8 @@ MEM_TPA         = $0801         ; the transient program area (TXTTAB-MEMSIZ
 MEM_TPA_END     = $9FFF         ; as BASIC starts)
 MEM_UNDERBASIC  = $A000         ; the RAM under BASIC's ROM
 MEM_UNDERBASIC_END = $BFFF
+MEM_UNDERIO     = $D000         ; the RAM under the I/O (what is above it is
+MEM_UNDERIO_END = $DCFF         ; the core's: MEM_CLIP, MEM_BATKEEP)
 MEM_CLIP        = $DD00         ; (our name) the clipboard's RAM clip, a page
 MEM_CLIP_END    = $DDFF         ; under the I/O (docs/CLIPBOARD.md)
 MEM_BATKEEP     = $DFA7         ; (our name) CLI's batch state kept, in the

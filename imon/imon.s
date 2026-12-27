@@ -71,7 +71,7 @@ LINE_MAX   = 88                 ; BUF holds 89 with the $00
 .ifdef AMON
         prog_info "+PNCEIODAXTKLH #TKLCNHR"
 .else
-        prog_info "+PNCEIODATKLH #TKL"
+        prog_info "+PNCEIODATKXLH #TKL"
 .endif
 
 .ifdef AMON

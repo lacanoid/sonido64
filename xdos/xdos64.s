@@ -29,9 +29,10 @@
         .include "sys.inc"
         .include "proginfo.inc"
         .include "caps.inc"
+        .include "resmem.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.31"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.32"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -1007,8 +1008,33 @@ caps:   jsr det_mach
         sta CAP_MACH
         lda #CK_MACH | CK_TYPE
         .endif
+        ora #CK_MEM
         sta CAP_KNOWN
+
+; what is resident (RES_MEM): the core's own, and what was there before it:
+; SCREEN (its page's "SC"), CEDIT (IMAIN in EDITOR)
+        ldx #RM_KEEP | RM_CORE | RM_NUC | RM_KERNAL
+        lda DRIVER0+5
+        cmp #'S'
+        bne @ce
+        lda DRIVER0+6
+        cmp #'C'
+        bne @ce
+        inx                     ; (RM_EDITOR)
+        lda DRIVER0+5+21        ; (SC_PART, screen.inc)
+        cmp #1                  ;  the bitmap's: under the I/O too
+        bne @set
+        ldx #RM_KEEP | RM_CORE | RM_NUC | RM_KERNAL | RM_EDITOR | RM_IO
+        bne @set
+@ce:    lda IMAIN+1
+        cmp #>MEM_EDITOR
+        bcc @set
+        cmp #>MEM_DRIVERS
+        bcs @set
+        inx
+@set:   stx RES_MEM
         rts
+        .assert RM_EDITOR = 1, error, "RM_EDITOR: bit 0"
 
 det_p = dst                     ; (detect.inc: the copying is done)
         .include "detect.inc"
@@ -5136,6 +5162,7 @@ su_free:
 ; program's # letters (at MEM_TPA) say C, N or H; else NMINV the KERNAL's
 ; again when ours (a program before armed it; DEV: armed anyway, the dump)
 su_arm2:
+        jsr rm_ck               ; (what it writes over: asked first)
         lda #'#'
         sta pi_w
         jsr su_ar
@@ -5176,6 +5203,101 @@ su_tr:  ror R6510
         ror R6510
         brk
 su_lt:  .byte "CNH"
+
+; rm_ck: the program just loaded against what is resident (RES_MEM,
+; docs/SYS.md, Memory taken): its # letters KCNHI. One with X knows the
+; core (K, C, N, H are its business); one with E is stepped aside for, I
+; too. Else the bottom line asks (the KERNAL is out: written and read
+; here): Y runs it; N leaves an empty program in its place, so
+; the shell comes back
+rm_ck:  lda RES_MEM
+        sta rm_m
+        lda #'X'                ; (pi_w: '+')
+        jsr rm_has
+        bcs :+
+        lda #RM_IO
+        and rm_m
+        sta rm_m
+:       lda #'#'
+        sta pi_w
+        lda #'E'
+        jsr rm_has
+        bcs :+
+        lda #<~RM_IO
+        and rm_m
+        sta rm_m
+:       ldx #RM_LN-1            ; the letters that hit stay in the line
+@l:     stx su_k
+        lda rm_lb,x
+        and rm_m
+        beq @n
+        lda rm_tl,x
+        jsr rm_has
+        ldx su_k
+        bcs @n
+        inc rm_n
+        bne @h
+@n:     lda #' '
+        sta rm_tl,x
+@h:     dex
+        bpl @l
+        lda rm_n
+        beq rm_r
+        ldy #RM_TN-1            ; the screen's bottom line, and its colours
+:       lda rm_t,y
+        and #$3F                ; (its screen code, reversed)
+        ora #$80
+        sta RM_AT,y
+        lda COLOR
+        sta RM_AT+$D400,y
+        dey
+        bpl :-
+@k:     lda #$F7                ; Y?
+        ldx #$02
+        jsr rm_key
+        beq @up
+        lda #$EF                ; N?
+        ldx #$80
+        jsr rm_key
+        bne @k
+        lda #0                  ; an empty program (its link 0)
+        sta MEM_TPA+1
+        sta MEM_TPA
+@up:    lda #0                  ; the keys let go, a while long
+        sta CIA1
+        ldy #40
+:       lda CIA1+1
+        cmp #$FF
+        bne @up
+        dex
+        bne :-
+        dey
+        bne :-
+        lda #$7F
+        sta CIA1
+        ldy #RM_TN-1
+        lda #' '
+:       sta RM_AT,y
+        dey
+        bpl :-
+rm_r:   rts
+rm_has: ldx #<MEM_TPA
+        stx uci_ptr
+        ldx #>MEM_TPA
+        stx uci_ptr+1
+        jmp pi_has
+rm_key: sta CIA1                ; Z set: the key (A the column, X the bit)
+        txa
+        and CIA1+1
+        rts
+RM_AT = $0400 + 24*40
+rm_m:   .byte 0                 ; (all as new each time: SULIB is fetched)
+rm_n:   .byte 0
+rm_lb:  .byte RM_KEEP, RM_CORE, RM_NUC, RM_KERNAL, RM_IO
+RM_LN = * - rm_lb
+rm_t:   .byte "MEMORY IN USE! RUN IT? Y/N "
+rm_tl:  .byte "KCNHI"
+RM_TN = * - rm_t
 
 su_bad: lda #SUE_SLOT
         sec

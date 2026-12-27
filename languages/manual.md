@@ -128,6 +128,29 @@ READ *, AGE
 PRINT *, 'NEXT YEAR YOU WILL BE', AGE + 1
 ```
 
+## Neat columns: FORMAT
+
+A FORMAT says how wide each number is, so that columns line up:
+
+```
+REAL M
+M = 100
+DO Y = 1, 5
+  M = M * 1.05
+  PRINT 10, Y, M
+END DO
+10 FORMAT ('YEAR', I3, ' :', F9.2)
+```
+
+- `I3`: a whole number, 3 places wide
+- `F9.2`: a number with 2 digits after the point, 9 places wide in all
+- `E12.4`: with an exponent, 0.1234E+05
+- `A8`: a text from the PRINT, 8 wide; `5X`: 5 spaces; `/`: a new line; `'TEXT'`: a text
+- `3I5`: three of them; `4(I2,' ')`: four times what is in the ( )
+- `$` at the end: stay on the line
+
+Short ones can stand in the PRINT: `PRINT '(3I5)', A, B, C`. To the screen or a file: `WRITE (*,10) Y, M`, `WRITE (2,10) Y, M`. A number too big for its place shows `***`. (On the C128: `I`, `A` and texts.)
+
 ## Deciding: IF
 
 Compare with `.EQ.` `.NE.` `.LT.` `.LE.` `.GT.` `.GE.` (or `==` `/=` `<` `<=` `>` `>=`), and join with `.AND.` `.OR.` `.NOT.`
@@ -341,8 +364,9 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 - FFT: the Fast Fourier Transform finds the tones in a sound
 - LIFE: Conway's Game of Life that plays its births and deaths as notes
 - CURVE, ROOTS: with REAL numbers, a sine wave and a quadratic equation (texts only)
+- SAVINGS: money in a bank, in neat columns with FORMAT (text only)
 - MANDEL: the Mandelbrot set with COMPLEX numbers (text only)
 
 ## What it cannot do
 
-No COMPLEX numbers, no lists with three dimensions, no FORMAT, no text variables, no functions that call themselves. A program can be about 8 KB of text and 15 KB once compiled, 17 KB with its variables (on the C128 20 KB each).
+No lists with three dimensions, no FORMAT for READ, no text variables, no functions that call themselves. A program can be about 8 KB of text and 15 KB once compiled with its variables (on the C128 17 KB each).

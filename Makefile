@@ -36,7 +36,7 @@ run64 $(RELEASE): what can be made
   For developers
     make prebuilt     KLING's program copied to prebuilt/
     make sizes        docs/SIZES.md made again
-    make docindex     docs/FIGURES.md and docs/ROM.md;  diagrams, glyphs: pictures
+    make docindex     docs/FIGURES.md, docs/ROM.md, the README's changelog;  diagrams, glyphs: pictures
     make syscheck     the ROM names checked
     make regextest    the regular expressions' tests
 
@@ -99,7 +99,7 @@ AM_INFO = $(BUILD)/cli.app.prg
 # and Minibench's apps table made from them, -APPS (tools/apps.py, the
 # letters from the built programs): a
 # fresh disk needs no reading
-R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil tasks cards orgel harmonic installer desk
+R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil tasks cards orgel harmonic drum installer desk
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -110,7 +110,7 @@ R64S_D64 = midiplay kling klang txed64
 all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -190,6 +190,7 @@ glyphs:
 # (tools/romuse.py, from common/rom.inc)
 docindex:
 	python3 tools/docindex.py docs docs/FIGURES.md
+	python3 tools/changelog.py
 	python3 tools/romuse.py common/rom.inc docs/ROM.md $(SYS_SRCS) \
 	    $(wildcard languages/*.asm languages/*/*.asm)
 
@@ -363,7 +364,7 @@ $(R64_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
 	python3 tools/lines.py --rem $< $@
 $(BUILD)/main.o: $(BUILD)/kling.r64.inc $(BUILD)/builtin_init.s
 $(BUILD)/txed64.o: $(BUILD)/txed64.r64.inc
-$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil tasks cards orgel harmonic installer desk,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
+$(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil tasks cards orgel harmonic drum installer desk,$(eval $(BUILD)/$(a).o: $(BUILD)/$(a).r64.inc))
 
 # DESK's icons (docs/DESK.md; tools/icons.py): -ICONS, each program's (its
 # resource lines, or data/icons), and -DESK, the desk as it comes
@@ -454,6 +455,9 @@ $(BUILD)/release.inc: RELEASE | $(BUILD)        # (common/usave.inc)
 	printf '.define RUN64_RELEASE "%s"\n' '$(RELEASE)' > $@
 $(BUILD)/klang.o: $(FONTS)                      # (its font)
 $(BUILD)/orgel.o: $(FONTS)
+$(BUILD)/drum.o: $(FONTS) $(BUILD)/drum_tab.inc
+$(BUILD)/drum_tab.inc: tools/drum_tab.py | $(BUILD)
+	python3 tools/drum_tab.py $@
 $(BUILD)/harmonic_regs.inc: tools/harmonic_regs.py | $(BUILD)
 	python3 $< $@
 $(BUILD)/harmonic.o: $(FONTS) cmds/orgel.s $(BUILD)/harmonic_regs.inc

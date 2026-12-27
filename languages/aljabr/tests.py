@@ -382,7 +382,7 @@ def worksheet(check):
     cells = lambda c: int(row(c, 24)[-11:].split()[0])
     free = []
     # the start, an expression, each command, an error, the line again
-    sheet([at('the title', 0, '* ALJABR64 V0.04 ' + '=' * 23), at('empty', 5, 'A TYPES ONE: x^2-5*x+6=0'),
+    sheet([at('the title', 0, '* ALJABR64 V0.05 ' + '=' * 23), at('empty', 5, 'A TYPES ONE: x^2-5*x+6=0'),
            at('the buttons', 21, 'AUTHOR   SIMPLIFY   EXPAND   FACTOR'), at('the buttons', 23, 'SOLVE   DIFF   INTEG   SUBST   F3 >'),
            lambda c: free.append(cells(c)), 'e', at('nothing there', 24, 'NONE HIGHLIGHTED'),
            'a(x+1)^2', at('typing', 24, 'AUTHOR: (x+1)^2'), CR, rows('author', ['#1   (x+1)^2']), lit('the new one lit', 3),
@@ -412,7 +412,7 @@ def worksheet(check):
     disk = {}
     c = sheet(['a(x+1)^2', CR, 'e', 'f(', 'x', 'a5', CR, UP, UP, DEL, at('removed', 24, '#2 REMOVED'), 'x',
                rows('without #2', ['#1   (x+1)^2', '#3   (x+1)^2             factor(#2)', '#4   5']),
-               SAVE, 'work', CR, at('saved', 24, 'SAVED'), at('its name', 0, '* ALJABR64 V0.04  work.alj ' + '=' * 13)], disk=disk)
+               SAVE, 'work', CR, at('saved', 24, 'SAVED'), at('its name', 0, '* ALJABR64 V0.05  work.alj ' + '=' * 13)], disk=disk)
     check('worksheet the file', disk, {b'WORK.ALJ': ('U', P('#1 := (x+1)^2\r#3 := (x+1)^2\r#4 := 5\r'))})
     sheet(['aexpand((a+b+c+d)^4)', CR, 'a#1+1', CR, 'a#2-1', CR, UP, DEL, at('a long one uses it', 24, 'A LONG ONE USES IT'), 'x', DOWN, DEL,
            at('the last goes', 24, '#3 REMOVED')])
@@ -550,7 +550,7 @@ def main():
         got, out, c = answers([a for a, _ in cases])
         for (a, w), g in zip(cases, got):
             check(a, g, w)
-        if 'RUN64 ALJABR64 0.04' not in out:
+        if 'RUN64 ALJABR64 0.05' not in out:
             bad += 1
             print('FAIL the banner')
         for lines, want in SESSIONS:

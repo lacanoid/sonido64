@@ -43,7 +43,10 @@ FIX = [("SH_ID = 'F'", "SH_ID = 'B'"), ('.byte ".FOR"', '.byte ".BAS"'),
        ('        BEQ sv6\n', '        BEQ sv6\n        JSR svnum\n'),
        ('        LDA #<nmrepl            ', '        LDA #<nmrepl\n        STA CNMIV\n        LDA #>nmrepl\n        STA CNMIV+1\n        LDA #<CNMI              '),
        ('        LDA #>nmrepl\n        STA NMIGO+1', '        LDA #>CNMI\n        STA NMIGO+1'),
-       ('nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR CORER\n')]
+       ('nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR CORER\n'),
+       ("ga3:    CMP #'D'\n", "ga3:    CMP #'M'\n        BNE ga3m\n        LDA #2\n        STA RUNF\n        BNE ga4\nga3m:   CMP #'D'\n"),
+       ('ga5:    LDX #0\n', 'ga5:    JSR mkarg\n        LDX #0\n'),
+       ('        JSR argload\n', '        JSR mkarg2\n        JSR argload\n')]
 MKMAIN = '''
 ; a program MAKE made starts here: the lines' table below $9000, the runtime
 ; to $9000 and $C000 (from the file's end down: the last page first), then
@@ -78,7 +81,19 @@ mm3:    DEY
         INX
         CPX #3
         BNE mm1
+        INC $C029               ; (made)
         JSR $C00F
+        LDY #0                  ; LOAD "NEXT": its name, before all is closed
+mm7:    LDA (FNADR),Y
+        STA BUF+64,Y
+        INY
+        CPY #16
+        BNE mm7
+        LDA KFNLEN
+        CMP #17
+        BCC mm7b
+        LDA #16
+mm7b:   STA BUF+63
         JSR rt_fclall
         JSR rt_hush
         LDX qu_sp
@@ -98,7 +113,36 @@ mm4:    LDY qu_regs,X
         JSR zpback
         LDA qu_r6510
         STA R6510
+        LDA $C028               ; LOAD "NEXT": it, as BASIC loads and runs it
+        BNE mm5
         RTS
+mm5:    TAX
+        LDA #1
+        LDY #0
+        JSR SETLFS
+        LDA BUF+63
+        LDX #64                 ; (BUF+64: $0240)
+        LDY #2
+        JSR SETNAM
+        LDX #mm9-mm8-1
+mm6:    LDA mm8,X
+        STA BUF,X
+        DEX
+        BPL mm6
+        JMP BUF
+mm8:    LDA #0                  ; (at BUF: the program loads over us)
+        LDX TXTTAB
+        LDY TXTTAB+1
+        JSR LOAD
+        BCS mm8e
+        STX VARTAB
+        STY VARTAB+1
+        JSR LNKPRG
+        JSR RUNC
+        JMP NEWSTT
+mm8e:   TAX
+        JMP (IERROR)
+mm9:
 mk_quit: JSR $C003
         JMP sys_quit
 mk_sl:  .byte 0,0,0
@@ -219,7 +263,9 @@ bttop:  .byte $A0,$C0,$90
 btpag:  .byte %d,%d,%d
 ''' % (len(a), len(c), len(a) // 256, len(c) // 256, len(b) // 256)
     rom = open(os.path.join(D, '..', '..', 'common', 'rom.inc')).read()
-    head += re.search(r'^RESLST\s+= \$\w+', rom, re.M)[0] + '\n'
+    for n in ('RESLST', 'LNKPRG', 'RUNC', 'NEWSTT', 'TXTTAB', 'VARTAB', 'FNADR'):
+        head += re.search(r'^%s\s+= \$\w+' % n, rom, re.M)[0] + '\n'
+    head += re.search(r'^FNLEN\s+= \$\w+', rom, re.M)[0].replace('FNLEN', 'KFNLEN') + '\n'
     return head + 'HDRLEN = %d\n' % len(fh) + zp + MKMAIN + rt + boot + comp + variables(cs, comp) + 'payload:\nSRC:\n'
 
 

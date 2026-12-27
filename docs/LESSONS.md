@@ -35,7 +35,7 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 
 | # | Stack | The theory | Played and shown | The questions |
 | --- | --- | --- | --- | --- |
-| 0 | **NOTES** | the staff: lines and spaces, treble and bass clef, note names, sharps and flats, lengths and rests | a note on the piano appears on the staff; a note on the staff sounds | name the note on the staff; play the note shown; how long |
+| 0, built | **NOTES** | the staff: lines and spaces, treble and bass clef, note names, sharps and flats, lengths and rests | a note on the piano appears on the staff; a note on the staff sounds | name the note on the staff; play the note shown; how long |
 | 1, built | **PITCH** | semitones, octaves, why 12; equal steps against simple ratios | a note's name, Hz and the SID's number; a second note: the ratio, and the beats when it is near a simple ratio | higher or lower, by how many semitones |
 | 2, built | **RHYTHM** | the beat, the bar, subdivisions, syncopation, swing; staccato and legato as the envelope | the GRID with a drum kit; the rhythm on the staff as it is edited | tap the rhythm back (SPACE) |
 | 3, built | **SCALES** | major, minor, pentatonic, the modes as colours; the tonic, tension and rest | play freely, SNAP on and off; the key signature on the staff | which scale |
@@ -108,6 +108,10 @@ CARDS 0.01 and PITCH.CRD ([CARDS.md](CARDS.md)): CARDS.R64 18 524 bytes (the gue
 - ASK is no object yet but actions (ASK, ANSWER, WANT); Points, stars and saves came with CARDS 0.02 ([CARDS.md](CARDS.md#scores-and-the-lessons-page)); players, boxes and badges: step 3.
 - Phrases are notes with a transposition (KEY), not degrees; degrees with SCALES.
 - PIANO is CARDS' own (17 white keys, larger than KLANG's 38, a letter on each).
+
+## NOTES as built
+
+18 cards, 12 phrases, six questions, 3.4 KB (2026-12-27, CARDS 0.03): places up, middle C, the upper staff and the lower one, a sharp, ledger lines; then a note shown to be played: C to G, the upper staff, without the names, the lower staff, with sharps. Four practice cards without a score or an end (easy, the upper staff, the lower, everything). It is lesson 0 on HOME. The staff is small (24 by 63 pixels, notes sounding now): a line of notes in time, with stems and lengths, is still to come. SCALES, INTERVALS and CHORDS got practice cards with the staff too.
 
 ## RHYTHM as built
 

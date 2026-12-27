@@ -22,6 +22,7 @@ CK_MACH   = $80
 CK_ULT    = $40
 CK_DRV    = $20
 CK_TYPE   = $10
+CK_MEM    = $08                 ; RES_MEM, what is resident (resmem.inc)
 
 ; A drive's kind (docs/SYS.md, The drives' configuration): KEEP_DRIVES's
 ; nybbles for drives 8-11 (bit 3 clear; KICK64 at boot, kept through a

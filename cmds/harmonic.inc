@@ -1478,7 +1478,6 @@ h_unp:  dec R6510               ; BASIC's ROM out (P_LORAM): the file ends
         inc cp+1
         dex
         bne :-
-        inc R6510
         lda #<h_p_names         ; the names: five bits a letter
         sta ip
         lda #>h_p_names
@@ -1516,6 +1515,7 @@ h_unp:  dec R6510               ; BASIC's ROM out (P_LORAM): the file ends
         jsr @put
         dec dp
         bne @n
+        inc R6510
         rts
 @put:   ldy #0
         sta (cp),y

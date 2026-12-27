@@ -1,1 +1,1 @@
-.define IMON_VERSION "0.18"
+.define IMON_VERSION "0.19"

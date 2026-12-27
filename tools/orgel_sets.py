@@ -208,6 +208,18 @@ def longer(song):
     return song + song[8:] + song[:8] if len(song) == 16 else song
 
 
+SONG_AT = 24 + 32 + 256         # in both files: the head, what plays, the eight
+
+# the meters (docs/ORGEL.md, The meter), where not 4/4: the same for all eight
+METERS = {'fair': 1, 'waltz': 1, 'seven': 5, 'balkan': 5}
+
+
+def meter(d, name):
+    """in bits 4 to 6 of the song's first eight bytes"""
+    m = METERS.get(name, 0) << 4
+    return d[:SONG_AT] + bytes(b | m for b in d[SONG_AT:SONG_AT + 8]) + d[SONG_AT + 8:]
+
+
 def build(name):
     what, pats, song, sets = SETS[name]
     P = [[note(t) for t in p.split()] for p in pats]
@@ -218,7 +230,7 @@ def build(name):
     d += bytes(s).ljust(64, b'\0') + bytes(len(p) for p in P) + b''.join(bytes(p).ljust(64, b'\0') for p in P)
     d += b''.join(sets[8:])             # 9 and 0: at the end
     assert len(d) == 960
-    return d
+    return meter(d, name)
 
 
 if __name__ == '__main__':

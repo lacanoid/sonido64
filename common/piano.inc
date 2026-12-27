@@ -592,8 +592,12 @@ KB_SOLID = KB_CHARS+CH_BLOCK*8  ; (between the two writes: the text's mode
 kb_base: .res 2                 ; each keyboard's first note
 kb_row:  .res 2                 ;  first row on the screen
 kb_mode: .res 2
+.ifdef KB_LSEG                  ; (HARMONIC)
+        .segment "BSS3"
+.endif
 kb_lw:   .res KB_NOTES*2+1      ; (one more: column 37's black key, none)
 kb_lit:  .res KB_NOTES*2+1
+        .segment "BSS"
 kb_on:   .res 1
 kb_st:   .res 1                 ; the next split: 1 into, 2 out of the mode
 kb_k:    .res 1

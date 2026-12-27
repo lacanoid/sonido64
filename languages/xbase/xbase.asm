@@ -6170,6 +6170,7 @@ FORP:   .res 2
 WHIP:   .res 2
 SCM:    .res 1
 SCN:    .res 2
+        .res 1                  ; (EJV not at a page's end)
 EJV:    .res 2
 ETSP:   .res 2
 CNT:    .res 2
