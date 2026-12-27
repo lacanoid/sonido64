@@ -258,6 +258,18 @@ v_cbit:    .res INSTR_NV        ;  by voices_setup: the chips in turn)
 v_rel:     .res INSTR_NV        ; let go: frames its release takes; state
 v_rage:    .res INSTR_NV        ;  3: until it is ready; since let go
 v_sus:     .res INSTR_NV        ; 1: held by the pedal, not by its key
+.ifdef INSTR_PEAK
+        .pushseg
+        PEAK_BSS
+peak_v:
+v_pkn:     .res INSTR_NV        ; ticks its gate is on (0: as held, $FF: never;
+v_pk:      .res INSTR_NV        ;  the program's snd_vol), those left,
+v_cut:     .res INSTR_NV        ;  1: off
+pk_any:    .res 1               ; not 0: a v_pk is
+pk_add:    .res 1               ; 1: before peak_tick in its tick
+PEAK_N = * - peak_v
+        .popseg
+.endif
 f_vol:     .res INSTR_CHIPS     ; each chip's volume
 vsetm:     .res 1               ; the chips the next note may take
 vold:      .res 1               ; (voice_take: the voice's state before)
@@ -1494,17 +1506,20 @@ voices_frame:
         lda v_qs,x              ;  envelope and the gate: at its slot
         sta v_qon,x             ;  (the timer IRQ)
         sta v_qany
-        jmp @n
-.endif
+.else
         lda v_ad,x              ;  envelope and the gate
         ldy #SID_AD
         sta (sidp),y
-        lda v_sr,x
-        ldy #SID_SR
-        sta (sidp),y
         lda v_wave,x
         ora #1
-        bne @ctrl
+        ldy #SID_CTRL
+        sta (sidp),y
+        sta sh_ctrl,x
+        lda v_sr,x              ; (after the gate: see live_gate)
+        ldy #SID_SR
+        sta (sidp),y
+.endif
+        jmp @n
 @run:
 .ifdef INSTR_SLOTS
         lda vskip               ; (NTSC: no engine this frame)
@@ -1639,14 +1654,32 @@ live_gate:
         lda v_ad,x
         ldy #SID_AD
         sta (sidp),y
-        lda v_sr,x
-        iny                     ; (SID_SR)
-        sta (sidp),y
+.ifdef INSTR_PEAK
+        ldy #0
+        lda v_pkn,x             ; a lower peak: the gate off again after
+        bpl :+                  ;  v_pkn ticks (peak_tick); $FF: not on
+        iny
+        lda #0
+:       beq :+                  ; (peak_tick still to come in this tick: one
+        clc                     ;  more. Never on and off in one tick: the
+        adc pk_add              ;  envelope would go from 0 round to full)
+:       sta v_pk,x
+        ora pk_any
+        sta pk_any
+        tya
+        sta v_cut,x
+        eor #1
+        ora v_wave,x
+.else
         lda v_wave,x
         ora #1
+.endif
         ldy #SID_CTRL
         sta (sidp),y
         sta sh_ctrl,x
+        lda v_sr,x              ; (the release after the gate: before it, a slow
+        ldy #SID_SR             ;  one lets the rate counter run past a fast
+        sta (sidp),y            ;  attack's count, and the note is 33 ms late)
         sec
         rts
 
@@ -1690,6 +1723,10 @@ voices_slice:
         ldy v_state,x
         dey
         bne :+
+.ifdef INSTR_PEAK
+        ldy v_cut,x             ; (its gate off already: peak_tick)
+        bne :+
+.endif
         ora #1
 :       ldy #SID_CTRL
         sta (sidp),y
@@ -1712,7 +1749,7 @@ voices_slice:
         inx
         inx
         inx
-        bne @v
+        jmp @v
 @rest:  dec v_rel,x
         bne @n
         lda #0                  ; ready

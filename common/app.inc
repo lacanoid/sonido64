@@ -353,6 +353,7 @@ sys_quit:
         lda app_xd              ; the TV switched off (xdos64's fx_quit:
         beq :+                  ;  the IRQ off after it; then quit_hook)
         xfq APP_QUITFX
+        .assert <(APP_QUITFX) = 0, lderror, "APP_QUITFX: a page boundary"
 :
 .endif
 sys_back:

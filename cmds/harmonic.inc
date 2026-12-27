@@ -1459,7 +1459,8 @@ h_f8:   .byte "1'", 0
         .segment "MIDCODE2"
 ; h_unp: (the very start) both to where they stay, out of the way of ONCE (no
 ; variables but in zero page: theirs hold the start's code still)
-h_unp:  lda #<__HREGS_LOAD__
+h_unp:  dec R6510               ; BASIC's ROM out (P_LORAM): the file ends
+        lda #<__HREGS_LOAD__    ;  under it
         sta ip
         lda #>__HREGS_LOAD__
         sta ip+1
@@ -1477,6 +1478,7 @@ h_unp:  lda #<__HREGS_LOAD__
         inc cp+1
         dex
         bne :-
+        inc R6510
         lda #<h_p_names         ; the names: five bits a letter
         sta ip
         lda #>h_p_names
@@ -1508,7 +1510,7 @@ h_unp:  lda #<__HREGS_LOAD__
         lda ep
         jsr @put
         pla
-        jmp @c
+        bne @c                  ; (a letter: not 0)
 @e:     lda ep
         ora #$80
         jsr @put

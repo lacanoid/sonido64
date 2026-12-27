@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """HARMONIC's examples, data/harmonic/*.har64 (docs/HARMONIC.md, The
-examples): eight files of patterns to play over, our own, written as in
+examples): twelve files of patterns to play over, our own, written as in
 orgel_sets.py; the setups are made alike in every file, so C= + 1 to 0 mean
 the same everywhere. The instruments are the built-in ones
 (harmonic_regs.py), with the file's own three as YOUR OWN 1 to 3.
@@ -75,6 +75,50 @@ SETS = {
     'g2 . g3 g2 . f3 .', 'c3 g3 c4 eb4 g4 c5 g4', 'g4 - f4 - d4 - - bb3 - c4 - d4 - .', 'bb2 f3 bb3 d4 f4 bb4 a4'],
     '1234123468645577', sets_of(('SEQUENCE PLUCK', 'BASS PULSE', O1), ('SPACE FLUTE', 'COSMIC CHOIR', 'FADING STARS', O2), 18, 120, R16, gate=5, arp=(UPDN, 2, R16, 5)),
     (('808000400 0000006', '036300010 1155400'), ('008000080 0040000', '200500452 1440022'), ('008080808 0000000', '050510500 0000000'))),
+ 'balkan': ('seven eighths, 2+2+3, a wedding in A minor', [
+    'a2 . e3 . a2 . e3 . a2 . e3 . e3 .',
+    'g2 . d3 . g2 . d3 . b2 . d#3 . f#3 .',
+    'a3 b3 c4 b3 a3 . e4 . d#4 c4 b3 c4 b3 .',
+    'e4 . f#4 e4 d#4 . e4 d#4 c4 b3 a3 . b3 .',
+    'c4 b3 a3 . b3 a3 g3 . f#3 g3 a3 b3 c4 d#4',
+    'e4 g4 f#4 e4 d#4 e4 c4 . b3 d#4 c4 b3 a3 .',
+    'e3 a3 c4 e4 c4 a3 d#3 a3 c4 d#4 c4 a3 f#3 a3',
+    'a3 - . a3 - . a3 a3 b3 - c4 - b3 -'],
+    '1133445566773388', sets_of(('BASS PULSE', 'ACCORDION', O1), ('CLARINET', 'MUSETTE', 'ACCORDION', O2), 18, 138, R16, gate=6, lo=3, arp=(UPDN, 2, R16, 5), mix=(0, 1, 1)),
+    (('806000000 8000000', '030002001 0000000'), ('008040000 0605000', '110100420 0000000'), ('008050300 0040000', '300401303 1430034'))),
+ 'arabic': ('a caravan in E, between two half steps', [
+    'e2 . e3 . . b2 e3 . e2 . b2 . f3 . e3 .',
+    'e3 f3 g#3 a3 b3 - a3 g#3 f3 - g#3 f3 e3 - - .',
+    'b3 c4 b3 a3 g#3 a3 b3 . c4 d#4 c4 b3 a3 g#3 f3 .',
+    'e4 - d#4 e4 f4 e4 d#4 c4 b3 - c4 b3 a3 g#3 a3 .',
+    'a2 . a3 . . e3 a3 . a2 . e3 . g#2 . b2 .',
+    'e4 . . e4 . . d#4 . c4 . . b3 . . a3 g#3',
+    'g#3 b3 a3 g#3 f3 a3 g#3 f3 e3 g#3 f3 e3 d#3 f3 e3 .',
+    'e3 - - - - - b2 - e3 - - - . . . .'],
+    '1122335544667718', sets_of(('RUBBER BASS', 'CLAVINET', O1), ('OBOE SOLO', 'HARMONIUM', 'KALIMBA', O2), 19, 100, R16, gate=7, lo=3, flags=SLIDE, arp=(PLAYED, 2, R16, 5), mix=(0, 1, 1)),
+    (('808000000 0000008', '040700001 0000000'), ('004080000 0800000', '110100430 1550000'), ('008000604 0000000', '058601000 0000000'))),
+ 'gigue': ('a gigue in D minor, twelve eighths to the bar', [
+    'd3 f3 a3 d4 a3 f3 e3 g3 bb3 c#4 a3 e3',
+    'f4 d4 a3 bb3 g3 e3 f3 e3 d3 d3 - .',
+    'a3 c4 f4 c4 a3 f3 g3 bb3 e4 c4 g3 e3',
+    'f4 e4 d4 c4 bb3 a3 bb3 g3 c4 f3 - .',
+    'g3 bb3 d4 g4 d4 bb3 a3 d4 f4 a4 f4 d4',
+    'bb3 g3 d3 e3 g3 bb3 a3 c#4 e4 a3 - .',
+    'd2 - d3 a2 - f2 g2 - bb2 a2 - a2',
+    'd4 a3 f3 g3 e3 c#3 d3 a2 f2 d2 - .'],
+    '1212343456561278', sets_of(('HARPSICHORD', 'FLUTE STOPS', O1), ('RECORDER', 'HARPSICHORD', 'CARILLON', O2), 11, 126, R8T, gate=7, lo=3, arp=(UP, 2, R8T, 6), mix=(0, 1, 3)),
+    (('808040000 0000006', '050500001 0000000'), ('008060402 0000000', '110100010 0000000'), ('000806040 0000040', '047510010 0000000'))),
+ 'breakbeat': ('a rolling bass and stabs in D minor', [
+    'd2 - . d2 . . f2 . . d2 - . a2 . c3 .',
+    'bb1 - . bb1 . . d2 . . f2 - . g2 . a2 .',
+    'd2 . d3 d2 . c3 . d2 . a2 . d2 f2 . g2 g#2',
+    'd2 - - - - - . . c2 - - - a1 - - .',
+    'd4 . . d4 . . f4 . . d4 . . c4 . a3 .',
+    'd3 a3 d4 f4 e4 d4 a3 f3 d3 a3 c4 e4 d4 c4 a3 g3',
+    'g2 - . g2 . . bb2 . . g2 - . c#3 . e3 .',
+    'd2 d2 . d3 . d2 a2 . d2 d2 . c3 . a2 g2 f2'],
+    '1122338814475566', sets_of(('ACID BASS', 'SUB OCTAVE', O1), ('TINE PIANO', 'ADDITIVE LEAD', 'PERCUSSIVE', O2), 2, 150, R16, gate=6, arp=(UPDN, 2, R16, 4), mix=(1, 0, 0)),
+    (('808000000 8000000', '030002001 1260200'), ('008060000 0060300', '010200202 1332400'), ('000080000 0000080', '027101040 2445200'))),
 }
 
 
@@ -100,4 +144,4 @@ if __name__ == '__main__':
     for n in SETS:
         open(os.path.join(OUT, n + '.har64'), 'wb').write(build(n))
         if '--list' in sys.argv:
-            print('%-8s %s' % (n, SETS[n][0]))
+            print('%-10s %s' % (n, SETS[n][0]))

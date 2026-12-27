@@ -72,7 +72,7 @@ A note takes a voice for each bar that is out, the loudest first, on its manual'
 
 `.HAR64` (`HAR3`, USR): ORGEL's ten setups, song and patterns (912 bytes, [ORGEL.md](ORGEL.md)), then only the instruments you changed, at most 32: a number and 16 bytes each, 8 of bars and 8 of shape, two levels a byte. The others are as built in. Files from before (`HAR2`, eight setups and 32 instruments, 1360 bytes) open too. The names are fixed; YOUR OWN 1 to 3 (B14 to B16) are free.
 
-Eight examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three instruments of its own; C= + O opens, C= + P plays, C= + 1 to 0 as in ORGEL's examples:
+Twelve examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three instruments of its own; C= + O opens, C= + P plays, C= + 1 to 0 as in ORGEL's examples:
 
 | File | |
 | --- | --- |
@@ -84,6 +84,10 @@ Eight examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three i
 | TIDES | slow notes under blooming chords |
 | PULSAR | one note and what the filter makes of it |
 | COMET | seven eights in G |
+| BALKAN | seven eighths, 2+2+3, a wedding in A minor |
+| ARABIC | a caravan in E, between two half steps |
+| GIGUE | twelve eighths to the bar, in D minor |
+| BREAKBEAT | a rolling bass and stabs in D minor |
 
 ## Inside
 

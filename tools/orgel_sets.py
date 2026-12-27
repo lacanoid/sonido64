@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ORGEL's examples, data/orgel/*.org64 (docs/ORGEL.md, The examples): eight
+"""ORGEL's examples, data/orgel/*.org64 (docs/ORGEL.md, The examples): twelve
 files of patterns to play over, our own, written here as notes.
 
     python3 tools/orgel_sets.py [--list]
@@ -27,16 +27,17 @@ def note(t):
     return n
 
 
-def setup(lay, flags, low, up, arp, tempo, seq, rhythm, split=0):
+def setup(lay, flags, low, up, arp, tempo, seq, rhythm, split=0, mix=(0, 0, 0)):
     """low, up: (sound, octave, volume, SIDs); arp: who, order, octaves, rate,
     gate; seq: who, rate, gate, swing, song, transposed;
-    rhythm: the drums' (0 ROCK ...), a fill every 8 bars"""
-    b = bytes([lay, flags, split, 0, *low, rhythm, 2, 0, 0, *up, 0, 0, 0, 0, *arp, tempo, *seq])
+    rhythm: the drums' (0 ROCK ...), a fill every 8 bars; mix: SYNTH, ARP (the
+    sequence too), DRUMS: steps down from full"""
+    b = bytes([lay, flags, split, 0, *low, rhythm, 2, 0, 0, *up, *mix, 0, *arp, tempo, *seq])
     assert len(b) == 32
     return b
 
 
-def setups(bass, leads, rhythm, tempo, rate, gate=5, swing=0, flags=0, arp=(UPDN, 2, R16, 5), lo=2):
+def setups(bass, leads, rhythm, tempo, rate, gate=5, swing=0, flags=0, arp=(UPDN, 2, R16, 5), lo=2, mix=(0, 0, 0)):
     """the ten: bass (three sounds: the sequence's), leads (four: yours)"""
     A, B, ALL = 0x55, 0xAA, 0xFF
     q = lambda who=LOWER, r=rate, g=gate, song=1, tr=1: (who, r, g, swing, song, tr)
@@ -44,16 +45,16 @@ def setups(bass, leads, rhythm, tempo, rate, gate=5, swing=0, flags=0, arp=(UPDN
     low = lambda s, v=15: (s, lo, v, A)
     up = lambda s, o=4, v=15: (s, o, v, B)
     return [
-        setup(MAN, flags, low(bass[0]), up(leads[0]), ar, tempo, q(), rhythm),                          # 1 the song; the lower keys move it
-        setup(MAN, flags, low(bass[1]), up(leads[1]), ar, tempo, q(), rhythm),                          # 2 other sounds
-        setup(MAN, flags | ARP | HOLD, low(bass[0], 14), up(leads[2], 4, 12), ar, tempo, q(), rhythm),  # 3 the arpeggio of a chord over it
-        setup(PIANO, flags, low(bass[0]), (leads[0], 3, 15, B), ar, tempo, q(tr=0), rhythm),            # 4 the whole keyboard over it
-        setup(MAN, flags | SLIDE, low(bass[2]), up(leads[3]), ar, tempo, q(song=0), rhythm),            # 5 one pattern, sliding
-        setup(MAN, flags | UNISON, low(bass[1]), up(leads[1]), ar, tempo, q(g=3), rhythm),              # 6 short and fat
-        setup(HARMONY, flags, low(bass[0]), (leads[2], 3, 12, B), ar, tempo, q(tr=0), rhythm),          # 7 chords over it
-        setup(MAN, flags, low(bass[2]), up(leads[0]), ar, tempo, q(who=UPPER, song=0, tr=0), rhythm),   # 8 it on the upper sound; a bass below
-        setup(HARMONY, flags | ARP | HOLD, low(bass[0]), (leads[2], 3, 13, B), ar, tempo, q(tr=0), rhythm),  # 9 the chords broken
-        setup(PIANO, flags | COUPLE, (bass[1], lo + 1, 13, A), (leads[3], 3, 15, B), ar, tempo, q(tr=0), rhythm),  # 0 two sounds on every key
+        setup(MAN, flags, low(bass[0]), up(leads[0]), ar, tempo, q(), rhythm, mix=mix),                          # 1 the song; the lower keys move it
+        setup(MAN, flags, low(bass[1]), up(leads[1]), ar, tempo, q(), rhythm, mix=mix),                          # 2 other sounds
+        setup(MAN, flags | ARP | HOLD, low(bass[0], 14), up(leads[2], 4, 12), ar, tempo, q(), rhythm, mix=mix),  # 3 the arpeggio of a chord over it
+        setup(PIANO, flags, low(bass[0]), (leads[0], 3, 15, B), ar, tempo, q(tr=0), rhythm, mix=mix),            # 4 the whole keyboard over it
+        setup(MAN, flags | SLIDE, low(bass[2]), up(leads[3]), ar, tempo, q(song=0), rhythm, mix=mix),            # 5 one pattern, sliding
+        setup(MAN, flags | UNISON, low(bass[1]), up(leads[1]), ar, tempo, q(g=3), rhythm, mix=mix),              # 6 short and fat
+        setup(HARMONY, flags, low(bass[0]), (leads[2], 3, 12, B), ar, tempo, q(tr=0), rhythm, mix=mix),          # 7 chords over it
+        setup(MAN, flags, low(bass[2]), up(leads[0]), ar, tempo, q(who=UPPER, song=0, tr=0), rhythm, mix=mix),   # 8 it on the upper sound; a bass below
+        setup(HARMONY, flags | ARP | HOLD, low(bass[0]), (leads[2], 3, 13, B), ar, tempo, q(tr=0), rhythm, mix=mix),  # 9 the chords broken
+        setup(PIANO, flags | COUPLE, (bass[1], lo + 1, 13, A), (leads[3], 3, 15, B), ar, tempo, q(tr=0), rhythm, mix=mix),  # 0 two sounds on every key
     ]
 
 
@@ -139,6 +140,46 @@ SETS = {
     'f3 - - - . . c4 . . . d4 . . . . .',
     'e5 . d5 . . c5 . . a4 . . . g4 . . . . . . . . .'],
     '1213124813567812', setups((11, 14, 98), (89, 91, 46, 79), 15, 84, R16, 8, lo=3, arp=(RND, 2, R16, 4))),
+ 'balkan': ('seven eighths, 2+2+3, a brass band in D', [
+    'd2 . a2 . d2 . a2 . d2 . a2 . a2 .',
+    'c2 . g2 . c2 . g2 . eb2 . g2 . g2 .',
+    'd3 eb3 f#3 . g3 f#3 a3 . g3 f#3 g3 f#3 eb3 .',
+    'a3 . bb3 a3 g3 . a3 g3 f#3 . g3 f#3 eb3 d3',
+    'd4 c4 bb3 a3 bb3 . a3 g3 f#3 g3 a3 . a3 .',
+    'g3 a3 bb3 . a3 g3 f#3 . eb3 f#3 g3 f#3 eb3 d3',
+    'c3 d3 eb3 . d3 c3 bb2 . c3 . eb3 . f#3 .',
+    'd3 - - - f#3 a3 d4 - - - . . . .'],
+    '1133443355667718', setups((58, 21, 32), (56, 71, 21, 110), 18, 132, R16, 6, lo=3, arp=(UPDN, 2, R16, 5), mix=(0, 1, 1))),
+ 'arabic': ('a caravan in D, its second step low, its third high', [
+    'd2 . d3 . . a2 d3 . d2 . a2 . d3 . c3 .',
+    'd3 eb3 f#3 g3 f#3 eb3 d3 . d3 eb3 f#3 a3 g3 f#3 eb3 d3',
+    'a3 - bb3 a3 g3 - a3 g3 f#3 - g3 f#3 eb3 - d3 .',
+    'a3 bb3 c4 d4 c4 bb3 a3 . bb3 a3 g3 f#3 g3 - - .',
+    'd4 - . c#4 d4 eb4 d4 c#4 bb3 - a3 . g3 f#3 eb3 .',
+    'g2 . g3 . . d3 g3 . g2 . d3 . bb2 . a2 .',
+    'eb3 f#3 g3 a3 g3 f#3 eb3 d3 c3 d3 eb3 f#3 eb3 d3 c3 d3',
+    'd3 - - - a2 - d3 - - - . . . . . .'],
+    '1122336644557718', setups((24, 15, 104), (111, 68, 46, 110), 19, 104, R16, 7, flags=SLIDE, lo=3, arp=(PLAYED, 2, R16, 5), mix=(0, 1, 1))),
+ 'gigue': ('a gigue in G, twelve eighths to the bar', [
+    'g3 b3 d4 g4 d4 b3 c4 e4 g4 e4 d4 c4',
+    'd4 b3 g3 a3 b3 c4 d4 - g3 g3 - .',
+    'd3 f#3 a3 d4 a3 f#3 g3 b3 d4 g4 - d4',
+    'e4 c4 a3 d4 b3 g3 c4 a3 f#3 g3 - .',
+    'e3 g3 b3 e4 b3 g3 a3 c4 e4 a4 e4 c4',
+    'd#4 b3 f#3 a3 g3 f#3 e3 g3 b3 e4 - .',
+    'g2 - g3 d3 - b2 c3 - e3 d3 - d2',
+    'd4 c4 b3 a3 g3 f#3 g3 d3 b2 g2 - .'],
+    '1212343456563478', setups((6, 45, 42), (74, 110, 6, 68), 11, 132, R8T, 7, lo=3, arp=(UP, 2, R8T, 6), mix=(0, 1, 3))),
+ 'breakbeat': ('a deep bass and chopped chords in F minor', [
+    'f1 - - . f1 . ab1 . . . f1 - c2 . eb2 .',
+    'db2 - - . db2 . f1 . . . ab1 - bb1 . c2 .',
+    'f1 . f2 f1 . . eb2 . f1 . . c2 . b1 bb1 ab1',
+    'f1 - - - - - - . ab1 - - - bb1 - c2 -',
+    'c4 . . c4 . . c4 . eb4 . . c4 . . bb3 .',
+    'f3 c4 eb4 ab4 g4 eb4 c4 ab3 f3 c4 eb4 bb4 ab4 g4 eb4 c4',
+    'f2 . . f2 . . f2 . . . f3 . eb3 . c3 .',
+    'bb1 - . bb1 . f2 . ab2 . . bb1 . c2 - e2 .'],
+    '1121334412587856', setups((38, 39, 87), (4, 16, 55, 80), 2, 144, R16, 7, arp=(UPDN, 2, R16, 4), mix=(1, 0, 0))),
 }
 
 
@@ -160,4 +201,4 @@ if __name__ == '__main__':
     for n in SETS:
         open(os.path.join(OUT, n + '.org64'), 'wb').write(build(n))
         if '--list' in sys.argv:
-            print('%-8s %s' % (n, SETS[n][0]))
+            print('%-10s %s' % (n, SETS[n][0]))

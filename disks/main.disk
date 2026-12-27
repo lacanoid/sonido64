@@ -20,9 +20,9 @@ r64 tasks
 include texts.group
 include help.group
 file calc.pet calc.md,s
-# MUSIC: the showcase pieces, PRELUDE, CHASE (the rest on midi.d81)
+# MUSIC: the showcase pieces, PRELUDE (CHASE and the rest on midi.d81)
 folder music
-each %.mid %.mid,u tour groove nocturne prelude fat chain chase
+each %.mid %.mid,u tour groove nocturne prelude fat chain
 # ORGEL's examples (tools/orgel_sets.py; docs/ORGEL.md)
 glob data/orgel/*.org64 %.org64,u
 # HARMONIC's (tools/harmonic_sets.py; docs/HARMONIC.md)
