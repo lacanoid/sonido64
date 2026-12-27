@@ -8,38 +8,39 @@ playing it"). The notes are the file's own; only program changes are put in.
 
 PLAN: a line a bar (24/16, 1536 ticks), the right hand's programs and the
 left's (GM numbers from 0), each list dividing the bar evenly: one or two a
-bar, four in bars 13-18. Synth leads over synth basses (the user,
-2026-12-27: "prefer synth like sounds"), each next to the one before (and
+bar, four in bars 13-18. Pianos and the like (the user, 2026-12-27: "try
+with pianos and piano like sounds"), each next to the one before (and
 2026-12-26: "use more similar instuments, so that changes are more
-subtle"): in GM.IN64 the pulses, square, calliope and chiff, ever narrower,
-then the saws, charang, saw and bass + lead, and back. No fat sounds (they
-take a second voice): three notes at once, one SID plays it (but the last
-chord, four in Bach).
+subtle"): in GM.IN64 one decay, and from soft to thin electric piano 1 (a
+triangle), then pulses ever narrower: electric grand, grand and honky-tonk,
+bright piano, electric piano 2, clavinet. No fat sounds (they take a second
+voice): three notes at once, one SID plays it (but the last chord, four in
+Bach).
 """
 import struct
 import sys
 
 BAR = 1536
 PLAN = [
-    ([80], [39]),                                   # 1 square lead; synth bass 2
-    ([80, 82], [39]),                               # calliope
-    ([82, 80], [39]),
-    ([82, 83], [39]),                               # chiff
-    ([83, 82], [39]),
-    ([83], [39, 38]),                               # synth bass 1
-    ([83, 84], [38]),                               # charang: the saws
-    ([84, 81], [38]),                               # saw lead
-    ([81, 87], [38]),                               # bass + lead
-    ([87, 81], [38, 87]),                           # 10
-    ([81, 84], [87, 38]),
-    ([84, 83], [38, 39]),                           # the pulses again
-    ([83, 82, 80, 82], [39]),                       # 13 four a bar
-    ([83, 84, 83, 82], [39, 38]),
-    ([83, 84, 81, 84], [38, 87]),
-    ([87, 81, 84, 81], [87, 38]),
-    ([84, 83, 84, 83], [38, 39, 38, 39]),           # 17 the left too
-    ([82, 83, 82, 80], [39, 38, 38, 39]),
-    ([80], [39]),                                   # 19 as it began
+    ([0], [2]),                                     # 1 grand; electric grand
+    ([0, 3], [2]),                                  # honky-tonk
+    ([3, 0], [2]),
+    ([0, 1], [2, 0]),                               # bright piano
+    ([1], [0]),
+    ([1, 5], [0]),                                  # electric piano 2
+    ([5, 1], [0, 2]),
+    ([1, 0], [2]),
+    ([0, 2], [2, 4]),                               # electric piano 1
+    ([2, 4], [4]),                                  # 10 the soft ones
+    ([4], [4, 2]),
+    ([4, 2], [2]),
+    ([2, 0, 3, 0], [2, 0]),                         # 13 four a bar
+    ([1, 5, 1, 5], [0]),
+    ([7, 5, 7, 5], [0, 1]),                         # clavinet
+    ([5, 1, 3, 1], [1, 0]),
+    ([0, 2, 4, 2], [0, 2, 4, 2]),                   # 17 the left too
+    ([2, 0, 3, 0], [2, 4, 2, 2]),
+    ([0], [2]),                                     # 19 as it began
 ]
 NAMES = {1: b'RIGHT HAND', 2: b'LEFT HAND'}
 
