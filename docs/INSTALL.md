@@ -43,7 +43,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 3. **Copying**: the bar, the file, `12 OF 100`, the time so far (CIA 2's clock; the last page says what it took). Each file is read whole, its sum checked, then `S:NAME` and a write under its own type. RUN/STOP stops: the file being written is scratched.
 4. **Finished**: `LOAD"BOOT64",10`. Or not: the file, the drive's answer, TRY AGAIN (all of it over again).
 
-- **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real (TEXTS, HELP, MUSIC, SOUNDS, MATH, LESSONS, PATCHES, DEMOS, TESTS); the rest is home's: every program, as it is started by its bare name (BIN and TOOLS as folders need a search path: [below](#programs-in-folders)). A line of type `X` (a folder with a `~` in the manifest) is a name to scratch in home, where it was until 0.84.
+- **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real (TEXTS, HELP, MUSIC, SOUNDS, MATH, LESSONS, PATCHES, TESTS, and since 0.86 those of the programs: [below](#programs-in-folders)); the rest is home's. A line of type `X` (a folder with a `~` in the manifest) is a name to scratch in home, where it was in an earlier release.
 - **Kept when there already** (`K`, the user's changes): `-APPS`, `RELEASE.CHK`, `ALARMS.SN64`. After a newer release PREFS SCAN makes `-APPS` new. Files of your own names are not touched; one that has a name of ours is replaced, so a folder that is there is asked about first.
 - **The folder is made at the root of the partition the drive is in** (`CD//`), reached with `CD:`; no path in a name is needed to copy.
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
@@ -94,23 +94,31 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 **CLI, built** (0.26; `find` in `imon/amon.inc`). A name is looked for, as NAME then NAME.R64, in:
 
 1. the current folder (`*:NAME`: home); a `NAME.BAT` there comes before the rest
-2. `C:`, then `TOOL:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder `BIN` (for `C:`) or `TOOLS` in home
+2. `C:`, then `TOOL:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder `C` or `TOOLS` in home; then home's `DEMOS`
 3. home
 
 `8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).
 
 Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimate. VICE goes to the folder of a path it is given, even when the file is not there.
 
-**Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `TOOL:`, then home, by the same rule.
+**Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `TOOL:`, DEMOS, then home, by the same rule.
 
-- `-APPS` keeps its format, `^*://:NAME.R64`: a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all three (one twice: the first counts).
-- An assign goes before the folder: with `C:` set elsewhere, what is only in BIN is not found.
+- `-APPS` keeps its format, `^*://:NAME.R64`: a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all four (one twice: the first counts).
+- An assign goes before the folder: with `C:` set elsewhere, what is only in the folder C is not found.
 - VICE's CMD drive stays in the folder a program was loaded from, so there (not in 0.85's Bench either) a document may not be found, and without an REU Bench does not come back. To see on the Ultimate.
 
-**Not built**: the folders themselves (INSTALLER still puts BIN's and TOOLS's programs beside RUN64), and:
+**The folders, built** (0.86, INSTALLER 0.03; the user: "bin and tools folders, probably, at least"):
 
-1. `C:` and `TOOL:` set at the start, as `SYS:`.
-2. INSTALLER last. SYSTEM (UBENCH, XDOS64, GETINFO, MB64) stays in home: the starters and the launcher name them.
+| Folder | Has |
+| --- | --- |
+| `C` (BIN on the disk) | the commands: INFO, PIP, DUP, SCREEN, SCRTEST, UPDATEDB, CLIP, ASSIGN, BOOT, PATCH64, CEDIT |
+| `TOOLS` | TXED64, READ, CALC, ISHOWSPEED, ALARMCLOCK, KEYCAPS, PALETTE, REGEX, NETUTIL, DISKUTIL |
+| `DEMOS` | PUZZLE, BOXES, LISSAJOUS, BALLS, DEEPNOTE: looked in after `TOOL:`, no assign of its own |
+| home | the apps, and what is started from there by its name: RUN64, UBENCH, XDOS64, GETINFO, the shells (CLI, IMON, CHECKLIST: the way back without an REU), CHOOSE, the C128's, DESK's TOUR |
+
+Over an older run64 the files that moved are scratched in home. ALARM CLOCK takes home's `ALARMS.SN64`.
+
+**Not built**: `C:` and `TOOL:` set at the start, as `SYS:` is (without them the folders are used).
 
 ## What was missing (checked in the code before home, 0.83)
 

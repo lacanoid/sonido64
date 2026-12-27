@@ -81,7 +81,12 @@ class Disk:
         home first: FOLDER,NAME,TYPE,BLOCKS,SUM[,K]. SUM: INSTALLER's, each
         byte added to twice the sum (and its bit 15), 16 bits, in hex; K:
         kept when it is there already (the user may have changed it).
-        TYPE X: not a file, a name scratched in home (not in FILES)."""
+        TYPE X: not a file, a name scratched in home (not in FILES).
+        FOLDER=NAME: another name on the big drive (bin=c). Programs named
+        NAME.R64 are in home, but for those in PROGRAMS' folders."""
+        PROGRAMS = ('bin', 'tools', 'demos')
+        names = {f.rstrip('~').split('=')[0]: f.rstrip('~').split('=')[-1] for f in folders}
+        folders = [f.split('=')[0] + '~' * f.endswith('~') for f in folders]
         moved = [d.rstrip('~') for d in folders if d.endswith('~')]
         folders = [d.rstrip('~') for d in folders]
         gone = []
@@ -96,17 +101,19 @@ class Disk:
             s = 0
             for b in data:
                 s = (s * 2 + (s >> 15 & 1) + b) & 0xFFFF
-            if n in stay or n.endswith('.R64') or d.lower() not in folders:
+            if n in stay or d.lower() not in folders or n.endswith('.R64') and d.lower() not in PROGRAMS:
                 d = ''
             if d.lower() in moved and d:
-                gone.append(f',{n},X,0,0000')
+                gone.append(f',{n},X')
+            if d:
+                d = names[d.lower()].upper()
             blocks = -(-len(data) // 254)
             total += blocks
             out.append((d, f'{d},{n},{t},{blocks},{s:04X}' + (',K' if stay.get(n) else '')))
         for s in stay:
             if s not in self.names and s.lower() not in self.names:
                 fail(where, f'{s}: not on the disk')
-        order = [''] + [d.upper() for d in folders]
+        order = [''] + [names[d].upper() for d in folders]
         out.sort(key=lambda x: order.index(x[0]))
         text = f"RUN64 {self.vars.get('RELEASE', '')},{total},{len(out)}\r" + ''.join(
             l + '\r' for l in gone + [l for _, l in out])

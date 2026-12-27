@@ -1790,10 +1790,17 @@ tbl_load:
         sta ptr
         lda #>TBL_BUF
         sta ptr+1
+        lda drive               ; (run64 in a folder: there, wherever the
+        jsr hm_ok               ;  drive is)
         lda #tbl_fname_n
         ldx #<tbl_fname
         ldy #>tbl_fname
-        jsr SETNAM
+        bcs :+
+        lda #tbl_fname_n+3
+        ldx #<tbl_hname
+        ldy #>tbl_hname
+        jsr hm_name
+:       jsr SETNAM
         lda #LF_TBL
         ldx drive
         ldy #2
@@ -1930,8 +1937,12 @@ drv_status:
         lda #LF_CMD
         jmp CLOSE
 
+tbl_hname: .byte "//:"
 tbl_fname: .byte "ALARMS.SN64,U"
 tbl_fname_n = * - tbl_fname
+HM_NAMES = 1
+HM_DEV   = drive
+        .include "home.inc"
 
 ; the built-in sound: two beeps at 2 kHz, a triangle re-gated every 15
 ; frames, each dying in 0.2 s (as the timer's beep before 0.27)

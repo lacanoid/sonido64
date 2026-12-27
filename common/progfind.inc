@@ -1,9 +1,9 @@
 ; ===========================================================================
 ; progfind.inc - where a program is (docs/INSTALL.md, Programs in folders;
 ; the user: "cli and bench can use assigns to find bin and tools, no?"):
-; its name in C:, TOOL: and home. C: and TOOL: are assigns (xdos64 with an
+; its name in C:, TOOL:, DEMOS and home. C: and TOOL: are assigns (xdos64 with an
 ; REU), each with one place or more (ASSIGN C: ... /A: fd_pl counts them),
-; else the folders BIN and TOOLS in home. CLI's find (imon/amon.inc)
+; else the folders C and TOOLS in home; DEMOS is home's only. CLI's find (imon/amon.inc)
 ; and hm_line with HM_FIND (home.inc) go through the places in turn.
 ;
 ; The includer gives: fd_buf (89 bytes: the command line as it was), fd_len
@@ -15,11 +15,15 @@
 ; ===========================================================================
 
 ; fd_at: BUF, k_len, COUNT, k_dev for the name in the place X (0 C:,
-; 1 TOOL:, 2 home), the place's fd_pl'th; carry set: no such place, or no
+; 1 TOOL:, 2 DEMOS, 3 home), the place's fd_pl'th; carry set: no such place, or no
 ; room for its path (fd_pl 0 again). Not there: INC fd_pl, the same X
+FD_HOME = 3                     ; the last place
 fd_at:  cpx #2
-        beq @home
-        ldy fd_as_i,x           ; "C:" or "TOOL:" and the name
+        bcs @home
+        txa                     ; "C:" or "TOOL:" and the name
+        asl a
+        tay
+        .assert fd_t1-fd_txt = 2, error
         ldx #0
 :       lda fd_txt,y
         sta fd_exp,x
@@ -57,7 +61,7 @@ fd_at:  cpx #2
         inx
         cpx HM_LEN
         bne :-
-:       lda fd_txt,y            ; "BIN/", "TOOLS/", then ":"
+:       lda fd_txt,y            ; "C/", "TOOLS/", "DEMOS/", then ":"
         sta BUF+2,x
         inx
         iny
@@ -126,11 +130,10 @@ fd_as:  jsr SETNAM
 
 fd_txt: .byte "C:"
 fd_t1:  .byte "TOOL:"
-fd_h0:  .byte "BIN/:"
-fd_h1:  .byte "TOOLS/"
-fd_h2:  .byte ":"
-fd_as_i: .byte 0, fd_t1-fd_txt
-fd_hm_i: .byte fd_h0-fd_txt, fd_h1-fd_txt, fd_h2-fd_txt
+fd_h0:  .byte "C/:"
+fd_h1:  .byte "TOOLS/:"
+fd_h2:  .byte "DEMOS/:"
+fd_hm_i: .byte fd_h0-fd_txt, fd_h1-fd_txt, fd_h2-fd_txt, 1
 
 .ifdef FD_THERE
 SH_LF   = 14

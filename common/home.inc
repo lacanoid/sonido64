@@ -94,7 +94,7 @@ hm_line:
         sta fd_len
         lda #3
         sta fd_nm
-        ldx #0                  ; C:, then TOOL:
+        ldx #0                  ; C:, TOOL:, DEMOS
         stx fd_pl
 @p:     stx fd_i
         jsr fd_at
@@ -106,7 +106,7 @@ hm_line:
         bpl @p
 @n:     ldx fd_i
         inx
-        cpx #2
+        cpx #FD_HOME
         bne @p
         lda FD_LDEV             ; home
         sta k_dev

@@ -325,7 +325,7 @@ dir_read:
         sta fd_dev
         jsr hm_ok
         bcs @flat
-@pl:    ldx fd_i                ; C:, TOOL:, home last: what is in more
+@pl:    ldx fd_i                ; C:, TOOL:, DEMOS, home last: what is in more
         jsr fd_at               ;  than one is taken from the first, as
         bcs @nx                 ;  when it is run (progfind.inc)
         ldx k_len
@@ -343,10 +343,10 @@ dir_read:
         jsr dr_one
 @nx:    inc fd_i
         lda fd_i
-        cmp #3
+        cmp #FD_HOME+1
         bcc @pl
         rts
-@flat:  lda #2
+@flat:  lda #FD_HOME
         sta fd_i
         lda drive
         sta k_dev

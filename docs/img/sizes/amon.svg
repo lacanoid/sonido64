@@ -3,7 +3,7 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="236" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">CLI: imon with defined commands and xdos64's REU part</text>
-<text x="20" y="36" fill="#444444">By source file: 8915 bytes in the file, 401 in BSS (hatched); to the scale of the overview</text>
+<text x="20" y="36" fill="#444444">By source file: 8919 bytes in the file, 401 in BSS (hatched); to the scale of the overview</text>
 <rect x="20.0" y="44" width="68.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <text x="54.2" y="61.0" text-anchor="middle" fill="#111111">2798</text>
 <rect x="88.4" y="44" width="66.1" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
@@ -12,13 +12,13 @@
 <text x="173.0" y="61.0" text-anchor="middle" fill="#111111">1508</text>
 <rect x="191.4" y="44" width="12.6" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="204.0" y="44" width="10.8" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="214.8" y="44" width="6.0" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
+<rect x="214.8" y="44" width="6.1" height="26" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
 <rect x="220.9" y="44" width="4.8" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="225.6" y="44" width="4.0" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<rect x="229.6" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="231.4" y="44" width="1.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="232.8" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="237.4" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="225.7" y="44" width="4.0" height="26" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="229.7" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="231.5" y="44" width="1.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="232.9" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="237.5" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
 <rect x="238.0" y="44" width="9.8" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <text x="242.9" y="61.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
 <rect x="20.0" y="82" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
@@ -32,7 +32,7 @@
 <rect x="516.2" y="82" width="12" height="12" fill="#edc948" stroke="#777777" stroke-width="0.5"/>
 <text x="532.2" y="92" fill="#222222">launcher.inc 442</text>
 <rect x="651.8" y="82" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
-<text x="667.8" y="92" fill="#222222">progfind.inc 247</text>
+<text x="667.8" y="92" fill="#222222">progfind.inc 251</text>
 <rect x="20.0" y="100" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="110" fill="#222222">args.inc 195</text>
 <rect x="129.2" y="100" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
@@ -49,10 +49,10 @@
 <text x="36.0" y="128" fill="#222222">BSS 401 (not in the file)</text>
 <text x="20" y="154" fill="#444444">In memory, $0800-$2BFF (the launcher also runs at $0334, the tape buffer)</text>
 <rect x="20" y="162" width="860" height="26" fill="#f7f7f7" stroke="#9a9a9a"/>
-<rect x="20.1" y="162" width="800.9" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
-<text x="420.6" y="179.0" text-anchor="middle" fill="#ffffff">code and data 8583</text>
-<rect x="821.0" y="162" width="35.1" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
-<text x="838.6" y="179.0" text-anchor="middle" fill="#111111">free</text>
+<rect x="20.1" y="162" width="801.3" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
+<text x="420.7" y="179.0" text-anchor="middle" fill="#ffffff">code and data 8587</text>
+<rect x="821.4" y="162" width="34.7" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
+<text x="838.8" y="179.0" text-anchor="middle" fill="#111111">free</text>
 <rect x="856.1" y="162" width="23.9" height="26" fill="url(#hatch)" stroke="#666666" stroke-width="0.5"/>
 <rect x="784.4" y="162" width="95.6" height="26" fill="#e0e0e0" stroke="#666666" stroke-width="0.5"/>
 <text x="832.2" y="179.0" text-anchor="middle" fill="#111111">AMON.APP</text>
@@ -62,5 +62,5 @@
 <text x="784.4" y="203" text-anchor="middle" font-size="10" fill="#444444">$2800</text>
 <line x1="856.1" y1="188" x2="856.1" y2="192" stroke="#666666"/>
 <text x="856.1" y="203" text-anchor="middle" font-size="10" fill="#444444">$2B00</text>
-<text x="20" y="216" fill="#222222">Free: 376 at $2988-$2AFF</text>
+<text x="20" y="216" fill="#222222">Free: 372 at $298C-$2AFF</text>
 </svg>

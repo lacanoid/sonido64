@@ -123,6 +123,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- INSTALLER 0.03 puts the programs in folders
 - VI128 0.04: patterns in `/` and `:s`
 - LISSAJOUS 0.10 sounds
 - The mouse wheel in more programs

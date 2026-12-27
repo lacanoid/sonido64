@@ -1792,8 +1792,12 @@ inf_line:
         bcc @n
         bcs @end
 :       stx l_nlen
+        lda #0
+        sta l_keep
         jsr inf_get
         sta l_type
+        cmp #'X'                ; (a name alone)
+        beq @e
         jsr inf_get             ; (",")
         jsr inf_num
         lda num
@@ -1802,8 +1806,6 @@ inf_line:
         sta l_sum+1
         jsr hex2
         sta l_sum
-        lda #0
-        sta l_keep
 @e:     jsr inf_get
         beq :+
         cmp #KEY_RETURN

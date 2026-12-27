@@ -3565,7 +3565,7 @@ FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
 
         .segment "BSS"
 fd_buf:  .res 89                ; (progfind.inc) the command line as it was,
-fd_exp:  .res 40
+fd_exp:  .res 36
 fd_len:  .res 1                 ;  its name's length,
 fd_nm:   .res 1                 ;  where the bare name starts,
 fd_i:    .res 1                 ;  the place looked in
