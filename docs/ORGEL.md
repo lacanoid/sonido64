@@ -31,7 +31,8 @@ The C64's keyboard is four rows of about 10-12 keys. A layout says what each key
 On one manual (or both, coupled): held keys played one after another.
 
 - **Modes**: UP, DOWN, UP+DOWN, AS PLAYED, RANDOM, CHORD (all at once, retriggered); **range** 1-3 octaves; **rate** 1/4 to 1/32 and triplets, from the tempo; **gate** short to tied.
-- **The voices' lights** (row 2, `status`), a dot a voice: empty free, green a held note's own, cyan its layers, UNISON's or HARMONIC's bars (they give way), grey let go.
+- **The voices' lights** (row 2, `status`), a dot a voice: empty free, green a held note's own, cyan its layers, UNISON's or HARMONIC's bars (they give way), grey let go. After them a red box while the synth is full: every voice a manual may take is a held note's own, so a new note would cut one (HOLD's keys start none then).
+- **The mixer** (the row above the tabs; `cmds/orgelmix.inc`): SYNTH (what you play), ARP (the arpeggiator and the sequencer), DRUMS, a slider each, its knob on a groove (grey: muted): drag it, `+` and `-` or the wheel; a click on the name mutes, another brings it back. Seven levels, about 3 dB a step, the last silent; kept in each setup. The SID has one volume a chip, so each SID follows the loudest thing it plays, and the softer ones get less sustain, or, dying away by themselves (plucked, drums), a shorter attack (the gate off after 5-15 ms). Their timbre may change a little; SIDs of their own (SIDS) avoid it.
 - **HOLD**, one toggle: the notes keep playing after the keys are let go; a new chord replaces them. **Without ARP** each key (or a click on the piano) puts its note on, and again off (`latch`; the user: "a toggle mode ... so keys toggle notes on and off"); HOLD off or RUN/STOP lets all go. Meanwhile SUSTAIN, a real pedal, does nothing. Not while REC is on. No voice left for a key: it does nothing (`v_full`); COUPLE's second note, a chord's others, stay silent then.
 - On a separate SID's voice where there is one, so it never takes the other manual's voices.
 
@@ -99,7 +100,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 | $3800-$39FF | the start's code, then the piano's 64 characters |
 | $3A00-$3FFF | files, texts; $3D00 the splits' blank character; the pointer |
 | $4000-$97FF | tables, the chooser, the arpeggiator, the sequencer, variables |
-| $9800-$BFFF | the library (as KLANG's: 10 KB; BASIC's ROM is out) |
+| $9F00-$BFFF | the library (8.25 KB; 10 KB before the mixer; BASIC's ROM is out) |
 | $C000-$CBFF | EDITOR: the engine's and the keys' variables (letter E) |
 
 **The tick**: CIA 1's timer A, 200 a second on PAL and NTSC. It reads the keys, writes a new note's gate at once (a free voice needs no hard restart: `live_on`), then does a frame's work for a quarter of the voices; the raster's splits come in between. Measured in VICE, 40 notes, from the key to the gate: 2.5 to 7.8 ms, **5 to 5.7 on average** (1, 4 and 8 SIDs, PAL and NTSC); a tick is 0.6 to 1.2 ms of its 5, with a new note up to 4. More keys in one tick: the next is lost (their frame 5 ms late), no note is.
@@ -108,7 +109,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Keys**: F1, F2 the layout (from another page: to PLAY first); ← to PLAY; F3 the page; CTRL the sounds' list from any page, and back to it (from SEQ: the sound the sequencer plays); RETURN the list, back to PLAY; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE the sequencer on and off, SHIFT + SPACE the drums, C= + SPACE both; RUN/STOP silence; CRSR the fields (C=: big steps); `+` `-` the chosen value a step too (a sound: with the right SHIFT a bank); the wheel the value under the pointer; C= + L SLIDE; C= + 1-0 the setups, C= + K keeps one; C= + O, S the files; C= + Q quits (RUN/STOP does not, the user's wish: it silences, on every page, or cancels a question, a dialog, KEEP). The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
-**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start). **An `.ORG64` file** (USR, 912 bytes: setups 9 and 10 at the end; 848 and eight setups before, which open too; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 10 (the setups), the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start), 16-18 the mixer (SYNTH, ARP, DRUMS: 0 full to 6 silent, + 8 muted). **An `.ORG64` file** (USR, 912 bytes: setups 9 and 10 at the end; 848 and eight setups before, which open too; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG2`, 10 (the setups), the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
 
 Chosen on the way:
 
@@ -161,7 +162,7 @@ ROCK, DISCO, BREAKBEAT, FUNK · BALLAD (12/8), SWING, MARCH, CHARLESTON · WALTZ
 
 ### The examples
 
-Eight `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun sequences"), our own, written as notes in `tools/orgel_sets.py`; each 8 patterns and a song. C= + O opens one, C= + P plays.
+Twelve `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun sequences"), our own, written as notes in `tools/orgel_sets.py`; each 8 patterns and a song. C= + O opens one, C= + P plays.
 
 | File | |
 | --- | --- |
@@ -173,6 +174,10 @@ Eight `.ORG64` files in MUSIC (the user: "add more example for orgel, with fun s
 | FAIR | a waltz for a merry-go-round |
 | ARCADE | broken chords of an old game |
 | RAIN | few notes, in rows of 23, 19 and 29 |
+| BALKAN | seven eighths, 2+2+3, a brass band in D |
+| ARABIC | a caravan in D (hijaz: a low second, a high third) |
+| GIGUE | twelve eighths to the bar, in G |
+| BREAKBEAT | a deep bass and chopped chords in F minor |
 
 Each has a rhythm that suits it (C= + D). C= + 1 to 0 mean the same in each: 1, 2 the song, the lower keys move it, the upper play over it; 3 with an arpeggio of the chord you hold; 4 the whole keyboard over it; 5 one pattern, sliding; 6 short and fat; 7 HARMONY's chords over it; 8 the pattern above, your bass below; 9 HARMONY with an arpeggio; 0 one keyboard with two sounds.
 
@@ -190,7 +195,7 @@ Each has a rhythm that suits it (C= + D). C= + 1 to 0 mean the same in each: 1, 
 
 **The staff** (`common/staff.inc`, shared with MIDIPLAY; `cmds/orgelstaff.inc`; the user: "it needn't be very wide, but it likely tall. just do the noteheads"): treble and bass at the right of PLAY's and ARP's fields, 24 x 63 pixels in sprites 0-2 ($3A00), a line every 4 pixels, middle C in the middle, B-1 to D-6; a note beyond is moved by octaves, with an 8. The notes are the pianos' lit ones, so also the pedal's, the arpeggiator's and the sequencer's. Two heads a step apart stand side by side; two sharps that close touch. Made in the file list's memory, only when the notes change.
 
-Known limit: HELD, on the status line, leaves out what is more than five octaves above its lowest key (HARMONY's last keys at the right). **Memory**: 121 blocks (30.6 KB); left then about 2 KB below the library, 0.8 KB in the main code; since the drum machine and CTRL (2026-12-26) a few bytes in each: the next addition needs room made first.
+Known limit: HELD, on the status line, leaves out what is more than five octaves above its lowest key (HARMONY's last keys at the right). **Memory**: 121 blocks (30.6 KB); left then about 2 KB below the library, 0.8 KB in the main code; since the drum machine and CTRL (2026-12-26) a few bytes in each: the next addition needs room made first. The mixer took it from the library: up to 8.25 KB now ($9F00; HARMONIC's tables grew under BASIC's ROM).
 
 ## Decisions (the user, 2026-12-25)
 

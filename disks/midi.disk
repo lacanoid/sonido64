@@ -29,7 +29,8 @@ each data/midi/test/%.mid %.mid,u mountainking anitra troldtog troldhaugen ameri
 # as MIDIPLAY looks for it); AIRPORT left out (organ, piano and guitar,
 # 16 notes at once)
 folder electro
-each % %,u nebula.mid nebula.in64 signalbox.mid signalbox.in64 aurora.mid aurora.in64 telemetry.mid telemetry.in64 assembly.mid assembly.in64
+# CHASE: from the main disk (2026-12-27: no room there)
+each % %,u chase.mid nebula.mid nebula.in64 signalbox.mid signalbox.in64 aurora.mid aurora.in64 telemetry.mid telemetry.in64 assembly.mid assembly.in64
 file data/midi/test/quantum2.mid quantum2.mid,u
 file quantum3.mid quantum3.mid,u
 file data/midi/test/empacotatron.mid empacotatron.mid,u

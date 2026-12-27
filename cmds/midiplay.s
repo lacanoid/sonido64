@@ -5037,7 +5037,7 @@ detect_system:
 ; The timing (0.27, docs/MIDI.md: Timing): the timer IRQ, the slots
 
 ; tirq: timer A's IRQ, a slot (0.27): the gates ready for it (or late)
-; written, AD and SR before the waveform and the gate; nothing else.
+; written: AD, the waveform and the gate, SR; nothing else.
 ; After the frame's last slot: timer A's IRQ off (the raster's IRQ turns
 ; it on: on from the frame's start, so the slots are counted from there)
 tirq:   jsr tslots
@@ -5049,7 +5049,7 @@ tflush: lda t_slot
         bcs :+
         lda #NSLOTS-1
         sta t_slot
-        jmp tslots
+        bne tslots
 :       rts
 tslots: inc t_slot
         lda v_qany              ; (0.36: no gate waits: nothing to look
@@ -5065,17 +5065,18 @@ tslots: inc t_slot
         sta v_qany              ; (not yet)
         bcs @f
 :       jsr tvoice
-        ldy #SID_AD
+        iny                     ; (SID_AD)
         lda v_ad,x
-        sta (tq),y
-        iny
-        lda v_sr,x
         sta (tq),y
         lda v_wave,x
         ora #1
-        ldy #SID_CTRL
+        dey                     ; (SID_CTRL)
         sta (tq),y
         sta sh_ctrl,x
+        lda v_sr,x              ; (after the gate: instr.inc, live_gate)
+        iny
+        iny                     ; (SID_SR)
+        sta (tq),y
         lda #0
         sta v_qon,x
 @f:     lda v_qoff,x            ; a gate off
@@ -5087,7 +5088,6 @@ tslots: inc t_slot
         bcs @n
 :       jsr tvoice
         lda v_wave,x
-        ldy #SID_CTRL
         sta (tq),y
         sta sh_ctrl,x
         lda #0
@@ -5104,6 +5104,7 @@ tvoice: lda vb_lo,x
         sta tq
         lda vb_hi,x
         sta tq+1
+        ldy #SID_CTRL
         rts
 
 ; ta_jiffy: timer A as the KERNAL's (IOINIT's), its IRQ off (irq_off,

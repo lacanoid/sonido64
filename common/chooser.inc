@@ -241,26 +241,21 @@ ch_acts: .word ch_down-1, ch_up-1, ch_into-1, ch_parent-1, ch_pgup-1
 ; nothing. CRSR left: the parent (ch_parent). Pages: F1/F7
 ch_into: lda ch_n
         beq @no
-.ifndef CH_NOFAKE
-        ldx ch_sel
-        lda ch_elen,x
-        bmi @go
-.endif
-        jsr ch_enterable
+        jsr ch_enterable        ; (a fake folder: DIR too)
         bcs @no
-@go:    jmp ch_return
+        jmp ch_return
 @no:    jmp ch_loop
 
 ch_down: ldx ch_sel
         inx
+        txa
         cpx ch_n
-        bcs :+
-        stx ch_sel
-:       jmp ch_loop
+        bcc ch_ss
+        bcs ch_lp
 ch_up:  lda ch_sel
-        beq :+
+        beq ch_lp
         dec ch_sel
-:       jmp ch_loop
+ch_lp:  jmp ch_loop
 ch_pgdn: lda ch_n
         beq ch_ss
         lda ch_sel
@@ -804,13 +799,9 @@ ch_result:
 ch_enterable:
         ldx ch_sel
         lda ch_t1,x
-        cmp #'D'
-        beq @yes
-        cmp #'C'
-        beq @yes
         sec
-        rts
-@yes:   clc
+        sbc #'C'                ; (C, D)
+        cmp #2
         rts
 
 ; ch_same: Z set when entry ch_sel is named as ch_comp[depth-1]
@@ -1075,7 +1066,9 @@ ch_readf:                       ; (ch_ff: the fake folder shown, 0 none)
         jsr READST
         bne @done
         jsr CHRIN               ; the blocks
+        sta ch_dv
         jsr CHRIN
+        sta ch_dv+1
         ldy #0
 :       jsr CHRIN               ; the text
         beq :+
@@ -1158,10 +1151,10 @@ ch_parse:
         sta ch_elen,x
         lda fdr_rec+DE_TEXT
         sta ch_t1,x
-        lda fdr_rec+DE_TEXT+1
-        sta ch_t2,x
-        lda fdr_rec+DE_TEXT+2
-        sta ch_t3,x
+        lda fdr_rec+DE_BLK
+        sta ch_bl,x
+        lda fdr_rec+DE_BLK+1
+        sta ch_bh,x
         jmp ch_kept
 @r:     rts
 .else
@@ -1245,10 +1238,10 @@ ch_parse:
 @t:     ldx ch_n
         lda ch_line,y
         sta ch_t1,x
-        lda ch_line+1,y
-        sta ch_t2,x
-        lda ch_line+2,y
-        sta ch_t3,x
+        lda ch_dv               ; (ch_read)
+        sta ch_bl,x
+        lda ch_dv+1
+        sta ch_bh,x
 .endif
 ch_kept:                        ; (the entry stored: kept, or not)
         ldy ch_len              ; a disk image, .D64 .D71 .D81 .DNP (.D6 to
@@ -1276,10 +1269,6 @@ ch_kept:                        ; (the entry stored: kept, or not)
 :       ldx ch_n
         lda #'D'
         sta ch_t1,x
-        lda #'I'
-        sta ch_t2,x
-        lda #'R'
-        sta ch_t3,x
 @ni:
 .ifndef CH_NOFAKE
         jsr ch_fake
@@ -1362,10 +1351,6 @@ ch_fake:
         sta ch_elen,x
         lda #'D'
         sta ch_t1,x
-        lda #'I'
-        sta ch_t2,x
-        lda #'R'
-        sta ch_t3,x
         lda ch_fcnt             ; (the one come back from: chosen)
         cmp ch_fb
         bne :+
@@ -1757,7 +1742,7 @@ ch_drawnf:                      ; (as it is: while reading, ch_follow kept)
         cmp ch_n
         bcs @next
         sta ch_k
-        jsr ch_name_at          ; " NAME              TYP"
+        jsr ch_name_at          ; " NAME              TYP BLOCKS"
         ldy #0
 :       cpy ch_len
         beq :+
@@ -1768,17 +1753,7 @@ ch_drawnf:                      ; (as it is: while reading, ch_follow kept)
         bne :-
 :       ldx ch_k
         ldy #19
-        lda ch_t1,x
-        jsr ch_scr
-        sta (ch_q),y
-        iny
-        lda ch_t2,x
-        jsr ch_scr
-        sta (ch_q),y
-        iny
-        lda ch_t3,x
-        jsr ch_scr
-        sta (ch_q),y
+        jsr ch_tysz
 @next:  inc ch_i
         lda ch_i
         cmp #CH_ROWS
@@ -1815,6 +1790,55 @@ ch_drawnf:                      ; (as it is: while reading, ch_follow kept)
         sta (ch_c),y
 :       rts
 ch_dcol: .byte 18, 20, 22, 25
+
+; ch_tysz: entry X's (ch_k) type and size on row ch_q, Y the type's column
+ch_tysz:
+        lda ch_t1,x             ; the type, by its first letter
+        jsr ch_scr
+        sta (ch_q),y
+        ldx #CH_TYPES-1
+:       cmp ch_ty1,x
+        beq :+
+        dex
+        bpl :-
+        bmi @s                  ; (another: the letter alone)
+:       iny
+        lda ch_ty2,x
+        sta (ch_q),y
+        iny
+        lda ch_ty3,x
+        sta (ch_q),y
+@s:     cpx #CH_TY_DIR          ; its blocks, to the right (the user: "file
+        beq @r                  ;  chooser could really show file sizes"); a
+        ldx ch_k                ;  folder, a disk image: none
+        lda ch_bl,x
+        sta ch_dv
+        lda ch_bh,x
+        sta ch_dv+1
+        ldy #27                 ; (its digits from the right: / 10)
+@dig:   lda #0
+        ldx #16
+:       asl ch_dv
+        rol ch_dv+1
+        rol a
+        cmp #10
+        bcc :+
+        sbc #10
+        inc ch_dv
+:       dex
+        bne :--
+        ora #$B0
+        sta (ch_q),y
+        dey
+        lda ch_dv
+        ora ch_dv+1
+        bne @dig
+@r:     rts
+CH_TY_DIR = 4
+CH_TYPES = 6                    ; PRG SEQ USR REL DIR CBM, screen codes
+ch_ty1: .byte $90, $93, $95, $92, $84, $83
+ch_ty2: .byte $92, $85, $93, $85, $89, $82
+ch_ty3: .byte $87, $91, $92, $8C, $92, $8D
 
 ; ch_row: X = row: ch_q = its address on the screen; its colour RAM to
 ; ch_col
@@ -1920,16 +1944,10 @@ ch_text_rev:                    ; (the row on the paper: the keys' line)
         lda #COL_PAPER
 ch_trc: sta ch_col
         jsr ch_row
-        ldy #39
-        lda #CH_SP              ; a space
-:       sta (ch_q),y
-        dey
-        bpl :-
-        iny
+        jsr ch_clear
 :       lda (ch_t),y
         beq :+
         jsr ch_scr
-        ora #$80
         iny
         sta (ch_q),y
         bne :-
@@ -1945,17 +1963,8 @@ ch_msg_now:
         lda #COL_EDIT-COL_PAPER
 :       clc
         adc #COL_PAPER
-        sta ch_col
         ldx #23
-        jsr ch_row
-        jsr ch_clear
-:       lda (ch_t),y
-        beq :+
-        jsr ch_scr
-        sta (ch_q),y
-        iny
-        bne :-
-:       rts
+        bne ch_trc              ; (always; A = 0 after it)
 
 ; ch_scr: PETSCII A to a screen code (the ROM font), reversed
 ch_scr: jsr ch_scr0
@@ -2000,7 +2009,7 @@ ch_t_keys:  .byte "RETURN OK        8 9 10 11       CANCEL", 0  ; (up: the back
                                 ;  button on row 1, as in Minibench)
 ch_t_nodrv: .byte "NO DRIVE", 0
 ch_t_deep:  .byte "TOO DEEP", 0
-ch_t_top:   .byte "NOT ABOVE HERE: THIS DIRECTORY HAS NO NAME", 0
+ch_t_top:   .byte "NOT ABOVE HERE: IT HAS NO NAME", 0
 ch_t_read:  .byte "READING THE DIRECTORY" ; (its $00: ch_t_none's)
 ch_t_none:  .byte 0
 
@@ -2059,13 +2068,9 @@ ch_vo   .set 0
         chvar ch_out, 2+CH_DEPTH*17+16
         chvar ch_elen, CH_MAX
         chvar ch_t1, CH_MAX
-        chvar ch_t2, CH_MAX
-        chvar ch_t3, CH_MAX
-.ifdef CH_NAMES3                 ; (HARMONIC: under the ROM)
-        .pushseg
-        .segment "BSS3"
-ch_names: .res CH_MAX*16
-        .popseg
+        chvar ch_bl, CH_MAX             ; the blocks
+        chvar ch_bh, CH_MAX
+.ifdef CH_NAMES3                 ; (HARMONIC: ch_names its own, under the ROM)
 .else
         chvar ch_names, CH_MAX*16
 .endif

@@ -206,7 +206,7 @@ MIDIPLAY reads a file byte by byte (CHRIN) and converts it as it comes, so a loa
 
 ## Examples on the disk
 
-On the .d81 in MUSIC (after the separator `----music----`): TOUR, GROOVE, NOCTURNE, PRELUDE, FAT, CHAIN, CHASE; on the .d64 only TOUR, NOCTURNE and CHAIN; the rest on the MIDI disk (below).
+On the .d81 in MUSIC (after the separator `----music----`): TOUR, GROOVE, NOCTURNE, PRELUDE, FAT, CHAIN (CHASE on the MIDI disk since 0.85); on the .d64 only TOUR, NOCTURNE and CHAIN; the rest on the MIDI disk (below).
 
 **Showcase pieces**, composed for run64 to show `GM.IN64`'s instruments (`tools/showcase_midi.py`): type 1, 96 ticks a quarter, a track a channel; TOUR, GROOVE and NOCTURNE never have more than three notes at once (the drums one at a time), so one SID plays them whole; FAT is for two SIDs; CHAIN plays on one:
 

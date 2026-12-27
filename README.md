@@ -117,6 +117,11 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 ## Changelog
 
+- **The file chooser shows sizes**, in blocks, right of the type (the user: "file chooser could really show file sizes"), in every program that has it.
+- **ORGEL, HARMONIC: volumes for SYNTH, ARP and DRUMS** (the user: "volume sliders where one can adjust volumes for synth, arp and drums"): a row above the tabs, by the mouse, `+` `-` or the wheel; a click on a name mutes. ARP is the sequencer's too. Kept in each setup ([docs/ORGEL.md](docs/ORGEL.md)).
+- **ORGEL, HARMONIC: a red box when the synth is full** (the user's wish), after the voices' lights.
+- **ORGEL, HARMONIC: BALKAN, ARABIC, GIGUE and BREAKBEAT**, an example each for both (the user's wish), with the rhythms of those names. CHASE.MID moved to the MIDI disk to make room.
+- **Notes start on time after a slow release**: the SID could hold a fast attack back by 33 ms; the release is now written after the gate (`instr.inc`: ORGEL, HARMONIC, KLANG, MIDIPLAY).
 - **ALJABR64: RUN/STOP + RESTORE on the worksheet goes back to Bench** (the user: "stop+restore in worksheet DOESN'T go back to bench"), as in every program; at the `>` prompt it is the worksheet, all kept.
 - **PRELUDE15MIX: the sounds follow the note lengths** (the user: "try changing the instruments when the note length changes ... switch the instruments back and forth a bit"): runs of 16ths on the grand piano and the harpsichord, the longer notes on an electric piano and the electric grand, the two of each pair taking turns.
 - **MIDIPLAY: tracks without music do not count** (the user's CHRONO6.MID: 18 tracks, 9 of them only text, refused as `OVER 16 TRACKS`): 16 with something in them. PLAY after a file did not load tries it again and says why, not `NO FILE`.

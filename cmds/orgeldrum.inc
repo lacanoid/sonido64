@@ -210,6 +210,28 @@ dv_hit: lda dr_at-1,x
         inx
         txa
         sta dv_p,y
+        ldx #$FF                ; its peak (orgelmix.inc): the gate off
+        lda #0                  ;  early, then the decay as the release
+        sta dv_g,y
+        sta d_rl
+        lda dv_pk,y
+        beq @m                  ; (full)
+        bpl :+
+        dex                     ; (silent: no gate)
+        bne @m
+:       tax
+        lda pk_n,x              ; (one more: dv_go comes in this tick too)
+        clc
+        adc #1
+        sta dv_g,y
+        lda d_ad
+        and #$0F
+        sta d_rl
+        ora pk_a,x
+        sta d_ad
+        ldx #$FF
+@m:     txa
+        sta dv_m,y
         ldx dv_x,y
         sty d_y
         jsr vsid
@@ -228,6 +250,15 @@ dv_hit: lda dr_at-1,x
         lda d_pw
         sta (sidp),y
         ldy d_y
+        jsr dv_seg
+        ldx dv_x,y              ; the release after the gate (instr.inc,
+        jsr vsid                ;  live_gate)
+        sty d_y
+        ldy #SID_SR
+        lda d_rl
+        sta (sidp),y
+        ldy d_y
+        rts
 ; dv_seg: voice Y's next segment: ticks, waveform, pitch (high byte; 0: as
 ; it is), its fall (a 2^nth a tick; 0 none)
 dv_seg: ldx dv_p,y
@@ -254,9 +285,23 @@ dv_seg: ldx dv_p,y
 dv_go:  sec
         sbc #1
         sta dv_t,y
+        lda dv_g,y              ; the gate off now?
+        beq :+
+        sec
+        sbc #1
+        sta dv_g,y
+        bne :+
+        lda #$FE
+        sta dv_m,y
+:       lda dv_t,y
         beq dv_seg
         ldx dv_k,y
-        beq dv_r
+        bne :+
+        lda dv_m,y
+        lsr a
+        bcs dv_r
+        jmp dv_put
+:
         lda dv_fl,y
         sta d_fq
         lda dv_fh,y
@@ -279,6 +324,7 @@ dv_put: ldx dv_x,y              ; its pitch, its waveform
         lda dv_fh,y
         sta d_fq+1
         lda dv_w,y
+        and dv_m,y
         sta d_ad
         jsr vsid
         ldy #SID_FLO
@@ -931,6 +977,7 @@ dr_n:   .byte dn_0-dr_nm, dn_1-dr_nm, dn_2-dr_nm, dn_3-dr_nm, dn_4-dr_nm, dn_5-d
 d_on:   .res 1                  ; 0 off, 1 plays, 2 waits for a key, 3 for
                                 ;  the sequencer's pattern to begin
 d_nv:   .res 1                  ; 0 one voice, 1 two
+d_rl:   .res 1                  ; (dv_hit: the release)
 d_z:                            ; (0 at the first bar)
 d_pos:  .res 1                  ; the step next, its place in its bar
 d_bp:   .res 1

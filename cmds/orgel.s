@@ -70,10 +70,11 @@ SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 PLAY_T     = $5C                ; in a button's text: the play triangle ($9C)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 
-LIB      = $9A00                ; the instrument library (KLANG's size), on
 .ifndef HARMONIC
+LIB      = $9F00                ; the instrument library ($9A00 before the mixer), on
 LIB_END  = $C000                ;  into the RAM under BASIC's ROM
 .else
+LIB      = $9CC0                ; (the start's code)
 LIB_END  = $C000                ;  into the RAM under BASIC's ROM (HARMONIC:
                                 ;  its setups there, BSS3)
 .endif
@@ -88,7 +89,19 @@ ONCE_PG  = 6
 BI_N     = 17                   ; the built-in sounds
 INSTR_CHIPS = 8                 ; (instr.inc)
 CH_MAX   = 72                   ; (chooser.inc: files listed, ch_mask's)
+.ifdef HARMONIC
+        .segment "BSS3"         ; (its first: rbuf runs on into it)
+ch_names: .res CH_MAX*16
+.endif
 INSTR_LIVE  = 1
+INSTR_PEAK  = 1                 ; (instr.inc: lower peaks, orgelmix.inc)
+.macro PEAK_BSS                 ; where its variables are
+  .ifdef HARMONIC
+        .segment "BSS4"
+  .else
+        .segment "BSS"
+  .endif
+.endmacro
 INSTR_SLIDE = 6                 ; SLIDE's frames: 120 ms
 DRUM_CH  = $FF
 
@@ -132,6 +145,7 @@ KEY_SMINUS = $DD
 
 BAR_ROW  = 1                    ; the files and the setups
 V_ROW    = 2                    ; the voices' lights
+COL_FULL = 2                    ; red: every voice is a held note's
 MODE_ROW = 3                    ; the layout and the toggles
 F_ROW    = 5                    ; the manuals (PLAY), the list and fields
 BAR2_ROW = 20                   ; < > - + and SILENCE
@@ -403,12 +417,23 @@ start:
 clr_t:  .addr __BSS_RUN__, __BSS_SIZE__, __BSS2_RUN__, __BSS2_SIZE__
 .ifdef HARMONIC
         .import __BSS3_RUN__, __BSS3_SIZE__
-        .addr __BSS3_RUN__, __BSS3_SIZE__       ; (no further: h_unp's after it)
+        .addr __BSS3_RUN__+CH_MAX*16, __BSS3_SIZE__-CH_MAX*16   ; (not ch_names: the start's code runs on into it; no further: h_unp's after it)
 .endif
 CLR_N = (* - clr_t)/4
 
         .segment "CODE"
 start2: jsr kb_glyphs           ; (over the start's code; itself in ONCE)
+.ifdef HARMONIC
+        lda #0                  ; (BSS4 is not cleared)
+        ldx #PEAK_N
+:       sta peak_v-1,x
+        dex
+        bne :-
+        ldx #mx_end-c_vol
+:       sta c_vol-1,x
+        dex
+        bne :-
+.endif
 .ifndef HARMONIC
         jsr lib_builtin         ; (until the library is read)
 .endif
@@ -443,6 +468,7 @@ loop:   jsr wait_frame
         jsr mouse_get
         jsr joy_keys
         jsr held
+        jsr mix_poll
         jsr status
         jsr pedal_show
         jsr seq_show
@@ -1085,7 +1111,7 @@ type_off:
 ; Fields: a manual's sound, octave, volume and SIDs (0-3 the upper's, 4-7
 ; the lower's), the split (8); on the ARP page the arpeggiator's (9-14: S_ARP)
 
-NFIELDS = 28
+NFIELDS = 31
 F_SPLIT = 8
 F_ARP   = 9
 F_TEMPO = F_ARP+SA_TEMPO        ; (SEQ has it too)
@@ -1096,10 +1122,16 @@ F_STEP  = F_PAT+2
 F_SONG  = F_PAT+3
 F_RHY   = F_PAT+4               ; the DRUMS page's: S_RHY,
 F_FILL  = F_RHY+1               ;  S_FILL, S_SYN
+F_MIX   = F_RHY+3               ; the mixer's, on every page but SOUND
 
 ; fld_there: Z set when field X is not on the screen now (X kept)
 fld_there:
         lda page
+        cpx #F_MIX
+        bcc :+
+        eor #PG_SOUND
+        rts
+:
         cpx #F_ARP
         bcs @arp
         cmp #PG_ARP
@@ -1279,7 +1311,10 @@ change: lda mat+7
         jmp draw_body
 
 ; ch_arp: the arpeggiator's field X up or down: the first two go round
-ch_arp: cpx #F_RHY
+ch_arp: cpx #F_MIX
+        bcc :+
+        jmp ch_mix
+:       cpx #F_RHY
         bcc :+
         jmp ch_drum
 :       cpx #F_PAT
@@ -1685,31 +1720,6 @@ letter: bcc @r
         ldy c_m
 @r:     rts
 
-; vols: the SIDs' volumes: each the loudest of the manuals that play on
-; it; a manual softer than its SID has its sustain made less (snd_vol)
-vols:   ldx nsid
-        dex
-@c:     lda #0
-        sta f_vol,x
-        ldy #1
-@m:     lda chip_bit,x
-        and m_set,y
-        beq @n
-        tya                     ; (the lower: only when it is there)
-        ora two
-        beq @n
-        lda m_vol,y
-        cmp f_vol,x
-        bcc @n
-        sta f_vol,x
-@n:     dey
-        bpl @m
-        txa
-        tay
-        jsr filt_write
-        dex
-        bpl @c
-        rts
 chip_bit: .byte 1, 2, 4, 8, 16, 32, 64, 128
 
 ; ---------------------------------------------------------------------------
@@ -1791,10 +1801,12 @@ tick:   inc tkn                 ; (the arpeggiator's clock: none lost)
         bne tk_end
         lda typing
         bne tk_type
+        inc pk_add
         jsr kscan
         jsr play                ; the keys: notes, the pedal, commands
         jsr seq
         jsr drums
+        jsr peak_tick
         jsr arp
         lda phase
         jsr voices_slice
@@ -3264,48 +3276,6 @@ note_more:
         jmp @c
 
 .endif
-; snd_vol: (instr.inc, a voice's sound set) voice X's sustain less when its
-; manual is softer than its SID (the SID has one volume for its voices)
-snd_vol:
-        lda v_ch,x
-        and #1
-        tay
-        lda m_vol,y
-        ldy v_chip_t,x
-        cmp f_vol,y
-        bcs @r
-        sta sv_v                ; sustain x volume / the SID's
-        lda f_vol,y
-        sta sv_c
-        lda v_sr,x
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        tay
-        lda #0
-        cpy #0
-        beq @div
-:       clc
-        adc sv_v
-        dey
-        bne :-
-@div:   ldy #$FF
-        sec
-:       iny
-        sbc sv_c
-        bcs :-
-        tya
-        asl a
-        asl a
-        asl a
-        asl a
-        sta sv_v
-        lda v_sr,x
-        and #$0F
-        ora sv_v
-        sta v_sr,x
-@r:     rts
 
 ; the note keys' places in the matrix (column x 8 + row) and their
 ; semitones from C, as KLANG's: Z S X D C V G B H N J M , L . ; / then Q 2
@@ -3624,20 +3594,41 @@ put_n3: ldx #<-1
         jmp putc
 
 ; status: a light for each voice on row V_ROW: free, held, let go, a held
-; note's layer or bar (it gives way to a new note); a message's time over: the notes held again
+; note's layer or bar (it gives way to a new note); a space, then a red box
+; when a manual has only held notes' own voices left (as v_full: a new note
+; would cut one of them); a message's time over: the notes held again
 status: ldx vlast
+        lda #0                  ; (the SIDs with a voice to take)
+        sta vl_free
 @v:     ldy v_state,x
         cpy #1
-        bne :+
+        bne @fr
         lda v_lay,x
-        beq :+
+        beq @own
         ldy #3
-:       lda vl_ch,y
+@fr:    lda v_cbit,x
+        ora vl_free
+        sta vl_free
+@own:   lda vl_ch,y
         sta SCREEN+V_ROW*40+1,x
         lda vl_col,y
         sta COLRAM+V_ROW*40+1,x
         dex
         bpl @v
+        ldy #COL_PAPER
+        ldx #1
+@m:     lda m_set,x
+        beq @mn                 ; (no SIDs of its own)
+        and vl_free
+        bne @mn
+        ldy #COL_FULL
+@mn:    dex
+        bpl @m
+        tya
+        ldx vlast
+        sta COLRAM+V_ROW*40+3,x
+        lda #CH_BLOCK
+        sta SCREEN+V_ROW*40+3,x
         lda msg_t
         beq :+
         dec msg_t
@@ -4060,7 +4051,10 @@ draw_field:
         bne :+
         lda #COL_SEL
 :       sta d_c
-        cpx #F_RHY
+        cpx #F_MIX
+        bcc :+
+        jmp draw_mix
+:       cpx #F_RHY
         bcs :++
         cpx #F_STEP             ; (the steps, the song: their own)
         bcc :++
@@ -4256,12 +4250,14 @@ f_row:  .byte 5, 6, 6, 6, 7, 8, 8, 8, 10
 aw_row: .byte 6, 7, 8, 6, 7, 8          ; (ARP's, its words' too)
         .byte 5, 6, 7, 6, 7, 7, 5, 6, 10, 8     ; SEQ's
         .byte 5, 6, 6                   ; DRUMS'
+        .byte MIX_ROW, MIX_ROW, MIX_ROW
         .byte 6, 7, 8, 9, 12, 13, 14, 15, 17
         .byte 5, 5                      ; TEMPO on SEQ, DRUMS
 f_col:  .byte 7, 11, 18, 27, 7, 11, 18, 27, 7
         .byte 9, 9, 9, 28, 28, 28
         .byte 20, 20, 20, 33, 6, 33, 9, 9, 4, 6
         .byte 9, 9, 28
+        .byte 1, 15, 27
         .byte 20, 28, 28, 28, 20, 28, 28, 28, 28
         .byte 33, 28
 f_w:    .byte NM_LMAX+4, 1, 2, 8
@@ -4270,6 +4266,7 @@ f_w:    .byte NM_LMAX+4, 1, 2, 8
         .byte 5, 9, 1, 5, 4, 3
         .byte 5, 5, 4, 3, 7, 6, 1, 2, 0, 0      ; (the steps, the song: seq_click)
         .byte 10, 10, 10
+        .byte 6+MIX_N, 4+MIX_N, 6+MIX_N
 aw_col: .byte 1, 1, 1, 21, 21, 21
 CS_ROW = KB_TOP-2                       ; the chord's name
 CS_COL = 24
@@ -4593,7 +4590,11 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         jmp @no
 :
 .endif
-        lda ms_key              ;  a key, a note: the one it is on now
+        lda mx_drag
+        beq :+
+        jsr mix_pull
+        jmp @no
+:       lda ms_key              ;  a key, a note: the one it is on now
         cmp #$FF
         beq :+
         jsr g_hit
@@ -4610,8 +4611,9 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         lda #$FF
         sta ms_note
         sta ms_key
-.ifdef HARMONIC
         lda #0
+        sta mx_drag
+.ifdef HARMONIC
         sta h_drag
 .endif
 @no:    clc
@@ -4743,7 +4745,16 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
 @none:  clc
         rts
 @hit:   ldx fi
+        cpx #F_MIX
+        bcc :++
         cpx fsel
+        beq :+
+        jsr fld_sel
+        ldx fi
+:       jsr mix_click
+        clc
+        rts
+:       cpx fsel
         beq @again
         jsr fld_sel
         jsr @sid
@@ -6326,7 +6337,9 @@ QUIT_ZP_AT = zt                 ; (zt, wp: the engine's)
 QUIT_ZP_N  = 4
         .include "prefs.inc"
 APP_INIT_INIT = 1
-APP_QUITFX = LIB                ; the TV off on quitting: 6 pages lent
+APP_QUITFX = (LIB+$FF) & $FF00  ; the TV off on quitting: 6 pages lent, from a
+                                ;  page boundary (HARMONIC: $9D00-$A2FF, rbuf and
+                                ;  ch_names: BASIC's ROM is out)
         .include "app.inc"
         .segment "HICODE"
 CH_KEEP = 1                     ; (0.85) opened again where it was
@@ -6360,6 +6373,7 @@ CH_MASK = 1
         .include "chordname.inc"
         .include "orgelseq.inc"
         .include "orgeldrum.inc"
+        .include "orgelmix.inc"
         .include "orgelstaff.inc"
 .ifdef HARMONIC
         .include "harmonic.inc"
@@ -6430,7 +6444,11 @@ seq_def:
         .res 8, $FF
         .assert * = KB_SOLID+8, lderror, "KB_SOLID"
         .segment "FONT"         ; chars14_mac, where the VIC-II sees RAM
-font:   .incbin "chars14_mac.bin", 0, $9C*8
+font:   .incbin "chars14_mac.bin", 0, 8
+        .byte $FF, $FF, $FF, $00, $00, $FF, $FF, $FF   ; CH_GROOVE, CH_KNOB: the
+        .incbin "chars14_mac.bin", 2*8, 8              ;  mixer's sliders (two of the
+        .byte $81, $BD, $A5, $24, $24, $A5, $BD, $81   ;  font's greys' places)
+        .incbin "chars14_mac.bin", 4*8, ($9C-4)*8
         .byte $FF, $9F, $87, $81, $81, $87, $9F, $FF   ; CH_PLAY: a play triangle, as
         .incbin "chars14_mac.bin", $9D*8, ($E0-$9D)*8  ;  DEEPNOTE's (the reversed pound's place)
 FONT_MEM = <($10 | ((font >> 10) & $0E))   ; $D018: the screen, the font
@@ -6474,7 +6492,8 @@ nm_ix:     .res 32              ; (libnames.inc)
         .segment "BSS2"
 .ifdef HARMONIC
 rbuf = LIB                      ; (a file read, or to write: no library here)
-        .assert $A000-LIB > ORG_N+H_OWN*17, error, "rbuf: a byte more than the longest file"
+        .assert ch_names = $A000, lderror, "rbuf: ch_names after it"
+        .assert $A000-LIB+CH_MAX*16 > ORG_N+H_OWN*17, error, "rbuf: a byte more than the longest file"
 .else
 rbuf = ch_names                 ; (a file read: the chooser's list lent)
         .assert CH_MAX*16 > ORG_N, error, "rbuf: ORG_N+1 bytes"
@@ -6618,6 +6637,7 @@ rp_key:    .res 1               ; the key that may repeat
 rp_cnt:    .res 1
 ped:       .res 1               ; the pedal: $80 down
 pedal2:    .res 1               ;  by the mouse
+vl_free:   .res 1               ; (status)
 nolat:     .res 1               ; 0: HOLD's keys go on and off (latch)
 ped_s:     .res 1               ;  as shown
 ms_note:   .res 1               ; the mouse's note asked for, sounding
