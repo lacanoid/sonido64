@@ -78,7 +78,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define MIDIPLAY_VERSION "0.36"
+.define MIDIPLAY_VERSION "0.37"
 .macro ov_init_seg              ; (0.33) code run once at the start: with
 .if MP_VIS                      ;  MP_VIS in OVINIT (st_init), else where
         .pushseg                ;  it is
@@ -4089,6 +4089,20 @@ draw_play:
 .else
         .segment "HICODE"
 .endif
+wh_bar:                         ; (wh_ctl's: the wheel on the bar)
+        lda mc_col
+        sec
+        sbc #PROG_COL
+        cmp #PROG_W
+        bcs @no
+        lda #':'
+        bit wheel
+        bpl :+
+        lda #';'
+:       sec
+        rts
+@no:    clc
+        rts
 k_sback:
         ldx sk_p                ; : and ; a cell back, on
         dex
@@ -6186,8 +6200,12 @@ txt_plus: .byte " +", 0
 ctl_keys: .byte '-', '+', ',', '.'      ; (mouse: VOL's - +, SPEED's)
         .pushseg
         .segment "HICODE"
-; wh_ctl: (X 0) the wheel on VOL's or SPEED's row: carry set, A its key
-wh_ctl: lda mc_col
+; wh_ctl: (X 0) the wheel on VOL's or SPEED's row, or the bar: carry set, A its key
+wh_ctl: lda mc_row              ; the bar: up on, down back
+        cmp #R_PROG
+        bne :+
+        jmp wh_bar
+:       lda mc_col
         cmp #CTL_COL
         bcc @r
         lda mc_row

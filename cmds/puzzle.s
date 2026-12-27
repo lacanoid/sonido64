@@ -79,7 +79,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define PUZZLE_VERSION "0.12"
+.define PUZZLE_VERSION "0.13"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -187,6 +187,12 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta sol_on
         sta jk_dir
         sta jk_fire
+        sta mine
+        sta is_best
+        ldx #2*NPIC-1
+:       sta best_l,x
+        dex
+        bpl :-
         lda TIME+2              ; the random numbers' start
         ora #1
         sta seed
@@ -463,6 +469,7 @@ slide_frame:
         jsr draw_pos
         lda #ST_SOLVED
         sta status
+        jsr best_put
         lda #S_FANFARE
         jsr snd_play
         lda #S_BASS
@@ -885,6 +892,31 @@ trick_tab:
         .byte 13, 9, 10, 14, 15 ; the second's
 turn_tab: .byte 11, 10, 14, 15
 
+; best_put: put together without help since NEW: the fewest moves kept, for
+; each picture
+best_put:
+        lda #0
+        sta is_best
+        lda mine
+        beq @r
+        lda #0
+        sta mine
+        ldx pic
+        lda best_l,x            ; (0: none yet)
+        ora best_h,x
+        beq @put
+        lda moves
+        cmp best_l,x
+        lda moves+1
+        sbc best_h,x
+        bcs @r
+@put:   lda moves
+        sta best_l,x
+        lda moves+1
+        sta best_h,x
+        inc is_best
+@r:     rts
+
 ; new_game: from the picture whole (the hole open), SHUF_N random moves
 new_game:
         jsr solved
@@ -900,6 +932,7 @@ new_game:
         sta shuf
         lda #ST_SHUF
         sta status
+        sta mine                ; (not 0)
         jsr draw_board
         jsr draw_status
         lda #S_SHUFFLE
@@ -1020,11 +1053,15 @@ poll:   lda STKEY               ; RUN/STOP: quit
         rts
 :       cmp #'S'
         bne :+
+        lda #0                  ; (no best of the player's now)
+        sta mine
         jsr solve
         clc
         rts
 :       cmp #'H'
         bne :+
+        lda #0
+        sta mine
         jsr hint
         clc
         rts
@@ -1064,7 +1101,16 @@ mouse:  jsr mouse_get
         inc mouse_on
         jsr pointer_on
 @move:
-@still: lda in_p1               ; the buttons pressed now (not before)
+@still: jsr wheel_poll          ; the wheel: the pictures
+        lda wheel
+        beq @nw
+        asl a
+        lda #'P'
+        bcc :+
+        lda #'P'+$80
+:       sec
+        rts
+@nw:    lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
@@ -1499,10 +1545,26 @@ draw_status:
 :       jsr put_moves
         lda status
         cmp #ST_SOLVED
-        bne @name
+        bne @best
         lda #<txt_moves2
         ldy #>txt_moves2
+        ldx is_best
+        beq :+
+        lda #<txt_moves3
+        ldy #>txt_moves3
+:       jsr puts
+        jmp @name
+@best:  ldx pic                 ; the fewest so far, for this picture
+        lda best_l,x
+        ora best_h,x
+        beq @name
+        lda #<txt_best
+        ldy #>txt_best
         jsr puts
+        ldx pic
+        lda best_l,x
+        ldy best_h,x
+        jsr put_bcd
 @name:  ldx pic                 ; the name, ending in column 38
         lda name_lo,x
         sta cp
@@ -1632,6 +1694,10 @@ txt_solved: fcode "SOLVED IN "
             .byte 0
 txt_moves2: fcode " MOVES!"
             .byte 0
+txt_moves3: fcode " MOVES: BEST!"
+        .byte 0
+txt_best:   fcode "  BEST: "
+        .byte 0
 txt_shuf:   fcode "SHUFFLING ..."
             .byte 0
 txt_solving: fcode "THINKING ..."
@@ -1744,6 +1810,7 @@ sfx_tab:
         .include "puzzle_tab.inc"
 PORTS_JOY = 1                   ; (joy_keys)
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (pz_list)
+PORTS_WHEEL = 1
         .include "ports.inc"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
 .define FB_ID "PUZZLE V", PUZZLE_VERSION
@@ -1788,6 +1855,10 @@ board:   .res 16                ; the piece at each place (HOLE: the hole)
 hole:    .res 1                 ; the hole's place
 complete: .res 1                ; 1: the picture whole (the hole filled)
 moves:   .res 2                 ; the moves, BCD
+mine:    .res 1                 ; since NEW, without SOLVE or HINT
+is_best: .res 1                 ; solved in fewer moves than ever
+best_l:  .res NPIC              ; each picture's fewest (BCD; 0: none)
+best_h:  .res NPIC
 status:  .res 1                 ; what the status line says (ST_...)
 pic:     .res 1                 ; the picture
 shuf:    .res 1                 ; NEW: frames of shuffling left

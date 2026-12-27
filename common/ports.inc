@@ -477,6 +477,11 @@ mk_put: ldx NDX
 .ifdef PORTS_WHEEL_HI2
         .pushseg
         .segment "HICODE2"      ; (Bench: HICODE is full)
+.elseif .defined(PORTS_WHEEL_HI) && .defined(PORTS_IRQ_HI)
+        .pushseg
+.if PORTS_IRQ_HI = 1
+        .segment "HICODE"       ; (KLING: CODE is full)
+.endif
 .endif
 mf_wheel:
         lda ir_p1
@@ -494,7 +499,7 @@ mf_wheel:
         bcc :+
         inc m_wh
 :       rts
-.ifdef PORTS_WHEEL_HI2
+.if .defined(PORTS_WHEEL_HI2) || (.defined(PORTS_WHEEL_HI) && .defined(PORTS_IRQ_HI))
         .popseg
 .endif
 .endif

@@ -15,7 +15,8 @@
 ; ===========================================================================
 
 IDEA_FIXED = 6
-IDEA_MAX = 70                   ; the six fixed ones and 64 made
+IDEA_MAX = 56                   ; the six fixed ones and 50 made (64 until
+                                ;  0.58: room for the wheel)
 NKINDS = 5                      ; short, tone, noise, near, any
 SLOT_ROW = 21
 SLOT_STORE_COL = 7

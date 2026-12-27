@@ -119,7 +119,7 @@ XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch
+.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch vi128test
 
 .PHONY: help config cli u64-d81 u64-run
 help:
@@ -133,6 +133,13 @@ all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG
 # --vice for VICE)
 regextest:
 	python3 tools/regex_test.py
+
+# VI128's patterns against Python's re, each of the three sizes (docs/VI128.md)
+vi128test:
+	for v in 0 1 2; do \
+	  $(AS) -I c128 -I vi128 -I common -D C128=1 -D VI_RX=$$v -g -o $(BUILD)/vit$$v.o vi128/vi128.s && \
+	  $(LD) -C vi128/vi128.cfg -Ln $(BUILD)/vit$$v.lbl -o $(BUILD)/vit$$v.prg $(BUILD)/vit$$v.o && \
+	  python3 tools/vi128_test.py $(BUILD)/vit$$v.prg $(BUILD)/vit$$v.lbl $$v || exit 1; done
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
 # the disk on an Ultimate 64: U64_HOST=192.168.x.y make u64 (tools/u64run.py)
@@ -343,8 +350,11 @@ $(PREFS128_PRG): $(BUILD)/prefs128.o c128/prefs128.cfg
 	$(LD) -C c128/prefs128.cfg -m $(BUILD)/prefs128.map -Ln $(BUILD)/prefs128.lbl -o $@ $<
 # VI128: a small vi for C128 mode, 80 columns (docs/VI128.md)
 VI128_PRG = $(BUILD)/vi128.prg
-$(BUILD)/vi128.o: vi128/vi128.s vi128/version.inc c128/sys.inc common/proginfo.inc | $(BUILD)
-	$(AS) -I c128 -I vi128 -I common -D C128=1 -g -o $@ -l $(BUILD)/vi128.lst $<
+# VI128_SEARCH: its patterns: 0 text only, 1 a small matcher, 2 REGEX's engine
+VI128_SEARCH ?= 1
+VI_INC := $(shell python3 tools/setdef.py $(BUILD)/viset.inc VI_RX "$(VI128_SEARCH)")
+$(BUILD)/vi128.o: vi128/vi128.s vi128/match.inc common/regex.inc vi128/version.inc c128/sys.inc common/proginfo.inc $(VI_INC) | $(BUILD)
+	$(AS) -I c128 -I vi128 -I common -D C128=1 -D VI_RX=$(VI128_SEARCH) -g -o $@ -l $(BUILD)/vi128.lst $<
 $(VI128_PRG): $(BUILD)/vi128.o vi128/vi128.cfg
 	$(LD) -C vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
 # CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)

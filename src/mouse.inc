@@ -9,13 +9,52 @@ DRAG_BIG = 48                   ; past this far from the click: big steps
 BTN_ROW = 22                    ; buttons: play ...
 BTN_ROW2 = 23                   ; ... and files
 
-; mouse_poll: once a frame, after read_ports and joy_poll
+; mouse_poll: once a frame, after read_ports and joy_poll; the wheel (0.59):
+; a small step of the value under the pointer, up more; on the list the next
+; effect, or the one before
+        .pushseg
+        .segment "HICODE"
 mouse_poll:
         jsr mouse_move
+        jsr wheel_poll
         lda mouse_on
-        bne :+
-        rts
-:       jmp mp_btn
+        beq @r
+        lda wheel
+        beq @b
+        lda pmode               ; (a name typed, the next picked: not now)
+        ora arm
+        bne @b
+        jsr mouse_cell
+        jsr joy_cancel
+        lda mc_row
+        sec
+        sbc #FIELD_TOP
+        cmp #NFIELDS
+        bcs @b
+        ldy mc_col
+        cpy #LIST_W
+        bcc @list
+        cpy #FCOL
+        bcc @b
+        sta field
+        jsr draw_fields
+        lda wheel
+        asl a                   ; (C: up)
+        lda #1
+        bcc :+
+        lda #0
+:       jmp adjust
+@list:  lda wheel
+        ora #1
+        bmi :+
+        lda #1
+        .byte $2C
+:       lda #$FF
+        jmp go_rel
+@b:     jmp mp_btn
+@r:     rts
+        .byte 0                 ; (the chooser's ch_cinv off a page's last byte)
+        .popseg
 
 ; mouse_move: the pointer moved as the mouse did (the pop-up menus too)
 mouse_move:

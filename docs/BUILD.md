@@ -44,6 +44,7 @@ The programs' own rules (each has its sources, options and configs), the `-APPS`
 | `TITLE_COLOR` | the title bar in the ROM-font programs, 0-15 | each its own |
 | `FEEDBACK` | the feedback line ([FEEDBACK.md](FEEDBACK.md)) | 1 |
 | `MP_VIS` | MIDIPLAY's graphics and staff | 1 |
+| `VI128_SEARCH` | VI128's searching: 0 text, 1 patterns, 2 REGEX's engine | 1 |
 | `DU_PROFILE` | DISK UTILITY's PROFILE | 1 |
 | `UTC_OFFSET` | PLANETS: hours the Ultimate's clock is ahead of UTC | 0 |
 | `DEV` | the crash dump, the test tools | 1 for `make u64` and `release`, else 0 |

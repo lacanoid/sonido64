@@ -87,6 +87,7 @@ The jump table $FF81-$FFF3 is official. **Semi-official: every ROM routine our p
 | `DEVICE8` | LOAD and SAVE without `,8` |
 | `NOTAPE`, `NORS232` | the areas above made free, their devices refused |
 | `KEYS` | needs NOTAPE: function keys in BASIC, C= + letter commands |
+| `KEYREPEAT` | every key repeats, the cursor faster (built, 0.86) |
 | `STAY` | the reset button survived |
 | `GERMAN` (an example) | BASIC's messages in another language; the keywords the same way |
 

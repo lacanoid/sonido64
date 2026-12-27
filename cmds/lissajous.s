@@ -14,7 +14,8 @@
 ;   SPEED   0-9: steps of t a frame (0 stands still)
 ; The letter raises a value (round to the lowest after the highest), the
 ; letter shifted lowers it; a click on the button raises it, the right
-; button lowers it. R the values at the start again, SPACE stops and goes
+; button lowers it, the wheel over it does both. N another figure, by
+; chance; M the sound off and on; R the values at the start again, SPACE stops and goes
 ; on, F or C= + F full screen (again, or RUN/STOP: back), Q, C= + Q or the
 ; close box quits.
 ;
@@ -34,7 +35,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define LISSAJOUS_VERSION "0.09"
+.define LISSAJOUS_VERSION "0.10"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -95,6 +96,9 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta t
         sta mb_prev
         sta NDX
+        sta quiet
+        sta edges
+        jsr snd_init
         jsr defaults
         jsr mouse_init
         jsr mouse_irq_on        ; its IRQ: the pointer once a frame
@@ -131,6 +135,7 @@ loop:   lda VIC_RASTER          ; below the screen
         adc speed
         sta t
         jsr move_balls
+        jsr sound
         jsr poll
         bcc loop
 
@@ -193,6 +198,147 @@ move_balls:
         sta VIC_SPXMSB
         rts
 
+; ---------------------------------------------------------------------------
+; The sound (0.10, the user: "add some sounds corresponding to the motion"):
+; the curve is two frequencies, so they are heard: voice 1 plays A times a
+; low C, voice 2 B times (3:2 a fifth, 2:1 an octave), the pulse of each as
+; wide as the first ball is across, or down; the filter opens as it goes up.
+; Voice 3 a pluck where it turns: at the left and right A's note, at the top
+; and bottom B's, two octaves up. Standing still it is silent; M: off.
+
+SID      = $D400
+SND_BASE = 1114                 ; C-2 (65 Hz) on PAL
+snd_init:
+        ldx #$18
+:       lda snd_t,x
+        sta SID,x
+        dex
+        bpl :-
+        rts
+snd_t:  .byte 0, 0, 0, 8, $40, $88, $78         ; two pulses, slow to come
+        .byte 0, 0, 0, 8, $40, $88, $78
+        .byte 0, 0, 0, 8, $10, $09, $00         ; the pluck
+        .byte 0, $20, $43, $1B                  ; 1 and 2 through the low pass
+
+sound:  ldx #$40                ; the gates: it moves, and is wanted
+        lda quiet
+        bne :+
+        lda speed
+        beq :+
+        inx
+:       stx SID+4
+        stx SID+11
+        lda phase               ; across
+        ldx fa
+        jsr angle
+        sta sn_x
+        tax
+        ldy #0
+        jsr width
+        lda #0                  ; down
+        ldx fb
+        jsr angle
+        sta sn_y
+        tax
+        ldy #7
+        jsr width
+        lda lj_y,x              ; the higher the brighter
+        eor #$FF
+        lsr a
+        clc
+        adc #$14
+        sta SID+$16
+        lda fa                  ; the two notes
+        jsr note
+        lda sn_f
+        sta SID
+        lda sn_f+1
+        sta SID+1
+        lda fb
+        jsr note
+        lda sn_f
+        sta SID+7
+        lda sn_f+1
+        sta SID+8
+        lda sn_x                ; the ends, at 64 and 192: bit 7 of the angle
+        clc                     ;  + 64 changes there
+        adc #64
+        asl a
+        lda #0
+        rol a
+        sta sn_e
+        lda sn_y
+        clc
+        adc #64
+        asl a
+        rol sn_e
+        lda edges
+        eor sn_e
+        ldx sn_e
+        stx edges
+        ldx speed
+        beq @r                  ; (PHASE turned by hand)
+        ldx quiet
+        bne @r
+        ldx fa
+        cmp #2
+        bcs @pluck              ; (across; at a corner both: A's)
+        ldx fb
+        cmp #1
+        bcc @r
+@pluck: txa
+        jsr note
+        asl sn_f
+        rol sn_f+1
+        asl sn_f                ; (9 x 1114 x 4: within 16 bits)
+        rol sn_f+1
+        lda sn_f
+        sta SID+14
+        lda sn_f+1
+        sta SID+15
+        lda #$10
+        sta SID+18
+        lda #$11
+        sta SID+18
+@r:     rts
+; angle: A + X t
+angle:  clc
+        adc t
+        dex
+        bne angle
+        rts
+; width: voice Y's pulse by lj_y at X (kept): $200 + 8 times it
+width:  lda #0
+        sta sn_f+1
+        lda lj_y,x
+        asl a
+        rol sn_f+1
+        asl a
+        rol sn_f+1
+        asl a
+        rol sn_f+1
+        sta SID+2,y
+        lda sn_f+1
+        clc
+        adc #2
+        sta SID+3,y
+        rts
+; note: sn_f = A times SND_BASE
+note:   tax
+        lda #0
+        sta sn_f
+        sta sn_f+1
+:       clc
+        lda sn_f
+        adc #<SND_BASE
+        sta sn_f
+        lda sn_f+1
+        adc #>SND_BASE
+        sta sn_f+1
+        dex
+        bne :-
+        rts
+
 ; poll: RUN/STOP, a key, the mouse; carry set: quit
 poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         cmp #$7F
@@ -233,7 +379,18 @@ poll:   lda STKEY               ; RUN/STOP: out of full screen, else quit
         lda #1                  ; (stopped by S to 0: on at 1)
 :       sta speed
         jmp @show
-@r:     cmp #'R'
+@r:     cmp #'M'
+        bne :+
+        lda quiet
+        eor #1
+        sta quiet
+        clc
+        rts
+:       cmp #'N'
+        bne :+
+        jsr random
+        jmp @show
+:       cmp #'R'
         bne :+
         jsr defaults
         jmp @show
@@ -297,6 +454,46 @@ value_key:
         sta phase
 :       rts
 
+; random: N: another figure: A and B of 1-9 (not both the same), PHASE, GAP
+; from 1 to 16; the speed stays
+random: jsr rnd
+        and #15
+        cmp #9
+        bcs random
+        adc #1
+        sta fa
+:       jsr rnd
+        and #15
+        cmp #9
+        bcs :-
+        adc #1
+        cmp fa
+        beq :-
+        sta fb
+        jsr rnd
+        and #15
+        sta pstep
+        asl a
+        asl a
+        asl a
+        asl a
+        sta phase
+        jsr rnd
+        and #15
+        clc
+        adc #1
+        sta gap
+        rts
+rnd:    lda seed                ; (a byte's shift register, the raster in it)
+        asl a
+        bcc :+
+        eor #$1D
+:       eor VIC_RASTER
+        bne :+
+        lda #$A5
+:       sta seed
+        rts
+
 ; defaults: the values at the start
 defaults:
         lda #DEF_A
@@ -328,7 +525,9 @@ mouse:  jsr mouse_get
         inc mouse_on
         jsr pointer_on
 @move:
-@still: lda in_p1               ; the buttons pressed now (not before)
+@still: jsr wheel_key           ; the wheel: the value under the pointer
+        bcs @wk
+        lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
@@ -360,7 +559,7 @@ mouse:  jsr mouse_get
         bne :+
         ora #$80                ; the right button: as shifted
 :       sec
-        rts
+@wk:    rts
 @no:    clc
         rts
 
@@ -525,7 +724,7 @@ scr_rev:
         rts
 
 txt_title: .byte "LISSAJOUS  V", LISSAJOUS_VERSION, " ", 0
-txt_help:  .byte "LETTER: MORE, SHIFTED: LESS; R AS FIRST", 0
+txt_help:  .byte "LETTER+ SHIFT-  N NEW  R FIRST  M SOUND", 0
 
 ; the button bar: the values written in (draw_bar)
 bar:    .byte " ^A:"
@@ -556,8 +755,12 @@ ball:   .byte $0F,$00,0, $3F,$C0,0, $7F,$E0,0, $7F,$E0,0, $FF,$F0,0, $FF,$F0,0
 
         .include "lissajous_tab.inc"
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_WHEEL = 1
 PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
+        .include "wheelkey.inc"
+wk_keys = val_key
+WK_N = NVAL
 
         .segment "BSS"
 ; the values (in one page: value_key reaches them through val_lo)
@@ -578,6 +781,13 @@ key:     .res 1
 kcol:    .res 1
 full:    .res 1                 ; 1: full screen, the curve alone
 mb_prev: .res 1                 ; the buttons, as last seen
+seed:   .res 1
+quiet:  .res 1                  ; 1: no sound
+edges:  .res 1                  ; the first ball's halves (sound)
+sn_e:   .res 1
+sn_x:   .res 1
+sn_y:   .res 1
+sn_f:   .res 2
 bar_key: .res 40                ; the key of the button in each column
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1

@@ -13,7 +13,7 @@ include help.group
 folder bin
 include bin.group
 folder patches
-each %.patch %.patch colours prompt banner device8
+each %.patch %.patch colours prompt banner device8 keyrepeat
 include c128.group
 # (VI128: here and on the C128 disk only since 0.86, for room)
 prg vi128

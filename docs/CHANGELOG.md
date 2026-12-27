@@ -4,6 +4,10 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **VI128 0.04: patterns in `/` and `:s`** (`. * [a-z] ^ $ \`), `:set ic`, and `~` (SHIFT + ↑) for the other case. `make config` can make it text only, or REGEX's whole engine (the user's idea; [docs/VI128.md](VI128.md#patterns)).
+- **LISSAJOUS 0.10 sounds** (the user: "some sounds corresponding to the motion"): A and B are two tones, 3:2 a fifth, the first ball moves the filter; M off. N a new figure.
+- **The mouse wheel in more programs**: KLING 0.59 (values, the list), MIDIPLAY 0.37 (the bar: on, back), BALLS 0.12, BOXES 0.19, PLANETS 0.14, RASTER 0.07, PUZZLE 0.13, which also keeps the fewest moves for each picture.
+- **BOOT 0.03 takes assigns**, `BOOT M:GAME`; **KEYREPEAT.PATCH** for PATCH64: every key repeats, the cursor faster.
 - **DRUM 0.02: chance** (the user: "add some randomization features to it"; [docs/DRUM.md](DRUM.md#chance)): B a new beat to suit the drums and the meter, A alters a few steps (SHIFT: the chosen row only), SHIFT + N and V eight new or varied drums, L LUCK: small changes by itself while it plays.
 - **ASSIGN 0.03: assigns that name others, and several places for one name** (the user's ideas; [docs/FILEAPI.md](FILEAPI.md#as-built-086-the-table)): `ASSIGN M: R:MUSIC/`; `ASSIGN C: 9 /A` adds a place, and CLI and Bench look for programs in each. About 12 assigns instead of 7, paths up to 56 characters. Assigns kept in the REU from before are to be set again.
 - **The disks** (full with DRUM and the larger languages): VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk ([docs/BUILD.md](BUILD.md)).

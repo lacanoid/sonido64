@@ -19,7 +19,8 @@
 ;           shaken a little (the VIC's smooth scroll, in the split)
 ;   CLEAR   no balls;  QUIT
 ; The letter raises a value (round to the lowest after the highest), the
-; letter shifted lowers it; a click raises it, the right button lowers it.
+; letter shifted lowers it; a click raises it, the right button lowers it,
+; the wheel over it does both (in the window: a ball more, one less).
 ; SPACE stops and goes on, F or C= + F full screen (again, or RUN/STOP:
 ; back), Q, C= + Q or the close box quits. The status line: the balls,
 ; the time a step takes (ms, the mean over a second) and the steps a
@@ -65,7 +66,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the GUI64 skin
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define BALLS_VERSION "0.11"
+.define BALLS_VERSION "0.12"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -2186,7 +2187,18 @@ mouse:  jsr mouse_get             ; (the IRQ moved the pointer: on once
         bne :+
         inc mouse_on
         jsr pointer_on
-:       lda in_p1               ; the buttons pressed now (not before)
+:       jsr wheel_key           ; the wheel: a value, or in the window the
+        bcs @wk                 ;  balls
+        lda wheel
+        beq @nw
+        ldx #'+'
+        ora #0
+        bmi :+
+        ldx #'-'
+:       txa
+        sec
+@wk:    rts
+@nw:    lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
@@ -2565,7 +2577,11 @@ NCOL = * - ball_col
 
         .include "balls_tab.inc"
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (fr_irq)
+PORTS_WHEEL = 1
         .include "ports.inc"
+        .include "wheelkey.inc"
+wk_keys = val_key
+WK_N = NVAL
 
 ; the lists (raster.inc, docs/RASTER.md): what mux_build merges the
 ; multiplexer's IRQ points into. The window: at 67 (row 2, the playfield's

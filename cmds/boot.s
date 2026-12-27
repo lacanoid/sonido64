@@ -11,7 +11,7 @@
 ;                     BOOT /D9 the one in drive 9
 ;
 ; NAME is looked for on the current drive (CLI's; else the one BOOT came
-; from), on drive n, or as 9:NAME; //PATH/:NAME and patterns as the drive
+; from), on drive n, as 9:NAME, or by an assign, M:NAME; //PATH/:NAME and patterns as the drive
 ; takes them. It is looked up first: not there, or neither a program nor
 ; an image, and nothing is reset. The stub: common/bootstub.inc.
 ; ===========================================================================
@@ -25,7 +25,7 @@ ULT_OLDFW = 0
 ULT_LOWDRV = 1
         .include "ultapi.inc"
 
-.define BOOT_VERSION "0.02"
+.define BOOT_VERSION "0.03"
 .define ARGS_TEMPLATE "NAME,/D/N"
 
 KEY_RETURN = $0D
@@ -89,6 +89,7 @@ named:  ldx arg_at              ; the name; "9:" before it the drive
         cpy #NAMEW-5
         bcc :-
 :       sty nl
+        jsr assign
         jsr drv_ok
         bcs @r
         lda nl                  ; "9:" alone: its disk
@@ -337,6 +338,45 @@ number: sty ln
         rts
 @no:    ldx nx
         rts
+
+; assign: nm M:NAME, with an assign M: (xdos64's, docs/FILEAPI.md): nm as
+; the drive takes it, drive its drive; else as it was
+assign: lda nl
+        beq @r
+        lda XSIG                ; the core's stub there?
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        lda nl
+        ldx #<nm
+        ldy #>nm
+        jsr SETNAM
+        lda #1
+        ldx drive
+        ldy #0
+        jsr SETLFS
+        lda #FAS_NTH            ; (the first place)
+        ldx #0
+        xcall "f_assign"
+        bcs @r
+        lda FNADR+1
+        cmp #>AS_BUF
+        bne @r
+        lda FNLEN
+        cmp #NAMEW-5+1
+        bcs @r
+        sta nl
+        ldy #0
+:       lda (FNADR),y
+        sta nm,y
+        iny
+        cpy nl
+        bne :-
+        lda FA
+        sta drive
+@r:     rts
 
 ; spec: cmd: a character free, A, ":" unless nm has its own, then nm; sl
 ; its length

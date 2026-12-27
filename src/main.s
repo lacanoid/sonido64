@@ -1033,6 +1033,8 @@ draw_voices:
         .popseg
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 PORTS_IRQ_HI = 1                ;  (its code in HICODE, BASIC's ROM out: MAIN is full)
+PORTS_WHEEL = 1                 ; the wheel (0.59)
+PORTS_WHEEL_HI = 1
 PORTS_BUSY = 1                  ; the busy cloud while the chooser reads
 PORTS_BUSY_HI = 1               ;  (its code in HICODE: MAIN is full)
 PORTS_SHAPE_HI = 1              ;  (pointer_shape in HICODE too, 0.79)

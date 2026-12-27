@@ -19,7 +19,7 @@
 ;   SLOW    one box a frame (S or SPACE; lit: on)
 ;   CLEAR   the playfield back to the checkered ground (C)
 ;   PAPER   INK  the ground's two colours, a step on (P, I; SHIFT or the
-;           right button: back); they may be the same
+;           right button: back; the wheel: both); they may be the same
 ;   FULL    full screen, the boxes alone (F or C= + F; again, or
 ;           RUN/STOP, back)
 ; Q, C= + Q, RUN/STOP or the close box quits. The status line: the two
@@ -79,7 +79,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define BOXES_VERSION "0.18"
+.define BOXES_VERSION "0.19"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -779,7 +779,9 @@ mouse:  jsr mouse_get
         lda #SPR_DATA/64 & $FF
         sta SPR_PTRS1+PTR_SPR
 @move:
-@still: lda in_p1               ; the buttons pressed now (not before)
+@still: jsr wheel_key           ; the wheel: the value under the pointer
+        bcs @wk
+        lda in_p1               ; the buttons pressed now (not before)
         and #MB_LEFT|MB_RIGHT
         tax
         eor mb_prev
@@ -825,7 +827,9 @@ mouse:  jsr mouse_get
         bne :+
         ora #$80                ; the right button: as shifted
 :       sec
-        rts
+@wk:    rts
+wk_keys: .byte 'P', 'I'
+WK_N = 2
 
 sta_col: .byte 1, 11, 21
 sta_end: .byte 10, 20, 30
@@ -1641,7 +1645,9 @@ tab20:  .repeat 256, i
         .endrepeat
 
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (bx_list)
+PORTS_WHEEL = 1
         .include "ports.inc"
+        .include "wheelkey.inc"
         .include "turbo.inc"
         .include "decimal.inc"   ; dec16, prt16: our own LINPRT
         .include "raster.inc"    ; the split (docs/RASTER.md)

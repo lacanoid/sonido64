@@ -173,7 +173,7 @@ CHORD, on the row above the voices (0.36; `hn_tick` every 4th frame, `common/cho
 
 ## Seeking
 
-`k_seek` (0.36): to the middle of the bar's cell. From the start again with the clock already there: `play_frame`'s own track loop plays every event up to it at once, note on and off turned off meanwhile, so programs, banks and the tempo are right. The time is summed at each tempo event (`sk_add`). Notes held across the place are not heard. Checked in VICE against the files' own tempo maps (ICHRUF, 9 tempos; RICERCAR6): the second right. At 1 MHz to the end of RICERCAR6 (34 KB) about 2 s.
+(0.37: the wheel over the bar goes on, up, or back, down, as `;` and `:`.) `k_seek` (0.36): to the middle of the bar's cell. From the start again with the clock already there: `play_frame`'s own track loop plays every event up to it at once, note on and off turned off meanwhile, so programs, banks and the tempo are right. The time is summed at each tempo event (`sk_add`). Notes held across the place are not heard. Checked in VICE against the files' own tempo maps (ICHRUF, 9 tempos; RICERCAR6): the second right. At 1 MHz to the end of RICERCAR6 (34 KB) about 2 s.
 
 ## Loading, and the cache (0.10)
 

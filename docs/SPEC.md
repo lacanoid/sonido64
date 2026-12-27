@@ -144,6 +144,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 - Click a waveform name to switch it on or off.
 - Clickable buttons on screen: Play, Stop, Compare, Chain, store/recall slot A-D, Vary, Load, Save, Ideas.
 - Left button plays (on the effect or the Play button). The right button opens a pop-up menu at the pointer (V0.49, `src/menu.inc` with `common/popup.inc`; before: it stopped all voices): on an effect (chosen, not played) PLAY, COMPARE, COPY, PASTE, COPY TO..., RENAME..., REVERT, VARY, IDEAS; on an idea PLAY, USE, ADD, DELETE, MORE, KIND, CLEAR, EFFECTS; on a field (chosen) DEFAULT, AS LOADED, RANDOM, COPY, PASTE; elsewhere LOAD..., SAVE..., EXPORT..., IDEAS, CHAIN, STOP, QUIT. COPY keeps the effect's 12 bytes; PASTE on the list puts all of them into the chosen effect, on a field only that field. DEFAULT is a plain beep (any voice, triangle, $1C00, 25 frames, sustain 15 release 4, pulse 8); RANDOM any value the field allows (a slide within $200, not the next). SHIFT+RETURN opens the chosen effect's menu under it. REVERT, COPY (to a number), EXPORT and RENAME left the button rows for it; their keys are as before.
+- The wheel (0.59): over a field a small step, up more; over the list the effect before or after. For its room the ideas page keeps 50 made ideas, not 64.
 - Keyboard and joystick keep working beside the mouse. The editor starts without a mouse and notices one when it moves.
 
 ### Files

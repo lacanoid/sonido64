@@ -1,0 +1,6 @@
+1 ?ALL KEYS REPEAT, TWICE AS FAST
+2 !EAF2=2C8A023016,EB1C=A004
+# not only the cursor keys, DEL and SPACE: the branch always taken
+$EAF2 $EAEAEA10
+# frames between repeats: 2, not 4 (the first after 16, as it was)
+$EB1D $02

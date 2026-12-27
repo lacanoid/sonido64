@@ -8,7 +8,8 @@
 ; bar with its close box, the button bar (NEXT, METER, QUIT; PAL or NTSC
 ; at its right), the status line (the list shown, what it does), in
 ; chars14_mac (font.inc, copied to FONT); the mouse (1351, port 1: the
-; pointer, sprite 7, once it moves). Keys: N or SPACE the next list, 1-5
+; pointer, sprite 7, once it moves). Keys: N or SPACE the next list
+; (SHIFT + N the one before; the wheel both), 1-5
 ; one of them, M the meter, D the screen a row down, HOME back up, Q,
 ; C= + Q, RUN/STOP or the close box quits (the TV off: APP_QUITFX).
 ;
@@ -47,7 +48,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
         .include "caps.inc"
 
-.define RASTER_VERSION "0.06"
+.define RASTER_VERSION "0.07"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -437,6 +438,14 @@ poll:   lda STKEY               ; RUN/STOP: quit
         sta dg_d
         clc
         rts
+:       cmp #'N'+$80            ; the one before
+        bne :+
+        ldx cur
+        bne @pr
+        ldx #NLISTS
+@pr:    dex
+        txa
+        jmp choose
 :       cmp #'N'                ; the next list
         beq @next
         cmp #' '
@@ -497,7 +506,16 @@ mouse:  jsr mouse_get
         inc mouse_on
         jsr pointer_on
 @move:
-@still: jsr mouse_cell
+@still: jsr wheel_poll          ; the wheel: the next list, the one before
+        lda wheel
+        beq @nw
+        asl a
+        lda #'N'
+        bcc :+
+        lda #'N'+$80
+:       sec
+        rts
+@nw:    jsr mouse_cell
         lda in_p1               ; the left button
         and #MB_LEFT
         tax
@@ -756,6 +774,7 @@ draw_bar:
         .assert CM_PAL = $80, error, "draw_bar: CM_PAL in bit 7"
 
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_WHEEL = 1
         .include "ports.inc"
 
         .segment "RODATA"

@@ -38,6 +38,10 @@ OPTIONS = [
      'MIDIPLAY is about 11 blocks smaller.'),
     ('DU_PROFILE', 'DISK UTILITY: PROFILE', '1', ONOFF,
      'The page that shows which commands a drive understands.'),
+    ('VI128_SEARCH', 'VI128: searching', '1',
+     [('0', 'text'), ('1', 'patterns'), ('2', 'full patterns')],
+     'For / and :s. Text: only that. Patterns: . * [a-z] ^ $. Full: '
+     "REGEX's engine, with groups, | + ? {n}; about 9 blocks larger."),
     ('UTC_OFFSET', "PLANETS: your clock's zone", '',
      [('', 'UTC')] + [(str(i), f'UTC{i:+d}') for i in range(-11, 15) if i],
      "How many hours the Ultimate's clock is ahead of world time: UTC+1 for "

@@ -44,6 +44,11 @@ K_CTRLD = $04
 K_CTRLF = $06
 K_CTRLG = $07
 K_CTRLU = $15
+K_TILDE = $7E                   ; (the 128 has no such key: SHIFT + up
+                                ;  arrow, pi: $DE, $FF)
+K_PI    = $DE
+K_PI2   = $FF
+TILDE_MAX = 80
 
 K_HELP  = $84                   ; the HELP key, F1, F7 (their codes: KEYCHK
 K_F1    = $85                   ;  lets them through as keys)
@@ -65,6 +70,9 @@ QZP_AT  = $02                   ; BASIC's zero page kept and given back
 QZP_N   = 41                    ;  ($02-$2A, as the languages' C128 builds)
 
 ; ---- 16-bit helpers --------------------------------------------------------
+.ifndef VI_RX
+VI_RX = 1                       ; the patterns (match.inc)
+.endif
 .macro ld16 dst, src
         lda src
         sta dst
@@ -102,10 +110,10 @@ QZP_N   = 41                    ;  ($02-$2A, as the languages' C128 builds)
         sbc bb+1
 .endmacro
 ; (no labels in them: they would end the @ labels' scope; the skip's
-; length by the operand's size: p q s d r t are in page 0)
+; length by the operand's size: p q s d r t rxz: page 0)
 .macro inc16 aa
         inc aa
-  .if .xmatch({aa},p) || .xmatch({aa},q) || .xmatch({aa},s) || .xmatch({aa},d) || .xmatch({aa},r) || .xmatch({aa},t)
+  .if .xmatch({aa},p) || .xmatch({aa},q) || .xmatch({aa},s) || .xmatch({aa},d) || .xmatch({aa},r) || .xmatch({aa},t) || .xmatch({aa},rxz)
         .byte $D0, 2            ; (bne over the inc)
   .else
         .byte $D0, 3
@@ -114,7 +122,7 @@ QZP_N   = 41                    ;  ($02-$2A, as the languages' C128 builds)
 .endmacro
 .macro dec16 aa
         lda aa
-  .if .xmatch({aa},p) || .xmatch({aa},q) || .xmatch({aa},s) || .xmatch({aa},d) || .xmatch({aa},r) || .xmatch({aa},t)
+  .if .xmatch({aa},p) || .xmatch({aa},q) || .xmatch({aa},s) || .xmatch({aa},d) || .xmatch({aa},r) || .xmatch({aa},t) || .xmatch({aa},rxz)
         .byte $D0, 2
   .else
         .byte $D0, 3
@@ -130,6 +138,7 @@ s:      .res 2                  ; move's source and destination
 d:      .res 2
 r:      .res 2                  ; the renderer's
 t:      .res 2
+rxz:    .res 2                  ; (regex.inc's)
 
         .segment "LOADADDR"
         .word $1C01             ; (BASIC 7's start)
@@ -2679,6 +2688,66 @@ cmd_r:  jsr getkey
         dec16 cp
 @r:     rts
 
+; ~: the letters from the cursor on (a count; to the line's end at most) in
+; the other case: $41-$5A and $C1-$DA; the cursor after them. TILDE_MAX at most
+; at a time
+cmd_tilde:
+        jsr le_of_cp
+        sub16 t, p, cp          ; the characters there are
+        lda t
+        ora t+1
+        bne *+5
+        jmp @r                  ; (an empty line, its end)
+        cmp16 count, t
+        bcc :+
+        ld16 count, t
+:       lda count+1
+        bne @max
+        lda count
+        cmp #TILDE_MAX+1
+        bcc :+
+@max:   lda #TILDE_MAX
+        sta count
+        lda #0
+        sta count+1
+:       ld16 p, cp
+        ldy #0
+@c:     lda (p),y
+        tax
+        and #$7F
+        cmp #$41
+        bcc @p
+        cmp #$5B
+        bcs @p
+        txa
+        eor #$80
+        tax
+@p:     txa
+        sta tilde_b,y
+        iny
+        cpy count
+        bne @c
+        ld16 chg_p, cp
+        ld16 chg_d, count
+        ld16 chg_rlen, count
+        ldi16 chg_src, tilde_b
+        lda #1
+        sta chg_rn
+        lda #0
+        sta chg_rn+1
+        jsr change
+        bcs @r
+        add16 cp, cp, count
+        jsr le_of_cp            ; (past the line's last: on it)
+        lda p
+        cmp cp
+        bne @r
+        lda p+1
+        cmp cp+1
+        bne @r
+        dec16 cp
+@r:     rts
+
 cmd_J:  dec16 count             ; joins: the count - 1, at least 1
         lda count
         ora count+1
@@ -3710,6 +3779,8 @@ ex_set: ldy exarg
         cmp #'N'
         beq :+
         cmp #'A'
+        beq :+
+        cmp #'I'
         bne @w
 :       dec sv_on
         iny
@@ -3721,6 +3792,8 @@ ex_set: ldy exarg
         beq @asc
         cmp #'S'
         beq @sw
+        cmp #'I'
+        beq @ic
         lda #<m_badset
         ldy #>m_badset
         jmp msg_set
@@ -3735,6 +3808,11 @@ ex_set: ldy exarg
         sta leftcol
         lda #1
         sta redraw
+        rts
+@ic:    lda sv_on               ; ic: $80
+        lsr a
+        ror a
+        sta ic
         rts
 @asc:   lda sv_on
         sta ascii
@@ -3832,8 +3910,9 @@ ex_r:   jsr save_cur
 
 ; ---- :s ---------------------------------------------------------------------
 
-; ex_s: [range]s/old/new/[g]: plain text (no patterns); an empty old: the
-; last search's; & in new: the old text. One change for the undo.
+; ex_s: [range]s/old/new/[g]: old a pattern (match.inc); an empty one: the
+; last search's, and it is the next's; & in new: the text matched, \ the next
+; one itself (with REGEX's engine \1-\9: a group's). One change for the undo
 ex_s:   jsr save_cur
         ldy exarg
         lda lbuf,y
@@ -3843,47 +3922,31 @@ ex_s:   jsr save_cur
         jmp msg_set
 :       sta t                   ; the delimiter
         iny
-        ldx #0
-@o:     lda lbuf,y
-        beq @oe
-        cmp t
-        beq @od
-        sta so_pat,x
-        inx
-        iny
-        bne @o
-@od:    iny
-@oe:    stx so_len
-        ldx #0
-@n:     lda lbuf,y
-        beq @ne
-        cmp t
-        beq @nd
-        sta sn_pat,x
-        inx
-        iny
-        bne @n
-@nd:    iny
-@ne:    stx sn_len
+        jsr s_part
+        txa
+        beq :++
+        sta slen
+:       lda sn_pat-1,x
+        sta spat-1,x
+        dex
+        bne :-
+:       jsr s_part
+        stx sn_len
         lda #0
         sta s_g
+        sta s_pe+1
         lda lbuf,y
         cmp #'G'
         bne :+
         inc s_g
-:       lda so_len
-        bne @go
-        ldx slen
+:       lda slen
         bne :+
         lda #<m_nopat
         ldy #>m_nopat
         jmp msg_set
-:       stx so_len
-:       dex
-        bmi @go
-        lda spat,x
-        sta so_pat,x
-        jmp :-
+:       jsr m_prep
+        bcc @go
+        rts
 @go:    ld16 n, ra              ; the lines
         jsr goto_line
         ld16 s_from, ls
@@ -3905,58 +3968,89 @@ ex_s:   jsr save_cur
 @l:     cmp16 p, s_end
         bcc :+
         jmp @built
-:       ldy #0
-        lda (p),y
-        cmp #CR
-        bne @nc
-        jsr s_put
-        inc16 p
-        lda #0
-        sta s_done
-        inc16 s_ln
-        jmp @l
-@nc:    lda s_done
+:       lda s_done
         beq @try
         lda s_g
+        bne @try
+@no:    jmp @copy
+@try:   jsr m_at
+        bcs @no
+        lda m_len
+        bne @rep
+        lda p                   ; (nothing, right after the last one: no)
+        cmp s_pe
+        bne @rep
+        lda p+1
+        cmp s_pe+1
         beq @copy
-@try:   jsr s_match
-        bcs @copy
-        ldx #0
+@rep:   ldx #0
 @r:     cpx sn_len
         beq @rd
         lda sn_pat,x
         cmp #'&'
-        bne @r1
-        stx s_x
+        beq @amp
+.if VI_RX > 0
+        cmp #'\'
+        bne @lit
+        inx
+        cpx sn_len
+        beq @rd
+        lda sn_pat,x
+.if VI_RX = 2
+        cmp #'0'
+        bcc @lit
+        cmp #'9'+1
+        bcs @lit
+        jsr s_group
+        inx
+        jmp @r
+.endif
+.endif
+@lit:   jsr s_put
+        inx
+        bne @r
+@amp:   stx s_x
         ldx #0
-:       cpx so_len
-        beq :+
-        lda so_pat,x
+:       cpx m_len
+        beq @ad
+        txa
+        tay
+        lda (p),y
         jsr s_put
         inx
         bne :-
-:       ldx s_x
-        inx
-        bne @r
-@r1:    jsr s_put
+@ad:    ldx s_x
         inx
         bne @r
 @rd:    clc
         lda p
-        adc so_len
+        adc m_len
         sta p
+        sta s_pe
         bcc :+
         inc p+1
-:       inc16 s_n
+:       lda p+1
+        sta s_pe+1
+        inc16 s_n
         lda #1
         sta s_done
         ld16 s_last, s_ln
+        lda m_len
+        beq @copy               ; (nothing taken: on by one)
         jmp @l
 @copy:  ldy #0
         lda (p),y
         jsr s_put
+        ldy #0
+        lda (p),y
+        tax
         inc16 p
-        jmp @l
+        cpx #CR
+        bne :+
+        lda #0
+        sta s_done
+        inc16 s_ln
+:       jmp @l
 @built: lda s_n
         ora s_n+1
         bne :+
@@ -4032,28 +4126,59 @@ s_full: jsr rest_cur
         jsr msg_set
         jmp cmd_loop
 
-; s_match: carry clear when so_pat is at p (before s_end)
-s_match:
-        clc
-        lda p
-        adc so_len
-        sta t
-        lda p+1
-        adc #0
-        sta t+1
-        cmp16 s_end, t
-        bcc @no
-        ldy #0
-@m:     lda (p),y
-        cmp so_pat,y
-        bne @no
+.if VI_RX = 2
+; s_group: \1-\9 (A its digit): the group's text to the new one; X kept
+s_group:
+        and #$0F
+        asl a
+        tay
+        stx s_x
+        ld16 rxz, m_ls
+        ldx rx_slot,y
+        lda rx_slot+1,y
+        sta m_c
+        cmp #$FF
+        beq @e
+:       cpx m_c
+        beq @e
+        txa
+        tay
+        lda (rxz),y
+        jsr s_put
+        inx
+        bne :-
+@e:     ldx s_x
+        rts
+.endif
+
+; s_part: lbuf from Y on to the delimiter t, or its end: sn_pat, X its length;
+; Y after it. A \ before the delimiter: it is one of the characters
+s_part: ldx #0
+@o:     lda lbuf,y
+        beq @r
+        cmp t
+        beq @d
+.if VI_RX > 0
+        cmp #'\'
+        bne @s
         iny
-        cpy so_len
-        bne @m
-        clc
-        rts
-@no:    sec
-        rts
+        lda lbuf,y
+        cmp t
+        beq @s
+        dey
+        lda #'\'
+        sta sn_pat,x
+        inx
+        iny
+        lda lbuf,y
+        beq @r
+.endif
+@s:     sta sn_pat,x
+        inx
+        iny
+        bne @o
+@d:     iny
+@r:     rts
 
 ; ---- search -----------------------------------------------------------------
 
@@ -4094,8 +4219,22 @@ do_search:
         lda #<m_nopat
         ldy #>m_nopat
         jmp msg_set
+:       jsr m_prep
+        bcc :+
+        rts
 :       ld16 p, cp
         sub16 n, tend, c_tbeg
+        lda sd_cur              ; on, from a line's last character: its end
+        bne @l                  ;  (a $'s) is where the cursor is: past it
+        tay
+        lda (p),y
+        cmp #CR
+        beq @l
+        iny
+        lda (p),y
+        cmp #CR
+        bne @l
+        inc16 p
 @l:     lda sd_cur
         bne @bk
         inc16 p
@@ -4113,7 +4252,7 @@ do_search:
         ld16 p, tend
         jsr @wr
 :       dec16 p
-@tst:   jsr match
+@tst:   jsr m_at
         bcc @found
         dec16 n
         lda n
@@ -4122,7 +4261,16 @@ do_search:
         lda #<m_notfound
         ldy #>m_notfound
         jmp msg_set
-@found: ld16 cp, p
+@found: ldy #0                  ; at a line's end: its last character
+        lda (p),y
+        cmp #CR
+        bne :+
+        dec16 p
+        lda (p),y
+        cmp #CR
+        bne :+
+        inc16 p
+:       ld16 cp, p
         jsr locate
         jsr getcol
         sta want
@@ -4131,27 +4279,7 @@ do_search:
         ldy #>m_wrap
         jmp msg_set
 
-; match: carry clear when spat is at p
-match:  clc
-        lda p
-        adc slen
-        sta q
-        lda p+1
-        adc #0
-        sta q+1
-        cmp16 tend, q
-        bcc @no
-        ldy #0
-@m:     lda (p),y
-        cmp spat,y
-        bne @no
-        iny
-        cpy slen
-        bne @m
-        clc
-        rts
-@no:    sec
-        rts
+        .include "match.inc"
 
 ; ===========================================================================
 ; HELP (F7, F1, the key, :help): VI128.MD from VI128's drive, shown read-only;
@@ -4955,13 +5083,13 @@ ctab:   .byte LC('i'), LC('a'), UC('I'), UC('A'), LC('o'), UC('O')
         .byte LC('d'), LC('c'), LC('y'), LC('p'), UC('P'), LC('r')
         .byte UC('J'), LC('u'), '.', ':', '/', '?', LC('n'), UC('N')
         .byte K_CTRLF, K_CTRLB, UC('Z'), K_HELP, K_F1, K_F7, '@', LC('m')
-        .byte '*', '#', UC('R'), K_CTRLD, K_CTRLU, '>', '<', 0
+        .byte '*', '#', UC('R'), K_CTRLD, K_CTRLU, '>', '<', K_TILDE, K_PI, K_PI2, 0
 cjmp:   .word cmd_i-1, cmd_a-1, cmd_I-1, cmd_A-1, cmd_o-1, cmd_O-1
         .word cmd_x-1, cmd_X-1, cmd_D-1, cmd_C-1, cmd_S-1, cmd_Y-1
         .word op-1, op-1, op-1, cmd_p-1, cmd_P-1, cmd_r-1
         .word cmd_J-1, cmd_u-1, cmd_dot-1, cmd_colon-1, cmd_slash-1, cmd_quest-1, cmd_n-1, cmd_N-1
         .word cmd_ctrlf-1, cmd_ctrlb-1, cmd_Z-1, help-1, help-1, help-1, cmd_at-1, cmd_m-1
-        .word cmd_star-1, cmd_hash-1, cmd_R-1, cmd_ctrld-1, cmd_ctrlu-1, op-1, op-1
+        .word cmd_star-1, cmd_hash-1, cmd_R-1, cmd_ctrld-1, cmd_ctrlu-1, op-1, op-1, cmd_tilde-1, cmd_tilde-1, cmd_tilde-1
 
 ; the motions: the key, the routine, the kind (0 up to the place, 1 the
 ; place too, 2 whole lines)
@@ -5006,10 +5134,13 @@ m_written: .byte "Written", 0
 m_newfile: .byte "New file", 0
 m_toobig: .byte "File too big: cut short", 0
 m_badcmd: .byte "Not an editor command", 0
-m_badset: .byte "Unknown option (nu, ascii, sw=n)", 0
+m_badset: .byte "Unknown option (nu, ic, ascii, sw=n)", 0
 m_nodev:  .byte "Device not present", 0
 m_subst:  .byte " substitutions", 0
-m_badsub: .byte "Use :s/old/new/ (plain text)", 0
+.if VI_RX = 2
+m_badpat: .byte "Bad pattern", 0
+.endif
+m_badsub: .byte "Use :s/old/new/", 0
 hist_lo:
         .repeat HIST_N, i
         .byte <(hist+i*(LINE_MAX+1))
@@ -5033,6 +5164,7 @@ txt_40:   .byte CR, "VI128 IS ON THE 80-COLUMN SCREEN", CR, 0
 ; ===========================================================================
         .segment "BSS"
 
+tilde_b: .res TILDE_MAX         ; (~: the letters turned)
 vars:                           ; (cleared at the start)
 cp:     .res 2                  ; the cursor, its line's start and number,
 ls:     .res 2                  ;  the column wanted (j k; $FF: the end):
@@ -5117,6 +5249,8 @@ dot_len: .res 1
 mvec:   .res 2
 nu:     .res 1
 ascii:  .res 1
+ic:     .res 1                  ; :set ic: $80
+s_pe:   .res 2                  ; :s: the last match's end
 lprompt: .res 1
 llen:   .res 1
 hpos:   .res 1                  ; readline: the ex line recalled (0 none)
@@ -5147,8 +5281,8 @@ fcur:   .res 1
 hasr:   .res 1                  ; an ex range: given, its lines
 ra:     .res 2
 rb:     .res 2
-so_len: .res 1                  ; :s: the old text's length, the new's,
-sn_len: .res 1                  ;  every one on the line (g), how many
+sn_len: .res 1                  ; :s: the new text's length, every one on
+                                ;  the line (g), how many
 s_g:    .res 1
 s_n:    .res 2
 s_done: .res 1
@@ -5214,7 +5348,6 @@ marks:  .res 2*26               ; m a-z: the places (0: none)
 rstk:   .res 256                ; R: the letters typed over (CR: none)
 hist:   .res HIST_N*(LINE_MAX+1) ; the last ex lines: a length, the letters
 spat:   .res LINE_MAX
-so_pat: .res LINE_MAX
 sn_pat: .res LINE_MAX
 sline:  .res 80
 dbuf:   .res 5
@@ -5222,4 +5355,28 @@ dot:    .res DOT_MAX
 rec:    .res DOT_MAX
 exw:    .res 8
 mbuf:   .res 24
+m_len:  .res 1                  ; match.inc's: the match's length
+m_c:    .res 1
+.if VI_RX > 0
+m_q:    .res 1
+.endif
+.if VI_RX = 1
+m_d:    .res 1                  ; the *s at work, ways tried
+m_try:  .res 2
+m_y:    .res 1
+m_nx:   .res 1                  ; the item: its end, kind, class
+m_k:    .res 1
+m_neg:  .res 1
+m_cs:   .res 1
+m_ch:   .res 1
+m_lo:   .res M_DEPTH            ; each *: from, now to, the pattern after it
+m_hi:   .res M_DEPTH
+m_go:   .res M_DEPTH
+.elseif VI_RX = 2
+m_ls:   .res 2                  ; m_buf's line: its start, end, length
+m_le:   .res 2
+m_n:    .res 1
+m_buf:  .res 254
+.endif
+        .res 1                  ; (m_prep: a CR, the line before the first)
 tbeg:                           ; the text, from here to TOP

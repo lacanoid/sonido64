@@ -31,7 +31,7 @@
 ; quits, on a tab shows it, on EARTH's globe turns it (left or right
 ; half); in full screen any click leaves it.
 ; Keys: CRSR right / left a day later / earlier, CRSR down / up 30 days,
-; + / - an hour; SPACE runs (a day a frame, an hour on EARTH) or stops;
+; + / - an hour; the wheel a day (on EARTH an hour); SPACE runs (a day a frame, an hour on EARTH) or stops;
 ; T now again; , and . turn the earth; P M E the tabs; Q, C= + Q or
 ; RUN/STOP quit.
 ; ===========================================================================
@@ -42,7 +42,7 @@
 GLYPHS_FONT = 1
         .include "glyphs.inc"
 
-.define PLANETS_VERSION "0.13"
+.define PLANETS_VERSION "0.14"
 
 .ifndef UTC_OFFSET
 UTC_OFFSET = 0                  ; the Ultimate's clock less this: UT
@@ -1174,7 +1174,21 @@ mouse:  jsr mouse_get
         bne @move
         jsr place
 @move:
-@still: lda in_p1
+@still: jsr wheel_poll          ; the wheel: a day, on EARTH an hour: up on
+        lda wheel
+        beq @nw
+        asl a                   ; (C: up)
+        lda #0
+        rol a
+        ldx tab
+        cpx #2
+        bne :+
+        ora #2
+:       tax
+        lda wh_key,x
+        sec
+        rts
+@nw:    lda in_p1
         and #MB_LEFT
         tax
         eor mb_prev
@@ -1223,6 +1237,8 @@ mouse:  jsr mouse_get
         bcs @yes
 @no:    clc
         rts
+
+wh_key: .byte $9D, $1D, "-+"      ; (down: back, up: on; EARTH's)
 
 ; ---------------------------------------------------------------------------
 ; the screen
@@ -1938,6 +1954,7 @@ txt_title: .byte "PLANETS  V", PLANETS_VERSION, " ", 0
 
         .segment "CODE"
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
+PORTS_WHEEL = 1
 PORTS_IRQ_OWN = 1               ;  (mouse_irq_on: its raster IRQ)
         .include "ports.inc"
 

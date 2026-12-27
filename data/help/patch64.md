@@ -19,6 +19,7 @@ In BASIC: `LOAD"PATCH64",8` and `RUN`, then type the rest (`/G MINE`) when it as
 - PROMPT: `RUN64.` for `READY.`
 - BANNER: another start message
 - DEVICE8: `LOAD` and `SAVE` without `,8`
+- KEYREPEAT: every key repeats, the cursor faster
 
 ## Your own banner
 

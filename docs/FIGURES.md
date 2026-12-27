@@ -60,7 +60,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 52 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 53 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (340)
+## Tables (341)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -363,7 +363,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 297 | Each program on it | Program, Uses, Room for `DL_BUF, Gains, Bytes | 7 | [DIRLIST](DIRLIST.md#each-program-on-it) |
 | 298 | The order of work | Step, What, Risk | 5 | [DIRLIST](DIRLIST.md#the-order-of-work) |
 | 299 | BUILD: the Makefile and the disks' manifests | Manifest, Image, On the Ultimate | 3 | [BUILD](BUILD.md#build-the-makefile-and-the-disks-manifests) |
-| 300 | Options | Option, What, Standard | 9 | [BUILD](BUILD.md#options) |
+| 300 | Options | Option, What, Standard | 10 | [BUILD](BUILD.md#options) |
 | 301 | The budget: a frame | PAL, NTSC | 4 | [SPEED](SPEED.md#the-budget-a-frame) |
 | 302 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
 | 303 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
@@ -399,8 +399,9 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 333 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
 | 334 | The command | Form, Does | 7 | [PATCH64](PATCH64.md#the-command) |
 | 335 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
-| 336 | The first patch files | File, Changes | 7 | [PATCH64](PATCH64.md#the-first-patch-files) |
+| 336 | The first patch files | File, Changes | 8 | [PATCH64](PATCH64.md#the-first-patch-files) |
 | 337 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
 | 338 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
 | 339 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 340 | Keys | Keys, What | 37 | [VI128](VI128.md#keys) |
+| 340 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
+| 341 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |

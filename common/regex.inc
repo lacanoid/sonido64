@@ -48,7 +48,8 @@
 ; All registers changed. Defined before the include: RX_ZP (2 bytes of
 ; zero page, required); RX_PROGMAX (the program's bytes, at most 224,
 ; default 224), RX_STACK (the stack's entries, default 128, 2 bytes
-; each), RX_DEPTH (groups within groups, default 8). Code and tables in
+; each), RX_DEPTH (groups within groups, default 8), RX_ONCE (rx_exec: only
+; a match at rx_start itself: VI128, which tries each place). Code and tables in
 ; the segment of the include: 2306 bytes (rx_compile 1649, rx_exec 657);
 ; variables in BSS: 584 bytes with the defaults (the program 224, the
 ; stack 256, the slots 28, the depths 32, the rest 44). A step is about
@@ -966,6 +967,7 @@ rx_try: ldx #RX_NSLOT-1         ; a start: no groups yet, the stack empty
         jmp rx_step
 
 rx_fail0:                       ; nothing more to try from this start
+.ifndef RX_ONCE
         lda rx_anch
         bne rx_none
         lda rx_s
@@ -973,6 +975,7 @@ rx_fail0:                       ; nothing more to try from this start
         bcs rx_none
         inc rx_s
         jmp rx_try
+.endif
 rx_none:
         lda #0
         clc

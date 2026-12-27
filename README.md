@@ -123,6 +123,10 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- VI128 0.04: patterns in `/` and `:s`
+- LISSAJOUS 0.10 sounds
+- The mouse wheel in more programs
+- BOOT 0.03 takes assigns
 - DRUM 0.02: chance
 - ASSIGN 0.03: assigns that name others, and several places for one name
 - The disks:  VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk (docs/BUILD.md)
