@@ -6,7 +6,7 @@ What is being worked on and what comes next. Open questions: [UNSETTLED.md](UNSE
 
 ## The programs
 
-**0.85: every program improved** (**queued**). Each release improves something in every program. 0.84 (2026-12-25) brought ORGEL, CARDS, ALJABR64, INSTALLER, BOOT and PATCH64, and changed Bench, xdos64, KLING, KLANG, MIDIPLAY, txed64, READ, CHECKLIST, KICK64, DISKUTIL and others; first in 0.85: what its testing on the U64 shows, then a small real improvement in those 0.84 left as they were: imon and KICK128 (only shared fixes), VI128, ALARM CLOCK, BOXES, PLANETS, LISSAJOUS, RASTER, BALLS, PUZZLE, KEYCAPS, PREFS128, ISHOWSPEED, CALC, PIP, CEDIT, PALETTE, NETUTIL, REGEX, CLIP.
+**0.86: every program improved** (**queued**). Each release improves something in every program. 0.85 (2026-12-27) brought HARMONIC, XBASE and the lessons disks, and changed most of the others; first in 0.86: what its testing on the U64 shows, then a small real improvement in those 0.85 left as they were: ALARM CLOCK, PREFS, TASKS, ISHOWSPEED, CEDIT, BOXES, PLANETS, LISSAJOUS, RASTER, BALLS, PUZZLE, KICK64, KICK128, VI128, PREFS128.
 
 **Sound drivers: to reconsider** (**open**, 2026-12-19). There are several: KLING's effect driver (`src/sound.s`, also xdos64's small build, Bench's sounds), KLANG's and MIDIPLAY's instrument engine (`common/instr.inc`, every SID), the languages' SOUND, NOTE and PLAY (`languages/rt.asm`, the first SID), and programs' own (DEEPNOTE, BALLS, ALARM CLOCK, KEYCAPS, PUZZLE), each finding SIDs, sharing voices and silencing them its own way. To think through: one driver in xdos64 for all (effects and instruments, voices lent between them, every SID), MML on top of it, what a plain C64 keeps.
 
@@ -18,7 +18,7 @@ What is being worked on and what comes next. Open questions: [UNSETTLED.md](UNSE
 
 **UILAB is the GUI workbench** (2026-12-12): shared GUI code (menus, pop-ups, select controls, skins) is built and tried in UILAB first, then moved into `common/` and the apps.
 
-Built programs, with what comes next (versions as of release 0.84):
+Built programs, with what comes next (versions as of release 0.85):
 
 | Program | Status | Next |
 | --- | --- | --- |
