@@ -92,10 +92,11 @@ class Ult(bytearray):
         except OSError as e: self.errs.append('server: %s' % e)
         srv.close()
 
-def run(typed, **kw):
+def run(typed, preset='', **kw):
     random.seed(len(typed)); u = Ult(65536); u.setup(**kw)
     c = CPU(); c.m = u
     prg = open(os.path.join(R, 'build', 'netspeed.prg'), 'rb').read()
+    if preset: prg = netspeed.with_address(prg, preset)
     for i, b in enumerate(prg[2:]): bytearray.__setitem__(u, 0x801 + i, b)
     out, keys = [], list(typed + '\r')
     names = {'CHROUT': 0xFFD2, 'CHRIN': 0xFFCF, 'SETMSG': 0xFF90}
@@ -123,7 +124,8 @@ def wrong(kw):
 def nobody(kw):
     t, u = run('192.168.1.99', **GOOD[0])
     t2, u = run('', **GOOD[0])
-    return [('no such computer: said', 'NO CONNECTION: 84,UNRESOLVED HOST' in t, t), ('nothing typed: ends', 'CONNECT' not in t2, t2)]
+    t3, u = run('', preset='192.168.1.20', **GOOD[0])
+    return [('the address put in (--run): not asked', t3.count('OK') >= 7 and '>192.168.1.20\n' in t3, t3), ('no such computer: said', 'NO CONNECTION: 84,UNRESOLVED HOST' in t, t), ('nothing typed: ends', 'CONNECT' not in t2, t2)]
 
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor

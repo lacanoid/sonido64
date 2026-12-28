@@ -38,6 +38,8 @@ The programs' own rules (each has its sources, options and configs), the `-APPS`
 
 **`make config`** (`tools/config.py`) shows the build's options in a menu in the terminal: arrows choose and change, RETURN types a value, S saves, B saves and builds, R puts the standard back. What differs from the standard is kept in `config.mk` at the top of the repository (not in git), which the `Makefile` reads as `NAME ?= VALUE`: a setting on the command line (`make THEME=dark all`) or in the environment wins. Without the menu: `tools/config.py --show`, `--set THEME=dark`.
 
+**Tests on the U64** (`U64_TESTS`, off unless switched on there): whether `make netspeed-run`, or an agent, may start programs on the user's C64, type on it and read its screen over the network. Off: nobody does. On: say first what will run, as each start resets the machine; only at the address set, never by looking for it.
+
 | Option | What | Standard |
 | --- | --- | --- |
 | `THEME` | `light` or `dark`, for every program that can be both | each its own |

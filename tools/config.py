@@ -61,6 +61,9 @@ OPTIONS = [
      'need nothing in front.'),
     ('U64_DIR', 'Folder for the disks', '/SD/RUN64', r'(/[A-Za-z0-9._\-]+)+',
      'Where `make u64` puts the disk images on the Ultimate.'),
+    ('U64_TESTS', 'Tests started from here', '0', ONOFF,
+     'Whether `make netspeed-run`, and an agent working on run64, may start '
+     'programs on the C64, type on it and read its screen. That resets it.'),
 ]
 OPTS = [o for o in OPTIONS if isinstance(o, tuple)]
 BY_NAME = {o[0]: o for o in OPTS}
@@ -81,8 +84,8 @@ def save(v):
     for n, _, std, *_ in OPTS:
         if v[n] != std:
             lines.append(f'{n} ?= {v[n]}\n')
-            if n == 'U64_HOST':
-                lines.append('export U64_HOST\n')
+            if n in ('U64_HOST', 'U64_TESTS'):
+                lines.append(f'export {n}\n')
     if len(lines) > 1:
         open(FILE, 'w').write(''.join(lines))
     elif os.path.exists(FILE):

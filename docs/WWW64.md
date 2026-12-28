@@ -246,7 +246,7 @@ The user: the browser is a good way to improve the systems, as it needs so much.
 
 ## NETSPEED
 
-Step 0, built (`cmds/netspeed.s` 0.01, `tools/netspeed.py`; port 6464). On the computer `make netspeed`: it shows its address. On the U64 `NETSPEED` (TOOLS on the CLI disk of `make u64`), the address typed. It measures the connect; a byte there and back (the mean of 20); 1 KB asked for, a screen (the mean of 8); 16 KB read in answers of 256, 512 and 880 bytes; 16 KB sent, 512 a command; then again at the turbo. Every byte of the 16 KB is checked (`OK`, `BAD`). The report is sent as `/SD/RUN64/RESULTS/NETSPEED-REL-nnn.TXT`. `make nettest`: its test, a stand-in for the Ultimate over a real socket.
+Step 0, built (`cmds/netspeed.s` 0.01, `tools/netspeed.py`; port 6464). On the computer `make netspeed`: it shows its address. On the U64 `NETSPEED` (TOOLS on the CLI disk of `make u64`), the address typed. Or `make netspeed-run`: started from the computer, the report fetched (the C64 is reset; `make config` must allow tests). It measures the connect; a byte there and back (the mean of 20); 1 KB asked for, a screen (the mean of 8); 16 KB read in answers of 256, 512 and 880 bytes; 16 KB sent, 512 a command; then again at the turbo. Every byte of the 16 KB is checked (`OK`, `BAD`). The report is sent as `/SD/RUN64/RESULTS/NETSPEED-REL-nnn.TXT`. `make nettest`: its test, a stand-in for the Ultimate over a real socket.
 
 ## Decisions to take
 

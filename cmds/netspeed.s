@@ -212,6 +212,18 @@ crlf:   lda #13
 ask:    lda #'>'
         jsr CHROUT
         ldx #0
+        lda preset+7            ; (the address put in by tools/netspeed.py --run)
+        beq @l
+@p:     lda preset+7,x
+        sta host,x
+        beq @pe
+        jsr CHROUT
+        inx
+        bne @p
+@pe:    lda #13
+        jsr CHROUT
+        clc
+        rts
 @l:     stx hn
         jsr CHRIN
         ldx hn
@@ -646,6 +658,8 @@ nwrite: jsr bstart
         .include "speedlib.inc"
 
         .segment "RODATA"
+preset: .byte "PRESET:"         ; tools/netspeed.py looks for this
+        .res 41, 0
 sname:  .byte "NETSPEED.TXT"
 sn_len  = * - sname
 rs_lo:  .byte <256, <512, <880
