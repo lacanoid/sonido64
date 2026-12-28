@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="338" viewBox="0 0 760 338" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#191919">
+<rect width="760" height="338" fill="white"/>
+<text x="12" y="24" font-size="16" font-weight="bold">C128 mode: times as fast as the C128’s own BASIC</text>
+<text x="12" y="42" fill="#666666">the line at 1 is BASIC 7; each step of the scale is 10 times; right is faster</text>
+<text x="12.0" y="76" font-weight="bold">LOOP</text>
+<line x1="131.7" x2="131.7" y1="82" y2="166" stroke="#e5e5e5"/>
+<text x="131.7" y="180" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="205.4" x2="205.4" y1="82" y2="166" stroke="#666666"/>
+<text x="205.4" y="180" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="279.1" x2="279.1" y1="82" y2="166" stroke="#e5e5e5"/>
+<text x="279.1" y="180" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="82.0" y="98" text-anchor="end">FORTH128</text>
+<path d="M205.4 87 H307.9 Q311.9 87 311.9 91.0 V97.0 Q311.9 101 307.9 101 H205.4 Z" fill="#257de0"><title>FORTH128, LOOP: 28×</title></path>
+<text x="316.9" y="98" font-size="11">28×</text>
+<text x="82.0" y="118" text-anchor="end">FORTRAN128</text>
+<path d="M205.4 107 H293.5 Q297.5 107 297.5 111.0 V117.0 Q297.5 121 293.5 121 H205.4 Z" fill="#257de0"><title>FORTRAN128, LOOP: 18×</title></path>
+<text x="302.5" y="118" font-size="11">18×</text>
+<text x="82.0" y="138" text-anchor="end">COBOL128</text>
+<path d="M205.4 127 H209.6 Q213.6 127 213.6 131.0 V137.0 Q213.6 141 209.6 141 H205.4 Z" fill="#257de0"><title>COBOL128, LOOP: 1.3×</title></path>
+<text x="218.6" y="138" font-size="11">1.3×</text>
+<text x="82.0" y="158" text-anchor="end">APL128</text>
+<path d="M205.4 147 H160.8 Q156.8 147 156.8 151.0 V157.0 Q156.8 161 160.8 161 H205.4 Z" fill="#f47230"><title>APL128, LOOP: 0.22×</title></path>
+<text x="151.8" y="158" font-size="11" text-anchor="end">0.22×</text>
+<text x="392.0" y="76" font-weight="bold">SIEVE</text>
+<line x1="511.7" x2="511.7" y1="82" y2="166" stroke="#e5e5e5"/>
+<text x="511.7" y="180" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="585.4" x2="585.4" y1="82" y2="166" stroke="#666666"/>
+<text x="585.4" y="180" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="659.1" x2="659.1" y1="82" y2="166" stroke="#e5e5e5"/>
+<text x="659.1" y="180" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="462.0" y="98" text-anchor="end">FORTH128</text>
+<path d="M585.4 87 H688.7 Q692.7 87 692.7 91.0 V97.0 Q692.7 101 688.7 101 H585.4 Z" fill="#257de0"><title>FORTH128, SIEVE: 29×</title></path>
+<text x="697.7" y="98" font-size="11">29×</text>
+<text x="462.0" y="118" text-anchor="end">FORTRAN128</text>
+<path d="M585.4 107 H675.8 Q679.8 107 679.8 111.0 V117.0 Q679.8 121 675.8 121 H585.4 Z" fill="#257de0"><title>FORTRAN128, SIEVE: 19×</title></path>
+<text x="684.8" y="118" font-size="11">19×</text>
+<text x="462.0" y="138" text-anchor="end">COBOL128</text>
+<path d="M585.4 127 H581.0 Q577.0 127 577.0 131.0 V137.0 Q577.0 141 581.0 141 H585.4 Z" fill="#f47230"><title>COBOL128, SIEVE: 0.77×</title></path>
+<text x="572.0" y="138" font-size="11" text-anchor="end">0.77×</text>
+<text x="462.0" y="158" text-anchor="end">APL128</text>
+<path d="M585.4 147 H521.5 Q517.5 147 517.5 151.0 V157.0 Q517.5 161 521.5 161 H585.4 Z" fill="#f47230"><title>APL128, SIEVE: 0.12×</title></path>
+<text x="512.5" y="158" font-size="11" text-anchor="end">0.12×</text>
+<text x="12.0" y="214" font-weight="bold">MULT</text>
+<line x1="131.7" x2="131.7" y1="220" y2="304" stroke="#e5e5e5"/>
+<text x="131.7" y="318" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="205.4" x2="205.4" y1="220" y2="304" stroke="#666666"/>
+<text x="205.4" y="318" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="279.1" x2="279.1" y1="220" y2="304" stroke="#e5e5e5"/>
+<text x="279.1" y="318" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="82.0" y="236" text-anchor="end">FORTH128</text>
+<path d="M205.4 225 H274.7 Q278.7 225 278.7 229.0 V235.0 Q278.7 239 274.7 239 H205.4 Z" fill="#257de0"><title>FORTH128, MULT: 9.9×</title></path>
+<text x="283.7" y="236" font-size="11">9.9×</text>
+<text x="82.0" y="256" text-anchor="end">FORTRAN128</text>
+<path d="M205.4 245 H274.1 Q278.1 245 278.1 249.0 V255.0 Q278.1 259 274.1 259 H205.4 Z" fill="#257de0"><title>FORTRAN128, MULT: 9.7×</title></path>
+<text x="283.1" y="256" font-size="11">9.7×</text>
+<text x="82.0" y="276" text-anchor="end">COBOL128</text>
+<path d="M205.4 265 H200.8 Q196.8 265 196.8 269.0 V275.0 Q196.8 279 200.8 279 H205.4 Z" fill="#f47230"><title>COBOL128, MULT: 0.76×</title></path>
+<text x="191.8" y="276" font-size="11" text-anchor="end">0.76×</text>
+<text x="82.0" y="296" text-anchor="end">APL128</text>
+<text x="210.4" y="296" font-size="11" fill="#666666">not enough memory</text>
+<text x="392.0" y="214" font-weight="bold">FILL</text>
+<line x1="511.7" x2="511.7" y1="220" y2="304" stroke="#e5e5e5"/>
+<text x="511.7" y="318" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="585.4" x2="585.4" y1="220" y2="304" stroke="#666666"/>
+<text x="585.4" y="318" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="659.1" x2="659.1" y1="220" y2="304" stroke="#e5e5e5"/>
+<text x="659.1" y="318" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="462.0" y="236" text-anchor="end">FORTH128</text>
+<path d="M585.4 225 H686.0 Q690.0 225 690.0 229.0 V235.0 Q690.0 239 686.0 239 H585.4 Z" fill="#257de0"><title>FORTH128, FILL: 26×</title></path>
+<text x="695.0" y="236" font-size="11">26×</text>
+<text x="462.0" y="256" text-anchor="end">FORTRAN128</text>
+<path d="M585.4 245 H686.3 Q690.3 245 690.3 249.0 V255.0 Q690.3 259 686.3 259 H585.4 Z" fill="#257de0"><title>FORTRAN128, FILL: 26×</title></path>
+<text x="695.3" y="256" font-size="11">26×</text>
+<text x="462.0" y="276" text-anchor="end">COBOL128</text>
+<path d="M585.4 265 H598.4 Q602.4 265 602.4 269.0 V275.0 Q602.4 279 598.4 279 H585.4 Z" fill="#257de0"><title>COBOL128, FILL: 1.7×</title></path>
+<text x="607.4" y="276" font-size="11">1.7×</text>
+<text x="462.0" y="296" text-anchor="end">APL128</text>
+<path d="M585.4 285 H551.2 Q547.2 285 547.2 289.0 V295.0 Q547.2 299 551.2 299 H585.4 Z" fill="#f47230"><title>APL128, FILL: 0.30×</title></path>
+<text x="542.2" y="296" font-size="11" text-anchor="end">0.30×</text>
+</svg>

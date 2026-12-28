@@ -208,6 +208,8 @@ Jiffies (1/60 s; fewer is faster), all measured again 2026-12-27 after COBOL 0.2
 | MULT | 109 | 1384 | 1012 | 106 | 120 | 869 |
 | FILL | 101 | 1619 | 9082 | 86 | 144 | 2438 |
 
+![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT and FILL; `tools/langchart.py` draws it](img/speeds_lang.svg)
+
 | C128 mode | FORTRAN128 | COBOL128 | APL128 | FORTH128 | BASIC 7 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | LOOP | 182 | 2496 | 14707 | 116 | 3227 |
@@ -215,6 +217,10 @@ Jiffies (1/60 s; fewer is faster), all measured again 2026-12-27 after COBOL 0.2
 | MULT | 114 | 1446 | - | 112 | 1104 |
 | FILL | 109 | 1696 | 9519 | 110 | 2887 |
 
-![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT and FILL; `tools/langchart.py` draws it](img/speeds_lang.svg)
+![The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT and FILL](img/speeds_lang128.svg)
 
 FORTRAN's compiled code is 8 to 25 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP, up to half as fast again in FILL, slower where it uses tables (SIEVE, MULT); APL is slow at loops (a third faster in 0.24: a function that calls itself last keeps its tokens) and close to BASIC where whole arrays do the work (MULT). APL128 has not the memory for MULT's 900 products (`WS FULL`: its arena gave pages to the workspace in 0.21-0.24). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
+
+CBASIC against BASIC V2, in its examples too ([CBASIC.md](CBASIC.md)):
+
+![CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks](img/speeds_cbasic.svg)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """langchart.py: docs/img/speeds_lang.svg (each language's benchmarks, times
-as fast as BASIC V2) and speeds_cbasic.svg (CBASIC's), from the tables in
+as fast as BASIC V2), speeds_lang128.svg (in C128 mode, against BASIC 7) and
+speeds_cbasic.svg (CBASIC's), from the tables in
 docs/LANGUAGES.md (Benchmarks) and docs/CBASIC.md (Tried: the speed): change a
 table, then run it again."""
 import math, os, re
@@ -42,27 +43,31 @@ def save(name, s):
     open(os.path.join(DOCS, 'img', name), 'w', encoding='utf-8').write('\n'.join(s + ['</svg>']) + '\n')
 
 
-def languages():
-    t = table('LANGUAGES.md', ['C64', 'FORTRAN'])
-    names, rows = t[0][1:-1], [(r[0], [float(x) for x in r[1:]]) for r in t[1:]]
+def languages(first, name, title, base):
+    t = table('LANGUAGES.md', first)
+    names, rows = t[0][1:-1], [(r[0], [float(x) if x != '-' else 0 for x in r[1:]]) for r in t[1:]]
+    n_l = len(names)
     names.sort(key=lambda n: -sum(r[t[0].index(n) - 1] and r[-1] / r[t[0].index(n) - 1] for _, r in rows))
-    W, L, bh, step, ph = 760, 78, 14, 20, 5 * 20 + 58
+    W, L, bh, step, ph = 760, 78, 14, 20, n_l * 20 + 58
     pw = (W - 2 * L - 60) / 2
-    s = head(W, 62 + 2 * ph, 'Times as fast as the C64’s own BASIC', 'the line at 1 is BASIC V2; each step of the scale is 10 times; right is faster')
+    s = head(W, 62 + 2 * ph, title, f'the line at 1 is {base}; each step of the scale is 10 times; right is faster')
     for i, (test, v) in enumerate(rows):
         x0, y0 = L + (i % 2) * (pw + L + 30), 66 + (i // 2) * ph
         X = lambda r: x0 + 50 + (pw - 84) * (math.log10(r) + 1.05) / 2.55
         s.append(f'<text x="{x0 - 66}" y="{y0 + 10}" font-weight="bold">{test}</text>')
         for k in (0.1, 1, 10):
-            s.append(f'<line x1="{X(k):.1f}" x2="{X(k):.1f}" y1="{y0 + 16}" y2="{y0 + 20 + 5 * step}" stroke="{DIM if k == 1 else GRID}"/>')
-            s.append(f'<text x="{X(k):.1f}" y="{y0 + 34 + 5 * step}" text-anchor="middle" font-size="11" fill="{DIM}">{k:g}</text>')
+            s.append(f'<line x1="{X(k):.1f}" x2="{X(k):.1f}" y1="{y0 + 16}" y2="{y0 + 20 + n_l * step}" stroke="{DIM if k == 1 else GRID}"/>')
+            s.append(f'<text x="{X(k):.1f}" y="{y0 + 34 + n_l * step}" text-anchor="middle" font-size="11" fill="{DIM}">{k:g}</text>')
         for j, n in enumerate(names):
-            r = v[-1] / v[t[0].index(n) - 1]
             y = y0 + 21 + j * step
             s.append(f'<text x="{x0 + 4}" y="{y + 11}" text-anchor="end"' + (' font-weight="bold"' if n == 'CBASIC' else '') + f'>{n}</text>')
+            if not v[t[0].index(n) - 1]:       # (not measured)
+                s.append(f'<text x="{X(1) + 5:.1f}" y="{y + 11}" font-size="11" fill="{DIM}">not enough memory</text>')
+                continue
+            r = v[-1] / v[t[0].index(n) - 1]
             s.append(bar(X(1), X(r), y, bh, FAST if r >= 1 else SLOW) + f'<title>{n}, {test}: {num(r)}</title></path>')
             s.append(f'<text x="{X(r) + (5 if r >= 1 else -5):.1f}" y="{y + 11}" font-size="11"' + ('' if r >= 1 else ' text-anchor="end"') + f'>{num(r)}</text>')
-    save('speeds_lang.svg', s)
+    save(name, s)
 
 
 def cbasic():
@@ -85,5 +90,6 @@ def cbasic():
     save('speeds_cbasic.svg', s)
 
 
-languages()
+languages(['C64', 'FORTRAN'], 'speeds_lang.svg', 'Times as fast as the C64’s own BASIC', 'BASIC V2')
+languages(['C128 mode', 'FORTRAN128'], 'speeds_lang128.svg', 'C128 mode: times as fast as the C128’s own BASIC', 'BASIC 7')
 cbasic()
