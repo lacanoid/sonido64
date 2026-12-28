@@ -1,0 +1,805 @@
+"""PROLOG's reader: text to terms, and a clause's terms to its code.
+
+While a clause is read its terms lie where the stacks will be (nothing runs
+then). An atom's entry: the next one of its row (2), its predicates (2), what
+it is between two terms and before one (precedence * 4 + kind), its length,
+its letters. A predicate: the next one of the atom (2), how many parts, the
+number of the built-in (0: rules), its first and last clause (2, 2), its atom
+(2). A clause: the next one (2), its line (2), its variables' bytes and 9, the
+first part's kind and value (3; 0: anything), the room it needs (2), its code."""
+
+A_NEXT = 0
+A_PRED = 2
+A_IN = 4
+A_PRE = 5
+A_LEN = 6
+A_TEXT = 7
+P_NEXT = 0
+P_N = 2
+P_OWN = 3
+P_CL = 4
+P_LAST = 6
+P_ATOM = 8
+P_SIZE = 10
+C_NEXT = 0
+C_LINE = 2
+C_VARS = 4
+C_KEY = 5
+C_ROOM = 8
+C_CODE = 10
+
+XFX = 0                 # kinds of operators
+XFY = 1
+YFX = 2
+
+K_ATOM = 0              # tokens
+K_VAR = 1
+K_INT = 2
+K_TEXT = 3
+K_SIGN = 4              # ( ) [ ] , |
+K_END = 5               # the full stop
+
+O_OP = 0                # what is open: an operator between two, before one,
+O_PRE = 1
+O_PAREN = 2
+O_ARGS = 3              #  name( , a list, a list after its |
+O_LIST = 4
+O_TAIL = 5
+ARGP = 10               # the highest precedence inside: a comma is 11
+TOPP = 14
+
+SRC: byte[1] = at("SRC")        # the program's lines; the atoms the reader knows by name
+A_NIL: byte[1] = at("a_nil")
+A_COMMA: byte[1] = at("a_comma")
+A_CUT: byte[1] = at("a_cut")
+A_MINUS: byte[1] = at("a_minus")
+A_RULE: byte[1] = at("a_rule")
+A_ASK: byte[1] = at("a_ask")
+A_MAIN: byte[1] = at("a_main")
+TP: ptr = at("$02")     # the editor's place in the line typed
+CURLINE: word = at("CURLINE")   # $FFFF: none
+LINE: word              #  the line a clause begins in
+STACKS: word            # the stacks' place; the clauses end below it
+CP: ptr                 # where the next clause goes
+RP: ptr                 # reading: the next character,
+LNP: ptr                #  its line (0: the line typed)
+CH: byte
+KIND: byte              # the token,
+TV: word                #  its atom, number,
+OPENS: byte             #  1: a ( right behind it
+NAME: byte[64]
+NLEN: byte
+ROWS: byte[32] = at("rows")     # the atoms, in 16 rows by their letters
+VS: byte[96]            # terms read,
+VSP: byte
+OS: byte[160]           #  and what is still open: kind, precedence, a word, the terms before
+OSP: byte
+NV: byte                # the clause's variables: name's place, length; place, times met
+VN: byte[256]
+VNP: byte
+VAT: byte[32]
+VLEN: byte[32]
+VLO: byte[32]
+VHI: byte[32]
+VMET: byte[32]
+QUIET: byte             # 1: a question: every variable has a value to show
+
+
+def adv():
+    """CH: the next character; a line's end is a blank, the end 0"""
+    CH = RP[0]
+    if CH != 0:
+        RP += 1
+        return
+    if LNP != 0:
+        n: byte = LNP[0]
+        if n != 0:
+            LNP += n
+            if LNP[0] != 0:
+                CURLINE = word(LNP[1], LNP[2])
+                RP = LNP + 3
+                CH = ' '
+
+
+def small(c: byte) -> bool:
+    return c >= 'a' and c <= 'z'
+
+
+def capital(c: byte) -> bool:
+    return c >= 'A' and c <= 'Z' or c == '_' or c == 0x5F
+
+
+def digit(c: byte) -> bool:
+    return c >= '0' and c <= '9'
+
+
+SIGNS: byte[17] = "+-*/\\^<>=~:.?@#&$"
+
+
+def sign(c: byte) -> bool:
+    for i in range(0, 17):
+        if SIGNS[i] == c:
+            return True
+    return False
+
+
+def take():
+    """CH into NAME"""
+    if NLEN >= 60:
+        fail("NAME TOO LONG")
+    NAME[NLEN] = CH
+    NLEN += 1
+    adv()
+
+
+def letters():
+    while small(CH) or capital(CH) or digit(CH):
+        take()
+
+
+def blanks():
+    while True:
+        if CH == ' ' or CH == 0xA0:
+            adv()
+        elif CH == '%':
+            while RP[0] != 0:
+                RP += 1
+            adv()
+            if CH == 0:
+                return
+        else:
+            return
+
+
+def intern() -> word:
+    """the atom called NAME, made if it is new"""
+    h: byte = NLEN
+    for i in range(0, NLEN):
+        h = (h << 1) + NAME[i]
+    h = ((h >> 4) + h) & 15
+    h = h << 1
+    a: ptr = word(ROWS[h], ROWS[h + 1])
+    while a != 0:
+        if a[A_LEN] == NLEN:
+            j: byte = 0
+            while j != NLEN:
+                y: byte = j + A_TEXT
+                if a[y] != NAME[j]:
+                    break
+                j += 1
+            if j == NLEN:
+                return a
+        a = word(a[0], a[1])
+    a = CP
+    more_(NLEN + A_TEXT)
+    a[0] = ROWS[h]
+    a[1] = ROWS[h + 1]
+    ROWS[h] = a.lo
+    ROWS[h + 1] = a.hi
+    a[A_PRED] = 0
+    a[A_PRED + 1] = 0
+    a[A_IN] = 0
+    a[A_PRE] = 0
+    a[A_LEN] = NLEN
+    for i in range(0, NLEN):
+        y = i + A_TEXT
+        a[y] = NAME[i]
+    return a
+
+
+def more_(n: byte):
+    """n bytes of the clauses' room"""
+    CP += n
+    if CP >= STACKS:
+        fail("OUT OF MEMORY")
+
+
+def token():
+    """KIND, TV: the next one"""
+    blanks()
+    NLEN = 0
+    KIND = K_ATOM
+    OPENS = 0
+    if CH == 0:
+        KIND = K_END
+        TV = 0
+        return
+    if small(CH):
+        letters()
+    elif capital(CH):
+        letters()
+        KIND = K_VAR
+        return
+    elif digit(CH):
+        TV = 0
+        while digit(CH):
+            if TV >= 3277:
+                fail("NUMBER TOO BIG")
+            TV = TV * 10 + (CH - '0')
+            if TV >= 0x8001:
+                fail("NUMBER TOO BIG")
+            adv()
+        KIND = K_INT
+        return
+    elif CH == 0x27 or CH == '"':
+        q: byte = CH
+        adv()
+        while True:
+            if CH == 0:
+                fail("NO END OF TEXT")
+            if CH == q:
+                adv()
+                if CH != q:
+                    break
+            take()
+        if q == '"':
+            KIND = K_TEXT
+            return
+    elif sign(CH):
+        take()
+        if NAME[0] == '.' and (CH == ' ' or CH == 0 or CH == '%'):
+            KIND = K_END
+            TV = 1
+            return
+        while sign(CH):
+            take()
+    else:
+        take()
+        if NAME[0] != '!' and NAME[0] != ';':
+            KIND = K_SIGN
+            TV = NAME[0]
+            if NAME[0] == '[' and CH == ']':    # []
+                take()
+                KIND = K_ATOM
+            else:
+                return
+    TV = intern()
+    if CH == '(':
+        OPENS = 1
+
+
+# --- terms put together
+def syntax():
+    fail("SYNTAX")
+
+
+def vpush():
+    """T, V onto the terms read"""
+    if VSP > 90:
+        fail("TERM TOO DEEP")
+    VS[VSP] = T
+    VS[VSP + 1] = V.lo
+    VS[VSP + 2] = V.hi
+    VSP += 3
+
+
+def vpop():
+    VSP -= 3
+    T = VS[VSP]
+    V = word(VS[VSP + 1], VS[VSP + 2])
+
+
+def scratch(n: byte):
+    """room for n cells"""
+    x: word = n
+    if H + x * 3 >= LIM:
+        fail("OUT OF MEMORY")
+
+
+def mkterm(a: word, n: byte):
+    """the last n terms read: one, called a"""
+    scratch(n + 1)
+    r: ptr = H
+    r[0] = n + FUN
+    r[1] = a.lo
+    r[2] = a.hi
+    x: word = n
+    H = r + 3 + x * 3
+    p: ptr = H
+    while n != 0:
+        n -= 1
+        p -= 3
+        vpop()
+        put(p)
+    T = STR
+    V = r
+    vpush()
+
+
+def oopen(k: byte, pr: byte, w: word):
+    if OSP > 154:
+        fail("TERM TOO DEEP")
+    OS[OSP] = k
+    OS[OSP + 1] = pr
+    OS[OSP + 2] = w.lo
+    OS[OSP + 3] = w.hi
+    OS[OSP + 4] = VSP
+    OSP += 5
+
+
+def reduce(most: byte):
+    """the operators open, up to a precedence, with their terms"""
+    while OSP != 0:
+        i: byte = OSP - 5
+        if OS[i] > O_PRE or OS[i + 1] >> 2 > most:
+            return
+        OSP = i
+        mkterm(word(OS[i + 2], OS[i + 3]), 2 - OS[i])
+
+
+def variable():
+    """T, V: the variable called NAME"""
+    n: byte = 0
+    if NLEN != 1 or NAME[0] != '_' and NAME[0] != 0x5F:
+        while n != NV:
+            if VLEN[n] == NLEN:
+                j: byte = 0
+                k: byte = VAT[n]
+                while j != NLEN:
+                    if VN[k] != NAME[j]:
+                        break
+                    j += 1
+                    k += 1
+                if j == NLEN:
+                    VMET[n] += 1
+                    T = REF
+                    V = word(VLO[n], VHI[n])
+                    return
+            n += 1
+        if NV == MOST or VNP + NLEN < VNP or VNP + NLEN > 250:
+            fail("TOO MANY VARIABLES")
+        VAT[n] = VNP
+        VLEN[n] = NLEN
+        VLO[n] = H.lo
+        VHI[n] = H.hi
+        VMET[n] = 1
+        k = VNP
+        for i in range(0, NLEN):
+            VN[k] = NAME[i]
+            k += 1
+        VNP = k
+        NV += 1
+        H[0] = FREE
+    else:
+        H[0] = VOID
+    T = REF
+    V = H
+    scratch(1)
+    H += 3
+
+
+def lcell():
+    """the last term read: one more of the list that is open"""
+    vpop()
+    i: byte = OSP - 5
+    q: ptr = word(OS[i + 2], OS[i + 3])     # where it goes: the list's end
+    r: ptr = H
+    scratch(2)
+    put(r)
+    T = LIST
+    V = r
+    put(q)
+    r += 3
+    OS[i + 2] = r.lo
+    OS[i + 3] = r.hi
+    H = r + 3
+
+
+def ltext():
+    """NAME as a list of its letters"""
+    scratch(NLEN * 2 + 2)
+    r: ptr = H
+    H += 3
+    d = r
+    for i in range(0, NLEN):
+        T = LIST
+        V = H
+        put(d)
+        T = INT
+        c: byte = NAME[i]
+        V = c
+        put(H)
+        d = H + 3
+        H += 6
+    T = ATOM
+    V = addr(A_NIL)
+    put(d)
+    cell(r)
+
+
+def top() -> byte:
+    """what is open, operators aside"""
+    if OSP == 0:
+        return 99
+    return OS[OSP - 5]
+
+
+def term() -> bool:
+    """the next clause's term in T, V; False: there is none"""
+    VSP = 0
+    OSP = 0
+    NV = 0
+    VNP = 0
+    H = STACKS
+    want: byte = 1                          # 1: a term is wanted; 0: something behind one
+    blanks()
+    LINE = CURLINE
+    while True:
+        token()
+        if want != 0:
+            if KIND == K_VAR:
+                variable()
+                vpush()
+                want = 0
+            elif KIND == K_INT:
+                if TV == 0x8000:
+                    fail("NUMBER TOO BIG")
+                T = INT
+                V = TV
+                vpush()
+                want = 0
+            elif KIND == K_TEXT:
+                ltext()
+                vpush()
+                want = 0
+            elif KIND == K_END:
+                if OSP == 0 and TV == 0:
+                    return False
+                syntax()
+            elif KIND == K_SIGN:
+                if TV == '(':
+                    oopen(O_PAREN, 0, 0)
+                elif TV == '[':
+                    T = ATOM                # (its first cell: the list, in the end)
+                    V = H
+                    oopen(O_LIST, 0, H)
+                    vpush()
+                    scratch(1)
+                    H += 3
+                else:
+                    syntax()
+            elif OPENS != 0:
+                oopen(O_ARGS, 0, TV)
+                adv()
+            else:
+                a: ptr = TV
+                pre: byte = a[A_PRE]
+                if TV == addr(A_MINUS) and digit(CH):
+                    token()
+                    T = INT
+                    V = 0 - TV
+                    vpush()
+                    want = 0
+                else:
+                    blanks()
+                    if pre != 0 and CH != ')' and CH != ',' and CH != '|' and CH != ']' and CH != 0 and CH != '.':
+                        oopen(O_PRE, pre, TV)
+                    else:
+                        T = ATOM
+                        V = TV
+                        vpush()
+                        want = 0
+        elif KIND == K_ATOM:
+            infix(TV)
+            want = 1
+        elif KIND == K_END:
+            reduce(TOPP)
+            if OSP != 0 or VSP != 3:
+                syntax()
+            vpop()
+            return True
+        elif KIND == K_SIGN:
+            reduce(ARGP)
+            k: byte = top()
+            if TV == ',':
+                want = 1
+                if k == O_LIST:
+                    lcell()
+                elif k != O_ARGS:
+                    infix(addr(A_COMMA))
+            elif TV == '|' and k == O_LIST:
+                lcell()
+                OS[OSP - 5] = O_TAIL
+                want = 1
+            elif TV == ']' and (k == O_LIST or k == O_TAIL):
+                if k == O_LIST:
+                    lcell()
+                    T = ATOM
+                    V = addr(A_NIL)
+                else:
+                    vpop()
+                OSP -= 5
+                put(word(OS[OSP + 2], OS[OSP + 3]))
+                vpop()                      # (its first cell)
+                cell(V)
+                vpush()
+            elif TV == ')':
+                if k == O_ARGS:
+                    OSP -= 5
+                    n: byte = VSP - OS[OSP + 4]
+                    j: byte = 0
+                    while n != 0:
+                        n -= 3
+                        j += 1
+                    if j > MOST:
+                        syntax()
+                    mkterm(word(OS[OSP + 2], OS[OSP + 3]), j)
+                else:
+                    reduce(TOPP)
+                    if top() != O_PAREN:
+                        syntax()
+                    OSP -= 5
+            else:
+                syntax()
+        else:
+            syntax()
+
+
+def infix(a: ptr):
+    """the operator a, behind a term"""
+    o: byte = a[A_IN]
+    if o == 0:
+        syntax()
+    p: byte = o >> 2
+    l: byte = p
+    if o & 3 != YFX:
+        l -= 1
+    reduce(l)
+    if OSP != 0:
+        i: byte = OSP - 5
+        if OS[i] <= O_PRE:
+            r: byte = OS[i + 1]
+            q: byte = r >> 2
+            if r & 3 != XFY:
+                q -= 1
+            if p > q:
+                syntax()
+    oopen(O_OP, o, a)
+
+
+# --- a clause's code
+ROOM: word              # cells its values need
+NEWS: byte              # 1: in the head: a variable's first time is marked
+SEEN: byte[104]
+ES: byte[96]
+
+
+def out(c: byte):
+    CP[0] = c
+    more_(1)
+
+
+def emit(a: ptr, n: byte):
+    """the n terms at a as code"""
+    if n == 0:
+        return
+    sp: byte = 0
+    while True:
+        look(a)
+        if T == VNUM:
+            y: byte = V.lo
+            if SEEN[y] == 0 and NEWS != 0:
+                SEEN[y] = 1
+                out(NEW)
+                out(y)
+            else:
+                out(y | VAR)
+        elif T == VOID:
+            out(VOID)
+            ROOM += 3
+        elif T < STR:
+            out(T)
+            out(V.lo)
+            out(V.hi)
+        else:
+            if n > 1:
+                if sp > 92:
+                    fail("TERM TOO DEEP")
+                a += 3
+                ES[sp] = a.lo
+                ES[sp + 1] = a.hi
+                ES[sp + 2] = n - 1
+                sp += 3
+            a = V
+            if T == LIST:
+                out(LIST)
+                n = 2
+                ROOM += 6
+            else:
+                n = a[0]
+                out(n)
+                out(a[1])
+                out(a[2])
+                n = n & 31
+                a += 3
+                x: word = n
+                ROOM += x * 3 + 3
+            continue
+        n -= 1
+        if n != 0:
+            a += 3
+        else:
+            if sp == 0:
+                return
+            sp -= 3
+            a = word(ES[sp], ES[sp + 1])
+            n = ES[sp + 2]
+
+
+def number_():
+    """each variable's place: one met only once has none (in a question all have)"""
+    y: byte = 9
+    for i in range(0, NV):
+        q: ptr = word(VLO[i], VHI[i])
+        if VMET[i] == 1 and QUIET == 0:
+            q[0] = VOID
+            k: byte = VAT[i]
+            if VN[k] != '_' and VN[k] != 0x5F:
+                print("ONLY ONCE: ")
+                pvar(i)
+                where(LINE)
+                print(13)
+        else:
+            q[0] = VNUM
+            q[1] = y
+            q[2] = 0
+            SEEN[y] = 0
+            y += 3
+    VTOP = y
+
+
+VTOP: byte
+
+
+def pvar(i: byte):
+    k: byte = VAT[i]
+    n: byte = VLEN[i]
+    while n != 0:
+        chrout(VN[k])
+        k += 1
+        n -= 1
+
+
+def pred(a: ptr, n: byte) -> word:
+    """the predicate a/n, made if it is not there"""
+    p: ptr = word(a[A_PRED], a[A_PRED + 1])
+    while p != 0:
+        if p[P_N] == n:
+            return p
+        p = word(p[0], p[1])
+    p = CP
+    more_(P_SIZE)
+    p[0] = a[A_PRED]
+    p[1] = a[A_PRED + 1]
+    a[A_PRED] = p.lo
+    a[A_PRED + 1] = p.hi
+    p[P_N] = n
+    p[P_ATOM] = a.lo
+    p[P_ATOM + 1] = a.hi
+    for y in range(P_OWN, P_ATOM):
+        p[y] = 0
+    return p
+
+
+def goal_():
+    """T, V: a goal's or a head's name and parts"""
+    if T == ATOM:
+        GA = V
+        GN = 0
+    elif T == STR:
+        q: ptr = V
+        GA = word(q[1], q[2])
+        GN = q[0] & 31
+        V = q + 3
+    elif T == VNUM or T == VOID:
+        fail("A VARIABLE AS A GOAL: NOT YET")
+    else:
+        fail("NOT A GOAL")
+
+
+GA: ptr
+GN: byte
+BS: byte[60]
+
+
+def body():
+    """T, V: the goals, as code, and the end"""
+    sp: byte = 0
+    while True:
+        goal_()
+        if GA == addr(A_COMMA) and GN == 2:
+            q: ptr = V
+            if sp > 57:
+                fail("TERM TOO DEEP")
+            q += 3
+            BS[sp] = q.lo
+            BS[sp + 1] = q.hi
+            sp += 2
+            look(V)
+            continue
+        if GA == addr(A_CUT) and GN == 0:
+            out(CUT)
+        else:
+            args: word = V
+            q = CP
+            out(SKIP)                       # (a new predicate's entry: here, passed over)
+            p: word = pred(GA, GN)
+            if CP == q + 1:
+                CP = q
+            out(CALL)
+            out(p.lo)
+            out(p.hi)
+            at_: ptr = CP
+            out(0)
+            out(0)
+            ROOM = 0
+            emit(args, GN)
+            at_[0] = ROOM.lo
+            at_[1] = ROOM.hi
+        if sp == 0:
+            break
+        sp -= 2
+        look(word(BS[sp], BS[sp + 1]))
+    out(END)
+
+
+def start_clause() -> word:
+    """a clause's first bytes"""
+    c: ptr = CP
+    more_(C_CODE)
+    c[C_NEXT] = 0
+    c[C_NEXT + 1] = 0
+    c[C_LINE] = LINE.lo
+    c[C_LINE + 1] = LINE.hi
+    c[C_VARS] = VTOP
+    c[C_KEY] = 0
+    return c
+
+
+def clause(hd: ptr, bd: ptr):
+    """head, body (0: none; cells): a clause of its predicate"""
+    number_()
+    look(hd)
+    goal_()
+    a: word = V
+    p: ptr = pred(GA, GN)
+    if p[P_OWN] != 0:
+        fail("BUILT IN:")
+    c: ptr = start_clause()
+    if GN != 0:
+        look(a)
+        c[C_KEY] = 0
+        if T < VNUM:
+            k: byte = T
+            if k == STR:
+                q: ptr = V
+                k = q[0]
+                V = word(q[1], q[2])
+            elif k == LIST:
+                V = 0
+            c[C_KEY] = k
+            c[C_KEY + 1] = V.lo
+            c[C_KEY + 2] = V.hi
+    ROOM = c[C_VARS]
+    if bd == 0 and VTOP == 9:               # (a fact without variables)
+        c[C_VARS] = 0
+        ROOM = 0
+    NEWS = 1
+    emit(a, GN)
+    NEWS = 0
+    c[C_ROOM] = ROOM.lo
+    c[C_ROOM + 1] = ROOM.hi
+    if bd == 0:
+        out(END)
+    else:
+        look(bd)
+        body()
+    l: ptr = word(p[P_LAST], p[P_LAST + 1])
+    if l == 0:
+        p[P_CL] = c.lo
+        p[P_CL + 1] = c.hi
+    else:
+        l[0] = c.lo
+        l[1] = c.hi
+    p[P_LAST] = c.lo
+    p[P_LAST + 1] = c.hi

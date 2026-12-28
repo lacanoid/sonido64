@@ -123,7 +123,11 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- LANDER:  fly off over the scores and the ship is lost in space, with a sound of its own
+- PROLOG: (new, 0.01, on LANG2
+- `make netspeed-run`
 - The benchmarks again
+- SNOBOL128:  SNOBOL for the C128's own mode, 40 or 80 columns
 - SNOBOL, step 4, the C64's half
 - ASSIGN: `ASSIGN TOOL`
 - SNOBOL, step 2

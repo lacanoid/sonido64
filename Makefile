@@ -16,7 +16,7 @@ run64 $(RELEASE): what can be made
     make d81          the main disk only: build/sonido64.d81
     make midi         the MIDI disk: MIDIPLAY and songs
     make lessons      the music lessons' disk
-    make languages    lang1: FORTRAN, COBOL, XBASE, CBASIC;  lang2: APL, ALJABR, FORTH, SNOBOL, MASM64
+    make languages    lang1: FORTRAN, COBOL, XBASE, CBASIC;  lang2: APL, ALJABR, FORTH, SNOBOL, PROLOG, MASM64
     make cli          the command line's disk
     make c128         the C128's disk
     make plain        a .d64 for a plain C64 with a 1541
@@ -29,6 +29,7 @@ run64 $(RELEASE): what can be made
     make u64-run      the main disk uploaded, mounted and run
     make u64get       fetch your reports once;  make u64watch: as they come
     make netspeed     the computer's half of NETSPEED, the network test
+    make netspeed-run the test started on the U64 too (resets it), its report fetched
 
   Try it in VICE
     make run-mb       the main disk
@@ -120,7 +121,7 @@ XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake netspeed nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch vi128test
+.PHONY: netfake netspeed netspeed-run nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch vi128test
 
 .PHONY: help config cli u64-d81 u64-run
 help:
@@ -138,6 +139,12 @@ regextest:
 # NETSPEED's half on this computer (docs/WWW64.md#netspeed); its test
 netspeed:
 	@python3 tools/netspeed.py
+netspeed-run: $(BUILD)/netspeed.prg
+	$(U64_NEEDS_HOST)
+	$(U64_NEEDS_TESTS)
+	@python3 tools/netspeed.py --run $(BUILD)/netspeed.prg
+	@sleep 5
+	@$(MAKE) --no-print-directory u64get
 nettest: $(BUILD)/netspeed.prg
 	python3 tools/netspeed_test.py
 
@@ -168,6 +175,7 @@ u64-run: $(D81)
 # into build/results/ and reads them (tools/u64get.py); make u64watch
 # stays running and does so whenever one arrives (Ctrl-C stops it)
 U64_NEEDS_HOST = @test -n "$$U64_HOST" || { echo "the Ultimate's address is not set: make config, or U64_HOST=192.168.x.y make $@"; exit 1; }
+U64_NEEDS_TESTS = @test "$$U64_TESTS" = 1 || { echo "tests on the U64 are switched off: make config, Tests started from here (they reset the C64)"; exit 1; }
 u64get:
 	$(U64_NEEDS_HOST)
 	python3 tools/u64get.py
@@ -717,7 +725,7 @@ $(LESSONS_D81): $(call DISK_NEEDS,lessons)
 # there; their programs, languages/disk, by languages/make_disks.py)
 LANG_D81 = $(BUILD)/lang1.d81 $(BUILD)/lang2.d81
 LANG1_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/xbase/xbase.r64 languages/cbasic/cbasic.r64
-LANG2_R64 = languages/apl/apl.r64 languages/aljabr/aljabr.r64 languages/forth/forth.r64 languages/masm/masm.r64 languages/snobol/snobol.r64
+LANG2_R64 = languages/apl/apl.r64 languages/aljabr/aljabr.r64 languages/forth/forth.r64 languages/masm/masm.r64 languages/snobol/snobol.r64 languages/prolog/prolog.r64
 $(BUILD)/c64.sym: data/names/c64.names tools/names.py common/rom.inc | $(BUILD)
 	python3 tools/names.py data/names/c64.names $@
 

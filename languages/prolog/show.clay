@@ -1,0 +1,163 @@
+"""PROLOG's writer: a term as text."""
+
+W_CHAR = 0x40           # still to be written (else: a term, inside the precedence given)
+W_NAME = 0x41
+W_REST = 0x42           # a list's rest
+WS: byte[240]
+WSP: byte
+MODE: byte              # 1: what comes is a number or a sign: not right behind a sign
+
+
+@rom("CHROUT", "a", keeps="axy")
+def chrout(c: byte): ...
+
+
+@asm()
+def pnum(n: word):
+    """
+    lda v_pnum_n
+    ldx v_pnum_n+1
+    jmp rt_pru
+    """
+
+
+@asm()
+def crlf():
+    """
+    jmp newline
+    """
+
+
+@asm()
+def bye():
+    """
+    jmp c_bye
+    """
+
+
+def patom(a: ptr):
+    y: byte = A_TEXT
+    n: byte = a[A_LEN]
+    while n != 0:
+        chrout(a[y])
+        y += 1
+        n -= 1
+
+
+def wpush(k: byte, w: word):
+    if WSP > 234:
+        print("...")
+        return
+    WS[WSP] = k
+    WS[WSP + 1] = w.lo
+    WS[WSP + 2] = w.hi
+    WSP += 3
+
+
+def spaced(a: ptr) -> bool:
+    """an operator with blanks around it"""
+    return a[A_IN] >= 28 and a != addr(A_COMMA) or small(a[A_TEXT])
+
+
+def show(q: ptr):
+    """the term at q"""
+    WSP = 0
+    wpush(14, q)
+    while WSP != 0:
+        if STKEY == 0x7F:
+            fail("STOPPED")
+        WSP -= 3
+        k: byte = WS[WSP]
+        w: word = word(WS[WSP + 1], WS[WSP + 2])
+        if k == W_CHAR:
+            chrout(w.lo)
+            continue
+        if k == W_NAME:
+            patom(w)
+            continue
+        look(w)
+        if k == W_REST:
+            if T == LIST:
+                chrout(',')
+                x: word = V
+                wpush(W_REST, x + 3)
+                wpush(10, x)
+            else:
+                wpush(W_CHAR, ']')
+                if T != ATOM or V != addr(A_NIL):
+                    chrout('|')
+                    wpush(10, w)
+        elif T == ATOM:
+            patom(V)
+        elif T == INT:
+            if V >= 0x8000:
+                chrout('-')
+                V = 0 - V
+            pnum(V)
+        elif T == LIST:
+            chrout('[')
+            x = V
+            wpush(W_REST, x + 3)
+            wpush(10, x)
+        elif T == STR:
+            compound(k)
+        else:
+            chrout('_')
+            pnum(V)
+
+
+def compound(k: byte):
+    """V: a term with parts, inside the precedence k"""
+    p: ptr = V
+    a: ptr = word(p[1], p[2])
+    n: byte = p[0] & 31
+    o: byte = 0
+    if n == 2:
+        o = a[A_IN]
+    elif n == 1:
+        o = a[A_PRE]
+    if o != 0:
+        l: byte = o >> 2
+        r: byte = l
+        if o >> 2 > k:
+            chrout('(')
+            wpush(W_CHAR, ')')
+        if n == 1:
+            if o & 3 != XFY:
+                r -= 1
+            patom(a)
+            look(p + 3)
+            if T == INT or a != addr(A_MINUS):
+                chrout(' ')
+            wpush(r, p + 3)
+            return
+        if o & 3 != XFY:
+            r -= 1
+        if o & 3 != YFX:
+            l -= 1
+        look(p + 6)
+        s: byte = 0
+        if spaced(a):
+            s = 1
+        if s != 0 or T == INT and V >= 0x8000:
+            wpush(r, p + 6)
+            wpush(W_CHAR, ' ')
+        else:
+            wpush(r, p + 6)
+        wpush(W_NAME, a)
+        if s != 0:
+            wpush(W_CHAR, ' ')
+        wpush(l, p + 3)
+        return
+    patom(a)
+    chrout('(')
+    wpush(W_CHAR, ')')
+    y: word = n
+    q: ptr = p + y * 3
+    while True:
+        wpush(10, q)
+        n -= 1
+        if n == 0:
+            return
+        wpush(W_CHAR, ',')
+        q -= 3

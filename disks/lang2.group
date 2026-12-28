@@ -23,4 +23,6 @@ folder masm
 glob languages/disk/masm/*.asm %.asm,u
 folder snobol
 glob languages/disk/snobol/*.sno %.sno,u
+folder prolog
+glob languages/disk/prolog/*.pl %.pl,u
 end

@@ -1,0 +1,337 @@
+"""RUN64 PROLOG (docs/PROLOG.md) behind the languages' editor (pbuild.py)."""
+from terms import *
+from read import *
+from heap import *
+from solve import *
+from show import *
+
+charset = "petscii"
+zeropage = range(0x23, 0x90)
+
+TOP = 0xBF00            # the memory's end
+STALE: byte = at("STALE")       # 1: the program is not read yet, or was changed
+OWNA: byte[1] = at("own_atoms")
+OWNP: byte[1] = at("own_preds")
+OWNR: byte[32] = at("own_rows")
+RUNS: byte              # 1: solving, not reading
+QBASE: word             # a question's start: what it brought goes after it
+LASTC: byte = at("LASTC")
+TC: byte[3]
+LASTK: byte             # a key that was no answer to `;`?
+
+
+@rom("GETIN", keeps="")
+def getin() -> byte: ...
+
+
+@asm()
+def giveback():
+    """
+    ; (LASTK: the key taken) back before the others waiting
+    sei
+    ldx NDX
+    cpx #10
+    bcs gb9
+gb1: dex
+    bmi gb2
+    lda KEYD,x
+    sta KEYD+1,x
+    bpl gb1
+    bmi gb1
+gb2: lda v_LASTK
+    sta KEYD
+    inc NDX
+gb9: cli
+    """
+
+
+@asm()
+def srcend_():
+    """
+    jsr srcend
+    lda Z2
+    sta v_CP
+    lda Z2+1
+    sta v_CP+1
+    """
+
+
+def reset():
+    """only our own atoms and predicates"""
+    for i in range(0, 32):
+        ROWS[i] = OWNR[i]
+    a: ptr = addr(OWNA)
+    while a[A_LEN] != 0:
+        a[A_PRED] = 0
+        a[A_PRED + 1] = 0
+        n: byte = a[A_LEN] + A_TEXT
+        a += n
+    p: ptr = addr(OWNP)
+    while p[P_OWN] != 0:
+        a = word(p[P_ATOM], p[P_ATOM + 1])
+        p[0] = a[A_PRED]
+        p[1] = a[A_PRED + 1]
+        a[A_PRED] = p.lo
+        a[A_PRED + 1] = p.hi
+        p += P_SIZE
+
+
+def forget():
+    """what a question brought: its atoms, its predicates"""
+    if QBASE == 0:
+        return
+    CP = QBASE
+    QBASE = 0
+    i: byte = 0
+    while i != 32:
+        a: ptr = word(ROWS[i], ROWS[i + 1])
+        while a >= CP:
+            a = word(a[0], a[1])
+        ROWS[i] = a.lo
+        ROWS[i + 1] = a.hi
+        while a != 0:
+            p: ptr = word(a[A_PRED], a[A_PRED + 1])
+            while p >= CP:
+                p = word(p[0], p[1])
+            a[A_PRED] = p.lo
+            a[A_PRED + 1] = p.hi
+            a = word(a[0], a[1])
+        i += 2
+
+
+def inside():
+    """T, V: what a :- or ?- asks, if it is one"""
+    if T == STR:
+        q: ptr = V
+        if q[0] == FUN + 1:
+            a: word = word(q[1], q[2])
+            if a == addr(A_RULE) or a == addr(A_ASK):
+                look(q + 3)
+                RUNS = 1
+
+
+def begin():
+    """T, V: the goals of a question: compiled, ready to be solved"""
+    v: word = V
+    t: byte = T
+    QUIET = 1
+    number_()
+    T = t
+    V = v
+    deref()
+    c: ptr = start_clause()
+    NEWS = 0
+    body()
+    HBASE = CP
+    BTOP = TOP
+    B = TOP
+    TRBASE = STACKS
+    TR = STACKS
+    LIM = STACKS - 6
+    HB = 0
+    NAR = 0
+    CE = 0
+    E = HBASE
+    H = HBASE + VTOP
+    if H >= LIM:
+        fail("OUT OF MEMORY")
+    y: byte = 0
+    while y != VTOP:
+        E[y] = FREE
+        y += 3
+    E[0] = ENV
+    E[1] = 0
+    E[2] = 0
+    E[3] = NV + FUN
+    E[6] = RAW
+    E[7] = B.lo
+    E[8] = B.hi
+    PC = c + C_CODE
+    RUNS = 1
+
+
+def answer() -> bool:
+    """each variable with its value; False: there was none"""
+    any_: bool = False
+    y: byte = 9
+    for i in range(0, NV):
+        k: byte = VAT[i]
+        if VN[k] != '_' and VN[k] != 0x5F:
+            if any_:
+                print(",", 13)
+            any_ = True
+            pvar(i)
+            print(" = ")
+            show(E + y)
+        y += 3
+    return any_
+
+
+def ask():
+    """T, V: a question typed: its answers, one by one"""
+    begin()
+    more: byte = 0
+    while solve(more):
+        crlf()
+        if not answer():
+            print("yes")
+        if B == BTOP:
+            print(".", 13)
+            return
+        k: byte = 0
+        while k == 0:
+            k = getin()
+        if k != ';' and k != ' ':
+            if k > 31:          # (typing the next line already)
+                LASTK = k
+                giveback()
+            print(".", 13)
+            return
+        print(" ;", 13)
+        more = 1
+    crlf()
+    print("no.", 13)
+
+
+def text(p: word):
+    """the questions at p"""
+    RUNS = 0
+    LNP = 0
+    RP = p
+    CURLINE = 0xFFFF
+    adv()
+    while True:
+        QBASE = CP
+        QUIET = 1
+        if not term_():
+            break
+        inside()
+        ask()
+        RUNS = 0
+        forget()
+    forget()
+
+
+def term_() -> bool:
+    LIM = TOP
+    return term()
+
+
+@entry
+def consult():
+    """the program read again, if it was changed"""
+    if STALE == 0:
+        return
+    RUNS = 0
+    QBASE = 0
+    reset()
+    srcend_()
+    CP += 1
+    x: word = TOP - CP
+    STACKS = TOP - (x >> 2)
+    LNP = addr(SRC)
+    RP = addr(SRC)
+    if LNP[0] != 0:
+        CURLINE = word(LNP[1], LNP[2])
+        RP += 3
+    adv()
+    while True:
+        QUIET = 0
+        x = CP
+        if not term_():
+            break
+        RUNS = 0
+        inside()
+        if RUNS != 0:
+            QBASE = x
+            begin()
+            if not solve(0):
+                crlf()
+                print("NO: IN ")
+                pnum(LINE)
+                print(13)
+            RUNS = 0
+            forget()
+        else:
+            put(addr(TC))
+            bd: ptr = 0
+            hd: ptr = addr(TC)
+            if T == STR:
+                q: ptr = V
+                if q[0] == FUN + 2 and q[1] == addr(A_RULE).lo and q[2] == addr(A_RULE).hi:
+                    hd = q + 3
+                    bd = q + 6
+            clause(hd, bd)
+    STALE = 0
+
+
+@entry
+def question():
+    """the line typed"""
+    consult()
+    text(TP)
+
+
+QMAIN: byte[5] = [0x4D, 0x41, 0x49, 0x4E, 0]
+
+
+@entry
+def run():
+    """the program read, and main asked, if there is one"""
+    STALE = 1
+    consult()
+    a: ptr = addr(A_MAIN)
+    p: ptr = word(a[A_PRED], a[A_PRED + 1])
+    while p != 0:
+        if p[P_N] == 0 and p[P_CL + 1] != 0:
+            text(addr(QMAIN))
+            return
+        p = word(p[0], p[1])
+
+
+def line_of() -> word:
+    """the line of the rule under way"""
+    if PC >= QBASE and QBASE != 0:
+        return 0xFFFF
+    best: ptr = 0
+    i: byte = 0
+    while i != 32:
+        a: ptr = word(ROWS[i], ROWS[i + 1])
+        while a != 0:
+            p: ptr = word(a[A_PRED], a[A_PRED + 1])
+            while p != 0:
+                c: ptr = word(p[P_CL], p[P_CL + 1])
+                while c != 0:
+                    if c < PC and c >= best:
+                        best = c
+                    c = word(c[0], c[1])
+                p = word(p[0], p[1])
+            a = word(a[0], a[1])
+        i += 2
+    if best == 0:
+        return 0xFFFF
+    return word(best[C_LINE], best[C_LINE + 1])
+
+
+def where(l: word):
+    """the line, if there is one"""
+    if l != 0xFFFF:
+        print(" IN ")
+        pnum(l)
+
+
+@entry
+def failed():
+    """an error's end: whose, and the line"""
+    if LASTC == ':':
+        chrout(' ')
+        patom(GA)
+        chrout('/')
+        pnum(GN)
+    if RUNS != 0:
+        where(line_of())
+    else:
+        where(CURLINE)
+    print(13)
+    RUNS = 0
+    forget()

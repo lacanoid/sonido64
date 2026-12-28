@@ -24,7 +24,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 
 | File | What |
 | --- | --- |
-| the disk | `build/lang1.d81` (FORTRAN, COBOL, XBASE, CBASIC) and `build/lang2.d81` (APL, ALJABR64, FORTH, SNOBOL, MASM64; `make languages` in the repo): the languages, their manuals and examples, Bench |
+| the disk | `build/lang1.d81` (FORTRAN, COBOL, XBASE, CBASIC) and `build/lang2.d81` (APL, ALJABR64, FORTH, SNOBOL, PROLOG, MASM64; `make languages` in the repo): the languages, their manuals and examples, Bench |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
 | `fortran.r64`, `fortran128.prg` | the compiler alone (73 blocks), and its C128-mode build (77 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL, FORTH and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
@@ -39,6 +39,8 @@ Build and test: `pip install py65`, then `python3 build.py && python3 tests.py &
 For the disks: `make all` in the repo, then `python3 run_examples.py` here and in `cobol/`, `apl/`, then `python3 make_disks.py --pkl /tmp` (or without `--pkl`: the files in `disk/` as they are), then `make languages` in the repo.
 
 ## C128 mode: FORTRAN128, COBOL128, APL128
+
+(FORTH128 and SNOBOL128 too: [forth](forth/README.md), [snobol](snobol/README.md#snobol128).)
 
 Each language is also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On the languages' disks they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
 

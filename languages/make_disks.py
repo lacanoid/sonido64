@@ -87,6 +87,14 @@ def lines_of(lang, ext):
     man = asc2pet.convert(open(os.path.join(D, lang, 'manual.md'), encoding='utf-8').read())
     open(os.path.join(DISK, lang + '.md'), 'wb').write(man)
 
+def prolog():
+    """disk/prolog/ and disk/prolog.md: small and capital letters, and \\ and | as the C64 has them"""
+    pet = lambda t: b''.join({'\\': b'\x5C', '|': b'\xDD'}.get(c) or asc2pet.convert(c) for c in t)
+    os.makedirs(os.path.join(DISK, 'prolog'), exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(D, 'prolog', 'examples', '*.pl'))):
+        open(os.path.join(DISK, 'prolog', os.path.basename(f)), 'wb').write(pet(open(f, encoding='ascii').read()))
+    open(os.path.join(DISK, 'prolog.md'), 'wb').write(pet(open(os.path.join(D, 'prolog', 'manual.md'), encoding='ascii').read()))
+
 def forth():
     """disk/forth/: FORTH's demos (forth/examples/*.fth), PETSCII lines
     (upper case ASCII is PETSCII; \\ is the pound key, FORTH's \\); CAVE's and LANDER's in
@@ -188,6 +196,7 @@ people()
 forth()
 lines_of('masm', 'asm')
 lines_of('snobol', 'sno')
+prolog()
 aljabr()
 xbase()
 cbasic()

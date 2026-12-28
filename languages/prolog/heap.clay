@@ -1,0 +1,237 @@
+"""PROLOG's collector: mark, then slide, the order kept (going back cuts the
+heap at a height). No memory of its own: while it runs, what points to a cell
+hangs from it as a chain (Morris): the cell's own bytes wait at the chain's end.
+One direction at a time: what hangs somewhere has nothing hanging from it. Bit 7: the cell is used; bit 6: it holds a chain.
+
+A choice (down from TOP): 0 the one before, 2 the clause to try, 4 where to go
+on, 6 the notes' top, 8 how many values; cells: 9 the heap's top, 12 the
+caller, 15 the values."""
+
+B_UP = 0
+B_CL = 2
+B_PC = 4
+B_TR = 6
+B_N = 8
+B_H = 9
+B_E = 12
+B_AR = 15
+
+USED = 0x80
+CHAIN = 0x40
+
+TRBASE: word            # the notes' start
+BTOP: word              # no choice
+NAR: byte               # how many values in AR count
+RE: byte[3]             # E, CE while cells move
+RC: byte[3]
+CE: ptr                 # the caller, for the rule tried
+GS: byte[120]           # to be marked still
+GMISS: byte             # 1: that was too little: once more
+GCS: word               # collections so far
+LIVE: word              # bytes in use
+DEST: ptr               # where a cell leads
+LEFT: byte              # USED: the cells keep their mark still
+
+
+def mark(q: ptr, n: byte):
+    """the n cells at q, and all they lead to"""
+    sp: byte = 0
+    while True:
+        t: byte = q[0]
+        if t < USED:
+            q[0] = t | USED
+            LIVE += 3
+            if t == REF or t >= STR and t <= ENV:
+                p: ptr = word(q[1], q[2])
+                k: byte = 1
+                if t == STR:
+                    k = (p[0] & 31) + 1
+                elif t == LIST:
+                    k = 2
+                elif t == ENV:
+                    if p == 0:
+                        k = 0
+                    else:
+                        k = (p[3] & 31) + 3
+                if k != 0:
+                    if n > 1:
+                        if sp > 117:
+                            GMISS = 1
+                        else:
+                            q += 3
+                            GS[sp] = q.lo
+                            GS[sp + 1] = q.hi
+                            GS[sp + 2] = n - 1
+                            sp += 3
+                    q = p
+                    n = k
+                    continue
+        n -= 1
+        if n != 0:
+            q += 3
+        else:
+            if sp == 0:
+                return
+            sp -= 3
+            q = word(GS[sp], GS[sp + 1])
+            n = GS[sp + 2]
+
+
+def leads(q: ptr) -> bool:
+    """does q's cell lead to one? DEST: that one"""
+    t: byte = q[0] & 0x3F
+    if t == REF or t >= STR and t <= ENV:
+        DEST = word(q[1], q[2])
+        return DEST != 0
+    return False
+
+
+def thread(q: ptr):
+    """q's cell hangs itself on DEST, the one it leads to"""
+    p: ptr = DEST
+    t: byte = q[0] & 0x3F
+    q[0] = p[0]
+    q[1] = p[1]
+    q[2] = p[2]
+    p[0] = t | (USED + CHAIN)
+    p[1] = q.lo
+    p[2] = q.hi
+
+
+def unthread(p: ptr, to: word):
+    """all that hang on p lead to `to`"""
+    while p[0] & CHAIN != 0:
+        t: byte = p[0] & 0x3F
+        q: ptr = word(p[1], p[2])
+        p[0] = q[0]
+        p[1] = q[1]
+        p[2] = q[2]
+        q[0] = t | LEFT
+        q[1] = to.lo
+        q[2] = to.hi
+
+
+RW: byte
+
+
+def root(q: ptr, n: byte):
+    """n cells outside the heap: marked, hung, or as they were"""
+    while n != 0:
+        if RW == 0:
+            mark(q, 1)
+            LIVE -= 3                       # (it is not on the heap itself)
+        elif RW == 1:
+            if leads(q):
+                thread(q)
+        else:
+            q[0] = q[0] & 0x3F
+        q += 3
+        n -= 1
+
+
+def roots(w: byte):
+    RW = w
+    root(addr(RE), 1)
+    root(addr(RC), 1)
+    root(addr(AR), NAR)
+    c: ptr = B
+    while c != BTOP:
+        if w == 0:
+            root(c + B_E, c[B_N] + 1)
+        else:
+            root(c + B_H, c[B_N] + 2)
+        c = word(c[0], c[1])
+    c = TRBASE
+    while c != TR:
+        root(c, 1)
+        c += 3
+
+
+def mended() -> bool:
+    """were some cells left out for want of room? then they are marked now"""
+    if GMISS == 0:
+        return False
+    GMISS = 0
+    q: ptr = HBASE
+    while q != H:
+        t: byte = q[0]
+        if t & USED != 0:
+            q[0] = t & 0x7F
+            LIVE -= 3
+            mark(q, 1)
+        q += 3
+    return True
+
+
+def heights():
+    """the cell at each choice's height: in use, so that it is told where it goes"""
+    c: ptr = B
+    while c != BTOP:
+        q: ptr = word(c[B_H + 1], c[B_H + 2])
+        if q[0] & USED == 0:
+            q[0] = USED
+            LIVE += 3
+        c = word(c[0], c[1])
+
+
+def collect():
+    """only what E, CE, the values, the choices and the notes lead to stays"""
+    GCS += 1
+    RE[0] = ENV
+    RE[1] = E.lo
+    RE[2] = E.hi
+    RC[0] = ENV
+    RC[1] = CE.lo
+    RC[2] = CE.hi
+    GMISS = 0
+    LIVE = 0
+    roots(0)
+    while mended():
+        pass
+    H[0] = USED                             # (one more cell: the heap's end)
+    LIVE += 3
+    heights()
+    H += 3
+    LEFT = USED
+    roots(1)
+    q: ptr = H                              # down: what points down is told where it goes
+    to: ptr = HBASE + LIVE
+    while q != HBASE:
+        q -= 3
+        if q[0] & USED != 0:
+            to -= 3
+            unthread(q, to)
+            if leads(q) and DEST < q:
+                thread(q)
+    LEFT = 0
+    while q != H:                           # up: all move; what points up is told
+        if q[0] & USED != 0:
+            unthread(q, to)
+            to[0] = q[0] & 0x3F
+            to[1] = q[1]
+            to[2] = q[2]
+            if leads(to) and DEST >= q:
+                thread(to)
+            to += 3
+        q += 3
+    H = to - 3
+    roots(2)
+    E = word(RE[1], RE[2])
+    CE = word(RC[1], RC[2])
+    height()
+
+
+def height():
+    """HB by the last choice"""
+    HB = 0
+    if B != BTOP:
+        HB = word(B[B_H + 1], B[B_H + 2])
+
+
+def room(n: word):
+    """n bytes on the heap"""
+    if H + n >= LIM:
+        collect()
+        n += 512                            # (nearly full: it would only collect from now on)
+        if H + n >= LIM:
+            fail("OUT OF MEMORY")

@@ -1,0 +1,540 @@
+"""PROLOG's solving: the goals, the choices, the built-ins."""
+
+STKEY: byte = at(0x91)
+A_MOD: byte[1] = at("a_mod")
+A_IDIV: byte[1] = at("a_idiv")
+CL: ptr                 # the clause to try,
+CPC: word               #  where its caller goes on,
+CB: word                #  the choices before it
+KT: byte                # the first value's kind and value
+KV: word
+CP0: ptr                # the predicate called
+
+
+def matching(c: ptr) -> word:
+    """the first of the clauses from c on whose first part may match"""
+    while c != 0:
+        k: byte = c[C_KEY]
+        if k == 0 or KT == REF:
+            return c
+        if k == KT and c[C_KEY + 1] == KV.lo and c[C_KEY + 2] == KV.hi:
+            return c
+        c = word(c[0], c[1])
+    return 0
+
+
+def key_():
+    KT = REF
+    if NAR != 0:
+        look(addr(AR))
+        if T == STR:
+            q: ptr = V
+            T = q[0]
+            V = word(q[1], q[2])
+        elif T == LIST:
+            V = 0
+        KT = T
+        KV = V
+
+
+def push(c: word):
+    """a choice: c is tried when what follows fails"""
+    x: word = NAR
+    B -= B_AR + x * 3
+    if B < TR + 6:
+        fail("TOO MANY CHOICES")
+    B[B_UP] = CB.lo
+    B[B_UP + 1] = CB.hi
+    B[B_CL] = c.lo
+    B[B_CL + 1] = c.hi
+    B[B_PC] = CPC.lo
+    B[B_PC + 1] = CPC.hi
+    B[B_TR] = TR.lo
+    B[B_TR + 1] = TR.hi
+    B[B_N] = NAR
+    B[B_H] = REF
+    B[B_H + 1] = H.lo
+    B[B_H + 2] = H.hi
+    B[B_E] = ENV
+    B[B_E + 1] = CE.lo
+    B[B_E + 2] = CE.hi
+    q: ptr = B + B_AR
+    n: byte = 0
+    for i in range(0, NAR):
+        q[0] = AR[n]
+        q[1] = AR[n + 1]
+        q[2] = AR[n + 2]
+        q += 3
+        n += 3
+    HB = H
+
+
+def enter(again: byte) -> bool:
+    """the clauses from CL on with the values in AR; again: the last choice is theirs"""
+    CL = matching(CL)
+    if CL == 0:
+        if again != 0:
+            B = CB
+            height()
+        return False
+    x: word = matching(word(CL[0], CL[1]))
+    if x != 0:
+        if again != 0:
+            B[B_CL] = x.lo
+            B[B_CL + 1] = x.hi
+        else:
+            push(x)
+    elif again != 0:
+        B = CB
+        height()
+    E = CE                                  # (the caller's place may go now)
+    room(word(CL[C_ROOM], CL[C_ROOM + 1]))
+    PC = CL + C_CODE
+    y: byte = CL[C_VARS]
+    if y == 0:                              # (a fact without variables needs no place of its own)
+        E = CE
+        if not match(NAR):
+            return False
+        PC = CPC
+        return True
+    E = H
+    E[0] = ENV
+    E[1] = CE.lo
+    E[2] = CE.hi
+    E[3] = vcount(y) + FUN
+    E[4] = CPC.lo
+    E[5] = CPC.hi
+    E[6] = RAW
+    E[7] = CB.lo
+    E[8] = CB.hi
+    i: byte = 9
+    while i != y:
+        E[i] = FREE
+        i += 3
+    x = y
+    H += x
+    return match(NAR)
+
+
+def vcount(y: byte) -> byte:
+    n: byte = 0
+    while y != 9:
+        y -= 3
+        n += 1
+    return n
+
+
+def back() -> bool:
+    """to the last choice, and on; False: there is none"""
+    while B != BTOP:
+        q: ptr = word(B[B_TR], B[B_TR + 1])
+        while TR != q:
+            TR -= 3
+            p: ptr = word(TR[1], TR[2])
+            p[0] = FREE
+        H = word(B[B_H + 1], B[B_H + 2])
+        HB = H
+        CE = word(B[B_E + 1], B[B_E + 2])
+        CPC = word(B[B_PC], B[B_PC + 1])
+        CL = word(B[B_CL], B[B_CL + 1])
+        CB = word(B[0], B[1])
+        NAR = B[B_N]
+        q = B + B_AR
+        n: byte = 0
+        for i in range(0, NAR):
+            AR[n] = q[0]
+            AR[n + 1] = q[1]
+            AR[n + 2] = q[2]
+            q += 3
+            n += 3
+        key_()
+        if enter(1):
+            return True
+    return False
+
+
+def cut():
+    """the choices since the rule under way was called: gone, and notes nobody needs"""
+    c: word = word(E[7], E[8])
+    if B != c:
+        q: ptr = word(B[B_TR], B[B_TR + 1])
+        while B != c:                       # (the notes since the oldest one gone)
+            q = word(B[B_TR], B[B_TR + 1])
+            B = word(B[0], B[1])
+        height()
+        to: ptr = q
+        while q != TR:
+            x: word = word(q[1], q[2])
+            if x < HB:
+                to[0] = REF
+                to[1] = x.lo
+                to[2] = x.hi
+                to += 3
+            q += 3
+        TR = to
+
+
+def solve(more: byte) -> bool:
+    """on from PC to the question's end; more: another answer first"""
+    ok: bool = more == 0
+    while True:
+        if not ok:
+            if not back():
+                return False
+        ok = True
+        op: byte = PC[0]
+        if op == CALL:
+            if STKEY == 0x7F:
+                fail("STOPPED")
+            p: ptr = word(PC[1], PC[2])
+            CP0 = p
+            NAR = 0
+            CE = 0
+            room(word(PC[3], PC[4]))
+            NAR = p[P_N]
+            PC += 5
+            build(addr(AR), NAR)
+            n: byte = p[P_OWN]
+            if n != 0:
+                ok = select(n - 1, b_same, b_differ, b_equal, b_unequal, b_is, b_eq, b_ne, b_lt, b_gt, b_le, b_ge, b_true, b_fail, b_write, b_nl, b_tab, b_halt, b_var, b_nonvar, b_atom, b_number, b_true, b_true)
+            else:
+                CL = word(p[P_CL], p[P_CL + 1])
+                if CL == 0:
+                    GA = word(p[P_ATOM], p[P_ATOM + 1])
+                    GN = NAR
+                    fail("NO SUCH RULE:")
+                CPC = PC
+                CE = E
+                if PC[0] == END and E[2] != 0:      # (the last goal: its caller goes on)
+                    CPC = word(E[4], E[5])
+                    CE = word(E[1], E[2])
+                CB = B
+                key_()
+                ok = enter(0)
+        elif op == CUT:
+            PC += 1
+            cut()
+        elif op == END:
+            if E[2] == 0:
+                return True
+            PC = word(E[4], E[5])
+            E = word(E[1], E[2])
+        else:                               # SKIP
+            PC += P_SIZE + 1
+
+
+# --- numbers: 16 bits with a sign
+M1: word
+M2: word
+M3: word
+SGN: byte
+
+
+@asm()
+def umul():
+    """
+    lda #0
+    sta v_M3
+    sta v_M3+1
+    ldx #17
+    clc
+    um1: ror v_M3+1
+    ror v_M3
+    ror v_M1+1
+    ror v_M1
+    bcc um2
+    clc
+    lda v_M3
+    adc v_M2
+    sta v_M3
+    lda v_M3+1
+    adc v_M2+1
+    sta v_M3+1
+    um2: dex
+    bne um1
+    """
+
+
+@asm()
+def udiv():
+    """
+    lda #0
+    sta v_M3
+    sta v_M3+1
+    ldx #16
+    ud1: asl v_M1
+    rol v_M1+1
+    rol v_M3
+    rol v_M3+1
+    sec
+    lda v_M3
+    sbc v_M2
+    tay
+    lda v_M3+1
+    sbc v_M2+1
+    bcc ud2
+    sta v_M3+1
+    sty v_M3
+    inc v_M1
+    ud2: dex
+    bne ud1
+    """
+
+
+def big():
+    fail("NUMBER TOO BIG")
+
+
+def signs():
+    """M1, M2 without their signs; SGN: bit 7: one of them had one; bit 6: M1 had"""
+    SGN = 0
+    if M1.hi >= 0x80:
+        M1 = 0 - M1
+        SGN = 0xC0
+    if M2.hi >= 0x80:
+        M2 = 0 - M2
+        SGN = SGN ^ 0x80
+
+
+def calc(op: byte, n: byte):
+    """M1 = M1 op M2; n: how many there are"""
+    s: byte = M1.hi ^ M2.hi
+    r: word
+    if n == 1:
+        if op == '-':
+            if M1 == 0x8000:
+                big()
+            M1 = 0 - M1
+        return
+    if op == '+':
+        r = M1 + M2
+        if s < 0x80 and (r.hi ^ M1.hi) >= 0x80:
+            big()
+        M1 = r
+    elif op == '-':
+        r = M1 - M2
+        if s >= 0x80 and (r.hi ^ M1.hi) >= 0x80:
+            big()
+        M1 = r
+    elif op == '*':
+        signs()
+        umul()
+        if M3 != 0:
+            big()
+        if SGN & 0x80 != 0:
+            if M1 >= 0x8001:
+                big()
+            M1 = 0 - M1
+        elif M1 >= 0x8000:
+            big()
+    else:
+        if M2 == 0:
+            fail("DIVISION BY ZERO")
+        w: word = M2
+        signs()
+        udiv()
+        if op == '/':
+            if SGN & 0x80 != 0:
+                M1 = 0 - M1
+            elif M1 >= 0x8000:
+                big()
+        else:                               # mod: the sign of what is divided by
+            M1 = M3
+            if M1 != 0 and SGN & 0x80 != 0:
+                M1 = M2 - M1
+            if w.hi >= 0x80:
+                M1 = 0 - M1
+
+
+NS: byte[96]            # to be worked out: a value; or $FF, the operator, how many
+XS: byte[64]            # numbers waiting
+
+
+def eval(q: ptr) -> word:
+    """the sum at q"""
+    sp: byte = 0
+    xp: byte = 0
+    look(q)
+    while True:
+        if T == INT:
+            if xp > 62:
+                fail("TERM TOO DEEP")
+            XS[xp] = V.lo
+            XS[xp + 1] = V.hi
+            xp += 2
+        elif T == STR:
+            p: ptr = V
+            n: byte = p[0] & 31
+            a: ptr = word(p[1], p[2])
+            c: byte = a[A_TEXT]
+            k: byte = a[A_LEN]
+            if a == addr(A_IDIV) or a == addr(A_MOD):
+                k = 1
+            if k != 1 or n > 2 or c != '+' and c != '-' and (n == 1 or c != '*' and c != '/' and c != 'm'):
+                GA = a
+                GN = n
+                fail("NOT A SUM:")
+            if sp > 90:
+                fail("TERM TOO DEEP")
+            NS[sp] = 0xFF
+            NS[sp + 1] = c
+            NS[sp + 2] = n
+            sp += 3
+            if n == 2:
+                look(p + 6)
+                NS[sp] = T
+                NS[sp + 1] = V.lo
+                NS[sp + 2] = V.hi
+                sp += 3
+            look(p + 3)
+            continue
+        elif T == REF:
+            fail("A VARIABLE WITHOUT A VALUE")
+        else:
+            fail("NOT A NUMBER")
+        while True:
+            if sp == 0:
+                return word(XS[0], XS[1])
+            sp -= 3
+            T = NS[sp]
+            if T != 0xFF:
+                break
+            if NS[sp + 2] == 2:
+                xp -= 2
+                M2 = word(XS[xp], XS[xp + 1])
+            xp -= 2
+            M1 = word(XS[xp], XS[xp + 1])
+            calc(NS[sp + 1], NS[sp + 2])
+            XS[xp] = M1.lo
+            XS[xp + 1] = M1.hi
+            xp += 2
+        V = word(NS[sp + 1], NS[sp + 2])
+
+
+C1: word
+C2: word
+
+
+def both():
+    """the two sides worked out, to be compared as numbers without a sign"""
+    C1 = eval(addr(AR)) ^ 0x8000
+    C2 = eval(addr(AR) + 3) ^ 0x8000
+
+
+def b_same() -> bool:
+    return unify(addr(AR), addr(AR) + 3, 0)
+
+
+def b_differ() -> bool:
+    """not to be made one: tried, and what it set undone"""
+    h: word = HB
+    t: word = TR
+    HB = 0xFFFF
+    r: bool = unify(addr(AR), addr(AR) + 3, 0)
+    HB = h
+    while TR != t:
+        TR -= 3
+        p: ptr = word(TR[1], TR[2])
+        p[0] = FREE
+    return not r
+
+
+def b_equal() -> bool:
+    return unify(addr(AR), addr(AR) + 3, 1)
+
+
+def b_unequal() -> bool:
+    return not unify(addr(AR), addr(AR) + 3, 1)
+
+
+NC: byte[3]
+
+
+def b_is() -> bool:
+    x: word = eval(addr(AR) + 3)
+    NC[0] = INT
+    NC[1] = x.lo
+    NC[2] = x.hi
+    return unify(addr(AR), addr(NC), 0)
+
+
+def b_eq() -> bool:
+    both()
+    return C1 == C2
+
+
+def b_ne() -> bool:
+    both()
+    return C1 != C2
+
+
+def b_lt() -> bool:
+    both()
+    return C1 < C2
+
+
+def b_gt() -> bool:
+    both()
+    return C2 < C1
+
+
+def b_le() -> bool:
+    both()
+    return C2 >= C1
+
+
+def b_ge() -> bool:
+    both()
+    return C1 >= C2
+
+
+def b_true() -> bool:
+    return True
+
+
+def b_fail() -> bool:
+    return False
+
+
+def b_write() -> bool:
+    show(addr(AR))
+    return True
+
+
+def b_nl() -> bool:
+    chrout(13)
+    return True
+
+
+def b_tab() -> bool:
+    n: word = eval(addr(AR))
+    if n < 256:
+        for i in range(0, n.lo):
+            chrout(' ')
+    return True
+
+
+def b_halt() -> bool:
+    bye()
+    return True
+
+
+def kind() -> byte:
+    look(addr(AR))
+    return T
+
+
+def b_var() -> bool:
+    return kind() == REF
+
+
+def b_nonvar() -> bool:
+    return kind() != REF
+
+
+def b_atom() -> bool:
+    return kind() == ATOM
+
+
+def b_number() -> bool:
+    return kind() == INT

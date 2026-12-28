@@ -312,7 +312,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 244 | Kept together with the capabilities, in memory | The system's preferences, The capabilities ([SYS.md](SYS.md#capabilities)) | 3 | [PREFERENCES](PREFERENCES.md#kept-together-with-the-capabilities-in-memory) |
 | 245 | The shape | Call, Function, What | 5 | [FILEAPI](FILEAPI.md#the-shape) |
 | 246 | As built (0.82): step 3 | Field, What | 7 | [FILEAPI](FILEAPI.md#as-built-082-step-3) |
-| 247 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 9 | [LANGUAGES](LANGUAGES.md#languages) |
+| 247 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 10 | [LANGUAGES](LANGUAGES.md#languages) |
 | 248 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
 | 249 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
 | 250 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |

@@ -189,7 +189,7 @@ THE SEA ORGAN (0.06; the user: "make a bigger demo for forth"): a text adventure
 
 ### LANDER
 
-A moon lander, in one file, C64 only. Bring the ship down on a pad with speed and drift 12 or less; the narrow pads pay 2 and 5 times as much, the fuel left counts too. Three ships; each level pulls harder and has narrower pads, and from level 3 there may be a solar wind. A joystick in port 2, or the cursor keys (or A and D) and SPACE; `P` pauses, `Q` leaves. The best score is kept in `LANDER.HI`.
+A moon lander, in one file, C64 only. Bring the ship down on a pad with speed and drift 12 or less; the narrow pads pay 2 and 5 times as much, the fuel left counts too. Three ships; each level pulls harder and has narrower pads, and from level 3 there may be a solar wind. A ship that flies off over the scores is lost in space. A joystick in port 2, or the cursor keys (or A and D) and SPACE; `P` pauses, `Q` leaves. The best score is kept in `LANDER.HI`.
 
 - **The pictures are in the source**: `R .##:####:##.` is a word that reads its row of 12 double dots and lays down 3 bytes. One sprite block is free under the screen (block 11, $02C0), so each shape is copied into it; the explosion is four sprites sharing it, its dots taken out at random.
 - **Fixed point**: places in 1/64 dot, speeds in 1/1024 dot a step, shifts instead of division.

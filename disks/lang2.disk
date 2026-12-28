@@ -1,5 +1,6 @@
 # the languages' second disk, build/lang2.d81 (lang1.disk): the
-# interactive ones, a line typed and answered: APL, ALJABR64, FORTH, SNOBOL; and MASM64
+# interactive ones, a line typed and answered: APL, ALJABR64, FORTH, SNOBOL,
+# PROLOG; and MASM64
 label "run64 lang2,l2"
 boot bootbench.128 data/boot/autostart64.128
 prg run64
@@ -10,12 +11,14 @@ file languages/forth/forth.r64 forth.r64
 file languages/masm/masm.r64 masm64.r64
 file c64.sym c64.sym
 file languages/snobol/snobol.r64 snobol.r64
+file languages/prolog/prolog.r64 prolog.r64
 r64 checklist
 file appslang2.prg -apps
 folder texts
 file languages/disk/apl.md apl.md,s
 file languages/disk/masm.md masm.md,s
 file languages/disk/snobol.md snobol.md,s
+file languages/disk/prolog.md prolog.md,s
 include lang2.group
 folder benchmarks
 glob languages/disk/benchmarks/*.apl %.apl,u
@@ -26,5 +29,6 @@ each bench_%.prg % languages/benchmarks/*.bas
 folder c128
 file languages/apl/apl128.prg apl128
 file languages/forth/forth128.prg forth128
+file languages/snobol/snobol128.prg snobol128
 include c128.group
 include langsys.group

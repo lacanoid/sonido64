@@ -4,7 +4,11 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **LANDER** (the user): fly off over the scores and the ship is lost in space, with a sound of its own.
+- **PROLOG** (new, 0.01, on LANG2; [PROLOG.md](PROLOG.md) step 1): facts, rules and questions, `;` for the next answer; lists, the cut, whole numbers, errors with their line. Examples FAMILY and MAP. The first program written in CLAY64.
+- **`make netspeed-run`** (the user): NETSPEED started on the U64 from the computer, nothing to mount or type. `make config` has a switch for such tests, off by default.
 - **The benchmarks again**, with SNOBOL, MASM64 and CLAY64 ([the figures and graphs](LANGUAGES.md#benchmarks)); `tools/langbench.py` runs them all in VICE. CLAY64 is as fast as assembler by hand in all but LOOP; SNOBOL 1.5 to 6 times as fast as BASIC.
+- **SNOBOL128** (new, 0.01): SNOBOL for the C128's own mode, 40 or 80 columns; the source waits in bank 1 while a program runs, so each has 13,540 bytes. WORDS takes its text from the command line: `SNOBOL WORDS STORY.TXT`.
 - **SNOBOL, step 4, the C64's half**: `EVAL` and `CODE` (a text run as a program), records with `DATA`, a regex's groups into an array (`REGEX(P,.G)`), `&ARG` from CLI and `RUN"NAME" ARGS`; examples TREE and DESK. `DUPL` of a number fixed. 15,892 bytes free.
 - **ASSIGN: `ASSIGN TOOL`** without the `:` clears the assign (it said `?BAD ARGUMENT`).
 - **SNOBOL, step 2** (still 0.01): the whole set of patterns (`ARB ARBNO BAL FENCE FAIL ABORT SUCCEED`; `$` and `@` give a value at once; `*X` is looked up during the match, so a pattern can use itself), places in arrays and tables after `.` and `$`, functions of your own with `DEFINE`, `RETURN` and `FRETURN`, as deep as memory allows, `TIME()`. Examples: CALC, HANOI; the benchmark TEXT.

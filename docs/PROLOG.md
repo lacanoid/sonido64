@@ -1,6 +1,6 @@
 # PROLOG: a language that finds the answers
 
-**A design; step 1 comes after SNOBOL's step 4 and the benchmarks.** The user, 2026-12-28: "do you think we should also add prolog?" ... "we tend to like ones which bring something new and interesting"; "Write the design". **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The sizes and speeds are guesses.
+**Step 1 is built** (0.01, 2026-12-28; C64; 22 KB, 22 KB free), written in [CLAY64](CLAY64.md): [README](../languages/prolog/README.md), [manual](../languages/prolog/manual.md); steps 2 to 4 are a design. **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The sizes and speeds are guesses.
 
 ## What it brings
 
@@ -111,7 +111,7 @@ That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the 
 
 | Step | What | Size |
 | --- | --- | --- |
-| **1** | the reader and writer, facts, rules, matching, going back, `!`, arithmetic, lists, `;` for more answers, `write`; the editor, LOAD, SAVE, errors, RUN/STOP; the collector; FAMILY, MAP | 9-10 KB |
+| **1** (built) | the reader and writer, facts, rules, matching, going back, `!`, arithmetic, lists, `;` for more answers, `write`; the editor, LOAD, SAVE, errors, RUN/STOP; the collector; FAMILY, MAP | 9-10 KB |
 | **2** | `; -> \+`, `assert retract`, `findall`, the terms' words, the library, the screen, keys and sound; QUEENS, SONG, an adventure (CAVE's rooms as facts) | 2-3 KB |
 | **3** | grammar rules `-->`, `trace`, files, `sort setof bagof`, `.PL/R` from Bench; ADVISOR (which SID sound for what: a small expert) | 1-2 KB |
 | **4** | `.DBF` rows as facts, `catch`, the C128, the REU; a stack of CARDS asking it | |

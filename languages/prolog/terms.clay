@@ -1,0 +1,323 @@
+"""PROLOG's values, matching and the code of clauses (docs/PROLOG.md).
+
+A value is a cell of 3 bytes: what it is, and a word. The heap is nothing but
+cells, so the collector (heap.clay) needs to know no objects:
+    FREE  a variable without a value: it is this cell      REF   -> a cell
+    ATOM  -> its entry      INT  the number       STR  -> FUN + how many, the
+    name; then its parts    LIST -> two cells: the first, the rest
+    ENV   -> a rule under way: ENV its caller; FUN + its variables, where to go
+    on in the caller; RAW the choices to cut to; then its variables
+Bit 7 and 6 of the first byte are the collector's.
+
+A clause's code: ATOM n n, INT n n, VAR+place (VAR: $80; the variable's byte in
+its ENV), NEW place (its first time, in the head), VOID, LIST, FUN+n name name."""
+
+FREE = 0
+REF = 1
+ATOM = 2
+INT = 3
+STR = 4
+LIST = 5
+ENV = 6
+RAW = 7
+VNUM = 8                # (while a clause is compiled) the variable's place
+VOID = 9                #  one met only once
+NEW = 10
+CUT = 11                # goals: !,
+CALL = 12               #  the predicate, the room its values need,
+END = 13                #  the clause's end; a predicate's entry between
+SKIP = 14
+FUN = 0x20
+VAR = 0x80
+MOST = 31               # parts of a term, variables of a clause
+
+T: byte                 # the value in hand
+V: word
+HBASE: word             # the heap,
+H: ptr                  #  its top,
+HB: word                #  its top at the last choice: what is older is noted when set
+LIM: word               #  and end
+TR: ptr                 # the notes (the trail), up
+B: ptr                  # the last choice, down
+E: ptr                  # the rule under way
+PC: ptr                 # the code
+AR: byte[96]            # the values a goal is called with
+US: byte[160]           # terms still to be looked at
+
+
+def cell(q: ptr):
+    """T, V: the value at q"""
+    T = q[0]
+    if T == FREE:
+        T = REF
+        V = q
+    else:
+        V = word(q[1], q[2])
+
+
+def deref():
+    """T, V: what it stands for in the end; REF: a variable without a value"""
+    while T == REF:
+        q: ptr = V
+        t: byte = q[0]
+        if t == FREE:
+            return
+        T = t
+        V = word(q[1], q[2])
+
+
+def look(q: ptr):
+    cell(q)
+    deref()
+
+
+def put(q: ptr):
+    q[0] = T
+    q[1] = V.lo
+    q[2] = V.hi
+
+
+def bind(q: ptr):
+    """the variable at q is T, V from now on"""
+    q[0] = T
+    q[1] = V.lo
+    q[2] = V.hi
+    note(q)
+
+
+def note(q: ptr):
+    """the variable at q was set: going back empties it, if it is older than the choice"""
+    if q < HB:
+        TR[0] = REF
+        TR[1] = q.lo
+        TR[2] = q.hi
+        TR += 3
+        if TR + 6 > B:
+            fail("TOO MANY CHOICES")
+
+
+ua: ptr
+ub: ptr
+un: byte
+usp: byte
+
+
+def upush():
+    """the terms after these two, for later"""
+    if un > 1:
+        if usp > 154:
+            fail("TERM TOO DEEP")
+        ua += 3
+        ub += 3
+        US[usp] = ua.lo
+        US[usp + 1] = ua.hi
+        US[usp + 2] = ub.lo
+        US[usp + 3] = ub.hi
+        US[usp + 4] = un - 1
+        usp += 5
+
+
+def unify(a: ptr, b: ptr, same: byte) -> bool:
+    """the values at a and b made one; same: are they, nothing set"""
+    ua = a
+    ub = b
+    un = 1
+    usp = 0
+    while True:
+        look(ub)
+        u: byte = T
+        w: word = V
+        look(ua)
+        if T != u or V != w:
+            if same != 0 and (T == REF or u == REF):
+                return False
+            if T == REF:
+                if u == REF and V < w:      # (the younger one to the older)
+                    bind(w)
+                else:
+                    x: word = V
+                    T = u
+                    V = w
+                    bind(x)
+            elif u == REF:
+                bind(w)
+            elif T != u:
+                return False
+            elif T == LIST:
+                upush()
+                ua = V
+                ub = w
+                un = 2
+                continue
+            elif T == STR:
+                p: ptr = V
+                q: ptr = w
+                if p[0] != q[0] or p[1] != q[1] or p[2] != q[2]:
+                    return False
+                upush()
+                ua = p + 3
+                ub = q + 3
+                un = p[0] & 31
+                continue
+            else:
+                return False
+        un -= 1
+        if un != 0:
+            ua += 3
+            ub += 3
+        else:
+            if usp == 0:
+                return True
+            usp -= 5
+            ua = word(US[usp], US[usp + 1])
+            ub = word(US[usp + 2], US[usp + 3])
+            un = US[usp + 4]
+
+
+# --- a clause's code to values
+d: ptr
+dn: byte
+dsp: byte
+
+
+def dpush():
+    if dn > 1:
+        if dsp > 156:
+            fail("TERM TOO DEEP")
+        d += 3
+        US[dsp] = d.lo
+        US[dsp + 1] = d.hi
+        US[dsp + 2] = dn - 1
+        dsp += 3
+
+
+def build(to: ptr, n: byte):
+    """the n terms at PC made at to: a goal's values, or on the heap; the room is there"""
+    if n == 0:
+        return
+    d = to
+    dn = n
+    dsp = 0
+    while True:
+        op: byte = PC[0]
+        PC += 1
+        if op >= VAR or op == NEW:
+            y: byte = op & 127
+            if op == NEW:
+                y = PC[0]
+                PC += 1
+            cell(E + y)
+        elif op < STR:                      # ATOM, INT
+            T = op
+            V = word(PC[0], PC[1])
+            PC += 2
+        elif op == VOID:
+            T = FREE                        # (on the heap: it is the variable)
+            if d < HBASE:
+                T = REF
+                V = H
+                H[0] = FREE
+                H += 3
+        else:
+            V = H
+            if op == LIST:
+                T = LIST
+                put(d)
+                dpush()
+                d = H
+                dn = 2
+                H += 6
+            else:
+                T = STR
+                put(d)
+                dpush()
+                H[0] = op
+                H[1] = PC[0]
+                H[2] = PC[1]
+                PC += 2
+                H += 3
+                d = H
+                dn = op & 31
+                x: word = dn
+                H += x * 3
+            continue
+        put(d)
+        dn -= 1
+        if dn != 0:
+            d += 3
+        else:
+            if dsp == 0:
+                return
+            dsp -= 3
+            d = word(US[dsp], US[dsp + 1])
+            dn = US[dsp + 2]
+
+
+m: ptr
+mn: byte
+msp: byte
+MS: byte[96]
+
+
+def match(n: byte) -> bool:
+    """the n terms at PC against the goal's values; the clause's variables in E"""
+    if n == 0:
+        return True
+    m = addr(AR)
+    mn = n
+    msp = 0
+    while True:
+        op: byte = PC[0]
+        PC += 1
+        if op >= VAR:
+            if not unify(E + (op & 127), m, 0):
+                return False
+        elif op == NEW:
+            cell(m)
+            put(E + PC[0])
+            PC += 1
+        elif op != VOID:
+            look(m)
+            if T == REF:                    # a variable: it is that term
+                x: word = V
+                PC -= 1
+                build(x, 1)
+                note(x)
+            elif op < STR:
+                if T != op or V.lo != PC[0] or V.hi != PC[1]:
+                    return False
+                PC += 2
+            else:
+                k: byte = 2
+                if op == LIST:
+                    if T != LIST:
+                        return False
+                else:
+                    if T != STR:
+                        return False
+                    q: ptr = V
+                    if q[0] != op or q[1] != PC[0] or q[2] != PC[1]:
+                        return False
+                    PC += 2
+                    V += 3
+                    k = op & 31
+                if mn > 1:
+                    if msp > 92:
+                        fail("TERM TOO DEEP")
+                    m += 3
+                    MS[msp] = m.lo
+                    MS[msp + 1] = m.hi
+                    MS[msp + 2] = mn - 1
+                    msp += 3
+                m = V
+                mn = k
+                continue
+        mn -= 1
+        if mn != 0:
+            m += 3
+        else:
+            if msp == 0:
+                return True
+            msp -= 3
+            m = word(MS[msp], MS[msp + 1])
+            mn = MS[msp + 2]
