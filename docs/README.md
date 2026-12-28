@@ -115,6 +115,7 @@ Every page here, the most important first within each group and the groups in or
 
 - [BUILD.md](BUILD.md): the Makefile and the disks' manifests (`disks/NAME.disk`, `tools/mkdisk.py`); with [CLAUDE.md](../CLAUDE.md), the rules and the layout of the repository.
 - [SPEED.md](SPEED.md): what is fast on a C64 and what is slow, disks especially.
+- [VICE.md](VICE.md): running and debugging in VICE, for agents: other runs beside yours, what looks like a crash and is none, oddities.
 - [SIZES.md](SIZES.md): the programs, the build options, the modules, with diagrams (made by `make sizes`).
 - [ROOM.md](ROOM.md): what is left in each program and shared area, and where to win more.
 - [FEEDBACK.md](FEEDBACK.md): the feedback line in development builds (`tools/fbread.py`).

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Drive KLING in VICE through the binary monitor, for tests.
 
-    vicetest.py X64SC PRG LBL MODEL SCRIPT
+    vicetest.py X64SC PRG LBL MODEL SCRIPT          (the rules: docs/VICE.md)
 
-MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
+LBL is the ld65 -Ln label file, - for none. The monitor's port is a free one, found at the start, or VICETEST_PORT (and
+the one after it): taken already, the test ends at once; it never joins a VICE
+it did not start. MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     wait S        let the emulator run S seconds (real time)
     key TEXT      type TEXT (PETSCII; \\r = RETURN, \\x03 = STOP)
     mem LABEL N   print N bytes at LABEL (from the ld65 -Ln label file)
@@ -27,6 +29,15 @@ MODEL is pal or ntsc. SCRIPT is a list of steps separated by ';':
     regs          print the CPU's registers
     reset N       VICE's reset: 0 soft (the reset line), 1 hard (a power cycle)
     pc ADDR       set the CPU's PC (FE66: as RUN/STOP + RESTORE, the KERNAL's NMI)
+    idle          until the KERNAL's cursor waits for a key (30 s at most)
+    until HEX B N until the byte at HEX is B (hex) or more ("=B": just B), N s at most
+    io HEX b..    write bytes as the CPU does (the I/O chips' registers)
+    stopkey 1     RUN/STOP held, for programs that read the port ($DC01); 0: let go
+    joy PORT HEX  a joystick's lines (needs a joystick device in that port); FF: none
+    warp 1        warp on; 0: off
+    pcs S sHEX xHEX ..  for S seconds, each store to (s) and each run of (x) an
+                  address: the registers and the stack ("eff", "kerr": xdos64's)
+    nmi stop      as nmi, with RUN/STOP held (STKEY)
     nmi           an NMI as the CPU takes it (RESTORE pressed): PC and P pushed,
                   I set, PC from the vector at $FFFA as the CPU sees it now
     sprite ADDR   print the 24 x 21 sprite at a hex address (# = set)
@@ -65,14 +76,29 @@ import socket, struct, subprocess, sys, time
 x64, prg, lbl, model, script = sys.argv[1:6]
 labels = {}
 dup = {}                      # a name more than once (scopes): all its places
-for line in open(lbl):
+for line in open(lbl) if lbl != '-' else ():
     _, addr, name = line.split()
     labels[name.lstrip('.')] = int(addr, 16)
     dup.setdefault(name.lstrip('.'), []).append(int(addr, 16))
 
-PORT = int(__import__('os').environ.get('VICETEST_PORT', 6510))  # another port: two at once
-opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
 import os
+def port_free(p):             # both of them; bound, not connected to: that would stop another's VICE
+    for q in (p, p + 1):
+        with socket.socket() as t:
+            t.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try: t.bind(('127.0.0.1', q))
+            except OSError: return False
+    return True
+PORT = int(os.environ.get('VICETEST_PORT', 0))
+if PORT and not port_free(PORT):
+    sys.exit(f'port {PORT} or {PORT + 1} is taken, by another run (not a crash): '
+             'leave VICETEST_PORT out and a free one is found')
+if not PORT:
+    import random
+    PORT = next(p for p in (random.randrange(20000, 40000, 2) for _ in range(200)) if port_free(p))
+opts = model.split(',')       # "pal" or e.g. "pal,-sidenginemodel,257"
+if opts[0] not in ('pal', 'ntsc', 'ntscold', 'paln'):
+    sys.exit(f'MODEL starts with pal or ntsc, not "{opts[0]}"')
 env = dict(os.environ, SDL_MAC_BACKGROUND_APP='1')   # (macOS: VICE does not take the focus)
 vice = subprocess.Popen([x64, '-default', '-' + opts[0]] + [o for o in opts[1:] if o not in ('sound', 'rom', 'boot', 'nowait', 'faketurbo')] + ([] if 'sound' in opts else ['-sounddev', 'dummy']) + [
                          '-binarymonitor', '-binarymonitoraddress', f'ip4://127.0.0.1:{PORT}',
@@ -91,6 +117,7 @@ def _stop():
     try: os.killpg(vice.pid, signal.SIGKILL)
     except OSError: pass
 atexit.register(_stop)
+signal.signal(signal.SIGALRM, lambda *a: sys.exit(1))
 signal.signal(signal.SIGTERM, lambda *a: sys.exit(1))
 _need = sum(float(t.split()[1]) for t in script.split(';') if t.strip().startswith('wait ') and len(t.split()) > 1) + 60
 _max = int(os.environ.get('VICETEST_MAX', max(180, int(_need))))
@@ -101,23 +128,44 @@ for _ in range(100):
     try:
         sock = socket.create_connection(('127.0.0.1', PORT)); break
     except OSError:
+        if vice.poll() is not None:
+            break
         time.sleep(0.1)
+def gone():                   # VICE is not there any more: say how it went
+    try: vice.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        sys.exit('VICE closed the connection but is still running')
+    c = vice.returncode
+    n = -c if c < 0 else c - 128 if 128 < c < 160 else 0
+    if n in (signal.SIGKILL, signal.SIGTERM):
+        sys.exit(f'VICE was STOPPED from outside (signal {n}), it did not crash: '
+                 f'this script\'s watchdog after {_max} s, or somebody\'s kill')
+    if n:
+        sys.exit(f'VICE CRASHED (signal {n})')
+    sys.exit(f'VICE ended by itself (exit code {c}): an option it does not know, or a quit')
 if not sock:
-    sys.exit('no monitor connection')
+    if vice.poll() is not None: gone()
+    sys.exit('no monitor connection after 10 s')
+def recv(n):
+    try: d = sock.recv(n)
+    except OSError: d = b''
+    if not d: gone()
+    return d
 
 rid = 0
 def cmd(ctype, body=b''):
     global rid
     rid += 1
-    sock.sendall(struct.pack('<BBIIB', 2, 2, len(body), rid, ctype) + body)
+    try: sock.sendall(struct.pack('<BBIIB', 2, 2, len(body), rid, ctype) + body)
+    except OSError: gone()
     while True:      # skip events until the answer to this request
         hdr = b''
         while len(hdr) < 12:
-            hdr += sock.recv(12 - len(hdr))
+            hdr += recv(12 - len(hdr))
         _, _, blen, rtype, err, resp_id = struct.unpack('<BBIBBI', hdr)
         data = b''
         while len(data) < blen:
-            data += sock.recv(blen - len(data))
+            data += recv(blen - len(data))
         if resp_id == 0xFFFFFFFF and rtype == 0x11 and FAKETURBO:
             PENDING.append(struct.unpack('<I', data[:4])[0])
         if resp_id == rid:
@@ -169,11 +217,11 @@ def wait(s):
 def event():                           # one message from VICE, unasked
     hdr = b''
     while len(hdr) < 12:
-        hdr += sock.recv(12 - len(hdr))
+        hdr += recv(12 - len(hdr))
     _, _, blen, rtype, err, resp_id = struct.unpack('<BBIBBI', hdr)
     data = b''
     while len(data) < blen:
-        data += sock.recv(blen - len(data))
+        data += recv(blen - len(data))
     if resp_id == 0xFFFFFFFF and rtype == 0x11:
         PENDING.append(struct.unpack('<I', data[:4])[0])
 
@@ -269,6 +317,13 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'key':
         t = arg.encode().decode('unicode_escape').encode('latin-1')
         cmd(0x72, bytes([len(t)]) + t)
+    elif op == 'idle':        # until the KERNAL's cursor waits for a key (30 s at most)
+        n = 0
+        for _ in range(200):
+            wait(0.15)
+            n = n + 1 if mem(0xC6, 1)[0] == 0 and mem(0xCC, 1)[0] == 0 else 0
+            if n == 3: break
+        else: print('NOT IDLE')
     elif op == 'regs':
         d = cmd(0x31, b'\x00')
         n = struct.unpack('<H', d[:2])[0]
@@ -291,6 +346,8 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         a = 0x100 + ((sp - 2) & 0xFF)
         cmd(0x02, struct.pack('<BHHBH', 0, a, a + 2, 0, 0) + frame)
         v = mem(0xFFFA, 2)
+        if arg == 'stop':       # RUN/STOP held: STKEY
+            cmd(0x02, struct.pack('<BHHBH', 0, 0x91, 0x91, 0, 0) + b'\x7f')
         cmd(0x32, b'\x00' + struct.pack('<H', 3)
             + bytes([3, 4]) + struct.pack('<H', (sp - 3) & 0xFF)
             + bytes([3, 5]) + struct.pack('<H', fl | 0x04)
@@ -302,12 +359,41 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'peek':
         a, n = arg.split()
         print(a, mem(int(a, 16), int(n)).hex(' '))
+    elif op == 'until':         # until ADDR B MAX: the byte there B or more (=B: exactly), MAX seconds
+        a, b, n = arg.split()
+        ex = b.startswith('='); b = int(b.lstrip('='), 16); t_u = time.time()
+        while True:
+            wait(0.4)
+            v = mem(int(a, 16), 1)[0]
+            if (v == b if ex else v >= b): break
+            if time.time() - t_u > float(n): print('until', arg, 'NOT, is %02x' % v); break
     elif op == 'dpeek':         # dpeek ADDR N: drive 8's memory
         a, n = arg.split()
         print('drive', a, mem(int(a, 16), int(n), 0, 1).hex(' '))
     elif op == 'ram':           # ram ADDR N: the RAM, under the ROMs too
         a, n = arg.split()
         print(a, mem(int(a, 16), int(n), ram_bank()).hex(' '))
+    elif op == 'io':                   # io HEX b..: written as the CPU would
+        a, *bs = arg.split(); a = int(a, 16); data = bytes(int(b, 16) for b in bs)
+        cmd(0x02, struct.pack('<BHHBH', 1, a, a + len(data) - 1, 0, 0) + data)
+    elif op == 'warp':        # warp 1 / 0
+        run()
+        if not TEXTMON:
+            TEXTMON.append(socket.create_connection(('127.0.0.1', PORT + 1)))
+        tm = TEXTMON[0]
+        tm.settimeout(10)
+        tm.sendall(b'warp on\n' if int(arg) else b'warp off\n')
+        got = b''
+        while not got.rstrip().endswith(b')'):
+            got += tm.recv(1000)
+        tm.sendall(b'x\n')
+        time.sleep(0.3)
+    elif op == 'stopkey':     # stopkey 1: port B's line 7 held low by the port itself; 0: let go
+        v = 0x80 if int(arg) else 0
+        cmd(0x02, struct.pack('<BHHBH', 1, 0xDC03, 0xDC03, 0, 0) + bytes([v]))
+        cmd(0x02, struct.pack('<BHHBH', 1, 0xDC01, 0xDC01, 0, 0) + bytes([0x00]))
+    elif op == 'joy':                  # joy PORT HEX: lines (device 37), $FF none
+        cmd(0xA2, struct.pack('<HH', int(arg.split()[0]) - 1, int(arg.split()[1], 16)))
     elif op == 'poke':
         a, *bs = arg.split()
         a = labels[a] if a in labels else int(a, 16)
@@ -389,6 +475,25 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         print(f'turbo bytes {d[0]} at-speed {d[1]} speed-writes {d[2]} now {mem(TB_STAND, 1)[0]} patched {TB_PATCHED[0]}')
         if arg.strip() == '0':
             TB['base'] = v
+    elif op == 'pcs':         # pcs SECS A B ..: stops at stores (sXXXX) / exec (xXXXX), logged
+        import select
+        f = arg.split(); names = {}
+        for x in f[1:]:
+            v = int(x[1:], 16); names[cp_set(v, v, 2 if x[0] == 's' else 4, True)] = x
+        PENDING.clear(); FAKETURBO = True
+        t0 = time.time(); cmd(0xAA)
+        while time.time() - t0 < float(f[0]):
+            if not PENDING:
+                if select.select([sock], [], [], 0.5)[0]: event()
+                continue
+            got = {names.get(PENDING.pop(0), '?') for _ in range(len(PENDING))}
+            d = cmd(0x31, b'\0'); o = 2; r = {}
+            for _ in range(struct.unpack('<H', d[:2])[0]):
+                r[d[o+1]] = struct.unpack('<H', d[o+2:o+4])[0]; o += d[o] + 1
+            sp = r.get(4, 0) & 255; st = mem(0x100, 256)
+            print(f"{time.time()-t0:6.2f} {got} PC {r.get(3,0):04X} A {r.get(0,0):02X} X {r.get(1,0):02X} SP {sp:02X} stack {st[sp+1:sp+9].hex(' ')} eff {mem(0xCDB7,2).hex()} kerr {mem(0x116,2).hex()}")
+            cmd(0xAA)
+        for n in names: cmd(0x13, struct.pack('<I', n))
     elif op == 'hits':
         d = cmd(0x11, struct.pack('<I', WATCH[0]))
         print('stores', struct.unpack('<I', d[13:17])[0])
@@ -406,5 +511,5 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         time.sleep(0.3)
     else:
         sys.exit('unknown step ' + step)
-cmd(0xBB)     # quit
+cmd(0xBB)     # quit (its own VICE: see PORT)
 vice.wait(timeout=10)
