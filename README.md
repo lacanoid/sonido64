@@ -123,7 +123,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
-- WWW64's design fits wwwproxy
+- WWW64's design fits cbmproxy
 - LOGO is more like Commodore's
 - LANDER:  fly off the screen, over the scores or at a side, and the ship is lost in space, with a sound of its own
 - Made programs are apps

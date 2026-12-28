@@ -62,7 +62,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 54 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 55 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (373)
+## Tables (374)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -430,12 +430,13 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 362 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
 | 363 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
 | 364 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
-| 365 | The protocol | The C64 sends, Contents, The proxy answers | 9 | [WWW64](WWW64.md#the-protocol) |
+| 365 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
 | 366 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
 | 367 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
 | 368 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
 | 369 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
-| 370 | Links and forms | Key, Does | 8 | [WWW64](WWW64.md#links-and-forms) |
-| 371 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
-| 372 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 373 | Decisions to take | Question, Recommended | 12 | [WWW64](WWW64.md#decisions-to-take) |
+| 370 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
+| 371 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
+| 372 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
+| 373 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
+| 374 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

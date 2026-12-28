@@ -4,7 +4,7 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
-- **WWW64's design fits wwwproxy** ([docs/WWW64.md](WWW64.md)): the frames settled, every other character a glyph from the proxy, one byte each. Nothing built.
+- **WWW64's design fits cbmproxy** ([docs/WWW64.md](WWW64.md)): the frames settled, every other character a glyph from the proxy, one byte each. Nothing built.
 - **LOGO is more like Commodore's** (the user): `TO` opens a full screen editor, RUN/STOP leaves it and keeps the changes, CTRL-G does not. F1 text, F3 both, F5 picture; a turtle that turns; `IF THEN ELSE`, `TEST`, `DRAW`, `PC`, `BG`, keys and joystick; CRSR up brings the last line back ([its words](../languages/forth/README.md#logo)).
 - **LANDER** (the user): fly off the screen, over the scores or at a side, and the ship is lost in space, with a sound of its own. The side jets hiss.
 - **Made programs are apps** (the user): the ready programs on the language disks are `.R64`, with the letters of what they need and an icon, so Bench lists them; a line in the head names the language.
