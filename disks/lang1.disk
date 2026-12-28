@@ -1,0 +1,32 @@
+# the languages' first disk, build/lang1.d81 (languages/README.md; the
+# user, 2026-12-28: "language disk can be split into two, called lang1 and
+# lang2", "put similar languages on the same disks"): the languages of
+# numbered lines and records, FORTRAN, COBOL, XBASE, CBASIC (COBOL and
+# XBASE share .DBF tables); lang2.disk has APL, ALJABR64 and FORTH.
+# The languages' apps (built by their own scripts in languages/),
+# CHECKLIST and a -APPS of their own; TEXTS the manuals; a folder per
+# language; BENCHMARKS; C128 the C128 mode's builds; no BIN: its programs
+# in SYSTEM ("on languages disks, you can put bin stuff in system")
+label "run64 lang1,l1"
+boot bootbench.128 data/boot/autostart64.128
+prg run64
+file totest-lang1.pet release.chk,u
+file languages/fortran.r64 fortran.r64
+file languages/cobol/cobol.r64 cobol.r64
+file languages/xbase/xbase.r64 xbase.r64
+file languages/cbasic/cbasic.r64 cbasic.r64
+r64 checklist
+file appslang1.prg -apps
+folder texts
+each languages/disk/%.md %.md,s fortran cobol xbase cbasic
+include lang1.group
+folder benchmarks
+glob languages/disk/benchmarks/*.for %.for,u
+glob languages/disk/benchmarks/*.cbl %.cbl,u
+glob languages/disk/benchmarks/*.bas %.bas,u
+each bench_%.prg % languages/benchmarks/*.bas
+folder c128
+file languages/fortran128.prg fortran128
+file languages/cobol/cobol128.prg cobol128
+include c128.group
+include langsys.group

@@ -16,7 +16,15 @@ file languages/forth/forth128.prg forth128
 folder help
 each help_%.pet %.md,s help cli128 cli commands imon vi128
 each languages/disk/%.md %.md,s fortran cobol apl
-include langs.group
+include lang1.group
+include lang2.group
+folder benchmarks
+glob languages/disk/benchmarks/*.for %.for,u
+glob languages/disk/benchmarks/*.cbl %.cbl,u
+glob languages/disk/benchmarks/*.apl %.apl,u
+glob languages/disk/benchmarks/*.fth %.fth,u
+glob languages/disk/benchmarks/*.bas %.bas,u
+each bench_%.prg % languages/benchmarks/*.bas
 folder tests
 prg hello oops
 folder

@@ -1,0 +1,22 @@
+# a folder per language: its sources (languages/disk, made by
+# languages/make_disks.py), on the languages' disks its made programs too
+# (of COBOL's only SHOP: FORTRAN has a GUESS and a STARS too); PEOPLE.DAT
+# and PEOPLE.DBF are POLYSORT's and EDITDAT's input; XBASE's programs
+# (text) and tables, CBASIC's programs (tokenized: BASIC runs them too)
+folder fortran
+glob languages/disk/fortran/*.for %.for,u
+if DISK=lang1
+glob languages/disk/fortran/*.prg %
+end
+folder cobol
+glob languages/disk/cobol/*.cbl %.cbl,u
+file languages/disk/cobol/people.dat people.dat,s
+file languages/disk/cobol/people.dbf people.dbf,s
+if DISK=lang1
+file languages/disk/cobol/shop.prg shop
+folder xbase
+glob languages/disk/xbase/*.xb64 %.xb64,u
+glob languages/disk/xbase/*.dbf %.dbf,s
+folder cbasic
+each cbas_%.prg %.bas languages/cbasic/examples/*.bas
+end

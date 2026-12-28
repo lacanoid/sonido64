@@ -1,6 +1,6 @@
 # RUN64 XBASE 0.01
 
-A small dBase III for the C64, a run64 app and shell (`XBASE.R64`, on `build/languages.d81`): a dot prompt, tables in `.DBF` files (dBase III's, COBOL's and a PC's too), programs in `.XB64` text files. How to use it: [manual.md](manual.md). The design and what is still to come: [docs/XBASE.md](../../docs/XBASE.md).
+A small dBase III for the C64, a run64 app and shell (`XBASE.R64`, on `build/lang1.d81`): a dot prompt, tables in `.DBF` files (dBase III's, COBOL's and a PC's too), programs in `.XB64` text files. How to use it: [manual.md](manual.md). The design and what is still to come: [docs/XBASE.md](../../docs/XBASE.md).
 
 | File | |
 | --- | --- |

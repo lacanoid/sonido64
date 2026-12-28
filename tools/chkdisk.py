@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """The TO TEST list for one disk: only its items.
 
-    chkdisk.py DISK IN OUT        DISK: main, cli or languages
+    chkdisk.py DISK IN OUT        DISK: main, cli, lang1 or lang2
 
 (the user, 2026-12-18: "put only relevant items into each disks
 release.chk"). An item ("[ ] ..." and the lines under it, indented or
-^NAME) goes on one disk, the one it is tried on: the languages' when it
-names one (LANG), the CLI disk's when it names a command (CLI), else the
+^NAME) goes on one disk, the one it is tried on: a languages' one when it
+names one (LANG1, LANG2), the CLI disk's when it names a command (CLI), else the
 main disk's; the first item naming a program gets a run line for it
 (RUN). A release's group, or a section, left with no item is left
 out. The first line gets the disk's name.
@@ -14,15 +14,17 @@ out. The first line gets the disk's name.
 import re, sys
 
 # each item on one disk, the one it is best tried on (no item twice)
-LANG = set('FORTRAN FORTRAN128 COBOL COBOL128 APL APL128 LIFE LIFESND BREAKOUT '
-           'BREAKOUT.FOR POLYSORT FFT LANGUAGES FORTH ALJABR XBASE CBASIC'.split())
+LANG1 = set('FORTRAN FORTRAN128 COBOL COBOL128 BREAKOUT BREAKOUT.FOR POLYSORT FFT LANGUAGES XBASE CBASIC'.split())
+LANG2 = set('APL APL128 LIFE LIFESND FORTH ALJABR'.split())
 CLI = set('CLI CLI128 IMON IMON128 CHOOSE PIP DUP UPDATEDB VI128 STARTUP.BAT BATCH'.split())
 
 
 def disks(item):
     words = {w.rstrip('.') for w in re.findall(r'[A-Z0-9#.]+', ' '.join(item).upper())}
-    if words & LANG:
-        return {'languages'}
+    if words & LANG1:
+        return {'lang1'}
+    if words & LANG2:
+        return {'lang2'}
     if words & CLI:
         return {'cli'}
     return {'main'}
@@ -37,12 +39,12 @@ RUN = {
        'PALETTE REGEX NETUTIL PUZZLE BOXES UILAB PLANETS LISSAJOUS BALLS DEEPNOTE'.split()},
     'CLOCK': ('ALARMCLOCK', {'main'}),
     'PREFS': ('PREFS', {'main', 'cli'}), 'SYSINFO': ('SYSINFO', {'main', 'cli'}),
-    'READ': ('READ', {'main', 'cli', 'languages'}),
-    'CLI': ('CLI', {'main', 'cli', 'languages'}),
-    'FORTRAN': ('FORTRAN', {'languages'}), 'COBOL': ('COBOL', {'languages'}),
-    'APL': ('APL', {'languages'}), 'FORTH': ('FORTH', {'languages'}),
-    'ALJABR': ('ALJABR', {'languages'}), 'XBASE': ('XBASE', {'languages'}),
-    'CBASIC': ('CBASIC', {'languages'}),
+    'READ': ('READ', {'main', 'cli', 'lang1', 'lang2'}),
+    'CLI': ('CLI', {'main', 'cli', 'lang1', 'lang2'}),
+    'FORTRAN': ('FORTRAN', {'lang1'}), 'COBOL': ('COBOL', {'lang1'}),
+    'APL': ('APL', {'lang2'}), 'FORTH': ('FORTH', {'lang2'}),
+    'ALJABR': ('ALJABR', {'lang2'}), 'XBASE': ('XBASE', {'lang1'}),
+    'CBASIC': ('CBASIC', {'lang1'}),
 }
 
 

@@ -89,7 +89,7 @@ The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in wor
 
 | File | What |
 | --- | --- |
-| the disk | `build/languages.d81` (`make languages` in the repo): 16 examples as `.CBL` (POLYSORT's and EDITDAT's PEOPLE.DAT and PEOPLE.DBF beside them), and GUESS, SHOP, STARS made with MAKE |
+| the disk | `build/lang1.d81` (`make languages` in the repo): 16 examples as `.CBL` (POLYSORT's and EDITDAT's PEOPLE.DAT and PEOPLE.DBF beside them), and GUESS, SHOP, STARS made with MAKE |
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |

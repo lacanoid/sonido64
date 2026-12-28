@@ -14,7 +14,7 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 
 **Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); the rest of CBASIC ([CBASIC.md](CBASIC.md#steps)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
-**The disk**: `build/languages.d81` (`make languages`): it boots into Bench (C64 mode); the seven apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS, C128 (FORTRAN128, COBOL128, APL128, FORTH128, with CLI128, PREFS128, IMON128, VI128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
+**The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64 and FORTH. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128 and COBOL128, APL128 and FORTH128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
 **C128 mode**: the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16); bank 1 for FORTRAN128's source, COBOL128's source while RUN runs and APL128's globals.
 

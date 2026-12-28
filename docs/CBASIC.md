@@ -1,6 +1,6 @@
 # CBASIC: Compiled BASIC
 
-**Steps 1 and 2 and most of 3 are built** (0.03, 2026-12-27, `CBASIC.R64` on the languages disk; [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
+**Steps 1 and 2 and most of 3 are built** (0.03, 2026-12-27, `CBASIC.R64` on the lang1 disk; [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
 
 ```
 10 FOR I=$0400 TO $07E7

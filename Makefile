@@ -16,7 +16,7 @@ run64 $(RELEASE): what can be made
     make d81          the main disk only: build/sonido64.d81
     make midi         the MIDI disk: MIDIPLAY and songs
     make lessons      the music lessons' disk
-    make languages    FORTRAN, COBOL, APL, FORTH, ALJABR, XBASE, CBASIC
+    make languages    lang1: FORTRAN, COBOL, XBASE, CBASIC;  lang2: APL, ALJABR, FORTH
     make cli          the command line's disk
     make c128         the C128's disk
     make plain        a .d64 for a plain C64 with a 1541
@@ -546,7 +546,7 @@ $(BUILD)/calc.pet: data/examples/calc.md tools/asc2pet.py | $(BUILD)
 # (@RELEASE@ in it: the release; @DATE@: the day it is built)
 # each disk its own items (tools/chkdisk.py; the user, 2026-12-18: "put
 # only relevant items into each disks release.chk"): totest-main.pet,
-# totest-cli.pet, totest-languages.pet
+# totest-cli.pet, totest-lang1.pet, totest-lang2.pet
 $(BUILD)/totest-%.pet: data/examples/totest.chk.txt tools/chkdisk.py tools/asc2pet.py RELEASE | $(BUILD)
 	sed -e 's/@RELEASE@/$(RELEASE)/g' -e "s/@DATE@/$$(date +%Y-%m-%d)/g" $< > $(BUILD)/totest.txt
 	python3 tools/chkdisk.py $* $(BUILD)/totest.txt $(BUILD)/totest-$*.txt
@@ -691,12 +691,13 @@ $(BUILD)/appslessons.prg: $(LESSONS_APPS:%=data/apps/%.r64.txt) $(LESSONS_APPS:%
 $(LESSONS_D81): $(call DISK_NEEDS,lessons)
 	$(call DISK_MAKE,lessons)
 
-# the languages' disk (disks/languages.disk; languages/, its README.md):
-# Bench, the shells and READ with the three languages (their apps,
+# the languages' two disks (disks/lang1.disk, lang2.disk; languages/, its README.md):
+# Bench, the shells and READ with the languages (their apps,
 # languages/*.r64, and C128 builds, *128.prg, built by their own scripts
 # there; their programs, languages/disk, by languages/make_disks.py)
-LANG_D81 = $(BUILD)/languages.d81
-LANG_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/apl/apl.r64 languages/forth/forth.r64 languages/aljabr/aljabr.r64 languages/xbase/xbase.r64 languages/cbasic/cbasic.r64
+LANG_D81 = $(BUILD)/lang1.d81 $(BUILD)/lang2.d81
+LANG1_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/xbase/xbase.r64 languages/cbasic/cbasic.r64
+LANG2_R64 = languages/apl/apl.r64 languages/aljabr/aljabr.r64 languages/forth/forth.r64
 # BENCHMARKS (the user, 2026-12-13: "make more language demos. this time
 # in a folder "benchmarks""): each in FORTRAN, COBOL, APL and BASIC V2
 # (NAME, a PRG tokenized here; NAME.BAS its text, for CBASIC), docs/LANGUAGES.md
@@ -705,9 +706,8 @@ $(BUILD)/bench_%.prg: languages/benchmarks/%.bas | $(BUILD)
 # CBASIC's programs: tokenized, so that BASIC runs the same file
 $(BUILD)/cbas_%.prg: languages/cbasic/examples/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
-LANG_APPS_PRG = $(BUILD)/appslang.prg
 languages: $(LANG_D81)
-# make u64 uploads it too
+# make u64 uploads them too
 U64_DISKS += $(LANG_D81)
 
 # The three main disks (docs/ROADMAP.md, Three main disks; the user,
@@ -765,7 +765,7 @@ all: $(PLAIN_D64) $(C128_D81)
 # The disks are named run64-... there (tools/u64name.py; the user,
 # 2026-12-13: "disk images to run64 folder on u64. and call them
 # run64-something": run64-main.d81, run64-main.d64, run64-midi.d81,
-# run64-cli.d81, run64-languages.d81; kick64.crt keeps its name).
+# run64-cli.d81, run64-lang1.d81; kick64.crt keeps its name).
 # Everything goes to its own folder on the Ultimate, /SD/RUN64 (U64_DIR;
 # made if missing; the user, 2026-12-13: "modify makefile to upload stuff
 # to a special folder on u64, run64"), beside RESULTS; the .crt also to
@@ -788,11 +788,16 @@ u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
 	for d in $(U64_DISKS) $(KICK64_CRT); do C1541="$(C1541)" python3 tools/u64run.py --ftp-only $$(case $$d in (*lessons*) echo --keep cards.sav;; esac) --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $$d)" $$d || exit 1; done
 	for c in $(U64_CFGS); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $$c || exit 1; done
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
-$(LANG_APPS_PRG): Makefile $(LANG_R64) data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/appslang.txt $(LANG_R64) data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
-	python3 tools/lines.py $(BUILD)/appslang.txt $@
-$(LANG_D81): $(call DISK_NEEDS,languages)
-	$(call DISK_MAKE,languages)
+LANG_TOOLS = data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
+$(BUILD)/appslang1.prg: $(LANG1_R64)
+$(BUILD)/appslang2.prg: $(LANG2_R64)
+$(BUILD)/appslang%.prg: Makefile data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appslang$*.txt $(LANG$*_R64) $(LANG_TOOLS)
+	python3 tools/lines.py $(BUILD)/appslang$*.txt $@
+$(BUILD)/lang1.d81: $(call DISK_NEEDS,lang1)
+	$(call DISK_MAKE,lang1)
+$(BUILD)/lang2.d81: $(call DISK_NEEDS,lang2)
+	$(call DISK_MAKE,lang2)
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

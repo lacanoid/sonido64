@@ -4,7 +4,7 @@
     python3 make_disks.py [--pkl DIR]
 
 disk/: what goes on the disk from here, for the
-   repo's `make languages` (build/languages.d81, the Makefile): the
+   repo's `make languages` (build/lang1.d81, lang2.d81, the Makefile): the
    manuals in PETSCII (disk/fortran.md, cobol.md, apl.md, SEQ) and per
    language the examples' sources (FORTH's: disk/forth/*.fth from
    forth/examples; ALJABR64's: disk/aljabr/*.alj) (USR: disk/fortran/guess.for ...) and

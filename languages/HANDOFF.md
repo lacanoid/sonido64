@@ -12,7 +12,7 @@ What the languages are, their versions, memory and extras: [docs/LANGUAGES.md](.
 - **Tests** (need `pip install py65`; `sim.py` has no C128 model and no screen, so the C128 builds and the scrolling are checked in VICE only):
   - `tests.py` and `tests_run64.py` in each directory.
   - `run_examples.py` in each directory saves and runs the examples and leaves `/tmp/disk.pkl`, `/tmp/cdisk.pkl` and `/tmp/adisk.pkl`.
-- `make_disks.py`: fills `disk/` (the manuals in PETSCII, the sources and made programs; `--pkl DIR` takes them fresh from run_examples.py's pickles) for the repo's `make languages` (`build/languages.d81`, [disks/languages.disk](../disks/languages.disk)). The APL manual on disk spells each symbol as `[rho]` and so on, because PETSCII has none of them.
+- `make_disks.py`: fills `disk/` (the manuals in PETSCII, the sources and made programs; `--pkl DIR` takes them fresh from run_examples.py's pickles) for the repo's `make languages` (`build/lang1.d81, lang2.d81`, [disks/languages.disk](../disks/languages.disk)). The APL manual on disk spells each symbol as `[rho]` and so on, because PETSCII has none of them.
 - `asc2pet.py`: run64's ASCII→PETSCII rules. Texts are USR PETSCII.
 
 ## BASIC ROM routines called

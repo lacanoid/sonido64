@@ -1,0 +1,11 @@
+# both languages' disks: READ, and the system: Bench, the commands
+folder tools
+r64 read
+folder system
+include bin.group
+prg ubench bench mb64 xdos64
+file cli.app.prg cli.app
+if FEEDBACK
+prg fbline
+end
+folder

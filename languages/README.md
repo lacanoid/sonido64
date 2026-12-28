@@ -24,7 +24,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 
 | File | What |
 | --- | --- |
-| the disk | `build/languages.d81` (`make languages` in the repo): the languages, their manuals and examples, Bench |
+| the disk | `build/lang1.d81` (FORTRAN, COBOL, XBASE, CBASIC) and `build/lang2.d81` (APL, ALJABR64, FORTH; `make languages` in the repo): the languages, their manuals and examples, Bench |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
 | `fortran.r64`, `fortran128.prg` | the compiler alone (73 blocks), and its C128-mode build (77 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL, FORTH and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
@@ -40,7 +40,7 @@ For the disks: `make all` in the repo, then `python3 run_examples.py` here and i
 
 ## C128 mode: FORTRAN128, COBOL128, APL128
 
-Each language is also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On `build/languages.d81` they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
+Each language is also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On the languages' disks they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
 
 - **The build**: `asm6502.py` takes `.ifdef C128` and the names of the repo's `c128/sys.inc` (a name there replaces the C64 value of the same name: NDX, COUNT, COLOR, RVS, QTSW, INSRT, MODE, ...). At $1C01, with line 9 `IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END` (`common/proginfo.inc`) first.
 - **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. FORTRAN128 (0.24) keeps the source in bank 1 while a program is compiled and runs, so the source and the program each get the room between the runtime and the compiler ([Bank 1](#bank-1-fortran128-024-release-081)); APL128 (0.17) keeps its globals' values in bank 1 at $0400-$BFFF ([apl/README.md](apl/README.md)) and COBOL128 (0.22) the source while RUN reads it ([cobol/README.md](cobol/README.md#bank-1-cobol128-022-release-081)), each through a small copy loop in the zero page that both banks see; $C000-$FFFF are the 128's ROMs, so the tops are the C64's; everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/LANGUAGES.md](../docs/LANGUAGES.md#memory).

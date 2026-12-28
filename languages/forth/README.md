@@ -1,6 +1,6 @@
 # RUN64 FORTH 0.07
 
-An interactive Forth for the C64, a run64 app and shell (`FORTH.R64`, on `build/languages.d81`; C128 mode `FORTH128`, on `build/c128.d81` and the languages disk's C128 folder): type `2 3 + .` at `OK`, see `5`; write a program in the editor the other languages use, `RUN`, `SAVE` it as a `.FTH` text file. The design, what is built and the steps still to come: [docs/FORTH.md](../../docs/FORTH.md). This is **step 4** and part of step 5.
+An interactive Forth for the C64, a run64 app and shell (`FORTH.R64`, on `build/lang2.d81`; C128 mode `FORTH128`, on `build/c128.d81` and the languages disk's C128 folder): type `2 3 + .` at `OK`, see `5`; write a program in the editor the other languages use, `RUN`, `SAVE` it as a `.FTH` text file. The design, what is built and the steps still to come: [docs/FORTH.md](../../docs/FORTH.md). This is **step 4** and part of step 5.
 
 ```
 8> FORTH                    the OK prompt

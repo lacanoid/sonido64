@@ -123,6 +123,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- The languages' disk is two
 - APL is faster
 - APL128 keeps functions' texts in bank 1
 - ORDER, a benchmark APL does well

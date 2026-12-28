@@ -1,0 +1,23 @@
+# the languages' second disk, build/lang2.d81 (lang1.disk): the
+# interactive ones, a line typed and answered: APL, ALJABR64, FORTH
+label "run64 lang2,l2"
+boot bootbench.128 data/boot/autostart64.128
+prg run64
+file totest-lang2.pet release.chk,u
+file languages/apl/apl.r64 apl.r64
+file languages/aljabr/aljabr.r64 aljabr.r64
+file languages/forth/forth.r64 forth.r64
+r64 checklist
+file appslang2.prg -apps
+folder texts
+file languages/disk/apl.md apl.md,s
+include lang2.group
+folder benchmarks
+glob languages/disk/benchmarks/*.apl %.apl,u
+glob languages/disk/benchmarks/*.fth %.fth,u
+each bench_%.prg % languages/benchmarks/*.bas
+folder c128
+file languages/apl/apl128.prg apl128
+file languages/forth/forth128.prg forth128
+include c128.group
+include langsys.group

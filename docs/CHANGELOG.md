@@ -4,6 +4,7 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **The languages' disk is two** (the user): LANG1 has FORTRAN, COBOL, XBASE and CBASIC, LANG2 has APL, ALJABR64 and FORTH, each with Bench, its manuals, examples, benchmarks and C128 builds, and room to grow. FORTRAN's FFT, LIFE and the other made programs are back. `run64-languages.d81` on the Ultimate is the old one: delete it.
 - **APL is faster** (the user): whole numbers have quick ways of their own through `|`, `×`, `⌊A÷B` and the comparisons, and `⍳N` and `∊` make a byte a number. SIEVE 3553 to 178 jiffies, MULT 1012 to 153 (both now faster than BASIC), FILL a third less. Fixed: comparing very large numbers of opposite signs gave the wrong answer.
 - **APL128 keeps functions' texts in bank 1** (the user: "more memory on c128"): 48 KB for them and the values together; there were about 250 bytes, so LIFE and LIFESND did not run. They do again.
 - **ORDER, a benchmark APL does well** (the user): 100 numbers put in order in each language; APL's `X[⍋X]` is 6 times as fast as BASIC. It found a bug, fixed in APL 0.24: what `X[...]` gives, compared with or added to another vector, was a LENGTH ERROR.

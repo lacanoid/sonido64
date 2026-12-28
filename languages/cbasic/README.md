@@ -1,6 +1,6 @@
 # RUN64 CBASIC V2 (0.03)
 
-Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/languages.d81`): BASIC V2 behind the languages' editor; `RUN` compiles to 6502 code in memory and starts it, `MAKE` writes it as a program. How to use it: [manual.md](manual.md). The design, the speed, what is still to come: [docs/CBASIC.md](../../docs/CBASIC.md).
+Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1.d81`): BASIC V2 behind the languages' editor; `RUN` compiles to 6502 code in memory and starts it, `MAKE` writes it as a program. How to use it: [manual.md](manual.md). The design, the speed, what is still to come: [docs/CBASIC.md](../../docs/CBASIC.md).
 
 | File | |
 | --- | --- |
