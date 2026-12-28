@@ -1,0 +1,24 @@
+"""BENCHMARK: THE PRIMES UP TO 250, ERATOSTHENES' WAY"""
+
+from bprint import *
+
+F: byte[251]
+
+
+def start():
+    clkon()
+    n: byte = 0
+    for i in range(0, 251):
+        F[i] = 1
+    for i in range(2, 251):
+        if F[i] != 0:
+            n += 1
+            j: byte = i
+            while j <= 250 - i:
+                j = j + i
+                F[j] = 0
+    clkoff()
+    print("SIEVE ")
+    putn(n)
+    print(" PRIMES")
+    jiffies()

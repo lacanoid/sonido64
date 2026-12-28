@@ -89,7 +89,7 @@ Every page here, the most important first within each group and the groups in or
 - [BASICWORDS.md](BASICWORDS.md): BASIC's screen, key and sound words (Sinclair's and V2's) in each language.
 - [XBASE.md](XBASE.md): xBase, a dot prompt and dBase III's language on `.DBF` tables; built (0.02): BROWSE, forms with GET and READ.
 - [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; steps 1 to 3 and step 4 for the C64 built.
-- [CLAY.md](CLAY.md): CLAY, a language to write run64's programs in instead of assembler; a design.
+- [CLAY64.md](CLAY64.md): CLAY64, a language to write run64's programs in instead of assembler; the trial's results.
 - [PROLOG.md](PROLOG.md): PROLOG, facts, rules and questions; designed.
 - [ASSEMBLER.md](ASSEMBLER.md): MASM64, an assembler behind the languages' editor, with a monitor.
 - [NAMES.md](NAMES.md): the names tables (`C64.SYM`): the C64's addresses by name, for MASM64 and others; `SET` and `SHOW` for CLI, designed.

@@ -3,13 +3,15 @@
 By release, newest first. The README shows the last three as headlines, written from here by `make docindex` (`tools/changelog.py`).
 
 ## 0.86 (in progress)
-- **SNOBOL, step 4, the C64's half**: `EVAL` and `CODE` (a text run as a program), records with `DATA`, a regex's groups into an array (`REGEX(P,.G)`), `&ARG` from CLI and `RUN"NAME" ARGS`; examples TREE and DESK. `DUPL` of a number fixed. 15,892 bytes free.
 
+- **The benchmarks again**, with SNOBOL, MASM64 and CLAY64 ([the figures and graphs](LANGUAGES.md#benchmarks)); `tools/langbench.py` runs them all in VICE. CLAY64 is as fast as assembler by hand in all but LOOP; SNOBOL 1.5 to 6 times as fast as BASIC.
+- **SNOBOL, step 4, the C64's half**: `EVAL` and `CODE` (a text run as a program), records with `DATA`, a regex's groups into an array (`REGEX(P,.G)`), `&ARG` from CLI and `RUN"NAME" ARGS`; examples TREE and DESK. `DUPL` of a number fixed. 15,892 bytes free.
+- **ASSIGN: `ASSIGN TOOL`** without the `:` clears the assign (it said `?BAD ARGUMENT`).
 - **SNOBOL, step 2** (still 0.01): the whole set of patterns (`ARB ARBNO BAL FENCE FAIL ABORT SUCCEED`; `$` and `@` give a value at once; `*X` is looked up during the match, so a pattern can use itself), places in arrays and tables after `.` and `$`, functions of your own with `DEFINE`, `RETURN` and `FRETURN`, as deep as memory allows, `TIME()`. Examples: CALC, HANOI; the benchmark TEXT.
 - **MULANG, step 1** ([docs/MULANG.md](MULANG.md)): a language for music, after Tunecraft by zocky; `tools/mulang.py` makes `.MID` files of it. Five tunes on the MIDI disk, folder MULANG.
 - **SNOBOL, step 3**: `REGEX('...')` as a pattern (`common/regex.inc`, translated at each build); the directory as a file (`INPUT(.D, '$')`); examples CIPHER, DIRLIST, MAIL, CHAT, CAVE; 17,006 bytes free.
 - **The six benchmarks for MASM64** (`languages/benchmarks/*.asm`, on LANG2): what the machine itself can do. LOOP 13 jiffies, SIEVE 2, MULT 20, FILL 2, ORDER 3, TEXT 2.
-- **CLAY designed** ([docs/CLAY.md](CLAY.md)): a language to write our own programs in; a trial is proposed.
+- **CLAY64 designed** ([docs/CLAY64.md](CLAY64.md)): a language to write our own programs in, and its trial ([what came out](CLAY64.md#the-trial)): plain code 1.05 and 1.15 times the size by hand; the dense byte code 0.80, less gain than hoped. Since then: 16-bit sums, jump tables, programs in several files.
 - **PROLOG designed** ([docs/PROLOG.md](PROLOG.md)): facts, rules, questions. CARDS for more than lessons: an idea ([docs/CARDS.md](CARDS.md#more-than-music-lessons)).
 - **TEXT, a sixth benchmark**: words taken out of a text, counted and compared, in FORTRAN, COBOL, APL, FORTH, SNOBOL and BASIC; [the figures](LANGUAGES.md#benchmarks).
 - **LOGO** (FORTH's folder, C64): a turtle language written in our FORTH, a program with its own prompt. `REPEAT 4 [FD 50 RT 90]`, `TO SQUARE :SIZE ... END`, recursion, `IF`, `MAKE`, sums, `EDIT`, `SAVE` and `LOAD`; the turtle draws above six lines of text. `LOAD "DEMOS`, then `DEMO`: a flower, a tree, a snowflake and more.

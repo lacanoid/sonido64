@@ -122,13 +122,15 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ### 0.86 (in progress)
-- SNOBOL, step 4, the C64's half
 
+- The benchmarks again
+- SNOBOL, step 4, the C64's half
+- ASSIGN: `ASSIGN TOOL`
 - SNOBOL, step 2
 - MULANG, step 1
 - SNOBOL, step 3
 - The six benchmarks for MASM64
-- CLAY designed
+- CLAY64 designed
 - PROLOG designed
 - TEXT, a sixth benchmark
 - LOGO:  a turtle language written in our FORTH, a program with its own prompt

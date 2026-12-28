@@ -1,0 +1,274 @@
+"""assign: the assigns from the shell, ASSIGN 0.03 (cmds/assign.s, where what
+it does is told) written again in CLAY64, for the trial (docs/CLAY64.md)."""
+
+zeropage = [0x22, 0x23, 0x24, 0x25, 0xFB, 0xFC, 0xFD, 0xFE, 0x02]
+
+NM_MAX = 5                              # a name and its ":"
+P_MAX = AS_LMAX - AS_TXT - NM_MAX       # a path
+
+TAB: byte[256] = at(0x2000)             # the table, a page
+NEW: byte[256] = at(0x2100)             # the one made from it
+BUF: byte[89] = at("BUF")               # the command line
+COUNT: byte = at("COUNT")
+XSIG: byte[2] = at("XSIG")
+k_shdev: byte = at("k_shdev")
+
+nm: byte[NM_MAX + P_MAX]                            # the name and ":", then (from NM_MAX) the path
+nl: byte                                # the name's length, with ":"
+pl: byte                                # the path's
+dv: byte                                # the drive
+fl: byte                                # AS_F_...
+md: byte                                # 0 cleared, 1 set, 2 one more place
+to: byte                                # NEW's end
+pos: byte = reg("y")                    # the place in BUF
+
+
+@rom("CHROUT", "a", keeps="axy")
+def out(ch: byte): ...
+
+@asm("x", keeps="")
+def decimal(n: byte):
+    """
+    lda #0
+    jsr LINPRT
+    """
+
+@asm(keeps="")
+def table_get() -> bool:
+    """
+    lda #FAS_GET
+    ldx #<TAB
+    ldy #>TAB
+    xcall "f_assign"
+    """
+
+@asm(keeps="")
+def table_put():
+    """
+    lda #FAS_PUT
+    ldx #<NEW
+    ldy #>NEW
+    xcall "f_assign"
+    """
+
+
+def start():
+    if XSIG[0] != 'X' or XSIG[1] != 'U' or table_get():
+        fail("?NO ASSIGNS HERE (XDOS64 AND AN REU)")
+    if BUF[0] < 128:                    # (a token: run from BASIC, no arguments)
+        pos = COUNT
+        if skip() != 0:
+            name()
+            return
+    show()
+
+
+def show():
+    """each assign, a line: NAME: (or "+"), the drive, the path"""
+    i: byte = AS_FIRST
+    while TAB[i] != 0:
+        f: byte = TAB[i]
+        end: byte = i + (f & AS_LMAX)
+        d: byte = TAB[i + AS_DEV]
+        i += AS_TXT
+        n: byte = 5
+        if f & AS_F_MORE:
+            out('+')
+        else:
+            n = 6
+            while True:
+                n -= 1
+                out(TAB[i])
+                i += 1
+                if TAB[i - 1] == ':':
+                    break
+        while n != 0:
+            out(' ')
+            n -= 1
+        if f & AS_F_AS or d == AS_PROG:
+            print("  ")
+        else:
+            e: byte = d
+            if d >= AS_PROG:
+                e = k_shdev
+            if e < 10:
+                out(' ')
+            decimal(e)
+        out(' ')
+        n = i
+        while i != end:
+            out(TAB[i])
+            i += 1
+        if not f & AS_F_AS and d >= AS_PROG:
+            if i != n:
+                out(' ')                # (a space after a path)
+            if d == AS_PROG:
+                print("(THE PROGRAM'S DRIVE)")
+            else:
+                print("(THE SYSTEM'S DRIVE)")
+        out(13)
+
+
+def bad():
+    fail("?BAD ARGUMENT (M: 10//PATH/ [/A])")
+
+
+def skip() -> byte:
+    """past the spaces: what is there"""
+    while BUF[pos] == ' ':
+        pos += 1
+    return BUF[pos]
+
+
+def digit() -> byte:
+    return BUF[pos] - '0'
+
+
+def letters(i: byte) -> byte:
+    """1-4 letters to nm[i], and where they end"""
+    n: byte = 5
+    while 'A' <= BUF[pos] <= 'Z':
+        nm[i] = BUF[pos]
+        i += 1
+        pos += 1
+        n -= 1
+        if n == 0:
+            bad()
+    if n == 5:
+        bad()
+    return i
+
+
+def name():
+    """NAME or NAME: (not U, the Ultimate's), then a target or none"""
+    fl = 0
+    dv = 0
+    pl = 0
+    md = 0
+    i: byte = letters(0)
+    if i == 1 and nm[0] == 'U':
+        bad()
+    nm[i] = ':'
+    nl = i + 1
+    if BUF[pos] == ':':
+        pos += 1
+    if BUF[pos] != 0 and BUF[pos] != ' ':
+        bad()
+    if skip() != 0:
+        target()
+    make()
+
+
+def target():
+    """the drive, or another assign's name; the path; /A"""
+    md = 1
+    i: byte = NM_MAX
+    if BUF[pos] == '*':
+        pos += 1
+        dv = AS_SYS
+    elif digit() < 10:
+        dv = digit()
+        pos += 1
+        if digit() < 10:
+            dv = dv * 10 + digit()
+            pos += 1
+        if not 8 <= dv <= 30:
+            fail("?BAD DRIVE (8-30, OR *)")
+    else:
+        i = letters(i)
+        if BUF[pos] != ':':
+            bad()
+        nm[i] = ':'
+        i += 1
+        fl = AS_F_AS
+    if BUF[pos] == ':':
+        pos += 1
+    while BUF[pos] != 0 and BUF[pos] != ' ':
+        if i >= P_MAX + NM_MAX:
+            bad()
+        nm[i] = BUF[pos]
+        i += 1
+        pos += 1
+    pl = i
+    if skip() != 0:
+        if BUF[pos] != '/' or BUF[pos + 1] != 'A':
+            bad()
+        md = 2
+        pos += 2
+        if skip() != 0:
+            bad()
+
+
+def make():
+    """NEW from TAB with the change, back to xdos64"""
+    for i in range(0, 256):
+        NEW[i] = TAB[i]
+    for i in range(AS_FIRST, AS_END):
+        NEW[i] = 0
+    to = AS_FIRST
+    found: byte = 0
+    e: byte = AS_FIRST
+    while TAB[e] != 0:
+        if not TAB[e] & AS_F_MORE and same(e):
+            found = 1
+            while True:                 # its places: kept if one is added
+                if md == 2:
+                    copy(e)
+                e = after(e)
+                if not TAB[e] & AS_F_MORE:
+                    break
+            if md == 2:
+                put(AS_F_MORE)
+            elif md != 0:
+                put(0)
+        else:
+            copy(e)
+            e = after(e)
+    if found == 0:
+        if md == 0:
+            fail("?NOT ASSIGNED")
+        put(0)
+    table_put()
+
+
+def same(e: byte) -> bool:
+    """is the entry nm's?"""
+    j: byte = 0
+    while TAB[e + AS_TXT] == nm[j]:
+        if nm[j] == ':':
+            return True
+        e += 1
+        j += 1
+    return False
+
+
+def after(e: byte) -> byte:
+    return (TAB[e] & AS_LMAX) + e
+
+
+def add(ch: byte):
+    if to >= AS_END:
+        fail("?NO ROOM FOR MORE ASSIGNS")
+    NEW[to] = ch
+    to += 1
+
+
+def copy(e: byte):
+    n: byte = TAB[e] & AS_LMAX
+    while n != 0:
+        add(TAB[e])
+        e += 1
+        n -= 1
+
+
+def put(more: byte):
+    """the new entry; one more place has no name"""
+    at: byte = to
+    add(0)
+    add(dv)
+    if more == 0:
+        for i in range(0, nl):
+            add(nm[i])
+    for i in range(NM_MAX, pl):
+        add(nm[i])
+    NEW[at] = (to - at) | more | fl

@@ -168,7 +168,8 @@ name:   ldx #0
         bne :+
         iny
         lda BUF,y
-:       beq :+
+:       tax                     ; (the end: the compare's flags are not A's)
+        beq :+
         cmp #' '
         bne bad
 :       jsr skip

@@ -1,0 +1,13 @@
+* BENCHMARK: THE PRIMES UP TO 250, ERATOSTHENES' WAY
+        F = ARRAY('250', 1)
+        T = TIME()
+        I = 1
+NEXT    I = LT(I, 250) I + 1            :F(DONE)
+        EQ(F<I>, 0)                     :S(NEXT)
+        N = N + 1
+        J = I
+OUT     J = J + I
+        F<J> = 0                        :S(OUT)F(NEXT)
+DONE    T = TIME() - T
+        OUTPUT = 'SIEVE ' N ' PRIMES IN ' T ' JIFFIES'
+END

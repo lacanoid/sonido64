@@ -1,0 +1,42 @@
+"""BENCHMARK: THE TIMES TABLE 30 BY 30, EACH MOD 7, ADDED UP"""
+
+from bprint import *
+
+sum: word
+
+
+def times(a: byte, b: byte) -> word:
+    p: word = 0
+    w: word = a
+    while b != 0:
+        if b & 1:
+            p += w
+        w = w << 1
+        b = b >> 1
+    return p
+
+
+def mod7(p: word) -> byte:
+    """the rest: 256 is 4 more than a multiple of 7"""
+    r: byte = p.hi * 4
+    b: byte = p.lo
+    while b >= 7:
+        b = (b >> 3) + (b & 7)          # (8 is 1 more)
+        if b == 7:
+            b = 0
+    r += b
+    while r >= 7:
+        r -= 7
+    return r
+
+
+def start():
+    clkon()
+    sum = 0
+    for i in range(1, 31):
+        for j in range(1, 31):
+            sum += mod7(times(i, j))
+    clkoff()
+    print("MULT ")
+    putn(sum)
+    jiffies()

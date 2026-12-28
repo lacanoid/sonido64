@@ -48,21 +48,22 @@ def languages(first, name, title, base):
     names, rows = t[0][1:-1], [(r[0], [float(x) if x != '-' else 0 for x in r[1:]]) for r in t[1:]]
     n_l = len(names)
     names.sort(key=lambda n: -sum(r[t[0].index(n) - 1] and r[-1] / r[t[0].index(n) - 1] for _, r in rows))
+    top = 3 if max(r[-1] / x for _, r in rows for x in r if x) > 60 else 1      # the scale: to 1000, or 10
     W, L, bh, step, ph = 760, 78, 14, 20, n_l * 20 + 58
     pw = (W - 2 * L - 60) / 2
     s = head(W, 62 + (len(rows) + 1) // 2 * ph, title, f'the line at 1 is {base}; each step of the scale is 10 times; right is faster')
     for i, (test, v) in enumerate(rows):
         x0, y0 = L + (i % 2) * (pw + L + 30), 66 + (i // 2) * ph
-        X = lambda r: x0 + 50 + (pw - 84) * (math.log10(r) + 1.05) / 2.55
+        X = lambda r: x0 + 50 + (pw - 84) * (math.log10(r) + 1.05) / (top + (1.2 if top == 3 else 1.55))
         s.append(f'<text x="{x0 - 66}" y="{y0 + 10}" font-weight="bold">{test}</text>')
-        for k in (0.1, 1, 10):
+        for k in (0.1, 1, 10, 100, 1000)[:top + 2]:
             s.append(f'<line x1="{X(k):.1f}" x2="{X(k):.1f}" y1="{y0 + 16}" y2="{y0 + 20 + n_l * step}" stroke="{DIM if k == 1 else GRID}"/>')
             s.append(f'<text x="{X(k):.1f}" y="{y0 + 34 + n_l * step}" text-anchor="middle" font-size="11" fill="{DIM}">{k:g}</text>')
         for j, n in enumerate(names):
             y = y0 + 21 + j * step
             s.append(f'<text x="{x0 + 4}" y="{y + 11}" text-anchor="end"' + (' font-weight="bold"' if n == 'CBASIC' else '') + f'>{n}</text>')
             if not v[t[0].index(n) - 1]:       # (not measured)
-                s.append(f'<text x="{X(1) + 5:.1f}" y="{y + 11}" font-size="11" fill="{DIM}">not enough memory</text>')
+                s.append(f'<text x="{X(1) + 5:.1f}" y="{y + 11}" font-size="11" fill="{DIM}">not measured</text>')
                 continue
             r = v[-1] / v[t[0].index(n) - 1]
             s.append(bar(X(1), X(r), y, bh, FAST if r >= 1 else SLOW) + f'<title>{n}, {test}: {num(r)}</title></path>')
@@ -90,6 +91,6 @@ def cbasic():
     save('speeds_cbasic.svg', s)
 
 
-languages(['C64', 'FORTRAN'], 'speeds_lang.svg', 'Times as fast as the C64’s own BASIC', 'BASIC V2')
+languages(['C64', 'MASM64'], 'speeds_lang.svg', 'Times as fast as the C64’s own BASIC', 'BASIC V2')
 languages(['C128 mode', 'FORTRAN128'], 'speeds_lang128.svg', 'C128 mode: times as fast as the C128’s own BASIC', 'BASIC 7')
 cbasic()

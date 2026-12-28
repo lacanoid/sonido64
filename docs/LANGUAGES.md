@@ -194,25 +194,25 @@ The 1401's side from [Wikipedia's IBM 1401](https://en.wikipedia.org/wiki/IBM_14
 
 ## Benchmarks
 
-The BENCHMARKS folder on the disk (`languages/benchmarks/`): six small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`) and BASIC V2 (`.BAS`, text for CBASIC; the name alone, a program for BASIC), each printing its result and the time it took (the timer above; BASIC's `TI`):
+The BENCHMARKS folder on the disk (`languages/benchmarks/`): six small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`), SNOBOL (`.SNO`), MASM64 (`.ASM`) and BASIC V2 (`.BAS`, text for CBASIC; the name alone, a program for BASIC), each printing its result and the time it took (the timer above; BASIC's `TI`). [CLAY64](CLAY64.md)'s, compiled on the PC, are in `clay/benchmarks/`. `python3 tools/langbench.py [LANGUAGE ...]` runs them all in VICE and prints the table:
 
 - **LOOP**: count to 10000 in a loop (APL: by tail recursion, 10000 calls).
 - **SIEVE**: the primes up to 250, Eratosthenes' way (53; APL: with whole vectors, a mask per number up to 15).
 - **MULT**: the 30 by 30 times table, each product mod 7, added up (2361; APL: `+/+/7|(⍳30)∘.×⍳30`).
-- **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time.
+- **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time (SNOBOL has nothing for it).
 - **ORDER**: 100 numbers put in order by an insertion sort (APL: `X[⍋X]`; its `⍋` is an insertion sort too, in machine code). Written for what APL is good at.
 - **TEXT**: the words of `THE OLD MAN AND THE SEA AND THE OLD SHIP`, taken out one by one and counted, and those that are `THE`, 30 times over (300 and 90; FORTRAN, which has no text variables, on letter codes; APL with whole vectors, no words taken out).
 
-Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08 and CBASIC 0.03 measured 2026-12-28, BASIC V2 2026-12-27, BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08, CBASIC 0.03, SNOBOL 0.01, MASM64 0.01, CLAY64 and BASIC V2 measured 2026-12-28, BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
-| C64 | FORTRAN | COBOL | APL | FORTH | CBASIC | BASIC V2 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| LOOP | 175 | 2453 | 2076 | 110 | 212 | 2502 |
-| SIEVE | 23 | 360 | 178 | 15 | 30 | 345 |
-| MULT | 109 | 613 | 152 | 106 | 120 | 869 |
-| FILL | 101 | 844 | 967 | 86 | 144 | 2438 |
-| ORDER | 108 | 1584 | 432 | 74 | 197 | 2588 |
-| TEXT | 46 | 539 | 689 | 41 | 190 | 993 |
+| C64 | MASM64 | CLAY64 | FORTH | FORTRAN | CBASIC | SNOBOL | APL | COBOL | BASIC V2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| LOOP | 13 | 19 | 109 | 175 | 212 | 1408 | 2077 | 2457 | 2501 |
+| SIEVE | 1 | 2 | 14 | 23 | 31 | 150 | 173 | 361 | 345 |
+| MULT | 21 | 21 | 106 | 109 | 119 | 596 | 152 | 613 | 868 |
+| FILL | 2 | 2 | 86 | 102 | 144 | - | 966 | 845 | 2439 |
+| ORDER | 4 | 4 | 73 | 108 | 197 | 936 | 431 | 1587 | 2587 |
+| TEXT | 2 | 2 | 41 | 46 | 189 | 158 | 689 | 540 | 994 |
 
 ![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT; `tools/langchart.py` draws it](img/speeds_lang.svg)
 
@@ -227,7 +227,7 @@ Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), 
 
 ![The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT](img/speeds_lang128.svg)
 
-FORTRAN's compiled code is 8 to 24 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP and SIEVE, 1.4 times in MULT, 1.6 times in ORDER, almost 3 times in FILL; APL is faster than BASIC in all five: a little in LOOP, twice in SIEVE and FILL, 6 times in MULT and ORDER, where whole arrays do the work (0.24: whole numbers skip the decimal arithmetic, in braces too). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
+MASM64's and CLAY64's are machine code: 40 to 1200 times BASIC's speed (1 or 2 jiffies are the timer's own grain). CLAY64 is as fast as the assembler written by hand in all but LOOP. SNOBOL's is 1.5 to 3 times BASIC's speed, 6 times in TEXT, which is what it is for: faster there than CBASIC, APL and COBOL. FORTRAN's compiled code is 8 to 24 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP and SIEVE, 1.4 times in MULT, 1.6 times in ORDER, almost 3 times in FILL; APL is faster than BASIC in all of them: a little in LOOP, twice in SIEVE and FILL, 6 times in MULT and ORDER, where whole arrays do the work (0.24: whole numbers skip the decimal arithmetic, in braces too). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
 
 CBASIC against BASIC V2, in its examples too ([CBASIC.md](CBASIC.md)):
 
@@ -239,7 +239,7 @@ After MASM64 and SNOBOL, perhaps:
 
 - **The editor**, one for all ([EDITORS.md](EDITORS.md)). Its planned place, $C000-$CBFF, holds tables of APL (0.24), FORTH (0.08) and COBOL (0.26) now: in an editor of its own overlay, or the tables elsewhere.
 - **With the system**: starting, coming back, suspend, assigns, the clipboard, the REU, help.
-- **Runtimes and libraries**: what each language has (`rt.asm`, `real.asm`, `cplx.asm`, `fmt.asm`, `dbf.inc`, `bcd.asm`), what could be shared, and with other programs.
+- **Runtimes and libraries**: what each language has (`rt.asm`, `real.asm`, `cplx.asm`, `fmt.asm`, `dbf.inc`, `bcd.asm`), what could be shared, and with other programs. CLAY64 could handle them (the user): it knows each procedure's registers, zero page and memory, so it could write a library's jump table and its description, and check that nothing overlaps.
 - **Smaller languages, in pieces loaded as needed**: a core, and optional parts brought in when a program uses them: at its start (one pass over the source tells which), or paged from the REU or the drive. COBOL 0.26 as the example: big numbers 2.2 KB, relative files 1.8 KB, groups 1.4 KB, in every program's way now, used or not. Also the editor while a program runs, and MAKE leaving out what is not used. With the resident drivers' free slots (`docs/XDOS.md`).
 - **Symbol tables**: one format for names and addresses (MASM64 step 2 makes it: the ROM's names, a program's own labels), read by MASM64, the monitors and CLI (`SET`, `SHOW`); could the compilers write their variables and line numbers in it too?
 - **Going to a name in the editor** (the user, 2026-12-28; as Unix tags): finding a place in a long source takes too much time now. A key lists the names a program defines (FORTRAN's `SUBROUTINE` and `FUNCTION`, COBOL's paragraphs and sections, FORTH's `:` words, APL's `∇` functions, XBASE's `PROCEDURE`, SNOBOL's and MASM64's labels, CBASIC's `REM` headings and `GOSUB` targets); typing narrows it, RETURN goes to the line; on a name in the text, a key goes to where it is defined, and one goes back. Proposed: **no table kept**: each language gives the shared editor one small routine, "does this line define a name, and which?", and the editor reads the source when asked, so the list is never out of date and works before a compile. The table a compile makes (names, addresses, lines) is for the debugger, and for names in other files: a tags file for a program in several parts.

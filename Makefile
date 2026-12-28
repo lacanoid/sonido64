@@ -579,6 +579,12 @@ $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid): $(BUILD)/%.mid: too
 MULANG = fourchords sevens canon jacques minuet
 $(MULANG:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/mulang/%.mu tools/mulang.py | $(BUILD)
 	python3 tools/mulang.py $< $@
+# CLAY64's compiler (docs/CLAY64.md): random programs against Python, both ways
+.PHONY: claytest
+claytest:
+	python3 tools/clay64_test.py 500
+	python3 tools/clay64_test.py -w 500
+	python3 tools/clay64_test.py -d 300
 .PHONY: mulangtest
 mulangtest:
 	python3 tools/mulang_test.py

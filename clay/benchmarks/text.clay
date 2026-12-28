@@ -1,0 +1,29 @@
+"""BENCHMARK: THE WORDS OF A TEXT, AND THOSE THAT ARE "THE" """
+
+from bprint import *
+
+L: byte[41] = "THE OLD MAN AND THE SEA AND THE OLD SHIP "
+w: word
+
+
+def start():
+    clkon()
+    w = 0
+    n: byte = 0
+    for p in range(0, 30):
+        i: byte = 0
+        while i < 41:
+            f: byte = i                 # a word: from f to its blank
+            while L[i] != ' ':
+                i += 1
+            if i - f == 3 and L[f] == 'T' and L[f + 1] == 'H' and L[f + 2] == 'E':
+                n += 1
+            i += 1
+            w += 1
+    clkoff()
+    print("TEXT ")
+    putn(w)
+    print(" WORDS, ")
+    putn(n)
+    print(" THE,")
+    jiffies()

@@ -1,0 +1,1 @@
+* BENCHMARK: THE TIMES TABLE 30 BY 30, EACH MOD 7, ADDED UP        T = TIME()ROW     I = LT(I, 30) I + 1             :F(DONE)        J = 0COL     J = LT(J, 30) J + 1             :F(ROW)        P = I * J        S = S + P - (P / 7) * 7         :(COL)DONE    T = TIME() - T        OUTPUT = 'MULT ' S ' IN ' T ' JIFFIES'END

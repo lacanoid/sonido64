@@ -1,0 +1,26 @@
+"""BENCHMARK: THE SCREEN FILLED WITH BALLS, ONE AT A TIME"""
+
+from bprint import *
+
+def start():
+    clkon()
+    p: ptr = 0x0400                     # a row on the screen, its colours
+    c: ptr = 0xD800
+    for y in range(0, 25):
+        k: byte = y + 1                 # (column + row) mod 15 + 1
+        if k >= 16:
+            k -= 15
+        for x in range(0, 40):
+            p[x] = 81
+            c[x] = k
+            k += 1
+            if k == 16:
+                k = 1
+        p += 40
+        c += 40
+    clkoff()
+    print(19)
+    for i in range(0, 23):
+        print(13)
+    print("FILL 1000")
+    jiffies()

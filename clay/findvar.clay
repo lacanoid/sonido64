@@ -1,0 +1,54 @@
+"""findvar: SNOBOL's look-up of a name (languages/snobol/snobol.asm) written
+again in CLAY64, for the trial (docs/CLAY64.md)."""
+
+VE_N = 11                               # an entry: the next one, its value ..., the name's length,
+VE_NM = 12                              # the name
+
+HEADS: byte[128] = at("HEADS")          # the 64 chains
+NAME: byte[64] = at("NAME")
+NLEN: byte = at("NLEN")
+E: ptr = at("E")                        # the entry
+
+
+@rom("newent", "a", keeps="")
+def newent(n: byte): ...
+
+@rom("nameless", keeps="")
+def nameless(): ...
+
+
+@hot
+def findvar():
+    """E the entry of NAME, a new one when there is none"""
+    if NLEN == 0:
+        nameless()
+        return
+    h: byte = 0
+    for i in down(NLEN, 1):
+        h = h * 2 + NAME[i - 1]
+    h = (h & 63) * 2
+    E.lo = HEADS[h]
+    E.hi = HEADS[h + 1]
+    while E.hi != 0:
+        if E[VE_N] == NLEN:
+            x: byte = NLEN
+            y: byte = x + VE_NM
+            while True:
+                y -= 1
+                x -= 1
+                if x >= 128:
+                    return
+                if E[y] != NAME[x]:
+                    break
+        n: byte = E[0]
+        E.hi = E[1]
+        E.lo = n
+    newent(NLEN)
+    E[0] = HEADS[h]                     # first in its chain
+    E[1] = HEADS[h + 1]
+    HEADS[h] = E.lo
+    HEADS[h + 1] = E.hi
+    j: byte = VE_N
+    for k in range(0, NLEN):
+        j += 1
+        E[j] = NAME[k]

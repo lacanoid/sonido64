@@ -1,137 +1,214 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="536" viewBox="0 0 760 536" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#191919">
-<rect width="760" height="536" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="716" viewBox="0 0 760 716" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#191919">
+<rect width="760" height="716" fill="white"/>
 <text x="12" y="24" font-size="16" font-weight="bold">Times as fast as the C64’s own BASIC</text>
 <text x="12" y="42" fill="#666666">the line at 1 is BASIC V2; each step of the scale is 10 times; right is faster</text>
 <text x="12.0" y="76" font-weight="bold">LOOP</text>
-<line x1="131.7" x2="131.7" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="131.7" y="200" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="205.4" x2="205.4" y1="82" y2="186" stroke="#666666"/>
-<text x="205.4" y="200" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="279.1" x2="279.1" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="279.1" y="200" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="82.0" y="98" text-anchor="end">FORTH</text>
-<path d="M205.4 87 H301.4 Q305.4 87 305.4 91.0 V97.0 Q305.4 101 301.4 101 H205.4 Z" fill="#257de0"><title>FORTH, LOOP: 23×</title></path>
-<text x="310.4" y="98" font-size="11">23×</text>
-<text x="82.0" y="118" text-anchor="end">FORTRAN</text>
-<path d="M205.4 107 H286.6 Q290.6 107 290.6 111.0 V117.0 Q290.6 121 286.6 121 H205.4 Z" fill="#257de0"><title>FORTRAN, LOOP: 14×</title></path>
-<text x="295.6" y="118" font-size="11">14×</text>
-<text x="82.0" y="138" text-anchor="end" font-weight="bold">CBASIC</text>
-<path d="M205.4 127 H280.4 Q284.4 127 284.4 131.0 V137.0 Q284.4 141 280.4 141 H205.4 Z" fill="#257de0"><title>CBASIC, LOOP: 12×</title></path>
-<text x="289.4" y="138" font-size="11">12×</text>
-<text x="82.0" y="158" text-anchor="end">APL</text>
-<path d="M205.4 147 H207.4 Q211.4 147 211.4 151.0 V157.0 Q211.4 161 207.4 161 H205.4 Z" fill="#257de0"><title>APL, LOOP: 1.2×</title></path>
-<text x="216.4" y="158" font-size="11">1.2×</text>
-<text x="82.0" y="178" text-anchor="end">COBOL</text>
-<path d="M205.4 167 H205.4 Q206.0 167 206.0 167.6 V180.4 Q206.0 181 205.4 181 H205.4 Z" fill="#257de0"><title>COBOL, LOOP: 1.0×</title></path>
-<text x="211.0" y="178" font-size="11">1.0×</text>
+<line x1="130.2" x2="130.2" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="130.2" y="260" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="175.0" x2="175.0" y1="82" y2="246" stroke="#666666"/>
+<text x="175.0" y="260" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="219.8" x2="219.8" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="219.8" y="260" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="264.5" x2="264.5" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="264.5" y="260" text-anchor="middle" font-size="11" fill="#666666">100</text>
+<line x1="309.3" x2="309.3" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="309.3" y="260" text-anchor="middle" font-size="11" fill="#666666">1000</text>
+<text x="82.0" y="98" text-anchor="end">MASM64</text>
+<path d="M175.0 87 H273.2 Q277.2 87 277.2 91.0 V97.0 Q277.2 101 273.2 101 H175.0 Z" fill="#257de0"><title>MASM64, LOOP: 192×</title></path>
+<text x="282.2" y="98" font-size="11">192×</text>
+<text x="82.0" y="118" text-anchor="end">CLAY64</text>
+<path d="M175.0 107 H265.9 Q269.9 107 269.9 111.0 V117.0 Q269.9 121 265.9 121 H175.0 Z" fill="#257de0"><title>CLAY64, LOOP: 132×</title></path>
+<text x="274.9" y="118" font-size="11">132×</text>
+<text x="82.0" y="138" text-anchor="end">FORTH</text>
+<path d="M175.0 127 H231.9 Q235.9 127 235.9 131.0 V137.0 Q235.9 141 231.9 141 H175.0 Z" fill="#257de0"><title>FORTH, LOOP: 23×</title></path>
+<text x="240.9" y="138" font-size="11">23×</text>
+<text x="82.0" y="158" text-anchor="end">FORTRAN</text>
+<path d="M175.0 147 H222.7 Q226.7 147 226.7 151.0 V157.0 Q226.7 161 222.7 161 H175.0 Z" fill="#257de0"><title>FORTRAN, LOOP: 14×</title></path>
+<text x="231.7" y="158" font-size="11">14×</text>
+<text x="82.0" y="178" text-anchor="end" font-weight="bold">CBASIC</text>
+<path d="M175.0 167 H219.0 Q223.0 167 223.0 171.0 V177.0 Q223.0 181 219.0 181 H175.0 Z" fill="#257de0"><title>CBASIC, LOOP: 12×</title></path>
+<text x="228.0" y="178" font-size="11">12×</text>
+<text x="82.0" y="198" text-anchor="end">APL</text>
+<path d="M175.0 187 H175.0 Q178.6 187 178.6 190.6 V197.4 Q178.6 201 175.0 201 H175.0 Z" fill="#257de0"><title>APL, LOOP: 1.2×</title></path>
+<text x="183.6" y="198" font-size="11">1.2×</text>
+<text x="82.0" y="218" text-anchor="end">SNOBOL</text>
+<path d="M175.0 207 H182.2 Q186.2 207 186.2 211.0 V217.0 Q186.2 221 182.2 221 H175.0 Z" fill="#257de0"><title>SNOBOL, LOOP: 1.8×</title></path>
+<text x="191.2" y="218" font-size="11">1.8×</text>
+<text x="82.0" y="238" text-anchor="end">COBOL</text>
+<path d="M175.0 227 H175.0 Q175.3 227 175.3 227.3 V240.7 Q175.3 241 175.0 241 H175.0 Z" fill="#257de0"><title>COBOL, LOOP: 1.0×</title></path>
+<text x="180.3" y="238" font-size="11">1.0×</text>
 <text x="392.0" y="76" font-weight="bold">SIEVE</text>
-<line x1="511.7" x2="511.7" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="511.7" y="200" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="585.4" x2="585.4" y1="82" y2="186" stroke="#666666"/>
-<text x="585.4" y="200" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="659.1" x2="659.1" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="659.1" y="200" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="462.0" y="98" text-anchor="end">FORTH</text>
-<path d="M585.4 87 H681.8 Q685.8 87 685.8 91.0 V97.0 Q685.8 101 681.8 101 H585.4 Z" fill="#257de0"><title>FORTH, SIEVE: 23×</title></path>
-<text x="690.8" y="98" font-size="11">23×</text>
-<text x="462.0" y="118" text-anchor="end">FORTRAN</text>
-<path d="M585.4 107 H668.1 Q672.1 107 672.1 111.0 V117.0 Q672.1 121 668.1 121 H585.4 Z" fill="#257de0"><title>FORTRAN, SIEVE: 15×</title></path>
-<text x="677.1" y="118" font-size="11">15×</text>
-<text x="462.0" y="138" text-anchor="end" font-weight="bold">CBASIC</text>
-<path d="M585.4 127 H659.6 Q663.6 127 663.6 131.0 V137.0 Q663.6 141 659.6 141 H585.4 Z" fill="#257de0"><title>CBASIC, SIEVE: 12×</title></path>
-<text x="668.6" y="138" font-size="11">12×</text>
-<text x="462.0" y="158" text-anchor="end">APL</text>
-<path d="M585.4 147 H602.6 Q606.6 147 606.6 151.0 V157.0 Q606.6 161 602.6 161 H585.4 Z" fill="#257de0"><title>APL, SIEVE: 1.9×</title></path>
-<text x="611.6" y="158" font-size="11">1.9×</text>
-<text x="462.0" y="178" text-anchor="end">COBOL</text>
-<path d="M585.4 167 H585.4 Q584.0 167 584.0 168.4 V179.6 Q584.0 181 585.4 181 H585.4 Z" fill="#f47230"><title>COBOL, SIEVE: 1.0×</title></path>
-<text x="579.0" y="178" font-size="11" text-anchor="end">1.0×</text>
-<text x="12.0" y="234" font-weight="bold">MULT</text>
-<line x1="131.7" x2="131.7" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="131.7" y="358" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="205.4" x2="205.4" y1="240" y2="344" stroke="#666666"/>
-<text x="205.4" y="358" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="279.1" x2="279.1" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="279.1" y="358" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="82.0" y="256" text-anchor="end">FORTH</text>
-<path d="M205.4 245 H268.8 Q272.8 245 272.8 249.0 V255.0 Q272.8 259 268.8 259 H205.4 Z" fill="#257de0"><title>FORTH, MULT: 8.2×</title></path>
-<text x="277.8" y="256" font-size="11">8.2×</text>
-<text x="82.0" y="276" text-anchor="end">FORTRAN</text>
-<path d="M205.4 265 H267.9 Q271.9 265 271.9 269.0 V275.0 Q271.9 279 267.9 279 H205.4 Z" fill="#257de0"><title>FORTRAN, MULT: 8.0×</title></path>
-<text x="276.9" y="276" font-size="11">8.0×</text>
-<text x="82.0" y="296" text-anchor="end" font-weight="bold">CBASIC</text>
-<path d="M205.4 285 H264.8 Q268.8 285 268.8 289.0 V295.0 Q268.8 299 264.8 299 H205.4 Z" fill="#257de0"><title>CBASIC, MULT: 7.2×</title></path>
-<text x="273.8" y="296" font-size="11">7.2×</text>
-<text x="82.0" y="316" text-anchor="end">APL</text>
-<path d="M205.4 305 H257.2 Q261.2 305 261.2 309.0 V315.0 Q261.2 319 257.2 319 H205.4 Z" fill="#257de0"><title>APL, MULT: 5.7×</title></path>
-<text x="266.2" y="316" font-size="11">5.7×</text>
-<text x="82.0" y="336" text-anchor="end">COBOL</text>
-<path d="M205.4 325 H212.6 Q216.6 325 216.6 329.0 V335.0 Q216.6 339 212.6 339 H205.4 Z" fill="#257de0"><title>COBOL, MULT: 1.4×</title></path>
-<text x="221.6" y="336" font-size="11">1.4×</text>
-<text x="392.0" y="234" font-weight="bold">FILL</text>
-<line x1="511.7" x2="511.7" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="511.7" y="358" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="585.4" x2="585.4" y1="240" y2="344" stroke="#666666"/>
-<text x="585.4" y="358" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="659.1" x2="659.1" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="659.1" y="358" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="462.0" y="256" text-anchor="end">FORTH</text>
-<path d="M585.4 245 H688.5 Q692.5 245 692.5 249.0 V255.0 Q692.5 259 688.5 259 H585.4 Z" fill="#257de0"><title>FORTH, FILL: 28×</title></path>
-<text x="697.5" y="256" font-size="11">28×</text>
-<text x="462.0" y="276" text-anchor="end">FORTRAN</text>
-<path d="M585.4 265 H683.4 Q687.4 265 687.4 269.0 V275.0 Q687.4 279 683.4 279 H585.4 Z" fill="#257de0"><title>FORTRAN, FILL: 24×</title></path>
-<text x="692.4" y="276" font-size="11">24×</text>
-<text x="462.0" y="296" text-anchor="end" font-weight="bold">CBASIC</text>
-<path d="M585.4 285 H672.0 Q676.0 285 676.0 289.0 V295.0 Q676.0 299 672.0 299 H585.4 Z" fill="#257de0"><title>CBASIC, FILL: 17×</title></path>
-<text x="681.0" y="296" font-size="11">17×</text>
-<text x="462.0" y="316" text-anchor="end">APL</text>
-<path d="M585.4 305 H611.0 Q615.0 305 615.0 309.0 V315.0 Q615.0 319 611.0 319 H585.4 Z" fill="#257de0"><title>APL, FILL: 2.5×</title></path>
-<text x="620.0" y="316" font-size="11">2.5×</text>
-<text x="462.0" y="336" text-anchor="end">COBOL</text>
-<path d="M585.4 325 H615.4 Q619.4 325 619.4 329.0 V335.0 Q619.4 339 615.4 339 H585.4 Z" fill="#257de0"><title>COBOL, FILL: 2.9×</title></path>
-<text x="624.4" y="336" font-size="11">2.9×</text>
-<text x="12.0" y="392" font-weight="bold">ORDER</text>
-<line x1="131.7" x2="131.7" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="131.7" y="516" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="205.4" x2="205.4" y1="398" y2="502" stroke="#666666"/>
-<text x="205.4" y="516" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="279.1" x2="279.1" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="279.1" y="516" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="82.0" y="414" text-anchor="end">FORTH</text>
-<path d="M205.4 403 H315.2 Q319.2 403 319.2 407.0 V413.0 Q319.2 417 315.2 417 H205.4 Z" fill="#257de0"><title>FORTH, ORDER: 35×</title></path>
-<text x="324.2" y="414" font-size="11">35×</text>
-<text x="82.0" y="434" text-anchor="end">FORTRAN</text>
-<path d="M205.4 423 H303.1 Q307.1 423 307.1 427.0 V433.0 Q307.1 437 303.1 437 H205.4 Z" fill="#257de0"><title>FORTRAN, ORDER: 24×</title></path>
-<text x="312.1" y="434" font-size="11">24×</text>
-<text x="82.0" y="454" text-anchor="end" font-weight="bold">CBASIC</text>
-<path d="M205.4 443 H283.9 Q287.9 443 287.9 447.0 V453.0 Q287.9 457 283.9 457 H205.4 Z" fill="#257de0"><title>CBASIC, ORDER: 13×</title></path>
-<text x="292.9" y="454" font-size="11">13×</text>
-<text x="82.0" y="474" text-anchor="end">APL</text>
-<path d="M205.4 463 H258.7 Q262.7 463 262.7 467.0 V473.0 Q262.7 477 258.7 477 H205.4 Z" fill="#257de0"><title>APL, ORDER: 6.0×</title></path>
-<text x="267.7" y="474" font-size="11">6.0×</text>
-<text x="82.0" y="494" text-anchor="end">COBOL</text>
-<path d="M205.4 483 H217.1 Q221.1 483 221.1 487.0 V493.0 Q221.1 497 217.1 497 H205.4 Z" fill="#257de0"><title>COBOL, ORDER: 1.6×</title></path>
-<text x="226.1" y="494" font-size="11">1.6×</text>
-<text x="392.0" y="392" font-weight="bold">TEXT</text>
-<line x1="511.7" x2="511.7" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="511.7" y="516" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="585.4" x2="585.4" y1="398" y2="502" stroke="#666666"/>
-<text x="585.4" y="516" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="659.1" x2="659.1" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="659.1" y="516" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="462.0" y="414" text-anchor="end">FORTH</text>
-<path d="M585.4 403 H683.5 Q687.5 403 687.5 407.0 V413.0 Q687.5 417 683.5 417 H585.4 Z" fill="#257de0"><title>FORTH, TEXT: 24×</title></path>
-<text x="692.5" y="414" font-size="11">24×</text>
-<text x="462.0" y="434" text-anchor="end">FORTRAN</text>
-<path d="M585.4 423 H679.8 Q683.8 423 683.8 427.0 V433.0 Q683.8 437 679.8 437 H585.4 Z" fill="#257de0"><title>FORTRAN, TEXT: 22×</title></path>
-<text x="688.8" y="434" font-size="11">22×</text>
-<text x="462.0" y="454" text-anchor="end" font-weight="bold">CBASIC</text>
-<path d="M585.4 443 H634.4 Q638.4 443 638.4 447.0 V453.0 Q638.4 457 634.4 457 H585.4 Z" fill="#257de0"><title>CBASIC, TEXT: 5.2×</title></path>
-<text x="643.4" y="454" font-size="11">5.2×</text>
-<text x="462.0" y="474" text-anchor="end">APL</text>
-<path d="M585.4 463 H593.1 Q597.1 463 597.1 467.0 V473.0 Q597.1 477 593.1 477 H585.4 Z" fill="#257de0"><title>APL, TEXT: 1.4×</title></path>
-<text x="602.1" y="474" font-size="11">1.4×</text>
-<text x="462.0" y="494" text-anchor="end">COBOL</text>
-<path d="M585.4 483 H601.0 Q605.0 483 605.0 487.0 V493.0 Q605.0 497 601.0 497 H585.4 Z" fill="#257de0"><title>COBOL, TEXT: 1.8×</title></path>
-<text x="610.0" y="494" font-size="11">1.8×</text>
+<line x1="510.2" x2="510.2" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="510.2" y="260" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="555.0" x2="555.0" y1="82" y2="246" stroke="#666666"/>
+<text x="555.0" y="260" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="599.8" x2="599.8" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="599.8" y="260" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="644.5" x2="644.5" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="644.5" y="260" text-anchor="middle" font-size="11" fill="#666666">100</text>
+<line x1="689.3" x2="689.3" y1="82" y2="246" stroke="#e5e5e5"/>
+<text x="689.3" y="260" text-anchor="middle" font-size="11" fill="#666666">1000</text>
+<text x="462.0" y="98" text-anchor="end">MASM64</text>
+<path d="M555.0 87 H664.6 Q668.6 87 668.6 91.0 V97.0 Q668.6 101 664.6 101 H555.0 Z" fill="#257de0"><title>MASM64, SIEVE: 345×</title></path>
+<text x="673.6" y="98" font-size="11">345×</text>
+<text x="462.0" y="118" text-anchor="end">CLAY64</text>
+<path d="M555.0 107 H651.1 Q655.1 107 655.1 111.0 V117.0 Q655.1 121 651.1 121 H555.0 Z" fill="#257de0"><title>CLAY64, SIEVE: 172×</title></path>
+<text x="660.1" y="118" font-size="11">172×</text>
+<text x="462.0" y="138" text-anchor="end">FORTH</text>
+<path d="M555.0 127 H613.3 Q617.3 127 617.3 131.0 V137.0 Q617.3 141 613.3 141 H555.0 Z" fill="#257de0"><title>FORTH, SIEVE: 25×</title></path>
+<text x="622.3" y="138" font-size="11">25×</text>
+<text x="462.0" y="158" text-anchor="end">FORTRAN</text>
+<path d="M555.0 147 H603.6 Q607.6 147 607.6 151.0 V157.0 Q607.6 161 603.6 161 H555.0 Z" fill="#257de0"><title>FORTRAN, SIEVE: 15×</title></path>
+<text x="612.6" y="158" font-size="11">15×</text>
+<text x="462.0" y="178" text-anchor="end" font-weight="bold">CBASIC</text>
+<path d="M555.0 167 H597.8 Q601.8 167 601.8 171.0 V177.0 Q601.8 181 597.8 181 H555.0 Z" fill="#257de0"><title>CBASIC, SIEVE: 11×</title></path>
+<text x="606.8" y="178" font-size="11">11×</text>
+<text x="462.0" y="198" text-anchor="end">APL</text>
+<path d="M555.0 187 H564.4 Q568.4 187 568.4 191.0 V197.0 Q568.4 201 564.4 201 H555.0 Z" fill="#257de0"><title>APL, SIEVE: 2.0×</title></path>
+<text x="573.4" y="198" font-size="11">2.0×</text>
+<text x="462.0" y="218" text-anchor="end">SNOBOL</text>
+<path d="M555.0 207 H567.2 Q571.2 207 571.2 211.0 V217.0 Q571.2 221 567.2 221 H555.0 Z" fill="#257de0"><title>SNOBOL, SIEVE: 2.3×</title></path>
+<text x="576.2" y="218" font-size="11">2.3×</text>
+<text x="462.0" y="238" text-anchor="end">COBOL</text>
+<path d="M555.0 227 H555.0 Q554.1 227 554.1 227.9 V240.1 Q554.1 241 555.0 241 H555.0 Z" fill="#f47230"><title>COBOL, SIEVE: 1.0×</title></path>
+<text x="549.1" y="238" font-size="11" text-anchor="end">1.0×</text>
+<text x="12.0" y="294" font-weight="bold">MULT</text>
+<line x1="130.2" x2="130.2" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="130.2" y="478" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="175.0" x2="175.0" y1="300" y2="464" stroke="#666666"/>
+<text x="175.0" y="478" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="219.8" x2="219.8" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="219.8" y="478" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="264.5" x2="264.5" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="264.5" y="478" text-anchor="middle" font-size="11" fill="#666666">100</text>
+<line x1="309.3" x2="309.3" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="309.3" y="478" text-anchor="middle" font-size="11" fill="#666666">1000</text>
+<text x="82.0" y="316" text-anchor="end">MASM64</text>
+<path d="M175.0 305 H243.3 Q247.3 305 247.3 309.0 V315.0 Q247.3 319 243.3 319 H175.0 Z" fill="#257de0"><title>MASM64, MULT: 41×</title></path>
+<text x="252.3" y="316" font-size="11">41×</text>
+<text x="82.0" y="336" text-anchor="end">CLAY64</text>
+<path d="M175.0 325 H243.3 Q247.3 325 247.3 329.0 V335.0 Q247.3 339 243.3 339 H175.0 Z" fill="#257de0"><title>CLAY64, MULT: 41×</title></path>
+<text x="252.3" y="336" font-size="11">41×</text>
+<text x="82.0" y="356" text-anchor="end">FORTH</text>
+<path d="M175.0 345 H211.9 Q215.9 345 215.9 349.0 V355.0 Q215.9 359 211.9 359 H175.0 Z" fill="#257de0"><title>FORTH, MULT: 8.2×</title></path>
+<text x="220.9" y="356" font-size="11">8.2×</text>
+<text x="82.0" y="376" text-anchor="end">FORTRAN</text>
+<path d="M175.0 365 H211.3 Q215.3 365 215.3 369.0 V375.0 Q215.3 379 211.3 379 H175.0 Z" fill="#257de0"><title>FORTRAN, MULT: 8.0×</title></path>
+<text x="220.3" y="376" font-size="11">8.0×</text>
+<text x="82.0" y="396" text-anchor="end" font-weight="bold">CBASIC</text>
+<path d="M175.0 385 H209.6 Q213.6 385 213.6 389.0 V395.0 Q213.6 399 209.6 399 H175.0 Z" fill="#257de0"><title>CBASIC, MULT: 7.3×</title></path>
+<text x="218.6" y="396" font-size="11">7.3×</text>
+<text x="82.0" y="416" text-anchor="end">APL</text>
+<path d="M175.0 405 H204.9 Q208.9 405 208.9 409.0 V415.0 Q208.9 419 204.9 419 H175.0 Z" fill="#257de0"><title>APL, MULT: 5.7×</title></path>
+<text x="213.9" y="416" font-size="11">5.7×</text>
+<text x="82.0" y="436" text-anchor="end">SNOBOL</text>
+<path d="M175.0 425 H178.3 Q182.3 425 182.3 429.0 V435.0 Q182.3 439 178.3 439 H175.0 Z" fill="#257de0"><title>SNOBOL, MULT: 1.5×</title></path>
+<text x="187.3" y="436" font-size="11">1.5×</text>
+<text x="82.0" y="456" text-anchor="end">COBOL</text>
+<path d="M175.0 445 H177.8 Q181.8 445 181.8 449.0 V455.0 Q181.8 459 177.8 459 H175.0 Z" fill="#257de0"><title>COBOL, MULT: 1.4×</title></path>
+<text x="186.8" y="456" font-size="11">1.4×</text>
+<text x="392.0" y="294" font-weight="bold">FILL</text>
+<line x1="510.2" x2="510.2" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="510.2" y="478" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="555.0" x2="555.0" y1="300" y2="464" stroke="#666666"/>
+<text x="555.0" y="478" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="599.8" x2="599.8" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="599.8" y="478" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="644.5" x2="644.5" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="644.5" y="478" text-anchor="middle" font-size="11" fill="#666666">100</text>
+<line x1="689.3" x2="689.3" y1="300" y2="464" stroke="#e5e5e5"/>
+<text x="689.3" y="478" text-anchor="middle" font-size="11" fill="#666666">1000</text>
+<text x="462.0" y="316" text-anchor="end">MASM64</text>
+<path d="M555.0 305 H689.1 Q693.1 305 693.1 309.0 V315.0 Q693.1 319 689.1 319 H555.0 Z" fill="#257de0"><title>MASM64, FILL: 1220×</title></path>
+<text x="698.1" y="316" font-size="11">1220×</text>
+<text x="462.0" y="336" text-anchor="end">CLAY64</text>
+<path d="M555.0 325 H689.1 Q693.1 325 693.1 329.0 V335.0 Q693.1 339 689.1 339 H555.0 Z" fill="#257de0"><title>CLAY64, FILL: 1220×</title></path>
+<text x="698.1" y="336" font-size="11">1220×</text>
+<text x="462.0" y="356" text-anchor="end">FORTH</text>
+<path d="M555.0 345 H616.0 Q620.0 345 620.0 349.0 V355.0 Q620.0 359 616.0 359 H555.0 Z" fill="#257de0"><title>FORTH, FILL: 28×</title></path>
+<text x="625.0" y="356" font-size="11">28×</text>
+<text x="462.0" y="376" text-anchor="end">FORTRAN</text>
+<path d="M555.0 365 H612.7 Q616.7 365 616.7 369.0 V375.0 Q616.7 379 612.7 379 H555.0 Z" fill="#257de0"><title>FORTRAN, FILL: 24×</title></path>
+<text x="621.7" y="376" font-size="11">24×</text>
+<text x="462.0" y="396" text-anchor="end" font-weight="bold">CBASIC</text>
+<path d="M555.0 385 H606.0 Q610.0 385 610.0 389.0 V395.0 Q610.0 399 606.0 399 H555.0 Z" fill="#257de0"><title>CBASIC, FILL: 17×</title></path>
+<text x="615.0" y="396" font-size="11">17×</text>
+<text x="462.0" y="416" text-anchor="end">APL</text>
+<path d="M555.0 405 H569.0 Q573.0 405 573.0 409.0 V415.0 Q573.0 419 569.0 419 H555.0 Z" fill="#257de0"><title>APL, FILL: 2.5×</title></path>
+<text x="578.0" y="416" font-size="11">2.5×</text>
+<text x="462.0" y="436" text-anchor="end">SNOBOL</text>
+<text x="560.0" y="436" font-size="11" fill="#666666">not measured</text>
+<text x="462.0" y="456" text-anchor="end">COBOL</text>
+<path d="M555.0 445 H571.6 Q575.6 445 575.6 449.0 V455.0 Q575.6 459 571.6 459 H555.0 Z" fill="#257de0"><title>COBOL, FILL: 2.9×</title></path>
+<text x="580.6" y="456" font-size="11">2.9×</text>
+<text x="12.0" y="512" font-weight="bold">ORDER</text>
+<line x1="130.2" x2="130.2" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="130.2" y="696" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="175.0" x2="175.0" y1="518" y2="682" stroke="#666666"/>
+<text x="175.0" y="696" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="219.8" x2="219.8" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="219.8" y="696" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="264.5" x2="264.5" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="264.5" y="696" text-anchor="middle" font-size="11" fill="#666666">100</text>
+<line x1="309.3" x2="309.3" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="309.3" y="696" text-anchor="middle" font-size="11" fill="#666666">1000</text>
+<text x="82.0" y="534" text-anchor="end">MASM64</text>
+<path d="M175.0 523 H296.8 Q300.8 523 300.8 527.0 V533.0 Q300.8 537 296.8 537 H175.0 Z" fill="#257de0"><title>MASM64, ORDER: 647×</title></path>
+<text x="305.8" y="534" font-size="11">647×</text>
+<text x="82.0" y="554" text-anchor="end">CLAY64</text>
+<path d="M175.0 543 H296.8 Q300.8 543 300.8 547.0 V553.0 Q300.8 557 296.8 557 H175.0 Z" fill="#257de0"><title>CLAY64, ORDER: 647×</title></path>
+<text x="305.8" y="554" font-size="11">647×</text>
+<text x="82.0" y="574" text-anchor="end">FORTH</text>
+<path d="M175.0 563 H240.4 Q244.4 563 244.4 567.0 V573.0 Q244.4 577 240.4 577 H175.0 Z" fill="#257de0"><title>FORTH, ORDER: 35×</title></path>
+<text x="249.4" y="574" font-size="11">35×</text>
+<text x="82.0" y="594" text-anchor="end">FORTRAN</text>
+<path d="M175.0 583 H232.7 Q236.7 583 236.7 587.0 V593.0 Q236.7 597 232.7 597 H175.0 Z" fill="#257de0"><title>FORTRAN, ORDER: 24×</title></path>
+<text x="241.7" y="594" font-size="11">24×</text>
+<text x="82.0" y="614" text-anchor="end" font-weight="bold">CBASIC</text>
+<path d="M175.0 603 H221.1 Q225.1 603 225.1 607.0 V613.0 Q225.1 617 221.1 617 H175.0 Z" fill="#257de0"><title>CBASIC, ORDER: 13×</title></path>
+<text x="230.1" y="614" font-size="11">13×</text>
+<text x="82.0" y="634" text-anchor="end">APL</text>
+<path d="M175.0 623 H205.8 Q209.8 623 209.8 627.0 V633.0 Q209.8 637 205.8 637 H175.0 Z" fill="#257de0"><title>APL, ORDER: 6.0×</title></path>
+<text x="214.8" y="634" font-size="11">6.0×</text>
+<text x="82.0" y="654" text-anchor="end">SNOBOL</text>
+<path d="M175.0 643 H190.8 Q194.8 643 194.8 647.0 V653.0 Q194.8 657 190.8 657 H175.0 Z" fill="#257de0"><title>SNOBOL, ORDER: 2.8×</title></path>
+<text x="199.8" y="654" font-size="11">2.8×</text>
+<text x="82.0" y="674" text-anchor="end">COBOL</text>
+<path d="M175.0 663 H180.5 Q184.5 663 184.5 667.0 V673.0 Q184.5 677 180.5 677 H175.0 Z" fill="#257de0"><title>COBOL, ORDER: 1.6×</title></path>
+<text x="189.5" y="674" font-size="11">1.6×</text>
+<text x="392.0" y="512" font-weight="bold">TEXT</text>
+<line x1="510.2" x2="510.2" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="510.2" y="696" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="555.0" x2="555.0" y1="518" y2="682" stroke="#666666"/>
+<text x="555.0" y="696" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="599.8" x2="599.8" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="599.8" y="696" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="644.5" x2="644.5" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="644.5" y="696" text-anchor="middle" font-size="11" fill="#666666">100</text>
+<line x1="689.3" x2="689.3" y1="518" y2="682" stroke="#e5e5e5"/>
+<text x="689.3" y="696" text-anchor="middle" font-size="11" fill="#666666">1000</text>
+<text x="462.0" y="534" text-anchor="end">MASM64</text>
+<path d="M555.0 523 H671.7 Q675.7 523 675.7 527.0 V533.0 Q675.7 537 671.7 537 H555.0 Z" fill="#257de0"><title>MASM64, TEXT: 497×</title></path>
+<text x="680.7" y="534" font-size="11">497×</text>
+<text x="462.0" y="554" text-anchor="end">CLAY64</text>
+<path d="M555.0 543 H671.7 Q675.7 543 675.7 547.0 V553.0 Q675.7 557 671.7 557 H555.0 Z" fill="#257de0"><title>CLAY64, TEXT: 497×</title></path>
+<text x="680.7" y="554" font-size="11">497×</text>
+<text x="462.0" y="574" text-anchor="end">FORTH</text>
+<path d="M555.0 563 H613.0 Q617.0 563 617.0 567.0 V573.0 Q617.0 577 613.0 577 H555.0 Z" fill="#257de0"><title>FORTH, TEXT: 24×</title></path>
+<text x="622.0" y="574" font-size="11">24×</text>
+<text x="462.0" y="594" text-anchor="end">FORTRAN</text>
+<path d="M555.0 583 H610.7 Q614.7 583 614.7 587.0 V593.0 Q614.7 597 610.7 597 H555.0 Z" fill="#257de0"><title>FORTRAN, TEXT: 22×</title></path>
+<text x="619.7" y="594" font-size="11">22×</text>
+<text x="462.0" y="614" text-anchor="end" font-weight="bold">CBASIC</text>
+<path d="M555.0 603 H583.3 Q587.3 603 587.3 607.0 V613.0 Q587.3 617 583.3 617 H555.0 Z" fill="#257de0"><title>CBASIC, TEXT: 5.3×</title></path>
+<text x="592.3" y="614" font-size="11">5.3×</text>
+<text x="462.0" y="634" text-anchor="end">APL</text>
+<path d="M555.0 623 H558.1 Q562.1 623 562.1 627.0 V633.0 Q562.1 637 558.1 637 H555.0 Z" fill="#257de0"><title>APL, TEXT: 1.4×</title></path>
+<text x="567.1" y="634" font-size="11">1.4×</text>
+<text x="462.0" y="654" text-anchor="end">SNOBOL</text>
+<path d="M555.0 643 H586.8 Q590.8 643 590.8 647.0 V653.0 Q590.8 657 586.8 657 H555.0 Z" fill="#257de0"><title>SNOBOL, TEXT: 6.3×</title></path>
+<text x="595.8" y="654" font-size="11">6.3×</text>
+<text x="462.0" y="674" text-anchor="end">COBOL</text>
+<path d="M555.0 663 H562.9 Q566.9 663 566.9 667.0 V673.0 Q566.9 677 562.9 677 H555.0 Z" fill="#257de0"><title>COBOL, TEXT: 1.8×</title></path>
+<text x="571.9" y="674" font-size="11">1.8×</text>
 </svg>

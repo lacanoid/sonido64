@@ -1,0 +1,6 @@
+* BENCHMARK: COUNT TO 10000 IN A LOOP
+        T = TIME()
+LOOP    S = LT(S, 10000) S + 1          :S(LOOP)
+        T = TIME() - T
+        OUTPUT = 'LOOP ' S ' IN ' T ' JIFFIES'
+END

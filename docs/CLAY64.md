@@ -1,6 +1,6 @@
-# CLAY: a language to write run64 in
+# CLAY64: a language to write run64 in
 
-**A design, nothing built.** The user, 2026-12-28: "zocky suggested one more thing: that you design a high level language for yourself to use instead of assembler to implement all of this. one that would suit you and the project." "You" is Claude, who writes nearly all the code here. So this is for one writer, one machine and one project; it runs on the PC (Python, as our other tools) and is not a language for run64's users. Files `.clay`; the name open.
+**Step 1, the trial, is done: [what came out](#the-trial).** The user, 2026-12-28: "zocky suggested one more thing: that you design a high level language for yourself to use instead of assembler to implement all of this. one that would suit you and the project." "You" is Claude, who writes nearly all the code here. So this is for one writer, one machine and one project; it runs on the PC (Python, as our other tools) and is not a language for run64's users. Files `.clay`. The name: the user, 2026-12-28 ("yes, do the CLAY trial before prolog. call it clay64").
 
 ## What goes wrong in assembler
 
@@ -19,30 +19,32 @@ What does not go wrong much: algorithms, tables, talking to the hardware. And wh
 
 ## The language
 
-It looks like Python and Pascal, on purpose: what looks like something known is written right the first time. SNOBOL's `findvar`, 63 lines of assembler:
+It is **Python's own grammar** (its `ast` reads it, so there is no parser to write or to get wrong), with a few words of ours. SNOBOL's `findvar`, 63 lines of assembler, is [clay/findvar.clay](../clay/findvar.clay); a piece of ASSIGN ([clay/assign.clay](../clay/assign.clay)):
 
-```
-proc findvar() -> e: ptr Entry            # the entry of `name`, a new one when there is none
-    var h: byte = 0
-    for i in len(name) - 1 downto 0
-        h = h * 2 + name[i]
-    h = h & 63
-    e = heads[h]
-    while e != none
-        if e.name == name
-            return
-        e = e.next
-    e = new_entry(len(name))
-    e.next = heads[h]
-    heads[h] = e
-    e.name = name
+```python
+pos: byte = reg("y")                    # the place in BUF, kept in Y
 
-test findvar
-    name = "AB"
-    let a = findvar()
-    assert findvar() == a and a.name == "AB"
-    budget 110 bytes, 900 cycles
+@rom("CHROUT", "a", keeps="axy")
+def out(ch: byte): ...
+
+def same(e: byte) -> bool:
+    """is the entry nm's?"""
+    j: byte = 0
+    while TAB[e + AS_TXT] == nm[j]:
+        if nm[j] == ':':
+            return True
+        e += 1
+        j += 1
+    return False
 ```
+
+**Built in the trial**: `byte word ptr bool`, arrays, tables, constants from our `.inc` files; `if while for`, procedures; `@rom` and `@asm`; `print` and `fail` (a message, and out of the program from any depth); places shared by who calls whom. **Since the trial** (for the benchmarks and PROLOG):
+
+- 16-bit sums of any depth, `& | ^`, shifts and `*` by a constant, `word(lo, hi)`, `.lo .hi` of a sum; all comparisons without a sign; `addr(X)`.
+- `from NAME import *`: another `.clay` file's lines. `@entry`: a procedure called from outside. `select(i, f, g, ...)`: a jump table.
+- `zeropage = range(a, b)`, `charset = "petscii"` (small and capital letters), an array from a text, numbers in `print`; more than 256 bytes of texts through the program's own `clay_msg` and `clay_fail`.
+
+**Refused, with the line**: a variable used before it is set, a word put into a byte, a way out without a value, a call that changes what the same line reads, a loop that changes its own counter. The rest of this section is the design's, not built:
 
 - **Types**: `byte word long` (8, 16, 24 bits), `int` (signed), `bool`, `ptr T`, `text` (its length first), arrays, records. An array of records of up to 256 lies as a table a field (what X can reach), without being told.
 - **No stack for variables.** Each has a fixed place; those of routines that can never be active together share it. The compiler knows who calls whom; the interrupt's routines are kept apart. A routine that calls itself says `recursive`.
@@ -79,6 +81,26 @@ It writes ca65's source (or `asm6502.py`'s, for the languages), so a `.clay` fil
 
 C (cc65, Oscar64, KickC), Prog8, Millfork, Action! are real and good, and I would write C with fewer mistakes than anything new. Against them: none has the dense code for cold parts beside fast code for hot ones in the way wanted here (to be checked for Oscar64, which has a byte code too); each brings its own idea of memory, where ours is shared by agreement; tests, budgets, the REU and the font would be around it, not in it; and a tool to be installed. **A fair trial includes one of them**: the same piece in Oscar64's C, if the user agrees to the download.
 
+## The trial
+
+2026-12-28. `python3 tools/clay.py NAME.clay OUT.s INC...` (`-d`: byte code). ASSIGN, a whole command, and SNOBOL's name lookup written again; code in bytes:
+
+| | By hand | CLAY64 | | Instructions run |
+| --- | --- | --- | --- | --- |
+| ASSIGN, plain | 874 | 916 | **1.05** | 1.2 times |
+| the name lookup, plain | 121 | 139 | **1.15** | 1.2 times |
+| ASSIGN, all of it `cold` | 874 | 700, and the interpreter's 598 | **0.80** | 39 times |
+
+- **Plain passes** (the limit was 1.25). The compiler tries each byte variable in X and in Y and keeps the smallest.
+- **`cold` does not** (the limit was 0.7; the design guessed 0.5-0.6). The routines written by hand are already short where Y or X walks along a text; byte code gains at calls and variables only. The interpreter pays for itself after about 3 KB of cold code, and 12 KB would save about 2 KB, not 5. Not tuned; 0.7 may be in reach, 0.5 is not.
+- **Right?** ASSIGN: the same as by hand on 6,000 command lines (cold: 600). The lookup: 7,200 names. Random programs against Python: 963 of 1,500 run, none wrong. (The byte code's and the words' own runs turned out to have repeated the plain ones, a fault in the test; run for real since, they found five faults in the compiler, four with words and one in the byte code; fixed, and 1,082 more programs were right.) The runs before found about a dozen faults in the compiler. Words and pointers have random programs of their own since (`clay64_test.py -w`). Neither piece has run on a C64 or in VICE; the benchmarks have, in VICE.
+- **What it found**: a fault in the ASSIGN by hand (`ASSIGN TOOL` without `:`), a carry-and-flags mistake that cannot be written in CLAY64. What it did not stop: a buffer I declared too short (43 for 61).
+- **Not done**: a comparison with Oscar64 (a download), budgets, `test` in the text.
+
+## Speed
+
+The six benchmarks of the languages (`clay/benchmarks/`; [the table](LANGUAGES.md#benchmarks)), in jiffies: LOOP 19, SIEVE 2, MULT 21, FILL 2, ORDER 4, TEXT 2; MASM64's, written by hand, 13, 1, 21, 2, 4, 2; BASIC V2's 2501, 345, 868, 2439, 2587, 994. The programs are 183 to 298 bytes.
+
 ## Risks
 
 - **A compiler's own bugs**, in every program at once. Against it: each construct tested against Python's result on random values, the simulator, small steps.
@@ -101,4 +123,4 @@ C (cc65, Oscar64, KickC), Prog8, Millfork, Action! are real and good, and I woul
 | Try it at all | **yes, the trial**; it costs little and answers the size question |
 | Before PROLOG or after | **the trial before**: PROLOG is the best first program for it; a no costs PROLOG nothing |
 | Oscar64's C beside it in the trial | **yes**, if the download is all right |
-| The name | CLAY; anything |
+| The name | **CLAY64** |
