@@ -3,14 +3,14 @@
 folder apl
 glob languages/disk/apl/*.apl %.apl,u
 if DISK=lang2
-glob languages/disk/apl/*.prg %
+glob languages/disk/apl/*.prg %.r64
 end
 folder forth
 glob languages/disk/forth/*.fth %.fth,u
 if DISK=lang2
 file languages/disk/forth64/cave.fth cave.fth,u
 glob languages/disk/forth64/*.fth %.fth,u
-glob languages/disk/forth64/*.prg %
+glob languages/disk/forth64/*.prg %.r64
 glob languages/disk/forth64/*.lgo %.lgo,s
 end
 file game.sn64 game.sn64,u

@@ -17,7 +17,7 @@ KTMP = 0x7000           # boot: 8 KB behind our file, below the runtime (fe.asm,
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 CBASIC, A COMPILED BASIC'), (22, '.BAS/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
-PROG_TITLE = '?A PROGRAM MADE WITH RUN64 CBASIC'
+PROG_TITLE = '?MADE WITH RUN64 CBASIC'
 
 # rt.asm's parts CBASIC does not use, cut: each from the first text to the second
 RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- output'),

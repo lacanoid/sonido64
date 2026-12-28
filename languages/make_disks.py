@@ -95,6 +95,26 @@ def prolog():
         open(os.path.join(DISK, 'prolog', os.path.basename(f)), 'wb').write(pet(open(f, encoding='ascii').read()))
     open(os.path.join(DISK, 'prolog.md'), 'wb').write(pet(open(os.path.join(D, 'prolog', 'manual.md'), encoding='ascii').read()))
 
+OWN = {     # made programs with a title and an icon of their own
+    'logo': ('?LOGO', ['%#5..[ ]/^U[   ]^I/.[   ]./^J[   ]^K']),
+    'lander': ('?LANDER', ['%#1..^N^M/._N[  ]_H/.^N#8^X^X#1^M']),
+}
+
+
+def made():
+    """the made programs' titles, icons and letters as the compilers write them now"""
+    import build as fbuild
+    for d in ('fortran', 'cobol', 'apl', 'forth64'):
+        for f in glob.glob(os.path.join(DISK, d, '*.prg')):
+            title = '?MADE WITH RUN64 ' + {'forth64': 'FORTH'}.get(d, d.upper())
+            t, i = OWN.get(os.path.basename(f)[:-4], (title, fbuild.made_icon(title)))
+            old = open(f, 'rb').read()
+            new = fbuild.rehead(old, t, i)
+            assert any(p.encode() in new for p in i), f      # (room for its icon)
+            if new != old:
+                open(f, 'wb').write(new)
+
+
 def forth():
     """disk/forth/: FORTH's demos (forth/examples/*.fth), PETSCII lines
     (upper case ASCII is PETSCII; \\ is the pound key, FORTH's \\); CAVE's and LANDER's in
@@ -200,4 +220,5 @@ prolog()
 aljabr()
 xbase()
 cbasic()
+made()
 print('disk/: the manuals, sources and made programs')

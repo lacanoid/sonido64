@@ -524,6 +524,8 @@ def t_files():
     check('typed lines, a . the end', 'ONE\n<ONE>\n\n<>\nTWO X\n<TWO X>\n.\nOUT\n' in t, t)
     t, c = prog([" INPUT(.L,'ST')", ' OUTPUT(.L)', " L = 'SCREEN'", 'END'], disk=k)
     check('OUTPUT(.L): the screen', t == 'SCREEN\n', t)
+    t, c = prog(['END'], ["OUTPUT(.O,'PF')", "O = 'FIRST'", "O = 'SECOND'", "10 X = 'A LINE TYPED OVER WHAT WAITED'", '20 Y = 5', "O = 'NOT IN IT'", 'BYE'], disk=k)
+    check('open at the prompt, then a line typed', k.files.get(b'PF') == ('S', b'FIRST\rSECOND\r'), (t, k.files.get(b'PF')))
 
 
 def t_editor():

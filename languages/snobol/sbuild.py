@@ -183,6 +183,8 @@ def editor():
     a = ed.rindex('c_help: JSR rt_prs')
     b = ed.index('        JMP cmdok', a)
     ed = ed[:a] + 'c_help: JSR rt_prs\n' + helptext() + '        .byte 0\n        JSR keyhelp\n' + ed[b:]
+    if not c128:                        # (a file open at the prompt has its buffer behind the source)
+        ed = rep(ed, 'edline: JSR next\n', 'edline: JSR dropf\n        JSR next\n')
     if c128:                            # the source in bank 1 (snobol.asm, srcin)
         ed = rep(ed, '        JSR shback              ;', '        JSR s1in\n        JSR shback              ;')
         ed = rep(ed, '.else\n        RTS\n.endif\n; shsum:', '.else\n        JMP s1keep\n.endif\n; shsum:')
@@ -306,9 +308,6 @@ def source():
               editor() + macros(code) + 'rxcode:\n' + rxc + 'rxend:\n' + tabs + 'codeend:\n']
     if fbuild.C128:
         chunks[0] = rep(chunks[0], 'CR_RAM0 = $0E ', 'CR_RAM0 = $3E ')
-        # $D011's top bit is the raster's when read, but where the 128's IRQ comes when written:
-        # put back as read past line 255, it never came again (no clock, RUN/STOP held for ever)
-        chunks[0] = rep(chunks[0], '        LDA VIC,Y\n        STA qu_vic,X\n', '        LDA VIC,Y\n        CPY #$11\n        BNE si2a\n        AND #$7F\nsi2a:   STA qu_vic,X\n')
         return ''.join(gates(chunks)) + bss128(bss, rxv)
     return ''.join(chunks) + bss.replace('SRC:\n', rxv + 'SRC:\n')
 

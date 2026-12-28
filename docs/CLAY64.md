@@ -53,6 +53,25 @@ def same(e: byte) -> bool:
 - **What the project has**: `use rom.inc`: ROM routines by name with what they take and spoil, so `chrout(ch)`; `"text"` in font codes or PETSCII; `far` data in the REU or the C128's bank 1, fetched by the block; `when C128`, `when DEV`.
 - **Nothing hidden**: no memory taken at run time, no library that comes along unasked. What is not called is not there.
 
+## Libraries (proposed, not built)
+
+The user: "perhaps clay64 could benefit from some support for various runtime libs, such as forth, bignums, minilisp".
+
+`use NAME` takes `clay/lib/NAME.clay`. What it adds to `from NAME import *`:
+
+- **Only what is called**: a routine nobody reaches is not in the program, nor are its variables and texts.
+- **Memory is declared**: the library says how much zero page and which buffers it needs, the program where they are. Two that clash, or too little room, stop the build with both names.
+- **One source, several users**: the same file for a CLAY64 program, a language's runtime (as ca65 or `asm6502.py` source) and a program written by hand, by a table of its entries.
+- **Tests with it**: each library has its random runs against Python.
+
+| | Library | Who has it now, who would use it | |
+| --- | --- | --- | --- |
+| 1 | **bignums** (decimal, any length) | COBOL and ALJABR64 have one each; SNOBOL, PROLOG | first: small, clear edges, easy to test |
+| 2 | **a heap of cells with its collector** | PROLOG's; ALJABR64's own; a small Lisp, LOGO's lists | then: it decides how a Lisp or a better LOGO would be made |
+| 3 | **FORTH's core** (threaded words) | the `cold` byte code does much of this | last, if at all |
+
+Step 1 would be `use` and bignums, with SNOBOL as the first user. COBOL's and ALJABR64's stay until theirs need work.
+
 ## Three ways to make a routine
 
 The point where it may beat assembler by hand, which nobody writes in three ways:

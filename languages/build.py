@@ -27,7 +27,7 @@ BASE = 0x0801
 FORT_LETTERS = '+PNCEIODAJKLTH #TEBI'
 FORT_LINES = [(21, '?RUN64 FORTRAN, A TOY FORTRAN COMPILER'), (22, '.FOR/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
-PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTRAN'
+PROG_TITLE = '?MADE WITH RUN64 FORTRAN'
 REM = 0x8F
 REMX = bytes([REM]) + b'X '      # a resource line's start
 
@@ -137,18 +137,55 @@ def header(letters, lines, entry):
     return bytes(out)
 
 
+def made_icon(title):
+    """a made program's icon (docs/DESK.md, Icons): a card, its language's name on it"""
+    name = {'FORTRAN': 'FOR', 'COBOL': 'CBL', 'APL': 'APL', 'FORTH': 'FTH', 'CBASIC': 'BAS', 'MASM64': 'ASM', 'XBASE': 'DBF',
+            'SNOBOL': 'SNO', 'PROLOG': ' PL', 'ALJABR64': 'ALJ'}[title.split()[-1]]
+    return ['%#5[     /#1 ' + name + ' ', '%#5[   /#1' + name]
+
+
+def madelines(title, icons, want):
+    """the title and the first of the icons that there is room for, `want` bytes together"""
+    over = 5 + len(REMX)
+    for i in icons:
+        room = want - 2 * over - len(i)
+        if room >= len(title):
+            return [(21, title.ljust(room)), (4352, i)]
+    return [(21, title.ljust(want - over))]
+
+
+def rehead(prg, title, icons, letters=None):
+    """a made program's title, icon and letters exchanged, where they are"""
+    p, lines = 2, {}
+    while prg[p] | prg[p + 1]:
+        n = (prg[p] | prg[p + 1] << 8) - (prg[0] | prg[1] << 8) + 2
+        lines[prg[p + 2] | prg[p + 3] << 8] = (p, n)
+        p = n
+    a = lines[20][0]
+    old = prg[a + 4 + len(REMX):lines[20][1] - 1].decode('ascii')
+    let = (letters or old.rstrip()).ljust(len(old))
+    want = p - lines[20][1]
+    out, addr = bytearray(prg[:a]), (prg[0] | prg[1] << 8) + a - 2
+    for num, t in [(20, let)] + madelines(title, icons, want):
+        body = REMX + t.encode('ascii') + b'\0'
+        addr += 4 + len(body)
+        out += bytes([addr & 255, addr >> 8, num & 255, num >> 8]) + body
+    assert len(out) == p and prg[p + 2:p + 4] == b'PI' and prg[p + 4:p + 4 + len(old)].decode('ascii') == old
+    return bytes(out) + b'\0\0PI' + let.encode('ascii') + prg[p + 4 + len(old):]
+
+
 def headers():
     n = len(PROG_LETTERS)
     plet = PROG_LETTERS + ' ' * (len(FORT_LETTERS) - n)
-    # one program line as long as the compiler's two lines together
-    want = sum(5 + len(REMX) + len(t) for _, t in FORT_LINES) - 5 - len(REMX)
-    ptitle = PROG_TITLE.ljust(want)
+    # the program's lines as long as the compiler's together
+    want = sum(5 + len(REMX) + len(t) for _, t in FORT_LINES)
+    plines = madelines(PROG_TITLE, made_icon(PROG_TITLE), want)
     entry = 2061
     for _ in range(3):                       # the SYS digits settle at once
         f = header(FORT_LETTERS, FORT_LINES, entry)
         entry = BASE + len(f)
     f = header(FORT_LETTERS, FORT_LINES, entry)
-    p = header(plet, [(21, ptitle)], entry)
+    p = header(plet, plines, entry)
     assert len(f) == len(p) and BASE + len(f) == entry
     return f, p, entry
 

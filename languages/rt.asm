@@ -2466,6 +2466,12 @@ si1:    LDA QUIT_ZP_AT,X
         LDX #5
 si2:    LDY qu_regs,X
         LDA VIC,Y
+.ifdef C128
+        CPY #$11                ; read, its top bit is the raster's; written, where the
+        BNE si2a                ;  IRQ comes: the clock and RUN/STOP stood still after it
+        AND #$7F
+si2a:
+.endif
         STA qu_vic,X
         DEX
         BPL si2

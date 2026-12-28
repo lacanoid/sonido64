@@ -92,5 +92,5 @@ def cbasic():
 
 
 languages(['C64', 'MASM64'], 'speeds_lang.svg', 'Times as fast as the C64’s own BASIC', 'BASIC V2')
-languages(['C128 mode', 'FORTRAN128'], 'speeds_lang128.svg', 'C128 mode: times as fast as the C128’s own BASIC', 'BASIC 7')
+languages(['C128 mode', 'FORTH128'], 'speeds_lang128.svg', 'C128 mode: times as fast as the C128’s own BASIC', 'BASIC 7')
 cbasic()

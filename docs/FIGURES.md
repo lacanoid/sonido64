@@ -62,7 +62,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 54 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 55 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (372)
+## Tables (373)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -324,7 +324,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 256 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
 | 257 | Compared with the IBM 1401's | IBM 1401 (1959), ours (C64) | 6 | [LANGUAGES](LANGUAGES.md#compared-with-the-ibm-1401s) |
 | 258 | Benchmarks | C64, MASM64, CLAY64, FORTH, FORTRAN, CBASIC, SNOBOL, APL, COBOL, BASIC V2 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 259 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, FORTH128, BASIC 7 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 259 | Benchmarks | C128 mode, FORTH128, FORTRAN128, SNOBOL128, APL128, COBOL128, BASIC 7 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 260 | The user interface: as the other languages | At `OK, Does | 10 | [FORTH](FORTH.md#the-user-interface-as-the-other-languages) |
 | 261 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
 | 262 | Memory (guesses) | C64 | 4 | [FORTH](FORTH.md#memory-guesses) |
@@ -414,27 +414,28 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 346 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
 | 347 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
 | 348 | What goes wrong in assembler | An example, What would have stopped it | 6 | [CLAY64](CLAY64.md#what-goes-wrong-in-assembler) |
-| 349 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
-| 350 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
-| 351 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
-| 352 | To decide | Question, Recommended | 4 | [CLAY64](CLAY64.md#to-decide) |
-| 353 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 354 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 355 | The command | Form, Does | 7 | [PATCH64](PATCH64.md#the-command) |
-| 356 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
-| 357 | The first patch files | File, Changes | 8 | [PATCH64](PATCH64.md#the-first-patch-files) |
-| 358 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
-| 359 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 360 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 361 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
-| 362 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
-| 363 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
-| 364 | The protocol | The C64 sends, Contents, The proxy answers | 8 | [WWW64](WWW64.md#the-protocol) |
-| 365 | The encoding of a screen | Byte, Then, Means | 14 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
-| 366 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
-| 367 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
-| 368 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
-| 369 | Links and forms | Key, Does | 8 | [WWW64](WWW64.md#links-and-forms) |
-| 370 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
-| 371 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 372 | Decisions to take | Question, Recommended | 13 | [WWW64](WWW64.md#decisions-to-take) |
+| 349 | Libraries (proposed, not built) | Library, Who has it now, who would use it | 3 | [CLAY64](CLAY64.md#libraries-proposed-not-built) |
+| 350 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
+| 351 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
+| 352 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
+| 353 | To decide | Question, Recommended | 4 | [CLAY64](CLAY64.md#to-decide) |
+| 354 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 355 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 356 | The command | Form, Does | 7 | [PATCH64](PATCH64.md#the-command) |
+| 357 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
+| 358 | The first patch files | File, Changes | 8 | [PATCH64](PATCH64.md#the-first-patch-files) |
+| 359 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
+| 360 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
+| 361 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 362 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
+| 363 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
+| 364 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
+| 365 | The protocol | The C64 sends, Contents, The proxy answers | 9 | [WWW64](WWW64.md#the-protocol) |
+| 366 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
+| 367 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
+| 368 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
+| 369 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
+| 370 | Links and forms | Key, Does | 8 | [WWW64](WWW64.md#links-and-forms) |
+| 371 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
+| 372 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
+| 373 | Decisions to take | Question, Recommended | 12 | [WWW64](WWW64.md#decisions-to-take) |

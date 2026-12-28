@@ -19,7 +19,7 @@ TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 XBASE, A TOY DBASE'), (22, '.DBF/R .XB64/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
-PROG_TITLE = '?A PROGRAM MADE WITH RUN64 XBASE'
+PROG_TITLE = '?MADE WITH RUN64 XBASE'
 
 # rt.asm's parts XBASE does not use, cut: each from the first text to the second
 RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- output'),

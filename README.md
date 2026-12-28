@@ -123,7 +123,12 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
-- LANDER:  fly off over the scores and the ship is lost in space, with a sound of its own
+- WWW64's design fits wwwproxy
+- LOGO is more like Commodore's
+- LANDER:  fly off the screen, over the scores or at a side, and the ship is lost in space, with a sound of its own
+- Made programs are apps
+- FORTH: `MAKE` has more room for big programs (its table goes over the variables)
+- Fixed: in the C128 languages the clock and RUN/STOP could stand still from the start
 - PROLOG: (new, 0.01, on LANG2
 - `make netspeed-run`
 - The benchmarks again
@@ -137,7 +142,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - CLAY64 designed
 - PROLOG designed
 - TEXT, a sixth benchmark
-- LOGO:  a turtle language written in our FORTH, a program with its own prompt
+- LOGO:  a turtle language written in our FORTH, a program with its own prompt: `REPEAT 4 [FD 50 RT 90]`
 - FORTH: a program made with `MAKE` now keeps all of the file code (LANDER's best score was not saved)
 - XBASE, dates and days
 - XBASE, four more examples

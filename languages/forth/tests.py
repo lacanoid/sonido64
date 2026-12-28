@@ -9,6 +9,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 sys.path.append(os.path.join(D, '..', 'aljabr'))
 import mpushim; mpushim.install()       # (py65's stand-in, when it is not installed)
+import fastsim                          # (its processor in C, when there is a cc)
 from sim import C64, Disk, sys_address
 
 PRG = os.path.join(D, 'forth.r64')

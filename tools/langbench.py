@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""langbench.py [LANGUAGE[:test,test] ...]: the languages' benchmarks (languages/benchmarks/,
-clay/benchmarks/), run in VICE, a PAL C64; prints docs/LANGUAGES.md's table.
+"""langbench.py [c128] [LANGUAGE[:test,test] ...]: the languages' benchmarks (languages/benchmarks/,
+clay/benchmarks/), run in VICE, a PAL C64 (c128: a C128
+in its own mode, 40 columns); prints docs/LANGUAGES.md's table.
 
 At most 5 emulators at once, each with its own disk (docs/VICE.md). BASIC V2
 alone needs about 3 minutes; all of it 5. FILL of APL is slow to load."""
@@ -21,6 +22,15 @@ LANGS = {
     'CBASIC': ('languages/cbasic/cbasic.r64', L, (9, 7, 8, 9, 9, 9)),
     'SNOBOL': ('languages/snobol/snobol.r64', L, (30, 25, 40, 0, 50, 8)),
     'BASIC V2': ('build/hello.prg', 'key LOAD "%s",8\\r;wait 4;key RUN\\r', (46, 9, 18, 45, 48, 20)),
+}
+
+# C128 mode (BASIC 7's figures: measured by hand)
+LANGS128 = {
+    'FORTRAN128': ('languages/fortran128.prg', L, (8, 6, 7, 8, 7, 8)),
+    'COBOL128': ('languages/cobol/cobol128.prg', L, (48, 11, 16, 20, 33, 14)),
+    'APL128': ('languages/apl/apl128.prg', LANGS['APL'][1], (44, 10, 8, 23, 14, 19)),
+    'FORTH128': ('languages/forth/forth128.prg', LANGS['FORTH'][1], (8, 7, 8, 8, 8, 8)),
+    'SNOBOL128': ('languages/snobol/snobol128.prg', L, (32, 26, 42, 0, 52, 9)),
 }
 
 
@@ -55,16 +65,17 @@ def disk(d):
 def run(job):
     """some tests of a language in one emulator -> {test: jiffies}"""
     lang, tests, d, img = job
-    prg, how, secs = LANGS[lang]
+    prg, how, secs = (LANGS | LANGS128)[lang]
+    c128 = lang in LANGS128
     own = '%s/%s_%s.d81' % (d, lang.replace(' ', ''), tests[0])
     open(own, 'wb').write(open(img, 'rb').read())
-    s = ['wait 7']
+    s = ['wait 12' if c128 else 'wait 7']
     if lang in ('BASIC V2', 'CLAY64'):
         s.append('key NEW\\r;wait 1')
     for t in tests:
         s += [how % t.upper(), 'wait %d' % secs[TESTS.index(t)], 'screen', 'png %s.%s.png' % (own, t)]
-    q = subprocess.run([sys.executable, '-u', R + '/tools/vicetest.py', VICE, os.path.join(R, prg), '-',
-                        'pal,nowait,rom,-warp,-drive8type,0,-trapdevice8,-busdevice8,-8,' + own, ';'.join(s)],
+    q = subprocess.run([sys.executable, '-u', R + '/tools/vicetest.py', os.path.join(os.path.dirname(VICE), 'x128') if c128 else VICE, os.path.join(R, prg), '-',
+                        'pal,nowait,rom,' + ('-40col,' if c128 else '') + '-warp,-drive8type,0,-trapdevice8,-busdevice8,-8,' + own, ';'.join(s)],
                        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=400)
     out = {}
     for m in re.finditer(r'(LOOP|SIEVE|MULT|FILL|ORDER|TEXT)\s+(\d+)[^\n]*?\bIN\s+(\d+)[\sQ]+J', re.sub(r'\n(?=\s*IN |JIFF)', ' ', q.stdout), re.I):
@@ -73,6 +84,9 @@ def run(job):
 
 
 def main(want):
+    LANGS = globals()['LANGS']
+    if want[:1] == ['c128']:
+        want, LANGS = want[1:], LANGS128
     only = {w.upper().split(':')[0]: w.lower().split(':')[1].split(',') if ':' in w else TESTS for w in want or LANGS}
     want = list(only)
     d = tempfile.mkdtemp(prefix='langbench')
@@ -100,7 +114,7 @@ def main(want):
         for t, (a, _) in got[l].items():
             if a != answers[t]:
                 print('--', l, t, 'WRONG:', a)
-    print('| C64 | ' + ' | '.join(want) + ' |')
+    print('| %s | ' % ('C128 mode' if LANGS is LANGS128 else 'C64') + ' | '.join(want) + ' |')
     print('| --- |' + ' ---: |' * len(want))
     for t in TESTS:
         print('| %s | ' % t.upper() + ' | '.join(str(got[l][t][1]) if t in got[l] else '-' for l in want) + ' |')

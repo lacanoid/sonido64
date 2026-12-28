@@ -54,8 +54,9 @@ perl -e 'alarm 70; exec @ARGV' python3 -u tools/vicetest.py \
 
 ## What the tests cannot do
 
-- **Hold a key.** `key` fills the keyboard buffer: no C=, SHIFT, CTRL, no key held, nothing that reads the matrix. By hand: `poke 0277 XX;poke 00C6 1`. RUN/STOP: `stopkey 1` for programs that read $DC01, `poke 0091 7F` for STKEY.
+- **Hold a key.** `key` fills the keyboard buffer: no C=, SHIFT, CTRL, no key held, nothing that reads the matrix. By hand: `poke 0277 XX;poke 00C6 1`. RUN/STOP: `stopkey 1` for programs that read $DC01 (the KERNAL does not see it: all rows low is SHIFT too); `poke 0091 7F` for STKEY, but the KERNAL's IRQ writes it again each time, so a program that looks after it needs a poke of its own.
 - **Press RESTORE.** `nmi` is one as the CPU takes it, `nmi stop` with RUN/STOP. `pc FE66` skips the program's own handler.
+- **A joystick**: `-controlport2device,37`, then `joy 2 EF`. All five lines are pressed until the first `joy`: start with `joy 2 FF`.
 - **Move the mouse.** `fake_ports`, then poke the bytes ($02A7-$02AA); real ones in port 1 stay still.
 - **Hear.** Runs are silent; the SID's registers show what was written.
 - **Be an Ultimate**: no command interface, no turbo (`faketurbo` counts bus bytes at speed), no JiffyDOS. An sd2iec and folders in images neither. What needs those goes on the user's list, as "not tested".

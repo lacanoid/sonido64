@@ -4234,7 +4234,22 @@ zrg0:   LDA MKDC
         INC MKDC
         JSR grow
         JMP zrgr
-zrg0a:  JMP cb8
+zrg0a:
+.ifdef C128
+        JMP cb8
+.else
+varmk   = varend+MKNG2
+        LDA #<varend            ; no room there: behind our variables, in EDITOR
+        STA MKGS                ;  ($C000-$CBFF; the letter E)
+        STA W
+        LDA #>varend
+        STA MKGS+1
+        STA W+1
+        LDA #<varmk
+        STA MKMK
+        LDA #>varmk
+        STA MKMK+1
+.endif
 zrg1:    LDA #<fixend            ; the starts (and rtend after the last)
         STA N0
         LDA #>fixend

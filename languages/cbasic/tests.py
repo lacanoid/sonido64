@@ -102,6 +102,11 @@ def editor(lines, disk, **k):
 
 
 def compiled(path, make):
+    t, n = compiled1(path, make)          # (the progress mark: not compared)
+    return clean(re.sub(r'(COMPILING)?\.\.\. (?=\{)|\{\d+\} \d+ *\n?', '', t)), n
+
+
+def compiled1(path, make):
     disk = {b'X.BAS': ('S', bas(path))}
     t, c = editor(['LOAD "X"', 'MAKE "Y"' if make else 'RUN'], disk)
     if not make:

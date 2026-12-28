@@ -33,7 +33,7 @@ In the editor: `LIST`, `RENUM`, `NEW`, `LOAD`, `SAVE`, `DIR` as FORTRAN's; `RUN`
 
 - **The source**: `LOAD`/`SAVE` through the file API ([FILEAPI.md](FILEAPI.md), step 1: `f_open`, `f_read`, `f_write`, `f_close` via `languages/rt.asm`, xdos64's library when there, else the stub), the free memory one buffer, as FORTRAN 0.22.
 - **INCLUDE**: `f_read` a block at a time into a 256-byte buffer, a line at a time to the interpreter; errors give the file's line (`?UNDEFINED WORD FOO IN TURTLE 12`). Nested to 4 files (an FCB each).
-- **Turnkey**: `SAVE-SYSTEM NAME` saves $0801 up to `HERE` with FORTH's own head (its letters, `21 REMX ?RUN64 FORTH, A SYSTEM SAVED`, no `.FTH/R`); loaded and RUN, it comes back to `OK` with the words as they were. `TURNKEY NAME WORD` the same with a program's head (`20 REMX +PNCEIOJKH #T`, `21 REMX ?A PROGRAM MADE WITH RUN64 FORTH`, as MAKE's), starting at `WORD` and ending when it returns (no `OK`). Headers kept (`SEE` and `'` work); stripping them later.
+- **Turnkey**: `SAVE-SYSTEM NAME` saves $0801 up to `HERE` with FORTH's own head (its letters, `21 REMX ?RUN64 FORTH, A SYSTEM SAVED`, no `.FTH/R`); loaded and RUN, it comes back to `OK` with the words as they were. `TURNKEY NAME WORD` the same with a program's head (`20 REMX +PNCEIOJKH #T`, `21 REMX ?MADE WITH RUN64 FORTH`, an icon in 4352, as MAKE's), starting at `WORD` and ending when it returns (no `OK`). Headers kept (`SEE` and `'` work); stripping them later.
 - **Bench**: `FORTH.R64`'s resource lines claim `.FTH/R` (`22 REMX .FTH/R`), so PREFS's SCAN or `UPDATEDB` put it in `-APPS` ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table)): RETURN and a double click (RUN) load the file into the editor and run it (`/R`), then `OK`; the menu's OPEN loads it without running. The name comes as the other languages': `FORTH NAME /R /Dn` from BUF+COUNT (comp.asm's argument code, `"NAME",U` from Bench), the drive it came from.
 
 ## MAKE: one program, a runtime and its words
@@ -42,7 +42,7 @@ The user: "forth could also offer some kind of compile mode, where it makes one 
 
 - **What goes in**: the runtime (the primitives the program calls, and the IRQ wedge, rt.asm's pieces it uses: files, sound, the mouse) and the program's words reached from `WORD`: a walk of the code from it, every `JSR`, `JMP` and compiled address followed (a `DOES>` word's code, a `VARIABLE`'s or `CREATE`'s body with its `ALLOT`ted room, `[']`'s targets). Words not reached are left out; so are all **headers** (names, links), the outer interpreter, the compiler, the editor and the source.
 - **How it moves** (the design; step 4 moves nothing: [as built](#as-built-step-4-forth-004)): the words kept are copied down behind the runtime, closed up. MAKE should have a **relocation mark** for every absolute address the compiler laid down (one bit a byte of code; how it is kept: open questions), so it knows which bytes to change and never mistakes a number for an address. The primitives are assembled with such a table too, so only the used ones go in; MAKE's first version could keep all of them (simpler, about 2.5 KB) and shake the user's words only.
-- **The file**: a PRG at $0801 with the `SYS` line and its own head (`20 REMX +PNCEIOJKH #T`, `21 REMX ?A PROGRAM MADE WITH RUN64 FORTH`, as FORTRAN's MAKE), `sys_init`, the stacks set, `WORD` called, `sys_quit` when it returns (or INFO's ending when it only printed). It runs from Bench, imon and CLI like any program, by its letters; RUN/STOP + RESTORE ends it. C128 mode: the runtime's C128 build at $1C01 with line 9.
+- **The file**: a PRG at $0801 with the `SYS` line and its own head (`20 REMX +PNCEIOJKH #T`, `21 REMX ?MADE WITH RUN64 FORTH`, an icon in 4352, as FORTRAN's MAKE), `sys_init`, the stacks set, `WORD` called, `sys_quit` when it returns (or INFO's ending when it only printed). It runs from Bench, imon and CLI like any program, by its letters; RUN/STOP + RESTORE ends it. C128 mode: the runtime's C128 build at $1C01 with line 9.
 - **Size**: HELLO about 1 KB with the shaken runtime (2.7 KB keeping every primitive), LIFE perhaps 3 KB, against 9 KB of system and the whole dictionary in a turnkey (guesses).
 - **What it cannot do**: nothing needs a name at run time, so no `EVALUATE`, `INCLUDE`, `FIND`, `'` of a name typed in, `WORDS`, `SEE`, and no defining words run at run time (`CREATE` or `:` executed by the program: they need headers and the compiler); `ACCEPT` and numbers typed in still work (`>NUMBER` is a primitive). MAKE lists what it refused (`?NEEDS THE INTERPRETER: EVALUATE IN MAIN`); such a program is a turnkey instead.
 - **The cost**: in FORTH itself, the walk and the copy about 0.8 KB, the relocation bitmap 1/8 of the dictionary while compiling (or MAKE compiles the source again with the marks on, no room taken otherwise).
@@ -189,7 +189,7 @@ THE SEA ORGAN (0.06; the user: "make a bigger demo for forth"): a text adventure
 
 ### LANDER
 
-A moon lander, in one file, C64 only. Bring the ship down on a pad with speed and drift 12 or less; the narrow pads pay 2 and 5 times as much, the fuel left counts too. Three ships; each level pulls harder and has narrower pads, and from level 3 there may be a solar wind. A ship that flies off over the scores is lost in space. A joystick in port 2, or the cursor keys (or A and D) and SPACE; `P` pauses, `Q` leaves. The best score is kept in `LANDER.HI`.
+A moon lander, in one file, C64 only. Bring the ship down on a pad with speed and drift 12 or less; the narrow pads pay 2 and 5 times as much, the fuel left counts too. Three ships; each level pulls harder and has narrower pads, and from level 3 there may be a solar wind. A ship that flies off the screen, at the top or a side, is lost in space. A joystick in port 2, or the cursor keys (or A and D) and SPACE; `P` pauses, `Q` leaves. The best score is kept in `LANDER.HI`.
 
 - **The pictures are in the source**: `R .##:####:##.` is a word that reads its row of 12 double dots and lays down 3 bytes. One sprite block is free under the screen (block 11, $02C0), so each shape is copied into it; the explosion is four sprites sharing it, its dots taken out at random.
 - **Fixed point**: places in 1/64 dot, speeds in 1/1024 dot a step, shifts instead of division.
@@ -197,16 +197,16 @@ A moon lander, in one file, C64 only. Bring the ship down on a pad with speed an
 - **The ground** is a table of 320 heights, one a dot, filled as the mountains are drawn: a foot touches when its line is below the table's.
 - **Two keys at once**: `KEYS` reads the keyboard's rows from CIA 1, as `KEY?` knows only the last key.
 - **Memory**: the words take 16 KB, 3.8 KB stay free. The source (14 KB) and the words do not both fit, so from the editor (`RUN`, Bench's RETURN) it asks, clears the source and compiles the file from the disk: about a minute and a half at 1 MHz.
-- **As a program**: `TURNKEY "LANDING" LANDER` (43 KB), or `MAKE "LANDING" LANDER` (22 KB).
+- **As a program**: ready as LANDER.R64; your own: `TURNKEY "LANDING" LANDER` (43 KB), or `MAKE "LANDING" LANDER` (22 KB).
 - After RUN/STOP, `TIDY` takes the ship off the screen.
 
 ### LOGO
 
-A turtle Logo, C64 only; its commands: [README](../languages/forth/README.md#logo). `INCLUDE LOGO` compiles its two parts (LOGO-TURTLE, LOGO-WORDS) and makes the program MYLOGO; `logo.prg` is that, ready.
+A turtle Logo after Commodore's, C64 only; its commands: [README](../languages/forth/README.md#logo). The source is LOGO-TURTLE and LOGO-WORDS in FORTH and `logo.asm`; `mkdemo.py logo logo` makes the ready program of them. `INCLUDE LOGO` on a C64 compiles the FORTH part only, to look at: without the machine code it does not run.
 
-- **Only a program**: its words take 17 KB and the picture 8 KB, which do not both fit beside FORTH. A made program has no interpreter, so LOGO uses that room: $2F00-$70FF for the turtle's shapes, the machine code, the stacks, the picture ($4000, VIC bank 1) and 5 KB for the player's words. Nothing outside FORTH's own memory is taken: xdos64's $CC00-$CFFF and the RAM under the KERNAL stay.
+- **Only a program**: its words take 18 KB and the picture 9 KB, which do not both fit beside FORTH. A made program has no interpreter, so LOGO uses that room: $2DC0-$717F for the turtle's shapes, the stacks, the picture ($4000, VIC bank 1), the player's words. Nothing outside FORTH's own memory is taken: xdos64's $CC00-$CFFF and the RAM under the KERNAL stay.
 - **A line becomes tokens** (a byte for a word it knows, 3 for a number or a name); `STEP` does one after another. What waits for its inputs, `REPEAT`, `IF` and the player's words lie on a stack of LOGO's own, not on the 6502's, so recursion goes about 60 deep, and a word that calls itself last goes on for ever.
-- **Machine code** (LOGO.ASM; its bytes are in LOGO-TURTLE): the split screen by a raster interrupt, which also hides RUN/STOP from FORTH, and the line. In FORTH the line took 1.5 KB.
+- **Machine code** (`logo.asm`, 2.4 KB at $C2C0, over the variables): the split screen by a raster interrupt, which also hides RUN/STOP from FORTH; the lines, the turtle turned, the editor.
 - **The turtle** is one portrait of 16 by 16 dots in the source, turned by the sine table to one of 24 directions the first time it is needed. Places are in 1/64 dot.
 
 ## Decisions (the user, 2026-12-19: "yes, take forth recommendations.")

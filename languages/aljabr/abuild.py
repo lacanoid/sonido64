@@ -25,7 +25,7 @@ VERSION = '0.05'
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 ALJABR64, SYMBOLIC MATH, EXACT'), (22, '.ALJ/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
-PROG_TITLE = '?A PROGRAM MADE WITH RUN64 ALJABR64'
+PROG_TITLE = '?MADE WITH RUN64 ALJABR64'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
 HEAPSZ = 0x1400         # the byte heap (bignums' digits) and the symbols, 5 KB (6 in 0.02)
 

@@ -33,15 +33,15 @@ TURNKEY "TK" MAIN           the same, MAIN run, then back
 
 ## LOGO
 
-`logo.prg` starts it. A turtle draws on the picture; below are six lines of text, where you type after the `?`.
+`LOGO.R64` starts it. It behaves like Commodore's C64 Logo: a turtle draws on the picture, you type after the `?` below it.
 
 ```
 FD 50                       forward 50 steps
 RT 90                       turn right 90 degrees
 REPEAT 4 [FD 50 RT 90]      a square
-TO SQUARE :SIZE             teach it a word (the prompt is now >)
+TO SQUARE :SIZE             the editor opens: type the lines
 REPEAT 4 [FD :SIZE RT 90]
-END                         SQUARE DEFINED
+                            RUN/STOP: SQUARE DEFINED
 SQUARE 30                   use it
 REPEAT 12 [SQUARE 40 RT 30]
 LOAD "DEMOS                 ready drawings; DEMO shows them all
@@ -49,13 +49,19 @@ LOAD "DEMOS                 ready drawings; DEMO shows them all
 
 | | |
 | --- | --- |
-| The turtle | `FD BK LT RT` (`FORWARD BACK LEFT RIGHT`), `PU PD` (`PENUP PENDOWN`), `HOME`, `CS` (`CLEARSCREEN`), `HT ST` (`HIDETURTLE SHOWTURTLE`), `SETXY x y`, `SETX SETY`, `SETH` (`SETHEADING`), `XCOR YCOR HEADING`, `SETPC` (`PENCOLOR`) and `SETBG` with a colour 0-15 |
-| Words of your own | `TO ... END`, `STOP`, `OUTPUT` (`OP`); `PO "NAME` lists one, `POTS` their titles, `EDIT "NAME` changes one (RETURN on every line, to `END`), `ERASE "NAME` |
-| Values | `MAKE "X 10`, `:X`; `+ - * / ( )`, `REMAINDER`, `RANDOM 6` (0 to 5); whole numbers, -32767 to 32767 |
-| Doing | `REPEAT`, `IF :X < 5 [ ]`, `IFELSE test [ ] [ ]`, `= < >`, `AND OR NOT`, `PRINT` (`PR`), `WAIT` (sixtieths of a second) |
-| The rest | `SAVE "FILE`, `LOAD "FILE` (`.LGO`, text), `CT` clears the text, `TS` or F1 all text, `SS` or F3 the picture, `HELP`, `BYE`; RUN/STOP stops; `;` starts a remark |
+| The turtle | `FD BK LT RT` (`FORWARD BACK LEFT RIGHT`), `PU PD` (`PENUP PENDOWN`), `HOME`, `HT ST` (`HIDETURTLE SHOWTURTLE`), `SETXY x y`, `SETX SETY`, `SETH` (`SETHEADING`), `XCOR YCOR HEADING` |
+| The picture | `DRAW` clears it, turtle home; `CS` (`CLEARSCREEN`) leaves the turtle where it is; `ND` (`NODRAW`) back to text; `PC` (`PENCOLOR`) 0-15, -1 rubs out; `BG` (`BACKGROUND`) 0-15 |
+| Words of your own | `TO NAME :X ...`, `STOP`, `OUTPUT` (`OP`); `EDIT "NAME` (`ED`; several: `ED [A B]`; alone: the last text), `PO "NAME` (`PRINTOUT`) shows one, `POTS` their titles, `ERASE "NAME` (`ER`) |
+| Values | `MAKE "X 10`, `:X` or `THING "X`; `+ - * / ( )`, `QUOTIENT REMAINDER`, `RANDOM 6` (0 to 5), `CHAR`, `ASCII`; whole numbers, -32767 to 32767 |
+| Doing | `REPEAT`; `IF :X < 5 THEN ... ELSE ...`; `TEST`, then `IFTRUE` (`IFT`), `IFFALSE` (`IFF`); `= < >`, `ALLOF` (`AND`), `ANYOF` (`OR`), `NOT`; `WAIT` (sixtieths of a second) |
+| In and out | `PRINT` (`PR`), `PRINT1` (no new line), `(PRINT "A 5 "B)`, `RC` (`READCHARACTER`) a key, `RC?` is there one, `JOYSTICK 2`, `JOYBUTTON 2` |
+| Files | `SAVE "FILE`, `READ "FILE` (`LOAD`): `.LGO`, text |
+| The screen | F1 (`TS`) all text, F3 (`SS`) both, F5 (`FS`) all picture; `CT` clears the text |
+| The rest | `HELP`, `BYE`; RUN/STOP or CTRL-G stops, CTRL-W waits; CRSR up brings the last line back; `;` starts a remark |
 
-0 0 is the middle, the picture 320 by 152. Over an edge the turtle comes in on the other side. How it is made: [FORTH.md](../../docs/FORTH.md#logo).
+**The editor**: RUN/STOP (CTRL-C) leaves it and defines what is in it, CTRL-G leaves without. The cursor keys, HOME, CLR and DEL as always; CTRL-A and CTRL-L to a line's beginning and end, CTRL-B and CTRL-F a page back and on, CTRL-O a new line here, CTRL-D rubs out the character here, CTRL-K the rest of the line.
+
+Not there, for want of room: decimals, words and lists as values, `LOCAL`, `TOWARDS`, sprites, music. 0 0 is the middle, the picture 320 by 152 when split. Over an edge the turtle comes in on the other side. How it is made: [FORTH.md](../../docs/FORTH.md#logo).
 
 ## How it works
 
@@ -83,4 +89,4 @@ FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4319, the ke
 | `fthbuild.py` | the build: `python3 fthbuild.py` makes `forth.r64` (FORTH.R64, 104 blocks) and `build.lbl` (VICE's labels), `python3 fthbuild.py c128` `forth128.prg` (106 blocks) and `build128.lbl`, from forth.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed), and MAKE's table of the runtime's groups; `;@IA` and `;@RT` mark forth.asm's parts, the RT ones first; it checks the runtime never names the rest |
 | `tests.py`, `tests_run64.py` | 362 tests (CAVE played from start to ending, and as a turnkey; MAKE's programs run with all not kept a BRK: shaken, `VARIABLE VALUE DOES> CREATE` data, strings, `RECURSE`, errors, the refusals; `SAVE-SYSTEM` reloaded, `TURNKEY`; the words, the control words, `DOES>`, `SEE`'s output, the errors; the editor, `RUN`, `LOAD SAVE INCLUDE`, nested `INCLUDE`, the FILE words on the simulated disk, the arguments, the source moving; the SID's and the screen's bytes; 9 demos) and the run64 conventions (made, saved and turnkey files' heads, the zero page and NMI given back), on `../sim.py` |
 | `examples/*.fth` | the demos (`../make_disks.py` puts them in `../disk/forth/`, CAVE's, LANDER and LOGO in `../disk/forth64/`, CR line ends) |
-| `mkdemo.py` | `mkdemo.py NAME WORD`: an example compiled in the simulator and made a program, `../disk/forth64/name.prg` (LANDER, LOGO) |
+| `mkdemo.py` | `mkdemo.py NAME WORD`: an example compiled in the simulator and made a program, `../disk/forth64/name.prg` (LANDER, LOGO); LOGO's machine code (`examples/logo.asm`) is put in here |

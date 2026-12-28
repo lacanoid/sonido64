@@ -17,7 +17,7 @@ VERSION = '0.08'
 LETTERS = '+PNCEIODAJKLTH #TEB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #TE'
-PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTH'
+PROG_TITLE = '?MADE WITH RUN64 FORTH'
 SYS_TITLE = '?RUN64 FORTH, A SYSTEM SAVED'
 FLAGS = {'I': 0x80, 'L': 0x20}
 # the words a made program cannot have (they need the interpreter, the
@@ -375,6 +375,7 @@ def build(c128=False):
     syms['_MKNG'], syms['_MKNE'] = ng, ne
     check(rtpart, pieces, syms)
     assert c128 or syms['varend'] <= 0xC800 and syms['topend'] <= 0xBFF0
+    assert c128 or syms['varend'] + 3 * ng + 2 <= 0xCC00, 'no room for MAKE\'s table'
     if c128:                            # what a SYS runs: below BASIC 7's ROM
         for k in ('boot', 'warm0', 'mkgo', 'sys_init'):
             assert syms[k] < 0x4000, k

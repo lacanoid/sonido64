@@ -4,6 +4,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 sys.path.append(os.path.join(D, '..', 'aljabr'))
 import mpushim; mpushim.install()       # (py65's stand-in, when it is not installed)
+import fastsim
 from sim import C64, Disk, sys_address
 fails = 0
 def check(name, cond, info=''):
@@ -74,9 +75,9 @@ for f in (b'HI', b'SH', b'TK', b'SYS'):
         check('SYS: line 21 ?RUN64 FORTH, A SYSTEM SAVED, no .FTH/R', [n for n, _ in hl] == [10, 20, 21]
               and hl[2][1].startswith(b'\x8fX ?RUN64 FORTH, A SYSTEM SAVED') and hl[1][1] == lines[1][1], hl)
         continue
-    check('%s: line 20 +PNCEIOJKH #TE, 21 ?A PROGRAM MADE WITH RUN64 FORTH' % f.decode(),
-          [n for n, _ in hl] == [10, 20, 21] and hl[1][1].startswith(b'\x8fX +PNCEIOJKH #TE')
-          and hl[2][1].startswith(b'\x8fX ?A PROGRAM MADE WITH RUN64 FORTH'), hl)
+    check('%s: line 20 +PNCEIOJKH #TE, 21 ?MADE WITH RUN64 FORTH' % f.decode(),
+          [n for n, _ in hl] == [10, 20, 21, 4352] and hl[1][1].startswith(b'\x8fX +PNCEIOJKH #TE')
+          and hl[2][1].startswith(b'\x8fX ?MADE WITH RUN64 FORTH'), hl)
     m = C64([], max_steps=20_000_000)
     m.load_prg(p)
     m.mem[0x91] = 0xFF

@@ -204,7 +204,7 @@ The BENCHMARKS folder on the disk (`languages/benchmarks/`): six small programs,
 - **ORDER**: 100 numbers put in order by an insertion sort (APL: `X[⍋X]`; its `⍋` is an insertion sort too, in machine code). Written for what APL is good at.
 - **TEXT**: the words of `THE OLD MAN AND THE SEA AND THE OLD SHIP`, taken out one by one and counted, and those that are `THE`, 30 times over (300 and 90; FORTRAN, which has no text variables, on letter codes; APL with whole vectors, no words taken out).
 
-Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08, CBASIC 0.03, SNOBOL 0.01, MASM64 0.01, CLAY64 and BASIC V2 measured 2026-12-28, BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08, CBASIC 0.03, SNOBOL 0.01, MASM64 0.01, CLAY64 and BASIC V2 measured 2026-12-28, the C128's 2026-12-29 (`tools/langbench.py c128`), BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
 | C64 | MASM64 | CLAY64 | FORTH | FORTRAN | CBASIC | SNOBOL | APL | COBOL | BASIC V2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -217,18 +217,18 @@ Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), 
 
 ![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT; `tools/langchart.py` draws it](img/speeds_lang.svg)
 
-| C128 mode | FORTRAN128 | COBOL128 | APL128 | FORTH128 | BASIC 7 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| LOOP | 182 | 2638 | 2237 | 116 | 3227 |
-| SIEVE | 24 | 387 | 204 | 16 | 457 |
-| MULT | 114 | 661 | 160 | 112 | 1104 |
-| FILL | 109 | 914 | 1011 | 110 | 2887 |
-| ORDER | 112 | 1714 | 450 | 75 | 3497 |
-| TEXT | 48 | 583 | 742 | 42 | 1359 |
+| C128 mode | FORTH128 | FORTRAN128 | SNOBOL128 | APL128 | COBOL128 | BASIC 7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| LOOP | 114 | 182 | 1555 | 2238 | 2641 | 3227 |
+| SIEVE | 15 | 24 | 170 | 197 | 389 | 457 |
+| MULT | 112 | 114 | 640 | 160 | 661 | 1104 |
+| FILL | 109 | 109 | - | 1012 | 916 | 2887 |
+| ORDER | 77 | 113 | 1044 | 450 | 1716 | 3497 |
+| TEXT | 42 | 48 | 173 | 742 | 583 | 1359 |
 
 ![The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT](img/speeds_lang128.svg)
 
-MASM64's and CLAY64's are machine code: 40 to 1200 times BASIC's speed (1 or 2 jiffies are the timer's own grain). CLAY64 is as fast as the assembler written by hand in all but LOOP. SNOBOL's is 1.5 to 3 times BASIC's speed, 6 times in TEXT, which is what it is for: faster there than CBASIC, APL and COBOL. FORTRAN's compiled code is 8 to 24 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP and SIEVE, 1.4 times in MULT, 1.6 times in ORDER, almost 3 times in FILL; APL is faster than BASIC in all of them: a little in LOOP, twice in SIEVE and FILL, 6 times in MULT and ORDER, where whole arrays do the work (0.24: whole numbers skip the decimal arithmetic, in braces too). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
+MASM64's and CLAY64's are machine code: 40 to 1200 times BASIC's speed (1 or 2 jiffies are the timer's own grain). CLAY64 is as fast as the assembler written by hand in all but LOOP. SNOBOL's is 1.5 to 3 times BASIC's speed, 6 times in TEXT, which is what it is for: faster there than CBASIC, APL and COBOL. FORTRAN's compiled code is 8 to 24 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP and SIEVE, 1.4 times in MULT, 1.6 times in ORDER, almost 3 times in FILL; APL is faster than BASIC in all of them: a little in LOOP, twice in SIEVE and FILL, 6 times in MULT and ORDER, where whole arrays do the work (0.24: whole numbers skip the decimal arithmetic, in braces too). C128 mode is about 4% slower, SNOBOL 10% (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
 
 CBASIC against BASIC V2, in its examples too ([CBASIC.md](CBASIC.md)):
 

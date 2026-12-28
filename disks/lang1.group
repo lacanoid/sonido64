@@ -6,14 +6,14 @@
 folder fortran
 glob languages/disk/fortran/*.for %.for,u
 if DISK=lang1
-glob languages/disk/fortran/*.prg %
+glob languages/disk/fortran/*.prg %.r64
 end
 folder cobol
 glob languages/disk/cobol/*.cbl %.cbl,u
 file languages/disk/cobol/people.dat people.dat,s
 file languages/disk/cobol/people.dbf people.dbf,s
 if DISK=lang1
-file languages/disk/cobol/shop.prg shop
+file languages/disk/cobol/shop.prg shop.r64
 folder xbase
 glob languages/disk/xbase/*.xb64 %.xb64,u
 glob languages/disk/xbase/*.dbf %.dbf,s

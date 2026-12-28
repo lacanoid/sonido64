@@ -4,10 +4,15 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
-- **LANDER** (the user): fly off over the scores and the ship is lost in space, with a sound of its own.
+- **WWW64's design fits wwwproxy** ([docs/WWW64.md](WWW64.md)): the frames settled, every other character a glyph from the proxy, one byte each. Nothing built.
+- **LOGO is more like Commodore's** (the user): `TO` opens a full screen editor, RUN/STOP leaves it and keeps the changes, CTRL-G does not. F1 text, F3 both, F5 picture; a turtle that turns; `IF THEN ELSE`, `TEST`, `DRAW`, `PC`, `BG`, keys and joystick; CRSR up brings the last line back ([its words](../languages/forth/README.md#logo)).
+- **LANDER** (the user): fly off the screen, over the scores or at a side, and the ship is lost in space, with a sound of its own. The side jets hiss.
+- **Made programs are apps** (the user): the ready programs on the language disks are `.R64`, with the letters of what they need and an icon, so Bench lists them; a line in the head names the language.
+- **FORTH**: `MAKE` has more room for big programs (its table goes over the variables). The tests take seconds: `languages/fastsim.py`, the simulator's processor in C.
+- **Fixed**: in the C128 languages the clock and RUN/STOP could stand still from the start; in SNOBOL a file left open at the prompt was written over by lines typed into the program.
 - **PROLOG** (new, 0.01, on LANG2; [PROLOG.md](PROLOG.md) step 1): facts, rules and questions, `;` for the next answer; lists, the cut, whole numbers, errors with their line. Examples FAMILY and MAP. The first program written in CLAY64.
 - **`make netspeed-run`** (the user): NETSPEED started on the U64 from the computer, nothing to mount or type. `make config` has a switch for such tests, off by default.
-- **The benchmarks again**, with SNOBOL, MASM64 and CLAY64 ([the figures and graphs](LANGUAGES.md#benchmarks)); `tools/langbench.py` runs them all in VICE. CLAY64 is as fast as assembler by hand in all but LOOP; SNOBOL 1.5 to 6 times as fast as BASIC.
+- **The benchmarks again**, with SNOBOL, MASM64 and CLAY64 ([the figures and graphs](LANGUAGES.md#benchmarks)); `tools/langbench.py` runs them all in VICE, the C128's too (SNOBOL128: 1.7 to 8 times as fast as BASIC 7). CLAY64 is as fast as assembler by hand in all but LOOP; SNOBOL 1.5 to 6 times as fast as BASIC.
 - **SNOBOL128** (new, 0.01): SNOBOL for the C128's own mode, 40 or 80 columns; the source waits in bank 1 while a program runs, so each has 13,540 bytes. WORDS takes its text from the command line: `SNOBOL WORDS STORY.TXT`.
 - **SNOBOL, step 4, the C64's half**: `EVAL` and `CODE` (a text run as a program), records with `DATA`, a regex's groups into an array (`REGEX(P,.G)`), `&ARG` from CLI and `RUN"NAME" ARGS`; examples TREE and DESK. `DUPL` of a number fixed. 15,892 bytes free.
 - **ASSIGN: `ASSIGN TOOL`** without the `:` clears the assign (it said `?BAD ARGUMENT`).
@@ -18,7 +23,7 @@ By release, newest first. The README shows the last three as headlines, written 
 - **CLAY64 designed** ([docs/CLAY64.md](CLAY64.md)): a language to write our own programs in, and its trial ([what came out](CLAY64.md#the-trial)): plain code 1.05 and 1.15 times the size by hand; the dense byte code 0.80, less gain than hoped. Since then: 16-bit sums, jump tables, programs in several files.
 - **PROLOG designed** ([docs/PROLOG.md](PROLOG.md)): facts, rules, questions. CARDS for more than lessons: an idea ([docs/CARDS.md](CARDS.md#more-than-music-lessons)).
 - **TEXT, a sixth benchmark**: words taken out of a text, counted and compared, in FORTRAN, COBOL, APL, FORTH, SNOBOL and BASIC; [the figures](LANGUAGES.md#benchmarks).
-- **LOGO** (FORTH's folder, C64): a turtle language written in our FORTH, a program with its own prompt. `REPEAT 4 [FD 50 RT 90]`, `TO SQUARE :SIZE ... END`, recursion, `IF`, `MAKE`, sums, `EDIT`, `SAVE` and `LOAD`; the turtle draws above six lines of text. `LOAD "DEMOS`, then `DEMO`: a flower, a tree, a snowflake and more.
+- **LOGO** (FORTH's folder, C64): a turtle language written in our FORTH, a program with its own prompt: `REPEAT 4 [FD 50 RT 90]`. `LOAD "DEMOS`, then `DEMO`: a flower, a tree, a snowflake and more.
 - **FORTH**: a program made with `MAKE` now keeps all of the file code (LANDER's best score was not saved). `mkdemo.py` makes the ready programs, LANDER and LOGO.
 - **XBASE, dates and days**: `DUE + 14`, `DATE() - DUE`.
 - **XBASE, four more examples**: SETLIST (a band's songs, the set's time), WORDS (learning words, the least known first), BUDGET (by kind in bars, by month), LOANS (who has what, how many days late), each with its table.
