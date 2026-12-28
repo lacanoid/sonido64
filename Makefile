@@ -16,7 +16,7 @@ run64 $(RELEASE): what can be made
     make d81          the main disk only: build/sonido64.d81
     make midi         the MIDI disk: MIDIPLAY and songs
     make lessons      the music lessons' disk
-    make languages    lang1: FORTRAN, COBOL, XBASE, CBASIC;  lang2: APL, ALJABR, FORTH
+    make languages    lang1: FORTRAN, COBOL, XBASE, CBASIC;  lang2: APL, ALJABR, FORTH, SNOBOL, MASM64
     make cli          the command line's disk
     make c128         the C128's disk
     make plain        a .d64 for a plain C64 with a 1541
@@ -28,6 +28,7 @@ run64 $(RELEASE): what can be made
     make u64          every disk built and uploaded;  make u64-d81: the main one
     make u64-run      the main disk uploaded, mounted and run
     make u64get       fetch your reports once;  make u64watch: as they come
+    make netspeed     the computer's half of NETSPEED, the network test
 
   Try it in VICE
     make run-mb       the main disk
@@ -110,7 +111,7 @@ R64S_D64 = midiplay kling klang txed64
 all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg $(BUILD)/netspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -119,7 +120,7 @@ XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch vi128test
+.PHONY: netfake netspeed nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch vi128test
 
 .PHONY: help config cli u64-d81 u64-run
 help:
@@ -133,6 +134,12 @@ all: syscheck docindex $(KICK64_CRT) $(KICK128_CRT) $(CLI128_PRG) $(PREFS128_PRG
 # --vice for VICE)
 regextest:
 	python3 tools/regex_test.py
+
+# NETSPEED's half on this computer (docs/WWW64.md#netspeed); its test
+netspeed:
+	@python3 tools/netspeed.py
+nettest: $(BUILD)/netspeed.prg
+	python3 tools/netspeed_test.py
 
 # VI128's patterns against Python's re, each of the three sizes (docs/VI128.md)
 vi128test:
@@ -455,7 +462,7 @@ $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
 	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts --bin-include-dir $(BUILD) $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
-$(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o $(BUILD)/run64.o $(BUILD)/u64probe.o $(BUILD)/ultspeed.o: $(BUILD)/release.inc
+$(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o $(BUILD)/run64.o $(BUILD)/u64probe.o $(BUILD)/ultspeed.o $(BUILD)/netspeed.o: $(BUILD)/release.inc
 # the build's date, for RUN64's line (the user, 2026-12-13: "put also a
 # build date in run64 booter"): rewritten only when the day changes
 BUILD_DATE := $(shell date +%Y-%m-%d)
@@ -697,7 +704,10 @@ $(LESSONS_D81): $(call DISK_NEEDS,lessons)
 # there; their programs, languages/disk, by languages/make_disks.py)
 LANG_D81 = $(BUILD)/lang1.d81 $(BUILD)/lang2.d81
 LANG1_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/xbase/xbase.r64 languages/cbasic/cbasic.r64
-LANG2_R64 = languages/apl/apl.r64 languages/aljabr/aljabr.r64 languages/forth/forth.r64
+LANG2_R64 = languages/apl/apl.r64 languages/aljabr/aljabr.r64 languages/forth/forth.r64 languages/masm/masm.r64 languages/snobol/snobol.r64
+$(BUILD)/c64.sym: data/names/c64.names tools/names.py common/rom.inc | $(BUILD)
+	python3 tools/names.py data/names/c64.names $@
+
 # BENCHMARKS (the user, 2026-12-13: "make more language demos. this time
 # in a folder "benchmarks""): each in FORTRAN, COBOL, APL and BASIC V2
 # (NAME, a PRG tokenized here; NAME.BAS its text, for CBASIC), docs/LANGUAGES.md

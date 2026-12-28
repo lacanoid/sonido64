@@ -1,0 +1,99 @@
+# SNOBOL
+
+A language for text: you describe what a piece of text looks like, a pattern, and SNOBOL finds it, takes it apart or replaces it.
+
+```
+X = 'ABRACADABRA'
+X 'CAD' = '-'
+OUTPUT = X
+ABRA-ABRA
+```
+
+A line without a number is done at once. With a number it is kept, for `RUN`:
+
+```
+10  LINE = 'NAME: ADA'
+20  LINE BREAK(':') . KEY ': ' REM . VALUE :F(BAD)
+30  OUTPUT = VALUE :(END)
+40 BAD OUTPUT = 'NO : IN IT'
+50 END
+```
+
+After the number and one blank comes the first column: a word there is a label, so a line without a label has two blanks.
+
+## Commands
+
+- `RUN`, `LIST`, `LIST 10-50`, `NEW`, `RENUM`.
+- `LOAD"F"`, `SAVE"F"`, `SAVE`, `DIR`, `DIR *`, `DRIVE 9`: files, `.SNO`.
+- `RUN"P"` runs another program, then comes back here.
+- `HELP`, `EXIT`.
+
+F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a program; if that does not help, RUN/STOP + RESTORE.
+
+After a run or an error the variables are still there: `OUTPUT = N` shows how far it got. Changing the program clears them.
+
+## A statement
+
+`LABEL SUBJECT PATTERN = NEW :S(YES)F(NO)`, each part may be left out.
+
+- `X = 'CAT'`: X is CAT now.
+- `X 'A'`: is there an A in X?
+- `X 'A' = 'U'`: the first A in X becomes a U. `X 'A' =` takes it out.
+- A statement **succeeds or fails**. `:S(L)` goes on at L if it succeeded, `:F(L)` if it failed, `:(L)` always. `:(END)` ends. At the prompt a failure prints `FAILED`.
+- `:($X)`: the label whose name is in X.
+- `*` in the first column: a note. `+` there: the line before goes on. `;` between two statements on a line.
+- Names: letters, digits, `.`, `_`, up to 24; small and capital letters are the same. A variable not used before is an empty text.
+
+## Values
+
+- Texts, in `'...'` or `"..."`; numbers from -8388608 to 8388607. A text of digits is a number where one is needed, and the other way round. An empty text counts as 0.
+- `A B`, a blank between: joined. `+ - * / **`: with blanks on both sides or on none. `*` is done before `/`: `12 / 2 * 3` is 2.
+- `$X`: the variable whose name is in X. `.X`: the name of X itself.
+- **Tables**: `T = TABLE()`, `T<'ANN'> = 5`. A number and a text are different keys. `[` and `]` work too.
+- **Arrays**: `A = ARRAY(10)`, `A<3>`; `ARRAY('3,4')`, `A<2,4>`; `ARRAY(10,'X')` fills it. Outside it, the statement fails.
+- `A = CONVERT(T,'ARRAY')`: a table's keys `A<I,1>` and values `A<I,2>`, in the order they came.
+
+## Patterns
+
+A text is a pattern: itself. Then:
+
+- `LEN(3)`: any 3 characters.
+- `ANY('AEIOU')`, `NOTANY('AEIOU')`: one that is, is not, one of these.
+- `SPAN('0123456789')`: as many of these as there are, at least one.
+- `BREAK(',')`: all up to one of these, perhaps nothing.
+- `REM`: all the rest.
+- `POS(0)`, `RPOS(0)`: only here, counted from the start, from the end.
+- `TAB(5)`, `RTAB(1)`: all up to here, counted from the start, from the end.
+- `P Q`: P, then Q. P, the bar (SHIFT and -), Q: P, or else Q.
+- `P . X`: what P took goes into X, once the whole pattern has matched.
+- Patterns are values: `WORD = SPAN(&UCASE)`, then `X WORD ' ' WORD`.
+
+A pattern may start anywhere in the text; with `&ANCHOR = 1` only at its start.
+
+A failed match goes back and tries the other ways. It stops with `?MATCH TOO LONG` after 20000 steps (`&MATCHLIMIT`).
+
+## Functions
+
+- `SIZE(S)`, `TRIM(S)` (blanks at the end off), `REVERSE(S)`, `DUPL(S,N)` (N times).
+- `REPLACE(S,'AB','XY')`: each A becomes X, each B Y.
+- `SUBSTR(S,FROM,N)`, `LPAD(S,N,C)`, `RPAD(S,N,C)`, `CHAR(65)`, `ORD('A')`.
+- Tests, which give an empty text or fail: `EQ NE LT LE GT GE` for numbers, `IDENT DIFFER` for any two values (5 and `'5'` differ), `LGT(A,B)` A after B in the alphabet, `INTEGER(X)`.
+- `DATATYPE(X)`, `CONVERT(X,'INTEGER')`, `CONVERT(X,'STRING')`.
+
+So `N = LT(N,10) N + 1 :S(LOOP)` counts to 10.
+
+## Files
+
+- `OUTPUT = X` prints a line, `X = INPUT` reads one from the keyboard; a `.` alone is the end: it fails.
+- `INPUT(.L,'STORY')`: from now on `L` is the next line of STORY each time it is used. It fails at the end, and at once if there is no such file.
+- `OUTPUT(.L,'NEW')`: each value given to `L` becomes a line of NEW. A file of that name is replaced. `OUTPUT(.L,'NEW','A')` adds at its end.
+- `ENDFILE(.L)` closes it. The end of the run closes all.
+- `'9:STORY'`: on drive 9. Four files at once. A line longer than 1000 comes in pieces.
+
+## Keywords
+
+`&UCASE` the capitals, `&LCASE` the small letters, `&ALPHABET` all 256 characters. `&TRIM = 1`: blanks at the end of what is read come off. `&STLIMIT = 1000` stops after so many statements, `&STCOUNT` counts them. `&MAXLNGTH`: the longest text, 8192.
+
+## Not yet
+
+`ARB`, `ARBNO`, `BAL`, `$` and `@` in patterns, `*X`, your own functions (`DEFINE`), regular expressions.

@@ -78,17 +78,28 @@ def benchmarks():
         text = ''.join((enc(l) if ext == 'apl' else l.upper() if ext == 'bas' else l) + '\r' for l in lines)
         open(os.path.join(d, os.path.basename(f)), 'wb').write(text.encode('latin-1'))
 
+def lines_of(lang, ext):
+    """disk/LANG/: its examples (LANG/examples/*.EXT), PETSCII lines; disk/LANG.md its manual"""
+    os.makedirs(os.path.join(DISK, lang), exist_ok=True)
+    for f in sorted(glob.glob(os.path.join(D, lang, 'examples', '*.' + ext))):
+        lines = open(f, encoding='ascii').read().strip('\n').split('\n')
+        open(os.path.join(DISK, lang, os.path.basename(f)), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
+    man = asc2pet.convert(open(os.path.join(D, lang, 'manual.md'), encoding='utf-8').read())
+    open(os.path.join(DISK, lang + '.md'), 'wb').write(man)
+
 def forth():
     """disk/forth/: FORTH's demos (forth/examples/*.fth), PETSCII lines
-    (upper case ASCII is PETSCII; \\ is the pound key, FORTH's \\); CAVE's in
+    (upper case ASCII is PETSCII; \\ is the pound key, FORTH's \\); CAVE's and LANDER's in
     disk/forth64/ (too big for FORTH128: not on the C128 disk)"""
     for d in ('forth', 'forth64'):
         os.makedirs(os.path.join(DISK, d), exist_ok=True)
     for f in sorted(glob.glob(os.path.join(D, 'forth', 'examples', '*.fth'))):
         lines = open(f, encoding='ascii').read().strip('\n').split('\n')
         n = os.path.basename(f)
-        d = os.path.join(DISK, 'forth64' if n.startswith('cave') else 'forth')
+        d = os.path.join(DISK, 'forth64' if n.startswith(('cave', 'lander', 'logo')) else 'forth')
         open(os.path.join(d, n), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
+    f = open(os.path.join(D, 'forth', 'examples', 'demos.lgo'), encoding='ascii').read().strip('\n')
+    open(os.path.join(DISK, 'forth64', 'demos.lgo'), 'wb').write((f + '\n').replace('\n', '\r').encode('ascii'))     # (LOGO's)
 
 def aljabr():
     """disk/aljabr/: ALJABR64's demos (aljabr/examples/*.alj) and its
@@ -125,6 +136,10 @@ def xbase():
     for f in sorted(glob.glob(os.path.join(D, 'xbase', 'examples', '*.xb64'))):
         open(os.path.join(d, os.path.basename(f)), 'wb').write(asc2pet.convert(open(f, encoding='ascii').read()))
     day = datetime.date(2026, 12, 26)
+    sys.path.insert(0, os.path.join(D, 'xbase'))
+    from tables import TABLES
+    for n, (fields, recs) in TABLES.items():
+        open(os.path.join(d, n + '.dbf'), 'wb').write(dbf.write(fields, recs, day))
     friends = [l.split(',') for l in """Ana Koval,Kranj,555-0142,19710403
 Marko Pec,Kranj,555-0177,19680921
 Eva Lipar,Ljubljana,555-0110,19850112
@@ -171,6 +186,8 @@ for tag, app, manual, pkl, ext in LANGS:
         refresh(tag, pkl, ext)
 people()
 forth()
+lines_of('masm', 'asm')
+lines_of('snobol', 'sno')
 aljabr()
 xbase()
 cbasic()

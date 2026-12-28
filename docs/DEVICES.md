@@ -20,6 +20,8 @@ How our programs deal with the hardware and the drives: interrupts and timing, t
 
 **The error channel.** After every command, open, load and save, read channel 15. Anything but `00` is shown on the status line as the drive gives it (`62,FILE NOT FOUND,00,00`). After a failed load too: it stops the drive's LED flashing. Call CLALL before reading it (a CLOSE to a missing drive leaves its file open in the KERNAL's table). No drive: `NO DRIVE 9`.
 
+**RUN/STOP ends a slow read** where the file is read through xdos64's `f_read` (`FE_STOP`, [FILEAPI.md](FILEAPI.md#the-shape)): the file closed, `STOPPED` on the status line, nothing half-read kept as if whole.
+
 **File names.** At most 16 characters; `" * , : = ? @` are refused (they mean something to the drive). Typed as in [GUI.md](GUI.md).
 
 **File types and extensions.**

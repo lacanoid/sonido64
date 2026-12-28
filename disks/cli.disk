@@ -20,7 +20,7 @@ prg vi128
 folder tools
 r64 read diskutil
 if DEV
-prg ultspeed
+prg ultspeed netspeed
 end
 folder tests
 prg hello oops tbuf

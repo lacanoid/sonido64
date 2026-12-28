@@ -25,11 +25,37 @@ TURNKEY "TK" MAIN           the same, MAIN run, then back
 
 ## What is built
 
-- **211 words**: 0.06's `FIND REFILL` (a program's own interpreter loop: CAVE's). Step 5's `AT-XY? COLOR? INK?` (read back). Step 4's `SAVE-SYSTEM NAME`, `TURNKEY NAME WORD`, `MAKE NAME WORD` (the name in quotes or not; left out, the source's name without `.FTH`; WORD left out, the newest word). Step 3's 55: `MOVE ACCEPT VALUE TO POSTPONE`; the screen `CLS PAGE AT-XY COLOR INK REVERS PLOT TEXT SCREEN@`; keys `KEY? GETKEY? JOY MOUSE K-F1`...`K-F8`; sound `NOTE SOUND QUIET VOLUME VOICE WAVE SFX SFX-TABLE`; `MS TIME&DATE TURBO TURBO? DOS" DS FREE RANDOM SYS`; the FILE words `R/O W/O R/W BIN OPEN-FILE CREATE-FILE CLOSE-FILE READ-FILE READ-LINE WRITE-FILE WRITE-LINE DELETE-FILE`; `RUN "NAME"`; `INCLUDE` 3 deep. Step 2's 148: step 1's 102 (the stack, arithmetic, comparisons, memory, output, `: ; CONSTANT VARIABLE IMMEDIATE [ ] LITERAL ' EXECUTE ( \`, `HEX DECIMAL WORDS`); the control words `IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO ?DO LOOP +LOOP I J LEAVE UNLOOP RECURSE`; `CREATE DOES> >BODY`; `." S" ABORT" ABORT .( COUNT WORD CHAR [CHAR] ['] .R FILL TICKS`; `SEE FORGET`; `EDIT OK LIST RUN LOAD SAVE INCLUDE DIR DRIVE NEW RENUM HELP BYE`.
+- **212 words**: 0.08's `VLIST` (`WORDS`). 0.06's `FIND REFILL` (a program's own interpreter loop: CAVE's). Step 5's `AT-XY? COLOR? INK?` (read back). Step 4's `SAVE-SYSTEM NAME`, `TURNKEY NAME WORD`, `MAKE NAME WORD` (the name in quotes or not; left out, the source's name without `.FTH`; WORD left out, the newest word). Step 3's 55: `MOVE ACCEPT VALUE TO POSTPONE`; the screen `CLS PAGE AT-XY COLOR INK REVERS PLOT TEXT SCREEN@`; keys `KEY? GETKEY? JOY MOUSE K-F1`...`K-F8`; sound `NOTE SOUND QUIET VOLUME VOICE WAVE SFX SFX-TABLE`; `MS TIME&DATE TURBO TURBO? DOS" DS FREE RANDOM SYS`; the FILE words `R/O W/O R/W BIN OPEN-FILE CREATE-FILE CLOSE-FILE READ-FILE READ-LINE WRITE-FILE WRITE-LINE DELETE-FILE`; `RUN "NAME"`; `INCLUDE` 3 deep. Step 2's 148: step 1's 102 (the stack, arithmetic, comparisons, memory, output, `: ; CONSTANT VARIABLE IMMEDIATE [ ] LITERAL ' EXECUTE ( \`, `HEX DECIMAL WORDS`); the control words `IF ELSE THEN BEGIN UNTIL AGAIN WHILE REPEAT DO ?DO LOOP +LOOP I J LEAVE UNLOOP RECURSE`; `CREATE DOES> >BODY`; `." S" ABORT" ABORT .( COUNT WORD CHAR [CHAR] ['] .R FILL TICKS`; `SEE FORGET`; `EDIT OK LIST RUN LOAD SAVE INCLUDE DIR DRIVE NEW RENUM HELP BYE`.
 - **Errors**: step 1's, and `?UNBALANCED` (a control word not closed at `;`), `?BREAK` (RUN/STOP in a loop), `?NOT CREATED`, `?PROTECTED` (`FORGET` of a kernel word), `?MISSING ;`, `?INCLUDES TOO DEEP`, `?NOT A VALUE`, `?WORDS LOST` (after `RUN "NAME"`), `?NO NAME`, `?NOT IN THE SOURCE`, `?NEEDS THE INTERPRETER: SEE IN Y` (MAKE: a word of the interpreter's, or `$xxxx`, called from a kept word), `?NOT SAVED`; during `RUN` with the line (`IN 20`), during `INCLUDE` with the file's (`IN LIB.FTH 2`).
 - **F keys**: F1 RUN, F2 DIR, F3 LIST, F4 EDIT or OK, F5 LOAD, F6 MAKE, F7 HELP, F8 SAVE.
-- **Demos** (`examples/`, the disk's FORTH folder): HELLO, TABLES, PRIMES; FIZZBUZZ, BASES, BOX, DICE; HANOI, LIFE, JUKEBOX (the SID, then KLING's effects from `GAME.SN64`), RPN, MANDEL, SORT; SKETCH (a PETSCII paint program: the mouse, a joystick or the keys), NOTES (a `.TXT` written and read back); **CAVE** (a text adventure in three more files, C64 only: [FORTH.md](../../docs/FORTH.md#cave)). **Benchmarks** (`../benchmarks/*.fth`): LOOP, SIEVE, MULT, FILL; `INCLUDE FILL`.
+- **Demos** (`examples/`, the disk's FORTH folder): HELLO, TABLES, PRIMES; FIZZBUZZ, BASES, BOX, DICE; HANOI, LIFE, JUKEBOX (the SID, then KLING's effects from `GAME.SN64`), RPN, MANDEL, SORT; SKETCH (a PETSCII paint program: the mouse, a joystick or the keys), NOTES (a `.TXT` written and read back); **CAVE** (a text adventure in three more files, C64 only: [FORTH.md](../../docs/FORTH.md#cave)); **LANDER** (a moon lander: a sprite, a random landscape, fixed point, the SID, a joystick or the keys, C64 only: [FORTH.md](../../docs/FORTH.md#lander)); **LOGO** (a turtle language with its own prompt, C64 only: [below](#logo)). **Benchmarks** (`../benchmarks/*.fth`): LOOP, SIEVE, MULT, FILL; `INCLUDE FILL`.
 - `\` is the £ key (PETSCII $5C).
+
+## LOGO
+
+`logo.prg` starts it. A turtle draws on the picture; below are six lines of text, where you type after the `?`.
+
+```
+FD 50                       forward 50 steps
+RT 90                       turn right 90 degrees
+REPEAT 4 [FD 50 RT 90]      a square
+TO SQUARE :SIZE             teach it a word (the prompt is now >)
+REPEAT 4 [FD :SIZE RT 90]
+END                         SQUARE DEFINED
+SQUARE 30                   use it
+REPEAT 12 [SQUARE 40 RT 30]
+LOAD "DEMOS                 ready drawings; DEMO shows them all
+```
+
+| | |
+| --- | --- |
+| The turtle | `FD BK LT RT` (`FORWARD BACK LEFT RIGHT`), `PU PD` (`PENUP PENDOWN`), `HOME`, `CS` (`CLEARSCREEN`), `HT ST` (`HIDETURTLE SHOWTURTLE`), `SETXY x y`, `SETX SETY`, `SETH` (`SETHEADING`), `XCOR YCOR HEADING`, `SETPC` (`PENCOLOR`) and `SETBG` with a colour 0-15 |
+| Words of your own | `TO ... END`, `STOP`, `OUTPUT` (`OP`); `PO "NAME` lists one, `POTS` their titles, `EDIT "NAME` changes one (RETURN on every line, to `END`), `ERASE "NAME` |
+| Values | `MAKE "X 10`, `:X`; `+ - * / ( )`, `REMAINDER`, `RANDOM 6` (0 to 5); whole numbers, -32767 to 32767 |
+| Doing | `REPEAT`, `IF :X < 5 [ ]`, `IFELSE test [ ] [ ]`, `= < >`, `AND OR NOT`, `PRINT` (`PR`), `WAIT` (sixtieths of a second) |
+| The rest | `SAVE "FILE`, `LOAD "FILE` (`.LGO`, text), `CT` clears the text, `TS` or F1 all text, `SS` or F3 the picture, `HELP`, `BYE`; RUN/STOP stops; `;` starts a remark |
+
+0 0 is the middle, the picture 320 by 152. Over an edge the turtle comes in on the other side. How it is made: [FORTH.md](../../docs/FORTH.md#logo).
 
 ## How it works
 
@@ -38,14 +64,14 @@ Subroutine threaded: a colon word is `JSR`s ending in `RTS` (a `JSR` last become
 | C64 | |
 | --- | --- |
 | mkgo's part (`;@FIX`), first: a made program's loader | $0801-$0974 |
-| the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, comp.asm's file helpers, up to `rtend` | $0974-$2D6C |
-| the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $6E9C, not in the file | $2D6C-$7207 |
-| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $7207-$BF00 (19704 bytes free) |
+| the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, comp.asm's file helpers, up to `rtend` | $0974-$2D82 |
+| the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $C000 (0.08), not in the file | $2D82-$7181 |
+| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $7181-$BF00 (19838 bytes free) |
 | free | $BF00-$BFEF |
 | the line typed (TIB) | $0200 (88 characters) |
 | zero page | $02-$2E FORTH's and the editor's, $30-$8F the data stack ($02-$8F kept and given back) |
 
-FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4303, the kernel to $8886, **13945 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64); `COLOR` sets the VDC's background on 80 columns. The source stays in bank 0 (bank 1, as COBOL128's: later).
+FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4319, the kernel to $8A9E, **13409 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64); `COLOR` sets the VDC's background on 80 columns. The source stays in bank 0 (bank 1, as COBOL128's: later).
 
 **A made program** ([FORTH.md](../../docs/FORTH.md#as-built-step-5-forth-005)): the head and mkgo's part, the runtime's groups the program needs (fthbuild.py's table: 602 groups and what each needs), the code of each word kept (no headers), then a table (each piece's address and length). `mkgo` puts each piece back where it was (no relocation: the last first, each from its end), then runs the word. Ends as INFO when it only printed, through `sys_quit` when it used the screen, the SID or the mouse.
 
@@ -56,4 +82,5 @@ FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4303, the ke
 | `forth.asm` | the kernel; `;@ NAME FLAGS` before each word's code (I immediate, L inline) |
 | `fthbuild.py` | the build: `python3 fthbuild.py` makes `forth.r64` (FORTH.R64, 104 blocks) and `build.lbl` (VICE's labels), `python3 fthbuild.py c128` `forth128.prg` (106 blocks) and `build128.lbl`, from forth.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed), and MAKE's table of the runtime's groups; `;@IA` and `;@RT` mark forth.asm's parts, the RT ones first; it checks the runtime never names the rest |
 | `tests.py`, `tests_run64.py` | 362 tests (CAVE played from start to ending, and as a turnkey; MAKE's programs run with all not kept a BRK: shaken, `VARIABLE VALUE DOES> CREATE` data, strings, `RECURSE`, errors, the refusals; `SAVE-SYSTEM` reloaded, `TURNKEY`; the words, the control words, `DOES>`, `SEE`'s output, the errors; the editor, `RUN`, `LOAD SAVE INCLUDE`, nested `INCLUDE`, the FILE words on the simulated disk, the arguments, the source moving; the SID's and the screen's bytes; 9 demos) and the run64 conventions (made, saved and turnkey files' heads, the zero page and NMI given back), on `../sim.py` |
-| `examples/*.fth` | the demos (`../make_disks.py` puts them in `../disk/forth/`, CAVE's in `../disk/forth64/`, CR line ends) |
+| `examples/*.fth` | the demos (`../make_disks.py` puts them in `../disk/forth/`, CAVE's, LANDER and LOGO in `../disk/forth64/`, CR line ends) |
+| `mkdemo.py` | `mkdemo.py NAME WORD`: an example compiled in the simulator and made a program, `../disk/forth64/name.prg` (LANDER, LOGO) |

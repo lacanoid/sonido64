@@ -167,7 +167,7 @@ ps_start:
         ldx #DNAME_LEN-1        ; the same disk?
 :       lda dname,x
         cmp PS_BUF+PB_DNAME,x
-        bne @top
+        bne @other
         dex
         bpl :-
         .if MB_CFG_TEXT
@@ -175,17 +175,13 @@ ps_start:
         .endif
         jsr ps_pick
         jmp ps_done
-@top:   ldx drive               ; another disk, a path gone: the top
-        lda nav_d,x
-        pha
-        jsr ps_clr
-        pla
-        beq @seen               ; (another disk's top: read just now)
+@top:   jsr ps_clr              ; the path gone: the top
         jsr ps_root
 @rd:    jsr read_dir
         jmp ps_done
-@seen:  jsr rd_view             ; (from the list kept: a new build's name
-        jmp ps_done             ;  had it read twice, 0.86)
+@other: jsr ps_cls              ; another disk (a new build: its name), but
+        jsr rd_view             ;  the path is there: its list, from the one
+        jmp ps_done             ;  kept (it was read twice before 0.86)
 @bad:   lda mb_drive            ; no drive: Minibench's own, its top
         sta drive
         jsr ps_clr
@@ -240,13 +236,14 @@ fd_upv: lda fd_ff
 
         .if MB_PERSIST
 ; ps_clr: the drive's top (sel, top, the view, no fake folder, no levels)
-ps_clr: lda #0
+ps_clr: ldx drive
+        lda #0
+        sta nav_d,x
+ps_cls: lda #0                  ; (the place in the list only)
         sta sel
         sta top
         sta vflip
         sta fd_ff
-        ldx drive
-        sta nav_d,x
         rts
         .endif
 

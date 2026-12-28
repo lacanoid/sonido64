@@ -84,6 +84,9 @@ co1:    STA DEV
         STA LSP
         STA LSPB
         STA BOFF
+        STA NGET
+        STA GPN
+        STA MSGF
         LDX #7
 co2:    LDA date0,X
         STA TODAY,X
@@ -379,6 +382,9 @@ progoff: LDA #0
         STA LSP
         STA LSPB
         .movi TOPMEM,PTOP
+dropget: LDA #0                 ; the GETs waiting for READ, gone
+        STA NGET
+        STA GPN
         RTS
 
 ; ---------------- reading text ----------------
@@ -619,6 +625,10 @@ koff:   .byte "OFF",0
 kon:    .byte "ON",0
 ksay:   .byte "SAY",0
 kcase:  .byte "CASE",0
+kget:   .byte "GET",0
+kgets:  .byte "GETS",0
+kpict:  .byte "PICTURE",0
+krange: .byte "RANGE",0
 
 ; ---------------- a statement ----------------
 exec:   LDA #<LINE
@@ -1613,11 +1623,11 @@ ead2:   PHA
         STA B3
         LDA VA
         CMP VB
-        BNE erl12
+        BNE edat
         CMP #'C'
         BEQ ead4
         CMP #'N'
-        BNE erl12
+        BNE edat
         LDA B3
         CMP #'+'
         BNE ead3
@@ -1660,6 +1670,284 @@ ead6:   STX B2
         JSR tfill
         JMP ead1
 toolong: .err "TEXT TOO LONG"
+; dates: D + N, N + D, D - N: a date; D - D: the days between. A blank date
+; stays blank, and is no days from any
+edat:   LDA VA
+        CMP #'D'
+        BEQ edt3
+        CMP #'N'
+        BNE edt2
+        LDA VB
+        CMP #'D'
+        BNE edt2
+        LDA B3
+        CMP #'+'
+        BNE edt2
+        LDX #7                  ; N + D: turned round
+edt1:   LDA VA,X
+        LDY VB,X
+        STY VA,X
+        STA VB,X
+        DEX
+        BPL edt1
+        BMI edt4
+edt2:   JMP typerr
+edt3:   LDA VB
+        CMP #'D'
+        BEQ edt7
+        CMP #'N'
+        BNE edt2
+edt4:   LDX #VB                 ; whole days
+edt5:   LDA VB+7
+        BEQ edt6
+        JSR div10
+        JMP edt5
+edt6:   LDX #VA
+        JSR d2n
+        BCS edt9
+        LDA B3
+        CMP #'+'
+        BNE edt6a
+        JSR nadd
+        JMP edt6b
+edt6a:  JSR nsub
+edt6b:  JSR n2d
+edt9:   JMP ead1
+edt7:   LDA B3
+        CMP #'-'
+        BNE edt2
+        LDX #VA
+        JSR d2n
+        BCS edt8
+        LDX #VB
+        JSR d2n
+        BCS edt8
+        JSR nsub
+        JMP ead1
+edt8:   LDA #0
+        TAX
+        JSR u16
+        JMP ead1
+; d2n: X = VA or VB, a date -> its day's number, 1 March of the year 0 being
+; 0 (the year begins in March: the leap day is its last). C set: blank
+DDAY    = DIG+8                 ; 3 bytes
+DYR     = DIG+11                ; 2
+DCNT    = DIG+13
+d2n:    STX B2
+        LDA 2,X
+        STA SP1
+        LDA 3,X
+        STA SP1+1
+        LDY #7
+dtn1:   LDA (SP1),Y
+        STA DIG,Y
+        DEY
+        BPL dtn1
+        CMP #'0'
+        BCS dtn2
+        SEC                     ; (blank)
+        RTS
+dtn2:   LDA #0
+        STA DDAY+1
+        STA DDAY+2
+        STA DYR+1
+        LDX #2                  ; the year
+        JSR two10
+        STA DYR
+        LDX #0
+        JSR two10
+        TAY
+        BEQ dtn4
+dtn3:   CLC
+        LDA DYR
+        ADC #100
+        STA DYR
+        BCC dtn3a
+        INC DYR+1
+dtn3a:  DEY
+        BNE dtn3
+dtn4:   LDX #6
+        JSR two10
+        SEC
+        SBC #1
+        BCC dtnbad
+        STA DDAY
+        LDX #4
+        JSR two10
+        BEQ dtnbad
+        CMP #13
+        BCS dtnbad
+        CMP #3
+        BCS dtn5
+        ADC #12                 ; January, February: the year before's
+        TAY
+        LDA DYR
+        BNE dtn4a
+        LDA DYR+1
+        BEQ dtnbig
+        DEC DYR+1
+dtn4a:  DEC DYR
+        TYA
+dtn5:   SEC
+        SBC #3
+        TAX
+        CLC
+        LDA DDAY
+        ADC mthlo,X
+        STA DDAY
+        LDA #0
+        ADC mthhi,X
+        STA DDAY+1
+        LDY #0                  ; the years: 400, 100, 4, 1
+dtn6:   SEC
+        LDA DYR
+        SBC cyc,Y
+        TAX
+        LDA DYR+1
+        SBC cyc+1,Y
+        BCC dtn7
+        STA DYR+1
+        STX DYR
+        CLC
+        LDA DDAY
+        ADC cyc+2,Y
+        STA DDAY
+        LDA DDAY+1
+        ADC cyc+3,Y
+        STA DDAY+1
+        LDA DDAY+2
+        ADC cyc+4,Y
+        STA DDAY+2
+        JMP dtn6
+dtn7:   TYA
+        CLC
+        ADC #6
+        TAY
+        CPY #24
+        BNE dtn6
+        LDX B2
+        LDA #'N'
+        STA 0,X
+        LDA DDAY
+        STA 1,X
+        LDA DDAY+1
+        STA 2,X
+        LDA DDAY+2
+        STA 3,X
+        LDA #0
+        STA 4,X
+        STA 5,X
+        STA 6,X
+        STA 7,X
+        CLC
+        RTS
+dtnbad: JMP sdt8
+dtnbig: JMP toobig
+; n2d: VA, a day's number -> its date
+n2d:    LDA VA+4
+        ORA VA+5
+        ORA VA+6                ; (below 0 too)
+        BNE dtnbig
+        STA DYR
+        STA DYR+1
+        TAY
+        LDX #2
+ntd1:   LDA VA+1,X
+        STA DDAY,X
+        DEX
+        BPL ntd1
+ntd2:   LDA cyc+5,Y             ; (at most: 3 centuries of 4, 3 years of 4)
+        STA DCNT
+ntd3:   LDA DCNT
+        BEQ ntd5
+        DEC DCNT
+        SEC
+        LDA DDAY
+        SBC cyc+2,Y
+        PHA
+        LDA DDAY+1
+        SBC cyc+3,Y
+        TAX
+        LDA DDAY+2
+        SBC cyc+4,Y
+        BCC ntd4
+        STA DDAY+2
+        STX DDAY+1
+        PLA
+        STA DDAY
+        CLC
+        LDA DYR
+        ADC cyc,Y
+        STA DYR
+        LDA DYR+1
+        ADC cyc+1,Y
+        STA DYR+1
+        JMP ntd3
+ntd4:   PLA
+ntd5:   TYA
+        CLC
+        ADC #6
+        TAY
+        CPY #24
+        BNE ntd2
+        LDX #12                 ; the month, March 0
+ntd6:   DEX
+        LDA DDAY
+        CMP mthlo,X
+        LDA DDAY+1
+        SBC mthhi,X
+        BCC ntd6
+        LDA DDAY
+        SBC mthlo,X
+        STA DDAY
+        INC DDAY
+        TXA
+        CLC
+        ADC #3
+        CMP #13
+        BCC ntd7
+        SBC #12
+        INC DYR
+        BNE ntd7
+        INC DYR+1
+ntd7:   STA DDAY+1
+        LDA DYR
+        CMP #<10000
+        LDA DYR+1
+        SBC #>10000
+        BCS dtnbig
+        LDA #8
+        JSR talloc
+        LDA #'D'
+        STA VA
+        LDY #0                  ; the year / 100
+ntd8:   SEC
+        LDA DYR
+        SBC #100
+        TAX
+        LDA DYR+1
+        SBC #0
+        BCC ntd9
+        STA DYR+1
+        STX DYR
+        INY
+        BNE ntd8
+ntd9:   TYA
+        JSR tim2
+        LDA DYR
+        JSR tim2
+        LDA DDAY+1
+        JSR tim2
+        LDA DDAY
+        JMP tim2                ; (two digits; Z2 on)
+; years, their days, how many at most
+cyc:    .byte <400,>400,$B1,$3A,$02,255
+        .byte 100,0,<36524,>36524,0,3
+        .byte 4,0,<1461,>1461,0,255
+        .byte 1,0,<365,>365,0,3
+; the days before a month, from March
+mthlo:  .byte 0,31,61,92,122,153,184,214,245,<275,<306,<337
+mthhi:  .byte 0,0,0,0,0,0,0,0,0,>275,>306,>337
 ; talloc: a text of A bytes in the temporary room: VA it, Z2 its place
 talloc: STA VA+1
         LDA #'C'
@@ -1868,26 +2156,32 @@ enm3:   STY SL1
         JSR ntext
         BCS eprsyn
         RTS
+; mname: after getname, A what follows: M->NAME: C set, NAME the variable's
+mname:  CMP #'-'
+        BNE mnm8
+        INY
+        LDA (TP),Y
+        CMP #'>'
+        BNE mnm8
+        LDA NAME+1
+        BNE mnm8
+        LDA NAME
+        CMP #'M'
+        BNE mnm8
+        LDA #2
+        JSR addtp
+        JSR getname
+        BCC mnm9
+        RTS
+mnm9:   JMP synerr
+mnm8:   CLC
+        RTS
 ename:  JSR getname
         BCC eprsyn
         JSR skipsp
         CMP #'('
         JEQ efunc
-        CMP #'-'                ; M->NAME: the variable
-        BNE enx2
-        INY
-        LDA (TP),Y
-        CMP #'>'
-        BNE enx2
-        LDA NAME+1
-        BNE enx2
-        LDA NAME
-        CMP #'M'
-        BNE enx2
-        LDA #2
-        JSR addtp
-        JSR getname
-        BCC eprsyn
+        JSR mname
         BCS enx3
 enx2:   JSR findfld
         BCC enx3
@@ -4116,7 +4410,8 @@ frm4:   LDA FI
 frm5:   CMP #FROWS
         BEQ frm0
         BNE frm1
-frmq:   LDA APPF
+frmq:   JSR stopup
+        LDA APPF
         BPL frmq9
         JSR recempty
         BCC frmq9
@@ -4194,7 +4489,8 @@ fdw4:   LDA FJ
         CMP NF
         BEQ fdw9
         JSR setfj
-        JSR frow
+        JSR frmpl
+        LDA EROW
         LDY #0
         JSR at
         LDY #0
@@ -4233,12 +4529,17 @@ sfj1:   ASL
         ADC #>FLD
         STA FP0+1
         RTS
-frow:   LDA FJ                  ; its row
+frmpl:  LDA FJ                  ; its place in the form
         CMP #FROWS
         BCC frw1
         SBC #FROWS
 frw1:   CLC
         ADC #2
+        STA EROW
+        LDA #FCOL
+        STA ECOL
+        LDA #FWID
+        STA EWID
         RTS
 ; ebload: field FP0's text -> EB, EW its width (a date's 10, with -)
 ebload: JSR colw
@@ -4246,7 +4547,10 @@ ebload: JSR colw
         JSR colw
         LDA B3
         STA EW
+        LDA #0
+        STA EPL
         JSR fldtxt
+        STA ETYP
         CMP #'D'
         BEQ ebl3
         LDY #0
@@ -4272,10 +4576,10 @@ ebl6:   LDA (SP1),Y
         CPY #8
         BNE ebl4
 ebl9:   RTS
-; ebdraw: EB from EOFS on row frow: 28 columns at most, EREV $80 reversed,
-; the cursor at EPOS the other way
-ebdraw: JSR frow
-        LDY #FCOL
+; ebdraw: EB from EOFS on at EROW, ECOL: EWID columns at most, EREV $80
+; reversed, the cursor at EPOS the other way
+ebdraw: LDA EROW
+        LDY ECOL
         JSR rt_scrad
         LDY #0
         LDX EOFS
@@ -4291,7 +4595,7 @@ ebd1:   CPX EW
 ebd2:   STA (PTR),Y
         INX
         INY
-        CPY #FWID
+        CPY EWID
         BNE ebd1
 ebd9:   RTS
 p2scr:  CMP #$40                ; PETSCII -> a screen code
@@ -4306,40 +4610,62 @@ p2s9:   RTS
 fielded: LDA FI
         STA FJ
         JSR setfj
+        JSR frmpl
         JSR ebload
         LDA #0
+        STA EMODE
+        STA EPRE
+; edcore: the field in EB (EW, ETYP, EPO/EPL, its place), EMODE whose
+edcore: LDA #0
         STA EPOS
         STA EOFS
         STA ECHG
-        LDA #$80
-        STA EREV
-fde1:   LDA EPOS                ; the cursor in the window
+        LDX #$80
+        STX EREV
+        LDX EPRE                ; (a key typed on it empties it)
+        BEQ edc1
+        LDA #1
+edc1:   STA EFR
+        LDX #$FF
+        JSR nextpl              ; the first place to type in
+        LDA EMODE
+        BEQ fde1b
+        LDA ETYP
+        CMP #'N'
+        BNE fde1b
+        JSR ejust               ; a number: from the left
+        LDA EMODE
+        CMP #2
+        BNE fde1b
+        STA EFR
+        BEQ fde1b
+fde1:   LDA #0
+        STA EFR
+fde1b:  LDA EPOS                ; the cursor in the window
         CMP EOFS
         BCS fde2
         STA EOFS
 fde2:   SEC
         LDA EPOS
         SBC EOFS
-        CMP #FWID
+        CMP EWID
         BCC fde3
         INC EOFS
         BNE fde2
 fde3:   JSR ebdraw
-fde4:   JSR GETIN
-        CMP #0
-        BEQ fde4
+fde4:   JSR ekey
         CMP #13
-        BEQ fdleav
+        BEQ fdlvj
         CMP #3
-        BEQ fdleav
+        BEQ fdlvj
         CMP #17
-        BEQ fdleav
+        BEQ fdlvj
         CMP #$91
-        BEQ fdleav
+        BEQ fdlvj
         CMP #$86
-        BEQ fdleav
+        BEQ fdlvj
         CMP #$87
-        BEQ fdleav
+        BEQ fdlvj
         CMP #$1D
         BEQ fdrgt
         CMP #$9D
@@ -4348,38 +4674,44 @@ fde4:   JSR GETIN
         BNE fde5
         LDA #0
         STA EPOS
-        BEQ fde1
+        LDX #$FF
+        JSR nextpl
+        JMP fde1
+fdlvj:  JMP fdleav
 fde5:   CMP #$14
         BEQ fddel
         CMP #$94
         BEQ fdins
         CMP #$93
         BEQ fdclr
-        CMP #32
+        JSR isprt
         BCC fde4
-        CMP #$80
-        BCC fde6
-        CMP #$A0
-        BCC fde4
-        BNE fde6
-        LDA #32                 ; (SHIFT + SPACE)
-fde6:   JSR p2a
         LDX EPOS
+        JSR picok
+        BCC fde4
+        LDX EFR
+        BEQ fde6
+        PHA
+        JSR eclr
+        PLA
+fde6:   LDX EPOS
         STA EB,X
         INC ECHG
+        BNE fdrgt
+        INC ECHG
 fdrgt:  LDX EPOS
-        INX
-        CPX EW
-        BCS fde1a
-        STX EPOS
-fde1a:  JMP fde1
-fdlft:  LDX EPOS
-        BEQ fde1a
-        DEC EPOS
+        JSR nextpl
         JMP fde1
-fddel:  LDX EPOS                ; the one before the cursor out
-        BEQ fde1a
-        DEC EPOS
+fdlft:  JSR prevpl
+        JMP fde1
+fddel:  JSR prevpl              ; the one before the cursor out
+        BCC fde1a
+        JSR picmix
+        BCC fdd0
+        LDA #32                 ; (between a PICTURE's signs: a space there)
+        STA EB,X
+        BNE fdd3
+fdd0:   INX
 fdd1:   CPX EW
         BEQ fdd2
         LDA EB,X
@@ -4388,9 +4720,12 @@ fdd1:   CPX EW
         BNE fdd1
 fdd2:   LDA #32
         STA EB-1,X
-        INC ECHG
-        JMP fde1
-fdins:  LDX EW                  ; a space in at the cursor
+fdd3:   LDA #1
+        STA ECHG
+fde1a:  JMP fde1
+fdins:  JSR picmix
+        BCS fde1a
+        LDX EW                  ; a space in at the cursor
 fdi1:   DEX
         CPX EPOS
         BEQ fdi2
@@ -4399,42 +4734,266 @@ fdi1:   DEX
         JMP fdi1
 fdi2:   LDA #32
         STA EB,X
-        INC ECHG
-        JMP fde1
-fdclr:  LDX EW
+        BNE fdd3
+fdclr:  JSR eclr
+        JMP fdd3
+; eclr: EB emptied but for a PICTURE's signs, the cursor first
+eclr:   LDX EW
+ecl1:   DEX
+        JSR picpl
+        BCC ecl2
         LDA #32
-fdc4:   STA EB-1,X
-        DEX
-        BNE fdc4
+        STA EB,X
         STX EPOS
-        INC ECHG
-        JMP fde1
+ecl2:   CPX #0
+        BNE ecl1
+        RTS
+; nextpl: EPOS the next place to type in after X (none: as it is); prevpl:
+; the one before EPOS, X it (C clear: none)
+nextpl: INX
+        CPX EW
+        BCS npl9
+        JSR picpl
+        BCC nextpl
+        STX EPOS
+npl9:   RTS
+prevpl: LDX EPOS
+ppl1:   CPX #0
+        CLC
+        BEQ npl9
+        DEX
+        JSR picpl
+        BCC ppl1
+        STX EPOS
+        RTS
+; pich: the PICTURE's sign for column X (X: anything; @!: all of them)
+pich:   LDA ETYP
+        CMP #'D'
+        BEQ pchd
+        CMP #'C'
+        BNE pch8
+        LDA EPL
+        BEQ pch8
+        LDY EPO
+        LDA GPIC,Y
+        CMP #'@'
+        BEQ pch1
+        TXA
+        CLC
+        ADC EPO
+        TAY
+        LDA GPIC,Y
+        JMP upc
+pch1:   LDA GPIC+1,Y
+        JMP upc
+pch8:   LDA #'X'
+        RTS
+pchd:   LDA #'-'                ; a date: YYYY-MM-DD
+        CPX #4
+        BEQ pch9
+        CPX #7
+        BEQ pch9
+        LDA #'9'
+pch9:   RTS
+; picpl: C set: column X is typed in, not a sign of the PICTURE's own (A)
+picpl:  JSR pich
+        LDY #PCHN-1
+ppc1:   CMP pchars,Y
+        BEQ ppc9                ; (C set)
+        DEY
+        BPL ppc1
+        CLC
+ppc9:   RTS
+pchars: .byte "X9#AN!"
+PCHN   = 6
+; picmix: C set: the PICTURE is not the same sign all along (X kept)
+picmix: TXA
+        PHA
+        LDX #0
+        JSR pich
+        STA B0
+pmx1:   INX
+        CPX EW
+        CLC
+        BEQ pmx9
+        JSR pich
+        CMP B0
+        BEQ pmx1
+        SEC
+pmx9:   PLA
+        TAX
+        RTS
+; isprt: C set: the key A is a character: A in ASCII
+isprt:  CMP #32
+        BCC ipt8
+        CMP #$80
+        BCC ipt7
+        CMP #$A0
+        BCC ipt8
+        BNE ipt7
+        LDA #32                 ; (SHIFT + SPACE)
+ipt7:   JSR p2a
+        SEC
+        RTS
+ipt8:   CLC
+        RTS
+; picok: C set: the character A may stand in column X (A: as it goes in)
+picok:  STA B1
+        LDA ETYP
+        LDY #'9'                ; (a date's -s: passed over)
+        CMP #'D'
+        BEQ pok1
+        LDX EMODE               ; (the form: anything, tried when it is left)
+        BEQ pok9
+        LDX EPOS
+        LDY #'#'
+        CMP #'N'
+        BEQ pok1
+        CMP #'L'
+        BEQ pokl
+        JSR pich
+        TAY
+pok1:   LDA B1
+        CMP #32
+        BEQ pok9
+        CPY #'X'
+        BEQ pok9
+        CPY #'!'
+        BEQ pok7
+        CPY #'A'
+        BEQ poka
+        CPY #'N'
+        BEQ pokn
+        CMP #'0'                ; 9 #: digits
+        BCC pok2
+        CMP #':'
+        BCC pok9
+pok2:   CPY #'9'
+        BEQ pok8
+        CMP #'-'
+        BEQ pok9
+        CMP #'.'
+        BEQ pok9
+pok8:   CLC
+        RTS
+pokl:   LDA B1                  ; T F Y N
+        JSR upc
+        LDY #3
+pokl1:  CMP plets,Y
+        BEQ pok10
+        DEY
+        BPL pokl1
+        BMI pok8
+pok7:   JSR upc
+        STA B1
+pok9:   LDA B1
+pok10:  SEC
+        RTS
+pokn:   CMP #':'                ; a letter or a digit
+        BCS poka
+        CMP #'0'
+        BCS pok9
+        BCC pok8
+poka:   CMP #'_'
+        BEQ pok8
+        JSR isal
+        BCS pok9
+        BCC pok8
+plets:  .byte "TFYN"
+; ejust: EB's spaces at its start to its end
+ejust:  LDA #0
+        STA B1
+ejs1:   LDA EB
+        CMP #32
+        BNE npl9b
+        LDX #0
+ejs2:   INX
+        CPX EW
+        BEQ ejs3
+        LDA EB,X
+        STA EB-1,X
+        BCC ejs2
+ejs3:   LDA #32
+        STA EB-1,X
+        INC B1
+        LDA B1
+        CMP EW
+        BNE ejs1
+npl9b:  RTS
+; ekey: a key (EPRE first); a message on row 24 goes with it
+ekey:   LDA EPRE
+        BNE eky3
+eky1:   JSR GETIN
+        CMP #0
+        BEQ eky1
+        LDX MSGF
+        BEQ eky4
+        LDY #39
+eky2:   LDX MSAV,Y
+        PHA
+        TXA
+        STA SCREEN+960,Y
+        PLA
+        DEY
+        BPL eky2
+eky3:   LDX #0
+        STX EPRE
+        STX MSGF
+eky4:   RTS
+; stopup: until RUN/STOP is up again (a program would end by it)
+stopup: JSR STOP
+        BEQ stopup
+        RTS
 ; a key that leaves the field: the text into it; one that does not go in
-; (a number, a date): the field stays, its text red-free but the cursor at
-; its start
+; (a number, a date): the field stays, a message says why. RUN/STOP in
+; BROWSE and READ: as it was
 fdleav: STA EKEY
-        LDA ECHG
+        LDX EMODE
+        BEQ fdl1b
+        CMP #3
         BEQ fdl8
+fdl1b:   LDA ECHG
+        BEQ fdl8
+        .movi TBUF,TSP
         LDA #<EB
         STA SP1
         LDA #>EB
         STA SP1+1
         LDA EW
         STA SL1
-        LDY #FE_TYP
-        LDA (FP0),Y
+        LDA ETYP
         CMP #'N'
         BNE fdl3
-        JSR blankeb             ; (an empty number stays empty)
-        BCS fdl5
         JSR ntext
         BCS fdlbad
-        JSR setfld
+        JSR inrange
         BCS fdlbad
-        BCC fdl8
+        JSR isvar
+        BCS fdl2b
+        JSR blankeb             ; (an empty number stays empty)
+        BCS fdlemp
+        BCC fdl6
+fdl2b:   LDA EPL                 ; a variable: as the PICTURE has room
+        BEQ fdl6
+        JSR push
+        JSR picnum
+        JSR fmtw
+        ROR EFIT
+        LDX #VA
+        JSR popx
+        BIT EFIT
+        BMI fdlbad
+        LDX #VA
+        LDA FD
+        JSR nround
+        JMP fdl6
 fdl3:   CMP #'L'
         BNE fdl4
-        LDA EB
+        JSR blankeb
+        BCC fdl3b
+        JSR isvar
+        BCC fdlemp
+fdl3b:  LDA EB
         JSR upc
         LDX #1
         CMP #'T'
@@ -4447,7 +5006,6 @@ fdl3:   CMP #'L'
         CMP #'N'
         BEQ fdl3a
         CMP #32
-        BEQ fdl5
         BNE fdlbad
 fdl3a:  STX VA+1
         LDA #'L'
@@ -4455,42 +5013,260 @@ fdl3a:  STX VA+1
         BNE fdl6
 fdl4:   CMP #'D'
         BNE fdl5
-        LDA #'C'
-        STA VA
-        LDA EW
-        STA VA+1
-        .movw SP1,VA+2
+        JSR ctod                ; (-> VA: a date, or a blank one)
+        BCC fdl6
         JSR blankeb
-        BCC fdl4b
-        LDX #10                 ; (the -s alone: blank)
+        BCC fdlbad
+        BCS fdl6
+fdl5:   JSR isvar
+        BCS fdl5v
+        JSR ebstor
+        JMP fdl8
+fdlemp: JSR fldtxt              ; the field all spaces
+        LDX SL1
+        LDA #1
+        STA CHG
+        .movw SP1,Z2
         LDA #32
-fdl4a:  STA EB-1,X
-        DEX
-        BNE fdl4a
-fdl4b:  .movi TBUF,TSP
+        JSR tfill
+        JMP fdl8
+fdl5v:  JSR setevar
+        JMP fdl8
+fdl6:   JSR isvar
+        BCS fdl7
         JSR setfld
         BCS fdlbad
         BCC fdl8
-fdl5:   JSR ebstor
-        JMP fdl8
-fdl6:   JSR setfld
-fdl8:   LDA #0
-        STA EREV
+fdl7:   JSR gename
+        JSR setvar
+fdl8:   LDA EMODE               ; as it is now; READ's: still to be seen as
+        CMP #2                  ;  a field
+        LDA #0
         STA EOFS
+        ROR
+        STA EREV
         LDA #255
         STA EPOS
+        LDA EMODE
+        CMP #2
+        BEQ fdl9
         JSR ebload
-        JSR ebdraw
+        JMP fdl10
+fdl9:   JSR gload
+fdl10:  JSR ebdraw
         LDA EKEY
         RTS
-fdlbad: LDA #0
+fdlbad: JSR badmsg
+        LDA #0
         STA EPOS
         STA EOFS
-        JMP fde1
-; ebstor: EB as it is into the field
+        LDA EMODE               ; (a number: typing starts it again)
+        BEQ fdlb1
+        LDA ETYP
+        CMP #'N'
+        BNE fdlb1
+        STA EFR
+        JMP fde1b
+fdlb1:  JMP fde1
+; badmsg: why, on row 24, until the next key
+badmsg: LDY #39
+bdm1:   LDA SCREEN+960,Y
+        STA MSAV,Y
+        DEY
+        BPL bdm1
+        STY MSGF
+        LDA #24
+        LDX #$80
+        JSR mbeg
+        LDA #<m_num
+        LDX #>m_num
+        LDY ETYP
+        CPY #'D'
+        BNE bdm2
+        LDA #<m_date
+        LDX #>m_date
+bdm2:   CPY #'L'
+        BNE bdm3
+        LDA #<m_yes
+        LDX #>m_yes
+bdm3:   JSR mputs
+        LDA ETYP
+        CMP #'N'
+        BNE bdm9
+        LDA EMODE
+        CMP #2
+        BNE bdm9
+        BIT GE+G_K
+        BPL bdm9
+        LDA #<m_from
+        LDX #>m_from
+        JSR mputs
+        LDX GE+G_O
+        JSR rgget
+        JSR mnumv
+        LDA #<m_to
+        LDX #>m_to
+        JSR mputs
+        CLC
+        LDA GE+G_O
+        ADC #7
+        TAX
+        JSR rgget
+        JSR mnumv
+bdm9:   LDA #40
+; a row written straight into the screen: mbeg row A, X $80 reversed, and a
+; space; mput a character (ASCII); mputs the text A/X (0 ends it); mnum
+; A/X as a number, mnumv VA; mfill spaces up to column A
+mfill:  STA B3
+mfl1:   LDA MX
+        CMP B3
+        BCS mpt9
+        JSR mspc
+        JMP mfl1
+mbeg:   STX MRV
+        LDY #0
+        STY MX
+        JSR rt_scrad
+mspc:   LDA #32
+mput:   LDY MX
+        CPY #40
+        BCS mpt9
+        JSR a2p
+        JSR p2scr
+        ORA MRV
+        STA (PTR),Y
+        INC MX
+mpt9:   RTS
+mnum:   JSR u16
+mnumv:  JSR fmtn
+        LDX NLEN
+        LDA #0
+        STA NBUF,X
+        LDA #<NBUF
+        LDX #>NBUF
+mputs:  STA W0
+        STX W0+1
+mpt1:   LDY #0
+        LDA (W0),Y
+        BEQ mpt9
+        JSR mput
+        .incw W0
+        JMP mpt1
+m_num:  .byte "A number that fits here",0
+m_date: .byte "A date is YYYY-MM-DD",0
+m_yes:  .byte "T or F",0
+m_from: .byte ": ",0
+m_to:   .byte " to ",0
+; rgget: the 7 bytes at GPIC,X -> VA, a number
+rgget:  LDY #0
+rgg1:   LDA GPIC,X
+        STA VA+1,Y
+        INX
+        INY
+        CPY #7
+        BNE rgg1
+        LDA #'N'
+        STA VA
+        RTS
+; inrange: VA in the GET's RANGE? C set: not (VA kept)
+inrange: LDA EMODE
+        CMP #2
+        BNE inr8
+        BIT GE+G_K
+        BPL inr8
+        LDX GE+G_O
+        JSR inr1                ; below the first?
+        BMI inr9
+        CLC
+        LDA GE+G_O
+        ADC #7
+        TAX
+        JSR inr1                ; above the second?
+        BMI inr8
+        BEQ inr8
+inr9:   SEC
+        RTS
+inr8:   CLC
+        RTS
+; inr1: VA - the number at GPIC,X: N, Z as a comparison's; VA kept
+inr1:   TXA
+        PHA
+        JSR push
+        LDX #7
+inr2:   LDA VA,X
+        STA VB,X
+        DEX
+        BPL inr2
+        PLA
+        TAX
+        JSR rgget               ; (it - VA: the other way round)
+        JSR nsub
+        LDA VA+1
+        ORA VA+2
+        ORA VA+3
+        ORA VA+4
+        ORA VA+5
+        ORA VA+6
+        BEQ inr4
+        LDA VA+6
+        EOR #$80
+        ORA #1
+inr4:   PHA
+        LDX #VA
+        JSR popx
+        PLA
+        RTS
+; isvar: C set: a GET of a variable is typed, not a field
+isvar:  LDA EMODE
+        CMP #2
+        BNE inr8
+        LDA GE+G_K
+        LSR
+        BCC inr9
+        CLC
+        RTS
+; gename: NAME = its name; setevar: EB into the variable's text (longer
+; than EB: its rest stays)
+gename: LDX #9
+gen1:   LDA GE+G_N,X
+        STA NAME,X
+        DEX
+        BPL gen1
+        LDA #0
+        STA NAME+10
+        RTS
+setevar: JSR gename
+        JSR findvar
+        BCC sev3
+        LDY #13
+        LDA (Z2),Y
+        CMP EW
+        BCC sev3
+        LDX #0
+        INY
+sev1:   LDA EB,X
+        STA (Z2),Y
+        INY
+        BNE sev2
+        INC Z2+1
+sev2:   INX
+        CPX EW
+        BNE sev1
+        RTS
+sev3:   LDA #'C'
+        STA VA
+        LDA EW
+        STA VA+1
+        .movi EB,W0
+        .movw W0,VA+2
+        JMP setvar
+; ebstor: EB as it is into the field (what does not fit cut, C: what EB
+; has not is kept)
 ebstor: JSR fldtxt
         LDY #0
 ebs1:   CPY SL1
+        BEQ ebs9
+        CPY EW
         BEQ ebs9
         LDA EB,Y
         STA (SP1),Y
@@ -4512,6 +5288,515 @@ bke2:   DEX
         RTS
 bke8:   CLC
         RTS
+
+; ---------------- BROWSE: the table on the screen ----------------
+; row 0 the table and the field, 2 the names, 3-22 the records from BTOP
+; on (read from the table as they are drawn), 24 the record and the keys.
+; Drawn straight into the screen; the cell RN, BF reversed
+BROWS  = 20
+BROW0  = 3
+BWID   = 37                     ; a column's most
+c_brow: JSR needtab
+        JSR needend
+        LDA NR
+        ORA NR+1
+        BNE cbr1
+        .err "NO RECORDS YET: APPEND"
+cbr1:   JSR ateof
+        BCC cbr2
+        JSR totop
+cbr2:   .movw RN,BTOP
+        JSR brclamp
+        LDA #0
+        STA BF
+        STA BFF
+        LDA #147
+        JSR CHROUT
+        JSR brvis
+        JSR brpage
+brloop: JSR brhead
+        JSR brstat
+brlp1:  LDA #$80
+        JSR brcell
+        LDA #0
+        STA EPRE
+        JSR ekey
+brkey:  STA BKEY
+        LDA #0                  ; (the cell as the others)
+        JSR brcell
+        LDA BKEY
+        LDX #BKN-1
+brk1:   CMP brkeys,X
+        BEQ brk2
+        DEX
+        BPL brk1
+        JSR isprt               ; a character: typed into the cell
+        BCC brlp1
+        LDX ETYP
+        CPX #'M'
+        BEQ brlp1
+        LDX #1
+        STX EMODE
+        LDX #0
+        STX EPOS
+        JSR picok
+        BCC brlp1
+        LDA BKEY
+        JMP bredit
+brk2:   LDA brjl,X
+        STA JV
+        LDA brjh,X
+        STA JV+1
+        JMP (JV)
+brkeys: .byte 17,$91,$1D,$9D,13,$14,3,$5F,$13,$86,$87,$89,$8A,$8B,$8C
+BKN    = 15
+brjl:   .byte <brdn,<brup,<brrt,<brlt,<brret,<brdel,<brquit,<brquit,<brtop
+        .byte <brpgup,<brpgdn,<brtop,<brpgup,<brpgdn,<brbot
+brjh:   .byte >brdn,>brup,>brrt,>brlt,>brret,>brdel,>brquit,>brquit,>brtop
+        .byte >brpgup,>brpgdn,>brtop,>brpgup,>brpgdn,>brbot
+brquit: LDA #147
+        JSR CHROUT
+        JSR stopup
+        JMP shorec
+brdn:   LDA RN
+        CMP NR
+        BNE brd1
+        LDA RN+1
+        CMP NR+1
+        BEQ brlpj
+brd1:   JSR nextrec
+        JSR brrow
+        CMP #BROWS
+        BCC brlpj
+        .incw BTOP
+        LDA #BROW0              ; the rows one up, the new one last
+        STA B2
+brd2:   LDX B2
+        TXA
+        CLC
+        ADC #1
+        JSR brcopy
+        INC B2
+        LDA B2
+        CMP #BROW0+BROWS-1
+        BNE brd2
+        LDA #BROWS-1
+        BNE brnew
+brup:   LDA RN
+        CMP #1
+        BNE bru1
+        LDA RN+1
+        BEQ brlpj
+bru1:   LDA RN
+        BNE bru2
+        DEC RN+1
+bru2:   DEC RN
+        JSR setrec
+        LDA RN
+        CMP BTOP
+        LDA RN+1
+        SBC BTOP+1
+        BCS brlpj
+        .movw RN,BTOP
+        LDA #BROW0+BROWS-1      ; the rows one down
+        STA B2
+bru3:   LDX B2
+        DEC B2
+        LDA B2
+        JSR brcopy
+        LDA B2
+        CMP #BROW0
+        BNE bru3
+        LDA #0
+brnew:  STA BROWI
+        JSR brline
+brlpj:  JMP brloop
+brrt:   LDX BF
+        INX
+        CPX NF
+        BCS brlpj
+        BCC brsid
+brlt:   LDX BF
+        BEQ brlpj
+        DEX
+brsid:  STX BF
+        LDA BFF
+        PHA
+        JSR brvis
+        PLA
+        CMP BFF
+        BEQ brlpj
+        BNE brdraw
+brtop:  .movi 1,BTOP
+        JSR totop
+brdraw: JSR brpage
+        JMP brloop
+brbot:  .movw NR,RN
+        .movw NR,BTOP
+        JMP brmov
+brpgdn: CLC                     ; RN and BTOP on by a page
+        LDA BTOP
+        ADC #BROWS
+        STA BTOP
+        BCC brg0
+        INC BTOP+1
+        CLC
+brg0:   LDA RN
+        ADC #BROWS
+        STA RN
+        BCC brg1
+        INC RN+1
+brg1:   JSR ateof
+        BCC brmov
+        .movw NR,RN
+brmov:  JSR brclamp
+        JSR setrec
+        JMP brdraw
+brs9:   RTS
+brpgup: SEC
+        LDA BTOP
+        SBC #BROWS
+        TAX
+        LDA BTOP+1
+        SBC #0
+        JSR br1st
+        STX BTOP
+        STA BTOP+1
+        SEC
+        LDA RN
+        SBC #BROWS
+        TAX
+        LDA RN+1
+        SBC #0
+        JSR br1st
+        STX RN
+        STA RN+1
+        JMP brmov
+; br1st: X/A below 1 (C clear, or 0): 1
+br1st:  BCC brf1
+        BNE brs9
+        CPX #0
+        BNE brs9
+brf1:   LDX #1
+        LDA #0
+        RTS
+; the mark * on, off
+brdel:  LDY #0
+        LDA (REC),Y
+        CMP #'*'
+        BNE brl1
+        LDA #32
+        .byte $2C
+brl1:   LDA #'*'
+        STA (REC),Y
+        LDA #1
+        STA CHG
+        JSR brrow
+        STA BROWI
+        JSR brline
+        JMP brloop
+brret:  LDA ETYP
+        CMP #'M'
+        BEQ brlpj
+        LDA #0
+; bredit: the cell typed in place, EPRE = A its first key; a key that also
+; moves then does so
+bredit: STA EPRE
+        LDA #1
+        STA EMODE
+        LDA #<m_type
+        LDX #>m_type
+        JSR brsta1
+        JSR brplac
+        JSR ebload
+        JSR edcore
+        CMP #13
+        BEQ brlpj
+        CMP #3
+        BNE bre1
+        JSR stopup
+        JMP brloop
+bre1:   JMP brkey
+; brcell: the cell, reversed for A = $80
+brcell: PHA
+        JSR brplac
+        JSR ebload
+        PLA
+        STA EREV
+brshow: LDA #255
+        STA EPOS
+        LDA #0
+        STA EOFS
+        JMP ebdraw
+brplac: JSR brrow
+        STA BROWI
+        LDX BF
+; brcol: the editor's place: row BROWI, field X (FP0 it)
+brcol:  STX FJ
+        LDA BCX,X
+        STA ECOL
+        LDA BCT,X
+        STA EWID
+        LDA BROWI
+        CLC
+        ADC #BROW0
+        STA EROW
+        JMP setfj
+brrow:  SEC                     ; the record's row
+        LDA RN
+        SBC BTOP
+        RTS
+; brclamp: BTOP so that the last row is not past the last record
+brclamp: SEC
+        LDA NR
+        SBC #BROWS-1
+        TAX
+        LDA NR+1
+        SBC #0
+        JSR br1st
+        CMP BTOP+1
+        BCC brm1
+        BNE brm9
+        CPX BTOP
+        BCS brm9
+brm1:   STX BTOP
+        STA BTOP+1
+brm9:   RTS
+; brvis: BFF so that field BF is on the screen; the columns set
+brvis:  LDA BF
+        CMP BFF
+        BCS brv1
+        STA BFF
+brv1:   JSR brcols
+        LDA BF
+        CMP BFL
+        BCC brm9
+        INC BFF
+        BNE brv1
+; brcols: the fields from BFF on that fit in columns 2-38: BCX, BCT, BFL
+brcols: LDX BFF
+        STX FJ
+        LDA #2
+        STA LCOL
+brc1:   JSR setfj
+        JSR colw                ; B3: its width, or its name's
+        LDY #0
+brc2:   LDA (FP0),Y
+        BEQ brc3
+        INY
+        CPY #10
+        BNE brc2
+brc3:   CPY B3
+        BCC brc4
+        STY B3
+brc4:   LDA B3
+        CMP #BWID+1
+        BCC brc5
+        LDA #BWID
+brc5:   LDX FJ
+        STA BCT,X
+        CLC
+        ADC LCOL
+        CMP #40
+        BCS brc6
+        TAY
+        LDA LCOL
+        STA BCX,X
+        INY
+        STY LCOL
+        INX
+        STX FJ
+        CPX NF
+        BCC brc1
+brc6:   LDX FJ
+        STX BFL
+        RTS
+; brpage: the names and all the rows
+brpage: LDA #BROW0-1
+        JSR brblnk
+        LDA BFF                 ; < and >: more fields that way
+        BEQ brp1
+        LDA #'<'
+        STA (PTR),Y
+brp1:   LDA BFL
+        CMP NF
+        BCS brp2
+        LDY #39
+        LDA #'>'
+        STA (PTR),Y
+brp2:   LDX BFF
+brp3:   STX FJ
+        JSR setfj
+        LDA #0
+        STA B3
+        LDX FJ
+        CLC
+        LDA BCX,X
+        ADC PTR
+        STA W0
+        LDA PTR+1
+        ADC #0
+        STA W0+1
+        LDY #0
+brp4:   LDA B3
+        BNE brp5
+        LDA (FP0),Y
+        STA B3
+        CPY #10
+        BCC brp4a
+        LDA #0
+        STA B3
+brp4a:  LDA B3
+        BNE brp6
+        INC B3
+brp5:   LDA #32
+        BNE brp7
+brp6:   LDX #0
+        STX B3
+        JSR a2p
+        JSR p2scr
+brp7:   ORA #$80
+        STA (W0),Y
+        INY
+        TYA
+        LDX FJ
+        CMP BCT,X
+        BNE brp4
+        INX
+        CPX BFL
+        BNE brp3
+        LDA RN
+        PHA
+        LDA RN+1
+        PHA
+        .movw BTOP,RN
+        JSR setrec
+        LDA #0
+        STA BROWI
+brp8:   JSR brline
+        JSR nextrec
+        INC BROWI
+        LDA BROWI
+        CMP #BROWS
+        BNE brp8
+        PLA
+        STA RN+1
+        PLA
+        STA RN
+        JMP setrec
+; brline: record RN (REC) on row BROWI: the mark, the fields; past the last
+; one an empty row
+brline: LDA BROWI
+        CLC
+        ADC #BROW0
+        JSR brblnk
+        JSR ateof
+        BCS brn9
+        LDY #0
+        LDA (REC),Y
+        STA (PTR),Y
+        LDX BFF
+brn1:   JSR brcol
+        JSR ebload
+        LDA #0
+        STA EREV
+        JSR brshow
+        LDX FJ
+        INX
+        CPX BFL
+        BNE brn1
+brn9:   RTS
+; brblnk: row A emptied, PTR it, Y = 0
+brblnk: LDY #0
+        JSR rt_scrad
+        LDY #39
+        LDA #32
+brb1:   STA (PTR),Y
+        DEY
+        BPL brb1
+        INY
+        RTS
+; brcopy: row A over row X
+brcopy: STX B3
+        LDY #0
+        JSR rt_scrad
+        .movw PTR,W0
+        LDA B3
+        JSR rt_scrad
+        LDY #39
+bry1:   LDA (W0),Y
+        STA (PTR),Y
+        DEY
+        BPL bry1
+        RTS
+; brhead: the title: the table, the field, its type and width
+brhead: LDA #0
+        LDX #$80
+        JSR mbeg
+        LDX #0
+brh0:   STX B0                  ; (its name is in PETSCII)
+        LDA TNAME,X
+        JSR p2a
+        JSR mput
+        LDX B0
+        INX
+        CPX TNLEN
+        BNE brh0
+        JSR mspc
+        JSR mspc
+        LDX BF
+        STX FJ
+        JSR setfj
+        LDA FP0                 ; (10 letters and a 0 at most)
+        LDX FP0+1
+        JSR mputs
+        JSR mspc
+        LDY #FE_TYP
+        LDA (FP0),Y
+        JSR mput
+        LDY #FE_W
+        JSR brnum
+        LDY #FE_D
+        LDA (FP0),Y
+        BEQ brh3
+        JSR brnum
+brh3:   LDA #40
+        JMP mfill
+brnum:  LDA (FP0),Y
+        PHA
+        JSR mspc
+        PLA
+        LDX #0
+        JMP mnum
+; brstat: the status line: the record, the keys; brsta1: the text A/X there
+brstat: LDA #<m_keys
+        LDX #>m_keys
+brsta1: PHA
+        TXA
+        PHA
+        LDA #24                 ; " n OF m", up to column 15
+        LDX #0
+        JSR mbeg
+        LDA RN
+        LDX RN+1
+        JSR mnum
+        LDA #<m_of
+        LDX #>m_of
+        JSR mputs
+        LDA NR
+        LDX NR+1
+        JSR mnum
+        LDA #15
+        JSR mfill
+        PLA
+        TAX
+        PLA
+        JSR mputs
+        LDA #40
+        JMP mfill
+m_of:   .byte " OF ",0
+m_keys: .byte "RETURN EDIT  DEL *  STOP",0
+m_type: .byte "RETURN KEEPS  STOP UNDOES",0
 
 ; ---------------- variables' statements ----------------
 c_store: JSR cutto
@@ -4632,39 +5917,480 @@ cwt3:   JSR p2a
         LDY #0
         STA (Z2),Y
         JMP setmany
-; @ row,column SAY value
+; ---------------- @ SAY GET, READ ----------------
+; a GET waiting for READ (GETS, 16 bytes; the one at hand in GE)
+G_R    = 0                      ; the row, the column
+G_C    = 1
+G_K    = 2                      ; bit 0: a field; bit 7: a RANGE
+G_P    = 3                      ; the PICTURE in GPIC, its length
+G_L    = 4
+G_O    = 5                      ; the RANGE there: two numbers of 7 bytes
+G_N    = 6                      ; the variable's name (10), or the field (2)
+GMAX   = 24
+GPICN  = 192
+; @ row,column [SAY value [PICTURE p]] [GET name [PICTURE p] [RANGE a,b]]
 c_at:   JSR inctp
         JSR expr
         JSR int16
+        CPX #0
+        BNE cat8
         CMP #25
         BCS cat8
-        PHA
+        STA ATR
         LDA #','
         JSR needch
         JSR expr
         JSR int16
+        CPX #0
+        BNE cat8
         CMP #40
         BCS cat8
-        PHA
+        STA ATC
         LDA #<ksay
         LDX #>ksay
         JSR iskw
         BCS cat2
-        PLA
-        TAY
-        PLA
-        JSR at
-        JMP needend
-cat2:   JSR xprend
-        PLA
-        TAY
-        PLA
-        JSR at
-        JMP outval
+        JSR atrc
+        JMP cat4
 cat8:   .err "OFF THE SCREEN"
-c_clear: JSR needend
+atrc:   LDA ATR
+        LDY ATC
+        JMP at
+cat2:   JSR expr
+        JSR push
+        JSR getpic
+        LDX #VA
+        JSR popx
+        JSR atrc
+        LDA EPL
+        BNE cat2a
+        JSR outval
+        JMP cat3
+cat2a:  JSR va2eb
+        LDX #0
+cat2b:  CPX EW
+        BEQ cat3
+        STX B0
+        LDA EB,X
+        JSR putc
+        LDX B0
+        INX
+        BNE cat2b
+cat3:   SEC                     ; a GET: a space after it
+        JSR PLOT
+        STX ATR
+        TYA
+        CMP #40
+        BCC cat3a
+        SBC #40
+cat3a:  CLC
+        ADC #1
+        STA ATC
+cat4:   LDA #<kget
+        LDX #>kget
+        JSR iskw
+        BCS cat5
+        JMP needend
+cat5:   LDA ATC
+        CMP #40
+        BCS cat8
+        STA GE+G_C
+        LDA ATR
+        STA GE+G_R
+        LDA NGET
+        CMP #GMAX
+        BCS gtmany
+        JSR getname
+        BCS cat6
+        JMP synerr
+gtmany: .err "TOO MANY GETS"
+cat6:   JSR skipsp
+        JSR mname
+        BCS cat7
+        JSR findfld
+        BCC cat7
+        LDA FP0
+        STA GE+G_N
+        LDA FP0+1
+        STA GE+G_N+1
+        LDA #1
+        BNE cat7b
+cat7:   LDX #9
+cat7a:  LDA NAME,X
+        STA GE+G_N,X
+        DEX
+        BPL cat7a
+        LDA #0
+cat7b:  STA GE+G_K
+        JSR getpic
+        LDA EPO
+        STA GE+G_P
+        LDA EPL
+        STA GE+G_L
+        CLC
+        ADC GPN
+        STA GPN
+        LDA #<krange
+        LDX #>krange
+        JSR iskw
+        BCC cat9
+        LDA GE+G_K
+        ORA #$80
+        STA GE+G_K
+        LDA GPN
+        STA GE+G_O
+        JSR rgput
+        LDA #','
+        JSR needch
+        JSR rgput
+cat9:   JSR needend
+        JSR gload               ; shown at once
+        LDA #255
+        STA EPOS
+        LDA #0
+        STA EOFS
+        LDA #$80
+        STA EREV
+        JSR ebdraw
+        LDA NGET                ; and kept
+        JSR gtat
+        LDY #0
+cat9a:  LDA GE,Y
+        STA (W0),Y
+        INY
+        CPY #16
+        BNE cat9a
+        INC NGET
+        RTS
+; rgput: a number of the RANGE at TP, kept
+rgput:  JSR expr
+        JSR neednum
+        LDA #7
+        JSR gproom
+        LDX #0
+rgp1:   LDA VA+1,X
+        STA GPIC,Y
+        INY
+        INX
+        CPX #7
+        BNE rgp1
+        STY GPN
+        RTS
+; gproom: room for A more bytes in GPIC? Y = GPN
+gproom: LDY GPN
+        CLC
+        ADC GPN
+        BCS gtmany
+        CMP #GPICN+1
+        BCS gtmany
+        RTS
+; gtat: W0 = GET A's place
+gtat:   LDY #0
+        STY W0+1
+        ASL
+        ASL
+        ASL
+        ASL                     ; (24 at most: one bit over)
+        ROL W0+1
+        CLC
+        ADC #<GETS
+        STA W0
+        LDA W0+1
+        ADC #>GETS
+        STA W0+1
+        RTS
+; getpic: PICTURE text at TP -> GPIC from GPN on: EPO, EPL (0: none)
+getpic: LDA #0
+        STA EPL
+        LDA GPN
+        STA EPO
+        LDA #<kpict
+        LDX #>kpict
+        JSR iskw
+        BCC gtp9
+        JSR expr
+        LDA VA
+        CMP #'C'
+        BEQ gtp1
+        JMP typerr
+gtp1:   JSR agt1                ; SP1, SL1
+        JSR gproom
+        STA B0
+        LDX SL1
+        STX EPL
+        STY B0
+        LDY #0
+gtp2:   CPY SL1
+        BEQ gtp9
+        LDA (SP1),Y
+        LDX B0
+        STA GPIC,X
+        INC B0
+        INY
+        BNE gtp2
+gtp9:   RTS
+; picnum: a number's PICTURE: FW its width, FD the 9s after its point
+picnum: LDA EPL
+        STA FW
+        LDA #0
+        STA FD
+        LDX EPO
+        LDY EPL
+pnm1:   DEY
+        BMI gtp9
+        LDA GPIC,X
+        INX
+        CMP #'.'
+        BNE pnm1
+        STY FD
+        RTS
+; va2eb: VA as text -> EB, EW, ETYP, by the PICTURE EPO/EPL
+va2eb:  LDA VA
+        STA ETYP
+        CMP #'N'
+        BEQ v2n
+        CMP #'L'
+        BEQ v2l
+        JSR agt1
+        LDA ETYP
+        CMP #'D'
+        BNE v2c
+        LDA #10
+        STA EW
+        JMP ebl3
+v2l:    LDX #'T'
+        LDA VA+1
+        BNE v2l1
+        LDX #'F'
+v2l1:   STX EB
+        LDA #1
+        STA EW
+        RTS
+v2n:    LDA EPL
+        BEQ v2n5
+        JSR picnum
+v2n1:   LDA FW                  ; in FW columns, FD decimals
+        STA EW
+        JSR fmtw
+        LDX EW
+        BCC v2n3
+v2n2:   LDA #'*'                ; (no room: stars)
+        STA EB-1,X
+        DEX
+        BNE v2n2
+        RTS
+v2n3:   LDA NBUF-1,X
+        STA EB-1,X
+        DEX
+        BNE v2n3
+        RTS
+v2n5:   JSR fmtn                ; no PICTURE: as ? shows it, 10 columns or
+        LDX #10                 ;  more to type in
+        CPX NLEN
+        BCS v2n6
+        LDX NLEN
+v2n6:   STX EW
+        LDY #0
+v2n7:   LDA #32
+        CPY NLEN
+        BCS v2n8
+        LDA NBUF,Y
+v2n8:   STA EB,Y
+        INY
+        CPY EW
+        BNE v2n7
+        RTS
+v2c:    LDA SL1                 ; a text: as wide as the PICTURE, or itself
+        LDX EPL
+        BEQ v2c1
+        LDX EPO
+        LDY GPIC,X
+        CPY #'@'
+        BEQ v2c1
+        LDA EPL
+v2c1:   STA EW
+        CMP #0
+        BNE v2c2
+        .err "EMPTY: USE SPACE(20)"
+v2c2:   LDX #0
+v2c3:   JSR picpl
+        BCS v2c4
+        BCC v2c6                ; (the PICTURE's own sign)
+v2c4:   STA B0
+        TXA
+        TAY
+        LDA #32
+        CPY SL1
+        BCS v2c6
+        LDA (SP1),Y
+        LDY B0
+        CPY #'!'
+        BNE v2c6
+        JSR upc
+v2c6:   STA EB,X
+        INX
+        CPX EW
+        BNE v2c3
+        RTS
+; gload: the GET in GE -> EB and the editor's place
+gload:  LDA GE+G_R
+        STA EROW
+        LDA GE+G_C
+        STA ECOL
+        SEC
+        LDA #40
+        SBC ECOL
+        STA EWID
+        LDA GE+G_P
+        STA EPO
+        LDA GE+G_L
+        STA EPL
+        LDA GE+G_K
+        LSR
+        BCS gld2
+        JSR gename
+        JSR findvar
+        BCS gld1
+        JMP enx3
+gld1:   JSR varval
+        JMP va2eb
+gld2:   LDA GE+G_N
+        STA FP0
+        LDA GE+G_N+1
+        STA FP0+1
+        JSR ateof
+        BCC gld2a
+        JMP cgo8
+gld2a:  LDY #FE_TYP
+        LDA (FP0),Y
+        CMP #'N'
+        BNE gld5
+        LDY #FE_W               ; a number: the PICTURE's columns, or its own
+        LDA (FP0),Y
+        STA FW
+        INY
+        LDA (FP0),Y
+        STA FD
+        LDA EPL
+        BEQ gld3
+        JSR picnum
+gld3:   JSR fldtxt
+        LDY SL1
+gld3a:  DEY
+        BMI gld4                ; (nothing in it: nothing shown)
+        LDA (SP1),Y
+        CMP #32
+        BEQ gld3a
+        JSR fldval
+        LDA #'N'
+        STA ETYP
+        JMP v2n1
+gld4:   LDA #'N'
+        STA ETYP
+        LDX FW
+        STX EW
+        LDA #32
+gld4a:  STA EB-1,X
+        DEX
+        BNE gld4a
+        RTS
+gld5:   JSR fldval
+        JSR va2eb
+        LDA ETYP
+        CMP #'C'
+        BNE gld9
+        LDY #FE_W               ; (no more than the field has)
+        LDA (FP0),Y
+        CMP EW
+        BCS gld9
+        STA EW
+gld9:   RTS
+; READ: the GETs filled in. RETURN, CRSR down: the next one (RETURN on the
+; last: done), CRSR up the one before, F3 the first, F5 done; RUN/STOP:
+; done, the one being typed as it was
+c_read: JSR needend
+        LDA NGET
+        BEQ gld9
+        LDA #0
+        STA GI
+crd1:   LDA GI
+        JSR gget
+        LDA #2
+        STA EMODE
+        LDA #0
+        STA EPRE
+        JSR gload
+        JSR edcore
+        CMP #3
+        BEQ crdq
+        CMP #$87
+        BEQ crdq
+        CMP #$86
+        BEQ crd3
+        CMP #$91
+        BEQ crd4
+        LDX GI
+        INX
+        CPX NGET
+        BNE crd2
+        CMP #13
+        BEQ crdq
+        BNE crd1
+crd2:   STX GI
+        BNE crd1
+crd3:   LDA #0
+        STA GI
+        BEQ crd1
+crd4:   LDA GI
+        BEQ crd1
+        DEC GI
+        JMP crd1
+crdq:   LDA #0                  ; all as plain text; the cursor below them
+        STA GI
+        STA ATR
+crd5:   LDA GI
+        JSR gget
+        JSR gload
+        LDA #0
+        STA EREV
+        STA EOFS
+        LDA #255
+        STA EPOS
+        JSR ebdraw
+        LDA EROW
+        CMP ATR
+        BCC crd6
+        STA ATR
+crd6:   INC GI
+        LDA GI
+        CMP NGET
+        BNE crd5
+        LDA ATR
+        CMP #24
+        BCS crd7
+        ADC #1
+crd7:   LDY #0
+        JSR at
+        JSR stopup
+        JMP dropget
+gget:   JSR gtat                ; GET A -> GE
+        LDY #15
+ggt1:   LDA (W0),Y
+        STA GE,Y
+        DEY
+        BPL ggt1
+        RTS
+c_clear: LDA #<kgets            ; CLEAR GETS: only those
+        LDX #>kgets
+        JSR iskw
+        PHP
+        JSR needend
+        JSR dropget
+        PLP
+        BCS ccl9
         LDA #147
         JMP CHROUT
+ccl9:   RTS
 ; SET DATE TO, TALK ON/OFF, COLOR TO ink,paper, DEFAULT TO drive
 c_set:  JSR getname
         BCC cst8
@@ -5500,7 +7226,8 @@ fldend: LDY #FE_O
 fle1:   INC NFN
         JMP nextfld
 ; tclose: the table written when changed, then none
-tclose: LDA NF
+tclose: JSR dropget
+        LDA NF
         BEQ tcl9
         LDA CHG
         BEQ tcl1
@@ -5941,7 +7668,7 @@ c_help: JSR rt_prs
         .byte p" LIST STRUCTURE    LIST MEMORY",13
         .byte p" GO N TOP BOTTOM   SKIP N",13
         .byte p" LOCATE FOR ...    CONTINUE",13
-        .byte p" APPEND [BLANK]    EDIT [N]",13
+        .byte p" APPEND [BLANK]    EDIT [N]    BROWSE",13
         .byte p" REPLACE FIELD WITH VALUE [FOR ...]",13
         .byte p" DELETE RECALL [FOR ...]  PACK  ZAP",13
         .byte p" COUNT SUM AVERAGE [WHAT] [FOR] [TO X]",13
@@ -5952,9 +7679,9 @@ c_help: JSR rt_prs
         .byte p" CHR ASC DATE YEAR MONTH DAY CTOD DTOC",13
         .byte p" RECNO RECCOUNT EOF BOF DELETED FOUND",13
         .byte p"PROGRAMS: DO NAME (NAME.XB64, A TEXT)",13
-        .byte p" IF ELSE ENDIF  DO WHILE LOOP EXIT ENDDO",13
-        .byte p" DO CASE  PROCEDURE RETURN  ACCEPT INPUT",13
-        .byte p" WAIT  @ ROW,COL SAY X  CLEAR  SET ...",13,0
+        .byte p" IF ELSE ENDIF DO WHILE LOOP EXIT ENDDO",13
+        .byte p" DO CASE PROCEDURE RETURN  ACCEPT INPUT",13
+        .byte p" WAIT CLEAR SET @ R,C SAY X GET Y READ",13,0
         JMP keyhelp
 keyhelp: .prs " F1 DO F2 DIR F3 LIST F5 USE F7 HELP|"
         RTS
@@ -6123,7 +7850,7 @@ cmdtab: .byte "USE",0
         .word c_nyi
         .byte 0
         .byte "BROWSE",0
-        .word c_nyi
+        .word c_brow
         .byte 0
         .byte "SELECT",0
         .word c_nyi
@@ -6135,7 +7862,7 @@ cmdtab: .byte "USE",0
         .word c_nyi
         .byte 0
         .byte "READ",0
-        .word c_nyi
+        .word c_read
         .byte 0
         .byte "PARAMETERS",0
         .word c_nyi
@@ -6194,6 +7921,31 @@ EOFS:   .res 1
 EREV:   .res 1
 ECHG:   .res 1
 EKEY:   .res 1
+EMODE:  .res 1                  ;  whose: 0 the form's, 1 BROWSE's, 2 READ's
+EROW:   .res 1                  ;  its place, its columns there
+ECOL:   .res 1
+EWID:   .res 1
+ETYP:   .res 1                  ;  its type; a PICTURE (in GPIC): where, its
+EPO:    .res 1                  ;  length (0: none)
+EPL:    .res 1
+EPRE:   .res 1                  ;  a key already typed (0: none)
+EFR:    .res 1                  ;  1: the first character empties it
+EFIT:   .res 1
+MSGF:   .res 1                  ;  a message on row 24, what it covers (OPNBUF)
+MX:     .res 1
+MRV:    .res 1
+ATR:    .res 1                  ; @: the row, the column
+ATC:    .res 1
+NGET:   .res 1                  ; the GETs waiting: how many,
+GPN:    .res 1                  ;  their PICTUREs' and RANGEs' bytes,
+GI:     .res 1                  ;  the one typed
+GE:     .res 16                 ;  it: G_R ...
+BF:     .res 1                  ; BROWSE: the field, the first one shown, the
+BFF:    .res 1                  ;  one after the last shown,
+BFL:    .res 1
+BTOP:   .res 2                  ;  the record on the first row,
+BROWI:  .res 1                  ;  a row (0-19)
+BKEY:   .res 1
 PDEP:   .res 1                  ; programs running, one in another
 PBAS:   .res 2
 FPCL:   .res 8
@@ -6231,6 +7983,11 @@ LOCB:   .res 256
 EB:     .res 256
 VSTK:   .res VSTKN
 FLD:    .res 512
+GETS:   .res 384
+GPIC:   .res GPICN
 TBUF:   .res TBUFN
 VARS:   .res VARSN
 TAB:
+BCX    = SUMS                   ; BROWSE's columns: where, how wide (SUM does
+BCT    = SUMS+32                ;  not run with it)
+MSAV   = OPNBUF

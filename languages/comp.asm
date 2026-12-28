@@ -1696,8 +1696,21 @@ lo_eol: JSR lstln
 lo_ie:  JSR rt_fend
         LDA #2
         JSR rt_fclose
+        LDA #0                  ; (half of it: not to be saved over the file)
+        STA CURLEN
+        LDA LST
+        AND #$20
+        BNE lo_st
         JSR dstat0
         JMP derr
+lo_st:  JSR close15             ; RUN/STOP (0.86): NEW
+        JSR rt_prs
+        .byte 13,"STOPPED",13,0
+        LDA #0
+        STA SRC
+        STA CHGD
+        JSR pfree
+        JMP cmdok
 lo_end: JSR rt_fend
         LDA #2
         JSR rt_fclose

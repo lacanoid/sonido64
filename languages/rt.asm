@@ -1949,7 +1949,8 @@ rg0:    JSR rb_at
         BCC rg3
         CMP #FE_EOF
         BEQ rg2
-        LDA #$42
+        AND #FE_STOP            ; ($62: RUN/STOP, xdos64's f_read, 0.86)
+        ORA #$42
         .byte $2C
 rg2:    LDA #$40
         .byte $2C
@@ -1975,7 +1976,8 @@ rg5:    LDA #0
         STA RST
         PLA
         RTS
-rg_x:   LDA #$42
+rg_x:   LDA REND                ; (past the end: $42; $62: RUN/STOP)
+        ORA #$02
         STA RST
         LDA #13
         RTS

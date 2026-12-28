@@ -123,6 +123,19 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- LOGO:  a turtle language written in our FORTH, a program with its own prompt
+- FORTH: a program made with `MAKE` now keeps all of the file code (LANDER's best score was not saved)
+- XBASE, dates and days
+- XBASE, four more examples
+- RUN/STOP ends a slow read without xdos64 too
+- SNOBOL 0.01: , a new language on LANG2 (step 1 of docs/SNOBOL.md): text and patterns, a subset of SNOBOL4, with the other languages' editor
+- Fonts for more languages
+- NETSPEED 0.01
+- COBOL: big numbers, relative files, groups
+- XBASE: `BROWSE` and forms
+- MASM64 0.01, new: an assembler
+- LANDER, a game in FORTH
+- RUN/STOP ends a slow load
 - The languages' disk is two
 - APL is faster
 - APL128 keeps functions' texts in bank 1
@@ -145,6 +158,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - FORTRAN 0.27 has `FORMAT`
 - COBOL 0.26 (C128 0.28): `GO TO A B C DEPENDING ON N`
 - APL 0.24: loops by recursion up to 1.5 times as fast
+- CBASIC: `RUN "NAME"` and `::`
 - CBASIC: `CBASIC NAME NEW /M`
 - The languages' speed measured again
 - CARDS 0.03: notes on a staff, practice in the lessons

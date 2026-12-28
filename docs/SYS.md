@@ -207,7 +207,7 @@ Each letter is one bit, as each of pip's options is one letter: the letters' tab
 | Letter | Area |
 | --- | --- |
 | T | TPA |
-| E | EDITOR, $C000-$CBFF |
+| E | EDITOR, $C000-$CBFF (the languages APL, COBOL and FORTH keep their tables there, 0.86) |
 | C | CORE, $CC00-$CEFF |
 | N | NUCLEUS, $CF00-$CFFF |
 | K | KEEP, $0110-$013E |

@@ -14,15 +14,15 @@ from asm6502 import Assembler, expand, c128names
 import build as fbuild
 
 VERSION = '0.08'
-LETTERS = '+PNCEIODAJKLTH #TB'
+LETTERS = '+PNCEIODAJKLTH #TEB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
-PROG_LETTERS = '+PNCEIOJKH #T'
+PROG_LETTERS = '+PNCEIOJKH #TE'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 FORTH'
 SYS_TITLE = '?RUN64 FORTH, A SYSTEM SAVED'
 FLAGS = {'I': 0x80, 'L': 0x20}
 # the words a made program cannot have (they need the interpreter, the
 # compiler, the headers, the editor): after rtend
-IA_WORDS = set('''' : ; CONSTANT VARIABLE IMMEDIATE [ ] LITERAL ( \\ EXIT QUIT BYE WORDS
+IA_WORDS = set('''' : ; CONSTANT VARIABLE IMMEDIATE [ ] LITERAL ( \\ EXIT QUIT BYE WORDS VLIST
 IF THEN ELSE BEGIN UNTIL AGAIN WHILE REPEAT DO ?DO LOOP +LOOP LEAVE RECURSE CREATE DOES>
 ." S" ABORT" .( WORD CHAR [CHAR] ['] FORGET SEE EDIT OK LIST RUN LOAD SAVE INCLUDE DIR
 DRIVE NEW RENUM VALUE TO POSTPONE DOS" HELP , C, ALLOT FREE >R R> R@ SAVE-SYSTEM TURNKEY MAKE FIND REFILL'''.split())
@@ -312,7 +312,7 @@ def mktable(src, syms, asm):
     red = []
     for k in range(len(G)):
         ds = dep[k] | ({k + 1} if fall[k] else set())
-        red.append(sorted(h for h in dep[k] if not any(h in reach(o) for o in ds if o != h)))
+        red.append(sorted(h for h in dep[k] if not any(h in reach(o) and k not in reach(o) for o in ds if o != h)))
         assert size[k] < 256 and len(red[k]) < 64, (us[G[k]][1], size[k], len(red[k]))
     assert sum(size) == hi - lo
     pix = []                            # each page from lo's: the group at its start
@@ -374,6 +374,7 @@ def build(c128=False):
     syms = syms2
     syms['_MKNG'], syms['_MKNE'] = ng, ne
     check(rtpart, pieces, syms)
+    assert c128 or syms['varend'] <= 0xC800 and syms['topend'] <= 0xBFF0
     if c128:                            # what a SYS runs: below BASIC 7's ROM
         for k in ('boot', 'warm0', 'mkgo', 'sys_init'):
             assert syms[k] < 0x4000, k

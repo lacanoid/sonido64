@@ -1768,7 +1768,12 @@ rb2:    JSR stmtrange
         CMP #$FF
         BEQ rb5
         STA TEND                ; a guard
-        JSR expr
+        JSR fxguard             ; (0.24: the quick way, apl5.asm)
+        BCC rbg1
+        TAX
+        BEQ rb4
+        BNE rbg2
+rbg1:   JSR expr
         JSR stmtend
         LDY #0
         LDA (AV),Y
@@ -1787,29 +1792,39 @@ rb2a:   LDA (EP),Y
         JSR boolra
         CMP #0
         BEQ rb4
-        LDX SCOL
+rbg2:   LDX SCOL
         INX
         STX TI
         LDA SEND
         STA TEND
-        JSR tailtry
+        JSR fxbody
+        BCC rbg3
+        TAX
+        BEQ rbg4
+        JMP rb0
+rbg3:   JSR tailtry
         BCC rb2b
         JMP rb0
 rb2b:   JSR expr
         JSR stmtend
-        LDA #0
+rbg4:   LDA #0
         STA SHY
         RTS
 rb3:    JMP domerr
 rb4:    JMP rb6
 rb5:    LDA SEND
         STA TEND
-        JSR tailtry
+        JSR fxbody
+        BCC rbg5
+        TAX
+        BEQ rbg6
+        JMP rb0
+rbg5:   JSR tailtry
         BCC rb5b
         JMP rb0
 rb5b:   JSR expr
         JSR stmtend
-        LDA SHY
+rbg6:   LDA SHY
         BNE rb5a
         RTS
 rb5a:   LDA AV
@@ -2192,14 +2207,43 @@ cntav:  LDA AV
         STA Z0+1
         JMP cntof
 ; the statement from TI: SEND its end (a diamond or the end), SCOL its guard
-stmtrange: LDA TI
+; (0.24: kept in the token before the statement, for the first the end
+; token: its second byte 1 and up (fxmark's), then SEND and SCOL)
+stmtrange: LDA FULL
+        STA TEND
+        LDA TI
+        PHA
+        BNE srk1
+        LDA FULL
+        CLC
+        ADC #1
+srk1:   SEC
+        SBC #1
+        STA TI
+        JSR tkz
+        PLA
+        STA TI
+        LDA Z3
+        STA SINF
+        LDA Z3+1
+        STA SINF+1
+        LDY #1
+        LDA (Z3),Y
+        STA SFL
+        BEQ srk2
+        INY
+        LDA (Z3),Y
+        STA SEND
+        INY
+        LDA (Z3),Y
+        STA SCOL
+        RTS
+srk2:   LDA TI
         PHA
         LDA #$FF
         STA SCOL
         LDA #0
         STA SDEP
-        LDA FULL
-        STA TEND
 srg1:   JSR tkz                 ; (the first; from there token by token)
         JSR tkat
 srg2:   CMP #TT_END
@@ -2239,8 +2283,21 @@ srgn:   INC TI
 srgn1:  LDY #0
         LDA (Z3),Y
         JMP srg2
-srg9:   LDA TI
+srg9:   LDA SINF
+        STA Z3
+        LDA SINF+1
+        STA Z3+1
+        LDY #1
+        TYA
+        STA (Z3),Y
+        STA SFL
+        INY
+        LDA TI
         STA SEND
+        STA (Z3),Y
+        INY
+        LDA SCOL
+        STA (Z3),Y
         PLA
         STA TI
         RTS
@@ -3083,6 +3140,8 @@ execline: TSX
         LDA #0
         STA DEPTH
         STA LOCBASE
+        LDA #$FF
+        STA FXLB
         JSR droplocals
 .ifndef C128
         ; the workspace gathered when it is three quarters full

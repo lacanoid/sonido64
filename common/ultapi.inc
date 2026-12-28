@@ -100,7 +100,7 @@ uf_cr_ask  = 31                 ; A = CRA_...; X/Y a buffer: carry clear and
                                 ; the answer there; carry set: no record
                                 ; (no REU, an older xdos64)
 ; the files (API 11; docs/FILEAPI.md, common/fstub.inc): A/X an FCB; carry
-; clear, or set and A the error (FE_EOF, FE_IO, the KERNAL's 1-9); f_read,
+; clear, or set and A the error (FE_EOF, FE_IO, FE_STOP, the KERNAL's 1-9); f_read,
 ; f_write: X/Y the bytes done. Through the serial bus, at 1 MHz
 uf_f_open  = 32
 uf_f_read  = 33

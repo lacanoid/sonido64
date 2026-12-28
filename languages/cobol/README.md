@@ -19,15 +19,15 @@ RUN works in three steps:
 2. It turns the PROCEDURE DIVISION into tokens, as BASIC tokenizes its lines. Keywords become one byte, names become item or paragraph numbers, and literals are stored ready to use: a number in 6 bytes, a whole number 0-255 in 2 (`TK_SNUM`). Line marks are kept for error messages.
 3. It interprets the tokens. PERFORM keeps a frame (where the paragraph ends, the count or condition, the VARYING item) and runs the paragraph's sentences until its end.
 
-Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 12345.67 exactly. Arithmetic lines up the scales, and division keeps up to 4 decimals. A store truncates to the item's digits, as COBOL does. The speed is about 300 simple statements a second at 1 MHz, roughly BASIC's.
+Numbers of up to 9 digits are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 12345.67 exactly; longer ones, up to 36 digits, are packed decimal ([below](#big-numbers-026)). Arithmetic lines up the scales, and division keeps 4 decimals. A store truncates to the item's digits, as COBOL does. The speed: [docs/LANGUAGES.md](../../docs/LANGUAGES.md) (0.26: a subscript without a multiply loop, divisions that pass over empty bytes).
 
 0.19: the files, LOAD and SAVE through the file API (`f_open` ... `f_close`, the runtime's: [docs/FILEAPI.md](../../docs/FILEAPI.md)), a READ a call, the bus at 1 MHz inside it only.
 
 ## The language
 
 - **Divisions**: IDENTIFICATION (or ID) and PROGRAM-ID are skipped, and of ENVIRONMENT only `SELECT f ... "NAME" ...` is read. DATA DIVISION has a FILE SECTION (`FD f`, then its record) and a WORKING-STORAGE SECTION. PROCEDURE DIVISION holds paragraphs (`NAME.` or `NAME SECTION.`).
-- **Items**: `01` or `77` (another level of an elementary item works too; group headers without a PIC are skipped). Each has `PIC`, `VALUE` (a number, text, ZERO, SPACES) and `OCCURS n [TIMES]`.
-- **PICTURE**: `9 X A S V Z . -` and repeats like `9(5)`, with up to 9 digits and up to 255 characters of text.
+- **Items**: `01` or `77` or groups (0.26, [below](#groups-and-redefines-026)). Each has `PIC`, `VALUE` (a number, text, ZERO, SPACES) and `OCCURS n [TIMES]`.
+- **PICTURE**: `9 X A S V Z . -` and repeats like `9(5)`, with up to 36 digits (0.26; 9 before) and up to 255 characters of text.
 - **Verbs**:
   - DISPLAY (`WITH NO ADVANCING`, `UPON CONSOLE`) and ACCEPT
   - MOVE (to several names)
@@ -37,13 +37,13 @@ Numbers are 32-bit signed integers with a decimal scale, so `PIC 9(5)V99` holds 
   - PERFORM, in each of these forms, out of line or inline with END-PERFORM: a paragraph, THRU, `n TIMES`, UNTIL, VARYING ... FROM ... BY ... UNTIL
   - GO TO (0.26: `GO TO A B C DEPENDING ON N`, the N-th; none such: the next statement), STOP RUN, EXIT [PROGRAM], CONTINUE
   - CALL "name" USING ...
-  - OPEN INPUT / OUTPUT / EXTEND, READ [INTO] [AT END] [NOT AT END] [END-READ], WRITE [FROM], CLOSE
+  - OPEN INPUT / OUTPUT / EXTEND / I-O, READ [NEXT] [INTO] [AT END] [NOT AT END] [END-READ], WRITE [FROM], CLOSE; for [relative files](#relative-files-026) also REWRITE, DELETE, START and INVALID KEY
 - **Conditions**: `= < > <= >=` and the word forms (`IS [NOT] EQUAL TO`, `GREATER THAN OR EQUAL TO`, ...), AND, OR, NOT, `IS POSITIVE / NEGATIVE / ZERO`. Text compares padded with spaces, so `NAME = SPACES` works.
 - **C64 extras** through CALL: CLS, COLOR, INK, LOCATE, PLOT, TEXT (0.16: a text straight onto the screen), WAIT, SOUND, POKE, and RANDOM, KEY, JOY, PEEK, TIMER (sixtieths of a second since RUN), which give their answer in the last item. 0.15: SYS (A, X, Y in and back), DOS, DOSERR, STATUS, FRE, CLOCK, SCREEN, SCOLOR, POS, ROW, GETKEY, BORDER, PAPER, VOLUME, WAVE, VOICE, REVERS (rt.asm's FORTRAN extras, `ff_*`, the same code), and `ACCEPT T FROM TIME` (HHMMSS00).
 - **Files** (0.15): line sequential, up to 4 (5 in release 0.80; a name ending `.DBF` is a dBase III file: below). A file is a SEQ file of lines; a record is its FD's items side by side, each as wide as its PICTURE (a text its length; a number as DISPLAY shows it, right-aligned to its digits, sign and point), so the file is readable text and a READ cuts the line into the same columns (a number without a point gets its V's decimals). File f is the KERNAL's file f+2; OPEN sends `@0:NAME,S,W`, `NAME,S,R` or `NAME,S,A` (EXTEND of no file: OUTPUT) and reads the error channel (rt.asm's `rt_fopen`); a failed OPEN INPUT makes READ at its end at once. The end of the program, an error and BREAK close every file (`rt_fclall`).
 - **0.16**: a subscript is an expression (`X(I + 1)`, `X(I * 2 - 1)`); **reference modification**, a piece of a text item, `T(START:LENGTH)` or `T(START:)` (the rest), read and written, also of an element, `NM(2)(1:3)`, and in DISPLAY, MOVE, IF, CALL USING (outside the item: `?SUBSCRIPT ERROR`); a `:` is no longer read as a period.
 - **Forms** (0.20): `DISPLAY ... AT LINE n COL m` (or `COLUMN`, or `AT nnmm`, from 1), `ACCEPT item AT ...`, and a `SCREEN SECTION`; below.
-- **Not there**: groups and REDEFINES (a group in an FD only names the record), RELATIVE and INDEXED files, REWRITE, FILE STATUS, EVALUATE, EXIT PARAGRAPH, STRING/UNSTRING, INSPECT, ASSIGN TO an item, commas or CR/DB in pictures, 2-dimensional tables, recursion.
+- **Not there**: INDEXED files, EVALUATE, EXIT PARAGRAPH, STRING/UNSTRING, INSPECT, conditions with names (88), ASSIGN TO an item, commas or CR/DB in pictures, tables of two dimensions, names with OF, recursion. Left out for good, as the later standards did or as no use here: ALTER, segments, the report writer, communication.
 
 ## run64
 
@@ -153,22 +153,33 @@ The source is out only while RUN runs; at the prompt it is in bank 0, so it is s
 - **Risks**: the source then lives only in the REU or bank 1: a program that writes the REU outside xdos64's map (MIDIPLAY's cache without a partition, another system's RAM disk) or a crash loses it; suspend and the crash record keep the C64's 64 KB only. The editor is the heart of three languages: a regression there costs all of them.
 - **Worth it?** Only with step 4: a 40 KB source makes some 20 KB of tokens and items, more than the 19.4 KB to run in, so it still could not RUN until the tokens or the data go far too. Step 2 (the editor, 5.3 KB, and the DATA and PROCEDURE readers, 2 KB, out of memory while a program runs) and step 4 (big tables in the REU) give running programs more for less risk; step 3 is for programs that are mostly text.
 
-## Big numbers: a design (2026-12-27, not built)
+## Relative files (0.26)
 
-The user: "could we use numbers of any length, perhaps in BCD for bignums in cobol? small integers would still be binary." Yes; packed decimal is COBOL's own `COMP-3`.
+`ORGANIZATION IS RELATIVE` in SELECT, with `ACCESS MODE IS SEQUENTIAL / RANDOM / DYNAMIC` and `RELATIVE KEY IS n`: the drive's own REL files, a record found by its number (`../rel.inc`; the example is `STOCK`).
 
-- **Which**: a PICTURE of up to 9 digits stays a 32-bit integer. More digits make a big one: a sign and two digits a byte, up to 36 digits (18 is the standard's limit, 31 newer compilers').
-- **A value** (`RA`, `RB`, the value stack: 4 bytes and a scale) keeps its size. Bit 7 of the scale says big: the 4 bytes then hold the address of its digits, in a small arena emptied after each statement. So the fast path costs one test an operation.
-- **Mixed**: a small operand is turned into BCD when the other is big. A small sum or product that does not fit in 32 bits becomes big too, where today it silently wraps.
-- **Arithmetic**: ADC and SBC in decimal mode; multiply by adding shifted copies, divide by subtracting them. A scale is a shift by digits. Printing, editing (`Z,ZZ9.99`), DISPLAY, files and .DBF need no conversion.
-- **Speed**, by counting cycles, not measured: an 18-digit add about 0.5 ms, a multiply 10 to 15 ms, a divide about twice that. Programs with small numbers: about as now.
-- **Size**: 1.4 to 1.8 KB of code, from the source's 16 KB. An item takes its digits / 2 + 1 bytes.
+- **The rules are COBOL-74's**: WRITE makes a record that is not there (else `INVALID KEY`, status 22), REWRITE and DELETE change one that is (else 23), READ takes the one RELATIVE KEY says, READ NEXT the next one there, START where NEXT goes on (`KEY IS = > >=`). Without RANDOM or DYNAMIC the records go one after the other, and RELATIVE KEY is told each one's number.
+- **OPEN**: INPUT and I-O a file that is there (else 35), OUTPUT a new one, the old one scratched. EXTEND: no.
+- **FILE STATUS IS s**, for every kind of file: 00 all right, 10 the end, 22 and 23 above, 35 no such file, 30 anything else the drive says (`CALL "DOSERR"` has its number).
+- **A record** is its items side by side, as in a line file, 254 characters at most, the same length for the whole file. An empty one begins with $FF, as the drive makes them, so DELETE writes that.
+- **On the bus**: `P` on the command channel (its RETURN is needed: the drive drops one among the last two bytes, a record 3328 to 3583's high byte), the record in one write, and the place set again after it, the 1541's remedy for a record written over its neighbour. A 1541 has room for one relative file and one other at a time.
 
-| Step | What |
-| --- | --- |
-| 1 | the BCD routines, tested against Python's integers (`tests.py`) |
-| 2 | PICTURE, MOVE, VALUE, DISPLAY, comparisons |
-| 3 | ADD to COMPUTE, ROUNDED, overflow into big |
-| 4 | files, .DBF, ACCEPT; an example (factorials, compound interest) |
+## Groups and REDEFINES (0.26)
 
-`**` stays with whole exponents.
+`../grp.inc`; the example is `CALENDAR`.
+
+- **A group** has no storage of its own: used as a whole (DISPLAY, MOVE, IF, WRITE FROM, READ INTO) its items' text is put together, 255 characters at most, and a text moved to it is spread over them. So the items inside stay as fast as others.
+- **OCCURS on a group** makes a table of records: `NAME(I)`, `PRICE(I)`, and the whole `LINE-ITEM(I)`. One dimension: OCCURS inside OCCURS is `?2 DIMENSIONS`.
+- **REDEFINES**: the same storage seen otherwise. That storage is then text, as COBOL's DISPLAY numbers are, also for the item redefined; its numbers are read and written as digits, slower. A text redefined (month names as a table) costs nothing. The new view must not be longer. A sign takes a place of its own (`PIC S99` is 3 wide).
+- A group's own VALUE is not taken; two records under one FD do not share their storage.
+
+## Big numbers (0.26)
+
+`../bcd.asm`; the example is `FACTOR` (factorials to 32, compound interest).
+
+- **Which**: a PICTURE of up to 9 digits is a 32-bit integer. More digits, up to 36, make a big one: two digits a byte and a sign (18 is the standard's limit, 31 newer compilers').
+- **A value** (`RA`, `RB`, the value stack: 4 bytes and a scale) keeps its size. Bit 7 of the scale says big: the bytes then point to its digits, in one of 8 places taken in turn. So a small number pays one test an operation.
+- **Mixed**: an operation with a big operand, or a small sum, product or quotient that does not fit in 32 bits, is done in packed decimal; a result of at most 9 digits is small again. Past 36 digits decimals are dropped, then `?NUMBER TOO BIG`.
+- **Tested** against Python's integers (`tests_big.py`).
+
+The working tables are at $C000-$CBFF (letter E) since 0.26; COBOL128 runs with the KERNAL's ROM out for them (`../gates.py`, as APL128).
+

@@ -5,19 +5,20 @@ import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names, expand
+from gates import gates
 import build as fbuild
 
 VERSION = '0.26'                    # (0.20: forms, AT and the SCREEN SECTION; 0.21: a .DBF's buffer as long as needed; 0.22: the source in the REU while it runs)
 VERSION128 = '0.28'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms, .DBF; 0.22: the source in bank 1 while it runs; 0.23: as 0.21; 0.24: as 0.22)
 DBF_DATE = (2026, 12, 19)           # a new .DBF's date when none was read (dbf.inc): this version's, kept so the build is the same every day
-LETTERS = '+PNCEIODAJKLTH #TB'
+LETTERS = '+PNCEIODAJKLTH #TEB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]
-PROG_LETTERS = '+PNCEIOJKH #TB'
+PROG_LETTERS = '+PNCEIOJKH #TEB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 COBOL'
 
 KEYWORDS = '''DISPLAY ACCEPT MOVE ADD SUBTRACT MULTIPLY DIVIDE COMPUTE IF ELSE END-IF PERFORM
-END-PERFORM GO STOP EXIT CONTINUE CALL OPEN CLOSE READ WRITE
-INPUT OUTPUT EXTEND AT END END-READ SELECT FD TIME
+END-PERFORM GO STOP EXIT CONTINUE CALL OPEN CLOSE READ WRITE REWRITE DELETE START
+INPUT OUTPUT EXTEND I-O AT END END-READ END-WRITE END-REWRITE END-DELETE END-START SELECT FD TIME
 TO FROM BY INTO GIVING REMAINDER ROUNDED TIMES UNTIL VARYING THRU THROUGH RUN PROGRAM USING THEN
 NOT AND OR EQUAL EQUALS GREATER LESS THAN IS POSITIVE NEGATIVE
 ZERO ZEROS ZEROES SPACE SPACES
@@ -25,7 +26,8 @@ WITH NO ADVANCING UPON CONSOLE
 DIVISION SECTION IDENTIFICATION ID PROGRAM-ID ENVIRONMENT DATA WORKING-STORAGE PROCEDURE
 PIC PICTURE VALUE VALUES OCCURS FILLER
 SCREEN LINE COL COLUMN REVERSE-VIDEO HIGHLIGHT BLANK BELL AUTO SECURE FOREGROUND-COLOR
-DEPENDING ON'''.split()
+DEPENDING ON
+RELATIVE KEY STATUS RANDOM DYNAMIC INDEXED INVALID NEXT RECORD REDEFINES'''.split()
 
 def headers():
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
@@ -135,40 +137,82 @@ compend:''', '')
 
 LOW128 = '''
         .bss
-        .org $1300              ; (C128 0.22) $1300-$1BFF: RUN's big tables, LOAD's and SAVE's buffer between
-ITEMS:  .res 1280                ; (0.20, .DBF) 80 items (64 before)
-PARAS:  .res 512
-PSTK:   .res 240
+        .org $1300              ; (C128 0.22) $1300-$1BFF: the names, LOAD's and SAVE's buffer between
+LOW1:
+POOL:   .res 849
+POOLEND:
+        .res 1200                ; (LOAD's and SAVE's buffer is over POOL and here)
 LBUF:   .res 128                 ; (0.22) the source's line being read, from bank 1
 LOWEND:
 LBUFN = 128
-LDBUF = ITEMS
-LDBUFN = LOWEND-ITEMS
+LDBUF = LOW1
+LDBUFN = LOWEND-LOW1
 '''
 
 def resbytes(text):
     return sum(int(n) for n in re.findall(r'\.res (\d+)', text))
 
+# (0.26) at $C000 (the editor's region, letter E; on the C128 under the KERNAL's
+# ROM, gates.py): what the KERNAL never reads. bcd.asm's: BA, BB, BR, BSLOT
+HIGH = '''
+        .org $C000
+BA:     .res 20
+BB:     .res 20
+BR:     .res 20
+BSLOT:  .res 152
+RSV:    .res 10
+BAS:    .res 1
+BBS:    .res 1
+BSI:    .res 1
+BCN:    .res 1
+BSX:    .res 1
+BSC:    .res 1
+BSG:    .res 1
+BLA:    .res 1
+BLB:    .res 1
+BDG:    .res 1
+FREL:   .res 5                  ; relative files (rel.inc): 1, the access (0 one after
+FACC:   .res 5                  ;  the other, 2 RANDOM, 3 DYNAMIC), the key's and the
+FRKL:   .res 5                  ;  status's items (the high byte 0: none), the record's
+FRKH:   .res 5                  ;  number, its length
+FRSL:   .res 5
+FRSH:   .res 5
+FPL:    .res 5
+FPH:    .res 5
+FRW:    .res 5
+RLSB:   .res 2
+RNX:    .res 1
+RLX:    .res 1
+RBL:    .res 1                  ; where recio reads: IBUF, or RELBUF
+RBH:    .res 1
+RLHV:   .res 2                  ; CHROUT's vector, or rlcol
+RELBUF: .res 256
+GRBUF:  .res 256                ; a group's text, the second (grp.inc)
+'''
+
 def bss():
-    t = bss64()
+    t, hi = bss64(), HIGH
+    for name in ('VSTK', 'PSTK', 'ITEMS', 'PARAS') + (('NUMBUF', 'DIGBUF') if fbuild.C128 else ()):
+        m = re.search(r'\n(%s: +\.res \d+[^\n]*)' % name, t)
+        t = t[:m.start()] + t[m.end():]
+        hi += m.group(1) + '\n'
+    hi += 'HIGHEND:\n'
     if not fbuild.C128:
-        return t
-    for name in ('ITEMS', 'PARAS', 'PSTK'):     # (0.22) to $1300: the room under $C000 for the source
+        return t.replace('.org $B100', '.org DATAEND') + hi
+    for name in ('POOL',):                      # (0.22) at $1300: the room under $C000 for the source
         t, n = re.subn(r'\n%s: +\.res \d+[^\n]*' % name, '', t)
         assert n == 1
-    t = t.replace('.org $B100', '.org DATAEND')
-    return LOW128 + t
+    t = t.replace('.org $B100', '.org DATAEND').replace('POOLEND:\n', '')
+    return LOW128 + t + hi
 
 def dataend():
     """where the items' room ends: $B100, or on the C128 the tables' page
     below SHKEEP ($BFF0)"""
-    if not fbuild.C128:
-        return 0xB100
-    return (0xBFF0 - resbytes(bss().split('.org DATAEND')[1])) & 0xFF00
+    return (0xBFF0 - resbytes(bss().split('.org DATAEND')[1].split('.org $C000')[0])) & 0xFF00
 
 def bss64():
     return '''
-; ---------------- not in the file: tables and variables (under BASIC's ROM, $B100-$BFFF) ----------------
+; ---------------- not in the file: tables and variables (under BASIC's ROM, up to $BFFF) ----------------
         .bss
         .org $B100
 JV:     .res 2
@@ -183,13 +227,15 @@ PNLEN:  .res 1
 ENLEN:  .res 1
 STRBUF: .res 84
 STRLEN: .res 1
+BLD:    .res 1                  ; (0.26) a number's digits (lexnum)
 VBUF:   .res 84
 EVLEN:  .res 1
 PICBUF: .res 32
 PICLEN: .res 1
-NUMBUF: .res 16
+NUMBUF: .res 48
 NUMLEN: .res 1
-DIGBUF: .res 12
+DIGBUF: .res 36
+FLD:    .res 1
 CURLINE: .res 2
 TLINE:  .res 2
 SRCLN:  .res 2
@@ -318,8 +364,6 @@ FNAMLO: .res 5                  ; its name, the name on the disk, its record's (
 FNAMHI: .res 5
 FCBLO:  .res 5
 FCBHI:  .res 5
-FRECLO: .res 5
-FRECHI: .res 5
 FIT1:   .res 5                  ; its record: items FIT1 to FIT2-1
 FIT2:   .res 5
 FMODE:  .res 5                  ; 0 closed, 1 INPUT, 2 OUTPUT, 3 EXTEND
@@ -331,6 +375,32 @@ PSTK:   .res 240
 ITEMS:  .res 1280                ; (0.20, .DBF) 80 items (64 before)
 PARAS:  .res 512
 RMD:    .res 16                  ; (0.16) a reference-modified item's descriptor
+PBG:    .res 1                  ; (0.26) parsestr's: on in packed decimal; opmul's:
+MOVF:   .res 1                  ;  past 31 bits, a bit gone out on the left
+MOVR:   .res 1
+LVN:    .res 1                  ; groups (grp.inc): the levels open, the one being closed or laid out, a REDEFINES'
+LVL:    .res 8                  ;  place and end
+LVI:    .res 8
+LVO:    .res 8
+ELVL:   .res 1
+ERD:    .res 1
+RDX:    .res 1
+GLV:    .res 1
+GID:    .res 1
+GWD:    .res 1
+GWH:    .res 1
+GE:     .res 1
+GN:     .res 1
+GS:     .res 1
+GX:     .res 1
+GB:     .res 2
+GBF:    .res 1
+RIE:    .res 1
+RPAD:   .res 1
+RDL:    .res 1
+RBAS:   .res 2
+RDND:   .res 2
+LP0:    .res 2
 RMS:    .res 1
 RML:    .res 1
 SCRM:   .res 1                  ; (0.20) forms: the SCREEN SECTION being read,
@@ -414,9 +484,14 @@ boot:   JSR sys_init
     if fbuild.C128:                     # (0.22) the source up to the tables; LOAD's buffer RUN's tables
         tail += 'codeend:\nSRC:\nDATAEND = $%04X\nSRCTOP = DATAEND\nFREETOP = DATAEND\n' % dataend()
     else:
-        tail += 'codeend:\nSRC:\nSRCTOP = $A900\nDATAEND = $B100\nFREETOP = DATAEND\n'
+        tail += 'codeend:\nSRC:\nSRCTOP = $%04X\nDATAEND = $%04X\nFREETOP = DATAEND\n' % (dataend() - 0x800, dataend())
         tail += 'LDBUF = SRCTOP\nLDBUFN = DATAEND-SRCTOP\n'      # (0.80) LOAD's and SAVE's buffer: the items' room
-    return head + kw + rt + boot + editor() + cob + kwtab + tail + 'OBJ = autorun\n' + bss(), entry
+    chunks = [head + kw + rt + boot, editor(), cob, kwtab]
+    if fbuild.C128:                     # (0.26)
+        assert 'CR_RAM0 = $0E ' in chunks[0]
+        chunks[0] = chunks[0].replace('CR_RAM0 = $0E ', 'CR_RAM0 = $3E ')
+        chunks = gates(chunks)
+    return ''.join(chunks) + tail + 'OBJ = autorun\n' + bss(), entry
 
 def build(outdir=D, c128=False):
     """the C64's COBOL.R64, or with c128 the C128 mode's cobol128.prg (at
@@ -426,7 +501,7 @@ def build(outdir=D, c128=False):
     src, entry = source()
     open(os.path.join(D, 'build128.asm' if c128 else 'build.asm'), 'w').write(src)
     # FORTRAN: rt.asm's 0.15 extras (ff_st, ff_scr ... ff_sys), COBOL's CALLs too
-    asm = Assembler(base, defines={'C128', 'FORTRAN'}, names=c128names()) if c128 else Assembler(base, defines={'FORTRAN'})
+    asm = Assembler(base, defines={'C128', 'FORTRAN', 'BIGNUM'}, names=c128names()) if c128 else Assembler(base, defines={'FORTRAN', 'BIGNUM'})
     code, syms = asm.assemble(src)
     prg = bytes([base & 255, base >> 8]) + code[:syms['SRC'] - base]
     open(os.path.join(outdir, 'cobol128.prg' if c128 else 'cobol.r64'), 'wb').write(prg)
@@ -437,7 +512,8 @@ if __name__ == '__main__':
     prg, s = build(c128=c128)
     print('%s: %d bytes (%d blocks); code $%04X-$%04X; source $%04X-$%04X; items down from $%04X; tables $%04X-$%04X' % (
         'COBOL128' if c128 else 'COBOL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SRC'], s['SRCTOP'], s['DATAEND'], s['DATAEND'], s['BSSEND']))
-    assert s['BSSEND'] <= s['SHKEEP']
+    assert s['BSSEND'] <= s['SHKEEP'] and s['HIGHEND'] <= (0xD000 if c128 else 0xCC00)
+    assert not c128 or max(v for k, v in s.items() if k.startswith('kg')) < 0x4000
     if not c128:                        # (0.22) rx_get brings the source's first page back whole: no variable there
         assert s['SRCOUT'] < s['SRC'] & 0xFF00
         print('  with xdos64 and an REU: room to RUN (tokens, items) %d, the source in the REU' % (s['DATAEND'] - s['SRC'] - 248))

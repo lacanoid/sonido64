@@ -1,0 +1,12 @@
+* DATES: dates as 24.12.2026 or 24/12/26 in a line, turned to 2026-12-24
+        DIGIT  = ANY('0123456789')
+        TWO    = DIGIT DIGIT | DIGIT
+        SEP    = '.' | '/'
+        DATE   = TWO . D SEP TWO . M SEP (DIGIT DIGIT DIGIT DIGIT | TWO) . Y
+        OUTPUT = 'LINES WITH DATES, A . ALONE ENDS'
+LOOP    LINE = INPUT                            :F(END)
+NEXT    LINE DATE = '#'                         :F(SHOW)
+        Y = LT(Y, 100) Y + 2000
+        LINE '#' = Y '-' LPAD(M, 2, 0) '-' LPAD(D, 2, 0)   :(NEXT)
+SHOW    OUTPUT = LINE                           :(LOOP)
+END

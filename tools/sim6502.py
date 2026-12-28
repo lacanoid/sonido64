@@ -80,10 +80,32 @@ class CPU:
                  'zpy': self.a_zpy, 'abs': self.a_abs, 'abx': self.a_abx,
                  'aby': self.a_aby, 'izx': self.a_izx, 'izy': self.a_izy}
         def adc(v):
-            if self.d: raise RuntimeError('decimal mode')
+            if self.d: return adc_d(v)
             r = self.a + v + self.c
             self.v = int(((self.a ^ r) & (v ^ r) & 0x80) != 0)
             self.c = int(r > 0xFF); self.a = self.nz(r)
+        def adc_d(v):          # decimal mode as the NMOS 6502's: Z from the binary sum
+            z = (self.a + v + self.c) & 0xFF
+            lo = (self.a & 15) + (v & 15) + self.c
+            if lo > 9: lo = ((lo + 6) & 15) + 16
+            r = (self.a & 0xF0) + (v & 0xF0) + lo
+            self.nz(r); self.z = int(z == 0)
+            self.v = int((~(self.a ^ v) & (self.a ^ r) & 0x80) != 0)
+            if r >= 0xA0: r += 0x60
+            self.c = int(r > 0xFF); self.a = r & 0xFF
+        def sbc(v):
+            if not self.d: return adc(v ^ 0xFF)
+            a, c = self.a, self.c
+            adc_b(v ^ 0xFF)    # the flags: the binary subtraction's
+            lo = (a & 15) - (v & 15) + c - 1
+            if lo < 0: lo = ((lo - 6) & 15) - 16
+            r = (a & 0xF0) - (v & 0xF0) + lo
+            if r < 0: r -= 0x60
+            self.a = r & 0xFF
+        def adc_b(v):
+            r = self.a + v + self.c
+            self.v = int(((self.a ^ r) & (v ^ r) & 0x80) != 0)
+            self.c = int(r > 0xFF); self.nz(r)
         def cmp(r, v):
             self.c = int(r >= v); self.nz(r - v)
         def rmw(f):            # shifts and INC/DEC: on A or memory
@@ -105,7 +127,7 @@ class CPU:
             'and': lambda v: setattr(self, 'a', self.nz(self.a & v)),
             'eor': lambda v: setattr(self, 'a', self.nz(self.a ^ v)),
             'adc': adc,
-            'sbc': lambda v: adc(v ^ 0xFF),
+            'sbc': sbc,
             'cmp': lambda v: cmp(self.a, v),
             'lda': lambda v: setattr(self, 'a', self.nz(v)),
         }

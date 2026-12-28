@@ -5,16 +5,18 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.27 (C128 0.29) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT` | FORTRAN.R64, 109 blocks | FORTRAN128, 85 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.26 (C128 0.28) | a tokenizer and interpreter, decimal arithmetic; forms, dBase III `.DBF` files | COBOL.R64, 98 blocks | COBOL128, 100 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
-| RUN64 APL 0.24 (C128 0.24) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 126 blocks | APL128, 132 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
-| RUN64 FORTH 0.08 (C128 0.08) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 211 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 106 blocks | FORTH128, 109 blocks | [README](../languages/forth/README.md) |
+| RUN64 COBOL 0.26 (C128 0.28) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files | COBOL.R64, 119 blocks | COBOL128, 122 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 APL 0.24 (C128 0.24) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 134 blocks | APL128, 142 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
+| RUN64 FORTH 0.08 (C128 0.08) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 211 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 107 blocks | FORTH128, 109 blocks | [README](../languages/forth/README.md) |
 | RUN64 ALJABR64 0.05 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
-| RUN64 XBASE 0.02 | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs ([XBASE.md](XBASE.md)) | XBASE.R64, 77 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
-| RUN64 CBASIC V2 (0.03) | Compiled BASIC: BASIC V2, compiled by `RUN` or, a program of its own, `MAKE`; reads BASIC's own programs; hex numbers `$D020`, `PRINT @X,Y`, `PLOT` ([CBASIC.md](CBASIC.md)) | CBASIC.R64, 98 blocks | – | [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md) |
+| RUN64 XBASE 0.02 | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs, `BROWSE`, forms (`@ GET`, `READ`), dates and days ([XBASE.md](XBASE.md)) | XBASE.R64, 93 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
+| RUN64 MASM64 0.01 | a two-pass assembler and a monitor, for small programs and learning; the C64's names from a table ([ASSEMBLER.md](ASSEMBLER.md), [NAMES.md](NAMES.md)) | MASM64.R64, 76 blocks | – | [README](../languages/masm/README.md), [manual](../languages/masm/manual.md) |
+| RUN64 SNOBOL 0.01 | text and patterns, a SNOBOL4 subset: patterns are values, a statement succeeds or fails; tables, files ([SNOBOL.md](SNOBOL.md)) | SNOBOL.R64, 83 blocks | – | [README](../languages/snobol/README.md), [manual](../languages/snobol/manual.md) |
+| RUN64 CBASIC V2 (0.03) | Compiled BASIC: BASIC V2, compiled by `RUN` or, a program of its own, `MAKE`; reads BASIC's own programs; hex numbers `$D020`, `PRINT @X,Y`, `PLOT`; `RUN "NAME"`, and `::` leaves the rest of a line to the BASIC interpreter ([CBASIC.md](CBASIC.md)) | CBASIC.R64, 105 blocks | – | [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md) |
 
-**Designed**: SNOBOL, text processing with patterns and REGEX ([SNOBOL.md](SNOBOL.md)); the rest of CBASIC ([CBASIC.md](CBASIC.md#steps)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
+**Designed**: SNOBOL's steps 2-4 ([SNOBOL.md](SNOBOL.md#in-order)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
-**The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64 and FORTH. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128 and COBOL128, APL128 and FORTH128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
+**The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64, FORTH and SNOBOL, and MASM64. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128 and COBOL128, APL128 and FORTH128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
 **C128 mode**: the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in; the screen they were started on, 40 or 80 columns (0.16); bank 1 for FORTRAN128's source, COBOL128's source while RUN runs and APL128's globals.
 
@@ -200,30 +202,42 @@ The BENCHMARKS folder on the disk (`languages/benchmarks/`): five small programs
 - **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time.
 - **ORDER**: 100 numbers put in order by an insertion sort (APL: `X[⍋X]`; its `⍋` is an insertion sort too, in machine code). Written for what APL is good at.
 
-Jiffies (1/60 s; fewer is faster), all measured again 2026-12-27 after COBOL 0.25 and APL 0.24 were made faster (ORDER and all of APL's: 2026-12-28; BASIC 7: 2026-12-13) in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08 and CBASIC 0.03 measured 2026-12-28, BASIC V2 2026-12-27, BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
 | C64 | FORTRAN | COBOL | APL | FORTH | CBASIC | BASIC V2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| LOOP | 175 | 2378 | 13979 | 110 | 212 | 2502 |
-| SIEVE | 23 | 568 | 178 | 15 | 30 | 345 |
-| MULT | 109 | 1384 | 153 | 106 | 120 | 869 |
-| FILL | 101 | 1619 | 5854 | 86 | 144 | 2438 |
-| ORDER | 108 | 2121 | 432 | 74 | 197 | 2588 |
+| LOOP | 175 | 2453 | 2076 | 110 | 212 | 2502 |
+| SIEVE | 23 | 360 | 178 | 15 | 30 | 345 |
+| MULT | 109 | 613 | 152 | 106 | 120 | 869 |
+| FILL | 101 | 844 | 967 | 86 | 144 | 2438 |
+| ORDER | 108 | 1584 | 432 | 74 | 197 | 2588 |
 
 ![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT, FILL and ORDER; `tools/langchart.py` draws it](img/speeds_lang.svg)
 
 | C128 mode | FORTRAN128 | COBOL128 | APL128 | FORTH128 | BASIC 7 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| LOOP | 182 | 2496 | 14557 | 116 | 3227 |
-| SIEVE | 24 | 595 | 204 | 16 | 457 |
-| MULT | 114 | 1446 | - | 112 | 1104 |
-| FILL | 109 | 1696 | 6088 | 110 | 2887 |
-| ORDER | 112 | 2221 | 450 | 75 | 3497 |
+| LOOP | 182 | 2638 | 2237 | 116 | 3227 |
+| SIEVE | 24 | 387 | 204 | 16 | 457 |
+| MULT | 114 | 661 | 160 | 112 | 1104 |
+| FILL | 109 | 914 | 1011 | 110 | 2887 |
+| ORDER | 112 | 1714 | 450 | 75 | 3497 |
 
 ![The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT, FILL and ORDER](img/speeds_lang128.svg)
 
-FORTRAN's compiled code is 8 to 24 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP, up to half as fast again in FILL, slower where it uses tables (SIEVE, MULT); APL is slow at loops, where every pass reads the function's symbols again (LOOP, FILL), and faster than BASIC where whole arrays do the work: twice in SIEVE, 5.7 times in MULT, 6 times in ORDER (0.24: whole numbers have their own quick ways through `|`, `×`, `⌊A÷B` and the comparisons). APL128 has not the memory for MULT's 900 products (`WS FULL`: its arena is 7.25 KB). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
+FORTRAN's compiled code is 8 to 24 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP and SIEVE, 1.4 times in MULT, 1.6 times in ORDER, almost 3 times in FILL; APL is faster than BASIC in all five: a little in LOOP, twice in SIEVE and FILL, 6 times in MULT and ORDER, where whole arrays do the work (0.24: whole numbers skip the decimal arithmetic, in braces too). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
 
 CBASIC against BASIC V2, in its examples too ([CBASIC.md](CBASIC.md)):
 
 ![CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks](img/speeds_cbasic.svg)
+
+## To discuss: a design session
+
+After MASM64 and SNOBOL, perhaps:
+
+- **The editor**, one for all ([EDITORS.md](EDITORS.md)). Its planned place, $C000-$CBFF, holds tables of APL (0.24), FORTH (0.08) and COBOL (0.26) now: in an editor of its own overlay, or the tables elsewhere.
+- **With the system**: starting, coming back, suspend, assigns, the clipboard, the REU, help.
+- **Runtimes and libraries**: what each language has (`rt.asm`, `real.asm`, `cplx.asm`, `fmt.asm`, `dbf.inc`, `bcd.asm`), what could be shared, and with other programs.
+- **Smaller languages, in pieces loaded as needed**: a core, and optional parts brought in when a program uses them: at its start (one pass over the source tells which), or paged from the REU or the drive. COBOL 0.26 as the example: big numbers 2.2 KB, relative files 1.8 KB, groups 1.4 KB, in every program's way now, used or not. Also the editor while a program runs, and MAKE leaving out what is not used. With the resident drivers' free slots (`docs/XDOS.md`).
+- **Symbol tables**: one format for names and addresses (MASM64 step 2 makes it: the ROM's names, a program's own labels), read by MASM64, the monitors and CLI (`SET`, `SHOW`); could the compilers write their variables and line numbers in it too?
+- **Debugging**: MASM64 has its monitor; what do the others get? Stopping at a line, one line at a time, seeing and changing variables, a trace. An interpreter (COBOL, APL) can do it itself, compiled code (FORTRAN, CBASIC) needs its line numbers and symbols. The same commands and keys in all.
+- **Languages mixed in one program**, where it makes sense: MASM64 for a function of another language's.

@@ -3152,10 +3152,21 @@ doc_read:
         beq :+
         lda #<txt_cut
         ldy #>txt_cut
-        jsr msg_e
+        ldx tcut
+        cpx #FE_STOP
+        bne @me
+        lda #<txt_stopd
+        ldy #>txt_stopd
+@me:    jsr msg_e
         lda #MSG_LONG
         sta msg_t
 :       rts
+
+        .pushseg
+        .segment "CODE"         ; (0.86: room)
+txt_stopd: fcode "STOPPED"
+        .byte 0
+        .popseg
 
 ; rd_blk: f_read of X bytes (0: 256) to tp, the file LF_FILE (rfcb);
 ; X the bytes read (rd_h: 1 when 256), carry set at the end or an error
@@ -3174,7 +3185,10 @@ rd_blk: stx rfcb+FC_LEN
         ldy #FN_READ
         jsr f_call
         bcc :+
-        cmp #FE_EOF             ; (the KERNAL's error: none read)
+        cmp #FE_STOP            ; (0.86: RUN/STOP, xdos64's f_read)
+        bne @ke
+        sta tcut
+@ke:    cmp #FE_EOF             ; (the KERNAL's error: none read)
         bcs :+
         ldx #0
         ldy #0
@@ -3321,10 +3335,13 @@ cmd_open:
         clc
         rts
 
+        .pushseg
+        .segment "CODE"         ; (0.86: room)
 cmd_close:
         jsr CLRCHN
         lda #LF_CMD
         jmp CLOSE
+        .popseg
 
 ; read_status: the drive's status line into stbuf; A = its number,
 ; carry set when it is an error (20 or more; 99: no drive)
@@ -3345,12 +3362,9 @@ read_status:
 :       sty st_y
         jsr READST
         ldy st_y
-        and #$80                ; no drive
-        bne nodev
-        jsr READST
-        ldy st_y
-        and #$40                ; the end of the line
-        beq @rd
+        asl a
+        bcs nodev               ; (bit 7: no drive)
+        bpl @rd                 ; (bit 6: the end of the line)
 @end:   sty stlen
         jsr CLRCHN
         lda stbuf               ; "nn,..." -> nn

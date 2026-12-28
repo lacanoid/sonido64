@@ -40,7 +40,7 @@ fontinit: JSR mksymix
 .ifdef C128
         LDA MMU_CR              ; (C128: the MMU's bit 0, the character
         PHA                     ;  ROM at $D000 instead of the I/O)
-        ORA #1
+        LDA #$0F
         STA MMU_CR
 .else
         LDA $01

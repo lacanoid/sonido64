@@ -1,0 +1,59 @@
+* address: an address book with a form (GET, READ) and BROWSE
+use friends
+do while .t.
+   clear
+   @ 1,2 say "ADDRESS BOOK: " + str(reccount(),3) + " cards"
+   @ 3,2 say "N  a new card"
+   @ 4,2 say "C  change a card"
+   @ 5,2 say "B  browse them all"
+   @ 6,2 say "Q  save and end"
+   @ 8,2 say "? "
+   wait "" to key
+   do case
+   case upper(key) = "N"
+      append blank
+      do card
+      if len(trim(name)) = 0
+         delete
+         pack
+      endif
+   case upper(key) = "C"
+      do change
+   case upper(key) = "B"
+      browse
+   case upper(key) = "Q"
+      close
+      return
+   endcase
+enddo
+
+procedure change
+who = space(16)
+clear
+@ 1,2 say "whose card?" get who
+read
+part = upper(trim(who))
+if len(part) = 0
+   return
+endif
+locate for part $ upper(name)
+if found()
+   do card
+else
+   @ 3,2 say "nobody of that name. "
+   wait
+endif
+return
+
+procedure card
+clear
+@ 1,2 say "CARD " + str(recno(),3)
+@ 4,2 say "Name  " get name
+@ 6,2 say "City  " get city
+@ 8,2 say "Phone " get phone picture "999-9999"
+@ 10,2 say "Born  " get born
+@ 14,2 say "RETURN  the next one, then done"
+@ 15,2 say "CRSR    up and down"
+@ 16,2 say "F5      done"
+read
+return

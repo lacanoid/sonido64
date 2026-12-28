@@ -10,6 +10,7 @@ Questions put to the user, with a proposal on the table:
 | --- | --- | --- |
 | The Ultimate functions and the sound driver: under the KERNAL (now), or optional, in the REU as its own functions are (xdos64 0.07) | to become optional in a build | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
 | What else leaves the nucleus | the key-release wait (`l_keys`) moves to the shells; the unused `:*` path goes: about 50 bytes | [ROADMAP.md](ROADMAP.md#the-core-xdos64) |
+| Fonts for more languages, for every program (the user, 2026-12-28) | a base and 1 KB halves (Central and Western first), one table for all; how a text says which half it uses | [FONT.md](FONT.md#fonts-for-more-languages) |
 | Skins at run time | skins are chosen when a program is built (the chooser's: KLING, KLANG); a table read at run time only for a chooser or dialog shared by several programs (in the REU or the core), prototyped in UILAB | [GUI.md](GUI.md#choosing-a-file) |
 | The menus' click rule | three modes in UILAB (HYBRID, HOLD as the classic Mac, CLICK as Windows), the user to choose; HYBRID the default until then | [GUI.md](GUI.md#controls) |
 | Pop-up menus and select controls (`common/popup.inc`): which apps take them first (KLING's fields, KLANG, MIDIPLAY), and whether they move into the core | the core could read a run-time skin (`PU_SKIN`); without a mouse, a joystick in port 2 as keys opens one with SHIFT+RETURN only | [GUI.md](GUI.md#controls) |

@@ -9,7 +9,10 @@
 ;   fs_call   Y = FN_OPEN, FN_READ, FN_WRITE, FN_CLOSE or FN_DIR, A/X =
 ;             the FCB: carry clear, or carry set and A = the error (FE_EOF,
 ;             FE_IO, or the KERNAL's 1-9); f_read, f_write, f_dir: X/Y the
-;             bytes done
+;             bytes done. f_read of 256 bytes or more, with FS_BRK defined
+;             (the library; a program that knows FE_STOP: 47 bytes): FE_STOP
+;             when RUN/STOP is held (looked at every 256 bytes; the key
+;             let go and forgotten before it returns)
 ;   f_dir     (FS_DIR; the library has it) a directory's next line, as
 ;             f_read but ended by its 0: the link, the blocks, the text and
 ;             its 0 (FC_LEN at most; the listing's end: FE_EOF). The file
@@ -57,9 +60,11 @@ FN_CLOSE = 3
 FN_DIR   = 5                    ; (4 is the clipboard's place: uf_f_open + 4)
 FE_EOF   = $40                  ; f_read: the file's end (X/Y: what came)
 FE_IO    = $80                  ; the bus's status says no (ST: STATUS)
+FE_STOP  = $20                  ; f_read (FS_BRK): RUN/STOP ended it
 FE_AS    = $41                  ; f_open: NAME: an assign, not set (or no
                                 ;  assigns here: the stub, no REU)
 FS_TB    = $D031                ; the U64's speed (common/turbo.inc)
+FS_CIA   = $DC00                ; the keyboard's ports (FS_BRK)
 
 .ifndef FS_NOCODE
 .ifndef FS_LIB
@@ -143,6 +148,30 @@ fs_r1:  JSR fs_f
         BCS fs_x
 fs_rl:  JSR fs_end
         BEQ fs_ok
+.ifdef FS_BRK                  ; (the program or the library wants it)
+        LDA fs_d                ; RUN/STOP held? Each 256 bytes (not in a
+        BNE fs_rk               ;  line's or a directory's short read). The
+        LDA fs_n+1              ;  key's line itself, its row chosen (port
+        BEQ fs_rk               ;  A $7F, as each keyboard scan leaves it;
+        LDA FS_CIA+1            ;  else a joystick in port 2 pulls)
+        BMI fs_rk
+        LDA FS_CIA
+        CMP #$7F
+        BNE fs_rk
+        JSR fk_clrchn
+fs_s1:  LDX #0                  ; let go (256 looks alike: it bounces) and
+fs_s2:  LDA FS_CIA+1            ;  forgotten: the program must not take it
+        BPL fs_s1               ;  for a key of its own (many quit)
+        DEX
+        BNE fs_s2
+        STX NDX
+        LDA #$FF
+        STA STKEY
+        LDA #FE_STOP
+        SEC
+        BCS fs_dn
+fs_rk:
+.endif
         JSR fk_chrin
         JSR fs_m
         LDX STATUS

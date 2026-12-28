@@ -301,7 +301,7 @@ MEM_P2FREE      = $02A7         ; (our name) unused by the KERNAL and BASIC,
 MEM_P2FREE_END  = $02FF         ; shared (docs/MEMORY.md, Page 2): vicetest's
                                 ; fake ports, to P2_STUB
 P2_STUB         = $02AB         ; SCREEN's stub while parked, to P2_SPRITE
-P2_SPRITE       = $02C0         ; the pointer's picture, sprite block 11
+P2_SPRITE       = $02C0         ; the pointer's picture, sprite block 11 (LANDER's, too)
                                 ; (txed64, SCREEN), to MEM_P2FREE_END
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
 MEM_LAUNCH_END  = $03ED

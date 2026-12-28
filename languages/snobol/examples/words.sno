@@ -1,0 +1,16 @@
+* WORDS: how often each word is in a text file
+        LETTER = &UCASE &LCASE
+        WORD   = BREAK(LETTER) SPAN(LETTER) . W
+        COUNT  = TABLE()
+        OUTPUT = 'WHICH TEXT?'
+        INPUT(.LINE, TRIM(INPUT))               :F(NONE)
+READ    L = REPLACE(LINE, &LCASE, &UCASE)       :F(SHOW)
+NEXT    L WORD =                                :F(READ)
+        N = N + 1
+        COUNT<W> = COUNT<W> + 1                 :(NEXT)
+SHOW    OUTPUT = +N ' WORDS'
+        LIST = CONVERT(COUNT, 'ARRAY')          :F(END)
+PRINT   I = I + 1
+        OUTPUT = LPAD(LIST<I,2>, 4) '  ' LIST<I,1>    :S(PRINT)F(END)
+NONE    OUTPUT = 'NO SUCH FILE'
+END

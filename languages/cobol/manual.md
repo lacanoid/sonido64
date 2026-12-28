@@ -99,9 +99,30 @@ A number item keeps only the digits its PICTURE has: 1234 moved to PIC 99 become
 
 Names are made of letters, digits and hyphens, like TOTAL-SCORE. That is why a minus needs spaces around it: `A - B` subtracts, but `A-B` is a name.
 
+A number can have up to 36 digits: `PIC 9(18)`. Numbers of up to 9 digits are much faster.
+
 A list of items: `01 SCORE PIC 999 OCCURS 5 TIMES.` makes SCORE(1) to SCORE(5). The number in brackets can be a sum: `SCORE(I + 1)` is the one after SCORE(I) (spaces around the minus or plus!).
 
 A piece of a text: if `NAME` is `"ADA LOVELACE"`, `NAME(5:4)` is `"LOVE"` (from letter 5, 4 letters) and `NAME(5:)` is `"LOVELACE"` (from 5 to the end). `MOVE "X" TO NAME(1:1)` changes just the first letter.
+
+Items that belong together make a **group**: a name without a PIC, then its items with a higher number in front:
+
+```
+01 PLAYER.
+   05 NAME  PIC X(10).
+   05 SCORE PIC 9(5).
+```
+
+`DISPLAY PLAYER.` shows both, `MOVE PLAYER TO BEST-PLAYER.` copies both. With `05 PLAYER OCCURS 10.` there are ten, and `NAME(3)` and `SCORE(3)` belong to the third.
+
+**REDEFINES** looks at the same letters in another way. Twelve month names in one text, seen as a list:
+
+```
+01 MONTHS PIC X(36)
+   VALUE "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC".
+01 MONTH-LIST REDEFINES MONTHS.
+   05 MONTH-NAME PIC X(3) OCCURS 12.
+```
 
 ## Doing things
 
@@ -209,6 +230,25 @@ WORKING-STORAGE SECTION.
 
 Up to 5 files. HISCORE shows them all.
 
+### A record by its number: relative files
+
+A relative file is like a box of numbered cards: card 37 is found at once, and changed without touching the others.
+
+```
+    SELECT STOCK ASSIGN TO "STOCK.REL"
+        ORGANIZATION IS RELATIVE
+        ACCESS MODE IS DYNAMIC
+        RELATIVE KEY IS NR
+        FILE STATUS IS ST.
+```
+
+- `NR` (your own item, like `01 NR PIC 9(4).`) says which card
+- `OPEN OUTPUT STOCK.` makes an empty box, `OPEN I-O STOCK.` opens it to read and to change
+- `MOVE 37 TO NR. READ STOCK INVALID KEY DISPLAY "NO CARD" END-READ.`
+- `WRITE` puts a new card in, `REWRITE` changes one, `DELETE STOCK.` takes one out; `INVALID KEY` runs when that cannot be
+- `READ STOCK NEXT AT END ...` goes through the cards in order; `START STOCK KEY IS >= NR.` says from where
+- `ST` (`PIC XX`) tells how it went: 00 good, 10 the end, 22 there is one already, 23 there is none, 35 no such file
+
 ### dBase files (.DBF)
 
 A file whose name ends in `.DBF` is a dBase III table, the kind PCs have read since 1984 (LibreOffice and Excel still open them): `SELECT PEOPLE ASSIGN TO "PEOPLE.DBF".` and nothing else changes. Each item of the record is a field (FILLER is not): a PIC X is a text field, a PIC 9 a number field. READ fills each item from the field of the same name (`CITY` from CITY), or from the field in the same place when no name matches; records marked deleted are skipped. WRITE adds a record, and CLOSE writes the whole file (with a helper file, DBFTMP0 ... DBFTMP4, while it is open for writing). The letters are stored as a PC has them, so a name typed with SHIFT comes back as a small letter there.
@@ -272,6 +312,9 @@ Load an example, LIST it, RUN it, then change it and RUN it again. If you break 
 - `LOAD "COUNTDOWN"`: a rocket. Count from 20, and change the sound.
 - `LOAD "STARS"`: twinkling stars. Use 81 (a ball) instead of 42, or only red stars (colour 2).
 - `LOAD "HISCORE"`: guess the number, and the fewest tries are kept on the disk in HISCORE.DAT. Keep the best three.
+- `LOAD "CALENDAR"`: a month as a calendar. Give the weekend a colour of its own.
+- `LOAD "FACTOR"`: very big numbers. How many digits has 32 x 31 x 30 ... x 1?
+- `LOAD "STOCK"`: a box of cards in a relative file. Add a way to sell: take pieces away from a card.
 - `LOAD "POLYSORT"`: watch a big sort: PEOPLE.DAT is cut into sorted pieces, and the pieces are merged on three files, the way computers sorted on tapes. Press 1 to go slowly; SPACE stops it, RETURN does one step. Make it sort 10 records at a time: change each 15 to 10, and the 14 to 9. How many runs and phases now?
 - `LOAD "POLYBIG"`: POLYSORT with 60 records in memory, not 15: 3 runs, 2 phases. It needs an REU: without one it stops with `?OUT OF MEMORY`.
 
@@ -292,8 +335,8 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, POLYSORT, POLYBIG and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). GUESS, SHOP and STARS are also there as ready programs.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, CALENDAR, FACTOR, STOCK, POLYSORT, POLYBIG and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). GUESS, SHOP and STARS are also there as ready programs.
 
 ## What it cannot do
 
-No groups of items (a group's name in an FD names its record, nothing more), files only one record after another (no RELATIVE or INDEXED, no REWRITE, no I-O), no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. Numbers have at most 9 digits. A program can be about 16 KB of text.
+No INDEXED files, no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. A program can be about 14 KB of text.

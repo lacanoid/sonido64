@@ -47,6 +47,7 @@ TK_DATA = 4
 TK_PARA = 5
 TK_PERIOD = 6
 T_ID    = 7
+TK_BNUM = 7         ; (0.26) a number of more than 9 digits: its length, its text
 TK_FILE = 8         ; a file (SELECT): its number 0-3
 TK_SNUM = 9         ; (0.16) a whole number 0-255: one byte, not five
 TK_LP   = $10
@@ -627,6 +628,8 @@ lexnum: LDA #0
         STA TOKV+3
         STA TOKS
         STA LXD
+        STA STRLEN
+        STA BLD
 ln1:    LDY #0
         LDA (TP),Y
         CMP #'.'
@@ -640,6 +643,8 @@ ln1:    LDY #0
         CMP #58
         BCS ln9
         INC LXD
+        LDA #'.'
+        JSR lnput
         JSR inctp
         JMP ln1
 ln2:    SEC
@@ -648,6 +653,9 @@ ln2:    SEC
         CMP #10
         BCS ln9
         PHA
+        INC BLD
+        ORA #48
+        JSR lnput
         JSR tokv10
         PLA
         CLC
@@ -667,6 +675,12 @@ ln4:    JSR inctp
 ln9:    LDA #T_NUM
         STA TOK
         RTS
+lnput:  LDX STRLEN              ; (0.26) the number as it is written, in STRBUF
+        CPX #60
+        BCS lnp9
+        STA STRBUF,X
+        INC STRLEN
+lnp9:   RTS
 tokv10: LDX #3
 tv1:    LDA TOKV,X
         STA RT,X
@@ -865,13 +879,21 @@ m1:     LDA RB+3
         BPL m2
         JSR negb
 m2:     LDA #0
+.ifdef BIGNUM
+        STA MOVR
+.endif
         STA RR
         STA RR+1
         STA RR+2
         STA RR+3
         LDA #32
         STA MCNT
-m3:     LSR RB+3
+m3:     LDA RB                  ; (0.26: nothing left to add)
+        ORA RB+1
+        ORA RB+2
+        ORA RB+3
+        BEQ m4e
+        LSR RB+3
         ROR RB+2
         ROR RB+1
         ROR RB
@@ -889,13 +911,27 @@ m3:     LSR RB+3
         LDA RR+3
         ADC RA+3
         STA RR+3
+.ifdef BIGNUM
+        BCS mov1                ; (0.26: past 31 bits)
+        BMI mov1
+        BIT MOVR
+        BPL m4
+mov1:   LDA #$80
+        STA MOVF
+.endif
 m4:     ASL RA
         ROL RA+1
         ROL RA+2
         ROL RA+3
+.ifdef BIGNUM
+        BCC m4c
+        LDA #$80
+        STA MOVR
+m4c:
+.endif
         DEC MCNT
         BNE m3
-        LDX #3
+m4e:    LDX #3
 m5:     LDA RR,X
         STA RA,X
         DEX
@@ -911,6 +947,22 @@ udiv32: LDA #0
         STA RR+3
         LDA #32
         STA MCNT
+ud0:    LDA RA+3                ; (0.26) empty bytes on the left passed over
+        BNE ud1
+        LDA MCNT
+        CMP #9
+        BCC ud1
+        SBC #8
+        STA MCNT
+        LDA RA+2
+        STA RA+3
+        LDA RA+1
+        STA RA+2
+        LDA RA
+        STA RA+1
+        LDA #0
+        STA RA
+        BEQ ud0
 ud1:    ASL RA
         ROL RA+1
         ROL RA+2
@@ -971,6 +1023,22 @@ sdv5:   RTS
 div10:  LDA #0
         STA DREM
         LDX #32
+d09:    LDA RA+3                ; (0.26: as udiv32)
+        BNE d10
+        CPX #9
+        BCC d10
+        TXA
+        SBC #8
+        TAX
+        LDA RA+2
+        STA RA+3
+        LDA RA+1
+        STA RA+2
+        LDA RA
+        STA RA+1
+        LDA #0
+        STA RA
+        BEQ d09
 d10:    ASL RA
         ROL RA+1
         ROL RA+2
@@ -1015,9 +1083,21 @@ rax2:   ASL RA
 ; RA to the scale TSC (truncating)
 setscale:
 ss1:    LDA RA+4
+.ifdef BIGNUM
+        BMI ssbg
+.endif
         CMP TSC
         BEQ ss9
         BCS ss3
+.ifdef BIGNUM
+        LDA RA+3                ; (0.26: * 10 while it fits, else a big one)
+        BPL ss2
+        EOR #$FF
+ss2:    CMP #$0C
+        BCC ss2a
+ssbg:   JMP bgsc
+ss2a:
+.endif
         JSR mul10
         INC RA+4
         JMP ss1
@@ -1027,7 +1107,15 @@ ss3:    JSR sdiv10
 ss9:    RTS
 toint:  LDA #0
         STA TSC
+.ifdef BIGNUM
+        JSR setscale
+        LDA RA+4
+        BPL ss9
+        JMP bgtoo
+.endif
+.ifndef BIGNUM
         JMP setscale
+.endif
 ; RA and RB to the same (the larger) scale
 align:  LDA RA+4
         CMP RB+4
@@ -1042,11 +1130,80 @@ al2:    JSR swapab
         JSR setscale
         JMP swapab
 al9:    RTS
+.ifdef BIGNUM
+anybig: LDA RA+4                ; (0.26) RA or RB a big one: N set
+        ORA RB+4
+        RTS
+opadd:  JSR anybig
+        BMI opabg
+        JSR align
+        JSR anybig
+        BMI opabg
+        JSR add32
+        BVC opa9
+        JSR sub32               ; (past 32 bits: again, as big ones)
+opabg:  JMP bgadd
+opa9:   RTS
+opsub:  JSR anybig
+        BMI opsbg
+        JSR align
+        JSR anybig
+        BMI opsbg
+        JSR sub32
+        BVC opa9
+        JSR add32
+opsbg:  JMP bgsub
+oprem:  JSR anybig              ; RA = the remainder of RA / RB
+        BMI oprbg
+        JSR align
+        JSR anybig
+        BMI oprbg
+        JSR sdiv32
+        LDX #3
+opr1:   LDA RR,X
+        STA RA,X
+        DEX
+        BPL opr1
+        RTS
+oprbg:  JMP bgrem
+opmbg:  JMP bgmul
+opmul:  JSR anybig
+        BMI opmbg
+        LDA RA+2                ; both below 32768: it fits
+        ORA RA+3
+        ORA RB+2
+        ORA RB+3
+        BNE opm1
+        LDA RA+1
+        ORA RB+1
+        BPL opm3
+opm1:   LDX #9                  ; else kept, for when it does not
+opm2:   LDA RA,X
+        STA RSV,X
+        DEX
+        BPL opm2
+        LDA #0
+        STA MOVF
+        JSR opm3a
+        BIT MOVF
+        BPL opa9
+        LDX #9
+opm2a:  LDA RSV,X
+        STA RA,X
+        DEX
+        BPL opm2a
+        BMI opmbg
+opm3:
+opm3a:
+.endif
+.ifndef BIGNUM
 opadd:  JSR align
         JMP add32
 opsub:  JSR align
         JMP sub32
-opmul:  CLC
+opmul:
+.endif
+        CLC
         LDA RA+4
         ADC RB+4
         PHA
@@ -1061,7 +1218,21 @@ om1:    LDA RA+4
         JMP om1
 om9:    RTS
 ; RA / RB: the quotient with up to 4 decimals
-opdiv:  JSR align
+opdiv:
+.ifdef BIGNUM
+        JSR anybig
+        BMI opdbg
+        JSR align
+        JSR anybig
+        BPL opd1
+opdbg:  LDA #6                  ; (6 decimals, with room for them)
+        STA BDG
+        JMP bgdiv
+opd1:
+.endif
+.ifndef BIGNUM
+        JSR align
+.endif
         LDA #0
         STA RA+4
         LDA #4
@@ -1075,7 +1246,19 @@ od2:    CMP #$0C
         INC RA+4
         DEC DCNT
         BNE od1
-od3:    LDA RA+4
+.ifdef BIGNUM
+        BEQ od3a
+od3:    LDA #0                  ; (0.26) no room for 4 decimals: in packed decimal
+        STA RB+4
+        LDA #4
+        STA BDG
+        JMP bgdiv
+od3a:
+.endif
+.ifndef BIGNUM
+od3:
+.endif
+        LDA RA+4
         PHA
         JSR sdiv32
         PLA
@@ -1212,11 +1395,40 @@ vtop:   SEC
         LDY #0
         RTS
 
+; (0.26) a value's sign turned
+negv:   BIT RA+4
+        BMI negv1
+        JMP nega
+negv1:  JMP bgneg
+        .include "bcd.asm"
+
 ; ===================================================================
 ; numbers as text, text as numbers
 ; ===================================================================
 ; RA (any scale) as text, without leading zeros -> NUMBUF/NUMLEN
-fmtlit: LDA RA+3
+fmtlit: LDX #10
+        STX FLD
+        LDA RA+3
+.ifdef BIGNUM
+        LDX RA+4                ; (0.26) a big one, or many decimals
+        CPX #10
+        BCC flsm
+        CPX #$80
+        BCC flb1
+        JSR bgsgn
+flb1:   STA NSG
+        LDA RA+4
+        AND #$7F
+        CMP #36
+        BCC flb2
+        LDA #35
+flb2:   STA FSC
+        LDX #36
+        STX FLD
+        JSR bgdig
+        JMP fl4
+flsm:   LDA RA+3
+.endif
         STA NSG
         BPL fl1
         JSR nega
@@ -1234,8 +1446,8 @@ fl3:    DEX
         ORA #48
         STA DIGBUF,X
         JMP fl3
-fl4:    SEC
-        LDA #9
+fl4:    CLC
+        LDA FLD
         SBC FSC
         STA FLIM
         LDY #0
@@ -1265,7 +1477,7 @@ fl8:    LDA FSC
         STA NUMBUF,X
         INX
 fl9:    INY
-        CPY #10
+        CPY FLD
         BEQ fl10
         LDA DIGBUF,Y
         STA NUMBUF,X
@@ -1274,7 +1486,16 @@ fl9:    INY
 fl10:   STX NUMLEN
         RTS
 ; an item's value RA (at its scale) as its PICTURE shows it
-fmtitem: LDA RA+3
+fmtitem:
+.ifdef BIGNUM
+        LDA RA+4
+        BPL fia
+        JSR bgsgn
+        STA NSG
+        JMP fi0
+fia:
+.endif
+        LDA RA+3
         STA NSG
         BPL fi0
         JSR nega
@@ -1286,6 +1507,12 @@ fi0:    LDY #1
         ADC (IP),Y
         STA FN
         TAX
+.ifdef BIGNUM
+        LDA RA+4
+        BPL fi1
+        JSR bgdig
+        JMP fi2
+.endif
 fi1:    DEX
         BMI fi2
         STX FIX
@@ -1373,9 +1600,14 @@ parsestr: JSR rzero
         LDA #0
         STA NSG
         STA PAFT
+.ifdef BIGNUM
+        STA PBG
+.endif
         LDY #0
 pa1:    CPY SL1
-        BEQ pa9
+        BNE zbpa91593
+        JMP pa9
+zbpa91593:
         LDA (SP1),Y
         CMP #32
         BNE pa2
@@ -1405,6 +1637,29 @@ pa5:    SEC
         BCS pa9
         STA FCH
         STY FIX
+.ifdef BIGNUM
+        LDA PBG
+        BNE pab1
+        LDA RA+3
+        CMP #$0C
+        BCC pab3
+        JSR bgla                ; (0.26) more than fits: on in packed decimal
+        INC PBG
+pab1:   LDY FIX
+        LDA BA+BN
+        BNE pa7                 ; (over 36 digits: the rest passed over)
+        LDX #0
+        JSR bgshl
+        LDA BA
+        ORA FCH
+        STA BA
+        LDY FIX
+        LDA PAFT
+        BEQ pa7
+        INC BAS
+        JMP pa7
+pab3:
+.endif
         JSR mul10
         CLC
         LDA RA
@@ -1422,7 +1677,23 @@ pa6:    LDY FIX
         INC RA+4
 pa7:    INY
         JMP pa4
-pa9:    LDA NSG
+pa9:
+.ifdef BIGNUM
+        LDA PBG
+        BEQ pab8
+        JSR bgpack
+pab7:   LDA NSG
+        BEQ pa10
+        JMP negv
+pab8:   LDA RA+4
+        CMP #10
+        BCC pab9
+        JSR bgla
+        JSR bgpack
+        JMP pab7
+pab9:
+.endif
+        LDA NSG
         BEQ pa10
         JSR nega
 pa10:   RTS
@@ -1531,6 +1802,15 @@ ldnum:  LDY #0
         LDA (IP),Y
         CMP #1
         BNE ldn2
+        LDY #3                  ; (0.26: a big one, one kept as text)
+        LDA (IP),Y
+        CMP #$40
+        BCC ldn1
+        CMP #$80
+        BCS ldn0
+        JMP bgldi
+ldn0:   JMP ldnt
+ldn1:   LDY #0
         LDA (DPTR),Y
         STA RA
         INY
@@ -1545,13 +1825,7 @@ ldnum:  LDY #0
         LDA (DPTR),Y
         STA RA+3
         RTS
-ldn2:   LDA DPTR
-        STA SP1
-        LDA DPTR+1
-        STA SP1+1
-        LDY #1
-        LDA (IP),Y
-        STA SL1
+ldn2:   JSR osref
         JMP parsestr
 ; RA -> the item: to its scale, its digits, unsigned unless S
 stnum:  LDY #0
@@ -1562,7 +1836,21 @@ stnum:  LDY #0
         LDA (IP),Y
         STA TSC
         JSR setscale
-        LDY #1
+        LDY #3
+        LDA (IP),Y
+        CMP #$40
+        BCC stn1
+        CMP #$80
+        BCS stn0
+        JMP bgsti
+stn0:   JMP stnt
+stn1:   LDA RA+4
+        BPL stn1a
+        JSR bgla                ; (a big value for a small item: its last 9)
+        LDA #9
+        JSR bgcut
+        JSR bgpack
+stn1a:  LDY #1
         LDA (IP),Y
         CLC
         LDY #2
@@ -1601,7 +1889,12 @@ s1num:  LDA #<NUMBUF
         STA PAD1
         RTS
 ; SP1/SL1 (padded with PAD1) -> the text item at DPTR
-strmove: LDY #1
+strmove: LDY #0
+        LDA (IP),Y
+        CMP #4
+        BNE smv0
+        JMP grscat
+smv0:   LDY #1
         LDA (IP),Y
         STA SML
         LDY #0
@@ -1668,6 +1961,10 @@ s2tos1: LDA SP2
 ; RUN, step 1: the DATA DIVISION
 ; ===================================================================
 prep:   JSR lxinit
+        LDA #<rlcol             ; (rel.inc)
+        STA RLHV
+        LDA #>rlcol
+        STA RLHV+1
 .ifdef C128
         LDA #<SRC               ; (0.22) the tokens where the source was
         STA CP
@@ -1696,7 +1993,9 @@ rup2:
         STA NPARA
         STA NFILE
         STA SCRM
+        STA LVN
         LDA #$FF
+        STA RDX
         STA CURF
         STA LASTL
         STA LASTL+1
@@ -1727,7 +2026,8 @@ qd2:    CMP #T_ID
         JMP procdiv
 qdsel:  JSR fsel
         JMP qd1
-qdws:   LDA #$FF                ; (the FILE SECTION's records end)
+qdws:   JSR grclall
+        LDA #$FF                ; (the FILE SECTION's records end)
         STA CURF
         JSR next
         JSR next
@@ -1752,7 +2052,8 @@ qde1:   JSR next
         JMP procdiv
 ; (0.20) SCREEN SECTION: its entries as tokens (tk1, SCRM), a screen's
 ; up to the next 01 or PROCEDURE, then TK_EOF
-qdscr:  JSR next
+qdscr:  JSR grclall
+        JSR next
         JSR next
         LDA #$FF
         STA CURF
@@ -1761,7 +2062,8 @@ qdscr:  JSR next
         STA SSTART
         JMP tk1
 ; FD name ... . : the entries up to the next FD or section are its record
-qfdd:   JSR next
+qfdd:   JSR grclall
+        JSR next
         JSR findfile
         BCC qdsyn
         STA CURF
@@ -1780,7 +2082,13 @@ qdsyn:  JMP synerr
 qdent:  JSR qentry
         JMP qde1
 
-qentry:  JSR next
+qentry: LDA TOKV
+        CMP #77
+        BNE qen1
+        LDA #1
+qen1:   STA ELVL
+        JSR grclose
+        JSR next
         LDA TOK
         CMP #T_ID
         BNE qdsyn
@@ -1795,6 +2103,7 @@ en0:    LDA NAME,X
         STA EPIC
         STA EOCC
         STA EVK
+        STA ERD
 en1:    JSR next
         LDA TOK
         CMP #TK_PERIOD
@@ -1807,12 +2116,20 @@ en1:    JSR next
         CMP #KW_PICTURE
         BEQ enpic
         CMP #KW_VALUE
-        BEQ enval
+        BNE zbenva2116
+        JMP enval
+zbenva2116:
         CMP #KW_VALUES
-        BEQ enval
+        BNE zbenva2120
+        JMP enval
+zbenva2120:
         CMP #KW_OCCURS
         BEQ enocc
+        CMP #KW_REDEFINES
+        BEQ enred
         JMP synerr
+enred:  JSR rdprep
+        JMP en1
 enpic:  JSR lexpic
         JSR picparse
         INC EPIC
@@ -1820,7 +2137,9 @@ enpic:  JSR lexpic
 enocc:  JSR next
         LDA TOK
         CMP #T_NUM
-        BNE qdsyn
+        BEQ zbqdsy2133
+        JMP qdsyn
+zbqdsy2133:
         LDA TOKV
         STA EOCC
         JSR next
@@ -1832,20 +2151,21 @@ enocc:  JSR next
         BEQ en1
 eno2:   JSR unget
         JMP en1
-enend:  LDA EPIC
-        BEQ en9
-        JMP mkitem
-en9:    LDX CURF                ; a group in an FD: the record's name
-        BMI en9b
-        LDA FRECHI,X
-        BNE en9b
-        JSR en2n
-        JSR pooladd
-        LDY CURF
-        STA FRECLO,Y
-        TXA
-        STA FRECHI,Y
-en9b:   RTS
+enend:  JSR grocc               ; (0.26) a group's OCCURS is each of its items'
+        BEQ en8
+        LDX EOCC
+        STA EOCC
+        BEQ en8
+        JSR cerr
+        .byte "2 DIMENSIONS",0
+en8:    LDA EPIC
+        BNE en9
+        LDA EVK                 ; (a group's own VALUE: no)
+        BNE qdsyn2j
+        LDA #4
+        STA PKIND
+en9:    JMP mkitem
+qdsyn2j: JMP synerr
 en2n:   LDX #31
 en2n1:  LDA ENAME,X
         STA NAME,X
@@ -1889,7 +2209,12 @@ env1a:  LDX #0
 env2:   STX EVNEG
         CMP #T_NUM
         BNE env3
-        LDX #3
+        LDA BLD
+        CMP #10
+        BCC env2b
+        LDA #5
+        BNE env3b
+env2b:  LDX #3
 env2a:  LDA TOKV,X
         STA EVNUM,X
         DEX
@@ -1901,14 +2226,14 @@ env2a:  LDA TOKV,X
         JMP en1
 env3:   CMP #T_STR
         BNE qdsyn2
+        LDA #2
+env3b:  STA EVK
         LDX STRLEN
         STX EVLEN
 env3a:  LDA STRBUF,X
         STA VBUF,X
         DEX
         BPL env3a
-        LDA #2
-        STA EVK
         JMP en1
 qdsyn2: JMP synerr
 
@@ -1975,7 +2300,7 @@ pp10:   CLC
         LDA PINT
         ADC PDEC
         BEQ ppbad
-        CMP #10
+        CMP #37
         BCS ppbad
         LDA #1
         STA PKIND
@@ -2055,20 +2380,41 @@ mi1:    STA (IP),Y
         LDY #1
         CMP #1
         BEQ mi2
-        LDA PLEN
+        CMP #4
+        BNE mi1a
+        JMP mkgrp
+mi1a:   LDA PLEN
         STA (IP),Y
         LDY #10
         STA (IP),Y
         JMP mi3
 mi2:    LDA PINT
         STA (IP),Y
+        CLC
+        ADC PDEC
         LDY #10
+        CMP #10
+        BCS mi2a
         LDA #4
-        STA (IP),Y
+        BNE mi2b
+mi2a:   ADC #0                  ; (C set) more than 9 digits: two a byte, a sign
+        LSR
+        ADC #1
+mi2b:   STA (IP),Y
 mi3:    LDY #2
         LDA PDEC
         STA (IP),Y
-        INY
+        LDA PKIND               ; (0.26) flags: $40 a number of more than 9 digits
+        CMP #1
+        BNE mi3a
+        LDY #10
+        LDA (IP),Y
+        CMP #5
+        BCC mi3a
+        LDA PFLG
+        ORA #$40
+        STA PFLG
+mi3a:   LDY #3
         LDA PFLG
         STA (IP),Y
         INY
@@ -2077,6 +2423,13 @@ mi3:    LDY #2
         INY
         LDA EOCC
         STA (IP),Y
+        LDA RDX                 ; (0.26) redefining: no storage, no VALUE
+        CMP #$FF
+        BNE mi3c
+        LDA ERD
+        BEQ mi3b
+mi3c:   JMP mkred
+mi3b:
         ; the size: element size * max(1, OCCURS)
         LDA EOCC
         BNE mi4
@@ -2111,20 +2464,7 @@ mi6:    DEC MICN2
         LDA DTOP+1
         STA (IP),Y
         STA DPTR+1
-        LDA MIFIL
-        BNE mi7
-        JSR pooladd
-        LDY #8
-        STA (IP),Y
-        INY
-        TXA
-        STA (IP),Y
-mi7:    INC NITEMS
-        LDX CURF                ; in an FD: its record so far
-        BMI mi7a
-        LDA NITEMS
-        STA FIT2,X
-mi7a:
+        JSR minam
         ; the starting values
 mi8:    LDY #0
         LDA (IP),Y
@@ -2132,6 +2472,8 @@ mi8:    LDY #0
         BNE mi10
         JSR rzero
         LDA EVK
+        CMP #5
+        BEQ mi8b
         CMP #1
         BNE mi9
         LDX #4
@@ -2139,9 +2481,18 @@ mi8a:   LDA EVNUM,X
         STA RA,X
         DEX
         BPL mi8a
-        LDA EVNEG
+mi8c:   LDA EVNEG
         BEQ mi9
-        JSR nega
+        JSR negv
+        JMP mi9
+mi8b:   LDA #<VBUF              ; (0.26) more than 9 digits: its text
+        STA SP1
+        LDA #>VBUF
+        STA SP1+1
+        LDA EVLEN
+        STA SL1
+        JSR parsestr
+        JMP mi8c
 mi9:    JSR stnum
         JMP mi12
 mi10:   LDA #0
@@ -2171,8 +2522,25 @@ mi12:   CLC
         BCC mi13
         INC DPTR+1
 mi13:   DEC MICNT
-        BNE mi8
+        BEQ zbmi82471
+        JMP mi8
+zbmi82471:
         RTS
+; the new item's name, one item more
+minam: LDA MIFIL
+        BNE mi7
+        JSR pooladd
+        LDY #8
+        STA (IP),Y
+        INY
+        TXA
+        STA (IP),Y
+mi7:    INC NITEMS
+        LDX CURF                ; in an FD: its record so far
+        BMI mi7a
+        LDA NITEMS
+        STA FIT2,X
+mi7a:   RTS
 ; the tokens (going up) must stay below the items (going down)
 chkmem: LDA CP
         CMP DTOP
@@ -2191,13 +2559,14 @@ eb:     LDY #0
         BNE eb1
         INC CP+1
 eb1:    RTS
-procdiv:
+procdiv: JSR grclall
 pd0:    JSR next
         LDA TOK
         BNE pd1
         JMP qnoproc
 pd1:    CMP #TK_PERIOD
         BNE pd0
+        JSR rlres
         LDA CP                  ; (0.20: after the screens' tokens)
         STA TSTART
         LDA CP+1
@@ -2249,7 +2618,12 @@ tk3n:   LDA TOK
 tkper:  LDA #1
         STA SSTART
         JMP tkmem
-tknum:  LDA TOKV+1               ; (0.16) 0-255, no decimals: TK_SNUM and a byte
+tknum:  LDA BLD
+        CMP #10
+        BCC tkn00
+        LDA #TK_BNUM
+        BNE tks0
+tkn00:  LDA TOKV+1               ; (0.16) 0-255, no decimals: TK_SNUM and a byte
         ORA TOKV+2
         ORA TOKV+3
         ORA TOKS
@@ -2271,7 +2645,7 @@ tkn1:   LDA TOKV,X
         BNE tkn1
         JMP tknot
 tkstr:  LDA #TK_STR
-        JSR eb
+tks0:   JSR eb
         LDA STRLEN
         JSR eb
         LDX #0
@@ -2672,20 +3046,25 @@ xpeek:  LDY #0
 xpk9:   RTS
 xskip1: LDY #0
         LDA (XP),Y
+        CMP #TK_SNUM+1          ; (0.26: words, signs and names first)
+        BCS xs5
+        CMP #TK_DATA
+        BEQ xs2a
         CMP #TK_NUM
         BNE xs1
         LDA #6
         BNE xsadd
-xs1:    CMP #TK_STR
+xs1:    CMP #TK_BNUM
+        BEQ xs1a
+        CMP #TK_STR
         BNE xs2
+xs1a:
         INY
         LDA (XP),Y
         CLC
         ADC #2
         JMP xsadd
-xs2:    CMP #TK_DATA
-        BEQ xs2a
-        CMP #TK_SNUM
+xs2:    CMP #TK_SNUM
         BEQ xs2a
         CMP #TK_FILE
         BEQ xs2a
@@ -2700,7 +3079,10 @@ xs3:    CMP #TK_LINE
 xs4:    CMP #TK_EOF
         BNE xs5
         RTS
-xs5:    LDA #1
+xs5:    INC XP
+        BNE xs9
+        INC XP+1
+        RTS
 xsadd:  CLC
         ADC XP
         STA XP
@@ -2849,7 +3231,7 @@ exec_list:
 xl1:    JSR xpeek
         SEC
         SBC #KW_DISPLAY
-        CMP #22
+        CMP #KW_START+1-KW_DISPLAY
         BCS xl2
         CMP #KW_ELSE-KW_DISPLAY ; (ELSE, END-IF, END-PERFORM: among the verbs)
         BCC xl3
@@ -2869,9 +3251,11 @@ xl2:    ADC #KW_DISPLAY-1       ; (C set)
         BEQ xl9
         CMP #KW_NOT             ; (NOT AT END)
         BEQ xl9
-        CMP #KW_END_READ
-        BEQ xl9
-        JSR rt_brk
+        CMP #KW_END_READ        ; (END-READ, END-WRITE, ... END-START)
+        BCC xl4
+        CMP #KW_END_START+1
+        BCC xl9
+xl4:    JSR rt_brk
         JSR exec_stmt
         JMP xl1
 xl9:    RTS
@@ -2879,7 +3263,7 @@ exec_stmt: JSR xpeek
         SEC
         SBC #KW_DISPLAY
         BCC esbad
-        CMP #22
+        CMP #KW_START+1-KW_DISPLAY
         BCS esbad
 esgo:   ASL
         TAX
@@ -2891,10 +3275,12 @@ esgo:   ASL
 esbad:  JMP synrt
 stmttab: .word h_display,h_accept,h_move,h_add,h_subtract,h_multiply,h_divide,h_compute
         .word h_if,synrt,synrt,h_perform,synrt,h_go,h_stop,h_exit,h_continue,h_call
-        .word h_open,h_close,h_read,h_write
+        .word h_open,h_close,h_read,h_write,h_rewrite,h_delete,h_start
 
 ; ---------------- operands ----------------
 isopnd: CMP #TK_NUM
+        BEQ io1
+        CMP #TK_BNUM
         BEQ io1
         CMP #TK_SNUM
         BEQ io1
@@ -2958,19 +3344,30 @@ getref: LDY #1
         CMP (IP),Y
         BEQ gr1
         BCS grbad
-gr1:    LDX RA
+gr1:    LDX RA                  ; (0.26) (the subscript - 1) * the size
         DEX
-gr2:    CPX #0
-        BEQ gr9
+        STX RA
+        LDY #10
+        LDA (IP),Y
+        STA RB
+        LDA #0
+        LDX #8
+gr2:    LSR RA
+        BCC gr3
+        CLC
+        ADC RB
+gr3:    ROR
+        ROR RR
+        DEX
+        BNE gr2
+        TAX
         CLC
         LDA DPTR
-        LDY #10
-        ADC (IP),Y
+        ADC RR
         STA DPTR
-        BCC gr3
-        INC DPTR+1
-gr3:    DEX
-        JMP gr2
+        TXA
+        ADC DPTR+1
+        STA DPTR+1
 gr9:    JMP refmod
 grbad:  JSR rterr
         .byte "SUBSCRIPT",0
@@ -3095,15 +3492,15 @@ on5:    CMP #TK_MINUS
         BNE on6
         JSR xskip1
         JSR opnum
-        JMP nega
-on6:    JMP synrt
-; a text: SP1/SL1, padded with PAD1
-opstr:  LDA #32
-        STA PAD1
-        JSR xpeek
-        CMP #TK_STR
-        BNE os2
-        CLC
+        JMP negv
+on6:    CMP #TK_BNUM
+        BNE on7
+        JSR txtlit
+        JSR parsestr
+        JMP xskip1
+on7:    JMP synrt
+; the text of the token at XP: SP1/SL1
+txtlit: CLC
         LDA XP
         ADC #2
         STA SP1
@@ -3113,6 +3510,14 @@ opstr:  LDA #32
         LDY #1
         LDA (XP),Y
         STA SL1
+        RTS
+; a text: SP1/SL1, padded with PAD1
+opstr:  LDA #32
+        STA PAD1
+        JSR xpeek
+        CMP #TK_STR
+        BNE os2
+        JSR txtlit
         JMP xskip1
 os2:    CMP #TK_DATA
         BNE os4
@@ -3120,7 +3525,11 @@ os2:    CMP #TK_DATA
 osref:  LDY #0
         LDA (IP),Y
         CMP #2
+        BEQ osr2
+        CMP #4
         BNE os3
+        JMP grgath
+osr2:
         LDA DPTR
         STA SP1
         LDA DPTR+1
@@ -3156,6 +3565,8 @@ os7:    JSR opnum
 ; is the operand at XP a number? (C set)
 isnumop: JSR xpeek
         CMP #TK_NUM
+        BEQ inu1
+        CMP #TK_BNUM
         BEQ inu1
         CMP #TK_SNUM
         BEQ inu1
@@ -3253,7 +3664,7 @@ unary:  JSR xpeek
         BNE un1
         JSR xskip1
         JSR unary
-        JMP nega
+        JMP negv
 un1:    CMP #TK_PLUS
         BNE un2
         JSR xskip1
@@ -3314,8 +3725,8 @@ relation: JSR xpeek
         JSR itemptr
         LDY #0
         LDA (IP),Y
-        CMP #2
-        BEQ rls
+        CMP #1
+        BNE rls
 rln:    JSR expr
         JSR vpush
         JSR relop
@@ -3325,8 +3736,7 @@ rln:    JSR expr
         JSR expr
         JSR copyab
         JSR vpopa
-        JSR align
-        JSR sub32
+        JSR opsub
         JSR sgnra
         JMP rlev
 rlcls:  JSR vpopa
@@ -3378,7 +3788,14 @@ rv5:    CMP #$FF
 rlf:    LDA #0
 rlnot:  EOR RNOT
         RTS
-sgnra:  LDA RA+3
+sgnra:
+.ifdef BIGNUM
+        LDA RA+4
+        BPL sg1b
+        JMP bgsgn
+sg1b:
+.endif
+        LDA RA+3
         BMI sg1
         ORA RA+2
         ORA RA+1
@@ -3596,8 +4013,8 @@ setitem: LDA #32                ; SP1/SL1 -> the item (IP, DPTR)
         STA PAD1
         LDY #0
         LDA (IP),Y
-        CMP #2
-        BEQ hac3
+        CMP #1
+        BNE hac3
         JSR parsestr
         JMP stnum
 hac3:   JMP strmove
@@ -4224,8 +4641,8 @@ hmv3:   JSR xpeek
 hmv4:   JSR s2tos1
         LDY #0
         LDA (IP),Y
-        CMP #2
-        BEQ hmv5
+        CMP #1
+        BNE hmv5
         JSR parsestr
         JSR stnum
         JMP hmv3
@@ -4442,7 +4859,60 @@ hdvi:   JSR xskip1
 hdvig:  JSR xskip1
         JSR vpopb
 ; RA / RB into the GIVING names; REMAINDER
-hdvq:   JSR vpush
+hdvq:   JSR xpeek               ; (0.26) one item without decimals, the usual:
+        CMP #TK_DATA            ;  no decimals to work out, and one division
+        BNE hdvs                ;  gives the REMAINDER too
+        LDY #1
+        LDA (XP),Y
+        JSR itemptr
+        LDY #0
+        LDA (IP),Y
+        CMP #1
+        BNE hdvs
+        LDY #2
+        LDA (IP),Y
+        LDY #5
+        ORA (IP),Y
+        BNE hdvs
+        JSR xsave
+        JSR xskip1
+        JSR xpeek
+        PHA
+        JSR xrest
+        PLA
+        CMP #TK_DATA
+        BEQ hdvs
+        CMP #KW_ROUNDED
+        BEQ hdvs
+        JSR anybig
+        BMI hdvs
+        JSR align
+        JSR anybig
+        BMI hdvs
+        JSR sdiv32
+        LDA RA+4
+        PHA
+        LDA #0
+        STA RA+4
+        JSR copyab              ; the quotient in RB
+        LDX #3
+hdvf:   LDA RR,X
+        STA RA,X
+        DEX
+        BPL hdvf
+        PLA
+        STA RA+4
+        JSR vpush
+        JSR swapab
+        JSR getref
+        JSR stnum
+        JSR xpeek
+        CMP #KW_REMAINDER
+        BNE hdvf9
+        JSR xskip1
+        JMP storelist
+hdvf9:  JMP vdrop
+hdvs:   JSR vpush
         JSR swapab
         JSR vpush
         JSR swapab
@@ -4455,13 +4925,7 @@ hdvq:   JSR vpush
         JSR xskip1
         JSR vpopb
         JSR vpopa
-        JSR align
-        JSR sdiv32
-        LDX #3
-hdvq1:  LDA RR,X
-        STA RA,X
-        DEX
-        BPL hdvq1
+        JSR oprem
         JSR vpush
         JMP storelist
 hdvq9:  JSR vdrop
@@ -4547,13 +5011,17 @@ sk1:    JSR xpeek
         LDX SKD
         BNE sk1b
         CMP #KW_END_READ
-        BEQ qsk9
-        CMP #KW_NOT
+        BCC sk1a
+        CMP #KW_END_START+1
+        BCC qsk9
+sk1a:   CMP #KW_NOT
         BNE sk1b
         JSR xpeek2
         CMP #KW_AT
         BEQ qsk9
         CMP #KW_END
+        BEQ qsk9
+        CMP #KW_INVALID
         BEQ qsk9
         BNE sknx
 sk1b:   CMP #KW_IF
@@ -4689,6 +5157,10 @@ hph2:   CMP #KW_VARYING
         JSR xexpect
         JSR opnum
         LDY #F_BY
+        LDA RA+4
+        BPL hpv0
+        JMP bgtoo
+hpv0:
         LDX #0
 hpv1:   LDA RA,X
         STA (PF),Y
@@ -5052,19 +5524,27 @@ fs1:    JSR pooladd
         STA FNAMHI,Y
         STA FCBHI,Y
         LDA #0
-        STA FRECHI,Y
         STA FIT1,Y
         STA FIT2,Y
         STA FMODE,Y
         STA FDBF,Y
+        STA FREL,Y
+        STA FACC,Y
+        STA FRKH,Y
+        STA FRSH,Y
 fs2:    JSR next
         LDA TOK
         BEQ fs9
         CMP #TK_PERIOD
         BEQ fs9
         CMP #T_STR
+        BEQ fs2b
+        CMP #T_ID
         BNE fs2
-        LDX STRLEN
+        JSR kwcode              ; (0.26) RELATIVE, KEY, STATUS ...
+        JSR rlsel
+        JMP fs2
+fs2b:   LDX STRLEN
         CPX #17
         BCC fs3
         LDX #16
@@ -5109,14 +5589,6 @@ fnd1:   DEX
         JSR namecmp
         BCS fnd8
         LDX FIDX
-        LDA FRECHI,X
-        BEQ fnd1
-        STA Z0+1
-        LDA FRECLO,X
-        STA Z0
-        JSR namecmp
-        BCS fnd8
-        LDX FIDX
         JMP fnd1
 fnd8:   LDA FIDX
         RTS
@@ -5156,7 +5628,7 @@ h_open: JSR xskip1
 hop1:   JSR xpeek
         SEC
         SBC #KW_INPUT
-        CMP #3
+        CMP #4
         BCS hop9
         STA OMODE
         INC OMODE
@@ -5182,13 +5654,21 @@ fopen1: LDX FX
         LDA FDBF,X
         BEQ fo0a
         JMP dbopen
-fo0a:   JSR fonm
+fo0a:   LDA FREL,X
+        BEQ fo0b
+        JMP rlopen
+fo0b:   LDA FOM                 ; (I-O: a relative file only)
+        CMP #4
+        BNE fo0c
+        JMP synrt
+fo0c:   JSR fonm
         JSR fchan
         JSR rt_fopen
         STA FERR
         TAY
-        BEQ fo9
-        LDA FOM               ; EXTEND, and no such file: OUTPUT
+        BNE fo7
+        JMP stok
+fo7:    LDA FOM               ; EXTEND, and no such file: OUTPUT
         CMP #3
         BNE fo8
         LDA #2
@@ -5196,7 +5676,8 @@ fo0a:   JSR fonm
         BNE fopen1
 fo8:    LDX FX                  ; not opened: READ is at its end at once
         STA FEOF,X
-fo9:    RTS
+        LDA FERR
+        JMP stdos
 ; the file FX's name for the drive -> OPNBUF, PTR (fonmz: the name at Z0)
 fonm:   LDX FX
         LDA FCBLO,X
@@ -5276,7 +5757,8 @@ hcs1a:  LDA #0
         TAY
         BEQ hcs2
         STA FERR
-hcs2:   JSR xskip1
+hcs2:   JSR stok
+        JSR xskip1
         JMP hcs1
 hcs9:   RTS
 
@@ -5288,7 +5770,10 @@ h_write: JSR xskip1
         CMP #2
         BCS hwr0
         JMP fnop
-hwr0:   LDA FDBF,X
+hwr0:   LDA FREL,X
+        BEQ hwr0b
+        JMP rlwr
+hwr0b:  LDA FDBF,X
         BEQ hwr0a
         JMP dbwrite
 hwr0a:  JSR xpeek
@@ -5307,7 +5792,8 @@ hwr1:   JSR fchan
         JSR recio
 hwr2:   LDA #13
         JSR CHROUT
-        JMP rt_fend
+        JSR rt_fend
+        JMP stok
 prsl:   LDA SL1                 ; SP1/SL1, nothing when empty
         BEQ prl9
         JMP prs2
@@ -5316,8 +5802,22 @@ prl9:   RTS
 ; READ f [INTO x] [AT END ...] [NOT AT END ...] [END-READ]
 h_read: JSR xskip1
         JSR fileref
+        LDA #<IBUF
+        STA RBL
+        LDA #>IBUF
+        STA RBH
+        LDA #32
+        STA RPAD
         LDA #0
         STA RINTO
+        STA RNX
+        JSR xpeek
+        CMP #KW_NEXT            ; (0.26) READ f NEXT RECORD
+        BNE hrd00
+        INC RNX
+        JSR xskip1
+hrd00:  LDA #KW_RECORD
+        JSR xopt
         JSR xpeek
         CMP #KW_INTO
         BNE hrd0
@@ -5329,9 +5829,24 @@ hrd0:   LDX FX
         LDA FMODE,X
         CMP #1
         BEQ hrd0a
+        CMP #4
+        BEQ hrd0a
         JMP fnop
 hrd0a:  LDA FEOF,X
-        BNE hrde
+        BEQ zbhrde5788
+        JMP hrde
+zbhrde5788:
+        LDA FREL,X
+        BEQ hrd0c
+        LDA #<RELBUF
+        STA RBL
+        LDA #>RELBUF
+        STA RBH
+        JSR rlread
+        TAY
+        BEQ hrd1
+        JMP hrc0
+hrd0c:
         LDA FDBF,X
         BEQ hrd0b
         JSR dbread              ; (0.20, .DBF) a .DBF's record
@@ -5358,7 +5873,8 @@ hrd1:   LDA #1
         LDA #0
         STA RP
         JSR recio
-hrd1b:  LDA RINTO
+hrd1b:  JSR hrok
+        LDA RINTO
         BEQ hrd2
         LDA XP+1
         PHA
@@ -5366,9 +5882,9 @@ hrd1b:  LDA RINTO
         PHA
         JSR xrest
         JSR getref
-        LDA #<IBUF
+        LDA RBL
         STA SP1
-        LDA #>IBUF
+        LDA RBH
         STA SP1+1
         LDA RLEN
         STA SL1
@@ -5379,34 +5895,62 @@ hrd1b:  LDA RINTO
         STA XP+1
 hrd2:   LDA #0
         BEQ hrc0
-hrde:   LDA #1
-hrc0:   PHA                     ; 1: at the end
+hrde:   LDA #'1'
+        LDX #'0'
+        JSR rlst
+        LDA #1
+rlclau:
+hrc0:   PHA                     ; 1: at the end (or INVALID KEY)
         JSR xpeek
         CMP #KW_AT
         BNE hrc1
         JSR xskip1
         JSR xpeek
 hrc1:   CMP #KW_END
+        BEQ hrc2
+        CMP #KW_INVALID
         BNE hrc3
         JSR xskip1
-        PLA
+        LDA #KW_KEY
+        JSR xopt
+        JMP hrc2a
+hrc2:   JSR xskip1
+hrc2a:  PLA
         PHA
         JSR hrbr
 hrc3:   JSR xpeek
         CMP #KW_NOT
         BNE hrc5
         JSR xskip1
+        LDA #KW_INVALID
+        JSR xopt
+        LDA #KW_KEY
+        JSR xopt
         LDA #KW_AT
         JSR xopt
         LDA #KW_END
-        JSR xexpect
+        JSR xopt
         PLA
         PHA
         EOR #1
         JSR hrbr
 hrc5:   PLA
-        LDA #KW_END_READ
-        JMP xopt
+        JSR xpeek
+        CMP #KW_END_READ
+        BCC hrc6
+        CMP #KW_END_START+1
+        BCS hrc6
+        JMP xskip1
+hrc6:   RTS
+hrok:   LDX FX                  ; (rlread sets its own)
+        LDA FREL,X
+        BNE hrc6
+        LDA RLEN
+        PHA
+        JSR stok
+        PLA
+        STA RLEN
+        RTS
 hrbr:   TAX                     ; A = 1: run these statements, 0: pass them
         BEQ hrb1
         JMP exec_list
@@ -5418,22 +5962,74 @@ hrb1:   LDA #2
 recio:  LDX FX
         LDA FIT1,X
         STA RI
-rio1:   LDX FX
-        LDA RI
-        CMP FIT2,X
+        LDA FIT2,X
+        STA RIE
+rcrun0: LDA #0
+rcrun:  STA GX                  ; (0.26) RI to RIE-1; GX: the element of a group
+        LDA #0                  ;  with OCCURS (from 1), else 0
+        STA GE
+rio1:   LDA GE                  ; such a group's end: again, its next element
+        BEQ rio1c
+        CMP RI
+        BNE rio1c
+        INC GX
+        LDA GN
+        CMP GX
+        BCC rio1b
+        LDA GS
+        STA RI
+        BCS rio1c
+rio1b:  LDA #0
+        STA GE
+        STA GX
+rio1c:  LDA RI
+        CMP RIE
         BCC rio1a
         RTS
-rio1a:  JSR itemptr
-        LDY #6
+rio1a:  JSR ritem
+        BCS rio1
+        LDY #5
+        LDA (IP),Y
+        TAX
+        LDY #0
+        LDA (IP),Y
+        CMP #4
+        BNE rio1f
+        INC RI
+        TXA
+        BEQ rio1
+        LDY GX
+        BNE rio1
+        STA GN
+        INC GX
+        LDA RI
+        STA GS
+        LDY #2
+        LDA (IP),Y
+        STA GE
+        JMP rio1
+rio1f:  LDY #6
         LDA (IP),Y
         STA DPTR
         INY
         LDA (IP),Y
         STA DPTR+1
-        LDY #5
+        LDY GX
+        BEQ rio1h
+        LDX GX
+rio1g:  DEX
+        BEQ rio1i
+        LDY #10
+        CLC
         LDA (IP),Y
+        ADC DPTR
+        STA DPTR
+        BCC rio1g
+        INC DPTR+1
+        BNE rio1g
+rio1h:  TXA
         BNE rio2
-        LDA #1
+rio1i:  LDA #1
 rio2:   STA RCNT
 rio3:   JSR fldw
         STA RW
@@ -5471,9 +6067,9 @@ rio4b:  JSR s1num
 rio5:   PHA                     ; read: its columns of the line
         CLC
         LDA RP
-        ADC #<IBUF
+        ADC RBL
         STA SP1
-        LDA #>IBUF
+        LDA RBH
         ADC #0
         STA SP1+1
         SEC
@@ -5491,17 +6087,12 @@ rio5b:  STA SL1
         PLA
         CMP #2
         BNE rio6
-        LDA #32
+        LDA RPAD
         STA PAD1
         JSR strmove
         JMP rio8
-rio6:   JSR parsestr
-        LDA PAFT                ; no point: the PICTURE's V says where it is
-        BNE rio7
-        LDY #2
-        LDA (IP),Y
-        STA RA+4
-rio7:   JSR stnum
+rio6:   JSR parsest
+        JSR stnum
 rio8:   CLC
         LDY #10
         LDA DPTR
@@ -5538,6 +6129,8 @@ fldw:   LDY #0
 fw9:    RTS
 
         .include "dbf.inc"
+        .include "rel.inc"
+        .include "grp.inc"
 
 ; ---------------- the 0.15 CALLs that read their own USING ----------------
 ; CALL "DOS" USING "S0:OLD"

@@ -1,6 +1,6 @@
 # xBase: a language with a dot prompt
 
-**Built: XBASE 0.01**, a simple version (release 0.85; the user: "make a simple version of xbase as well"): [As built](#as-built-001). The rest of this page is the design it came from.
+**Built: XBASE 0.02**, a simple version (release 0.85; the user: "make a simple version of xbase as well"): [As built](#as-built-001). The rest of this page is the design it came from.
 
 The user (2026-12-19): "dbase language is a fun idea too, but do the preliminary design only for now". Below: what dBase II and III were, then run64's xBase: a small dBase III on the C64 (and the C128 in 40 or 80 columns), its tables in `.DBF` files shared with COBOL's `.DBF` support (built, release 0.80: [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080); the languages: [LANGUAGES.md](LANGUAGES.md)).
 
@@ -207,6 +207,12 @@ RETURN
 
 [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). Step 2 but for BROWSE's kind of screen, and most of step 3: the dot prompt, `USE CLOSE CREATE LIST DISPLAY GO SKIP LOCATE CONTINUE APPEND EDIT REPLACE DELETE RECALL PACK ZAP COUNT SUM AVERAGE`, variables, 39 functions, `.XB64` programs with `IF`, `DO WHILE`, `DO CASE`, `PROCEDURE`, `ACCEPT INPUT WAIT`, `@ SAY`. 76 blocks, 23,006 bytes for the table and the programs.
 
+**Since (0.02): `BROWSE`, `@ GET` and `READ`.** 90 blocks, 18,872 bytes for the table and the programs.
+
+- **BROWSE**: title (the table, the field, its type), names, 20 records, the status line; the current record's cell reversed. CRSR, F3/F5, HOME, C= + F1 F3 F5 F7; RETURN or typing edits in place, RETURN or CRSR keeps, RUN/STOP gives up; DEL the mark; RUN/STOP or ← ends. A column is as wide as its field or its name, 37 at most (a wider text scrolls while it is typed). Not of the design: the mouse, sorting by a column, a pop-up, APPEND from it, `BROWSE FIELDS`.
+- **`@ r,c [SAY x [PICTURE p]] [GET v [PICTURE p] [RANGE a,b]]`**, `READ`, `CLEAR GETS`: 24 GETs, variables or fields; PICTURE `9 # A N ! X`, `@!` and signs of its own for texts, 9s and a point for numbers. As dBase: a RANGE is tried only when the number was changed, `SAY` then `GET` a space apart. Other than dBase: a full field does not go on by itself, CRSR down stays on the last one.
+- **One field editor** for EDIT, BROWSE and READ, grown from EDIT's; not shared with COBOL's.
+
 Other than designed:
 
 - **No tokens**: read from the text each time; simpler, slower in long loops.
@@ -216,7 +222,7 @@ Other than designed:
 - **Bench** claims `.DBF` and `.XB64`: RETURN on a program runs it.
 - Written its own way, not through `dbf.inc` (COBOL's is tied to its items).
 
-**Not yet**: BROWSE, `GET` and `READ`, INDEX and SEEK, SORT, two tables, `PARAMETERS`, macros, memos, the REU, C128 mode.
+**Not yet**: INDEX and SEEK, SORT, two tables, `PARAMETERS`, macros, memos, the REU, C128 mode.
 
 ## In order
 
@@ -224,8 +230,8 @@ Other than designed:
 | --- | --- | --- |
 | **1** | `tools/dbf.py` and `languages/dbf.inc`, first used by **COBOL's `.DBF` support** (`PEOPLE.DBF`, the forms example on it). **Built** (release 0.80, [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080)): no `db_*` calls yet, COBOL's record walk does the fields; written via a temporary file at CLOSE, not memory; EDITDBF, POLYDBF | host; 1.7 KB in COBOL (dbf.inc 1570 bytes) |
 | **2** (**built**, 0.01) | XBASE: the dot prompt, USE/CLOSE, LIST/DISPLAY/`?`, GO/SKIP, APPEND/EDIT (plain forms), REPLACE, DELETE/RECALL/PACK, LOCATE/CONTINUE, COUNT/SUM/AVERAGE, variables, expressions and 25 functions, CREATE; the table in memory | 16 KB with the runtime |
-| **3** (**partly**, 0.01: not PARAMETERS, GET, READ, MODIFY COMMAND) | programs: `.XB64`, DO, IF, DO WHILE, DO CASE, PROCEDURE/PARAMETERS; `@ SAY GET`/READ with COBOL's form module; MODIFY COMMAND | 4 KB |
-| 4 | BROWSE with the mouse; INDEX ON (`.IX64`), FIND/SEEK, SET FILTER, SORT; the REU for big tables | 3.5 KB |
+| **3** (**partly**, 0.01, GET and READ 0.02: not PARAMETERS, MODIFY COMMAND) | programs: `.XB64`, DO, IF, DO WHILE, DO CASE, PROCEDURE/PARAMETERS; `@ SAY GET`/READ; MODIFY COMMAND | 4 KB |
+| 4 (BROWSE **built**, 0.02, by keys) | BROWSE with the mouse; INDEX ON (`.IX64`), FIND/SEEK, SET FILTER, SORT; the REU for big tables | 3.5 KB |
 | 5 | two work areas and SET RELATION, `&` macros, memos (`.DBT`), dBase II files read, streaming for tables bigger than memory, simple reports | 3 KB |
 
 ## Open questions

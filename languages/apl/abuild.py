@@ -6,18 +6,19 @@ import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names, expand
+from gates import gates
 import build as fbuild
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
 VERSION = '0.24'                    # (0.20: CRSR up/down scroll the listing; 0.21: a long line's rows kept, empty rows past the end, C= + CRSR down, right)
-LETTERS = '+PNCEIODAJKLTH #TB'
+LETTERS = '+PNCEIODAJKLTH #TEB'         # (0.24: E, its tables at $C000)
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
-PROG_LETTERS = '+PNCEIOJKH #TB'
+PROG_LETTERS = '+PNCEIOJKH #TEB'
 PROG_TITLE = '?A PROGRAM MADE WITH RUN64 APL'
 MAXSYM = 64
-VEND = 0x8E00
-ARENA, ARENAEND = 0x8E00, 0xB300      # the arena and the tables run under BASIC's ROM
+VEND = 0x9900
+ARENA, ARENAEND = 0x9900, 0xBE00      # the arena and the tables run under BASIC's ROM
 # (0.18: the arena's end a page down, $B200 to $B100: 256 bytes more for the tables;
 # 0.20: both a page up again, the arena's 9.25 KB kept: the tables 174 bytes
 # smaller since 0.80, so the workspace takes the page the scrolling needs)
@@ -30,13 +31,22 @@ ARENA, ARENAEND = 0x8E00, 0xB300      # the arena and the tables run under BASIC
 # 0.16: $8D00, the workspace given back half of what 80 columns took;
 # 0.17: $8C00, the workspace near only for functions' texts: the data in
 # bank 1, $0400-$BFFF)
-C128_VEND = 0x9F00                  # (0.20: the scrolling took a page; given back from the arena: the user, "Give it the page";
+C128_VEND = 0xA900                  # (0.20: the scrolling took a page; given back from the arena: the user, "Give it the page";
                                     # 0.21: two more, the near room for functions' texts kept, LIFESND's 360 bytes;
                                     # 0.24: one more, for the paging keys and the faster calls)
 # (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
 # low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
+C128_RS = ['LBUF', 'IBUF', 'IBUF2']    # (0.24) in the RS-232 buffers and the sprites, $0C00-$0FFF
 C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX', 'PWID', 'STBUF']
-C128_ARENAEND = 0xBC00              # (0.20: $BA00, the arena's 8.5 KB kept)
+# (0.24: the KERNAL's ROM is out while APL runs, in for each call of it
+# (gates()): the arena goes on to $D000, 9.25 KB; the tables,
+# which the KERNAL reads names from, below it)
+C128_ARENA, C128_ARENAEND = 0xAB00, 0xD000
+# (C64, 0.24: the tables from $B300 to $C000-$CBFF, the editor's region
+# (letter E; FORTRAN's REALs are there too), so the arena ends at $BE00:
+# room for the quick way's code (apl5.asm) and more workspace)
+C64_VEND, C64_ARENAEND = 0x9900, 0xBE00
+C64_TOP = ["LBUF", "IBUF", "IBUF2", "FNAME", "NUMBUF"]      # $BE00 up to SHKEEP
 C128 = False
 
 def asm():
@@ -49,7 +59,7 @@ SPILLN = 896
 # variables of more than 2 bytes
 SIZES = dict(NUMBUF=24, DIGBUF=12, IBUF=90, IBUF2=90, LBUF=256, FNAME=20, OPNBUF=24,
              STBUF=42, OUTB=4, ESTK=256, FRAMES=16*48, SPILL=896, SYMIX=256, NAME=20, PWID=82, CMDW=10, CARG=8, DA=5, DB=5, DC=5, FL0=5,
-             FL1=5, ACC=5, qu_zp=142, FHDR=4, WSN=21)
+             FL1=5, ACC=5, qu_zp=142, FHDR=4, WSN=21, FXL=16, FXH=16)
 ONE = set()
 
 def headers():
@@ -118,11 +128,13 @@ def borrowed():
     ed += section(c, 'edend:  TXA', '; edprev:')
     ed += section(c, 'edcont:\n', '; esline:')
     cb = open(os.path.join(D, '..', 'cobol', 'cob.asm')).read()
+    cb = re.sub(r'\.ifdef BIGNUM\n.*?\.endif\n', '', cb, flags=re.S)      # (0.26: COBOL's big numbers are not ours)
+    cb = re.sub(r'\.ifndef BIGNUM\n(.*?)\.endif\n', r'\1', cb, flags=re.S)
     m = section(cb, 'add32:  CLC', 'oppow:')
     m += section(cb, 'p10t:   .word', '; the value stack')
-    m += section(cb, 'fmtlit: LDA RA+3', "; an item's value RA")
+    m += section(cb, 'fmtlit: LDX #10', "; an item's value RA")
     m += section(cb, 'parsestr: JSR rzero', '; ====')
-    m += section(cb, 'sgnra:  LDA RA+3', '; [IS] [NOT]')
+    m += section(cb, 'sgnra:', '; [IS] [NOT]')
     # sdiv10 is used by opmul
     if 'sdiv10:' not in m:
         m += section(cb, 'sdiv10:', '\n\n') + '\n'
@@ -198,9 +210,11 @@ HDRLEN = %d
 boot:   JSR sys_init
         JMP cold
 ''' % len(fh)
-    apl = [expand(open(os.path.join(D, 'apl%d.asm' % i)).read()) for i in (1, 2, 3, 4)]
+    apl = [expand(open(os.path.join(D, 'apl%d.asm' % i)).read()) for i in (1, 2, 3, 4, 5)]
     if C128:
         apl[3] = apl[3].replace('shname: .byte "APL.R64"', 'shname: .byte "APL128"')
+        assert 'CR_RAM0 = $0E ' in rt
+        rt = rt.replace('CR_RAM0 = $0E ', 'CR_RAM0 = $3E ')       # (all RAM but the I/O)
     ed, m = borrowed()
     ed = kfiles(ed)
     taken = labels(head + rt + boot + ''.join(apl))
@@ -209,7 +223,9 @@ boot:   JSR sys_init
     glyphs = 'glyphs: ' + glyph_table() + '\n'
     tail = 'proghdr: .byte ' + ','.join('$%02X' % b for b in ph) + '\n'
     tail += 'codeend:\nSYMS:   .res %d\nVBASE:\n' % (MAXSYM * 20)
-    chunks = [head + rt + boot, apl[0], ed, m, apl[1], apl[2], apl[3], glyphs, tail]
+    chunks = [head + rt + boot, apl[0], ed, m, apl[1], apl[2], apl[4], apl[3], glyphs, tail]
+    if C128:
+        chunks = gates(chunks)
     eq = '''
 MAXSYM = %d
 MAXFRM = 48
@@ -227,14 +243,26 @@ OBJ = autorun
     if low:
         raise SystemExit('undefined routines: ' + ' '.join(low))
     bss = ''
-    if C128:
+    low = C128_LOW + C128_RS
+    if C128:                            # (the larger ones of the rest there too, 240 bytes)
+        more, n = [], 0
+        for k in sorted((k for k in need if k not in low), key=lambda k: -SIZES.get(k, 2)):
+            if n < 240:
+                more.append(k)
+                n += SIZES.get(k, 2)
+        low = low + more
         bss += '\n        .bss\n        .org $1300\n'
         for n in C128_LOW:
+            bss += '%s: .res %d\n' % (n, SIZES[n])
+        bss += 'LOWEND:\n        .org $0C00\n' + ''.join('%s: .res %d\n' % (n, SIZES.get(n, 2)) for n in C128_RS + more) + 'RSEND:\n'
+    else:
+        bss += '\n        .bss\n        .org $%04X\n' % ARENAEND
+        for n in C64_TOP:
             bss += '%s: .res %d\n' % (n, SIZES[n])
         bss += 'LOWEND:\n'
     bss += '\n        .bss\n        .org $%04X\n' % BSSORG
     for n in need:
-        if not (C128 and n in C128_LOW):
+        if n not in (low if C128 else C64_TOP):
             bss += '%s: .res %d\n' % (n, SIZES.get(n, 2))
     bss += 'BSSEND:\n'
     return chunks, eq, bss, entry, need
@@ -276,8 +304,10 @@ def setup(c128):
     global C128, VEND, ARENA, ARENAEND, BSSORG
     fbuild.setup(c128)
     C128 = c128
-    VEND = ARENA = C128_VEND if c128 else 0x8E00
-    ARENAEND = BSSORG = C128_ARENAEND if c128 else 0xB300
+    VEND = C128_VEND if c128 else C64_VEND
+    ARENA = C128_ARENA if c128 else VEND
+    ARENAEND = C128_ARENAEND if c128 else C64_ARENAEND
+    BSSORG = VEND if c128 else 0xC000
 
 def build(outdir=D, c128=False):
     setup(c128)
@@ -299,6 +329,8 @@ if __name__ == '__main__':
     prg, s = build(c128=c128)
     print('%s: %d bytes (%d blocks); code $%04X-$%04X; symbols $%04X; variables $%04X-$%04X; arena $%04X-$%04X; tables $%04X-$%04X' % (
         'APL128' if c128 else 'APL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SYMS'], s['VBASE'], VEND, ARENA, ARENAEND, BSSORG, s['BSSEND']))
-    assert s['BSSEND'] <= 0xC000 - 16          # (SHKEEP)
-    assert not c128 or s['LOWEND'] <= 0x1C00
+    assert s['BSSEND'] <= (ARENA if c128 else 0xCC00)
+    assert not c128 or s['RSEND'] <= 0x1000
+    assert not c128 or max(v for k, v in s.items() if k.startswith('kg')) < 0x4000
+    assert s['LOWEND'] <= (0x1C00 if c128 else 0xBFF0)
     assert s['VBASE'] >> 8 < VEND >> 8          # (shback's check)

@@ -1,3 +1,4 @@
+import sys
 from ctest import run
 T = []
 def t(name, data, proc, expect, inp=()):
@@ -150,6 +151,35 @@ t('tables (OCCURS)', """
     END-PERFORM.
     DISPLAY T(3) " " T(5) " " S.
     STOP RUN.""", "009 025 0055")
+t('big numbers 0.26', """
+01 A PIC 9(18) VALUE 123456789012345678.
+01 B PIC S9(12)V99 VALUE -1234567890.5.
+01 E PIC ZZZZZZZZZZZZZZZ9.99.
+01 F PIC Z(19)9.
+01 X PIC X(20).
+01 N PIC 9(4).
+01 C PIC 9(20) VALUE 0.
+01 T PIC 9(12) OCCURS 3.
+01 I PIC 9 VALUE 2.
+01 G PIC 9(9) VALUE 999999999.
+01 M PIC 9(36).
+""", """
+    DISPLAY A. DISPLAY B. MOVE B TO E. DISPLAY E.
+    MOVE A TO F. DISPLAY F. MOVE A TO X. DISPLAY X "|".
+    MOVE A TO N. DISPLAY N. MOVE "98765432109876" TO C. DISPLAY C.
+    MOVE 111111111111 TO T(I). ADD 1 TO T(I). DISPLAY T(2).
+    COMPUTE C = G * G. DISPLAY C. ADD G TO C. DISPLAY C.
+    MULTIPLY 1000000 BY G GIVING C. DISPLAY C.
+    COMPUTE M = 2 ** 100. DISPLAY M.
+    COMPUTE M = 12345678901234567890 - 12345678901234567889. DISPLAY M.
+    IF A > 123456789012345677 DISPLAY "MORE".
+    IF B < 0 AND B IS NEGATIVE DISPLAY "BELOW".
+    DISPLAY 12345678901234.56.
+    DIVIDE A BY 1000 GIVING C REMAINDER N. DISPLAY C " " N.
+    PERFORM VARYING C FROM 9999999999 BY 1 UNTIL C > 10000000001
+      DISPLAY C " " WITH NO ADVANCING END-PERFORM.
+    STOP RUN.""", "123456789012345678\n-00123456789050\n      1234567890.50\n  123456789012345678\n123456789012345678  |\n5678\n00000098765432109876\n111111111112\n00999999998000000001\n00999999999000000000\n00000999999999000000\n000001267650600228229401496703205376\n000000000000000000000000000000000001\nMORE\nBELOW\n12345678901234.56\n00000123456789012345 0678\n00000000009999999999 00000000010000000000 00000000010000000001 ")
+
 t('moves', """
 01 A PIC X(8) VALUE "ABCDEFGHIJ".
 01 B PIC X(3).
@@ -296,6 +326,10 @@ ERR = [
  ('no procedure division', "01 A PIC 9.\n", None, "?NO PROCEDURE DIVISION"),
 ]
 fails = 0
+if len(sys.argv) == 2:                                # tests.py f: the files only
+    T = []
+if len(sys.argv) == 3 and sys.argv[1].isdigit():      # tests.py PART PARTS: a part of the plain ones
+    T = T[int(sys.argv[1])::int(sys.argv[2])]
 for name, data, proc, expect, inp in T:
     src = HEAD + data.strip('\n') + "\nPROCEDURE DIVISION.\n" + proc.strip('\n')
     out, c = run(src, inp)
@@ -321,6 +355,8 @@ out, c = run('ENVIRONMENT DIVISION.\n    SELECT F ASSIGN TO "T".\nPROCEDURE DIVI
 ok = '?FILE NOT OPEN ERROR IN 50' in out
 fails += not ok
 print('%-26s %s' % ('error: file not open', 'ok' if ok else 'FAIL'))
+if len(sys.argv) == 3:
+    print('FAILURES:', fails); sys.exit()
 # (0.20) EDITDAT: PEOPLE.DAT read, a card added and saved; run again, found
 # (0.20, .DBF: a city and a year too; EDITDBF the same on PEOPLE.DBF)
 import os, sys, datetime

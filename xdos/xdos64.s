@@ -2127,6 +2127,9 @@ xf_y:   .byte 0
 xf_v:   .res 7
         .assert NMINV = CINV + 4, error, "xf_call: CINV, CBINV, NMINV"
 FS_LIB = 1
+.ifndef XDOS_OLD
+FS_BRK = 1                      ; RUN/STOP ends f_read (XDOS64O: no room)
+.endif
 FS_DIR = 1
 FS_FNLEN = FNLEN
         .if AS_ON

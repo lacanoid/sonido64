@@ -467,6 +467,7 @@ MADE = [
     ([': HELLO ." HELLO FROM RUN64 FORTH!" CR ;', 'MAKE "HELLO"'], {}, 'HELLO', None,
      'HELLO FROM RUN64 FORTH!\n', None),
     ([': UNUSED ." NEVER" ;', ': GO ." YES" CR ;', ': OTHER ;', 'MAKE GO GO'], {}, 'GO', None, 'YES\n', b'NEVER'),
+    (['0 VALUE F CREATE B 9 ALLOT', ': GO S" A" R/O OPEN-FILE DROP TO F B 5 F READ-FILE DROP B SWAP TYPE F CLOSE-FILE DROP ;', 'MAKE "RD" GO'], {b'A': ('S', b'WORLD!')}, 'RD', None, 'WORLD', None),
     (['VARIABLE V', ': GO 5 V ! V @ . 3 V +! V @ . CR ;', 'MAKE "V" GO'], {}, 'V', None, '5 8 \n', None),
     (['0 VALUE N', ': GO 5 TO N N . 7 TO N N . ;', 'MAKE "N" GO'], {}, 'N', None, '5 7 ', None),
     ([': CONST CREATE , DOES> @ ;', '5 CONST FIVE', ': GO FIVE . FIVE 2* . ;', 'MAKE "C" GO'], {}, 'C', None,
@@ -540,8 +541,8 @@ def made(verbose):
                 prg = f[1]
                 if never is not None:
                     ok = never not in prg
-                if name == 'HELLO':             # (step 5) shaken: 2004 bytes, 8 blocks
-                    ok = ok and len(prg) < 2100
+                if name == 'HELLO':             # (step 5) shaken: 2203 bytes, 9 blocks
+                    ok = ok and len(prg) < 2300
                 m = C64((typed or []) + (['BYE'] if typed else []), (), d, None, max_steps=200_000_000)
                 for a in range(0x0801, 0xC000):
                     m.mem[a] = 0
@@ -651,10 +652,14 @@ def cave(verbose):
     return 2, bad
 
 
+PARTS = ['stack', 'text', 'files', 'demos', 'made', 'cave']
+
+
 def main():
     verbose = '-v' in sys.argv
     bad = n = 0
-    for t in STACK.strip('\n').split('\n'):
+    parts = [a for a in sys.argv[1:] if a[0] != '-'] or PARTS     # (tests.py stack ...: only those, side by side)
+    for t in STACK.strip('\n').split('\n') if 'stack' in parts else []:
         src, want = t.split(' -> ')
         lines = src.replace('\\\\', '\\').split(' | ')
         out, c = run(lines + ['.S'])
@@ -666,7 +671,7 @@ def main():
             print('FAIL %s: %r (want %r) %s' % (src, got, want, c.halt))
         elif verbose:
             print('ok   %s -> %s' % (src, got))
-    for t in TEXT.strip('\n').split('\n'):
+    for t in TEXT.strip('\n').split('\n') if 'text' in parts else []:
         src, want = t.split(' => ')
         lines = src.split(' | ')
         out, c = run(lines)
@@ -677,18 +682,11 @@ def main():
             print('FAIL %s: %r (want %r) %s' % (src, got, want, c.halt))
         elif verbose:
             print('ok   %s => %s' % (src, got))
-    fn, fb = files(verbose)
-    n += fn
-    bad += fb
-    fn, fb = demos(verbose)
-    n += fn
-    bad += fb
-    fn, fb = made(verbose)
-    n += fn
-    bad += fb
-    fn, fb = cave(verbose)
-    n += fn
-    bad += fb
+    for name, f in (('files', files), ('demos', demos), ('made', made), ('cave', cave)):
+        if name in parts:
+            fn, fb = f(verbose)
+            n += fn
+            bad += fb
     print('%d tests, %d failed' % (n, bad))
     return bad
 

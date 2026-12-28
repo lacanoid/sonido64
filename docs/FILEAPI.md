@@ -6,7 +6,8 @@ The user (2026-12-18): "perhaps we could make some use of a more sophisticated a
 
 ## The shape
 
-- **Calls by number** in xdos64's library, [ultapi.inc](../common/ultapi.inc), through the stub (`XFN`, `JMP XSTUB`); one library entry, `xf_call`, guarded as `dv_chg`, around [fstub.inc](../common/fstub.inc) assembled with `FS_LIB`. Y the function, A/X the FCB; carry clear, or carry and A = `FE_EOF` ($40), `FE_IO` ($80), `FE_AS` ($41) or the KERNAL's 1-9.
+- **Calls by number** in xdos64's library, [ultapi.inc](../common/ultapi.inc), through the stub (`XFN`, `JMP XSTUB`); one library entry, `xf_call`, guarded as `dv_chg`, around [fstub.inc](../common/fstub.inc) assembled with `FS_LIB`. Y the function, A/X the FCB; carry clear, or carry and A = `FE_EOF` ($40), `FE_IO` ($80), `FE_AS` ($41), `FE_STOP` ($20) or the KERNAL's 1-9.
+- **`FE_STOP`** (0.86, `f_read`): RUN/STOP was held. Looked at every 256 bytes, in reads of 256 bytes or more (not a line's or a directory's). It returns once the key is let go, and forgotten (`NDX`, `STKEY`), so it does not act as a key too; the program closes the file, says `STOPPED` and never takes it for the file's end. A program's stub has it with `FS_BRK` defined (47 bytes: txed64; the languages not yet). XDOS64O (no room) and programs that read by CHRIN (MIDIPLAY and READ without xdos64: no room for the stub) do not stop.
 - **The program owns the file's state**: a 16-byte **control block** (FCB) in its own memory, the handle its address. The core keeps nothing per file.
 - **Blocks, not bytes**: read and write take a buffer and a length. The 1 MHz switch (`$D031`, [turbo.inc](../common/turbo.inc)) is done inside, around the bus transfer only; the program keeps its speed.
 

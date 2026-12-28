@@ -54,6 +54,8 @@ c_run:  LDA #0
         STA CENTRY+1
         LDA TOK
         BEQ cru1
+        CMP #T_STR
+        BEQ crnam
         CMP #T_NUM
         BNE crusyn
         LDA TOKV
@@ -73,6 +75,8 @@ cru1:   JSR csrc
         JSR rt_fclall
         JMP cmdok
 crusyn: JMP synerr
+crnam:  JSR takename            ; RUN "NAME": a program, and back
+        JMP shrun
 ; the time starts here (the core prints it)
 cmsg:   LDA TIME+2
         STA CT0
@@ -103,6 +107,241 @@ csrc:   JSR srcend
         LDA #>finish2
         STA CFINI+1
         RTS
+
+; ---------------- RUN "NAME": the text kept while the program runs ------
+; The program and our file, when it comes back, load over the text. So all
+; from KPSUM to its end is kept elsewhere: with an REU and xdos64 in RUN's
+; own block (the core's ROUT: the memory from rt_end's page to $9000), else
+; under the BASIC ROM ($A000-$BFEF; boot moves it out of the way to KTMP).
+; Too long for that: loaded again from its file, or, not saved, asked first.
+; KPSUM is the sum of what is behind it
+MEM_UNDERBASIC = $A000         ; (the RAM there)
+KPROOM = $1FF0
+kpend:  JSR srcend              ; ARG: behind the text's last 0
+        CLC
+        LDA Z2
+        ADC #1
+        STA ARG
+        LDA Z2+1
+        ADC #0
+        STA ARG+1
+        RTS
+kpsum:  LDA #0
+        STA SHS1
+        STA SHS2
+        JSR kpend
+        LDA #<KPSUM+2
+        STA PTR
+        LDA #>KPSUM+2
+        STA PTR+1
+        JSR shadd
+        LDA SHS1
+        LDX SHS2
+        RTS
+shsave: LDX #2                  ; the shell above us, the drive
+ks1:    LDA SHKEEP+2,X
+        STA KPID,X
+        DEX
+        BPL ks1
+        LDA SHUP
+        STA KPUP
+        LDA DEV
+        STA KPDEV
+        LDA #0
+        STA KPHOW
+        JSR kpsum
+        STA KPSUM
+        STX KPSUM+1
+        JSR csrc
+        JSR ROUT                ; the REU
+        BCS ks2
+        RTS
+ks2:    JSR kpsum               ; under the ROM
+        STA KPSUM
+        STX KPSUM+1
+        SEC
+        LDA ARG
+        SBC #<KPSUM
+        STA M0
+        LDA ARG+1
+        SBC #>KPSUM
+        STA M1
+        LDA M0
+        CMP #<KPROOM
+        LDA M1
+        SBC #>KPROOM
+        BCS ks5
+        LDA #<KPSUM
+        STA PTR
+        LDA #>KPSUM
+        STA PTR+1
+        LDA #<MEM_UNDERBASIC
+        LDX #>MEM_UNDERBASIC
+; M0/M1 bytes from PTR to A/X, upwards
+kpcopy: STA Z0
+        STX Z0+1
+        LDY #0
+        LDX M1
+        BEQ kc2
+kc1:    LDA (PTR),Y
+        STA (Z0),Y
+        INY
+        BNE kc1
+        INC PTR+1
+        INC Z0+1
+        DEX
+        BNE kc1
+kc2:    CPY M0
+        BEQ kc3
+        LDA (PTR),Y
+        STA (Z0),Y
+        INY
+        BNE kc2
+kc3:    RTS
+ks5:    LDA CHGD                ; too long: its file
+        BNE ks6
+        LDA CURLEN
+        BEQ ks6
+        INC KPHOW
+        BNE ks8
+ks6:    JSR rt_prs
+        .byte "THIS TEXT IS NOT SAVED, AND TOO LONG TO",13
+        .byte "KEEP WITHOUT AN REU. LOSE IT? Y/N ",0
+ks7:    JSR qlkey
+        CMP #'Y'
+        BEQ ks7a
+        CMP #3
+        BEQ ks7b
+        CMP #'N'
+        BNE ks7
+ks7b:   LDA #13
+        JSR CHROUT
+        PLA                     ; (shrun's)
+        PLA
+        JMP cmdok
+ks7a:   JSR CHROUT
+        LDA #13
+        JSR CHROUT
+        LDA #0
+        STA CHGD
+        STA CURLEN
+ks8:    LDA #0
+        STA SRC
+        JMP ks2
+
+; back: the text again, from the REU, else from KTMP, when its sum is right
+kpback: LDA #0
+        STA SRC
+        JSR csrc
+        LDA $CDFE               ; (xdos64, its REU: rt2.inc's rout)
+        CMP #'X'
+        BNE kb1
+        LDA $CDFF
+        CMP #'U'
+        BNE kb1
+        LDA $CDD8
+        CMP #1
+        BNE kb1
+        JSR RFIND
+        BCS kb1
+        LDA #0
+        STA REUOUT
+        STA $DF0A
+        LDA #<KPSUM
+        STA $DF02
+        STA $DF04
+        LDA #>KPSUM
+        STA $DF03
+        CLC
+        ADC REUPG
+        STA $DF05
+        LDA REUBK
+        STA $DF06
+        SEC
+        LDA #<SRCTOP
+        SBC #<KPSUM
+        STA $DF07
+        LDA #>SRCTOP
+        SBC #>KPSUM
+        STA $DF08
+        LDA #$91
+        STA $DF01
+        JSR kpok
+        BCC kb3
+kb1:    LDA #<KTMP
+        STA PTR
+        LDA #>KTMP
+        STA PTR+1
+        LDA #<KPROOM
+        STA M0
+        LDA #>KPROOM
+        STA M1
+        LDA #<KPSUM
+        LDX #>KPSUM
+        JSR kpcopy
+        JSR kpok
+        BCC kb3
+        JSR src0
+        JSR rt_prs
+        .byte "?SOURCE LOST",13,0
+        RTS
+kb3:    LDX #2
+kb4:    LDA KPID,X
+        STA SHKEEP+2,X
+        DEX
+        BPL kb4
+        LDA KPUP
+        STA SHUP
+        LDA KPHOW
+        BEQ kb5
+        LDX CURLEN              ; its file again
+        STX FNLEN
+kb6:    LDA CURNM-1,X
+        STA FNAME-1,X
+        DEX
+        BNE kb6
+        LDA CURDEV
+        STA DEV
+        JSR argload
+kb5:    LDA KPDEV
+        STA DEV
+        RTS
+; C clear: the lines are whole (each ends with its 0), the sum is right
+kpok:   LDA #<SRC
+        STA Z2
+        LDA #>SRC
+        STA Z2+1
+kp1:    LDY #0
+        LDA (Z2),Y
+        BEQ kp9
+        CMP #4
+        BCC kpbad
+        TAY
+        DEY
+        LDA (Z2),Y
+        BNE kpbad
+        INY
+        TYA
+        CLC
+        ADC Z2
+        STA Z2
+        BCC kp2
+        INC Z2+1
+kp2:    LDA Z2+1
+        CMP #>SRCTOP
+        BCC kp1
+kpbad:  SEC
+        RTS
+kp9:    JSR kpsum
+        CMP KPSUM
+        BNE kpbad
+        CPX KPSUM+1
+        BNE kpbad
+        CLC
+        RTS
+shname: .byte "CBASIC.R64"
+shname_end:
+SHNLEN = shname_end-shname
 
 ; ---------------- NAME [NEW] /M: made, and back to the shell ----------------
 mkarg:  LDX FNLEN               ; a second name: the first kept (A, Y too)
@@ -763,11 +1002,13 @@ c_help: JSR rt_prs
         .byte "      DIR [*] DRIVE N",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .BAS)",13
         .byte "      MAKE",34,"F",34," (A PROGRAM)  EXIT (QUIT, BYE)",13
+        .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "BASIC V2, BUT FOR SAVE, VERIFY,",13
         .byte "  LIST, CONT, NEW IN A PROGRAM",13
         .byte "HEX: POKE $D020,0",13
         .byte "SCREEN: PRINT @X,Y;A$   PLOT X,Y,CH,C",13
-        .byte "REM ** FI A,B: A AND B ARE INTEGERS",13,0
+        .byte "REM ** FI A,B: A AND B ARE INTEGERS",13
+        .byte ":: COMMAND: LEFT TO BASIC ITSELF",13,0
         JSR keyhelp
         JMP cmdok
 

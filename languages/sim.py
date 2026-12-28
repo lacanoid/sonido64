@@ -78,6 +78,7 @@ class Disk:
     def __init__(self, files=None):
         self.files = files if files is not None else {}
         self.status = b'73,CBM DOS V2.6 1541,00,00'
+        self.rel = {}
 
     def set(self, code, text, a=0):
         self.status = b'%02d,%s,%02d,00' % (code, text, a)
@@ -179,6 +180,12 @@ class C64:
         parts = self.name.split(b',')
         nm = parts[0].split(b':')[-1]
         typ = parts[1].decode() if len(parts) > 1 else None
+        if typ == 'L' or (typ is None and nm in d.files and d.files[nm][0] == 'L'):
+            if nm not in d.files:      # a relative file: ('L', its records' bytes), its length in d.rel
+                d.files[nm] = ('L', bytearray()); d.rel[nm] = parts[2][0]
+            f.update(rel=d.rel[nm], nm=nm, rec=0, put=bytearray())
+            d.set(0, b'OK')
+            return
         mode = parts[2].decode() if len(parts) > 2 else 'R'
         if mode == 'W':
             if self.name[:1] == b'@':          # (COBOL 0.20's test) save with replace: the old one goes
@@ -195,6 +202,28 @@ class C64:
             d.set(64, b'FILE TYPE MISMATCH'); f['bad'] = True; return
         f['data'] = bytearray(data)
         d.set(0, b'OK')
+
+    def rel_pos(self, cmd):
+        """P: a record of a relative file (50 past the end, as the drive says)"""
+        for f in self.files.values():
+            if f['sa'] == cmd[1] - 96 and 'rel' in f:
+                f['rec'], f['data'], f['pos'] = max(cmd[2] + cmd[3] * 256, 1) - 1, bytearray(), 0
+                all_ = self.disk.files[f['nm']][1]
+                p = f['rec'] * f['rel']
+                if p >= len(all_): self.disk.set(50, b'RECORD NOT PRESENT'); f['pos'] = 1; return
+                f['data'] = bytearray(all_[p:p + f['rel']].rstrip(b'\0') or b'\0')
+                self.disk.set(0, b'OK')
+                return
+        self.disk.set(70, b'NO CHANNEL')
+
+    def rel_put(self, f):
+        """what one CHKOUT .. CLRCHN wrote: the record, the ones before it made"""
+        b, f['put'], n = bytes(f['put']), bytearray(), f['rel']
+        all_ = self.disk.files[f['nm']][1]
+        while len(all_) <= f['rec'] * n: all_ += b'\xff' + bytes(n - 1)
+        while len(all_) % 254 >= n or len(all_) < n: all_ += b'\xff' + bytes(n - 1)     # (about a block's worth)
+        all_[f['rec'] * n:(f['rec'] + 1) * n] = b[:n].ljust(n, b'\0')
+        self.disk.set(*((51, b'OVERFLOW IN RECORD') if len(b) > n else (0, b'OK')))
 
     def dos(self, nm):
         """a command to the drive: S (scratch, names by commas), R (rename)"""
@@ -244,10 +273,12 @@ class C64:
             if self.outp is not None:
                 self.io_speeds.add(self.mem[0xD031])   # (0.19) a U64's turbo register while on the drive
                 f = self.files[self.outp]
-                if f['write'] and not f.get('bad') and not f.get('dead'):
+                if 'rel' in f:
+                    f['put'].append(m.a)
+                elif f['write'] and not f.get('bad') and not f.get('dead'):
                     f['data'].append(m.a)
                 elif f.get('cmd'):              # (COBOL 0.20, .DBF) a command through the open channel
-                    if m.a == 13:
+                    if m.a == 13 and f.get('cmdbuf', b'')[:1] != b'P':
                         self.dos(bytes(f.setdefault('cmdbuf', bytearray()))); f['cmdbuf'] = bytearray()
                     else:
                         f.setdefault('cmdbuf', bytearray()).append(m.a)
@@ -318,6 +349,13 @@ class C64:
                 self.outp = m.x
                 self.flags(c=False)
         elif pc == K['CLRCHN']:
+            f = self.files.get(self.outp)
+            if f and f.get('put'): self.rel_put(f)
+            if f and f.get('cmdbuf', b'')[:1] == b'P':
+                c, f['cmdbuf'] = f['cmdbuf'], bytearray()
+                for k in (1, 2):                    # the 1541: a RETURN in the last two bytes ends it
+                    if c[-k] == 13: c = c[:-k]; break
+                self.rel_pos(c + bytes(5))
             self.inp = self.outp = None
         elif pc == K['CLOSE']:
             f = self.files.pop(m.a, None)

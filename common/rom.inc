@@ -242,6 +242,8 @@ PIVAL   = $AEA8                 ; constants (MFLPT): pi
 ;     SUBFLG $10
 GETTIM  = $AF84                 ; (our name) the clock into FAC, for FOUTIM
                                 ; writes: FACHO $62-$65
+PTRGET  = $B08B                 ; the variable at TXTPTR found, or made: A/Y,
+                                ;  VARPNT its value (VALTYP, INTFLG its type)
 GIVAYF  = $B391                 ; FAC = the signed integer A (high) Y (low)
                                 ; writes: FAC $61-$66, FACOV $70, VALTYP $0D
 SNGFLT  = $B3A2                 ; FAC = Y (0-255)
@@ -676,6 +678,13 @@ FBUFFR  = $0100                 ; FOUT's text
 COUNT   = $0B                   ; an index into BUF: after a shell runs a
                                 ; program, where its arguments start
 LINNUM  = $14                   ; a line number (FNDLIN, LINGET)
+VALTYP  = $0D                   ; an expression's type: $FF a string
+INTFLG  = $0E                   ;  $80 a whole number (A%)
+SUBFLG  = $10                   ; PTRGET: not 0: no subscript taken
+TEMPPT  = $16                   ; the strings' descriptor stack: its top,
+TEMPST  = $19                   ;  its nine bytes
+INDEX   = $22                   ; BASIC's work pointer (4 bytes)
+VARPNT  = $47                   ; the variable PTRGET found
 STATUS  = $90                   ; the I/O status (READST): $80 no device
 MSGFLG  = $9D                   ; the KERNAL's messages: $80 shown (direct mode), 0 not
 STKEY   = $91                   ; $7F while RUN/STOP is held
@@ -765,7 +774,7 @@ MEM_P2FREE      = $02A7         ; (our name) unused by the KERNAL and BASIC,
 MEM_P2FREE_END  = $02FF         ; shared (docs/MEMORY.md, Page 2): vicetest's
                                 ; fake ports, to P2_STUB
 P2_STUB         = $02AB         ; SCREEN's stub while parked, to P2_SPRITE
-P2_SPRITE       = $02C0         ; the pointer's picture, sprite block 11
+P2_SPRITE       = $02C0         ; the pointer's picture, sprite block 11 (LANDER's, too)
                                 ; (txed64, SCREEN), to MEM_P2FREE_END
 MEM_LAUNCH      = $0334         ; the shells' launcher (the tape buffer)
 MEM_LAUNCH_END  = $03ED

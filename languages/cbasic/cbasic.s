@@ -123,6 +123,12 @@ tf2:    .res 5
         .pushseg
         .segment "RBSS"         ; the top of the memory (LOAD's buffer, too)
 temps:  .res 5 * NTEMP
+ilsp:   .res 1                  ; ilin.inc's: the stack,
+ilfsp:  .res 1                  ;  FSP,
+ildir:  .res 1                  ;  0 the variables to BASIC's, 1 back,
+ilt:    .res 1                  ;  one's type + 1, its address,
+ilv:    .res 2
+ile:    .res 2                  ;  the line's end
         .popseg
 BASTOP  = $9000                 ; (rt2.inc above it)
 TOKB    = $9D00                 ; the line compiled (256 bytes; the tables here
@@ -200,8 +206,6 @@ hook:   tsx                     ; (the stack as our caller's caller has it)
         sta IERROR
         lda #>herr
         sta IERROR+1
-        lda #0
-        sta running
         inc hooked
         lda #<BASTOP
         sta MEMSIZ
@@ -225,13 +229,12 @@ restore:
         sta hooked
         sta running
         sta making
-        beq romoff
-romon:  lda R6510
-        ora #$01
-        sta R6510
-        rts
 romoff: lda R6510
         and #$FE
+        sta R6510
+        rts
+romon:  lda R6510
+        ora #$01
         sta R6510
         rts
 rt_end  = finish
@@ -251,6 +254,11 @@ go1:    jsr romon
         inc running
         jmp (R)
 
+; PTRGET, called from here: it looks at who calls (the address's low byte)
+ilptr:  jsr PTRGET
+        .assert <(* - 1) <> $2A, error, "PTRGET would not make the variable"
+        rts
+
 ; RETURN: not without a GOSUB
 rt_ret: tsx
         inx
@@ -269,7 +277,10 @@ herr:   cpx #$80
         lda running
         bne @ours
         jmp c_err               ; (a number too big, when compiling)
-@old:   jmp (olderr)
+@old:   lda running             ; READY: 2, a :: line's END, STOP: the end
+        lsr a
+        bne finish
+        jmp (olderr)
 @ours:  stx errx
         lda #$FF
         sta CURLIN+1
@@ -648,28 +659,9 @@ again2: ldx #>$1000             ; (the first pass: only different places)
         beq @kd
         jmp again2
 @kd:    lda making
-        bne @mak
-        jmp @fit
-@mak:
-        lda FP                  ; MAKE: the longest line's code between the
-        sta obuf                ;  source and the lines' table, till it is
-        clc                     ;  written
-        adc maxl
-        tax
-        lda FP+1
-        sta obuf+1
-        adc maxl+1
-        cpx LNP
-        sbc LNP+1
-        bcs @big
-        ldx #1
-@mk:    lda vbase,x
-        sta mkend,x
-        dex
-        bpl @mk
+        beq @fit
         jmp finish
-@big1:
-@big:   lda compact
+@big1:  lda compact
         bne @err
         lda #4
         sta compact
@@ -687,20 +679,31 @@ again2: ldx #>$1000             ; (the first pass: only different places)
 @z1:    lda #0
         jsr emit
         jmp @z
-@zd:    lda kfini               ; fini.inc: from the REU, or from the editor
-        sta LNK
-        lda kfini+1
-        sta LNK+1
+@zd:    lda #0                  ; fini.inc
+        tax
+        jsr ovget
+        jmp LINEB
+
+; 256 bytes to LINEB, from fini.inc's place + A/X: the REU, or the editor
+ovget:  clc
+        adc kfini
+        sta WP
+        txa
+        adc kfini+1
+        sta WP+1
         lda reuout
         beq @cp
-        jsr rline
-        jmp LINEB
+        lda WP
+        sta LNK
+        lda WP+1
+        sta LNK+1
+        jmp rline               ; (LNK = LINEB, as it was)
 @cp:    tay
-@cl:    lda (LNK),y
+@l:     lda (WP),y
         sta LINEB,y
         iny
-        bne @cl
-        jmp LINEB
+        bne @l
+        rts
 
 mk2:
         lda morg                ; (KF: 0s to where the code starts)
@@ -878,6 +881,7 @@ pass:   tsx                     ; (moreerr's)
 @st:    lda #0
         sta nstub
         sta aypc+1
+        sta ilused
         sta nfi
         sta dlon
         sta dotn
@@ -914,7 +918,13 @@ line:   lda SRP
         lda #<rt_end
         ldx #>rt_end
         jsr ejmp
-        lda nerr
+        lda ilused              ; what :: needs behind it, if one is there
+        beq @ne
+        lda #<ILO5
+        ldx #>ILO5
+        jsr ovget
+        jsr LINEB
+@ne:    lda nerr
         beq *+5
         jmp errend
         jmp lineend
@@ -930,7 +940,7 @@ next:   jsr CHRGET
 stmt:   cmp #0
         beq endln
         cmp #':'
-        beq next
+        beq colon
         ldx #0
         stx OPK
         jsr dispatch
@@ -938,9 +948,22 @@ stmt:   cmp #0
         cmp #0
         beq endln
         cmp #':'
-        beq next
+        beq colon
 syntax: ldx #11
         jmp c_err
+colon:  ldy #1                  ; :: the rest of the line is BASIC's own
+        lda (TXTPTR),y
+        cmp #':'
+        bne next
+        jsr CHRGET
+        lda LINEB               ; (the line's length, with the REU)
+        pha
+        lda #<ILO3
+        ldx #>ILO3
+        jsr ovget
+        jsr LINEB
+        pla
+        sta LINEB
 endln:  ldy #0
         lda (LNK),y
         clc
@@ -3363,6 +3386,7 @@ kfnum:  jsr CHRGET              ; an address's page, X = nkf
         rts
 @bad:   jmp syntax
 
+        .include "ilin.inc"
 ; ---- its variables and tables (RAM under the ROM) ---------------------
         .segment "CBSS"
 nk:     .res 1
@@ -3372,8 +3396,8 @@ kbase:  .res 2
 abase:  .res 2
 nkf:    .res 1
 kfln:   .res 2
-kfa:    .res NKF                ; REM ** KF's areas
-kfe:    .res NKF
+ilused: .res 1                  ; ::, 0 or the pages for BASIC's variables
+ilad:   .res 2                  ;  where ilin.inc's part for the program is
 FP:     .res 2
 SLP:    .res 2
 SRP:    .res 2
@@ -3388,7 +3412,6 @@ lastrel: .res 2
 vtab0:  .res 256
 vtab1:  .res 256
 nfi:    .res 1
-fil:    .res NFI
 dlon:   .res 1
 forpc:  .res 2
 atab0:  .res 64
@@ -3405,3 +3428,9 @@ RL:     .res 1
 RH:     .res 1
 NK      = 170
 ktab:   .res NK*5
+        .assert * <= $BFF0, error, "the compiler's tables run into SHKEEP"
+; (BUF is free while a pass runs)
+fil     = BUF                   ; REM ** FI's variables
+kfa     = fil + NFI             ; REM ** KF's areas
+kfe     = kfa + NKF
+        .assert kfe + NKF <= BUF + 88, error

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""XBASE's tests in the simulator: python3 tests.py [-v]. The answers from
+"""XBASE's tests in the simulator: python3 tests.py [-v] [browse ...]. The answers from
 Python (Decimal, tools/dbf.py), not from an earlier run."""
 import sys, random, os
 from decimal import Decimal, ROUND_HALF_UP
@@ -199,10 +199,15 @@ create u (a c 0) => ?WIDTH: C 1-254, N 1-14
     session('use junk => ?NOT A .DBF FILE', disk={b'JUNK.DBF': ('S', b'hello, this is no table at all' * 4)})
     session('use cut => ?NOT A .DBF FILE\nlist => ?NO TABLE IN USE', disk={b'CUT.DBF': ('S', dbf.write(FIELDS, rows)[:240])})
     # as much as fits, and one more
-    big = [['N%d' % i, 'X', i % 100, '', 'T'] for i in range(660)]
-    c = session('use big => big.dbf: 660 RECORDS\nsum score => %s.0\ngo bottom => RECORD 660\n? name => N659' % sum(r[2] for r in big),
-                disk={b'BIG.DBF': ('S', dbf.write(FIELDS, big))}, steps=300_000_000)
-    session('use big => ?TABLE TOO BIG', disk={b'BIG.DBF': ('S', dbf.write(FIELDS, big + big[:60]))})
+    lb = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(os.path.join(D, 'build.lbl'))}
+    n = (lb['TOPMEM'] - lb['TAB']) // 34 - 1            # (a blank record after them)
+    big = [['N%d' % i, 'X', i % 100, '', 'T'] for i in range(n + 1)]
+    c = session('use big => big.dbf: %d RECORDS\nsum score => %s.0\ngo bottom => RECORD %d\n? name => N%d' % (n, sum(r[2] for r in big[:n]), n, n - 1),
+                disk={b'BIG.DBF': ('S', dbf.write(FIELDS, big[:n]))}, steps=300_000_000)
+    session('use big => ?TABLE TOO BIG', disk={b'BIG.DBF': ('S', dbf.write(FIELDS, big))})
+    # BROWSE at the end of it, and back at the top
+    c = run(['use big', 'browse', 'quit'], keys=[0x8C, 0x91] + [0x86, 3], disk={b'BIG.DBF': ('S', dbf.write(FIELDS, big[:n]))}, steps=300_000_000)
+    check('BROWSE, a full table', (screen(c)[24][:14].strip(), screen(c)[3][2:8].strip()), ('%d OF %d' % (n - 21, n), 'N%d' % (n - 40)))
     # COBOL's table
     names, people = dbf.people()[:2] if hasattr(dbf, 'people') else (None, None)
     raw = dbf.write(*dbf.people())
@@ -326,8 +331,240 @@ def forms():
     check('left', c.halt, 'returned')
 
 
+K = lambda t: list(topet(t).encode('latin-1'))
+CR, UP, DN, RT, LT, HOME, DEL, INST, STOP, F3, F5, CLR = 13, 0x91, 0x11, 0x1D, 0x9D, 0x13, 0x14, 0x94, 3, 0x86, 0x87, 0x93
+TOP, PUP, PDN, BOT = 0x89, 0x8A, 0x8B, 0x8C             # C= + F1 F3 F5 F7
+
+
+def screen(c, rvs=False):
+    """the 25 rows as text (rvs: a reversed cell as #)"""
+    f = lambda b: '#' if rvs and b > 127 else chr((b & 127) + 96) if 1 <= b & 127 <= 26 else chr(b & 127 or 32)
+    return [''.join(f(b) for b in c.mem[0x400 + 40 * r:0x428 + 40 * r]) for r in range(25)]
+
+
+def browse():
+    F = [('NAME', 'C', 8, 0), ('N', 'N', 5, 1), ('NOTE', 'C', 60, 0), ('BORN', 'D', 8, 0), ('PAID', 'L', 1, 0)]
+    rows = [['P%d' % i, i / 2, 'note %d' % i, '200001%02d' % (i % 28 + 1), 'T'] for i in range(1, 31)]
+    disk = lambda r=rows: {b'T.DBF': ('S', dbf.write(F, r))}
+    def go(keys, r=rows, pre=(), end=[STOP]):
+        c = run(['use t'] + list(pre) + ['browse', 'quit'], keys=keys + end, disk=disk(r), steps=100_000_000)
+        return c, dbf.read(c.disk.files[b'T.DBF'][1])[1], screen(c)
+    c, r, s = go([])
+    check('BROWSE: the title', s[0].rstrip(), ' t.dbf  NAME C 8')
+    check('BROWSE: the names', s[2], '  NAME     N' + ' ' * 27 + '>')
+    check('BROWSE: a record', (s[3].rstrip(), s[22].rstrip()), ('  P1         0.5', '  P20       10.0'))
+    check('BROWSE: the status line', s[24].rstrip(), ' 1 OF 30       RETURN EDIT  DEL *  STOP')
+    check('BROWSE: the file as it was', c.disk.files[b'T.DBF'][1], disk()[b'T.DBF'][1])
+    check('BROWSE: the record after it', 'RECORD 1\n' in c.text, True)
+    check('BROWSE after LIST: the top', go([], pre=['list off n next 40', 'skip 99'])[2][24][:8], ' 1 OF 30')
+    for name, keys, n, first in (
+            ('CRSR down', [DN] * 5, 6, 1), ('down, the rows up', [DN] * 22, 23, 4), ('down, the end', [DN] * 40, 30, 11),
+            ('up again', [DN] * 40 + [UP] * 22, 8, 8), ('F5', [F5], 21, 11), ('F5 F5', [F5, F5], 30, 11), ('F5 F3', [DN, F5, F3], 2, 1),
+            ('C= F7', [BOT], 30, 11), ('C= F7, F1', [BOT, TOP], 1, 1), ('C= F5, F3', [PDN, PUP], 1, 1), ('HOME', [F5, HOME], 1, 1)):
+        s = go(keys)[2]
+        check('BROWSE: ' + name, (s[24].split(' OF')[0].strip(), s[3][2:6].strip()), (str(n), 'P%d' % first))
+    s = go([RT, RT])[2]
+    check('BROWSE: sideways', (s[2], s[3]), ('< NOTE' + ' ' * 33 + '>', '  note 1' + ' ' * 32))
+    s = go([RT] * 9)[2]
+    check('BROWSE: the last field', (s[0].rstrip(), s[2].rstrip(), s[3].rstrip()), (' t.dbf  PAID L 1', '< BORN       PAID', '  2000-01-02 T'))
+    check('BROWSE: the first again', go([RT] * 9 + [LT] * 9)[2][3].rstrip(), '  P1         0.5')
+    # typing: over it all; RETURN: in it; the ways out
+    r = go(K('Anna') + [CR, DN, CR, RT] + K('x') + [DN] + K('zz') + [STOP, DN] + K('q') + [UP] + K('w') + [DN])[1]
+    check('BROWSE: text typed', [x[1][0] for x in r[:5]], ['Anna', 'wx', 'P3', 'q', 'P5'][:1] + ['Px'] + ['w', 'q', 'P5'])
+    r = go([RT] + K('a12.5') + [CR, DN] + K('99999') + [CR, STOP, DN] + K('-3') + [CR, DN, CR, RT, RT] + K('7') + [CR])[1]
+    check('BROWSE: numbers', [x[1][1].strip() for x in r[:5]], ['12.5', '1.0', '-3.0', '2.7', '2.5'])
+    r = go([RT, RT, RT] + K('20261231') + [CR, DN] + K('2026-02-3') + [CR, STOP, DN, CR, CLR, CR, DN] + K('1999-12-31') + [CR])[1]
+    check('BROWSE: dates', [x[1][3] for x in r[:4]], ['20261231', '20000103', '', '19991231'])
+    r = go([RT] * 4 + K('xf') + [CR, DN] + K('n') + [CR, DN] + K('y') + [CR])[1]
+    check('BROWSE: yes and no', [x[1][4] for x in r[:3]], ['F', 'F', 'T'])
+    r = go([RT, RT] + K('w' * 70) + [CR])[1]
+    check('BROWSE: a text wider than the screen', r[0][1][2], 'w' * 60)
+    r = go([DEL, DN, DEL, DEL, DN, DEL])[1]
+    check('BROWSE: the mark', [x[0] for x in r[:4]], [True, False, True, False])
+    c = run(['use t', 'browse'], keys=[RT] + K('99999') + [CR], disk=disk(), steps=12_000_000)
+    check('BROWSE: why not', screen(c)[24].rstrip(), ' A number that fits here')
+    session('browse => ?NO TABLE IN USE')
+    session('use t => t.dbf: 0 RECORDS\nbrowse => ?NO RECORDS YET: APPEND', disk=disk([]))
+    # any keys: the same on a list
+    rnd = random.Random(5)
+    for size in (3, 60):
+        m = [[False, 'P%d' % i, '%.1f' % (i / 2), 'note %d' % i] for i in range(1, size)]
+        start = [[x[1], float(x[2]), x[3], '', ''] for x in m]
+        rn = f = 0
+        keys = []
+        for _ in range(80):
+            k = rnd.choice((DN, DN, DN, UP, UP, RT, LT, F5, F3, BOT, TOP, DEL, 'type', 'type', 'stop'))
+            if k in (DN, UP):
+                rn += 1 if k == DN else -1
+            elif k in (F5, F3):
+                rn += 20 if k == F5 else -20
+            elif k in (RT, LT):
+                f = max(0, min(4, f + (1 if k == RT else -1)))
+            elif k in (BOT, TOP):
+                rn = len(m) if k == BOT else 0
+            elif k == DEL:
+                m[rn][0] = not m[rn][0]
+            else:
+                if f > 2:
+                    continue
+                v = '%.1f' % (rnd.randrange(999) / 10) if f == 1 else 'v%d' % rnd.randrange(9999)
+                out = STOP if k == 'stop' else rnd.choice((CR, UP, DN))
+                keys += K(v)
+                if out != STOP:
+                    m[rn][f + 1] = v
+                rn += {UP: -1, DN: 1}.get(out, 0)
+                k = out
+            rn = max(0, min(len(m) - 1, rn))
+            keys.append(k)
+        c, r, s = go(keys, start)
+        check('BROWSE: any keys, the file', [[d] + [v.strip() for v in x[:3]] for d, x in r], m)
+        check('BROWSE: any keys, the record', s[24].split('  ')[0].strip(), '%d OF %d' % (rn + 1, len(m)))
+        row = lambda x: ('*' if x[0] else ' ') + ' %-8s %5s' % tuple(x[1:3])
+        if s[2].startswith('  NAME'):           # (the first fields shown: the rows from some record on)
+            got = [s[3 + i][:16] for i in range(20)]
+            check('BROWSE: any keys, the rows', any(got == ([row(x) for x in m[t:t + 20]] + [' ' * 16] * 20)[:20] for t in range(max(1, len(m) - 19))), True)
+
+
+def gets():
+    """@ GET and READ: programs, the keys, then what the variables hold"""
+    def go(prog, keys, table=None, steps=60_000_000):
+        d = {b'F.XB64': P(prog)}
+        if table:
+            d[b'T.DBF'] = ('S', table)
+        c = run(['do f'], keys=keys, disk=d, steps=steps)
+        return c, [l.rstrip() for l in c.text.split('do f\n', 1)[1].split('\n') if l.startswith(('=', '?'))]
+    A = 'a = "abc  "\nn = 5\nd = ctod("2020-02-03")\nl = .f.\n@ 2,3 get a\n@ 3,3 get n\n@ 4,3 get d\n@ 5,3 get l\nread\n? "=" + a + "=", n, d, l\n'
+    for name, keys, want in (
+            ('nothing typed', [CR] * 4, '=abc  = 5 2020-02-03 .F.'),
+            ('each typed', K('xy') + [DEL] + K('z') + [CR] + K('12.5') + [CR] + K('2021') + K('12-31') + [CR] + K('y') + [CR], '=xz   = 12.5 2021-12-31 .T.'),
+            ('RUN/STOP: that one as it was', K('Q') + [DN] + K('77') + [STOP], '=Qbc  = 5 2020-02-03 .F.'),
+            ('F5: done', K('Q') + [DN] + K('77') + [F5], '=Qbc  = 77 2020-02-03 .F.'),
+            ('up, F3', [DN, DN, UP] + K('8') + [F3] + K('W') + [F5], '=Wbc  = 8 2020-02-03 .F.'),
+            ('down stays on the last', [DN] * 9 + K('t') + [CR], '=abc  = 5 2020-02-03 .T.'),
+            ('a number amended', [DN, RT] + K('1') + [CR, STOP], '=abc  = 51 2020-02-03 .F.'),
+            ('letters not in a number', [DN] + K('x4z2') + [CR, STOP], '=abc  = 42 2020-02-03 .F.'),
+            ('no such date', [DN, DN, CLR] + K('2021-13-01') + [CR, STOP], '=abc  = 5 2020-02-03 .F.'),
+            ('a date emptied', [DN, DN, CLR, CR, STOP], '=abc  = 5            .F.'),
+            ('INST, DEL', [INST] + K('X') + [RT, DEL, STOP], '=abc  = 5 2020-02-03 .F.')):
+        check('READ: ' + name, go(A, keys)[1], [want])
+    one = lambda init, get, keys: go('x = %s\n@ 9,0 get x %s\nread\n? "=", x' % (init, get), keys)[1]
+    for init, get, keys, want in (
+            ('space(5)', 'picture "!!!!!"', 'ab1c', '= AB1C'), ('space(5)', 'picture "99999"', 'a1b2', '= 12'),
+            ('space(5)', 'picture "AAAAA"', 'a1b2-c', '= abc'), ('space(5)', 'picture "XXX"', 'a1-z', '= a1z'),
+            ('space(8)', 'picture "999-9999"', '5550142', '= 555-0142'), ('space(4)', 'picture "@!"', 'wxyz', '= WXYZ'),
+            ('"12:34"', 'picture "99:99"', [RT, RT] + K('5'), '= 12:54'), ('"12:34"', 'picture "99:99"', [RT, RT, DEL], '= 1 :34'),
+            ('"12:34"', 'picture "99:99"', [CLR], '=   :'), ('""', 'picture "XXXX"', 'hey', '= hey'),
+            ('"abcdef"', 'picture "!!"', 'zz', '= ZZcdef'),
+            ('0', 'picture "999.99"', '12.345', '= 12.35'), ('0', 'picture "99"', '7', '= 7'),
+            ('5', 'range 1,9', '7', '= 7'), ('5', 'picture "99" range -3,-1', '-2', '= -2')):
+        check('GET %s %s' % (init, get), one(init, get, (K(keys) if isinstance(keys, str) else keys) + [CR]), [want])
+    check('RANGE: out of it', one('5', 'range 1,9', K('12') + [CR] + K('0') + [CR, STOP]), ['= 5'])
+    c = go('x = 5\n@ 9,0 get x range 1,9.5\nread\n', K('12') + [CR], steps=6_000_000)[0]
+    check('RANGE: why', screen(c)[24].rstrip(), ' A number that fits here: 1 to 9.5')
+    c = go('x = 5\n@ 9,4 get x picture "99"\n@ 11,4 get x\nread\n', [], steps=6_000_000)[0]
+    s = screen(c, True)
+    check('GET: seen as fields', (s[9][:16], s[11][:16]), ('    5#          ', '    ##########  '))
+    check('SAY PICTURE', [l for l in go('@ 1,1 say 3.14159 picture "999.99"\n?\n? "="', [])[0].text.split('\n') if '3.14' in l], ['  3.14'])
+    for prog, want in (('@ 1,1 get zz', '?NO SUCH NAME IN LINE 1'), ('x = ""\n@ 1,1 get x', '?EMPTY: USE SPACE(20) IN LINE 2'),
+                       ('x=1\n@ 1,40 get x', '?OFF THE SCREEN IN LINE 2'), ('x=1\n@ 1,1 get x picture 5', '?WRONG TYPE IN LINE 2'),
+                       ('x=1\ndo while .t.\n@ 1,1 get x\nenddo', '?TOO MANY GETS IN LINE 3'), ('x=1\n@ 1,1 get x junk', '?SYNTAX IN LINE 2')):
+        check(prog, go(prog, [])[1][:1], [want])
+    check('CLEAR drops them', go('x = 1\n@ 1,1 get x\nclear\nread\n? "=", x', K('9') + [CR])[1], ['= 1'])
+    check('CLEAR GETS too', go('x = 1\n@ 1,1 get x\nclear gets\nread\n? "=", x', K('9') + [CR])[1], ['= 1'])
+    check('READ: once', go('x = 1\n@ 1,1 get x\nread\nread\n? "=", x', K('9') + [CR] + K('8') + [CR])[1], ['= 9'])
+    # fields
+    F = [('NAME', 'C', 6, 0), ('N', 'N', 5, 1), ('D', 'D', 8, 0), ('L', 'L', 1, 0)]
+    t = dbf.write(F, [['Ana', 1.5, '20200101', 'T'], ['Bo', '', '', '']])
+    q = 'use t\ngo 2\n%s\nread\nclose\n? "="\n'
+    tab = lambda p, keys: dbf.read(go(q % p, keys, t)[0].disk.files[b'T.DBF'][1])[1]
+    all4 = '@ 1,1 get name picture "!XXXXX"\n@ 2,1 get n\n@ 3,1 get d\n@ 4,1 get l'
+    check('READ: fields', tab(all4, K('eva') + [CR] + K('12.5') + [CR] + K('20211231') + [CR] + K('n') + [CR]),
+          [(False, ['Ana', '  1.5', '20200101', 'T']), (False, ['Eva', ' 12.5', '20211231', 'F'])])
+    check('READ: empty fields stay so', tab(all4, [CR] * 4), [(False, ['Ana', '  1.5', '20200101', 'T']), (False, ['Bo', '', '', ''])])
+    check('READ: a field, a shorter PICTURE', tab('go 1\n@ 1,1 get name picture "!!"\n@ 2,1 get n picture "99"', K('x') + [CR] + K('8') + [CR])[0],
+          (False, ['XNa', '  8.0', '20200101', 'T']))
+    check('GET: no record', go('use t\ngo bottom\nskip\n@ 1,1 get name', [], t)[1], ['?NO SUCH RECORD IN LINE 4'])
+    check('GET: M->', go('use t\nname = "var"\n@ 1,1 get m->name\nread\n? "=" + m->name, name', K('x') + [CR], t)[1], ['=xar Ana'])
+    check('USE drops them', go('use t\n@ 1,1 get name\nuse\nread\n? "="', K('x') + [CR], t)[1], ['='])
+    # the example
+    F = [('NAME', 'C', 16, 0), ('CITY', 'C', 10, 0), ('PHONE', 'C', 9, 0), ('BORN', 'D', 8, 0)]
+    c = run(['do address'], disk={b'FRIENDS.DBF': ('S', dbf.write(F, [['Ana Koval', 'Kranj', '555-0142', '19710403'], ['Eva Lipar', 'Bled', '555-0110', '']])),
+                                  b'ADDRESS.XB64': P(open(os.path.join(D, 'examples', 'address.xb64')).read())},
+            keys=K('n') + K('Jon Kos') + [CR] + K('Ptuj') + [CR] + K('5550199') + [CR] + K('2001-02-03') + [CR] + K('n') + [CR] * 4 +
+            K('c') + K('eva') + [CR, DN] + K('Celje') + [F5] + K('b') + [DN, STOP] + K('q'))
+    check('ADDRESS.XB64', dbf.read(c.disk.files[b'FRIENDS.DBF'][1])[1],
+          [(False, ['Ana Koval', 'Kranj', '555-0142', '19710403']), (False, ['Eva Lipar', 'Celje', '555-0110', '']), (False, ['Jon Kos', 'Ptuj', '555-0199', '20010203'])])
+
+
+
+def dates():
+    """dates and days: against Python's calendar"""
+    import datetime
+    rnd = random.Random(7)
+    one = datetime.date(1, 1, 1)
+    ds = [datetime.date(*d) for d in ((2026, 12, 28), (2024, 2, 28), (2024, 2, 29), (2024, 3, 1), (2023, 12, 31), (2024, 12, 31), (1900, 2, 28), (1900, 3, 1),
+          (2000, 2, 29), (2000, 3, 1), (2000, 12, 31), (2001, 1, 1), (1, 3, 1), (9999, 12, 31), (400, 2, 29), (1600, 2, 29), (1601, 1, 1), (2100, 2, 28), (2100, 3, 1))]
+    ds += [one + datetime.timedelta(rnd.randrange(60, 3652059)) for _ in range(40)]
+
+    def go(d, k):
+        try:
+            return (d + datetime.timedelta(k)).isoformat()
+        except OverflowError:
+            return None
+    L = []
+    for d in ds:
+        e, q = rnd.choice(ds), 'ctod("%s")' % d.isoformat()
+        n = rnd.choice((0, 1, 28, 29, 30, 31, 59, 60, 365, 366, 1461, rnd.randrange(100000)))
+        L.append(('%s - ctod("%s")' % (q, e.isoformat()), str((d - e).days)))
+        L.append(('%s + %d' % (q, n), go(d, n)))
+        L.append(('%d + %s' % (n, q), go(d, n)))
+        if go(d, -n):
+            L.append(('%s - %d' % (q, n), go(d, -n)))
+    L += [('ctod("2026-01-31") + 1.9', '2026-02-01'), ('ctod("") + 5 = ctod("")', '.T.'), ('date() - ctod("")', '0'), ('type(date() - 1)', 'D'),
+          ('type(date() - date())', 'N'), ('date() + date()', '?WRONG TYPE'), ('5 - date()', '?WRONG TYPE'), ('date() + "a"', '?WRONG TYPE'),
+          ('date() + .t.', '?WRONG TYPE'), ('.t. + .t.', '?WRONG TYPE'), ('ctod("0000-03-01") - 1', None), ('year(ctod("2026-12-28") + 14)', '2027'),
+          ('ctod("2026-12-28") + 7 * 2 > ctod("2027-01-10")', '.T.')]
+    for k in range(0, len(L), 50):
+        out, c = answers(['? ' + l for l, _ in L[k:k + 50]] + ['quit'])
+        for (l, w), o in zip(L[k:k + 50], out):
+            o = (o or '').strip()
+            check(l, 'TOO BIG' if w is None and 'BIG' in o else o, 'TOO BIG' if w is None else w)
+    t = dbf.write([('D', 'D', 8, 0)], [['20261228'], ['']])
+    c = run(['use t', 'replace all d with d + 14', 'close', 'quit'], disk={b'T.DBF': ('S', t)})
+    check('REPLACE a date', [r for _, r in dbf.read(c.disk.files[b'T.DBF'][1])[1]], [['20270111'], ['']])
+
+
+def examples():
+    """the example programs with menus, on their own tables (tables.py)"""
+    from tables import TABLES
+
+    def ex(name, table, keys, typed):
+        pad = [k for x in keys.split() for k in [0] * 40 + [CR if x == '~' else ord(x)]]
+        c = run(['set date to "2026-12-28"', 'do ' + name] + typed + ['quit'], keys=pad, steps=40_000_000, disk={
+            table.upper().encode() + b'.DBF': ('S', dbf.write(*TABLES[table])),
+            name.upper().encode() + b'.XB64': P(open(os.path.join(D, 'examples', name + '.xb64')).read())})
+        return [' '.join(l.split()) for l in c.text.split('\n')], [r for _, r in dbf.read(c.disk.files[table.upper().encode() + b'.DBF'][1])[1]]
+    def has(name, out, *want):
+        check(name, [w for w in want if w not in out], [])
+        check(name + ': no error', [l for l in out if l.startswith('?') and l != '? '], [])
+    out, t = ex('setlist', 'songs', 'S x F x K x P x Q', ['Am', 'radio'])
+    has('SETLIST', out, 'Lamp Post Waltz C 90', 'Square Wave 138', 'Radio Garden is in the set')
+    check('SETLIST: kept', t[5], ['Radio Garden', 'Em', '118', '233', 'T'])
+    out, t = ex('budget', 'budget', 'N 1 ~ x ~ ~ ~ K x M x Q', [])
+    has('BUDGET', out, 'GIFTS 72.00 ******', '12 315.00 74.90')
+    check('BUDGET: an empty entry goes', len(t), 15)
+    out, t = ex('loans', 'loans', '~ L x O x G c u p ~ B o ~ ~ R x Q', ['tent'])
+    has('LOANS', out, 'Marko: joystick, 18 days', 'Lea: tent, 28 days', 'tent is back from Lea')
+    check('LOANS: kept', (t[5][3], t[7]), ('T', ['CUP', 'bO', '20270111', 'F']))
+    out, t = ex('words', 'words', '', ['voda', 'kruh', 'drevo', ''])
+    has('WORDS', out, '2 of 3', 'known well: 0 of 20')
+    check('WORDS: kept', sum(int(r[2]) for r in t), 2)
+
+
 def main():
-    for f in (values, arithmetic, tables, random_table, programs, forms):
+    fs = (values, arithmetic, tables, random_table, programs, forms, browse, gets, dates, examples)
+    named = [f for f in fs if f.__name__ in sys.argv]       # (python3 tests.py browse gets: only these)
+    for f in named or fs:
         f()
     print('%d tests, %d failed' % (total, bad))
     return bad

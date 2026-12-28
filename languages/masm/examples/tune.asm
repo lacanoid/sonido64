@@ -1,0 +1,36 @@
+; TUNE: NOTES FROM A TABLE, ON THE SID'S FIRST VOICE
+JIFFY  = TIME+2 ; COUNTS 60 A SECOND
+        *= $C000
+START   LDA #15 ; THE VOLUME
+        STA SIGVOL
+        LDA #$09 ; ATTACK 0, DECAY 9
+        STA ATDCY1
+        LDA #$00 ; SUSTAIN 0, RELEASE 0
+        STA SUREL1
+        LDX #0
+PLAY    LDA NOTES,X
+        BEQ DONE ; 0: THE END
+        TAY
+        LDA LOW-1,Y ; 1 IS THE TABLE'S FIRST
+        STA FRELO1
+        LDA HIGH-1,Y
+        STA FREHI1
+        LDA #$21 ; A SAWTOOTH, THE GATE ON
+        STA VCREG1
+        LDA NOTES+1,X ; HOW LONG
+        CLC
+        ADC JIFFY
+WAIT    CMP JIFFY
+        BNE WAIT
+        LDA #$20 ; THE GATE OFF
+        STA VCREG1
+        INX
+        INX
+        BNE PLAY
+DONE    RTS
+; C D E F G A B C: THE SID'S NUMBERS (PAL)
+LOW     .BYTE <$1168,<$138A,<$15EE,<$173B,<$1A14,<$1D46,<$20DB,<$22D1
+HIGH    .BYTE >$1168,>$138A,>$15EE,>$173B,>$1A14,>$1D46,>$20DB,>$22D1
+; NOTE, TIME
+NOTES   .BYTE 1,12, 3,12, 5,12, 8,24, 5,12, 8,36
+        .BYTE 7,12, 6,12, 4,12, 2,24, 5,12, 1,48, 0

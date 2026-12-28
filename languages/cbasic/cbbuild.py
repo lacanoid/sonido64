@@ -13,6 +13,7 @@ from asm6502 import Assembler, expand
 import build as fbuild
 
 VERSION = '0.03'
+KTMP = 0x7000           # boot: 8 KB behind our file, below the runtime (fe.asm, kpback)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 CBASIC, A COMPILED BASIC'), (22, '.BAS/R')]
 PROG_LETTERS = '+PNCEIOJKH #T'
@@ -30,7 +31,8 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
 COMP_ZP = ('TP   = $02', 'cold:   JSR basout')
 COMP_PARTS = [('cold:   JSR basout', '; ---------------- commands'), ('c_new:  LDA #0', '; the bytes free, as BASIC'),
               ('c_list: LDA #0', 'c_run:  LDA TOK'), ('c_drive: LDA TOK', '; MAKE "NAME": compile'),
-              ("; DIR: the language's own files", '; shrun:'), ('; shquit:', '; shadd:'),
+              ("; DIR: the language's own files", '; shrun:'), ('; shrun:', '; shquit:'), ('; shquit:', '; shadd:'),
+              ('; shadd:', '; shtrail:'),
               ('; shend:', '; ---------------- end of the shell'),
               ('; the function keys (docs', 'shname: .byte'), ('inctp:  INC TP', 'lexdot: JSR inctp'),
               ('; lookup NAME in table', 'chkname: STA Z0'), ('synerr: JSR cerr', 'toomany: JSR cerr'),
@@ -38,7 +40,7 @@ COMP_PARTS = [('cold:   JSR basout', '; ---------------- commands'), ('c_new:  L
 FIX = [("SH_ID = 'F'", "SH_ID = 'B'"), ('.byte ".FOR"', '.byte ".BAS"'),
        ('**** RUN64 FORTRAN V0.10 ****', '**** RUN64 CBASIC V2 ****'),
        ('" A TOY FORMULA TRANSLATOR FOR THE C64"', '" COMPILED BASIC FOR THE C64, %s"' % VERSION),
-       ('JSR shback ', 'JSR src0 '), ('        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n'), ('c_renum: LDA #<SRC', 'renhdr: LDA #<SRC'),
+       ('JSR shback ', 'JSR kpback '), ('        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n'), ('c_renum: LDA #<SRC', 'renhdr: LDA #<SRC'),
        ('        JSR el5\n        CLC\n        LDA LNUM', '        JSR lsnum\n        CLC\n        LDA LNUM'),
        ('        BEQ sv6\n', '        BEQ sv6\n        JSR svnum\n'),
        ('        LDA #<nmrepl            ', '        LDA #<nmrepl\n        STA CNMIV\n        LDA #>nmrepl\n        STA CNMIV+1\n        LDA #<CNMI              '),
@@ -186,17 +188,21 @@ def core():
         subprocess.run(['ca65', '-g', '-I', D, '-I', inc, '-o', o + '.o', os.path.join(D, 'cbasic.s')], check=True)
         subprocess.run(['ld65', '-C', os.path.join(D, 'cbasic.cfg'), '-Ln', os.path.join(D, 'core.lbl'),
                         '-o', o, o + '.o'], check=True)
-        return [open(o + x, 'rb').read() for x in ('.a', '.c', '.b', '.d', '.e')]
+        a, c, b, d = (open(o + x, 'rb').read() for x in ('.a', '.c', '.b', '.d'))
+        return a, c, b, d, b''.join(open(o + x, 'rb').read() for x in ('.e', '.f', '.g', '.h', '.i'))   # (fini.inc, ilin.inc's)
+
+
+# what RUN "NAME" keeps with the text (fe.asm, kpback): the sum, the shell
+# above us, the drive, how; the file's name, whether it is saved; right before it
+KEPT = dict(KPSUM=2, KPID=3, KPUP=1, KPDEV=1, KPHOW=1, CURLEN=1, CURDEV=1, CURNM=16, CHGD=1)
 
 
 def variables(c, used):
     """comp.asm's variables (its last part) that the code names"""
     out = []
     for m in re.finditer(r'^(\w+):\s+\.res (\d+)', c[c.index('; ---------------- not in the file'):], re.M):
-        if re.search(r'\b%s\b' % m[1], used):
+        if m[1] not in KEPT and re.search(r'\b%s\b' % m[1], used):
             out.append('%s: .res %s' % (m[1], m[2]))
-        if m[1] == 'CHGD':
-            out.append('CUREND:')
     return '\n'.join(out) + '\n'
 
 
@@ -235,6 +241,25 @@ def source(a, c, b, d, e):
 CLEN = %d
 RLEN = %d
 boot:   JSR sys_init            ; first thing: what we change is kept
+        LDA R6510
+        AND #$FE
+        STA R6510
+        LDX #$20                ; what RUN "NAME" left at $A000 (fe.asm, kpback)
+        LDY #0
+        STY PTR
+        STY ARG
+        LDA #>MEM_UNDERBASIC
+        STA PTR+1
+        LDA #>KTMP
+        STA ARG+1
+bt2:    LDA (PTR),Y
+        STA (ARG),Y
+        INY
+        BNE bt2
+        INC PTR+1
+        INC ARG+1
+        DEX
+        BNE bt2
         LDA #<payload
         STA PTR
         LDA #>payload
@@ -266,7 +291,10 @@ btpag:  .byte %d,%d,%d
     for n in ('RESLST', 'LNKPRG', 'RUNC', 'NEWSTT', 'TXTTAB', 'VARTAB', 'FNADR'):
         head += re.search(r'^%s\s+= \$\w+' % n, rom, re.M)[0] + '\n'
     head += re.search(r'^FNLEN\s+= \$\w+', rom, re.M)[0].replace('FNLEN', 'KFNLEN') + '\n'
-    return head + 'HDRLEN = %d\n' % len(fh) + zp + MKMAIN + rt + boot + comp + variables(cs, comp) + 'payload:\nSRC:\n'
+    lbl = {n: v for v, n in re.findall(r'^al 00(\w+) \.(\w+)$', open(os.path.join(D, 'core.lbl')).read(), re.M)}
+    head += 'KTMP = $%04X\n' % KTMP + ''.join('%s = $%s\n' % (n.upper(), lbl[n]) for n in ('rout', 'rfind', 'reuout', 'reupg', 'reubk'))
+    kept = ''.join('%s: .res %d\n' % x for x in KEPT.items())
+    return head + 'HDRLEN = %d\n' % len(fh) + zp + MKMAIN + rt + boot + comp + variables(cs, comp) + kept + 'payload:\nSRC:\n'
 
 
 def build():
@@ -276,7 +304,7 @@ def build():
     code, syms = Assembler(fbuild.BASE).assemble(source(a, c, b, d, e))
     assert (len(c), len(b)) == (0xC00, 0xD00), 'MAKE counts on these'
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + c + b
-    assert syms['payload'] + len(a) + len(c) + len(b) < 0x9000, 'the copy runs over the compiler'
+    assert syms['payload'] + len(a) + len(c) + len(b) <= KTMP, 'boot would write over the copy'
     open(os.path.join(D, 'cbasic.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

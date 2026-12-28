@@ -72,7 +72,7 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 | the Ultimate's emulated 1541 (drives 8, 9) | as a 1541 | as a 1541 | believed |
 | the Ultimate's software IEC drive (10 on the user's machine) | as on the bus | to measure | to measure |
 | the Ultimate's DMA load (from its menu, or its command interface) | the whole file at once: instant | | known |
-| the Ultimate's file system through its command interface (Bench's drive U until 0.78; the file API's next source, [FILEAPI.md](FILEAPI.md#next)) | no serial bus: bytes read from a register, fast | | to measure |
+| the Ultimate's file system through its command interface (Bench's drive U until 0.78; the file API's next source, [FILEAPI.md](FILEAPI.md#next)) | no serial bus: bytes read from a register, fast | | about 37,000 at 1 MHz (ULTSPEED on the user's U64) |
 
 ### Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file
 

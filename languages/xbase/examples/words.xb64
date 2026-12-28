@@ -1,0 +1,42 @@
+* words: learn them; the ones you know least come first
+use words
+right = 0
+asked = 0
+clear
+? "WORDS: " + str(reccount(),3) + ". RETURN alone ends."
+?
+do while .t.
+   * on by one to five words, then to one not known better than most
+   r = recno()
+   average known to mean
+   go r
+   n = val(right(time(),1))
+   skip mod(n, 5) + 1
+   do while eof() .or. known > mean
+      if eof()
+         go top
+      else
+         skip
+      endif
+   enddo
+   ? trim(english)
+   accept "   in Slovene: " to a
+   a = lower(trim(a))
+   if len(a) = 0
+      exit
+   endif
+   asked = asked + 1
+   if a = trim(slovene) .and. len(a) = len(trim(slovene))
+      ? "   yes!"
+      right = right + 1
+      replace known with min(known + 1, 9)
+   else
+      ? "   no: " + trim(slovene)
+      replace known with max(known - 1, 0)
+   endif
+enddo
+?
+? right, "of", asked
+count for known >= 3 to n
+? "known well:", n, "of", reccount()
+close

@@ -1,0 +1,99 @@
+"""SNOBOL in the simulator (../sim.py): lines typed, the text back"""
+import os, sys
+D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(D, '..'))
+sys.path.append(os.path.join(D, '..', 'aljabr'))
+import mpushim
+mpushim.install()                       # (py65's stand-in, when it is not installed)
+import sim
+from sim import C64, Disk, sys_address
+PRG = open(os.path.join(D, 'snobol.r64'), 'rb').read()
+SYM = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(os.path.join(D, 'build.lbl'))}
+
+
+class Machine(C64):
+    """stop: RUN/STOP held at the n-th STOP call"""
+    stop = 0
+
+    def trap(self, pc):
+        m = self.mpu
+        if pc == 0xFFF0 and m.getp() & 1:       # PLOT: the column as the text has it
+            n = 0
+            for b in reversed(self.out):
+                if b in (13, 147):
+                    break
+                n += b & 0x7F >= 32
+            m.x, m.y = 0, n % 40
+            self.rts()
+            return
+        if pc == 0xFFE1 and self.stop:          # STOP
+            self.stop -= 1
+            if not self.stop:
+                m.a = 0x7F
+                self.flags(z=True)
+                self.rts()
+                return
+        return C64.trap(self, pc)
+
+    def do_open(self):
+        p = self.name.split(b',')
+        if self.dev == 8 and self.sa not in (0, 15) and len(p) == 3 and p[2] == b'A':     # append
+            nm, d = p[0], self.disk
+            f = {'dev': 8, 'sa': self.sa, 'data': bytearray(), 'pos': 0, 'write': False}
+            self.files[self.lfn] = f
+            if nm not in d.files:
+                d.set(62, b'FILE NOT FOUND'); f['bad'] = True
+            elif d.files[nm][0] != p[1].decode():
+                d.set(64, b'FILE TYPE MISMATCH'); f['bad'] = True
+            else:
+                f.update(write=True, nm=nm, typ=p[1].decode(), data=bytearray(d.files[nm][1]))
+                d.set(0, b'OK')
+            return
+        return C64.do_open(self)
+
+
+def w(c, name):
+    return c.mem[SYM[name]] | c.mem[SYM[name] + 1] << 8
+
+
+def run(lines, keys=(), disk=None, args=None, steps=40_000_000, stop=0, before=None):
+    d = disk if isinstance(disk, Disk) else Disk({} if disk is None else disk)
+    c = Machine(lines, keys, d, args, max_steps=steps)
+    c.stop = stop
+    c.load_prg(PRG)
+    end = 0x801 + len(PRG) - 2          # what is in memory at the start: junk, as on a C64
+    c.mem[end:0xBF00] = bytes((i * 167 + 91) & 255 for i in range(0xBF00 - end))
+    if before:
+        before(c)
+    try:
+        c.text = c.run(sys_address(PRG))
+    except RuntimeError as e:
+        import bisect
+        lb = sorted((v, k) for k, v in SYM.items() if v > 0x800)
+        at = lambda a: '%s+%d' % (lb[bisect.bisect_right(lb, (a, '~')) - 1][1], a - lb[bisect.bisect_right(lb, (a, '~')) - 1][0])
+        st = [c.mem[0x101 + i] | c.mem[0x102 + i] << 8 for i in range(c.mpu.sp, 0xF5)]
+        c.halt = '%s after %s; stack %s' % (e, at(c.mpu.pc), ' '.join(at(a) for a in st if SYM['snstart'] < a < SYM['codeend']))
+        c.text = ''.join(sim.petscii_to_text(b) for b in c.out)
+    return c
+
+
+def number(src, step=10):
+    return ['%d %s' % ((i + 1) * step, l) for i, l in enumerate(src)]
+
+
+def after(c, line):
+    """what was printed after the line typed last"""
+    return c.text.rsplit(line + '\n', 1)[-1]
+
+
+def prog(src, more=(), **kw):
+    """a program typed and RUN: (its output, the machine)"""
+    c = run(number(src) + ['RUN'] + list(more), **kw)
+    t = after(c, 'RUN') if not more else c.text.split('RUN\n', 1)[-1]
+    return (t[:-len('\nREADY.\n')] if t.endswith('\nREADY.\n') else t), c
+
+
+if __name__ == '__main__':
+    c = run([l.rstrip('\n') for l in sys.stdin])
+    print(c.text)
+    print('[%s, %d steps, %d collections]' % (c.halt, c.steps, w(c, 'GCN')))

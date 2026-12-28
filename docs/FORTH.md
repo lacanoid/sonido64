@@ -24,7 +24,7 @@ Two prompts in one program, shown by their words: **`OK`**, where Forth lines ru
 | `SAVE-SYSTEM NAME`, `TURNKEY NAME WORD` | the dictionary as a PRG (below) |
 | `MAKE NAME WORD` (F6) | one small PRG: a runtime and only the words `WORD` reaches ([MAKE](#make-one-program-a-runtime-and-its-words)) |
 | `DIR` (F2: the `.FTH` files; `DIR *`: all), `DRIVE 9`, `HELP` (F7), `RUN "NAME"` | as the others; `RUN "NAME"` runs a program and comes back with the dictionary and the source checked ([LANGUAGES.md](LANGUAGES.md#as-shells)) |
-| `WORDS`, `SEE NAME`, `FORGET NAME`, `.S` | Forth's own: the dictionary's names (SPACE pauses, through `more`), a word decompiled (below), the word and all after it gone, the stack shown without changing it |
+| `WORDS` (or `VLIST`, fig-FORTH's name), `SEE NAME`, `FORGET NAME`, `.S` | Forth's own: the dictionary's names (SPACE pauses, through `more`), a word decompiled (below), the word and all after it gone, the stack shown without changing it |
 | `BYE` (`EXIT`, `QUIT` too) | back to the shell (Forth's `EXIT` and `QUIT` mean other things inside a definition and should keep them: at the prompt only, `BYE` is the documented one) |
 
 In the editor: `LIST`, `RENUM`, `NEW`, `LOAD`, `SAVE`, `DIR` as FORTRAN's; `RUN` (F1) interprets and goes to `OK`; `OK` (F4) back without running. RUN/STOP at either prompt silences the SID (release 0.80's rule). C= V pastes into a line once the languages have the clipboard ([CLIPBOARD.md](CLIPBOARD.md)).
@@ -157,10 +157,10 @@ The code and its map: [languages/forth/README.md](../languages/forth/README.md).
 
 - **MAKE shakes the runtime**, still without relocating: every piece goes back where it was. `fthbuild.py` cuts the runtime after mkgo's part (`fixend` to `rtend`) at every label; a piece falls into the next unless it ends with `RTS JMP RTI` (data too, conservatively), and needs what its lines name (`#<X` and `#>X` too). Pieces named only from the one before are joined: **602 groups**, their sizes, flags (falls on, a header: never kept) and needs (374, those reached anyway left out) in a table in the rest of FORTH (about 2 KB). MAKE keeps the groups mkgo's part needs and those any byte pair of a kept word falls in, then what they need until none is added.
 - **The file**: the head, mkgo's part (first in the runtime, `;@FIX` to `;@FIXEND`), the runs of kept groups, the user's words, then the table of pieces (address, length). mkgo moves that table up to `HERE`, puts each piece back, the last first and each from its end, on FREKZP's zero page only (BASIC's bytes are sys_init's to keep), the ROMs out meanwhile (C128: the MMU), then `mkrest`.
-- **Sizes** (made in the simulator, as in VICE): HELLO **2004 bytes, 8 blocks** (0.04: 9340, 37), JUKEBOX 7288 (the new word set; 0.04's 10559), SKETCH 4389 (10127). FORTH.R64 25908 bytes (102 blocks), **20060 bytes free**; FORTH128 26545 (105), 14303 free.
+- **Sizes** (made in the simulator, as in VICE): HELLO **2004 bytes, 8 blocks** (2203 bytes, 9 blocks since 0.08 keeps the code that closes files at the end) (0.04: 9340, 37), JUKEBOX 7288 (the new word set; 0.04's 10559), SKETCH 4389 (10127). FORTH.R64 25908 bytes (102 blocks), **20060 bytes free**; FORTH128 26545 (105), 14303 free.
 - **Words**: `AT-XY? ( -- col row )` (the KERNAL's PLOT), `COLOR? ( -- border paper )`, `INK? ( -- c )` (on the C128 the VDC's colours as the VIC's: rt.asm's `pap_get ink_get`); `COLOR` sets the VDC's background on 80 columns.
 - **Demos**: DICE throws with `1 SFX` each, JUKEBOX note names and `CHORD` on three voices, effects by name (`CREATE ... DOES>`), RPN's new words `SQRT % M R C` its keys (a table of xts), SORT a quicksort after the insertion sort (VICE PAL: 183 jiffies), BOX of `AT-XY` and PETSCII's lines, LIFE a row at a time with `TEXT` (VICE PAL: 103 jiffies a generation, 0.04's `PLOT` of changed cells about 72).
-- **Tests**: `tests.py` 354 (the new words; a made program runs with every byte not kept a BRK, once mkgo has put the pieces back; HELLO under 2100 bytes), `tests_run64.py`. VICE x64sc PAL: FORTH 0.05 from Bench, the demos, `MAKE "HI5" HELLO` (2004 bytes) run from Bench, JUKEBOX's chords (528 stores to the SID).
+- **Tests**: `tests.py` 354 (the new words; a made program runs with every byte not kept a BRK, once mkgo has put the pieces back; HELLO under 2300 bytes), `tests_run64.py`. VICE x64sc PAL: FORTH 0.05 from Bench, the demos, `MAKE "HI5" HELLO` (2004 bytes) run from Bench, JUKEBOX's chords (528 stores to the SID).
 
 ## Demos
 
@@ -168,7 +168,7 @@ On the disk's FORTH folder as `.FTH`, each showing one thing:
 
 - **Small**: **HELLO** (`: HELLO ." HELLO!" CR ;` and a word typed at `OK`; built); **TABLES** (a times table: `DO` in `DO`, `.R`; built); **FIZZBUZZ** (`IF ELSE THEN`, `MOD`); **PRIMES** (the sieve below 1000: `CREATE ... ALLOT`, `C@ C!`, `+LOOP`; built, named so beside the SIEVE benchmark); **BASES** (a number in `HEX`, `DECIMAL`, binary: `BASE` is just a variable); **BOX** (a word that draws a box with `AT-XY` and PETSCII's lines: words as building blocks); **DICE** (`RANDOM` and `SFX` on each throw); all built.
 - **Medium**: **HANOI** (recursive, `RECURSE`, each move shown and the discs drawn); **LIFE** (on the text screen with `TEXT`: speed against FORTRAN's and APL's LIFE); **JUKEBOX** (a word set for the SID and KLING's effects: `C4 E4 G4 CHORD`, `SFX` by name); **RPN** (a calculator that extends Forth itself: new words for `SQRT`, `%`, a memory, the prompt as the display); **MANDEL** (a mandelbrot in text with 16-bit fixed point and `*/`); **SORT** (an insertion sort and a quicksort on an array, the steps drawn); all built (0.05).
-- **Elaborate**: **CAVE** (a text adventure, built: [below](#cave)); **TURTLE** (turtle graphics on the bitmap: `FORWARD RIGHT PENUP`, `: SQUARE 4 0 DO 50 FORWARD 90 RIGHT LOOP ;`); **ASM** (a 6502 assembler vocabulary, `CODE ... END-CODE`, `LDA# STA,`: the classic Forth trick of an assembler in fifty words); **BLKED** (a block editor for 16 x 64 screens, the step-5 `BLOCK` words on the REU); **SEQ** (a music sequencer DSL: patterns of notes as words, a song as a list of patterns with transposes, the tracker's idea in [ROADMAP.md](ROADMAP.md)); **SPRITED** (a sprite editor: 24 x 21 with the mouse, saved as words that rebuild it); **TASKS** (a cooperative multitasker, `PAUSE`: a clock in the corner and a tune playing while `OK` takes lines); **PEOPLE** (POLYSORT's `PEOPLE.DAT`, 150 records, read with `READ-LINE`, sorted and listed: the time against COBOL's POLYSORT, [cobol/README.md](../languages/cobol/README.md#polysort-a-polyphase-merge-sort-to-watch)).
+- **Elaborate**: **CAVE** (a text adventure, built: [below](#cave)); **LANDER** (a moon lander with sprites and sound, built: [below](#lander)); **TURTLE** (turtle graphics on the bitmap: `FORWARD RIGHT PENUP`, `: SQUARE 4 0 DO 50 FORWARD 90 RIGHT LOOP ;`); **ASM** (a 6502 assembler vocabulary, `CODE ... END-CODE`, `LDA# STA,`: the classic Forth trick of an assembler in fifty words); **BLKED** (a block editor for 16 x 64 screens, the step-5 `BLOCK` words on the REU); **SEQ** (a music sequencer DSL: patterns of notes as words, a song as a list of patterns with transposes, the tracker's idea in [ROADMAP.md](ROADMAP.md)); **SPRITED** (a sprite editor: 24 x 21 with the mouse, saved as words that rebuild it); **TASKS** (a cooperative multitasker, `PAUSE`: a clock in the corner and a tune playing while `OK` takes lines); **PEOPLE** (POLYSORT's `PEOPLE.DAT`, 150 records, read with `READ-LINE`, sorted and listed: the time against COBOL's POLYSORT, [cobol/README.md](../languages/cobol/README.md#polysort-a-polyphase-merge-sort-to-watch)).
 
 ### SKETCH
 
@@ -186,6 +186,28 @@ THE SEA ORGAN (0.06; the user: "make a bigger demo for forth"): a text adventure
 - **Memory**: 657 bytes left on the C64, started from Bench (its loader in the editor); 1.1 KB with `INCLUDE CAVE` at `OK`. FORTH128 has 14 KB free: too little for it.
 - **As a program**: `TURNKEY "CAVEGAME" CAVE` (45.7 KB, 180 blocks: more than the languages' disk has free). MAKE refuses it: it needs the dictionary.
 - **SAVE** and **LOAD** keep the 80 bytes of the game's state in `CAVE.SAV`.
+
+### LANDER
+
+A moon lander, in one file, C64 only. Bring the ship down on a pad with speed and drift 12 or less; the narrow pads pay 2 and 5 times as much, the fuel left counts too. Three ships; each level pulls harder and has narrower pads, and from level 3 there may be a solar wind. A joystick in port 2, or the cursor keys (or A and D) and SPACE; `P` pauses, `Q` leaves. The best score is kept in `LANDER.HI`.
+
+- **The pictures are in the source**: `R .##:####:##.` is a word that reads its row of 12 double dots and lays down 3 bytes. One sprite block is free under the screen (block 11, $02C0), so each shape is copied into it; the explosion is four sprites sharing it, its dots taken out at random.
+- **Fixed point**: places in 1/64 dot, speeds in 1/1024 dot a step, shifts instead of division.
+- **A step a frame**: `SYNC` waits for the beam below the picture, the ship is moved first, then the rest. The slow things (a number in the status line, the flame, the stars) take turns, so a step fits in a frame on NTSC too.
+- **The ground** is a table of 320 heights, one a dot, filled as the mountains are drawn: a foot touches when its line is below the table's.
+- **Two keys at once**: `KEYS` reads the keyboard's rows from CIA 1, as `KEY?` knows only the last key.
+- **Memory**: the words take 16 KB, 3.8 KB stay free. The source (14 KB) and the words do not both fit, so from the editor (`RUN`, Bench's RETURN) it asks, clears the source and compiles the file from the disk: about a minute and a half at 1 MHz.
+- **As a program**: `TURNKEY "LANDING" LANDER` (43 KB), or `MAKE "LANDING" LANDER` (22 KB).
+- After RUN/STOP, `TIDY` takes the ship off the screen.
+
+### LOGO
+
+A turtle Logo, C64 only; its commands: [README](../languages/forth/README.md#logo). `INCLUDE LOGO` compiles its two parts (LOGO-TURTLE, LOGO-WORDS) and makes the program MYLOGO; `logo.prg` is that, ready.
+
+- **Only a program**: its words take 17 KB and the picture 8 KB, which do not both fit beside FORTH. A made program has no interpreter, so LOGO uses that room: $2F00-$70FF for the turtle's shapes, the machine code, the stacks, the picture ($4000, VIC bank 1) and 5 KB for the player's words. Nothing outside FORTH's own memory is taken: xdos64's $CC00-$CFFF and the RAM under the KERNAL stay.
+- **A line becomes tokens** (a byte for a word it knows, 3 for a number or a name); `STEP` does one after another. What waits for its inputs, `REPEAT`, `IF` and the player's words lie on a stack of LOGO's own, not on the 6502's, so recursion goes about 60 deep, and a word that calls itself last goes on for ever.
+- **Machine code** (LOGO.ASM; its bytes are in LOGO-TURTLE): the split screen by a raster interrupt, which also hides RUN/STOP from FORTH, and the line. In FORTH the line took 1.5 KB.
+- **The turtle** is one portrait of 16 by 16 dots in the source, turned by the sine table to one of 24 directions the first time it is needed. Places are in 1/64 dot.
 
 ## Decisions (the user, 2026-12-19: "yes, take forth recommendations.")
 

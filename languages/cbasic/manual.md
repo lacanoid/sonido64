@@ -19,6 +19,7 @@ It is the one FORTRAN has. A line with a number goes into the program, a number 
 
 - LIST, LIST 100, LIST 100-200
 - RUN, RUN 100: compiles, then runs (from line 100)
+- RUN "NAME": runs a program from the disk, one of MAKE's or any other, then comes back to your text (below)
 - NEW, NEW "NAME"
 - RENUM: 10, 20, 30 ...; GOTO, GOSUB and THEN follow
 - MAKE "NAME": a program of its own on the disk (below)
@@ -51,6 +52,30 @@ All of BASIC V2 but SAVE and VERIFY:
 `MAKE "MAZE2"` writes the program as machine code, 36 blocks and more; an older file of that name is replaced. It runs without CBASIC: from Bench, CLI or with LOAD and RUN in BASIC. What it printed stays on the screen when it ends; the colours go back.
 
 From CLI: `CBASIC MAZE.BAS MAZE2 /M` makes it and comes back to CLI; without the second name it is MAZE.CMP.
+
+## Another program, and back
+
+`RUN "MAZE2"` runs a program file and comes back to CBASIC: the text, its name and whether it is saved are as they were. Start CBASIC from Bench or CLI for this (else `?NO SHELL`).
+
+- With a RAM expansion (REU) and xdos64 any text is kept.
+- Without one up to about 8000 characters. A longer one is loaded again from its file; if it is not saved, CBASIC asks first (Y goes on and loses it).
+- `?SOURCE LOST`: the program used the memory the text was in. SAVE first when you are not sure.
+
+## Lines for BASIC itself
+
+What follows `::` on a line is not compiled: BASIC does it when the program runs, as slowly as always. It is for what CBASIC does not know, such as commands added to BASIC (these not tried yet).
+
+```
+10 a=5:n$="hi"
+20 ::print a;n$:a=a*2
+30 print a
+```
+
+- Simple variables are the same on both sides: A, A%, A$.
+- Arrays and DEF FN are not: BASIC has its own there. A line that uses one of the program's arrays is refused.
+- `FOR` and `NEXT` must both be on the line.
+- Not after `::`: GOTO, GOSUB, RETURN, RUN, THEN with a line number, READ, DATA, RESTORE, CLR, NEW, LIST, CONT, LOAD, SAVE. It says `?CBASIC CANNOT DO THIS` with the line. Hex numbers are BASIC's `?SYNTAX ERROR` there.
+- BASIC gets 1 KB for its variables, arrays and strings, and the program is about 1.5 KB larger in memory. A program without `::` stays as it was.
 
 ## Larger programs
 

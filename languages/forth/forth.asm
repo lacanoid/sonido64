@@ -5771,6 +5771,8 @@ quitrt: STX DSP
         JMP ready
 ;@ BYE
 w_bye:  JMP shquit
+;@ VLIST
+w_vlist: JMP w_words          ; (fig-FORTH's name for it, 0.08)
 ;@ WORDS
 w_words: STX DSP
         LDA LATEST
@@ -7778,6 +7780,9 @@ SHNLEN = shname_end-shname
 iaend:
 ; variables (not in the zero page; not in the file)
         .bss
+.ifndef C128
+        .org $C000              ; (0.08: the editor's region, letter E; they
+.endif                          ;  were below the dictionary: CAVE's room)
 GLX:    .res 1
 MKHD:   .res 2                ; (step 4) SAVE-SYSTEM's, TURNKEY's, MAKE's: the head,
 MKTO:   .res 2                ;  the memory's end, the words (MKN), the entry's
@@ -7827,7 +7832,6 @@ ITOIN:  .res 3                ;  the line it came from (its >IN, its text),
 ISAV:   .res 267
 ILINE:  .res 6                ;  the line read, the name
 INLEN:  .res 3
-INAME:  .res 48
 FCBS:   .res 112          ; (step 3) the FCBs: INCLUDE's, the FILE words'
 FFLG:   .res NFCB             ;  bit 7 open, bit 6 the end read
 FOPN:   .res 1                ;  the FILE words' files open
@@ -7854,9 +7858,6 @@ RNDS:   .res 2                ; RANDOM's
 ACM:    .res 1                ; ACCEPT's: the most, how many, X
 ACN:    .res 1
 ACX:    .res 1
-NBUF:   .res 17               ; a number's digits (pconv)
-NAMEB:  .res 32               ; EDIT NAME's name
-PAD:    .res 90               ; S" and WORD's
 SEEH:   .res 2                ; SEE: the header, the code, its end, flags
 SEEX:   .res 2
 SEEE:   .res 2
@@ -7909,6 +7910,20 @@ PGX:    .res 1
 PGY:    .res 1
 CUTF:   .res 1
 ZERN:   .res 1
-OPNBUF: .res 24
 STBUF:  .res 42
+.ifdef C128
+PAD:    .res 90               ; S" and WORD's
 kernend:
+.else
+varend:
+        .org iaend
+PAD:    .res 90               ; S" and WORD's: below the dictionary (what FIND
+kernend:                      ;  gives back for no word is under every word)
+.endif
+; ... and in the page above the source, up to SHKEEP (0.08: room for programs)
+        .org SRCTOP
+INAME:  .res 48
+NBUF:   .res 17               ; a number's digits (pconv)
+NAMEB:  .res 32               ; EDIT NAME's name
+OPNBUF: .res 24
+topend:

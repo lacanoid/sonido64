@@ -1222,6 +1222,8 @@ load_lib:
         jsr lib_rd
 .if MP_HOME
         bcc :+
+        jsr stop_q              ; (stopped: no other tried)
+        bne @none
         lda drive               ; not there: in run64's folder (home.inc)
         jsr hm_ok
         bcs @none
@@ -1244,9 +1246,12 @@ load_lib:
         ldy #>txt_libbad
         jmp msg_e
 @none:  jsr lib_builtin
+        jsr stop_q
+        bne status_msg_j
         lda #<txt_nolib
         ldy #>txt_nolib
         jmp msg_e
+status_msg_j: jmp status_msg
 ; own_ok: own_lib's NAME.IN64 in LIB: its name shown (0.25)
 own_ok: ldx nlen
         stx llen
@@ -1773,6 +1778,7 @@ read_file:
 ; the input; carry set: not (the drive's answer in stbuf, all closed)
 file_open:
         lda #0                  ; the command channel
+        sta fb_st               ; (not FE_STOP: status_msg)
         jsr SETNAM
         jsr cmd_open
         bcc :+
@@ -1942,12 +1948,9 @@ read_status:
 :       sty st_y
         jsr READST
         ldy st_y
-        and #$80                ; no drive
-        bne nodev
-        jsr READST
-        ldy st_y
-        and #$40                ; the end of the line
-        beq @rd
+        asl a
+        bcs nodev               ; (bit 7: no drive)
+        bpl @rd                 ; (bit 6: the end of the line)
 @end:   sty stlen
         jsr CLRCHN
         lda stbuf               ; "nn,..." -> nn
@@ -1975,14 +1978,32 @@ nodev:  jsr cmd_close
         sec
         rts
 
-; status_msg: the drive's status line on the status line
+; status_msg: the drive's status line on the status line; STOPPED when
+; RUN/STOP ended the read (xdos64's f_read)
+.if MP_VIS
+        .pushseg
+        .segment "VISOV"        ; (room)
+.endif
 status_msg:
-        ldy stlen
+        jsr stop_q
+        beq :+
+        lda #<txt_stopd
+        ldy #>txt_stopd
+        jmp msg_e
+:       ldy stlen
         lda #0
         sta stbuf,y
         lda #<stbuf
         ldy #>stbuf
         jmp msg_e
+; stop_q: Z clear: RUN/STOP ended the last file's read
+stop_q: lda fb_st
+        and #FE_STOP
+        rts
+txt_stopd: .byte "STOPPED", 0
+.if MP_VIS
+        .popseg
+.endif
 
         .segment "HICODE"       ; (0.10: past the tables, as the library's)
 

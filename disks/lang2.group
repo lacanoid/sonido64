@@ -1,4 +1,4 @@
-# as lang1.group: CAVE (forth64) needs the C64's FORTH; GAME.SN64 is
+# as lang1.group: CAVE and LANDER (forth64) need the C64's FORTH; GAME.SN64 is
 # FORTH's JUKEBOX's; ALJABR's demos (lines to type; no C128 build yet)
 folder apl
 glob languages/disk/apl/*.apl %.apl,u
@@ -10,9 +10,17 @@ glob languages/disk/forth/*.fth %.fth,u
 if DISK=lang2
 file languages/disk/forth64/cave.fth cave.fth,u
 glob languages/disk/forth64/*.fth %.fth,u
+glob languages/disk/forth64/*.prg %
+glob languages/disk/forth64/*.lgo %.lgo,s
 end
 file game.sn64 game.sn64,u
 if DISK=lang2
 folder aljabr
 glob languages/disk/aljabr/*.alj %.alj,u
+end
+if DISK=lang2
+folder masm
+glob languages/disk/masm/*.asm %.asm,u
+folder snobol
+glob languages/disk/snobol/*.sno %.sno,u
 end

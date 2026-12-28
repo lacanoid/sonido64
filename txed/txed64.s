@@ -4298,6 +4298,7 @@ load_file:
         jsr fb_init
         lda #0
         sta STATUS              ; (the drive's answer left its EOI)
+        sta fb_st
         sta eof
         sta cut
         lda #0
@@ -4427,7 +4428,17 @@ load_file:
         adc #0
         sta VARTAB+1
 @done:  jsr fclose
-        jsr relink
+        lda fb_st               ; RUN/STOP (xdos64's f_read): no text, no
+        cmp #FE_STOP            ;  name (half of it is not to be saved over
+        bne :+                  ;  the whole)
+        lda #0
+        sta flen
+        sta ftype
+        sta mode
+        lda #M_STOPD
+        sta msg
+        jmp new_text
+:       jsr relink
         lda cut
         beq :+
         lda #M_CUT
@@ -4792,12 +4803,14 @@ M_NODEV = 6
 M_CUT   = 7
 M_STOP  = 8
 M_NOTB  = 9
+M_STOPD = 10
 msgs:   .word txt_mem, txt_long, txt_code, txt_saved, sbuf, txt_nodev
-        .word txt_cut, txt_stop, txt_notb
+        .word txt_cut, txt_stop, txt_notb, txt_stopd
 txt_mem:   .byte "OUT OF MEMORY", 0
 txt_long:  .byte "THE LINE IS FULL", 0
 txt_code:  .byte "CODE: THE NEXT KEY GOES IN AS IT IS", 0
 txt_saved: .byte "SAVED", 0
+txt_stopd: .byte "STOPPED", 0
 txt_nodev: .byte "NO DRIVE", 0
 txt_cut:   .byte "LONG LINES CUT AT 250", 0
 txt_stop:  .byte "NOT SAVED: C= + S SAVES, C= + Q QUITS", 0
@@ -4876,6 +4889,7 @@ ch_types: .byte "SUP"
 ; (QUIT_FX's too: lent only when quitting)
         .segment "FCODE"
 FS_FNLEN = FNLEN
+FS_BRK  = 1                     ; RUN/STOP ends a read without xdos64 too
 FS_DIR  = 1                     ; (0.41) f_dir too: the chooser's (fdir.inc)
         .include "fstub.inc"
 FC_NONE = fs_call

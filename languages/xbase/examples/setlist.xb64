@@ -1,0 +1,59 @@
+* setlist: a band's songs: what to play, how long it takes
+use songs
+do while .t.
+   clear
+   do total
+   @ 1,2 say "SETLIST: " + str(n,2) + " of" + str(reccount(),3) + " songs, " + mmss
+   @ 3,2 say "S  show the set"
+   @ 4,2 say "P  put a song in, or take it out"
+   @ 5,2 say "F  fast ones (120 and up)"
+   @ 6,2 say "K  songs in one key"
+   @ 7,2 say "B  browse them all"
+   @ 8,2 say "Q  save and end"
+   @ 10,2 say "? "
+   wait "" to key
+   key = upper(key)
+   ?
+   do case
+   case key = "S"
+      list off title, tone, tempo for play
+      wait
+   case key = "P"
+      do put
+   case key = "F"
+      list off title, tempo for tempo >= 120
+      wait
+   case key = "K"
+      accept "which key (A, Em ...): " to k
+      list off title, tempo for upper(trim(tone)) = upper(trim(k))
+      wait
+   case key = "B"
+      browse
+   case key = "Q"
+      close
+      return
+   endcase
+enddo
+
+procedure put
+accept "a part of the title: " to part
+locate for upper(trim(part)) $ upper(title)
+if found()
+   replace play with .not. play
+   ? trim(title), iif(play, "is in the set", "is out")
+else
+   ? "no such song"
+endif
+?
+wait
+return
+
+* the time of the set, with half a minute between two songs
+procedure total
+count for play to n
+sum secs for play to s
+if n > 1
+   s = s + (n - 1) * 30
+endif
+mmss = str(int(s / 60),3) + ":" + right("0" + ltrim(str(mod(s, 60),2)), 2)
+return

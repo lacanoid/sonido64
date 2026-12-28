@@ -59,3 +59,32 @@ PUZZLE's own (0.08), for its multicolour pictures: `data/fonts/tiles_mc.bin`, 25
 ![$40-$FF](img/chars14_mac_40-FF.png)
 
 The mockup that led to the switch: [img/mockup_chars14_mac.png](img/mockup_chars14_mac.png).
+
+## Fonts for more languages
+
+**A design, nothing built.** The user: fonts could be managed by the system (2026-12-26); a set of them to cover a few languages, for the browser and in general (2026-12-28).
+
+**A font in parts**, 8 × 8, our own, in chars14_mac's style:
+
+- **The base**, $20-$7F: ASCII. Always there, 768 bytes.
+- **A language half**, $80-$FF: 1 KB. About 100 letters, and the same 28 signs in each (• – — “ ” … € £ § © ° ½ → ✓ and such).
+- **The glyphs** of the interface (close box, arrows, scroll bar, the play triangle; `glyphs.inc`): one shared set with fixed names and codes, 32 places. Programs draw some of them again today.
+
+| Half | Languages |
+| --- | --- |
+| **Central** (first) | Slovene, Croatian, Bosnian, Czech, Slovak, Polish, Hungarian, Romanian, Albanian, German |
+| **Western** (first) | French, Spanish, Portuguese, Italian, German, Dutch, Danish, Norwegian, Swedish, Finnish, Icelandic |
+| **Cyrillic** | Serbian, Macedonian, Bulgarian, Russian, Ukrainian, Belarusian |
+| **Greek** | Greek |
+| perhaps | Turkish and Baltic; Hebrew |
+
+Not as fonts: Chinese, Japanese, Korean, Arabic (8 × 8 is too small, the sets too large).
+
+- **In text mode** a program's 256 characters are the base, one half and the 32 glyphs. **On a bitmap** (WWW64) two halves side by side, bold, italic and underline drawn from the same font.
+- **Files**: a half is 5 blocks, loaded when first needed. **With an REU** xdos64 keeps the font and the halves for every program; without one, from the disk. A program that runs alone keeps its own chars14_mac.
+- **One table**, Unicode to half and code, for the programs, `tools/asc2pet.py` and WWW64's proxy.
+- **Users**: WWW64, READ, txed64, CARDS (lessons in Slovene), CHECKLIST.
+
+**To decide**: how a text says which half it uses (recommended: a first line, `font: central`, hidden by READ; without it, plain ASCII as now); which halves come first (recommended: Central and Western).
+
+**In order**: 1. the shared glyphs; 2. the base, Central and Western, the table, READ showing them; 3. the REU's copy; 4. WWW64, txed64 and the others; 5. Cyrillic and Greek.

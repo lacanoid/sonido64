@@ -1,0 +1,257 @@
+# The C64's names: the source of C64.SYM (tools/names.py; docs/NAMES.md).
+# A line: name, address (hex), kind, a remark. The kind: routine, byte,
+# word (low byte first), list N (N bytes), text N, write (a byte that is
+# only written), read (only read), name (no more known).
+# The ROM's and the system's names and addresses are common/rom.inc's
+# (names.py checks them); the chips' registers have the names C64 books
+# use. Two names at one address: the first is the one shown.
+
+# ---- zero page
+D6510    0000 byte     directions of the CPU port's bits
+R6510    0001 byte     the CPU port: ROMs in or out ($37 all in)
+COUNT    000B byte     where a command's arguments start in BUF
+LINNUM   0014 word     a line number
+TXTTAB   002B word     the BASIC program's start
+VARTAB   002D word     its end, the variables' start
+ARYTAB   002F word     the arrays
+STREND   0031 word     the arrays' end
+FRETOP   0033 word     the lowest string
+MEMSIZ   0037 word     the top of BASIC's memory
+CURLIN   0039 word     the line BASIC runs
+FACEXP   0061 list 6   BASIC's number: exponent, 4 bytes, sign
+ARGEXP   0069 list 6   the second number
+CHRGET   0073 routine  BASIC's next character
+CHRGOT   0079 routine  the same one again
+TXTPTR   007A word     where BASIC reads
+RNDX     008B list 5   RND's last number
+STATUS   0090 byte     ST, after input or output
+STKEY    0091 byte     $7F while RUN/STOP is held
+LDTND    0098 byte     how many files are open
+DFLTN    0099 byte     input comes from this device
+DFLTO    009A byte     output goes to this device
+MSGFLG   009D byte     the KERNAL's messages: $80 shown
+TIME     00A0 list 3   the clock, 60 a second, high byte first
+SAL      00AC word     where a SAVE is
+EAL      00AE word     the end of a LOAD
+FNLEN    00B7 byte     the file name's length
+FA       00BA byte     the drive last used
+FNADR    00BB word     the file name's address
+LSTX     00C5 byte     the key of the last scan ($40 none)
+NDX      00C6 byte     how many keys wait
+RVS      00C7 byte     not 0: reversed letters
+SFDX     00CB byte     the key held ($40 none)
+BLNSW    00CC byte     0: the cursor blinks
+GDBLN    00CE byte     the letter under the cursor
+BLNON    00CF byte     the cursor is shown now
+PNT      00D1 word     the cursor's line on the screen
+PNTR     00D3 byte     the cursor's column
+QTSW     00D4 byte     not 0: between quotes
+LNMX     00D5 byte     the line's last column (39, 79)
+TBLX     00D6 byte     the cursor's row
+INSRT    00D8 byte     inserts still open
+LDTB1    00D9 list 25  the rows' links
+USER     00F3 word     the cursor's line in the colours
+ZP_FREE  00FB list 4   free for programs
+
+# ---- pages 1 to 3
+STACK    0100 list 256 the stack
+BUF      0200 text 89  the line typed
+KEYD     0277 text 10  the keys that wait (NDX of them)
+COLOR    0286 byte     the colour letters are printed in
+GDCOL    0287 byte     the colour under the cursor
+HIBASE   0288 byte     the screen's page (4)
+XMAX     0289 byte     keys that can wait, at most
+RPTFLG   028A byte     $80: all keys repeat
+KOUNT    028B byte     time to the next repeat
+DELAY    028C byte     time before the first one
+SHFLAG   028D byte     1 SHIFT, 2 C=, 4 CTRL
+KEYLOG   028F word     the routine that decodes keys
+MODE     0291 byte     $80: SHIFT + C= does nothing
+AUTODN   0292 byte     not 0: long lines do not push rows
+PALNTS   02A6 byte     1 PAL, 0 NTSC
+MEM_P2FREE 02A7 list 89 free for programs
+IERROR   0300 word     BASIC's errors and READY
+IMAIN    0302 word     BASIC's main loop
+ICRNCH   0304 word     BASIC's words made tokens
+IQPLOP   0306 word     LIST's words
+IGONE    0308 word     BASIC's next statement
+IEVAL    030A word     BASIC's next value
+SAREG    030C list 3   SYS: A, X, Y before and after
+SPREG    030F byte     SYS: the flags
+USRPOK   0310 list 3   USR's jump
+CINV     0314 word     the interrupt's routine
+CBINV    0316 word     BRK's
+NMINV    0318 word     RESTORE's
+IOPEN    031A word     OPEN's
+ICLOSE   031C word     CLOSE's
+ICHKIN   031E word     CHKIN's
+ICKOUT   0320 word     CHKOUT's
+ICLRCH   0322 word     CLRCHN's
+IBSOUT   0326 word     CHROUT's
+ICLALL   032C word     CLALL's
+ILOAD    0330 word     LOAD's
+ISAVE    0332 word     SAVE's
+TBUFFR   033C list 192 the tape's buffer
+SCREEN   0400 list 1000 the screen's letters
+SPRPTR   07F8 list 8   the sprites' shapes (address / 64)
+
+# ---- the VIC
+SP0X     D000 byte     sprite 0, across
+SP0Y     D001 byte     sprite 0, down
+SP1X     D002 byte
+SP1Y     D003 byte
+SP2X     D004 byte
+SP2Y     D005 byte
+SP3X     D006 byte
+SP3Y     D007 byte
+SP4X     D008 byte
+SP4Y     D009 byte
+SP5X     D00A byte
+SP5Y     D00B byte
+SP6X     D00C byte
+SP6Y     D00D byte
+SP7X     D00E byte
+SP7Y     D00F byte
+MSIGX    D010 byte     the sprites past 255, a bit each
+SCROLY   D011 byte     mode, rows, fine scroll down
+RASTER   D012 byte     the line drawn now; an interrupt's
+LPENX    D013 read     the light pen
+LPENY    D014 read
+SPENA    D015 byte     sprites on, a bit each
+SCROLX   D016 byte     mode, columns, fine scroll across
+YXPAND   D017 byte     sprites twice as high
+VMCSB    D018 byte     where the screen and the letters are
+VICIRQ   D019 byte     which interrupt came
+IRQMASK  D01A byte     which may come
+SPBGPR   D01B byte     sprites behind the letters
+SPMC     D01C byte     sprites of three colours
+XXPAND   D01D byte     sprites twice as wide
+SPSPCL   D01E read     sprites that touched
+SPBGCL   D01F read     sprites that touched letters
+BORDER   D020 byte     the border's colour
+EXTCOL   D020 byte
+BGCOL0   D021 byte     the background's colour
+BGCOL1   D022 byte
+BGCOL2   D023 byte
+BGCOL3   D024 byte
+SPMC0    D025 byte     the colours sprites share
+SPMC1    D026 byte
+SP0COL   D027 byte     sprite 0's colour
+SP1COL   D028 byte
+SP2COL   D029 byte
+SP3COL   D02A byte
+SP4COL   D02B byte
+SP5COL   D02C byte
+SP6COL   D02D byte
+SP7COL   D02E byte
+
+# ---- the SID (1 to 3: its voices)
+FRELO1   D400 write    how high, the low byte
+FREHI1   D401 write
+PWLO1    D402 write    the pulse's width
+PWHI1    D403 write
+VCREG1   D404 write    the wave and the gate
+ATDCY1   D405 write    attack, decay
+SUREL1   D406 write    sustain, release
+FRELO2   D407 write
+FREHI2   D408 write
+PWLO2    D409 write
+PWHI2    D40A write
+VCREG2   D40B write
+ATDCY2   D40C write
+SUREL2   D40D write
+FRELO3   D40E write
+FREHI3   D40F write
+PWLO3    D410 write
+PWHI3    D411 write
+VCREG3   D412 write
+ATDCY3   D413 write
+SUREL3   D414 write
+CUTLO    D415 write    the filter's place
+CUTHI    D416 write
+RESON    D417 write    resonance; which voices
+SIGVOL   D418 write    the volume; the filter's kind
+POTX     D419 read     a paddle, the mouse
+POTY     D41A read
+RANDOM   D41B read     voice 3's wave now
+ENV3     D41C read     voice 3's loudness now
+
+COLRAM   D800 list 1000 the letters' colours
+
+# ---- the CIAs
+CIAPRA   DC00 byte     joystick 2, the keyboard's columns
+CIAPRB   DC01 byte     joystick 1, its rows
+CIDDRA   DC02 byte
+CIDDRB   DC03 byte
+TIMALO   DC04 word     timer A: the KERNAL's interrupt
+TIMBLO   DC06 word     timer B
+TODTEN   DC08 byte     the clock: tenths
+TODSEC   DC09 byte
+TODMIN   DC0A byte
+TODHRS   DC0B byte
+CIASDR   DC0C byte
+CIAICR   DC0D byte     interrupts: which came, which may
+CIACRA   DC0E byte     timer A on, off, once
+CIACRB   DC0F byte
+CI2PRA   DD00 byte     the VIC's 16 KB; the serial bus
+CI2PRB   DD01 byte     the user port
+C2DDRA   DD02 byte
+C2DDRB   DD03 byte
+TI2ALO   DD04 word
+TI2BLO   DD06 word
+TO2TEN   DD08 byte
+TO2SEC   DD09 byte
+TO2MIN   DD0A byte
+TO2HRS   DD0B byte
+CI2SDR   DD0C byte
+CI2ICR   DD0D byte
+CI2CRA   DD0E byte
+CI2CRB   DD0F byte
+
+# ---- inside the ROMs
+LINPRT   BDCD routine  print the number X, A (high)
+CLSR     E544 routine  clear the screen
+CLRLN    E9FF routine  clear row X
+KEY      EA31 routine  the KERNAL's interrupt
+IRQ_END  EA81 routine  an interrupt's end
+
+# ---- the KERNAL's calls
+CINT     FF81 routine  the screen as at the start
+IOINIT   FF84 routine  the CIAs as at the start
+RAMTAS   FF87 routine  memory as at the start
+RESTOR   FF8A routine  the vectors as at the start
+VECTOR   FF8D routine  the vectors read or set
+SETMSG   FF90 routine  messages on, off
+SECOND   FF93 routine  after LISTEN
+TKSA     FF96 routine  after TALK
+MEMTOP   FF99 routine  the top of memory
+MEMBOT   FF9C routine  the bottom of memory
+SCNKEY   FF9F routine  look at the keyboard
+SETTMO   FFA2 routine
+ACPTR    FFA5 routine  a byte from the serial bus
+CIOUT    FFA8 routine  a byte to the serial bus
+UNTLK    FFAB routine
+UNLSN    FFAE routine
+LISTEN   FFB1 routine
+TALK     FFB4 routine
+READST   FFB7 routine  ST in A
+SETLFS   FFBA routine  A the file, X the drive, Y its channel
+SETNAM   FFBD routine  A the length, X and Y the name
+OPEN     FFC0 routine
+CLOSE    FFC3 routine  A the file
+CHKIN    FFC6 routine  read from file X
+CHKOUT   FFC9 routine  write to file X
+CLRCHN   FFCC routine  keyboard and screen again
+CHRIN    FFCF routine  a byte read, or a line typed
+CHROUT   FFD2 routine  print A
+LOAD     FFD5 routine
+SAVE     FFD8 routine
+SETTIM   FFDB routine  set the clock
+RDTIM    FFDE routine  read the clock
+STOP     FFE1 routine  Z: RUN/STOP is held
+GETIN    FFE4 routine  A a key, 0 none
+CLALL    FFE7 routine
+UDTIM    FFEA routine
+KSCREEN  FFED routine  how many columns and rows
+PLOT     FFF0 routine  the cursor read or set
+IOBASE   FFF3 routine

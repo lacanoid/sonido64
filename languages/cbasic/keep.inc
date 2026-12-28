@@ -3,7 +3,33 @@
 ; part (cbbuild.py). C: it does not fit. A 1: the code starts elsewhere, once
 ; more
         .assert * = $9D00, error
-places:
+places: jsr places1
+        bcs @x
+        tay
+        bne @ok
+        lda making
+        beq @ok
+        lda FP                  ; MAKE: the longest line's code between the
+        sta obuf                ;  source and the lines' table, till it is
+        clc                     ;  written
+        adc maxl
+        tax
+        lda FP+1
+        sta obuf+1
+        adc maxl+1
+        cpx LNP
+        sbc LNP+1
+        bcs @x
+        lda vbase
+        sta mkend
+        lda vbase+1
+        sta mkend+1
+        ldy #0
+@ok:    tya
+        clc
+@x:     rts
+
+places1:
         lda PC                  ; the constants behind the code, then the
         sta codend              ; variables, the arrays' pointers, the arrays
         sta kbase
@@ -34,7 +60,10 @@ places:
         bcc @2
         iny
 @2:     sta heap
-        sty heap+1
+        tya
+        clc
+        adc ilused              ; (::, room for BASIC's own variables)
+        sta heap+1
         lda LNP
         sta htop
         lda LNP+1
@@ -218,7 +247,10 @@ place:  lda VARTAB              ; where the program's memory starts
         sta kfe,x
         inc nkf
         lda korg
-        sta kpg
+        ldx ilused              ; (::, only behind it: ilin.inc)
+        beq @h0
+        lda code+1
+@h0:    sta kpg
 @h:     jsr kfree               ; then the other stretches
         bcs @x
         lda kpg

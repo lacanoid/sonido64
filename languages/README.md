@@ -20,11 +20,11 @@ It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or CLI.
 
 ## Files
 
-The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)), XBASE in `xbase/` ([xbase/README.md](xbase/README.md)), CBASIC in `cbasic/` ([cbasic/README.md](cbasic/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/languages.d81` (`make languages`), which boots into Bench with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `make_disks.py` fills `disk/`, what the disk holds from here.
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)), XBASE in `xbase/` ([xbase/README.md](xbase/README.md)), CBASIC in `cbasic/` ([cbasic/README.md](cbasic/README.md)), MASM64 in `masm/` ([masm/README.md](masm/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/languages.d81` (`make languages`), which boots into Bench with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `make_disks.py` fills `disk/`, what the disk holds from here.
 
 | File | What |
 | --- | --- |
-| the disk | `build/lang1.d81` (FORTRAN, COBOL, XBASE, CBASIC) and `build/lang2.d81` (APL, ALJABR64, FORTH; `make languages` in the repo): the languages, their manuals and examples, Bench |
+| the disk | `build/lang1.d81` (FORTRAN, COBOL, XBASE, CBASIC) and `build/lang2.d81` (APL, ALJABR64, FORTH, SNOBOL, MASM64; `make languages` in the repo): the languages, their manuals and examples, Bench |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
 | `fortran.r64`, `fortran128.prg` | the compiler alone (73 blocks), and its C128-mode build (77 blocks) |
 | `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL, FORTH and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |

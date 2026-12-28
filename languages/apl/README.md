@@ -28,6 +28,8 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 - `apl2.asm`: the evaluator, right to left (the right argument is evaluated before the operand on its left), functions and operators, indexing, the scalar functions, reduce, scan, outer and inner product.
 - `apl3.asm`: the structural functions, functions in braces (guards, diamonds, locals, ∇, tail calls), the system functions, statement execution.
 - `apl4.asm`: the session, the ) commands, the font, )SAVE / )LOAD / )MAKE.
+- `apl5.asm`: the quick way for whole numbers (0.24): a statement in braces or a guard whose values are all -32768 to 32767 is worked out on 16-bit numbers, no arrays made; anything else, and the evaluator does it.
+- `../gates.py`: APL128's calls to the KERNAL, whose ROM is out ($C000-$CFFF is the arena's).
 - `glyphs.py`: the 8×8 symbols, patched into a copy of the ROM font at $3800.
 - `abuild.py`: puts it together with `../rt.asm`, pieces of `../comp.asm` (arguments, `more`, the disk helpers, DIR) and COBOL's decimal arithmetic (`../cobol/cob.asm`). It places the pieces so that the font's 2 KB at $3800 stays free. It leaves out the runtime's routines APL does not use (`RT_CUT`: FORTRAN's arithmetic, comparisons, memory access, number input, `rt_init`), and turns RUN/STOP in `⎕WAIT` and `⎕SOUND` into APL's INTERRUPT. Variables are allocated automatically: an undefined lowercase name is an error.
 
@@ -35,11 +37,11 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 - An array is an 8-byte header (type: numbers, characters or a function's text; rank 0-2; two dimensions; a count) followed by its data. A number takes 5 bytes: a 32-bit signed integer and a decimal scale, the same as COBOL's. Division keeps 4 decimals.
 - **Memory**:
-  - code $0801-$7F13, with the font at $3800-$3FFF
-  - the names $7F13 (not page-aligned since 0.15)
-  - the workspace (global values) $8413-$8E00 (2540 bytes)
-  - the arena (values made while a line runs) $8E00-$B300 (9.25 KB)
-  - tables $B300-$BFE3 (13 bytes left; BASIC's ROM is switched out while APL runs, made programs too)
+  - code $0801-$87B1, with the font at $3800-$3FFF
+  - the names $87B1
+  - the workspace (global values) $8CB1-$9900 (3150 bytes)
+  - the arena (values made while a line runs) $9900-$BE00 (9.25 KB)
+  - tables $C000-$CB9F (0.24; BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
   - The arena is reset at each line. After every function call the result is moved down to where the call began, so the temporary values in between are given back. This stops at a local's value.
@@ -66,7 +68,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$9996 (the font's hole at $3800-$3FFF kept), the names $9996, the arena $9F00-$BC00 (7.25 KB), the tables $BC00-$BFE7; the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$A334 (the font's hole at $3800-$3FFF kept), the names $A334, the tables $A900-$AADE, the arena $AB00-$D000 (9.25 KB); the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
 
 - **Bank 1** (0.17, the split in [docs/C128.md](../../docs/C128.md)): the globals' values go to bank 1 $0400-$C000 (48 KB, `⎕WA` 48128 at the start), flag 2 in the name's entry. A value is copied in and out a block at a time by a loop in the zero page ($31-$49, so in the RAM both banks share) that switches the MMU's configuration per byte (`fcopy`, about 31 cycles a byte); `farget` brings a far value into the arena, `farset` puts one out, `fcompact` closes the gaps. )MAKE copies bank 1's blocks after the workspace so they are saved with the program, and the made program puts them back. The benchmarks did not move (MULT 1077 to 1078 jiffies, SIEVE 4587 to 4667).
 - **Functions' texts in bank 1 too** (0.24; there had been about 250 bytes for them, too few for LIFE), flag 3. A call by name brings the text into the arena, below what the call makes, so it goes with the call. The function is known by its name's number + 1 (`CURFN`): one that calls itself last, by `∇` or its name, keeps its text and tokens; a jump to another brings that one in after the arguments (`tt8c`).

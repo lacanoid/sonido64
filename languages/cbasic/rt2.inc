@@ -613,7 +613,7 @@ rt_val: jsr sdtxt
         sta TXTPTR+1
         jsr CHRGOT
 finn:   jsr FIN                 ; the number at TXTPTR, an integer if it is
-        lda #$FF                ; one
+facn:   lda #$FF                ; one (facn: FAC)
         sta AT
         ldx #<tf2
         ldy #>tf2
@@ -1490,7 +1490,7 @@ rout:   lda XSIG
         sta XFN
         jsr XSTUB
         bcs rout1
-        lda #0                  ; the EBR, the REU's last page: where it is
+rfind:  lda #0                  ; the EBR, the REU's last page: where it is
         ldy #$FF
         ldx CAP_REU
         jsr rfar

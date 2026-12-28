@@ -1,0 +1,84 @@
+* budget: what came in, what went out, and on what
+use budget
+do while .t.
+   clear
+   sum amount for amount > 0 to in
+   sum amount for amount < 0 to out
+   @ 1,2 say "BUDGET   left: " + str(in + out,8,2)
+   @ 3,2 say "N  a new entry"
+   @ 4,2 say "K  what it went on, as bars"
+   @ 5,2 say "M  month by month"
+   @ 6,2 say "B  browse them all"
+   @ 7,2 say "Q  save and end"
+   @ 9,2 say "? "
+   wait "" to key
+   key = upper(key)
+   ?
+   do case
+   case key = "N"
+      append blank
+      replace day with date()
+      do entry
+      if amount = 0
+         delete
+         pack
+      endif
+   case key = "K"
+      do kinds
+   case key = "M"
+      do months
+   case key = "B"
+      browse
+   case key = "Q"
+      close
+      return
+   endcase
+enddo
+
+procedure entry
+clear
+@ 1,2 say "a minus: money spent; 0: no entry"
+@ 4,2 say "Day    " get day
+@ 6,2 say "Kind   " get kind picture "@!"
+@ 8,2 say "Amount " get amount
+@ 10,2 say "What   " get what
+read
+return
+
+* each kind once: at its first record all of them are added up
+procedure kinds
+clear
+? "WHERE IT WENT", -out
+?
+go top
+do while .not. eof()
+   r = recno()
+   k = kind
+   locate for kind = k .and. amount < 0
+   if found() .and. recno() = r
+      sum amount for kind = k .and. amount < 0 to s
+      ? k, str(-s,7,2), replicate("*", max(1, int(s / out * 20)))
+   endif
+   go r
+   skip
+enddo
+?
+wait
+return
+
+procedure months
+clear
+? "MONTH       IN      OUT"
+m = 1
+do while m <= 12
+   count for month(day) = m to n
+   if n > 0
+      sum amount for month(day) = m .and. amount > 0 to i
+      sum amount for month(day) = m .and. amount < 0 to o
+      ? str(m,5), str(i,8,2), str(-o,8,2)
+   endif
+   m = m + 1
+enddo
+?
+wait
+return

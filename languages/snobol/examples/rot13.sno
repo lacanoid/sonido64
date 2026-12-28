@@ -1,0 +1,7 @@
+* ROT13: each letter 13 places on; the same again gives the text back
+        A = &UCASE
+        A LEN(13) . FRONT REM . BACK
+        OUTPUT = 'LINES TO TURN, A . ALONE ENDS'
+LOOP    X = INPUT                               :F(END)
+        OUTPUT = REPLACE(X, A, BACK FRONT)      :(LOOP)
+END

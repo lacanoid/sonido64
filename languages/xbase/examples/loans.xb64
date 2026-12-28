@@ -1,0 +1,71 @@
+* loans: who has what of mine, and what should be back by now
+use loans
+today = date()
+clear
+@ 1,2 say "what day is it?" get today
+read
+do while .t.
+   clear
+   count for .not. back to n
+   count for .not. back .and. due < today to late
+   @ 1,2 say "LOANS: " + str(n,2) + " out," + str(late,3) + " late"
+   @ 3,2 say "L  what is out"
+   @ 4,2 say "O  overdue, and by how many days"
+   @ 5,2 say "G  give something, for 14 days"
+   @ 6,2 say "R  it came back"
+   @ 7,2 say "Q  save and end"
+   @ 9,2 say "? "
+   wait "" to key
+   key = upper(key)
+   ?
+   do case
+   case key = "L"
+      list off thing, who, due for .not. back
+      wait
+   case key = "O"
+      do overdue
+   case key = "G"
+      append blank
+      replace due with today + 14, back with .f.
+      clear
+      @ 2,2 say "Thing " get thing
+      @ 4,2 say "Who   " get who
+      @ 6,2 say "Due   " get due
+      read
+      if len(trim(thing)) = 0
+         delete
+         pack
+      endif
+   case key = "R"
+      do giveback
+   case key = "Q"
+      close
+      return
+   endcase
+enddo
+
+procedure overdue
+locate for .not. back .and. due < today
+if .not. found()
+   ? "nothing: all in time"
+endif
+do while found()
+   ? trim(who) + ": " + trim(thing) + ",", today - due, "days"
+   continue
+enddo
+?
+wait
+return
+
+procedure giveback
+accept "a part of its name: " to part
+locate for .not. back .and. upper(trim(part)) $ upper(thing)
+if found()
+   replace back with .t.
+   ? trim(thing), "is back from", trim(who)
+else
+   ? "nobody has that"
+endif
+?
+wait
+return
