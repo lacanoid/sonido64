@@ -1,5 +1,8 @@
-"""run64 conventions for RUN64 SNOBOL: the head, EXIT, what is given back"""
+"""run64 conventions for RUN64 SNOBOL: the head, EXIT, what is given back
+(python3 tests_run64.py c128: SNOBOL128's)"""
 import sys, os, random
+if sys.argv[1:2] == ['c128']:
+    os.environ['C128'] = '1'
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
 from stest import *
@@ -13,6 +16,8 @@ def check(name, cond, info=''):
 
 
 PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0334, 0x03FB), (0xCC00, 0xCFFF)]
+if M128:                                # (BASIC 7's and the KERNAL's own, the launcher; $C700 up not used)
+    PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0800, 0x09FF), (0x0B00, 0x12FF), (0x1C00, 0x1C00), (0xC700, 0xCFFF)]
 
 
 def session(lines, stop=0):
@@ -21,7 +26,7 @@ def session(lines, stop=0):
         random.seed(1)
         for a, b in PROTECT + [(0x02, 0x8F)]:
             for x in range(a, b + 1):
-                if x != 0x0B:
+                if x != (0x0D if M128 else 0x0B):
                     pat[x] = c.mem[x] = random.randrange(256)
         c.mem[0x316], c.mem[0x317] = 0x66, 0xFE
         c.mem[0x318], c.mem[0x319], c.mem[0x314], c.mem[0x315] = 0x47, 0xFE, 0x31, 0xEA
@@ -34,9 +39,10 @@ while True:
     nxt = PRG[p] | PRG[p + 1] << 8
     if nxt == 0:
         break
-    lines.append((PRG[p + 2] | PRG[p + 3] << 8, PRG[p + 4:nxt - 0x801 + 2 - 1]))
-    p = nxt - 0x801 + 2
-check('BASIC lines 10 SYS, 20 letters, 21 title, 22 .SNO/R', [n for n, _ in lines] == [10, 20, 21, 22], lines)
+    lines.append((PRG[p + 2] | PRG[p + 3] << 8, PRG[p + 4:nxt - BASE + 2 - 1]))
+    p = nxt - BASE + 2
+check('BASIC lines 10 SYS, 20 letters, 21 title, 22 .SNO/R', [n for n, _ in lines] == [9] * M128 + [10, 20, 21, 22], lines)
+lines = lines[M128:]
 check('line 20', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TB', lines[1])
 check('line 21', lines[2][1] == b'\x8fX ?RUN64 SNOBOL, PATTERNS IN TEXT', lines[2])
 check('line 22', lines[3][1] == b'\x8fX .SNO/R', lines[3])

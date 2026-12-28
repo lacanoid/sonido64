@@ -6,12 +6,17 @@ codes, the functions, the commands). ../comp.asm and ../rt.asm are read, not
 changed. snobol.asm's short forms: @NAME (local to the last full label),
 .err "X" (the run ended with ?X; a : last: NAME after it), .prs "X", .movw A,B
 (a word moved), .movi N,B (a constant), .incw A, .decw A; a branch out of
-range becomes a jump by itself."""
+range becomes a jump by itself.
+    python3 sbuild.py         snobol.r64, build.lbl
+    python3 sbuild.py c128    snobol128.prg, build128.lbl: the C128's own mode
+                              (README.md, "SNOBOL128")
+A file's name after them: the joined source goes there."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler, AsmError, expand
+from asm6502 import Assembler, AsmError, expand, c128names
 import build as fbuild
+from gates import gates
 
 VERSION = '0.01'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
@@ -150,7 +155,9 @@ def editor():
     """comp.asm from cold: to its lexer, FORTRAN's own parts exchanged"""
     c = open(os.path.join(D, '..', 'comp.asm')).read()
     ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
-    ed = rep(ed, '     **** RUN64 FORTRAN V0.10 ****', '     **** RUN64 SNOBOL V%s ****' % VERSION)
+    c128 = fbuild.C128
+    ed = rep(ed, '     **** RUN64 FORTRAN V0.10 ****', '    **** RUN64 SNOBOL128 V%s ****' % VERSION if c128 else '     **** RUN64 SNOBOL V%s ****' % VERSION)
+    ed = rep(ed, '" A TOY FORMULA TRANSLATOR FOR THE C128",13', '" PATTERNS IN TEXT, FOR THE C128",13')
     ed = rep(ed, '" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" PATTERNS IN TEXT, FOR THE C64",13')
     ed = rep(ed, 'cold:   JSR basout\n', 'cold:   JSR basout\n        JSR sninit\n')
     ed = rep(ed, 'nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR nmfix\n')
@@ -162,7 +169,7 @@ def editor():
     ed = rep(ed, 'c_new:  LDA #0\n', 'c_new:  LDA #1\n        STA STALE\n        LDA #0\n')
     ed = ed.replace(section(ed, 'c_run:  LDA TOK', 'c_drive: LDA TOK'), '')
     ed = rep(ed, 's_ext:  .byte ".FOR"', 's_ext:  .byte ".SNO"')
-    ed = rep(ed, 'shname: .byte "FORTRAN.R64"', 'shname: .byte "SNOBOL.R64"')
+    ed = rep(ed, 'shname: .byte "FORTRAN.R64"', 'shname: .byte "%s"' % ('SNOBOL128' if c128 else 'SNOBOL.R64'))
     ed = rep(ed, 'fk6:    .byte "MAKE",34,0', 'fk6:    .byte "SAVE",34,0')
     ed = rep(ed, 'ldbuf:  LDA #<LDBUF\n', 'ldbuf:  LDA WRF\n        BNE svbuf\n        LDA #1\n        STA STALE\n        LDA #<LDBUF\n')
     ed = rep(ed, 'nmleave: LDX qu_sp\n        TXS\n', 'nmleave: LDX qu_sp\n        TXS\n        JSR nmfix\n')
@@ -176,6 +183,13 @@ def editor():
     a = ed.rindex('c_help: JSR rt_prs')
     b = ed.index('        JMP cmdok', a)
     ed = ed[:a] + 'c_help: JSR rt_prs\n' + helptext() + '        .byte 0\n        JSR keyhelp\n' + ed[b:]
+    if c128:                            # the source in bank 1 (snobol.asm, srcin)
+        ed = rep(ed, '        JSR shback              ;', '        JSR s1in\n        JSR shback              ;')
+        ed = rep(ed, '.else\n        RTS\n.endif\n; shsum:', '.else\n        JMP s1keep\n.endif\n; shsum:')
+        ed = rep(ed, 'findline: LDA #<SRC', 'findline: JSR srcin\n        LDA #<SRC')
+        ed = rep(ed, 'srcend: LDA #<SRC', 'srcend: JSR srcin\n        LDA #<SRC')
+        ed = rep(ed, '        JMP edpage\n', '        JSR srcin\n        JMP edpage\n')
+        ed = rep(ed, 'edline: JSR next\n', 'edline: JSR dropf\n        JSR srcin\n        JSR next\n')
     look = section(c, '; lookup NAME in table at Z0', 'chkname:')
     err = section(c, '; print ?MSG ERROR [IN line]', '; ===================================================================\n; code emission')
     return "SH_ID = 'N'\nT_EOL = 0\nT_NUM = 1\nT_ID = 2\nT_STR = 3\n" + ed + look + err
@@ -253,6 +267,26 @@ def regex(bss=None):
     return ['\n'.join(x) + '\n' for x in (names, code, var)]
 
 
+# (C128) where the variables go: under LOAD's buffer and the compiler's part
+# of the source, what only a match uses; after it what the KERNAL reads (names)
+LOW = 'MNL MNH MK MCL MCH MA MP ANL ANH ASL_ ASH AEL AEH'.split()
+
+
+def bss128(bss, rxv):
+    """at $1300 (the 128's free low RAM), and at $C000 under the KERNAL's ROM"""
+    own, ed = rep(bss, '        .bss\n', '').split("; the editor's\n")
+    ed, last = ed.split('.ifdef C128\n')
+    res = {}
+    for ln in own.split('\n'):
+        m = re.match(r'(\w+):\s+\.res', ln)
+        if m and m[1] in LOW + ['FNB']:
+            res[m[1]] = ln + '\n'
+            own = own.replace(ln + '\n', '')
+    assert len(res) == len(LOW) + 1
+    return ('        .bss\nSRC:\n        .org $1300\nLOW1:\n' + ''.join(res[n] for n in LOW) + 'LOW1E:\nLOW1N = LOW1E-LOW1\n' + res['FNB'] + ed + 'LOWEND:\n'
+            + '        .org $C000\n' + own + rxv + last.split('.endif\n')[0] + 'HIGHEND:\n')
+
+
 def source():
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
@@ -268,8 +302,15 @@ def source():
     code, bss = code.split(';@BSS\n')
     names, tabs = tables()
     rxn, rxc, rxv = regex()
-    return (head + zp + 'TOPMEM = $%04X\n' % TOP + names + const + rxn + rt + '\nboot:   JSR sys_init\n        JMP cold\n' + editor()
-            + macros(code) + 'rxcode:\n' + rxc + 'rxend:\n' + tabs + 'codeend:\n' + bss.replace('SRC:\n', rxv + 'SRC:\n'))
+    chunks = [head + zp + 'TOPMEM = $%04X\n' % TOP + names + const + rxn + rt + '\nboot:   JSR sys_init\n        JMP cold\n',
+              editor() + macros(code) + 'rxcode:\n' + rxc + 'rxend:\n' + tabs + 'codeend:\n']
+    if fbuild.C128:
+        chunks[0] = rep(chunks[0], 'CR_RAM0 = $0E ', 'CR_RAM0 = $3E ')
+        # $D011's top bit is the raster's when read, but where the 128's IRQ comes when written:
+        # put back as read past line 255, it never came again (no clock, RUN/STOP held for ever)
+        chunks[0] = rep(chunks[0], '        LDA VIC,Y\n        STA qu_vic,X\n', '        LDA VIC,Y\n        CPY #$11\n        BNE si2a\n        AND #$7F\nsi2a:   STA qu_vic,X\n')
+        return ''.join(gates(chunks)) + bss128(bss, rxv)
+    return ''.join(chunks) + bss.replace('SRC:\n', rxv + 'SRC:\n')
 
 
 def assemble(src):
@@ -277,7 +318,7 @@ def assemble(src):
     n = 0
     while True:                         # a branch out of range: the other way round a JMP
         try:
-            code, syms = Assembler(fbuild.BASE).assemble(src)
+            code, syms = (Assembler(fbuild.BASE, defines={'C128'}, names=c128names()) if fbuild.C128 else Assembler(fbuild.BASE)).assemble(src)
             return code, syms, n, src
         except AsmError as e:
             bad = re.findall(r'^line (\d+) \((?:[^\n]*)\): branch out of range', str(e), re.M)
@@ -291,22 +332,32 @@ def assemble(src):
         src = '\n'.join(lines)
 
 
-def build():
-    fbuild.setup(False)
+def build(c128=False):
+    fbuild.setup(c128)
     code, syms, n, src = assemble(source())
     syms['_FARS'] = n
+    if c128:
+        code = code[:syms['SRC'] - fbuild.BASE]
+        assert syms['boot'] < 0x4000 and max(v for k, v in syms.items() if k.startswith('kg')) < 0x4000    # (BASIC's ROM there at the SYS)
+        assert syms['LOWEND'] <= 0x1C00 and syms['HIGHEND'] <= 0xC800 and syms['LOW1N'] >= syms['WINN'] and TOP - syms['SRC'] <= 0x3F00
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
-    open(os.path.join(D, 'snobol.r64'), 'wb').write(prg)
-    open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
+    open(os.path.join(D, 'snobol128.prg' if c128 else 'snobol.r64'), 'wb').write(prg)
+    open(os.path.join(D, 'build128.lbl' if c128 else 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))
     return prg, syms, src
 
 
 if __name__ == '__main__':
-    prg, s, src = build()
-    if len(sys.argv) > 1:               # the joined source, to look into
-        open(sys.argv[1], 'w').write(src)
-    print('SNOBOL.R64: %d bytes (%d blocks); the runtime to $%04X, the editor to $%04X, SNOBOL $%04X-$%04X (%d bytes);'
-          ' variables to $%04X; the source, the program and its data to $%04X: %d bytes free (%d far branches)' % (
-              len(prg), (len(prg) + 253) // 254, s['boot'], s['snstart'], s['snstart'], s['codeend'],
-              s['codeend'] - s['snstart'], s['SRC'], TOP, TOP - s['SRC'] - 1, s['_FARS']))
+    args = sys.argv[1:]
+    c128 = args[:1] == ['c128']
+    prg, s, src = build(c128)
+    if args[c128:]:                     # the joined source, to look into
+        open(args[c128], 'w').write(src)
+    print('%s: %d bytes (%d blocks); the runtime to $%04X, the editor to $%04X, SNOBOL $%04X-$%04X (%d bytes);' % (
+        'SNOBOL128' if c128 else 'SNOBOL.R64', len(prg), (len(prg) + 253) // 254, s['boot'], s['snstart'], s['snstart'], s['codeend'], s['codeend'] - s['snstart']))
+    if c128:
+        print('  variables $1300-$%04X and $C000-$%04X; the source, or the program and its data (the other in bank 1), $%04X-$%04X:'
+              ' %d bytes free (%d far branches)' % (s['LOWEND'], s['HIGHEND'], s['SRC'], TOP, TOP - s['SRC'] - 1, s['_FARS']))
+    else:
+        print('  variables to $%04X; the source, the program and its data to $%04X: %d bytes free (%d far branches)' % (
+            s['SRC'], TOP, TOP - s['SRC'] - 1, s['_FARS']))

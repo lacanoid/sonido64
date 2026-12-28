@@ -2,8 +2,11 @@
         LETTER = &UCASE &LCASE
         WORD   = BREAK(LETTER) SPAN(LETTER) . W
         COUNT  = TABLE()
+        NAME   = &ARG
+        IDENT(NAME)                             :F(OPEN)
         OUTPUT = 'WHICH TEXT?'
-        INPUT(.LINE, TRIM(INPUT))               :F(NONE)
+        NAME   = TRIM(INPUT)
+OPEN    INPUT(.LINE, NAME)                      :F(NONE)
 READ    L = REPLACE(LINE, &LCASE, &UCASE)       :F(SHOW)
 NEXT    L WORD =                                :F(READ)
         N = N + 1

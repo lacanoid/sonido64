@@ -32,6 +32,8 @@ F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a p
 
 After a run or an error the variables are still there: `OUTPUT = N` shows how far it got. Changing the program clears them.
 
+On a C128 in its own mode: `SNOBOL128`, the same language, in 40 or 80 columns. There a program and its source do not share the memory: 13,540 bytes for each.
+
 ## A statement
 
 `LABEL SUBJECT PATTERN = NEW :S(YES)F(NO)`, each part may be left out.

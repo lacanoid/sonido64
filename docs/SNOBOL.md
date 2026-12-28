@@ -1,6 +1,6 @@
 # SNOBOL: a language for text, with patterns
 
-**Steps 1 to 3 and step 4's first half (C64) built** (0.01, [languages/snobol](../languages/snobol/README.md)). The rest is a design: [As built](#as-built) says where they differ. **RUN64 SNOBOL** (`SNOBOL.R64`, later `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
+**Steps 1 to 4 built** (0.01, [languages/snobol](../languages/snobol/README.md)). The rest is a design: [As built](#as-built) says where they differ. **RUN64 SNOBOL** (`SNOBOL.R64`; C128 mode: `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -150,7 +150,7 @@ Through the file API (`f_open`, `f_read` a 256-byte block at a time, `f_write`, 
 | the stacks (evaluation, choices), the hash table, four files' buffers and FCBs | $9000-$9800 (2 KB) |
 | the source | $9800-$BF00 (9983 bytes, as FORTH 0.02; a fixed split at first) |
 
-BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the interpreter's pointers; KEEP, $0300, the launcher and $C000-$CFFF left alone ([MEMORY.md](MEMORY.md)). **C128 mode** (step 4): the same build at $1C01; the source in bank 1 while `RUN` runs, as FORTRAN128 and COBOL128, giving the heap its room back. **With an REU**: big tables or a whole file held there (later).
+BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the interpreter's pointers; KEEP, $0300, the launcher and $C000-$CFFF left alone ([MEMORY.md](MEMORY.md)). **C128 mode** (built, [SNOBOL128](../languages/snobol/README.md#snobol128)): the same build at $1C01; the source in bank 1 while `RUN` runs. **With an REU**: big tables or a whole file held there (later).
 
 ## Speed at 1 MHz (estimates)
 
@@ -190,6 +190,7 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
   - A regex's groups (about 150): `REGEX(P, .G)`, the array `G` made as soon as the regex matches, as `$` does.
   - `&ARG` (about 195, 82 of them the text): `SNOBOL WORDS STORY.TXT` runs WORDS. A second word means that it is run, without `/R`; what follows the name is the program's own, options too, but `/R` and `/D9` right after the name are ours. `RUN"NAME" ARGS` gives them to a program in the same way.
   - Not built: real numbers, tables in the REU.
+- **Step 4, SNOBOL128**: 28,188 bytes; 13,540 bytes for the source and as much for the program and its data, one in bank 1 while the other is worked on ([how](../languages/snobol/README.md#snobol128)). The C64's has 15,892 for both together: a source of 8 KB that is out of memory there runs here. The variables stay after a run here too, which FORTRAN128 and COBOL128 do not need.
 - **Demos**: of those below, CIPHER, DIRLIST, CHAT and CAVE, MAIL (the regex above), and TREE and DESK (`DATA`, `EVAL`). MAKECHK, REPORT, PRETTY and MDTXT are not written.
 - **A full collection** takes 1.0-1.5 s with 14 KB of small objects in use (guessed: 0.3-0.6).
 - The word count and the date examples above run as shown, but for the texts' case.
@@ -201,7 +202,7 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
 | **1** | statements compiled and run, strings, integers, the heap and collector, simple patterns (literals, `LEN ANY NOTANY SPAN BREAK POS RPOS TAB RTAB REM`, concatenation, `\|`, `.`), gotos, the string functions, `INPUT`/`OUTPUT` to the screen and files; READY and immediate lines, errors, RUN/STOP + RESTORE, BYE; HELLO, WORDS | 6-7 KB (+4 KB borrowed) |
 | **2** | the full pattern set (`ARB ARBNO BAL FAIL ABORT FENCE SUCCEED`, `$`, `@`, `*X`), `&MATCHLIMIT`; arrays, tables, `CONVERT`; `DEFINE`, `RETURN FRETURN`, recursion; `:($X)`; the test suite | 2-3 KB |
 | **3** | `REGEX` patterns (regex.inc, its one-start flag); the editor, `LOAD`/`SAVE`, `.SNO/R` from Bench, the directory as a file; the demos below | 3.5 KB (2.9 of it regex.inc) |
-| **4** | `CODE EVAL DATA`, regex groups into an array, `&ARG` from CLI (built); SNOBOL128 with the source in bank 1 (next) | 1.1 KB |
+| **4** | `CODE EVAL DATA`, regex groups into an array, `&ARG` from CLI (built); SNOBOL128 with the source in bank 1 (built) | 1.1 KB; the 128's own part 0.6 KB |
 | later | real numbers, big tables in the REU | |
 
 ## Testing

@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """RUN64 SNOBOL in the simulator (stest.py). python3 tests.py [PART ...]:
 lines sums texts tests patterns more fuzz fuzz2 dots calls gotos errors tables heap memory files
-editor time engine regex dir evals records args examples (all when none is given). fuzz and sums compare with Python."""
+editor time engine regex dir evals records args examples bank (all when none is given).
+"c128" before the parts: the same on SNOBOL128, in a C128's memory (bank: only there). fuzz and sums compare with Python."""
 import sys, os, random, re
+if sys.argv[1:2] == ['c128']:           # before stest: which build it loads
+    del sys.argv[1]
+    os.environ['C128'] = '1'
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
 from stest import *
@@ -477,7 +481,7 @@ def t_memory():
     want = lambda n: ''.join('%s=%d\n' % (k, words.split().count(k) * n) for k in dict.fromkeys(words.split()))
     t, c = prog([l % 3 if '%d' in l else l for l in src], before=collect_always)
     check('words, a collection each time', t == want(3), t)
-    t, c = prog([l % 40 if '%d' in l else l for l in [" X = DUPL('A',5500)", " Y = X 'B'", ' Z = ARRAY(500,7)', '* '] + src], steps=300_000_000)
+    t, c = prog([l % 40 if '%d' in l else l for l in [" X = DUPL('A',%d)" % (4300 if M128 else 5500), " Y = X 'B'", ' Z = ARRAY(500,7)', '* '] + src], steps=300_000_000)
     check('words, collections by themselves', t == want(40) and w(c, 'GCN') > 1, (t, w(c, 'GCN'), c.halt))
     t, c = prog([' &MAXLNGTH = 6000', 'L A = A DUPL("X",100) :(L)'], ['OUTPUT = SIZE(A)', 'BYE'])
     check('&MAXLNGTH in a loop', t.startswith('?TEXT TOO LONG IN 20\n') and '\n6000\n' in t, t)
@@ -561,7 +565,7 @@ def t_time():
         bad = [h for h in (w(c, SYM['HEADS'] + i) for i in range(0, 128, 2)) if h and not w(c, SYM['VBOT']) <= h < 0xBF00]
         check('chains, RUN at clock %d' % v, t == 'GOOD\n' and not bad, (t, bad[:3]))
     def midnight(c):                                # 50 jiffies before it, then 100 after it
-        clk(5184000 - 50)(c)
+        clk(5184000 - 5000)(c)
         st, n = c.mpu.step, [0]
         def step():
             if c.mpu.pc == SYM['f_time']:
@@ -744,6 +748,9 @@ def t_args():
         check('SNOBOL ' + a, c.text.endswith('[%s]\n\nREADY.\n' % want), c.text[-200:])
     c = run([], disk=d(), args='W STORY.TXT')
     check('SNOBOL W STORY.TXT', c.text.endswith('ONE\nTWO\n\nREADY.\n'), c.text[-200:])
+    words = open(os.path.join(D, 'examples', 'words.sno')).read().replace('\n', '\r').encode()
+    c = run([], disk={b'WORDS.SNO': ('U', words), b'STORY.TXT': ('S', b'ONE TWO ONE\r')}, args='WORDS STORY.TXT')
+    check('SNOBOL WORDS STORY.TXT', '3 WORDS\n   2  ONE\n   1  TWO\n' in c.text and 'WHICH' not in c.text, c.text[-200:])
     c = run(['OUTPUT = SIZE(&ARG)', '&ARG = 1', 'RUN'], disk=d(), args='P AB')
     check('&ARG stays, is not to set', 'SIZE(&ARG)\n2\n' in c.text and '?NOT A VARIABLE' in c.text and c.text.endswith('[AB]\n\nREADY.\n'), c.text[-300:])
     c = run(['OUTPUT = "[" &ARG "]"', 'BYE'], disk=d())
@@ -756,7 +763,7 @@ def t_args():
                 if c.mpu.pc == SYM['shrun']: c.mem[SYM['SHHOW']] = 1
                 if c.mpu.pc == SYM['sys_back']:
                     b = bytes(c.mem[0x200:0x259])
-                    got.append((b[:b.index(0)], c.mem[SYM['qu_zp'] + 0x0B - 2]))
+                    got.append((b[:b.index(0)], c.mem[SYM['qu_zp'] + (0x0D if M128 else 0x0B) - 2]))
                     raise RuntimeError('there')
                 st()
             c.mpu.step = step
@@ -777,9 +784,103 @@ def t_examples():
         check(name, test(c.text.split('RUN\n', 1)[-1], d), (c.text.split('RUN\n', 1)[-1], c.halt))
 
 
+def big(rnd, size):
+    """a program about size bytes long, much of it in + lines: its lines, what it prints"""
+    src, want, n = [], [], 0
+    while n < size:
+        parts = [''.join(rnd.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789') for _ in range(rnd.randrange(1, 28))) for _ in range(rnd.randrange(1, 7))]
+        ls = ['  OUTPUT = SIZE(' + ' '.join(['']) + "'" + parts[0] + "'"] + ["+  '%s'" % p for p in parts[1:]]
+        for i in range(len(ls)):
+            if rnd.random() < .1: ls[i] += ' ' * rnd.randrange(1, 9)
+        ls[-1] += ") ' %s'" % parts[-1]
+        if rnd.random() < .3: ls.insert(0, '* ' + parts[0])
+        src += ls
+        want.append('%d %s\n' % (sum(map(len, parts)), parts[-1]))
+        n += sum(len(l) + 4 for l in ls)
+    return src + ['END'], ''.join(want)
+
+
+def t_bank():
+    """SNOBOL128's source in bank 1 (snobol.asm, srcin)"""
+    if not M128:
+        return
+    seq = lambda src: '\r'.join(src).encode() + b'\r'
+    for seed in range(5):
+        rnd = random.Random(seed)
+        src, want = big(rnd, 13100 if seed < 1 else rnd.randrange(300, 8000))
+        d = Disk({b'B.SNO': ('U', seq(src))})
+        c = run(['LOAD"B"', 'RUN', 'OUTPUT = LEN(1) "X"', 'RUN', 'SAVE"C"', 'BYE'], disk=d, steps=150_000_000)
+        r = c.text.split('RUN\n')
+        check('a big program %d' % seed, len(r) == 3 and r[1].startswith(want + '\nREADY') and r[2].startswith(want + '\nREADY'), (c.halt, c.text[-300:]))
+        check('  its source as it was', d.files.get(b'C.SNO', (0, 0))[1] == d.files[b'B.SNO'][1], len(d.files.get(b'C.SNO', (0, b''))[1]))
+    # the program's data over the whole room, the source in and out between
+    src = big(random.Random(99), 6000)[0][:-1] + [' &MAXLNGTH = 9000', " A = DUPL('AB',2000) 'E'", ' T = TABLE()', 'M I = I + 1', ' T<I> = I * I', ' LT(I,60) :S(M)', " OUTPUT(.O,'OUT')", ' O = "FIRST"', 'END']
+    d = Disk({b'B.SNO': ('U', seq(src))})
+    look = ["OUTPUT = SIZE(A) SUBSTR(A,3999,3) T<60> T<7> I", "S = 0; I = 0; OUTPUT = 'S'"]
+    more = ['LIST 10-20', look[0], (tuple([17]), 'LIST 100'), look[0], "OUTPUT(.P,'OUT2')", "P = 'ONE'", "P = 'TWO'", 'LIST 100', look[0], 'SAVE"C"', look[0], 'T<61> = "NEW"', 'LIST 10', 'OUTPUT = T<61> T<1>', '10 * NEW', 'OUTPUT = "<" I ">"', 'BYE']
+    c = run(['LOAD"B"', 'RUN'] + more, disk=d, steps=200_000_000)
+    t = c.text
+    check('variables kept under the source', t.count(look[0] + '\n4001ABE36004960\n') == 4 and 'T<1>\nNEW1\n' in t, (c.halt, t[-1500:]))
+    check('a line typed: none', '">"\n<>\n' in t, t[-300:])
+    check('the source all along', d.files[b'C.SNO'][1] == d.files[b'B.SNO'][1])
+    check('files closed by a command', d.files.get(b'OUT2') == ('S', b'ONE\rTWO\r') and d.files.get(b'OUT') == ('S', b'FIRST\r'), d.files.get(b'OUT2'))
+    c = run(['LOAD"B"', "OUTPUT(.P,'OUT3')", "P = 'ONE'", '20 * X', 'P = "?"', 'BYE'], disk=d)
+    check('  and by a line typed', d.files.get(b'OUT3') == ('S', b'ONE\r'), (c.text[-300:], d.files.get(b'OUT3')))
+    # RUN/STOP + RESTORE at any place of the copies
+    src, want = big(random.Random(7), 900)
+    lines = ['LOAD"B"', 'RUN', 'LIST 10', 'X = 5', 'LIST 10', 'RUN', 'SAVE"C"', 'SAVE"D"', 'OUTPUT = X "."', 'BYE']      # (one of the two SAVEs may be cut short)
+    for i in range(40):
+        rnd = random.Random(i)
+        d = Disk({b'B.SNO': ('U', seq(src))})
+        def nmi(c, at=rnd.randrange(1, 14), more=rnd.randrange(30000)):
+            st, n = c.mpu.step, [0, 0, 0]
+            def step():
+                if c.mpu.pc == SYM['bcopy'] and not n[2]:
+                    n[0] += 1
+                if n[0] == at and not n[2]:
+                    n[1] += 1
+                    if n[1] > more % (10 ** rnd.randrange(1, 5)):
+                        n[2] = 1
+                        c.view.cr = 0x3E
+                        c.mpu.pc = SYM['nmrepl']
+                st()
+            c.mpu.step = step
+        c = run(lines, disk=d, before=nmi, steps=100_000_000)
+        check('RESTORE in a copy, %d' % i, c.halt in ('returned', 'input exhausted') and {f[1] for n, f in d.files.items()} == {d.files[b'B.SNO'][1]} and len(d.files) > 1 and c.text.count(want) >= 1, (c.halt, c.text[-400:]))
+    # RUN "NAME" and back: bank 0 and a part of bank 1 another program's
+    for n, size, name in ((1, 9000, 'B'), (2, 500, 'B'), (3, 0, None)):
+        src, want = big(random.Random(n), size)
+        d = Disk({b'B.SNO': ('U', seq(src))})
+        def shell(c, rnd=random.Random(n)):
+            st, k = c.mpu.step, [0]
+            def step():
+                pc = c.mpu.pc
+                if pc == SYM['shrun'] and not k[0]: c.mem[SYM['SHHOW']] = 1
+                if pc == SYM['sys_back'] and not k[0]:
+                    k[0] = 1
+                    c.mem[SYM['K_ERR']] = 0
+                    c.mem[SYM['K_SIG']:SYM['K_SIG'] + 2] = b'SH'
+                    c.mem[0x1300:0x1C00] = rnd.randbytes(0x900)
+                    c.mem[0x1C01:0xBF00] = rnd.randbytes(0xBF00 - 0x1C01)
+                    c.mem[0xC000:0xD000] = rnd.randbytes(0x1000)
+                    c.view.bank1[0x400:0x4000] = rnd.randbytes(0x3C00)
+                    c.view.bank1[0xC000:0xFF00] = rnd.randbytes(0x3F00)
+                    c.load_prg(PRG)
+                    c.view.cr = 0
+                    c.mem[0x300:0x302] = b'\0\0'
+                    c.mpu.pc = sys_address(PRG)
+                    c.mpu.sp = 0xF5
+                st()
+            c.mpu.step = step
+        c = run((['LOAD"B"', 'RUN', 'RUN"OTHER"'] if name else ['RUN"OTHER"']) + ['RUN', 'SAVE' if name else 'LIST', 'BYE'], disk=d, before=shell, steps=150_000_000)
+        t = c.text.split('RUN"OTHER"\n', 1)[-1]
+        old = d.files[b'B.SNO'][1]
+        check('RUN"OTHER" and back, %d' % n, c.halt == 'returned' and 'LOST' not in t and (not name or want in t and old == seq(src)), (c.halt, t[-500:]))
+
+
 PARTS = dict((k[2:], v) for k, v in list(globals().items()) if k.startswith('t_'))
 if __name__ == '__main__':
-    for p in sys.argv[1:] or PARTS:
+    for p in sys.argv[1:] or [p for p in PARTS if M128 or p != 'bank']:
         n, f = count, fails
         PARTS[p]()
         print('%-8s %4d checks, %d failed' % (p, count - n, fails - f))

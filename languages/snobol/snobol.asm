@@ -39,9 +39,15 @@ UBUFN  = 254            ; a file's buffer: a block's bytes
 LINMAX = 1000           ; a line read from a file at most
 FREETOP = TOPMEM
 MEM_UNDERBASIC = $A000         ; (the RAM under BASIC's ROM)
+.ifdef C128
+SRCTOP = TOPMEM
+LDBUF  = LOW1                   ; (over the matcher's stacks)
+LDBUFN = LOW1N
+.else
 SRCTOP = MEM_UNDERBASIC+$1000          ; the source at most to here
 LDBUF  = MEM_UNDERBASIC+$1000          ; LOAD's buffer (the variables go: STALE)
 LDBUFN = TOPMEM-LDBUF
+.endif
 ; keywords: their places in KV
 K_ANCH = 0
 K_TRIM = 3
@@ -310,6 +316,10 @@ enname: LDY #VE_N
 sninit: LDA #1
         STA STALE
         LDA #0
+.ifdef C128
+        STA SWP
+        STA ZSF
+.endif
         STA RXC
         STA RXC+1
         STA RXID
@@ -324,7 +334,14 @@ sninit: LDA #1
         STA UF+1,X
         DEX
         BPL @1
-nmfix:  LDA GCF
+nmfix:
+.ifdef C128
+        LDA ZSF                 ; (a copy cut short: its zero page back)
+        BEQ @0
+        JSR zback
+@0:
+.endif
+        LDA GCF
         ORA COMPF
         ORA EVF
         BEQ @1
@@ -338,6 +355,9 @@ nmfix:  LDA GCF
         DEX
         BPL @2
         JSR norun
+.ifdef C128
+        JSR srcin
+.endif
         JMP chclose
 ; repl: a line that is a command alone, else a statement run at once
 repl:   LDA TP
@@ -392,6 +412,9 @@ repl:   LDA TP
         AND T0
         BEQ @st
 @ok:    JSR dropf
+.ifdef C128
+        JSR srcin
+.endif
         JSR next
         .movw KWH,Z0            ; (in the zero page: no page's end between)
         JMP (Z0)
@@ -438,14 +461,23 @@ next:   LDY #0
         STA TOK
         RTS
 ; svbuf: SAVE's buffer (LOAD's is over the variables)
+.ifdef C128
+svbuf:  .movi LDBUF,RBP         ; (IMMBUF is under the KERNAL's ROM, and that is
+        .movi LDBUFN,RBN        ;  in when CHROUT's vector is taken)
+.else
 svbuf:  .movi IMMBUF,RBP
         .movi 254,RBN
+.endif
         LDA #0
         STA RSTOP
         RTS
 
 ; stat: the line's statements compiled into IMMBUF and run
-stat:   LDA STALE
+stat:
+.ifdef C128
+        JSR progin
+.endif
+        LDA STALE
         BEQ @1
         JSR dropf
         JSR vclr
@@ -498,14 +530,23 @@ c_run:  LDA TOK
         STA STALE
         JMP shrun
 c_run0: JSR dropf
+.ifdef C128
+        JSR srcgo
+.endif
         JSR vclr
         LDA #0
         STA IMMF
         LDA #1
         STA COMPF
         .movw HBASE,CP
+.ifdef C128
+        JSR wfirst
+@ln:    JSR wslide
+        LDY #0
+.else
         .movi SRC,LNP
 @ln:    LDY #0
+.endif
         LDA (LNP),Y
         BEQ @done
         INY
@@ -542,6 +583,9 @@ c_run0: JSR dropf
         STA HBASE+1
         LDA #0
         STA COMPF
+.ifdef C128
+        .movi SRC,IP
+.else
         JSR srcend
         CLC
         LDA Z2
@@ -550,6 +594,7 @@ c_run0: JSR dropf
         LDA Z2+1
         ADC #0
         STA IP+1
+.endif
         JSR go
         JSR dropf
         LDA DEV
@@ -567,7 +612,14 @@ nextln: LDY #0
 
 ; vclr: no variables, no code: the heap from the source's end, INPUT,
 ; OUTPUT, REM, END and the keywords as at the start
-vclr:   JSR srcend
+vclr:
+.ifdef C128
+        LDA #<SRC               ; (the source is in bank 1)
+        STA HTOP
+        STA HBASE
+        LDA #>SRC
+.else
+        JSR srcend
         CLC
         LDA Z2
         ADC #1
@@ -575,6 +627,7 @@ vclr:   JSR srcend
         STA HBASE
         LDA Z2+1
         ADC #0
+.endif
         STA HTOP+1
         STA HBASE+1
         LDA #<TOPMEM
@@ -863,6 +916,9 @@ skipc:  LDY #0
 @2:     LDA IMMF
         ORA EVF
         BNE @0
+.ifdef C128
+        JSR wslide
+.endif
         LDY #0
         CLC                     ; the next line
         LDA LNP
@@ -6402,7 +6458,19 @@ uclose: STX UNIT
         JSR CHROUT
 @9:     RTS
 ; dropf: every file and command channel closed; errors told, no more
-dropf:  LDA #1
+dropf:
+.ifdef C128
+        LDX #NUNIT              ; (an open file's buffer is the program's)
+        LDA #0
+@0:     ORA UF,X
+        DEX
+        BNE @0
+        TAX
+        BEQ @0a
+        JSR progin
+@0a:
+.endif
+        LDA #1
         STA DRQ
         LDX #NUNIT
 @1:     TXA
@@ -6800,6 +6868,213 @@ fscr:   JSR io_slow
 @3:     JSR CLRCHN
         JSR io_fast
         JMP chstat
+.ifdef C128
+; ---------------- (C128) the source in bank 1 ----------------
+; SRC to TOPMEM is the source's while it is worked on, else the program's:
+; its code, its texts, its variables. SWP 0: the source is there; 1: the
+; program. The source's copy in bank 1 is good while STALE is 0, or SWP is 1.
+; The source brought back (srcin) covers a part of the program: that part
+; goes to bank 1 too, so the variables are still there for the next line
+; (progin). 2: that part is safe, what is at SRC is half of one or the other
+FZ   = $30              ; the copy loop, its bytes kept meanwhile: FZ+1 the
+FZS  = $4A              ;  source's configuration, FZ+8 the destination's
+FZD  = $4C
+FZN  = $4E
+FZC  = $4F
+FZEND = $50
+SRC1H = $4000           ; bank 1 (as FORTRAN128's): the length, the file's name,
+SRC1 = SRC1H+2+CUREND-CURLEN    ; the source,
+SAV1 = $8000            ;  the program's part
+CR_RAM1 = $4E           ; RAM 1 up to $BFFF, the I/O, the KERNAL's ROMs
+WIN  = LOW1             ; the part of the source being compiled
+WINN = $0800
+fzcode: LDX #CR_RAM0
+        STX MMU_CR
+        LDA (FZS),Y
+        LDX #CR_RAM0
+        STX MMU_CR
+        STA (FZD),Y
+        INY
+        CPY FZN
+        BNE fzcode
+        LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+fzend:
+; bcopy: XN bytes from XS to XD. A 0: into bank 1, else out of it
+bcopy:  PHA
+        LDX #FZEND-FZ
+@1:     LDA FZ,X
+        STA ZSV,X
+        DEX
+        BPL @1
+        LDA #1
+        STA ZSF
+        LDX #fzend-fzcode-1
+@2:     LDA fzcode,X
+        STA FZ,X
+        DEX
+        BPL @2
+        LDX #0
+        PLA
+        BNE @3
+        LDX #7
+@3:     LDA #CR_RAM1
+        STA FZ+1,X
+        .movw XS,FZS
+        .movw XD,FZD
+        .movw XN,FZC
+        LDY #0
+        LDA FZC+1
+        BEQ @5
+        STY FZN
+@4:     JSR FZ
+        INC FZS+1
+        INC FZD+1
+        DEC FZC+1
+        BNE @4
+@5:     LDA FZC
+        BEQ zback
+        STA FZN
+        JSR FZ
+zback:  LDX #FZEND-FZ
+@1:     LDA ZSV,X
+        STA FZ,X
+        DEX
+        BPL @1
+        LDA #0
+        STA ZSF
+        RTS
+; s1out: the source into bank 1
+s1out:  JSR srcend
+        SEC
+        LDA Z2
+        SBC #<SRC
+        STA SRCN
+        LDA Z2+1
+        SBC #>SRC
+        STA SRCN+1
+        .incw SRCN
+        .movi SRC,XS
+        .movi SRC1,XD
+        .movw SRCN,XN
+        LDA #0
+        JMP bcopy
+; s1hdr: the length and the file's name, A 0 there, 1 back
+s1hdr:  STA XDIR
+        .movi SRCN,XS
+        .movi SRC1H,XD
+        LDA #2
+        JSR @1
+        .movi CURLEN,XS
+        .movi SRC1H+2,XD
+        LDA #CUREND-CURLEN
+@1:     STA XN
+        LDA #0
+        STA XN+1
+        LDA XDIR
+        BEQ bcopy1
+        .movw XS,XH             ; (the other way)
+        .movw XD,XS
+        .movw XH,XD
+        LDA #1
+bcopy1: JMP bcopy
+; s1keep: RUN "NAME": the source left in bank 1; s1in: back from it
+s1keep: JSR s1out
+        LDA #0
+        BEQ s1hdr
+s1in:   LDA #1
+        JSR s1hdr
+        LDA SRCN
+        CMP #<TOPMEM-SRC
+        LDA SRCN+1
+        SBC #>TOPMEM-SRC
+        BCC scopy
+        LDA #1                  ; (no source: shback says so)
+        STA SRC
+        RTS
+scopy:  .movi SRC1,XS
+s1c:    .movi SRC,XD
+        .movw SRCN,XN
+        LDA #1
+        JMP bcopy
+; srcin: the source at SRC. A, X, Y kept
+srcin:  PHA
+        LDA SWP
+        BEQ @9
+        TXA
+        PHA
+        TYA
+        PHA
+        LDA SWP
+        AND #2
+        ORA STALE
+        BNE @2
+        .movi SRC,XS
+        .movi SAV1,XD
+        .movw SRCN,XN
+        LDA #0
+        JSR bcopy
+        LDA #2
+        STA SWP
+@2:     JSR scopy
+        LDA #0
+        STA SWP
+        PLA
+        TAY
+        PLA
+        TAX
+@9:     PLA
+        RTS
+; srcgo: RUN: the room for a new program; progin: the program at SRC (none
+; yet: STALE; the source in bank 1)
+srcgo:  LDA SWP
+        ORA STALE
+        BEQ pin8
+progin: LDA SWP
+        LSR
+        BCS pin9
+        BEQ @1
+        JSR srcin
+@1:     LDA STALE
+        BEQ @2
+        JSR s1out
+        JMP pin8
+@2:     LDA #2
+        STA SWP
+        .movi SAV1,XS
+        JSR s1c
+pin8:   LDA #1
+        STA SWP
+pin9:   RTS
+; wfirst: LNP the source's first line, in the part at WIN; wslide: a part
+; further on when LNP is near its end (what points into it moved). X kept
+wfirst: .movi SRC1,WINP
+        .movi WIN,LNP
+        BNE wload
+wslide: LDA LNP+1
+        CMP #>WIN+$600
+        BCC pin9
+        SBC #4
+        STA LNP+1
+        LDY #4
+@1:     DEC TP+1
+        DEC PTP+1
+        DEC PLN+1
+        INC WINP+1
+        DEY
+        BNE @1
+wload:  TXA
+        PHA
+        .movw WINP,XS
+        .movi WIN,XD
+        .movi WINN,XN
+        LDA #1
+        JSR bcopy
+        PLA
+        TAX
+        RTS
+.endif
 ;@BSS
         .bss
 ; not in the file: the variables, then the source
@@ -6935,4 +7210,16 @@ CUTF:   .res 1
 ZERN:   .res 1
 OPNBUF: .res 24
 STBUF:  .res 42
+.ifdef C128
+SWP:    .res 1                  ; where the source is (srcin)
+SRCN:   .res 2                  ; its length, the last 0 too
+WINP:   .res 2
+XS:     .res 2                  ; bcopy
+XD:     .res 2
+XN:     .res 2
+XH:     .res 2
+XDIR:   .res 1
+ZSF:    .res 1                  ; 1: ZSV has the zero page's bytes
+ZSV:    .res 33
+.endif
 SRC:

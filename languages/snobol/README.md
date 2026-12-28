@@ -1,12 +1,12 @@
 # RUN64 SNOBOL 0.01
 
-A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`): text and patterns. The editor of the other languages; `.SNO` text files. How to use it: [manual.md](manual.md). The design, what is built and what comes next: [docs/SNOBOL.md](../../docs/SNOBOL.md).
+A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`; for the C128's own mode `SNOBOL128`): text and patterns. The editor of the other languages; `.SNO` text files. How to use it: [manual.md](manual.md). The design, what is built and what comes next: [docs/SNOBOL.md](../../docs/SNOBOL.md).
 
 | File | |
 | --- | --- |
 | `snobol.asm` | the compiler of statements, the functions, the matcher, the collector, files |
-| `sbuild.py` | builds `snobol.r64` and `build.lbl` with `../rt.asm` and `../comp.asm`'s editor (both read, not changed); the lists of codes, functions, keywords and commands; HELP; the assembler's short forms (`@NAME`, `.err`, `.movw` ...); `python3 sbuild.py FILE` keeps the joined source |
-| `stest.py`, `tests.py`, `extest.py`, `tests_run64.py` | the simulator's harness; the tests, by part (`python3 tests.py patterns heap`; run them side by side, all of them take minutes); what the examples must print; what is given back at EXIT |
+| `sbuild.py` | builds `snobol.r64` and `build.lbl` with `../rt.asm` and `../comp.asm`'s editor (both read, not changed); the lists of codes, functions, keywords and commands; HELP; the assembler's short forms (`@NAME`, `.err`, `.movw` ...); `python3 sbuild.py FILE` keeps the joined source; `python3 sbuild.py c128` builds `snobol128.prg` and `build128.lbl` |
+| `stest.py`, `tests.py`, `extest.py`, `tests_run64.py` | the simulator's harness; the tests, by part (`python3 tests.py patterns heap`; run them side by side, all of them take minutes; `python3 tests.py c128 PART`: the same on SNOBOL128 in a C128's memory, and `bank`, its own); what the examples must print; what is given back at EXIT |
 | `examples/` | HELLO, WORDS, ROT13, PALIN, DATES, NUMBERED, HANOI (recursion), CALC (sums with brackets: `BAL`, `ARBNO`, a function), CIPHER (a secret alphabet from a word), DIRLIST (the directory, blocks by type), MAIL (addresses in a text, by a `REGEX`), CHAT (it turns what you say round and asks), CAVE (a small adventure), TREE (words sorted in a tree of records: `DATA`), DESK (a calculator: `EVAL`) |
 
 ## How it works
@@ -36,3 +36,22 @@ A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`): text and pat
 | variables, the two stacks | to $80EB |
 | the source, its code, the heap, up; the variables, down | $80EB-$BF00, 15,892 bytes |
 | LOAD's buffer | $B000-$BEFF (the variables go) |
+
+## SNOBOL128
+
+The same source for the C128's own mode ([../README.md](../README.md), "C128 mode"), on the screen it is started on, 40 or 80 columns. 28,188 bytes, 111 blocks.
+
+| Memory | |
+| --- | --- |
+| the runtime and the editor | $1C01-$3FAD |
+| SNOBOL | to $8A1B |
+| the source, or the program: its code, the heap, the variables | $8A1B-$BF00, 13,540 bytes for each |
+| the matcher's stack; LOAD's and SAVE's buffer; the part of the source being compiled; names | $1300-$1BDD |
+| the other variables | $C000-$C6E5, the KERNAL's ROM out but in its calls (`../gates.py`) |
+| bank 1 | the source $4000-, what the source covers of the program $8000- |
+
+- **The source and the program take turns** in the same room (`SWP`; `srcin`, `progin` in `snobol.asm`). `RUN` puts the source into bank 1 and compiles it from there, 2 KB at a time (`wslide`).
+- **The variables stay after a run** as on the C64: when the editor needs the source (`LIST`, a line typed, `SAVE`), the part of the program it will cover goes to bank 1 first, and comes back with the next statement typed. 0.3 s each way with 8 KB of source, nothing while neither changes.
+- **The copy loop** needs memory both banks see: $30-$50, kept meanwhile and put back, also after RUN/STOP + RESTORE in the middle (`ZSF`).
+- **`RUN"NAME"`**: the source waits in bank 1, its length and the file's name before it.
+- **SAVE's buffer** must not be at $C000: the languages' CHROUT hook reads it with the KERNAL's ROM in.

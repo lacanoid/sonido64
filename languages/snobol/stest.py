@@ -1,4 +1,5 @@
-"""SNOBOL in the simulator (../sim.py): lines typed, the text back"""
+"""SNOBOL in the simulator (../sim.py): lines typed, the text back. With
+C128=1 in the environment: SNOBOL128, in a C128's memory (class C128)"""
 import os, sys, fnmatch, random
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
@@ -6,9 +7,14 @@ sys.path.append(os.path.join(D, '..', 'aljabr'))
 import mpushim
 mpushim.install()                       # (py65's stand-in, when it is not installed)
 import sim
-from sim import C64, Disk, sys_address
-PRG = open(os.path.join(D, 'snobol.r64'), 'rb').read()
-SYM = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(os.path.join(D, 'build.lbl'))}
+from sim import C64, Disk
+M128 = os.environ.get('C128') == '1'
+BASE = 0x1C01 if M128 else 0x0801
+PRG = open(os.path.join(D, 'snobol128.prg' if M128 else 'snobol.r64'), 'rb').read()
+SYM = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(os.path.join(D, 'build128.lbl' if M128 else 'build.lbl'))}
+if M128:
+    sim.DONE = 0xFF80                   # ($FF00 is the MMU's)
+    sim.K['SETBNK'] = 0xFF68
 
 
 class Machine(C64):
@@ -61,8 +67,71 @@ class Machine(C64):
         return C64.do_open(self)
 
 
+class View:
+    """the C128's memory as its CPU sees it: the MMU's configuration ($FF00),
+    bank 0 (ram, the sim's own) and bank 1, the ROMs a wrong opcode"""
+    def __init__(self, ram):
+        self.ram, self.bank1, self.cr = ram, bytearray(65536), 0
+
+    def ram_at(self, a):
+        return self.bank1 if self.cr & 0x40 and a >= 0x400 else self.ram
+
+    def __getitem__(self, a):
+        cr = self.cr
+        if a < 0x4000:
+            return (self.bank1 if cr & 0x40 and a >= 0x400 else self.ram)[a]
+        if a < 0xC000:
+            if (cr >> 1 & 1 if a < 0x8000 else cr >> 2 & 3) != (1 if a < 0x8000 else 3):
+                return 2
+        elif 0xD000 <= a < 0xE000 and not cr & 1:
+            return 0x80 if a == 0xD600 else self.ram[a]         # (the VDC: ready)
+        elif 0xFF00 <= a < 0xFF05:
+            return cr if a == 0xFF00 else self.ram[a]
+        elif not cr & 0x30:
+            return 2
+        return self.ram_at(a)[a]
+
+    def __setitem__(self, a, v):
+        if a == 0xFF00:
+            self.cr = v
+        elif 0xD000 <= a < 0xE000 and not self.cr & 1:
+            self.ram[a] = v
+        else:
+            self.ram_at(a)[a] = v
+
+
+class C128(Machine):
+    def __init__(self, lines, *a, **k):
+        Machine.__init__(self, lines, *a, **k)
+        self.mem = bytearray(self.mem)
+        self.view = View(self.mem)
+        self.mpu.memory = self.mpu.m = self.view
+        self.keyd()
+        self.mem[0x0D] = self.mem[0x0B]                 # COUNT
+        self.mem[0xD7] = 0x80 if os.environ.get('COLS') == '80' else 0
+        self.mem[0xD0], self.mem[0xC6] = 1, 1           # NDX (fkwait: a key is there)
+
+    def keyd(self):
+        C64.keyd(self)
+        self.mem[0x034A] = self.mem[0x0277]
+        self.mem[0xD0] = 1
+
+    def trap(self, pc):
+        assert pc == sim.DONE or not self.view.cr & 0xF0, 'the KERNAL called at %04X, its ROM out' % pc
+        if pc in (0xFFC0, 0xFFD5, 0xFFD8) and self.mem[0xB7]:
+            a = self.mem[0xBB] | self.mem[0xBC] << 8
+            assert a + self.mem[0xB7] <= 0xC000, 'a name at %04X' % a
+        self.mem[0xD0] = 1
+        return Machine.trap(self, pc)
+
+
 def w(c, name):
     return c.mem[SYM[name]] | c.mem[SYM[name] + 1] << 8
+
+
+def sys_address(prg):
+    i = prg.index(b'\x9E')              # (SNOBOL128: line 9, the guard, before it)
+    return int(prg[i + 1:prg.index(b'\0', i)])
 
 
 runs = 0
@@ -72,15 +141,20 @@ def junk(c, seed):
     """what a C64 may have at the start: anything in the free RAM and in the zero
     page's free part, the clock at any time (the simulator has zeros)"""
     rnd = random.Random(seed)
-    end = 0x801 + len(PRG) - 2
-    for a, b in ((0x02, 0x0B), (0x0C, 0x90), (0x02A7, 0x0300), (end, 0xBF00), (0xC000, 0xCC00)):
+    end = BASE + len(PRG) - 2
+    if M128:
+        c.view.bank1[:] = rnd.randbytes(65536)
+        areas = ((0x02, 0x0D), (0x0E, 0x90), (0x1300, 0x1C00), (end, 0xBF00), (0xC000, 0xD000))
+    else:
+        areas = ((0x02, 0x0B), (0x0C, 0x90), (0x02A7, 0x0300), (end, 0xBF00), (0xC000, 0xCC00))
+    for a, b in areas:
         c.mem[a:b] = rnd.randbytes(b - a)
     c.mem[0xA0:0xA3] = (rnd.randrange(5184000) | 1).to_bytes(3, 'big')
 
 
 def run(lines, keys=(), disk=None, args=None, steps=40_000_000, stop=0, before=None):
     d = disk if isinstance(disk, Disk) else Disk({} if disk is None else disk)
-    c = Machine(lines, keys, d, args, max_steps=steps)
+    c = (C128 if M128 else Machine)(lines, keys, d, args, max_steps=steps)
     c.stop = stop
     c.load_prg(PRG)
     global runs
