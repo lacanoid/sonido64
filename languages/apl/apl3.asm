@@ -68,7 +68,7 @@ fi4:    LDA FIK
         JSR stev
         JSR nextep
         JMP fi2
-fi9:    RTS
+fi9:    JMP narrow              ; (0.24: up to 255 a byte each)
 ; RHO A: the shape
 f_shape: LDY #1
         LDA (AR),Y
@@ -794,7 +794,7 @@ pc2:    LDA ctxvars,X
         LDY PCY
         INX
         INX
-        CPX #30
+        CPX #ctxend-ctxvars
         BNE pc2
         INC FRM
         RTS
@@ -814,7 +814,7 @@ pp2:    LDA ctxvars,X
         STA (Z0),Y
         INX
         INX
-        CPX #30
+        CPX #ctxend-ctxvars
         BNE pp2
         RTS
 frptr:  LDA #0                  ; Z5 = FRAMES + 16*FRM, PCK = 0
@@ -838,6 +838,10 @@ frptr:  LDA #0                  ; Z5 = FRAMES + 16*FRM, PCK = 0
         RTS
 
 ctxvars: .word TB,TB+1,TI,TEND,FULL,SEND,SCOL,LASTV,LASTV+1,LOCBASE,CURDFN,CURDFN+1,CURDL,CALLTOP,CALLTOP+1
+.ifdef C128
+        .word CURFN
+.endif
+ctxend:
 chkdeep: JSR aerr
         .byte "DEPTH ERROR",0
 ; A IOTA B: where each of B is first found in A (1 + the length if not)
@@ -924,7 +928,15 @@ f_member: LDA AL
         PLA
         STA AR
         JSR cntal
-        JSR likear
+        JSR cntar               ; (0.24) 16 or more answers: a byte each, as
+        LDY #3                  ;  narrow makes them, but made so at once
+        CPX #0
+        BNE fme0
+        CMP #NARROWMIN
+        BCS fme0
+        LDY #0
+fme0:   STY NT
+        JSR likearn
         JSR datav
         JSR datar
         JSR cntar
@@ -935,11 +947,22 @@ fme1:   LDA SCNT
 fme2:   JSR findin
         LDA #0
         ROL
+        TAX
+        LDY #0
+        LDA (AV),Y
+        BEQ fme3
+        TXA
+        STA (EP),Y
+        INC EP
+        BNE fme4
+        INC EP+1
+        BNE fme4
+fme3:   TXA
         LDX #0
         JSR ldint
         JSR stev
         JSR nextep
-        JSR nexte2
+fme4:   JSR nexte2
         JSR decscnt
         JMP fme1
 ; A WITHOUT B: the elements of A that are not in B
@@ -1524,6 +1547,11 @@ calldfn: JSR spill
         LDY #1
         LDA (FP),Y
         STA CURDL
+.ifdef C128
+        LDY #4
+        LDA (FP),Y
+        STA CURFN
+.endif
         LDA SYMN
         STA LOCBASE
         INC DEPTH
@@ -1989,7 +2017,40 @@ tt6:    SEC                     ; the shift: TTS - TDS
         LDA #1
         STA NL
         JSR newsym
-tt8:    LDA TFT                 ; the function's body: its tokens
+tt8:
+.ifdef C128
+        LDA TSELF               ; another global function: its text brought in
+        BNE tt8d                ;  after the arguments
+        LDA TFL
+        BEQ tt8c
+        LDA #0
+        STA CURFN
+        BEQ tt8d
+tt8c:   LDA TFT
+        STA CURFN
+        SEC
+        SBC #1
+        JSR symptr
+        LDY #16
+        LDA (SYMP),Y
+        STA AV
+        INY
+        LDA (SYMP),Y
+        STA AV+1
+        JSR farget
+        LDY #6
+        LDA (AV),Y
+        STA TFL
+        CLC
+        LDA AV
+        ADC #8
+        STA TFT
+        LDA AV+1
+        ADC #0
+        STA TFT+1
+tt8d:
+.endif
+        LDA TFT                 ; the function's body: its tokens
         STA CURDFN
         STA XT
         LDA TFT+1
@@ -2023,17 +2084,43 @@ tt9:    LDA XS1
 tailfn: JSR tkat
         CMP #TT_DEL
         BNE tf2
-        LDA CURDFN
+tf1:    LDA CURDFN
         STA TFT
         LDA CURDFN+1
         STA TFT+1
         LDA CURDL
         STA TFL
+.ifdef C128
+        JMP tf6                 ; (its text may be in this call's part: a text
+.else                           ;  brought in by tt8c; it stays)
         JMP tf5
+.endif
 tf2:    CMP #TT_NAME
+.ifdef C128
+        BNE tf3a
+.else
         BNE tf9
+.endif
         JSR isfunc
         BCC tf9
+.ifdef C128
+        LDY #18                 ; a global function: not brought in yet (TFL 0,
+        LDA (SYMP),Y            ;  TFT its name + 1); this one itself: as DEL
+        CMP #3
+        BNE tf3
+        LDX SYMI
+        INX
+        CPX CURFN
+        BEQ tf1
+        STX TFT
+        LDA #0
+        STA TFT+1
+        STA TFL
+        BEQ tf6
+tf3a:   CLC
+        RTS
+tf3:
+.endif
         JSR tkat
         JSR tkinfo
         LDA XT
@@ -2997,11 +3084,13 @@ execline: TSX
         STA DEPTH
         STA LOCBASE
         JSR droplocals
+.ifndef C128
         ; the workspace gathered when it is three quarters full
         LDA VTOP+1
         CMP #>VCOMPACT
         BCC el0
         JSR compact
+.endif
 el0:    JSR tokenize
         LDA TEND
         STA FULL

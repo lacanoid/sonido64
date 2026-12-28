@@ -640,7 +640,7 @@ symval: LDY #16                 ; SYMP's array -> Z0
         INY                     ; in bank 1: a copy at the arena's start
         LDA (SYMP),Y            ;  (only between lines)
         CMP #2
-        BNE svl9
+        BCC svl9
         LDA #<ARENA
         STA TTOP
         LDA #>ARENA
@@ -1379,7 +1379,10 @@ sv1:    JSR open15
         LDA #2
         JSR CLOSE
         JMP derr
-sv2:    JSR compact
+sv2:
+.ifndef C128
+        JSR compact
+.endif
         LDX #2
         JSR CHKOUT
         LDA #0
@@ -1813,7 +1816,10 @@ c_make: JSR needname
         JSR rt_prs
         .byte "NO ",C_QUAD,"LX: NOTHING TO RUN",13,0
         RTS
-mk_1:   JSR compact
+mk_1:
+.ifndef C128
+        JSR compact
+.endif
         JSR mkscr
         JSR dstatus
         LDA DSC

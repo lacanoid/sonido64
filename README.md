@@ -123,6 +123,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- APL is faster
+- APL128 keeps functions' texts in bank 1
 - ORDER, a benchmark APL does well
 - BALLS: gravity both ways
 - LISSAJOUS: up to 32 balls, up to 24 voices

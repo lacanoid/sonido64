@@ -300,6 +300,7 @@ if2:    CMP #TT_NAME
         LDA (SYMP),Y
         CMP #2
         BEQ if0
+        BCS if1                 ; (3: a function's text there)
 .endif
         LDY #16
         LDA (SYMP),Y
@@ -337,6 +338,11 @@ mkfunc: STA MKK
         PLA
         DEY
         STA (AP),Y
+.ifdef C128
+        LDY #4                  ; its name + 1, when it is a global one
+        LDA #0
+        STA (AP),Y
+.endif
         LDA AP
         STA FP
         LDA AP+1
@@ -407,6 +413,11 @@ pf5a:   INC TI
         LDA #K_DFN
         LDX CURDL
         JSR mkfunc
+.ifdef C128
+        LDA CURFN
+        LDY #4
+        STA (FP),Y
+.endif
         JMP pfops
 pf6:    CMP #TT_SYS
         BNE pf7
@@ -437,6 +448,18 @@ pf7:    JSR tkinfo              ; a name bound to a function
         TAX
         LDA #K_DFN
         JSR mkfunc
+.ifdef C128
+        LDY #18
+        LDA (SYMP),Y
+        CMP #3
+        BNE pf8
+        LDX SYMI
+        INX
+        TXA
+        LDY #4
+        STA (FP),Y
+pf8:
+.endif
 ; the operators that follow: / reduce, \ scan, . g inner product
 pfops:  JSR tkat
         CMP #TT_SLASH
@@ -1629,7 +1652,7 @@ fdo1:   CMP #0
         RTS
 fdo9:   SEC
         RTS
-fopt:   .word fo_add,fo_sub,fo_mul,0,fo_max,fo_min,0,0
+fopt:   .word fo_add,fo_sub,fo_mul,0,fo_max,fo_min,fo_res,0
         .word 0,0,0,0,fo_eq,fo_ne,fo_lt,fo_le
         .word fo_gt,fo_ge,fo_and,fo_or
 fo_add: CLC
@@ -1681,6 +1704,25 @@ fo_min: LDA FSL
         CMP FSR
         BCC fo_l
         LDA FSR
+        CLC
+        RTS
+fo_res: LDA FSL                 ; (0.24) A|B: what is left of B (X free: FVX)
+        BNE for1
+        LDA FSR
+        CLC
+        RTS
+for1:   LDA FSR                 ; (FSR itself kept: it may be one number for all)
+        STA RA
+        LDA #0
+        LDX #8
+for2:   ASL RA
+        ROL
+        BCS for3
+        CMP FSL
+        BCC for4
+for3:   SBC FSL
+for4:   DEX
+        BNE for2
         CLC
         RTS
 fo_eq:  LDA FSL
@@ -1912,7 +1954,55 @@ sgnrb:  LDA RB+3
         RTS
 ; the floor of RA (a whole number at scale 0)
 floor:  LDA RA+4
-        BEQ fl9
+        BNE fl00
+        RTS
+fl00:   CMP #5
+        BCS fl0
+        LDX RA+3
+        BMI fl0
+        TAX                     ; (0.24) not negative, up to 4 decimals: divided
+        LDA #0                  ;  by 10 to 10000 at once, what is left dropped
+        STA RA+4
+        STA RR
+        STA RR+1
+        LDA p10l-1,X
+        STA RT
+        LDA p10h-1,X
+        STA RT+1
+        LDX #32
+        LDA RA+3                ; (a high byte of 0: 8 steps less)
+        BNE flq1
+        LDA RA+2
+        STA RA+3
+        LDA RA+1
+        STA RA+2
+        LDA RA
+        STA RA+1
+        LDX #24
+        LDA #0
+        STA RA
+flq1:   ASL RA
+        ROL RA+1
+        ROL RA+2
+        ROL RA+3
+        ROL RR
+        ROL RR+1
+        LDA RR
+        CMP RT
+        LDA RR+1
+        SBC RT+1
+        BCC flq2
+        STA RR+1
+        LDA RR
+        SBC RT
+        STA RR
+        INC RA
+flq2:   DEX
+        BNE flq1
+        RTS
+p10l:   .byte <10,<100,<1000,<10000
+p10h:   .byte >10,>100,>1000,>10000
+fl0:
         LDX #4
 fl1:    LDA RA,X
         STA FL0,X
@@ -2135,9 +2225,39 @@ dyo2:   LDA SCODE
         LDA doptab+1,X
         STA JV+1
         JMP (JV)
-doptab: .word opadd,opsub,opmul,d_div,d_max,d_min,d_res,d_pow
+doptab: .word opadd,opsub,d_mul,d_div,d_max,d_min,d_res,d_pow
         .word domerr,domerr,domerr,domerr,d_eq,d_ne,d_lt,d_le
         .word d_gt,d_ge,d_and,d_or
+; (0.24) A times B: whole numbers, one 0-255, the other 0-65535: 8 steps
+d_mul:  LDA RA+4
+        ORA RB+4
+        ORA RA+2
+        ORA RA+3
+        ORA RB+2
+        ORA RB+3
+        BNE dmq9
+        LDA RB+1
+        BEQ dmq0
+        LDA RA+1
+        BNE dmq9
+        JSR swapab
+dmq0:   LDX #8
+        LSR RB
+dmq1:   BCC dmq2
+        CLC
+        LDA RB+1
+        ADC RA
+        STA RB+1
+        LDA RB+2
+        ADC RA+1
+        STA RB+2
+dmq2:   ROR RB+2
+        ROR RB+1
+        ROR RB
+        DEX
+        BNE dmq1
+        JMP copyba
+dmq9:   JMP opmul
 d_div:  JSR sgnrb
         BNE dd1
         JSR sgnra
@@ -2148,7 +2268,33 @@ dd0:    LDA #1                  ; 0 divided by 0 is 1
         JMP ldint
 dd1:    JMP opdiv
 ; compare RA with RB: A = -1 0 1 (both kept)
-cmpab:  LDX #4
+cmpab:  LDA RA+4                ; (0.24) the same scale: as they are
+        CMP RB+4
+        BNE cm0
+        LDX #3
+cmq1:   LDA RA,X
+        CMP RB,X
+        BNE cmq2
+        DEX
+        BPL cmq1
+        LDA #0
+        RTS
+cmq2:   LDA RA
+        CMP RB
+        LDA RA+1
+        SBC RB+1
+        LDA RA+2
+        SBC RB+2
+        LDA RA+3
+        SBC RB+3
+        BVC cmq3
+        EOR #$80
+cmq3:   BMI cmq4
+        LDA #1
+        RTS
+cmq4:   LDA #$FF
+        RTS
+cm0:    LDX #4
 cm1:    LDA RA,X
         STA DA,X
         LDA RB,X
@@ -2231,10 +2377,37 @@ ba2:    LDA DB,X
         BPL ba2
         JMP boolra
 ; A|B: B - A*floor(B/A)  (A is RA, B is RB)
+; (0.24) whole numbers, A 1-255 and B 0-65535: 8 or 16 steps in place of a
+; division to 4 decimals and a product
 d_res:  JSR sgnra
         BNE drs1
         JMP copyba
-drs1:   LDX #4
+drs1:   LDA RA+4
+        ORA RB+4
+        ORA RA+1
+        ORA RA+2
+        ORA RA+3
+        ORA RB+2
+        ORA RB+3
+        BNE drs1a
+        LDX #16
+        LDY RB+1
+        BNE drq1
+        LDY RB
+        STY RB+1
+        LDX #8
+drq1:   ASL RB
+        ROL RB+1
+        ROL
+        BCS drq2
+        CMP RA
+        BCC drq3
+drq2:   SBC RA
+drq3:   DEX
+        BNE drq1
+        STA RA
+        RTS
+drs1a:  LDX #4
 drs2:   LDA RA,X
         STA DA,X
         LDA RB,X

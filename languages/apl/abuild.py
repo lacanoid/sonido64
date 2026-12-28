@@ -301,3 +301,4 @@ if __name__ == '__main__':
         'APL128' if c128 else 'APL.R64', len(prg), (len(prg) + 253) // 254, fbuild.BASE, s['codeend'], s['SYMS'], s['VBASE'], VEND, ARENA, ARENAEND, BSSORG, s['BSSEND']))
     assert s['BSSEND'] <= 0xC000 - 16          # (SHKEEP)
     assert not c128 or s['LOWEND'] <= 0x1C00
+    assert s['VBASE'] >> 8 < VEND >> 8          # (shback's check)

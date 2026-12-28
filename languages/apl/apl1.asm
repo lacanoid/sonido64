@@ -584,7 +584,7 @@ gv1:    LDY #16
         INY                     ; in bank 1: a copy in the arena
         LDA (SYMP),Y
         CMP #2
-        BNE gv9
+        BCC gv9
         JMP farget
 gv9:
 .endif
@@ -679,13 +679,10 @@ sg2:    LDA SYMN
         PLA
 sg3:    STA SYMI
 .ifdef C128
-        LDY #0                  ; data goes to bank 1, a function's text stays
-        LDA (AV),Y
-        CMP #2
-        BEQ sg3a
-        JMP farset
-sg3a:
-.endif
+        JMP farset              ; (0.24: functions' texts too)
+sg8:    JSR erasesym            ; (0.20) the name gone, not left on a block
+        JMP wsfull              ;  freed or in the arena (later: garbage)
+.else
         ; a block: owner, -, size (2), the array
         LDA AV
         STA Z0
@@ -752,16 +749,12 @@ sg4:    LDY #0
         INY
         LDA SGP+1
         STA (SYMP),Y
-.ifdef C128
-        INY                     ; (it may have been in bank 1)
-        LDA #0
-        STA (SYMP),Y
-.endif
         LDA Z1
         STA VTOP
         LDA Z1+1
         STA VTOP+1
         RTS
+.endif
 blkof:  SEC                     ; Z0: an array in the workspace -> its block
         LDA Z0
         SBC #4
@@ -782,6 +775,7 @@ arrsize: JSR cntof
         BCC as1
         INX
 as1:    RTS
+.ifndef C128
 ; the workspace's memory gathered (only between statements)
 compact: LDA #<VBASE
         STA MS
@@ -857,11 +851,13 @@ cp9:    LDA MD
         LDA MD+1
         STA VTOP+1
         RTS
+.endif
 .ifdef C128
 ; ---------------- the workspace's data in bank 1 (C128; docs/C128.md) ----------------
-; A global's array (not a function's text) lives in bank 1, $0400-$BFFF,
-; in blocks as the workspace's (owner, -, size, the array), its name's
-; flag 2. It is copied into the arena when it is used, so nothing points
+; A global's array lives in bank 1, $0400-$BFFF, in blocks as the C64's
+; workspace has (owner, -, size, the array), its name's flag 2, or 3 (0.24)
+; for a function's text. It is copied into the arena when it is used (a
+; text: at a call, CURFN its name + 1), so nothing points
 ; into bank 1 but the names: it can be gathered at any time (fcompact).
 ; The copying is a loop in the zero page (the common RAM both banks see).
 FZ   = $31              ; the copy loop's place (FZ+1 the source's
@@ -929,7 +925,7 @@ blkown: PHA
         LDY #18
         LDA (SYMP),Y
         CMP #2
-        BEQ bkf1
+        BCS bkf1
         PLA
         LDY #0
         STA (Z0),Y
@@ -1059,8 +1055,14 @@ fs_1:   LDA SYMI
         INY
         LDA FTMP+1
         STA (SYMP),Y
-        INY
-        LDA #2
+        LDX #2                  ; the flag: data, or a function's text
+        LDY #0
+        LDA (AV),Y
+        CMP #2
+        BNE fs_2
+        INX
+fs_2:   LDY #18
+        TXA
         STA (SYMP),Y
         CLC
         LDA FVTOP
