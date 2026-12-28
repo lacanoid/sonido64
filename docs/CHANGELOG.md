@@ -3,6 +3,7 @@
 By release, newest first. The README shows the last three as headlines, written from here by `make docindex` (`tools/changelog.py`).
 
 ## 0.86 (in progress)
+- **SNOBOL, step 4, the C64's half**: `EVAL` and `CODE` (a text run as a program), records with `DATA`, a regex's groups into an array (`REGEX(P,.G)`), `&ARG` from CLI and `RUN"NAME" ARGS`; examples TREE and DESK. `DUPL` of a number fixed. 15,892 bytes free.
 
 - **SNOBOL, step 2** (still 0.01): the whole set of patterns (`ARB ARBNO BAL FENCE FAIL ABORT SUCCEED`; `$` and `@` give a value at once; `*X` is looked up during the match, so a pattern can use itself), places in arrays and tables after `.` and `$`, functions of your own with `DEFINE`, `RETURN` and `FRETURN`, as deep as memory allows, `TIME()`. Examples: CALC, HANOI; the benchmark TEXT.
 - **MULANG, step 1** ([docs/MULANG.md](MULANG.md)): a language for music, after Tunecraft by zocky; `tools/mulang.py` makes `.MID` files of it. Five tunes on the MIDI disk, folder MULANG.

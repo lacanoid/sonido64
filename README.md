@@ -122,6 +122,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ### 0.86 (in progress)
+- SNOBOL, step 4, the C64's half
 
 - SNOBOL, step 2
 - MULANG, step 1

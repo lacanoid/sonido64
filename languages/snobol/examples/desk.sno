@@ -1,0 +1,11 @@
+* DESK: a calculator: EVAL does the sum. X = 2 * 7 keeps it as X
+        OUTPUT = 'A SUM, OR X = A SUM; A . ALONE ENDS'
+        OUTPUT = 'LAST IS THE LAST ANSWER'
+LOOP    S = TRIM(INPUT)                         :F(END)
+        NAME = 'LAST'
+        S POS(0) SPAN(&UCASE) . NAME (' = ' | '=') =
+        LAST = EVAL(S)                          :F(BAD)
+        $NAME = LAST
+        OUTPUT = NAME ' = ' LAST                :(LOOP)
+BAD     OUTPUT = 'I CANNOT WORK THAT OUT.'      :(LOOP)
+END

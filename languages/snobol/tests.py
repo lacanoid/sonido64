@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """RUN64 SNOBOL in the simulator (stest.py). python3 tests.py [PART ...]:
-lines sums texts tests patterns more fuzz fuzz2 dots calls gotos errors tables heap files
-editor time engine regex dir examples (all when none is given). fuzz and sums compare with Python."""
+lines sums texts tests patterns more fuzz fuzz2 dots calls gotos errors tables heap memory files
+editor time engine regex dir evals records args examples (all when none is given). fuzz and sums compare with Python."""
 import sys, os, random, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
@@ -94,7 +94,7 @@ def t_sums():
 
 
 def t_texts():
-    each('texts', [
+    each('texts', [out('DUPL(1,3)', '111'), out('SIZE(DUPL(12,2500))', '5000'), 
         out("SIZE('') SIZE('ABC') SIZE(-12)", '033'), out("DUPL('AB',3) DUPL('X',0) DUPL('',9) '.'", 'ABABAB.'), out("DUPL('A',-1)", 'FAILED'),
         out("REPLACE('BANANA','AN','OX')", 'BOXOXO'), out("REPLACE('ABC','AA','XY')", 'YBC'), out("REPLACE('ABC','A','XY')", 'FAILED'),
         out("REPLACE('','A','B') '.'", '.'), out("TRIM('  A B   ') '.' TRIM('   ') '.' TRIM('') '.'", '  A B...'),
@@ -432,7 +432,7 @@ def t_errors():
                       ([" X = 'A'B"], 'A BLANK IS MISSING IN 10'), ([' X = FOO(1)'], 'NO SUCH FUNCTION: FOO IN 10'), ([' &FOO = 1'], 'NO SUCH KEYWORD: FOO IN 10'),
                       (['L X = 1', 'L X = 2'], 'LABEL TWICE: L IN 20'), ([' X = 1 = 2'], 'SYNTAX IN 10'), ([' X :S(A'], 'SYNTAX IN 10'), ([' X :X(A)'], 'SYNTAX IN 10'),
                       ([' X = 1', ' X = X + LEN(1)'], 'ILLEGAL TYPE IN 20'), ([' X A = 1 :S(L)T(L)'], 'SYNTAX IN 10'), ([' ' + 'A' * 25 + ' = 1'], 'NAME TOO LONG IN 10'),
-                      ([' X = A @Y@Z'], 'SYNTAX IN 10'), ([' X = *'], 'SYNTAX IN 10'), ([' X = A @ B'], 'SYNTAX IN 10'), ([' X = @1'], 'NOT A VARIABLE IN 10'), ([' X = A $ 1'], 'NOT A VARIABLE IN 10'), ([' FOO(1) = 2'], 'NOT A VARIABLE IN 10'), ([' X = Y<1>'], 'NOT AN ARRAY OR A TABLE IN 10'), ([' X = ' + '(' * 60 + '1'], 'TOO COMPLEX IN 10'), ([' X = - 1'], 'SYNTAX IN 10'),
+                      ([' X = A @Y@Z'], 'SYNTAX IN 10'), ([' X = *'], 'SYNTAX IN 10'), ([' X = A @ B'], 'SYNTAX IN 10'), ([' X = @1'], 'NOT A VARIABLE IN 10'), ([' X = A $ 1'], 'NOT A VARIABLE IN 10'), ([' FOO(1) = 2'], 'NO SUCH FUNCTION: FOO IN 10'), ([" DEFINE('F(X)') :(G)", 'F F = X :(RETURN)', 'G F(1) = 2'], 'NOT A VARIABLE IN 30'), ([' SIZE(1) = 2'], 'NOT A VARIABLE IN 10'), ([' X = Y<1>'], 'NOT AN ARRAY OR A TABLE IN 10'), ([' X = ' + '(' * 60 + '1'], 'TOO COMPLEX IN 10'), ([' X = - 1'], 'SYNTAX IN 10'),
                       ([' ; = 1'], 'TWO BLANKS BEFORE A STATEMENT IN 10'), (['+ X'], 'SYNTAX IN 10'), ([' &UCASE = 1'], 'NOT A VARIABLE IN 10')]:
         t, c = prog(src)
         check('error %s' % src, t.startswith('?' + want + '\n'), t)
@@ -465,20 +465,26 @@ def t_heap():
     t_calls(before=collect_always)
     t_fuzz2(60, 78, before=collect_always)
     t_regex(before=collect_always)
+    t_evals(before=collect_always)
+    t_records(before=collect_always)
+    t_memory()
+
+
+def t_memory():
     words = 'THE CAT AND THE DOG AND THE BIRD THE END'
     src = [" T = TABLE()", " P = BREAK(&UCASE) SPAN(&UCASE) . W", 'L N = N + 1', " S = '%s'" % words, 'M S P = :F(NX)', ' T<W> = T<W> + 1 :(M)', 'NX LT(N,%d) :S(L)',
            " A = CONVERT(T,'ARRAY')", 'O I = I + 1', " OUTPUT = A<I,1> '=' A<I,2> :S(O)", 'END']
     want = lambda n: ''.join('%s=%d\n' % (k, words.split().count(k) * n) for k in dict.fromkeys(words.split()))
     t, c = prog([l % 3 if '%d' in l else l for l in src], before=collect_always)
     check('words, a collection each time', t == want(3), t)
-    t, c = prog([l % 40 if '%d' in l else l for l in [" X = DUPL('A',6500)", " Y = X 'B'", ' Z = ARRAY(500,7)', '* '] + src], steps=300_000_000)
+    t, c = prog([l % 40 if '%d' in l else l for l in [" X = DUPL('A',5500)", " Y = X 'B'", ' Z = ARRAY(500,7)', '* '] + src], steps=300_000_000)
     check('words, collections by themselves', t == want(40) and w(c, 'GCN') > 1, (t, w(c, 'GCN'), c.halt))
-    t, c = prog(['L A = A DUPL("X",100) :(L)'], ['OUTPUT = SIZE(A)', 'BYE'])
-    check('&MAXLNGTH in a loop', t.startswith('?TEXT TOO LONG IN 10\n') and '\n8100\n' in t, t)
-    t, c = prog([' T = TABLE()', 'L I = I + 1', ' T<I> = DUPL("X",1000) :(L)'], ['OUTPUT = I SIZE(T<3>)', 'T =', "X = DUPL('A',8000)", "OUTPUT = SIZE(X)", 'BYE'])
-    check('full: told, then room again', t.startswith('?OUT OF MEMORY IN 30\n') and re.search(r'\n1[5-9]1000\n', t) and '\n8000\n' in t, t)
+    t, c = prog([' &MAXLNGTH = 6000', 'L A = A DUPL("X",100) :(L)'], ['OUTPUT = SIZE(A)', 'BYE'])
+    check('&MAXLNGTH in a loop', t.startswith('?TEXT TOO LONG IN 20\n') and '\n6000\n' in t, t)
+    t, c = prog([' T = TABLE()', 'L I = I + 1', ' T<I> = DUPL("X",900) :(L)'], ['OUTPUT = I SIZE(T<3>)', 'T =', "X = DUPL('A',8000)", "OUTPUT = SIZE(X)", 'BYE'])
+    check('full: told, then room again', t.startswith('?OUT OF MEMORY IN 30\n') and re.search(r'\n1[5-9]900\n', t) and '\n8000\n' in t, t)
     t, c = prog(['L I = I + 1', ' $("V" I) = I :(L)'], ['OUTPUT = V9 I', 'BYE'], steps=200_000_000)
-    check('full of variables', '?OUT OF MEMORY IN 20\n' in t and re.search(r'\n9\d{4}\n', t), t)
+    check('full of variables', '?OUT OF MEMORY IN 20\n' in t and re.search(r'\n9\d{3,4}\n', t), t)
 
 
 def t_files():
@@ -619,6 +625,10 @@ def t_regex(**kw):
         (["L = DUPL('A',300) '12' DUPL('B',300)", r"L REGEX('\bA')", r"L 'A' REGEX('^A')"], 'FAILED'), (['L Q . X @N', 'OUTPUT = X "," N'], '12,302'), ("L REGEX('B*')", ''), ("L POS(302) REGEX('B*')", '?MATCH TOO DEEP'), (r"L POS(302) REGEX('(B{60})\1\1\1B{13}')", '?TEXT TOO LONG'), (r"L POS(302) REGEX('(B{60})\1\1\1B{12}')", ''), ("L POS(500) REGEX('B*$')", ''),
         (["L POS(1) REGEX('A{3}') @N", 'OUTPUT = N'], '4'), (["K = '[0-9]'", "'A7' REGEX(*K) . X", 'OUTPUT = X'], '7'),
         ('&MATCHLIMIT = 512', ''), ("DUPL('A',60) POS(0) REGEX('A*A*A*B')", '?MATCH TOO LONG'), ("DUPL('A',200) REGEX('B')", 'FAILED'), ('&MATCHLIMIT = 0', ''), ("'A' REGEX('A')", '?MATCH TOO LONG'), ('&MATCHLIMIT = 20000', ''), ("'A' REGEX('A')", ''),
+        (["'ON 2026-12-28.' REGEX('([0-9]+)-([0-9]+)(X)?',.G) . D", "OUTPUT = D ',' G<1> ',' G<2> ',' G<3> ','"], '2026-12,2026,12,,'), ('OUTPUT = G<4>', 'FAILED'), (["K = '[A-Z](.)'", "'.AB' REGEX(*K,.H)", 'OUTPUT = H<1>'], 'B'),
+        (["'AB' REGEX('A',.H)", 'OUTPUT = DATATYPE(H)'], 'ARRAY'), ('OUTPUT = H<1>', 'FAILED'), (["H = 5", "'AB' REGEX('(C)',.H)"], 'FAILED'), ('OUTPUT = H', '5'), (["T = TABLE()", "'AB' REGEX('(.)(.)',.T<'K'>)", "K = T<'K'>", 'OUTPUT = K<2> K<1>'], 'BA'),
+        (["'AB' REGEX('((A)(B))',.H)", 'OUTPUT = H<1> H<2> H<3>'], 'ABAB'), (["'AB' REGEX('(B)','H')", 'OUTPUT = H<1>'], 'B'), (["(DUPL('-',300) 'KEY=VAL') REGEX('([A-Z]+)=([A-Z]+)',.H) . X", "OUTPUT = H<1> H<2> X"], 'KEYVALKEY=VAL'),
+        (["S = 'A1B2C3'", "S REGEX('([A-Z])([0-9])',.H) = H<2>", 'OUTPUT = S'], '1B2C3'), ("'AB' REGEX('A',1.5)", '?NOT A VARIABLE'),
         out("DATATYPE(REGEX(''))", 'PATTERN'), ("'A' REGEX('')", ''), ("'' REGEX('A*')", '')], **kw)
     t, c = prog([" &MATCHLIMIT = 8000000", " DUPL('A',100) REGEX('A*A*B')"], stop=20)
     check('RUN/STOP between the starts', t == '?BREAK IN 20\n', t)
@@ -645,6 +655,113 @@ def t_dir():
     check('no drive', t == '?NO DRIVE IN 10\n', t)
     t, c = prog([" INPUT(.D,'$')", ' OUTPUT = D', " INPUT(.F,'LAST.SNO')", ' OUTPUT = F', ' OUTPUT = D', ' DETACH(.D)', " INPUT(.D,'LAST.SNO')", ' OUTPUT = D'], disk=d())
     check('beside a file', t == 'ONE.SNO,SEQ,2\nX\nTWO WORDS,PRG,1\nX\n', t)
+
+
+def t_evals(**kw):
+    """EVAL and CODE"""
+    each('evals', [
+        out("EVAL('2 * (3 + 4)') + 1", '15'), out('EVAL("' + "'A' 'B'" + '") "C"', 'ABC'), out("EVAL('') 'E'", 'E'), out("EVAL('  7  ')", '7'), out('EVAL(12)', '12'), out("EVAL('2 +* 3')", 'FAILED'), out("EVAL('1 2)')", 'FAILED'),
+        out("EVAL('X = 3')", 'FAILED'), out("EVAL('1;2')", 'FAILED'), out("EVAL('NOPE(1')", 'FAILED'), out("EVAL('&NOPE')", 'FAILED'), out("EVAL('9999999')", 'FAILED'), out("EVAL('GT(1,2)')", 'FAILED'), out("EVAL('GT(2,1)') 'Y'", 'Y'),
+        out("EVAL('(((((((((1)))))))))')", '1'), out("EVAL('" + '(' * 60 + "1')", 'FAILED'), out("EVAL('NOFN(1)')", '?NO SUCH FUNCTION: NOFN'), out("EVAL('1 / 0')", '?DIVISION BY ZERO'), out('EVAL(TABLE())', '?ILLEGAL TYPE'),
+        (['N = 4', """P = EVAL("LEN(*N) . X 'E'")""", "'ABCDEF' P", 'OUTPUT = X'], 'ABCD'), (['N = 2', "'ABEE' P", 'OUTPUT = X'], 'AB'), out("""EVAL("EVAL('N * 2') + EVAL(N)")""", '6'), (["EVAL('.Q') = 1"], '?NOT A VARIABLE'), (["$EVAL('.Q') = 8", 'OUTPUT = Q'], '8'),
+        (["V = 'N * N'", "'AABAA' 'B' @N *EQ(EVAL(V),9) 'A'", 'OUTPUT = N'], '3'), (["P = *EVAL('SPAN(\"' C '\")') . X", "C = 'B'", "'ABBA' P", 'OUTPUT = X'], 'BB'),
+        (["""P = EVAL("*EQ(SIZE('ABC'),N) 'A'")""", "'BA' P", 'OUTPUT = "HERE"'], 'HERE'),
+        ('C = CODE(" OUTPUT = 5")', ''), out('DATATYPE(C)', 'CODE'), ('Z = 1 :<C>', '5'), ('Z = 1 :<Z>', '?ILLEGAL TYPE'), ("Z = CODE(' X = = 1')", 'FAILED'), ("Z = CODE(' X = 1 :(')", 'FAILED'), ("Z = CODE('A X = 1;B X = ')", ''), ("Z = GT(1,2) :S<C>F<C>", '5'), ('Z = 1 :<C', '?SYNTAX'), ('Z = 1 :<C)', '?SYNTAX')], **kw)
+    e = [('CODE with labels', [" C = CODE('L OUTPUT = N; N = LT(N,3) N + 1 :S(L)F(BACK)')", ' N = 1 :<C>', 'BACK OUTPUT = "BACK" N', 'END'], '1\n2\n3\nBACK3\n'),
+         ('CODE: the end', [" C = CODE(' OUTPUT = 1')", ' :<C>', ' OUTPUT = 2', 'END'], '1\n'),
+         ('CODE: END in it', [" C = CODE(' OUTPUT = 1 :(END);END')", ' :<C>', 'END'], '1\n'),
+         ('a label again: the new one', ['L OUTPUT = "OLD" :(NX)', "NX CODE('L OUTPUT = ' QQ ';" + ' :(END)' + "') :F(BAD)S(L)", "BAD OUTPUT = 'BAD'", 'END'], 'OLD\n\n'),
+         ('a wrong text leaves the label', ['L N = N + 1', " GT(N,1) :S(END)", ' OUTPUT = "L"', " CODE('L X = 1; Y = = 2') :S(END)F(L)", 'END'], 'L\n'),
+         ('a function made', [" DEFINE('SQ(N)')", " CODE('SQ SQ = N * N :(RETURN)')", ' OUTPUT = SQ(12)', " CODE('SQ SQ = N + N :(RETURN)')", ' OUTPUT = SQ(12)', 'END'], '144\n24\n'),
+         ('recursion through EVAL', [" DEFINE('F(N)') :(GO)", "F F = LE(N,1) 1 :S(RETURN)", ' F = N * EVAL("F(N - 1)") :S(RETURN)F(FRETURN)', 'GO OUTPUT = F(9)', 'END'], '362880\n'),
+         ('a function fails in it', [" DEFINE('F(N)') :(GO)", "F :(FRETURN)", 'GO OUTPUT = EVAL("F(1)") :S(END)', ' OUTPUT = "FAILS"', 'END'], 'FAILS\n'),
+         ('a pattern kept', [' I = I + 1', """ P = EVAL("'A' *EQ(I," 1 + 1 ") 'B'")""", " X = DUPL('X',3000)", " X = DUPL('Y',3000)", " X = DUPL('X',3000)", " X = DUPL('Y',3000)", ' I = 2', " 'CAB' P :F(END)", " OUTPUT = 'YES'", 'END'], 'YES\n'),
+         ('the code that runs loses its name', [""" C = CODE(' C = ;K I = I + 1; X = DUPL("A",2000) LT(I,30) :S(K)F(BACK)') :<C>""", 'BACK OUTPUT = "BACK" I', 'END'], 'BACK30\n')]
+    for name, src, want in e:
+        t, c = prog(src, steps=200_000_000, **kw)
+        check(name, t == want, (t, c.halt))
+    rnd = random.Random(7)                          # sums: EVAL's as the program's own
+    def gen(d):
+        k = rnd.randrange(8 if d else 3)
+        if k < 3: return str(rnd.randint(0, 40)) if k else 'V%d' % rnd.randrange(3)
+        if k == 3: return '(' + gen(d - 1) + ')'
+        if k == 4: return "SIZE('" + 'Z' * rnd.randint(0, 9) + "' " + gen(d - 1) + ')'
+        return gen(d - 1) + rnd.choice([' + ', ' - ', ' * ', ' ']) + gen(d - 1)
+    es = [gen(3) for _ in range(60)]
+    es = [x for x in es if len(x) < 60]
+    each('evals', [('V0 = 3', ''), ('V1 = 14', ''), ('V2 = -6', '')] + [('OUTPUT = IDENT(EVAL("%s") "",%s "") "SAME"' % (x, x) if len(x) < 32 else 'S = "%s"' % x, 'SAME' if len(x) < 32 else '') for x in es if '*' not in x or len(x) < 14], **kw)
+    if kw:
+        return
+    # 5000 EVALs, and codes: nothing is left behind
+    left = " X = 'A'; A = REVERSE('ABC')"
+    t, c = prog([' I = 1', "L N = N + EVAL('I + ' I) - 2 * I", ' I = LT(I,5000) I + 1 :S(L)', ' OUTPUT = N I', 'END'], steps=2_000_000_000)
+    check('5000 EVALs', t == '05000\n' and w(c, 'GCN') > 5, (t, w(c, 'GCN'), c.halt))
+    v = w(c, 'VBOT')
+    t, c = prog([' I = 1', "L N = N + EVAL('I + ' I) - 2 * I", ' I = LT(I,5) I + 1 :S(L)', ' OUTPUT = N I', 'END'])
+    check('  no more variables than after 5', v == w(c, 'VBOT'), (v, w(c, 'VBOT')))
+    t, c = prog([' I = 1', """L P = EVAL("LEN(*I) . X 'B' *GT(I,0)")""", " 'AB' P", " CODE('K N = N + ' I ' :(M)') :S(K)F(END)", 'M I = LT(I,600) I + 1 :S(L)', ' OUTPUT = N X', 'END'], steps=2_000_000_000)
+    check('600 patterns and codes', t == '180300A\n', (t, c.halt))
+    t, c = prog(["L C = CODE(' OUTPUT = 1') ; T = T DUPL('.',50) ; $('V' SIZE(T)) = T :(L)"], steps=400_000_000)
+    check('full: told', t.startswith('?OUT OF MEMORY IN 10') or t.startswith('?TEXT TOO LONG'), (t, c.halt))
+    t, c = prog([' A = ARRAY(900)', 'L I = I + 1', " A<I> = CODE(' X = X + 1 ; OUTPUT = X') :S(L)"], ['OUTPUT = (I - 1) DATATYPE(A<3>)', 'I = 1 :<A<7>>', 'A =', "OUTPUT = EVAL('SIZE(DUPL(1,5000))')"], steps=800_000_000)
+    check('full of codes: told, then room again', '?OUT OF MEMORY IN 30' in t and 'CODE\nI = 1 :<A<7>>\n1\n' in t and '\n5000\n' in t, t)
+    t, c = prog([" X = EVAL(DUPL('1 + ',2000) '1')", ' OUTPUT = X', " X = EVAL(DUPL('1 + ',1000) '1')", ' OUTPUT = X'], steps=400_000_000)
+    check('a long one', t.endswith('1001\n') or 'MEMORY' in t, t)
+    def nmi(c):                                     # RUN/STOP + RESTORE while it compiles: no variables, all well
+        st = c.mpu.step
+        def step():
+            if c.mpu.pc == SYM['elem'] and c.mem[SYM['EVF']]:
+                c.mpu.step = st
+                c.mpu.pc = SYM['nmrepl']
+            st()
+        c.mpu.step = step
+    c = run(['X = 5', "OUTPUT = EVAL('2 + 3')", 'OUTPUT = "[" X "]"', "OUTPUT = EVAL('2 + 3')", 'BYE'], before=nmi)
+    check('RESTORE in an EVAL', c.halt == 'returned' and '"]"\n[]\n' in c.text and c.text.count('\n5\n') == 1, (c.text[-300:], c.halt))
+
+
+def t_records(**kw):
+    """DATA"""
+    each('records', [
+        (["DATA('NODE(VALUE,NEXT)')", "A = NODE(1,NODE('TWO'))", 'OUTPUT = VALUE(A) VALUE(NEXT(A))'], '1TWO'), out('DATATYPE(A) DATATYPE(NEXT(NEXT(A)))', 'NODESTRING'), (["VALUE(NEXT(A)) = 'ZWEI'", 'OUTPUT = VALUE(NEXT(A))'], 'ZWEI'),
+        (["'ABC' LEN(2) . VALUE(A)", 'OUTPUT = VALUE(A)'], 'AB'), (["VALUE(A) 'B' = 'X'", 'OUTPUT = VALUE(A)'], 'AX'), (["VALUE(A) 'A'", 'OUTPUT = "IN"'], 'IN'), (['VALUE(NEXT(A)) = ARRAY(3)', 'B = VALUE(NEXT(A))', 'B<2> = 5', 'C = VALUE(NEXT(A))', 'OUTPUT = C<2>'], '5'),
+        (['$.VALUE(A) = 7', 'OUTPUT = VALUE(A) + 1'], '8'), (["'ABC' 'B' @VALUE(A)", 'OUTPUT = VALUE(A)'], '2'), (["'ABC' 'B' $ VALUE(A) 'X'"], 'FAILED'), out('VALUE(A)', 'B'), (['F = .NEXT(A)', '$F = 3', 'OUTPUT = NEXT(A)'], '3'), (['VALUE(A) =', 'OUTPUT = "." VALUE(A) "."'], '..'),
+        (["DATA('PAIR(NEXT,LEFT)')", 'P = PAIR(3,4)', 'OUTPUT = NEXT(P) LEFT(P) NEXT(A)'], '343'), out('LEFT(A)', '?ILLEGAL TYPE'), out("VALUE('X')", '?ILLEGAL TYPE'), out('VALUE()', '?ILLEGAL TYPE'), ("VALUE('X') = 1", '?ILLEGAL TYPE'), ('NODE(1) = 1', '?NOT A VARIABLE'),
+        ("DATA('SIZE(A)')", '?IN USE: SIZE'), ("DATA('Q(LEN)')", '?IN USE: LEN'), ("DATA('Q')", '?ILLEGAL ARGUMENT'), ("DATA('(A)')", '?ILLEGAL ARGUMENT'), (["DATA('EMPTY()')", 'OUTPUT = DATATYPE(EMPTY())'], 'EMPTY'), out('A', 'NODE'), out('A ""', 'NODE'), out('A "X"', '?ILLEGAL TYPE'), (['B = A', 'IDENT(A,B)'], ''), ('IDENT(NODE(1),NODE(1))', 'FAILED'),
+        (['N = NODE(1,2,3)', 'OUTPUT = VALUE(N) NEXT(N)'], '12'), (['N = NODE(,2)', 'OUTPUT = "." VALUE(N) NEXT(N)'], '.2'), (["DATA('NODE(A1,A2)')", 'OUTPUT = A2(NODE(1,2)) VALUE(A)'], '2'), (["DATA(' small ( one , two ) ')", 'OUTPUT = TWO(SMALL(8,9)) DATATYPE(SMALL())'], '9SMALL'),
+        (["DATA('BIG(" + ','.join('F%d' % i for i in range(1, 16)) + ")')", 'B = BIG(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15)', 'OUTPUT = F1(B) F8(B) F15(B)'], '1815'), (["T = TABLE()", 'T<A> = 1'], '?ILLEGAL TYPE'), (["DEFINE('NEXT(X)')", 'OUTPUT = NEXT(1)'], '?UNDEFINED LABEL: NEXT')], **kw)
+    n = 40 if kw else 300
+    t, c = prog([" DATA('CELL(HEAD,TAIL)')", 'L I = LT(I,%d) I + 1 :F(ROUND)' % n, " LIST = CELL(I,LIST)", " X = DUPL('X',100) I :(L)", 'ROUND P = LIST', 'M S = S + HEAD(P)', ' P = DIFFER(TAIL(P)) TAIL(P) :S(M)', ' OUTPUT = S', 'END'], steps=800_000_000, **kw)
+    check('a list of %d' % n, t == '%d\n' % (n * (n + 1) // 2), (t, c.halt))
+    t, c = prog([" DATA('CELL(HEAD,TAIL)')", 'L I = LT(I,%d) I + 1 :F(END)' % (3 * n), ' A = CELL(I) ; TAIL(A) = A', " X = DUPL('X',100) I :(L)", 'END'], ['OUTPUT = HEAD(TAIL(TAIL(A)))'], steps=800_000_000, **kw)
+    check('rings go when nothing has them', '\n%d\n' % (3 * n) in t, (t, c.halt))
+
+
+def t_args():
+    """&ARG; RUN "NAME" with more behind it"""
+    d = lambda: Disk({b'P.SNO': ('U', b" OUTPUT = '[' &ARG ']'\rEND\r"), b'W.SNO': ('U', b" INPUT(.L,&ARG) :F(NO)\rM OUTPUT = L :S(M)F(END)\rNO OUTPUT = 'NO'\rEND\r"), b'STORY.TXT': ('S', b'ONE\rTWO\r')})
+    for a, want in (('P /R', ''), ('P STORY.TXT', 'STORY.TXT'), ('P   A B  C', 'A B  C'), ('P /R A /R', 'A /R'), ('P /D8 X', 'X'), ('P /X', '/X'), ('P "A B",S', '"A B",S'), ('"P.SNO",U X', 'X'), ('P ' + 'Y' * 74, 'Y' * 74)):
+        c = run([], disk=d(), args=a)
+        check('SNOBOL ' + a, c.text.endswith('[%s]\n\nREADY.\n' % want), c.text[-200:])
+    c = run([], disk=d(), args='W STORY.TXT')
+    check('SNOBOL W STORY.TXT', c.text.endswith('ONE\nTWO\n\nREADY.\n'), c.text[-200:])
+    c = run(['OUTPUT = SIZE(&ARG)', '&ARG = 1', 'RUN'], disk=d(), args='P AB')
+    check('&ARG stays, is not to set', 'SIZE(&ARG)\n2\n' in c.text and '?NOT A VARIABLE' in c.text and c.text.endswith('[AB]\n\nREADY.\n'), c.text[-300:])
+    c = run(['OUTPUT = "[" &ARG "]"', 'BYE'], disk=d())
+    check('none from BASIC', '\n[]\n' in c.text, c.text[-200:])
+    for line, buf, at in (('RUN"PROG"', b'PROG', 4), ('RUN"PROG" A.TXT /X', b'PROG A.TXT /X', 4), ('RUN "PROGRAM NAME 16" Z', b'PROGRAM NAME 16 Z', 15), ('RUN"P"  X', b'P  X', 1)):
+        got = []
+        def shell(c):                               # (as if a shell had started us)
+            st = c.mpu.step
+            def step():
+                if c.mpu.pc == SYM['shrun']: c.mem[SYM['SHHOW']] = 1
+                if c.mpu.pc == SYM['sys_back']:
+                    b = bytes(c.mem[0x200:0x259])
+                    got.append((b[:b.index(0)], c.mem[SYM['qu_zp'] + 0x0B - 2]))
+                    raise RuntimeError('there')
+                st()
+            c.mpu.step = step
+        c = run([line], before=shell)
+        check(line, got == [(buf, at)], (got, c.halt))
 
 
 def t_examples():

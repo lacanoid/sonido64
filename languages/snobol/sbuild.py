@@ -34,18 +34,18 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
 # ---------------- the codes of a compiled statement: O_NAME, its routine op_name.
 # A load and the same place's name are neighbours (nam = var + 1 ...)
 CODES = '''end st var nam kw kwn ind nind idx nidx int lit null cat alt casg add sub mul div pow neg plus
-           drop asg mat matr repl goto goi jmp note iasg atx defv expr evx evf call ret fret'''.split()
+           drop asg mat matr repl goto goi jmp note iasg atx defv expr evx evf call ncal ret fret goc evr'''.split()
 # the functions: name, arguments; each its own code
 FUNCS = [('SIZE', 1), ('DUPL', 2), ('REPLACE', 3), ('TRIM', 1), ('REVERSE', 1), ('SUBSTR', 3), ('LPAD', 3), ('RPAD', 3),
          ('INTEGER', 1), ('DATATYPE', 1), ('IDENT', 2), ('DIFFER', 2), ('EQ', 2), ('NE', 2), ('LT', 2), ('LE', 2),
          ('GT', 2), ('GE', 2), ('LGT', 2), ('CHAR', 1), ('ORD', 1), ('INPUT', 3), ('OUTPUT', 3), ('ENDFILE', 1), ('DETACH', 1),
-         ('LEN', 1), ('POS', 1), ('RPOS', 1), ('TAB', 1), ('RTAB', 1), ('ANY', 1), ('NOTANY', 1), ('SPAN', 1), ('BREAK', 1), ('REGEX', 1),
-         ('TABLE', 1), ('ARRAY', 2), ('CONVERT', 2), ('ARBNO', 1), ('DEFINE', 2), ('TIME', 1)]
+         ('LEN', 1), ('POS', 1), ('RPOS', 1), ('TAB', 1), ('RTAB', 1), ('ANY', 1), ('NOTANY', 1), ('SPAN', 1), ('BREAK', 1), ('REGEX', 2),
+         ('TABLE', 1), ('ARRAY', 2), ('CONVERT', 2), ('ARBNO', 1), ('DEFINE', 2), ('TIME', 1), ('EVAL', 1), ('CODE', 1), ('DATA', 1)]
 # what may follow a command (else the line is a statement): 1 "NAME", 2 numbers, 4 *
 CMDS = [('LIST', 'c_list', 2), ('RUN', 'c_run', 1), ('NEW', 'c_new', 1), ('SAVE', 'c_save', 1), ('LOAD', 'c_load', 1),
         ('DIR', 'c_dir', 4), ('BYE', 'c_bye', 0), ('EXIT', 'c_bye', 0), ('QUIT', 'c_bye', 0), ('HELP', 'c_help', 0),
         ('DRIVE', 'c_drive', 2), ('RENUM', 'c_renum', 0)]
-KEYWORDS = ['ANCHOR', 'TRIM', 'STLIMIT', 'STCOUNT', 'MAXLNGTH', 'MATCHLIMIT', 'UCASE', 'LCASE', 'ALPHABET']
+KEYWORDS = ['ANCHOR', 'TRIM', 'STLIMIT', 'STCOUNT', 'MAXLNGTH', 'MATCHLIMIT', 'UCASE', 'LCASE', 'ALPHABET', 'ARG']
 NODES = 'cat alt asg len pos rpos tab rtab rem any notany span break arb bal fail abort fence succeed more iasg at defv expr regex'.split()
 
 HELP = '''
@@ -67,9 +67,9 @@ TEXT: SIZE TRIM REVERSE REPLACE(S,A,B)
    EQ NE LT LE GT GE INTEGER DATATYPE
 TABLES: T = TABLE()  T<'KEY'> = 1
    CONVERT(T,'ARRAY')  A = ARRAY('3,4')
-OWN: DEFINE('F(A,B)C') :(RETURN)
+OWN: DEFINE('F(A)B')  DATA('N(V,W)')
 FILES: INPUT(.X,'F') OUTPUT(.X,'F')
-   ENDFILE(.X)   TIME(): JIFFIES
+   ENDFILE(.X) TIME() EVAL(S) CODE(S)
 '''
 
 
@@ -167,6 +167,11 @@ def editor():
     ed = rep(ed, 'ldbuf:  LDA #<LDBUF\n', 'ldbuf:  LDA WRF\n        BNE svbuf\n        LDA #1\n        STA STALE\n        LDA #<LDBUF\n')
     ed = rep(ed, 'nmleave: LDX qu_sp\n        TXS\n', 'nmleave: LDX qu_sp\n        TXS\n        JSR nmfix\n')
     ed = rep(ed, '        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n')
+    # a second word, or an option that is not ours, after the name: &ARG
+    ed = rep(ed, "ga3:    CMP #'D'\n        BNE ga4\n", "ga3:    CMP #'D'\n        BNE ga5b\n")
+    ed = rep(ed, 'ga5:    LDX #0\n        CMP #34\n', 'ga5b:   LDX FNLEN\n        BEQ ga4\n        JMP garest\nga5:    LDX FNLEN\n        BEQ ga5a\n        JMP garest\nga5a:   CMP #34\n')
+    ed = rep(ed, '        LDA #0\n        STA BUF,X\n        STX K_LEN\n        STX qu_zp+COUNT-QUIT_ZP_AT', '        STX K_LEN\n        STX qu_zp+COUNT-QUIT_ZP_AT')
+    ed = rep(ed, '(COUNT: the zero page sys_back gives back)\n        JSR sharm\n', '(COUNT: the zero page sys_back gives back)\n        JSR sharg\n        JSR sharm\n')
     ed = ed.replace(section(ed, '; MAKE "NAME": compile', '; DIR: the language'), '')
     a = ed.rindex('c_help: JSR rt_prs')
     b = ed.index('        JMP cmdok', a)

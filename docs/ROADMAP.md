@@ -57,7 +57,7 @@ Designed or ideas, not built:
 | --- | --- | --- |
 | **a MIDI editor** | idea (2026-12-11): an editor and sequencer for MIDI files, the next big sound app, on MIDIPLAY's reader and player | a basic version without an REU; with one, the song in the REU ([NEEDS.md](NEEDS.md#not-yet-met-but-kling-will-need)) |
 | **MULANG**, music as text | designed ([MULANG.md](MULANG.md)); [MML.md](MML.md)'s sounds and player, its grammar for `PLAY` strings only | step 1 built (`tools/mulang.py`, `.MU` to `.MID`); step 2: MIDIPLAY opens `.MU` |
-| **SNOBOL** | draft ([SNOBOL.md](SNOBOL.md)) | the user's decisions; step 1: statements, strings, simple patterns, files |
+| **SNOBOL** | steps 1 to 3 and the C64's step 4 built ([SNOBOL.md](SNOBOL.md)) | SNOBOL128 |
 | **MASM64**, an assembler and monitor: Turbo Assembler's flavour with ca65's simple forms | designed ([ASSEMBLER.md](ASSEMBLER.md)) | step 1, when the user says |
 | **FORTRAN: `REAL`, `COMPLEX`, the math functions** (the user: "so that it is not so feeble anymore") | built: `REAL`, `COMPLEX` and the functions, on the C64 ([FORTRAN.md](FORTRAN.md)) | `FORMAT` built (0.27); left: an FFT with COMPLEX, FORTRAN128's `REAL` |
 | **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one and CLI's `/M` built; left: `RUN "NAME"`, `::` |

@@ -1,0 +1,22 @@
+* TREE: the words you type, sorted and counted in a tree of records
+        DATA('NODE(WORD,COUNT,LESS,MORE)')
+        DEFINE('PUT(T,W)')
+        DEFINE('SHOW(T)')                       :(START)
+* the tree T with the word W in it
+PUT     PUT = IDENT(T) NODE(W, 1)               :S(RETURN)
+        PUT = T
+        COUNT(T) = IDENT(W, WORD(T)) COUNT(T) + 1       :S(RETURN)
+        LESS(T) = LGT(WORD(T), W) PUT(LESS(T), W)       :S(RETURN)
+        MORE(T) = PUT(MORE(T), W)               :(RETURN)
+* what comes before, the word, what comes after
+SHOW    IDENT(T)                                :S(RETURN)
+        SHOW(LESS(T))
+        OUTPUT = LPAD(COUNT(T), 4) '  ' WORD(T)
+        SHOW(MORE(T))                           :(RETURN)
+START   OUTPUT = 'TYPE SOME LINES, A . ALONE ENDS'
+        ONE = BREAK(&UCASE) SPAN(&UCASE) . W
+LINE    L = INPUT                               :F(DONE)
+NEXT    L ONE =                                 :F(LINE)
+        ROOT = PUT(ROOT, W)                     :(NEXT)
+DONE    SHOW(ROOT)
+END

@@ -25,7 +25,7 @@ After the number and one blank comes the first column: a word there is a label, 
 
 - `RUN`, `LIST`, `LIST 10-50`, `NEW`, `RENUM`.
 - `LOAD"F"`, `SAVE"F"`, `SAVE`, `DIR`, `DIR *`, `DRIVE 9`: files, `.SNO`.
-- `RUN"P"` runs another program, then comes back here.
+- `RUN"P"` runs another program, then comes back here; `RUN"P" STORY` gives it STORY as its arguments.
 - `HELP`, `EXIT`.
 
 F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a program; if that does not help, RUN/STOP + RESTORE.
@@ -86,6 +86,7 @@ A failed match goes back and tries the other ways. It stops with `?MATCH TOO LON
 - Where `REGEX.md` has a backslash, type the pound key: pound and `D` is a digit, pound and `W` a letter or digit. SHIFT and `-` is the bar, SHIFT and `@`, SHIFT and `*` the braces. `^`, `$` and pound with `B` look at the whole subject.
 - It is made when the statement runs, so make it once, before the loop. A mistake is told with its place: `?REGEX: ) MISSING AT 3`.
 - It sees at most 254 characters of a longer subject, from one before the cursor on; a match that would go on after them is `?TEXT TOO LONG`. `A*` over more than 127 characters is `?MATCH TOO DEEP`: `SPAN` has no such limit.
+- `REGEX('([A-Z]+)=([0-9]+)', .G)`: the groups go into the array G, as soon as it matches: `G<1>`, `G<2>`. A group that took no part is an empty text. `. X` after it gets the whole match.
 - `&MATCHLIMIT` counts its steps too.
 
 ## Functions
@@ -115,6 +116,28 @@ So `N = LT(N,10) N + 1 :S(LOOP)` counts to 10.
 - `DEFINE` is done when the program gets to it, so jump over the function's lines, as above.
 - A function may call itself, as deep as there is memory: `?CALLS TOO DEEP`.
 
+## Records
+
+`DATA('NODE(VALUE,NEXT)')` makes a type of your own: a NODE has a VALUE and a NEXT.
+
+```
+10  DATA('NODE(VALUE,NEXT)')
+20  A = NODE(1, NODE('TWO'))
+30  OUTPUT = VALUE(NEXT(A))
+40  VALUE(A) = 'ONE'
+```
+
+- `NODE(1)` makes one; what is left out is an empty text. `VALUE(A)` is a field: to use, and to change with `=`, `.`, `$` and `@`.
+- `B = A` is the same record twice, not a copy. `DATATYPE(A)` is NODE.
+- The same field name may be in several types.
+
+## Text as program
+
+- `EVAL('2 * N')`: the value of what is in the text. A pattern too: `P = EVAL("LEN(3) . X")`.
+- `C = CODE(' X = X + 1; OUTPUT = X :(BACK)')`: statements, `;` between them; `:<C>` goes there. Each begins with a blank or, right after the `;`, with a label, which `:(L)` finds from then on. After the last one the program ends.
+- A text that is no program fails (`:F(BAD)`); an error while it runs is an error.
+- Both are gone when nothing has them any more, so a loop may make thousands.
+
 ## Files
 
 - `OUTPUT = X` prints a line, `X = INPUT` reads one from the keyboard; a `.` alone is the end: it fails.
@@ -126,8 +149,8 @@ So `N = LT(N,10) N + 1 :S(LOOP)` counts to 10.
 
 ## Keywords
 
-`&UCASE` the capitals, `&LCASE` the small letters, `&ALPHABET` all 256 characters. `&TRIM = 1`: blanks at the end of what is read come off. `&STLIMIT = 1000` stops after so many statements, `&STCOUNT` counts them. `&MAXLNGTH`: the longest text, 8192.
+`&UCASE` the capitals, `&LCASE` the small letters, `&ALPHABET` all 256 characters. `&TRIM = 1`: blanks at the end of what is read come off. `&STLIMIT = 1000` stops after so many statements, `&STCOUNT` counts them. `&MAXLNGTH`: the longest text, 8192. `&ARG`: what was typed after the program's name when it was started from CLI: `SNOBOL WORDS STORY.TXT` runs WORDS, `&ARG` is `STORY.TXT`; else empty.
 
 ## Not yet
 
-`EVAL`, `CODE`, `DATA`; a regex's groups; real numbers; `NRETURN`.
+Real numbers; `NRETURN`.

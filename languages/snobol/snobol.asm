@@ -16,6 +16,8 @@ T_ELEM = 5              ; a place in an array or a table
 T_ARR  = 6
 T_TAB  = 7
 T_NOD  = 8              ; a table's entry (in tables only)
+T_CODE = 9              ; what CODE made: the address of its code
+T_DAT  = 10             ; a record: its type (a DF_*), then its fields' values
 ; ($80 up: a pattern node's first descriptor: what it does, a number)
 ; a variable's entry
 VE_V   = 2              ; (0: the next one of its chain) its value,
@@ -25,7 +27,7 @@ VE_D   = 9              ; its function (0: none): DF_* below
 VE_N   = 11             ; the name's length, the name
 VE_NM  = 12
 ; a function: what DEFINE makes of 'F(A,B)C', in an entry without a name
-DF_L   = 0              ; its label's entry
+DF_L   = 0              ; its label's entry (0: what DATA made; 1: a field)
 DF_NP  = 2              ; the arguments
 DF_N   = 3              ; all the names: itself, the arguments, the locals
 DF_E   = 4              ; their entries
@@ -52,11 +54,13 @@ K_LC   = 21
 ; the zero page (sys_quit gives it back)
 ; the state that a call (its first BLKC * 3 bytes) and an expression in a
 ; match (all) keep in a frame
+; (the first two threes start with a place in the code: the collector looks)
 BLK    = $21
 IP     = $21            ; the code's next byte
-FAILA  = $23            ; where a failure goes on
-CURLINE = $25
-CDEF   = $27            ; the function that runs (0: none)
+CDEFL  = $23            ; the function that runs (0: none)
+FAILA  = $24            ; where a failure goes on
+CDEFH  = $26
+CURLINE = $27
 MTY    = $29            ; the match: 1 for X P = V
 CUR    = $2A            ;  the cursor
 MST    = $2C            ;  the start tried
@@ -77,6 +81,7 @@ NEW    = $65            ; alloc: the new object
 CNT    = $89
 DFP    = $8B            ; a function
 PIX    = $8D            ; DEFINE: the place in its text
+EVH    = $8E            ; EVAL, CODE: the new code's object
 FR     = $67            ; cpy
 TO     = $6B
 P      = $3A            ; a text, its length
@@ -189,7 +194,18 @@ crlf:   SEC                     ; a new line, unless the cursor is on column 0
         JMP CHROUT
 @9:     RTS
 synerr: .err "SYNTAX"
-oom:    LDA FLEV+1
+oom:    LDA EVF                 ; compiling for EVAL, CODE: once more after a
+        BEQ @0                  ;  collection
+        JSR evoff
+        DEC EVG
+        BMI @0
+        LDX XSP
+        DEX
+        DEX
+        TXS
+        JSR gc
+        JMP evtry
+@0:     LDA FLEV+1
         BNE @1
         LDA FLEV
         CMP #60
@@ -205,15 +221,19 @@ norun:  LDA #0
         STA ABAS
         STA FRM
         STA FRM+1
-        STA CDEF
-        STA CDEF+1
+        STA CDEFL
+        STA CDEFH
         STA FLEV
         STA FLEV+1
         RTS
 
 ; rerr: the run (or the line) ends with ?TEXT IN 40: the text after the
 ; JSR, a : at its end: NAME after it. The variables stay
-rerr:   PLA
+rerr:   LDA EVF                 ; (a text for EVAL, CODE that is wrong: it fails)
+        BEQ @0
+        JSR evoff
+        JMP fail
+@0:     PLA
         STA Z0
         PLA
         STA Z0+1
@@ -294,6 +314,7 @@ sninit: LDA #1
         STA RXC+1
         STA RXID
         STA RXID+1
+        STA ARGLEN
         STA GCF
         STA COMPF
         STA GCN
@@ -305,12 +326,14 @@ sninit: LDA #1
         BPL @1
 nmfix:  LDA GCF
         ORA COMPF
+        ORA EVF
         BEQ @1
         STA STALE
 @1:     LDX #NUNIT
         LDA #0
         STA GCF
         STA COMPF
+        STA EVF
 @2:     STA UF,X
         DEX
         BPL @2
@@ -370,7 +393,8 @@ repl:   LDA TP
         BEQ @st
 @ok:    JSR dropf
         JSR next
-        JMP (KWH)
+        .movw KWH,Z0            ; (in the zero page: no page's end between)
+        JMP (Z0)
 ; next: the commands' tokens: TOK 0 the end, T_NUM (TOKV), T_STR (STRBUF,
 ; STRLEN), else the character
 next:   LDY #0
@@ -443,9 +467,32 @@ crlfs:  LDA #0
         RTS
 
 ; ---------------- RUN ----------------
+; garest: what follows the program's name is its own (&ARG), and it is run
+garest: LDX #0
+@1:     LDA BUF,Y
+        BEQ @2
+        STA ARGBUF,X
+        INX
+        INY
+        BNE @1
+@2:     STX ARGLEN
+        LDA #1
+        STA RUNF
+        RTS
+; sharg: the rest of RUN "NAME" behind the name in BUF (X)
+sharg:  LDY ATP
+@1:     LDA BUF,Y
+        STA BUF,X
+        BEQ @9
+        INX
+        INY
+        BNE @1
+@9:     RTS
 c_run:  LDA TOK
         CMP #T_STR
         BNE c_run0
+        LDA TP                  ; (in BUF's page)
+        STA ATP
         JSR takename
         LDA #1
         STA STALE
@@ -814,6 +861,7 @@ skipc:  LDY #0
         JSR inctp
         JMP @1
 @2:     LDA IMMF
+        ORA EVF
         BNE @0
         LDY #0
         CLC                     ; the next line
@@ -895,11 +943,16 @@ cstmt:  LDA IMMF
         SEC
         RTS
 @l3:    JSR findvar
+        LDX EVF                 ; (CODE: the second time; it may be there)
+        BNE @l5
         LDY #VE_L+1
         LDA (E),Y
         BEQ @l4
         .err "LABEL TWICE:"
-@l4:    LDA CP+1
+@l5:    DEX
+        BEQ @nl
+@l4:    LDY #VE_L+1
+        LDA CP+1
         STA (E),Y
         DEY
         LDA CP
@@ -979,7 +1032,7 @@ cstmt:  LDA IMMF
         STA (SLVA),Y
         RTS
 @obj:   JSR inctp               ; the = and what comes after (nothing: no text)
-        JSR skipc
+objx::  JSR skipc
         CMP #0
         BEQ @null
         CMP #$3B
@@ -1006,9 +1059,11 @@ cstmt:  LDA IMMF
         JMP @here
 @g1:    JSR inctp
         JSR skipc
+        CMP #'<'
+        BEQ @g0
         CMP #'('
         BNE @g2
-        JSR failto
+@g0:    JSR failto
         JSR gtarget
         CLC
         RTS
@@ -1058,16 +1113,21 @@ blmiss: .err "A BLANK IS MISSING"
 notvar: .err "NOT A VARIABLE"
 ; failto: a failure goes on here (C clear)
 failto: .movw FPAT,Z1
-patch:  LDY #0
+patch:  LDY #0                  ; (from its own place on: code can move)
+        SEC
         LDA CP
+        SBC Z1
         STA (Z1),Y
         INY
         LDA CP+1
+        SBC Z1+1
         STA (Z1),Y
         CLC
         RTS
-; gtarget: (LABEL) or ($X)
+; gtarget: (LABEL), ($X) or <C>
 gtarget: JSR skipc
+        CMP #'<'
+        BEQ @c
         CMP #'('
         BNE @se
         JSR inctp
@@ -1097,6 +1157,14 @@ gtarget: JSR skipc
         JSR eb
 @3:     JSR skipc
         CMP #')'
+        BNE @se
+        JMP inctp
+@c:     JSR inctp
+        JSR elem
+        LDA #O_GOC
+        JSR eb
+        JSR skipc
+        CMP #'>'
         BNE @se
         JMP inctp
 @se:    JMP synerr
@@ -1517,17 +1585,13 @@ cfunc:  LDA #<fntab
         JSR inctp
         PLA
         STA T2
+        STX SX
         JSR exopen
-        LDA T2
-        PHA
-        JSR elem
-        JSR skipc
-        CMP #')'
-        BNE @nb
-        JSR inctp
-        PLA
-        JSR eb
+        JSR @sub
         JMP exclose
+@sub:   LDA T2
+        PHA
+        LDX SX
 @1b:    TXA
         PHA
 @2:     JSR skipc
@@ -1565,6 +1629,10 @@ cfunc:  LDA #<fntab
         PLA
         CMP #O_CALL
         BNE @e1
+        TAY
+        .movw CP,LVA            ; (it may be a field: a name)
+        INC LVK
+        TYA
         JSR eb
         PLA
         STA E+1
@@ -1695,13 +1763,18 @@ op_st:  LDY #0
         INY
         LDA (IP),Y
         STA CURLINE+1
-        INY
+        LDA #2
+        JSR ipadd
+        LDY #0
+        CLC
         LDA (IP),Y
+        ADC IP
         STA FAILA
         INY
         LDA (IP),Y
+        ADC IP+1
         STA FAILA+1
-        LDA #4
+        LDA #2
         JSR ipadd
         LDA #0
         STA SPX
@@ -1740,10 +1813,13 @@ push:   LDX SPX
 op_drop: DEC SPX
         RTS
 op_jmp: LDY #0
+        CLC
         LDA (IP),Y
+        ADC IP
         TAX
         INY
         LDA (IP),Y
+        ADC IP+1
         STA IP+1
         STX IP
         RTS
@@ -1772,6 +1848,17 @@ jlabel: LDY #VE_L+1
 op_goi: JSR strname
         DEC SPX
         JMP jlabel
+op_goc: LDX SPX                 ; :<C>
+        LDA S0,X
+        CMP #T_CODE
+        BEQ @1
+        JMP illtype
+@1:     LDA S1,X
+        STA IP
+        LDA S2,X
+        STA IP+1
+        DEC SPX
+        RTS
 ; strname: E the variable the text on top names
 strname: LDX SPX
         LDA S0,X
@@ -1869,31 +1956,38 @@ setnull: LDA #T_TEXT
         LDA #>NULLS
         STA S2,X
         RTS
-op_lit: JSR push
-        LDY #0
-        TYA
+op_lit: JSR fetch               ; (a literal: 255 at most)
+        INC IP
+        BNE littxt
+        INC IP+1
+; littxt: the A bytes of code at IP pushed as a text, IP after them. From
+; the prompt's line or a code in the heap: copied (it goes, or moves)
+littxt: STA SN
+        JSR push
+        LDA #T_TEXT
         STA S0,X
-        LDA (IP),Y              ; (a literal: 255 at most)
-        STA L
-        LDA #2
-        JSR ipadd
         LDA IP
         STA S1,X
+        CMP HBASE
         LDA IP+1
         STA S2,X
-        CMP #>SRC               ; from the prompt's line: it will be gone
+        SBC HBASE+1
         BCS @1
+        LDA IP+1
+        CMP #>SRC
+        BCS @2
+@1:     LDA #T_ELEM             ; (a place in an object)
+        STA S0,X
         LDA #0
         STA SB
         STA SB+1
         STA SN+1
-        LDA L
-        STA SN
+        LDA SN
         PHA
         JSR subs1
         PLA
         JMP ipadd
-@1:     LDA L
+@2:     LDA SN
         JMP ipadd
 ; op_kw: a keyword
 op_kw:  JSR fetch
@@ -1929,7 +2023,24 @@ kwval:: LDA #T_INT_
         LDA #T_TEXT
         STA S0,X
         RTS
-@al:    JSR setnull             ; &ALPHABET: made
+@al:    CMP #6
+        BEQ @a0
+        JSR setnull             ; &ARG
+        LDA ARGLEN
+        BEQ @a9
+        LDX #0
+        LDY #0
+        JSR alloc
+        LDY ARGLEN
+@a1:    DEY
+        LDA ARGBUF,Y
+        STA (NEW),Y
+        TYA
+        BNE @a1
+        LDX SPX
+        JMP setnew
+@a9:    RTS
+@a0:    JSR setnull             ; &ALPHABET: made
         LDA #0
         TAY
         LDX #1
@@ -2502,6 +2613,7 @@ alloc:  STA ASZ
 ; gconce: a collection, the second time an error
 gconce: LDA GCDONE
         ORA COMPF
+        ORA EVF
         BNE @no
         INC GCDONE
         JMP gc
@@ -2729,7 +2841,21 @@ roots:  .movw VBOT,SCP
         ADC #0
         STA D+1
         JSR visit
-        LDY #VE_N
+        LDY #VE_L+1             ; its label, in a code in the heap
+        LDA (SCP),Y
+        CMP HBASE+1
+        BCC @1a
+        STA DT+2
+        DEY
+        LDA (SCP),Y
+        STA DT+1
+        JSR @de
+        LDY #VE_L+1
+        STA (SCP),Y
+        DEY
+        LDA DT+1
+        STA (SCP),Y
+@1a:    LDY #VE_N
         LDA (SCP),Y
         CLC
         ADC #VE_NM
@@ -2801,7 +2927,20 @@ roots:  .movw VBOT,SCP
         STA ANL-1,X
         DEX
         BNE @9
-@r:     RTS
+@r:     LDX #FAILA-IP           ; the code's places
+        JSR @ip
+        LDX #0
+@ip:    LDA IP,X
+        STA DT+1
+        LDA IP+1,X
+        STA DT+2
+        JSR @de
+        STA IP+1,X
+        LDA DT+1
+        STA IP,X
+        RTS
+@de:    LDA #T_ELEM
+        STA DT
 @dt:    .movi DT,D
         TXA
         PHA
@@ -2968,14 +3107,15 @@ asgv:   LDX SPX
 @2:     DEC SPX
         DEC SPX
         RTS
-@e:     LDA E                   ; (E is 2 before the value, as an entry's)
+@e:     JSR stelem
+        JMP @2
+stelem:: LDA E                  ; (E is 2 before the value, as an entry's)
         SEC
         SBC #VE_V
         STA E
         BCS @e1
         DEC E+1
-@e1:    JSR stval
-        JMP @2
+@e1:
 ; stval: the entry E gets the value at X
 stval:: LDY #VE_V               ; (the type last: RUN/STOP + RESTORE may
         LDA #T_INT_             ;  come between)
@@ -3036,7 +3176,7 @@ nodeal: LDX #0
         LDA N+1
         STA (NEW),Y
         INY
-        LDA #0
+        LDA N+2
         STA (NEW),Y
         INY
         RTS
@@ -3071,35 +3211,11 @@ node1:  STA NOP
         LDX SPX
         JSR nodeput
         JMP setpat
-; op_expr: a node with the address of the code here. The prompt's line will
-; be gone: its code goes into an entry without a name
+; op_expr: a node with the code here
 op_expr: JSR fetch
-        STA FXN
-        .movw IP,E
-        LDA IP+1
-        CMP #>SRC
-        BCS @2
-        LDA FXN
-        JSR newent
-        CLC
-        LDA E
-        ADC #VE_NM
-        STA E
-        BCC @0
-        INC E+1
-@0:     LDY FXN
-@1:     DEY
-        LDA (IP),Y
-        STA (E),Y
-        CPY #0
-        BNE @1
-@2:     LDA FXN
-        JSR ipadd
-        JSR pushe
-        LDA #T_INT_
-        STA S0,X
+        JSR littxt
         LDA #NP_EXPR
-        BNE node1
+        JMP node1
 ; ARBNO(P): no text, or MORE: P, then all this again
 f_arbno: LDX SPX
         JSR topat
@@ -3556,7 +3672,9 @@ mdone:  LDA ABAS
         BNE @1
 ; asgpart: the name in the node G (A bytes on) gets the subject's part SB, SN
 asgpart: JSR gname_
-        JSR push
+        JSR subjp
+        JMP asgv
+subjp:  JSR push                ; that part pushed
         LDY SBX
         LDA #T_TEXT
         STA S0,X
@@ -3564,8 +3682,7 @@ asgpart: JSR gname_
         STA S1,X
         LDA S2,Y
         STA S2,X
-        JSR subs
-        JMP asgv
+        JMP subs
 gname_: CLC                     ; the descriptor A bytes into G pushed
         ADC G
         STA D
@@ -3764,18 +3881,18 @@ mval:   LDX SPX                 ; the value on top is the pattern
         DEC SPX
         JSR subj
         JMP mgoal
-m_expr: LDY #5
-        LDA (G),Y
-        STA A1
-        INY
-        LDA (G),Y
-        STA A1+1
-        LDA SPX
+m_expr: LDA SPX
         STA FXN
+        LDA #4                  ; (its code on top: it may move)
+        JSR gname_
         LDA #0                  ; (nothing more in the frame)
         LDX #BLKM
         JSR frame
-        .movw A1,IP
+        LDX SPX
+        LDA S1,X
+        STA IP
+        LDA S2,X
+        STA IP+1
         .movi evfcode,FAILA
         LDA MSP
         STA MBAS
@@ -3799,6 +3916,11 @@ op_evf: LDX #BLKM
 ; A node: its number, its program (made once, by rx_compile). RXID: the one
 ; whose program is in rx_prog now
 f_regex: LDX SPX
+        JSR isnull              ; .G: the groups into an array
+        BEQ @00
+        JSR op_nind
+@00:    LDX SPX
+        DEX
         JSR tostr
         JSR lds
         LDA L+1
@@ -3806,6 +3928,7 @@ f_regex: LDX SPX
         JMP illarg
 @0:     JSR allocl              ; the keys' signs as the engine's: | { }
         LDX SPX
+        DEX
         JSR lds
         LDY #0
 @1:     CPY L
@@ -3825,6 +3948,8 @@ f_regex: LDX SPX
         LDA L
         JSR rx_compile
         BCS @bad
+        LDA rx_ngrp
+        PHA
         LDA rx_n
         STA PIX
         .incw RXC
@@ -3844,15 +3969,14 @@ f_regex: LDX SPX
         TYA
         BNE @6
         LDX SPX
+        DEX
         JSR setnew
         .movw RXC,N
+        PLA
+        STA N+2
         LDA #NP_REGEX
         STA NOP
-        LDA #8
-        JSR nodeal
-        LDX SPX
-        JSR nodeput
-        JMP setpat
+        JMP node2a
 @bad:   TAX                     ; ?REGEX: ) MISSING AT 3
         LDA rx_epos
         STA N
@@ -4019,6 +4143,67 @@ m_regex: LDA (G),Y
         LDA NCUR+1
         ADC #0
         STA CUR+1
+        LDY #8
+        LDA (G),Y
+        BNE @g
+        JMP msucc
+@g:     LDY #3                  ; the groups: an array, its name below it
+        LDA (G),Y
+        STA T0
+        LDA #0
+        STA T1
+        STA T2
+        STA AI
+        LDA #8
+        JSR gname_
+        JSR op_null
+        JSR newarr
+        LDX SPX
+        LDA #T_ARR
+        JSR setobj
+@g1:    LDX SPX
+        LDA S1,X
+        STA D
+        LDA S2,X
+        STA D+1
+        LDY #1
+        LDA AI
+        CMP (D),Y
+        BEQ @g2
+        INC AI
+        LDA AI
+        ASL
+        TAX
+        LDA rx_slot,X
+        CMP #$FF                ; (not taken: no text)
+        BEQ @g1
+        CLC
+        ADC NCUR
+        STA SB
+        LDA NCUR+1
+        ADC #0
+        STA SB+1
+        SEC
+        LDA rx_slot+1,X
+        SBC rx_slot,X
+        STA SN
+        LDA #0
+        STA SN+1
+        JSR subjp
+        LDX SPX
+        LDA AI
+        ASL
+        ASL
+        ADC S1-1,X
+        STA E
+        LDA S2-1,X
+        ADC #0
+        STA E+1
+        JSR stelem
+        DEC SPX
+        JMP @g1
+@g2:    JSR asgv
+        JSR subj
         JMP msucc
 @no:    JMP mfail
 @err:   CMP #RXE_STEPS
@@ -4060,7 +4245,10 @@ frame:  STX FBK
         LDX #0
 @1:     LDY #0
         LDA #T_INT_
-        STA (TO),Y
+        CPX #6
+        BCS @1a
+        LDA #T_ELEM             ; (IP, FAILA)
+@1a:    STA (TO),Y
 @2:     LDA BLK,X
         INX
         INY
@@ -4185,7 +4373,12 @@ dfent:  ASL
         RTS
 ; op_call: the function E with the values on top: its names' values into a
 ; frame, the arguments into the names, on at its label
-op_call: JSR geta
+; (op_ncal: the same where a name is asked: a field's place)
+op_ncal: LDA #1
+        .byte $2C
+op_call: LDA #0
+        STA NCF
+        JSR geta
         JSR fetch
         STA NIX
         LDY #VE_D
@@ -4208,7 +4401,14 @@ op_call: JSR geta
 @2:     JSR op_null
         INC NIX
         JMP @1
-@3:     SEC
+@3:     LDY #DF_L+1
+        LDA (DFP),Y
+        BNE @3b
+        DEY
+        LDA (DFP),Y
+        BEQ dmake
+        JMP dfield
+@3b:    SEC
         LDA SPX
         SBC NIX
         STA FXN
@@ -4248,7 +4448,10 @@ op_call: JSR geta
         BNE @5
         LDA #0
         STA SPX
-        .movw DFP,CDEF
+        LDA DFP
+        STA CDEFL
+        LDA DFP+1
+        STA CDEFH
         .incw FLEV
         LDY #DF_L
         LDA (DFP),Y
@@ -4257,14 +4460,91 @@ op_call: JSR geta
         LDA (DFP),Y
         STA E+1
         JMP jlabel
+; dmake: a record of the type DFP, the NIX values on top in it
+dmake:  LDA NIX
+        ASL
+        ASL
+        ADC #4
+        LDX #0
+        LDY #$80
+        JSR alloc
+        .movw NEW,TO
+        LDY #0
+        LDA #T_INT_
+        STA (TO),Y
+        INY
+        LDA DFP
+        STA (TO),Y
+        INY
+        LDA DFP+1
+        STA (TO),Y
+        JSR to4
+        SEC
+        LDA SPX
+        SBC NIX
+        STA SPX
+        TAX
+@1:     DEC NIX
+        BMI @2
+        INX
+        JSR putd
+        JMP @1
+@2:     JSR push
+        LDA #T_DAT
+        JMP setobj
+; dfield: the field E of the record on top: its value, or its name (NCF)
+dfield: LDX SPX
+        LDA S0,X
+        CMP #T_DAT
+        BNE @ill
+        JSR dtyp
+        LDY #DF_N
+        LDA (DFP),Y
+        STA T0
+        LDY #DF_E
+@1:     DEC T0
+        BEQ @ill
+        LDA #4
+        JSR dadd
+        INY
+        INY
+        LDA (DFP),Y
+        CMP E
+        BNE @1
+        INY
+        LDA (DFP),Y
+        DEY
+        CMP E+1
+        BNE @1
+        DEC SPX
+        LDA NCF
+        BNE @2
+        JMP pushd
+@2:     JMP pushel
+@ill:   JMP illtype
+; dtyp: D the record at X, DFP its type
+dtyp:   LDA S1,X
+        STA D
+        LDA S2,X
+        STA D+1
+        LDY #1
+        LDA (D),Y
+        STA DFP
+        INY
+        LDA (D),Y
+        STA DFP+1
+        RTS
+dfld:   .byte 1,0,1,1           ; (a field's DF_*)
 ; RETURN, FRETURN: the value of the function's name is the call's; the call
 ; fails
 op_ret: LDA #0
         .byte $2C
 op_fret: LDA #1
         STA LMK
-        .movw CDEF,DFP
-        LDA DFP+1
+        LDA CDEFL
+        STA DFP
+        LDA CDEFH
+        STA DFP+1
         BNE @1
         .err "RETURN WITHOUT A CALL"
 @1:     LDA #0
@@ -4290,8 +4570,14 @@ op_fret: LDA #1
         BNE @3
         JMP unhold
 @3:     JMP fail
+; DATA('NODE(VALUE,NEXT)'): as DEFINE, the fields' names get functions too
+f_data: JSR op_null
+        LDA #1
+        .byte $2C
 ; DEFINE('F(A,B)C', 'LABEL')
-f_define: LDX SPX
+f_define: LDA #0
+        STA DTF
+        LDX SPX
         LDA S0,X
         CMP #T_NAME             ; (.L)
         BEQ @0
@@ -4304,18 +4590,15 @@ f_define: LDX SPX
         JSR @name
         CMP #'('
         BNE @ill
-        LDA #<fntab
-        STA Z0
-        LDA #>fntab
-        STA Z0+1
-        JSR lookup
-        BCC @1
-        .err "IN USE:"
-@1:     JSR @add
+        JSR @use
+        JSR @add
         BEQ @ill
 @2:     JSR @name               ; the arguments
         PHA
-        JSR @add
+        LDA DTF
+        BEQ @2a
+        JSR @use
+@2a:    JSR @add
         PLA
         CMP #','
         BEQ @2
@@ -4326,6 +4609,14 @@ f_define: LDX SPX
         SBC #DF_E+2
         LSR
         STA FNB+DF_NP
+        LDX DTF
+        BEQ @3
+        ADC #1                  ; (C clear)
+        STA FNB+DF_N
+        LDA #0
+        STA FNB+DF_L
+        STA FNB+DF_L+1
+        BEQ @d
 @3:     JSR @name               ; the locals
         PHA
         JSR @add
@@ -4352,7 +4643,7 @@ f_define: LDX SPX
         STA FNB+DF_L
         LDA E+1
         STA FNB+DF_L+1
-        LDA FXN
+@d:     LDA FXN
         JSR newent
         CLC
         LDA E
@@ -4366,9 +4657,10 @@ f_define: LDX SPX
         STA (E),Y
         CPY #0
         BNE @7
-        LDA FNB+DF_E
+        LDX #DF_E
+@8:     LDA FNB,X
         STA P
-        LDA FNB+DF_E+1
+        LDA FNB+1,X
         STA P+1
         LDY #VE_D+1             ; (the high byte first: it is what is asked)
         LDA E+1
@@ -4376,7 +4668,22 @@ f_define: LDX SPX
         DEY
         LDA E
         STA (P),Y
-        JMP yes1
+        .movi dfld,E
+        INX
+        INX
+        LDA DTF
+        BEQ @9
+        CPX FXN
+        BNE @8
+@9:     JMP yes1
+@use:   LDA #<fntab
+        STA Z0
+        LDA #>fntab
+        STA Z0+1
+        JSR lookup
+        BCC @u9
+        .err "IN USE:"
+@u9:    RTS
 @ill:   JMP illarg
 @add:   LDA NLEN                ; Z set: no name
         BEQ @a9
@@ -4590,7 +4897,7 @@ op_idx: LDA #0
 op_nidx: LDA #1
         JSR locate
         JSR op_idx_pop
-        JSR push
+pushel: JSR push
         LDA #T_ELEM
         STA S0,X
         LDA D
@@ -5231,6 +5538,9 @@ f_lgt:  LDX SPX
 @yes:   JMP yes1
 @no:    JMP fail
 f_dupl: LDX SPX
+        DEX
+        JSR tostr               ; (first: a number's digits take T0)
+        INX
         JSR tonum
         LDA N+2
         BMI @no
@@ -5241,7 +5551,6 @@ f_dupl: LDX SPX
         STA T0
         LDA N+1
         STA T1
-        JSR tostr
         JSR lds
         LDA #0
         STA P
@@ -5573,8 +5882,10 @@ f_ord:  LDX SPX
         STY N+1
         STY N+2
         JMP putn
-f_datatype: LDX SPX
-dtype:  LDY S0,X                ; the value at X: its type's name
+f_datatype: LDX SPX             ; the top: its type's name (E kept)
+        LDY S0,X
+        CPY #T_DAT
+        BEQ @d
         LDA dtlo,Y
         STA S1,X
         LDA dthi,Y
@@ -5582,8 +5893,32 @@ dtype:  LDY S0,X                ; the value at X: its type's name
         LDA #T_TEXT
         STA S0,X
         RTS
-dtlo:   .byte <dt_s,<dt_i,<dt_p,<dt_n,<dt_n,<dt_n,<dt_a,<dt_t
-dthi:   .byte >dt_s,>dt_i,>dt_p,>dt_n,>dt_n,>dt_n,>dt_a,>dt_t
+@d:     LDA E
+        PHA
+        LDA E+1
+        PHA
+        JSR dtyp                ; a record: its type's name
+        LDA #0
+        JSR dfent
+        JSR enname
+        LDA NLEN
+        LDX #0
+        LDY #0
+        JSR alloc
+        LDY NLEN
+@d1:    DEY
+        LDA NAME,Y
+        STA (NEW),Y
+        TYA
+        BNE @d1
+        PLA
+        STA E+1
+        PLA
+        STA E
+        LDX SPX
+        JMP setnew
+dtlo:   .byte <dt_s,<dt_i,<dt_p,<dt_n,<dt_n,<dt_n,<dt_a,<dt_t,0,<dt_c
+dthi:   .byte >dt_s,>dt_i,>dt_p,>dt_n,>dt_n,>dt_n,>dt_a,>dt_t,0,>dt_c
         .word 6
 dt_s:   .byte "STRING"
         .word 7
@@ -5596,6 +5931,105 @@ dt_n:   .byte "NAME"
 dt_a:   .byte "ARRAY"
         .word 5
 dt_t:   .byte "TABLE"
+        .word 4
+dt_c:   .byte "CODE"
+
+; ---------------- EVAL, CODE ----------------
+; The text is compiled into an object at the heap's end, which goes when
+; nothing has it. No collection meanwhile: no room: once more after one
+; (oom). EVF: 1 CODE's first time (no labels: it may still be wrong), 2
+f_eval: LDA #0
+        .byte $2C
+f_code: LDA #1
+        STA EVK
+        LDA #1
+        STA EVG
+evtry:  LDX SPX                 ; the text with a 0 after it
+        JSR tostr
+        JSR lds
+        .incw L
+        JSR allocl
+        .movw NEW,TO
+        LDX SPX
+        JSR cpys
+        LDY #0
+        TYA
+        STA (TO),Y
+        STA IMMF
+        .movw HTOP,EVH
+        LDA #2
+        SEC
+        SBC EVK
+        STA EVF
+@pass:  .movw NEW,TP
+        CLC
+        LDA EVH
+        ADC #4
+        STA CP
+        LDA EVH+1
+        ADC #0
+        STA CP+1
+        LDA EVK
+        BNE @c
+        JSR objx
+        JSR skipc
+        CMP #0
+        BEQ @r
+        JMP synerr
+@r:     LDA #O_EVR
+        BNE @e
+@c:     JSR cline
+        LDA #O_END
+@e:     JSR eb                  ; (HTOP goes with it)
+        INC EVF
+        LDA EVF
+        CMP #3
+        BNE @pass
+        LDY #0                  ; its header
+        TYA
+        STA EVF
+        STA (EVH),Y
+        INY
+        STA (EVH),Y
+        CLC
+        LDA EVH
+        ADC #4
+        STA NEW
+        LDA EVH+1
+        ADC #0
+        STA NEW+1
+        INY
+        SEC
+        LDA HTOP
+        SBC NEW
+        STA (EVH),Y
+        INY
+        LDA HTOP+1
+        SBC NEW+1
+        STA (EVH),Y
+        LDX SPX
+        LDA EVK
+        BEQ @v
+        LDA #T_CODE
+        JMP setobj
+@v:     LDA #T_ELEM             ; EVAL: run now; where to go on in its place
+        STA S0,X
+        LDA IP
+        STA S1,X
+        LDA IP+1
+        STA S2,X
+        .movw NEW,IP
+        RTS
+op_evr: LDX SPX                 ; its end: back, the value there
+        LDA S1-1,X
+        STA IP
+        LDA S2-1,X
+        STA IP+1
+        JMP swap1
+evoff:  .movw EVH,HTOP
+        LDA #0
+        STA EVF
+        RTS
 
 ; ---------------- lines in and out ----------------
 ; rdline: the next line of the variable E's file (or typed) pushed; the
@@ -5852,7 +6286,7 @@ wrline: LDX SPX
         LDA S0,X
         CMP #2
         BCC @1
-        JSR dtype               ; (a pattern: PATTERN)
+        JSR f_datatype          ; (a pattern: PATTERN)
 @1:     LDY #VE_F
         LDA (E),Y
         AND #7
@@ -6386,6 +6820,13 @@ COMPF:  .res 1                  ; 1: compiling the program
 GCF:    .res 1                  ; 1: collecting
 GCN:    .res 2                  ; collections so far (the tests)
 GCDONE: .res 1
+NCF:    .res 1                  ; op_ncal
+DTF:    .res 1                  ; DATA
+ARGLEN: .res 1                  ; &ARG
+ARGBUF: .res 81
+EVF:    .res 1                  ; compiling for EVAL, CODE
+EVK:    .res 1                  ; 1: CODE
+EVG:    .res 1                  ; a collection is left
 ASZ:    .res 2                  ; alloc's size
 OSZ:    .res 2                  ; the collector's: an object's length
 AFL:    .res 1

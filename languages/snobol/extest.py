@@ -27,4 +27,7 @@ EXAMPLES = [
                                                   'I SEE. AND THEN?', 'IS THAT THE REAL REASON?', 'IF YOU HAD A BOAT, WHAT THEN?', 'GOODBYE. IT WAS GOOD TO TALK.'))),
     ('cave', ['N', 'DANCE', 'D', 'GO NORTH', 'TAKE CROWN', 'S', 'UP', 'GET LAMP', 'DOWN', 'N', 'PICK UP CROWN', 'SOUTH', 'U'], {},
      lambda t, d: [l for l in t.split('\n') if l][-24:] == '''BRING THE CROWN UP INTO THE LIGHT.|A FIELD. A HOLE LEADS DOWN.|THERE IS A LAMP.|N|THERE IS NO WAY THERE.|DANCE|I DO NOT KNOW HOW TO DO THAT.|D|A HALL OF STONE. YOU CAN GO NORTH AND UP.|GO NORTH|IT IS TOO DARK TO SEE HERE.|TAKE CROWN|YOU SEE NO CROWN HERE.|S|A HALL OF STONE. YOU CAN GO NORTH AND UP.|UP|A FIELD. A HOLE LEADS DOWN.|THERE IS A LAMP.|GET LAMP|YOU HAVE THE LAMP.|DOWN|A HALL OF STONE. YOU CAN GO NORTH AND UP.|N|A STILL POOL UNDER THE ROCK. SOUTH: THE HALL.|THERE IS A CROWN.|PICK UP CROWN|YOU HAVE THE CROWN.|SOUTH|A HALL OF STONE. YOU CAN GO NORTH AND UP.|U|THE CROWN SHINES IN THE SUN. WELL DONE!|READY.'''.split('|')[-24:]),
+    ('tree', ['THE CAT AND THE DOG', 'AND A BIRD, THE END.', '.'], {}, lambda t, d: '\n   1  A\n   2  AND\n   1  BIRD\n   1  CAT\n   1  DOG\n   1  END\n   3  THE\n' in t),
+    ('tree', ['.'], {}, lambda t, d: 'ENDS\n.\n\nREADY.\n' in t),
+    ('desk', ['2*(3+4)', 'X = LAST * 10', 'X+1', '2 +', "SIZE('ABC') ** 3", '.'], {}, lambda t, d: '\nLAST = 14\n' in t and '\nX = 140\n' in t and '\nLAST = 141\n' in t and 'I CANNOT WORK THAT OUT.\n' in t and '\nLAST = 27\n' in t),
 ]
