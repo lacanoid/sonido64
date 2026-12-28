@@ -80,11 +80,11 @@ The mockup that led to the switch: [img/mockup_chars14_mac.png](img/mockup_chars
 
 Not as fonts: Chinese, Japanese, Korean, Arabic (8 × 8 is too small, the sets too large).
 
-- **In text mode** a program's 256 characters are the base, one half and the 32 glyphs. **On a bitmap** (WWW64) two halves side by side, bold, italic and underline drawn from the same font.
+- **In text mode** a program's 256 characters are the base, one half and the 32 glyphs. **On a bitmap** two halves side by side, bold, italic and underline drawn from the same font.
 - **Files**: a half is 5 blocks, loaded when first needed. **With an REU** xdos64 keeps the font and the halves for every program; without one, from the disk. A program that runs alone keeps its own chars14_mac.
-- **One table**, Unicode to half and code, for the programs, `tools/asc2pet.py` and WWW64's proxy.
-- **Users**: WWW64, READ, txed64, CARDS (lessons in Slovene), CHECKLIST.
+- **One table**, Unicode to half and code, for the programs, `tools/asc2pet.py`. (WWW64 needs no halves: its proxy sends the glyphs, [WWW64.md](WWW64.md#characters).)
+- **Users**: READ, txed64, CARDS (lessons in Slovene), CHECKLIST.
 
 **To decide**: how a text says which half it uses (recommended: a first line, `font: central`, hidden by READ; without it, plain ASCII as now); which halves come first (recommended: Central and Western).
 
-**In order**: 1. the shared glyphs; 2. the base, Central and Western, the table, READ showing them; 3. the REU's copy; 4. WWW64, txed64 and the others; 5. Cyrillic and Greek.
+**In order**: 1. the shared glyphs; 2. the base, Central and Western, the table, READ showing them; 3. the REU's copy; 4. txed64 and the others; 5. Cyrillic and Greek.

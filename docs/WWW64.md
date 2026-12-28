@@ -2,6 +2,8 @@
 
 **Designed; only the speed test is built ([NETSPEED](#netspeed)); the [decisions](#decisions-to-take) are the user's to take.** **WWW64** (`WWW64.R64`): web pages read on a C64 with an Ultimate 64. A C64 is too small for today's web, so a **proxy** on a Linux machine at home fetches each page and turns it into **screens** the C64 can show; the C64 asks for them over the Ultimate's network. "Should" is required, "could" a suggestion. Speeds are marked **measured** (with the source) or **estimate** (to be measured).
 
+**The proxy is a project of its own**, [wwwproxy](https://github.com/lacanoid/wwwproxy) (Python, MIT), for this browser and TWWW (C128, CP/M). Fetching, cleaning and layout are built there; the TCP side for WWW64 is next. The protocol below has our answers to its [questions](https://github.com/lacanoid/wwwproxy/blob/main/WWW64.md) (2026-12-29).
+
 The user's outline, point by point: the proxy (1: [the split](#who-does-what), [the proxy](#the-proxy)); a page as screens, with format parameters (2: [the protocol](#the-protocol)); screens fetched one by one, a few kept, preloaded (3: [memory](#memory), [preloading](#preloading)); big jumps (4: [preloading](#preloading)); a light encoding (5: [the encoding](#the-encoding-of-a-screen)); compression (6: [compression](#compression)); a bitmap display (7: [drawing](#drawing)); forms (8: [links and forms](#links-and-forms)).
 
 ## Who does what
@@ -30,22 +32,27 @@ The Ultimate's command interface, target 3 ([its documentation](https://1541u-do
 
 ## The protocol
 
-**One TCP connection, binary frames, the C64 asks and the proxy answers.** A frame both ways: length (2 bytes, low first), type, sequence number, contents. The number comes back in the answer, so a late one is told apart. *HTTP* instead would add headers to parse; *UDP* would need our own repeats.
+**One TCP connection, binary frames, the C64 asks and the proxy answers.** A frame both ways: length (2 bytes, low first, without these 4 bytes), type, sequence number, contents, **at most 1024 bytes**. Every answer (`w p g s e`) carries its request's number, so a late one is told apart. *HTTP* instead would add headers to parse; *UDP* would need our own repeats.
 
 | The C64 sends | Contents | The proxy answers |
 | --- | --- | --- |
-| `H` hello | version, columns, rows a screen, options (colours, pictures, the character set's version), the session's token | `h`: version, token, its name |
-| `G` go | a URL, or words to search for | `w` working (a text for the status line), then `p` **and screen 0** at once |
-| `L` link | page, link number | the same |
-| `S` screen | page, screen number | `s` |
-| `U` where to | page, link number | `u`: the link's address |
+| `H` hello | version (2), columns, rows, glyphs there is room for (1), options (2), token (8; zeros: a new session) | `h`: version (2), token (8), its name |
+| `G` go | an address, or words to search for (a blank in it, or no dot) | `w` working (a text for the status line), then `p` **and the screen to open at**, at once |
+| `L` link | page (2), link (2) | the same |
+| `S` screen | page (2), screen (2), flags (1; bit 0: no glyphs of this page here, send them again) | `g` if needed, `s` |
+| `U` where to | page, link; 0: the page itself | `u`: the address, up to 1000 bytes |
 | `/` find | page, text, from which row | `f`: the row, or none |
-| `F` form | page, form, the fields' values | as `G` |
-| `R` reload | page | as `G` |
+| `F` form | page (2), button (2), then for each changed field number, length, text | as `G` |
+| `R` reload | page | as `G`, with a new page number |
+| `X` stop | | none of its own: the request stopped ends with `e` 2 |
 
-- **`p`, the page**: its number, title, address, rows and screens in all, links, fields, flags (cut short, needs JavaScript).
-- **Errors** `e`: a code and a text ready to show (`NO SUCH HOST`, `404 NOT FOUND`, `TOO BIG`, `REFUSED: HOME NETWORK`, `PAGE GONE`). After `PAGE GONE` the C64 asks for the address again by itself.
+- **`p`, the page**: its number (2), rows (2), screens (2), the row to open at (2), links (2), fields (1), flags (1: cut short, needs JavaScript, address cut), title and address (length, text, $20-$7F only).
+- **Row r is always on screen r / rows**: the C64 knows a row (scroll bar, find, back) and must ask for a screen. The main text starts a screen, the one before is filled up with empty rows; the page opens there, the menus are above.
+- **Buttons are counted with the links**, and the C64 cannot tell them apart: it sends `F` instead of `L` once a field was changed. `L` on a button presses it with the page's own values, `F` on a plain link follows it. The changed fields of the whole page are sent; the proxy takes those of the button's form.
+- **Errors** `e`: a code and a text ready to show (`NO SUCH HOST`, `404 NOT FOUND`, `TOO BIG`, `REFUSED: HOME NETWORK`). The C64 acts on 1 `PAGE GONE` (asks for the address again by itself), 2 stopped, 3 wrong version; the others, from 16, it only shows.
 - **Versions**: the hello's major number must match, else `PROXY TOO OLD` or `WWW64 TOO OLD`; the lower minor number is used. Unknown frame types are passed over by their length.
+- **The first frame must be `H`**; anything else, or a length over 1024, closes the line. (A web page in a desktop browser could send HTTP to this port.)
+- **Kept for video** (KINO): `V N J` and types from $80.
 - **A light session** (recommended): the token names a jar of cookies and the last 20 pages laid out; every request names its page, so asking twice does no harm. After a reset or a lost line: the token again, and on from the same screen. *Stateless*: the C64 would carry cookies and long addresses. *All state at the proxy* (where the reader is): breaks on every reset.
 - **The format**: 38 columns and 22 rows by default (the scroll bar and a margin, as READ). Asked for, not fixed: 40; later 80 (4-pixel letters on the bitmap, or a C128's VDC; the U64 is no C128).
 - **The port**: 6465 by default, settable (6464 is NETSPEED's).
@@ -61,23 +68,25 @@ The Ultimate's command interface, target 3 ([its documentation](https://1541u-do
 | $03 | n, c | c, n times (rules, bars) |
 | $04 | colours | ink and paper, 4 bits each (when the page's own colours are asked for) |
 | $05 | n | to column n, forward or back: columns, tables, right-aligned text, something over what is there |
-| $06 | c | one character of the second language half ([below](#characters)) |
+| $06, $07 | c | kept: a character more; $07 for glyphs above 127 |
 | $08-$0F | | the style by meaning: text, heading, strong, code, quote, faint, error, reversed |
 | $10 | | the next link starts |
 | $11 | | the link or field ends |
-| $14 | | the link of the row before goes on (a link over two rows) |
+| $14 | n | a link goes on, the one that began n links before the newest (0: the newest) |
 | $15 | bits | how letters look from here: 1 bold, 2 italic, 4 underlined, 8 struck out, 16 reversed; any of them together, 0 none |
 | $12 | kind, width | the next field starts, its value follows |
 | $13 | columns, rows | a picture's box, its number the next one |
-| $20-$FF | | a character ([below](#characters)) |
+| $16-$1F | n, n bytes | kept: passed over |
+| $20-$7F | | a character of the base font |
+| $80-$FF | | the page's glyphs 0-127 ([below](#characters)) |
 
 - **Every row stands alone**: style and link ($14) are said again at its start, so any row can be drawn when it scrolls in.
 - **Two layers** (the user: "cursor positioning of some sort, too, bold, italic, underline"): the style says what a text is and gives its colours, $15 how the letters look; a row starts with none. So an italic link in a quote is quote + $15 2 + link. Strong and heading are bold by themselves: the common case stays one byte.
 - **Drawn from one font**: bold is the letter over itself a pixel to the right; italic its upper rows shifted a pixel right, its lower ones left; underline and strike-out a line in the cell. No font more, some 30-60 cycles a cell (an estimate). Links are underlined as well as coloured.
 - **Positions up and down** are not needed in a page: each row is its own. For a **change to a screen already shown** (a field checked, a counter, a part of a page that came later) a frame `c`: page, row, column, then bytes as in a row. Step 4.
-- **Links and fields are counted**, not numbered: the screen's head has its first link's and first field's number. A link costs 2 bytes. Its address stays at the proxy.
-- **The head**, 11 bytes: page (2), screen (2), rows (1), flags (1: packed, for later), first link (2), first field (1), a 16-bit sum (2).
-- **At most 1024 bytes a screen**, head included. The proxy keeps to it: styles dropped first, then fewer rows (the head says how many).
+- **Links and fields are counted**, not numbered: the screen's head has its first link's and first field's number. A link costs 2 bytes. Its address stays at the proxy. The head has the number the **next** $10 or $12 gets, from 1 up through the page; $14 counts back from there, so a screen can be read alone.
+- **The head**, 11 bytes: page (2), screen (2), rows (1), flags (1: packed, for later), first link (2), first field (1), a 16-bit sum (2): all other bytes of the contents added up, the head too.
+- **At most 1024 bytes a screen**, head included, and **never fewer rows**: the proxy drops $15 first, then $04, then styles, then cuts text in the last rows. Hardly ever needed: wwwproxy's trial on 11 real pages, 1853 screens, gave 611 bytes on average, 873 at most (Greek and Cyrillic pages to be measured).
 - The C64 checks every count against the row's width and passes over codes it does not know: a bad byte must never write outside the screen.
 
 **An example**, six rows (`Tide tables`, a double rule, an empty row, a line with a bold time, two links, a field with a button):
@@ -109,11 +118,13 @@ The Ultimate's command interface, target 3 ([its documentation](https://1541u-do
 
 ## Characters
 
-The letters come from run64's language fonts ([FONT.md](FONT.md#fonts-for-more-languages)): a **base**, $20-$7F, and **language halves**, $80-$FF, 1 KB each. Central and Western in step 1, Cyrillic and Greek in step 5.
+The C64 has the **base** font, $20-$7F, our own. **Every other character is a glyph from the proxy** (the user, 2026-12-28: it has many fonts, and sends the glyphs a page needs): 8 bytes, once a page, in a table of 128 (1 KB), named by $80-$FF. The language halves of [FONT.md](FONT.md#fonts-for-more-languages) are not needed here; they stay for READ and txed64.
 
-- **The proxy picks** the half that suits a page's own letters best and names it in the page's answer (`p`). A letter from another half: $06 and its code, from a **second half** kept beside the first; where that is not enough, without its accent.
-- **On the C64**: the base and two halves, 2.8 KB; a half not on the disk is sent by the proxy (a frame `k`, 1 KB).
-- **Glyphs from the proxy** (the user, 2026-12-28: it has many fonts, and sends the glyphs a page needs). The hello says which halves the C64 has. For each other character of a screen the proxy sends its 8 bytes once and gives it a number, 0-127, in a **glyph cache** on the C64 (1 KB; 2 KB for 256), the longest unused one given away; the text then names the number (a code of its own, as $06). The proxy keeps the same list, so nothing is asked back; `c` clears both. A new letter costs 10 bytes or so, once: a Greek page about 500, then nothing. The halves on the disk stay for what is read often and for the other programs; **Cyrillic and Greek need no font on the C64 for WWW64** then.
+- **One byte in the text**, or a full screen of Greek would come to well over 1024 bytes.
+- **The numbers belong to the page and never change in it**, the most frequent characters first. The C64 draws again from the screens it keeps, so a number given to another letter would change them.
+- **`g`**: page (2), sum (2), then number, 8 bytes, repeated; at most 113 in a frame; before the screen that uses them.
+- **Back to an old page**, a reset, a wrong sum: `S` with flag bit 0. With an REU the C64 keeps a table for each page.
+- **How many**: a Slovene news page needs 14 (about 140 bytes); in a long Greek article the 128 most frequent are 99.6% of all uses (wwwproxy's count). The rest as below.
 - **Which fonts**: 8 × 8 for the alphabets. GNU Unifont has nearly every character, but 8 × 16, and 16 × 16 for Chinese, Japanese and Korean: two rows of cells a line, 11 lines a screen. So 8 × 8 fonts first, drawn to match ours (Unscii is one to look at), and Unifont for what they lack, as a choice in the options: "tall text", 2 or 4 glyphs a character, for pages in those languages. Joined and right-to-left writing (Arabic, Hebrew) is the proxy's to lay out. The licences to check before any font goes in: the fonts stay on the proxy, only glyphs travel.
 - **Without glyphs** (a proxy that has no fonts), it turns the rest into what is there: other accents dropped (ṽ → v), ligatures split, emoji as a short word (`:smile:`), others as a box, with `CHARACTERS NOT SHOWN: 312` on the status line.
 - **Typing** accents: č š ž and others have no keys here; for forms, a pop-up of letters (step 4).
@@ -138,7 +149,7 @@ SCREEN's bitmap takes about 0.1 s a scrolled line, which fits ([CONSOLE.md](CONS
 
 | Where | What (guesses) |
 | --- | --- |
-| $0801-$5BFF | code 12-14 KB, the font's base and two halves 2.8 KB, the page's head, history, the fields' values, one frame being received |
+| $0801-$5BFF | code 12-14 KB, the base font and the glyphs 1.8 KB, the page's head, history, the fields' values, one frame being received |
 | $5C00-$5FFF | the bitmap's colours, the sprite's pointer and (just below) picture: VIC bank 1 |
 | $6000-$7F3F | the bitmap |
 | $8000-$BFFF | **16 screens** of 1 KB, BASIC's ROM out: about 350 rows, 8 screens each way |
@@ -189,7 +200,7 @@ WWW64 starts anyway and says what is missing, as NETUTIL does: `NEEDS AN ULTIMAT
 
 Its parts: **server** (connections, frames, sessions); **guard** (which addresses may be fetched, [below](#security-and-privacy)); **fetch** (HTTP and HTTPS, redirects, cookies, limits, a cache); **clean** (HTML to a plain tree of headings, paragraphs, lists, tables, links, fields; scripts and styles dropped); **layout** (the tree into rows of the width asked for, then screens); **encode** (the bytes above, characters turned into ours); **view** (the same screens in a PC's terminal, for tests).
 
-- **Two views of a page**, the user switches (V): the **article** alone (a readable-page extraction; a library, its licence to check) or **all of it**. Article first when one is found; a page with forms or mostly links: all.
+- **Two views of a page**, the user switches (V): the **article** alone (a readable-page extraction; a library, its licence to check) or **all of it**. Article first when one is found; a page with forms or mostly links: all. **Not in the first version**: a page opens at its main text, which does most of it.
 - **Tables**: as columns when they fit in 38, else a row as a small list.
 - **JavaScript pages**: not at first; `THIS PAGE NEEDS JAVASCRIPT` and what text there is. A headless browser as an optional part later (step 6): much heavier, slower, more to keep safe.
 
@@ -199,10 +210,10 @@ In plain words:
 
 - **The user is told** (the user's decision): the splash and ABOUT say `THE LINE TO THE PROXY IS NOT ENCRYPTED. USE IT AT HOME ONLY.`; a password field says it again, on the status line, when it is entered.
 - **The line between the C64 and the proxy is not encrypted.** Anyone on the home network can read what is typed and shown. So: at home only, never across the internet. From the proxy on, HTTPS is checked as any browser does; a bad certificate is an error.
-- **The proxy listens on the home network's address only and answers only the machines listed in its settings.** Else it is an open proxy: strangers would browse in the user's name.
+- **The proxy listens on the home network's address only and answers only computers at home**, or those listed in its settings. Else it is an open proxy: strangers would browse in the user's name.
 - **It fetches only `http:` and `https:`**, ports 80 and 443 unless the settings say more. Never `file:`.
 - **It refuses addresses inside the home**: this machine, private, link-local and multicast ones, IPv4 and IPv6. The name is looked up once, **all** its addresses are checked, and the connection goes to the one checked; again at every redirect. Else a web page could make the proxy read the router or a NAS.
-- **Limits** (settable): 5 MB a page, also after unpacking; 10 s; 5 redirects; 2000 screens; 4 sessions.
+- **Limits** (settable): 4 MB a page, also after unpacking; 20 s; 5 redirects; 2000 screens; 4 sessions.
 - **Web pages are untrusted**: only the encoder makes bytes below $20, and the C64 checks what it gets.
 - **Privacy**: no log of addresses or fields by default; cookies in the proxy user's own files; FORGET empties them. Passwords are not kept. The proxy runs as a user of its own, without other rights.
 
@@ -225,7 +236,7 @@ The user: the browser is a good way to improve the systems, as it needs so much.
 | **Network calls**, `common/net.inc`: `net_open`, `net_send`, `net_poll`, `net_close`, a time-out, the transports | in NETUTIL alone, up to 250 bytes a read | NETUTIL, NETSPEED; SEND and the feedback line straight to the computer; the clock from the network; a terminal | new: a row to add. Later, if three programs use it, the core's | 1 |
 | **The proxy as a service**: `any address → bytes`, HTTPS included | – | PIP and Bench (a file from the web to disk), MIDIPLAY (a MIDI file), KLING and KLANG (sounds shared), INSTALLER (a new release), READ | new | 3 |
 | **Text on a bitmap**, `common/bmtext.inc`: a cell, a row, scrolling by CPU or REU | SCREEN's own (ROM font); BOXES, UILAB fill | READ, txed64 (80 columns), LESSONS (notation), ALJABR64 (plots, formulas), the languages' pixels ([BASICWORDS.md](BASICWORDS.md)) | 2: one font or two, through one macro | 1 |
-| **Fonts with accents**, and their table for `tools/asc2pet.py` | none | READ, txed64, CARDS (lessons in Slovene), CHECKLIST | 2 | 1 (Central, Western); 5 (Cyrillic, Greek) |
+| **Fonts with accents**, and their table for `tools/asc2pet.py` | none | READ, txed64, CARDS (lessons in Slovene), CHECKLIST | 2 | none: WWW64 gets glyphs from the proxy |
 | **Forms and fields**: a focus going round fields, text, check boxes, selects from a table | `lineed.inc`, `popup.inc`; XBASE's GET, PREFS, NETUTIL each their own | PREFS, NETUTIL, DISK UTILITY, XBASE, CARDS | 6 and 10: line input, widgets | 4 |
 | **Text with links, scrolled** (list, scroll bar, find, back) | READ | READ on the same encoding, HELP | 10: the scroll bar | 2 |
 | **An REU cache of equal slots** (find, take, the farthest out) | the program cache, MIDIPLAY's own | READ (texts over 26 KB), MIDIPLAY, the MIDI editor, CHECKLIST | the REU's named blocks and lent pages | 3 |
@@ -237,11 +248,11 @@ The user: the browser is a good way to improve the systems, as it needs so much.
 | Step | What | Size (guesses) |
 | --- | --- | --- |
 | **0** | **NETSPEED** (`cmds/netspeed.s`, `tools/netspeed.py`; [built](#netspeed)): the connect, a byte there and back, 1 KB asked for, 16 KB each way, answers of 256-880 bytes, the turbo, on the user's U64. Its figures go into the tables above, before the encoding is fixed | |
-| **1** | **One page, read**: `net.inc`, `bmtext.inc`, the base font, Central and Western; hello, go, screens; SPACE, rows, 16 screens, no preloading; the proxy: server, guard, fetch, clean, layout, encode, view; the fake and the monitor transport | C64 6-7 KB; Python 1000 lines |
+| **1** | **One page, read**: `net.inc`, `bmtext.inc`, the base font, glyphs from the proxy; hello, go, screens; SPACE, rows, 16 screens, no preloading; the proxy: server, guard, fetch, clean, layout, encode, view; the fake and the monitor transport | C64 6-7 KB; Python 1000 lines |
 | **2** | **A browser**: links, ← and history, the scroll bar, jumps, preloading, the mouse, find, reconnecting, SETTINGS, the messages above | 4 KB; 300 lines |
 | **3** | bookmarks, saved pages, the article view, the REU's cache; the proxy's plain file service, first used by PIP | 2 KB; 400 lines |
 | **4** | forms, cookies, search from the status line, logins as decided | 2 KB; 300 lines |
-| **5** | pictures, Cyrillic and Greek, the page's own colours; compression if it earns its place | 2 KB; 300 lines |
+| **5** | pictures, the page's own colours; compression if it earns its place | 2 KB; 300 lines |
 | **6** | perhaps: JavaScript pages by a headless browser, 80 columns (the bitmap; WWW128 on the VDC) | |
 
 ## NETSPEED
@@ -260,11 +271,10 @@ Small ones taken here unless the user objects: the name WWW64, 38 columns beside
 | The display: bitmap or text mode | **bitmap**; seen at 1 MHz in step 1 before going on |
 | Colours: run64's by meaning, or the page's | **by meaning**; the page's own an option in step 5 |
 | Compression | **none at first**, a flag kept; decided by NETSPEED |
-| A page opens as the article or as all of it | **the article** when one is found, V switches |
-| Passwords from the C64, over the unencrypted home network | **asked each time** (`SENT UNENCRYPTED AT HOME: GO ON?`); or logins made only on the proxy's machine |
+| A page opens as the article or as all of it | **the article** when one is found, V switches; the first version opens at the main text of all of it |
+| Passwords from the C64, over the unencrypted home network | **asked each time** (`SENT UNENCRYPTED AT HOME: GO ON?`); or logins made only on the proxy's machine. The first version leaves such fields out |
 | Pages inside the home (the router, a NAS) | **refused**; single addresses allowed in the proxy's settings |
 | Bookmarks: the C64's disk or the proxy | **the C64's disk**, as text |
-| Which languages first ([FONT.md](FONT.md#fonts-for-more-languages)) | **Central and Western** in step 1, Cyrillic and Greek in step 5 |
 | Which search engine | the user to say; one line in the proxy's settings |
 | JavaScript pages | **not at first**; step 6 if missed |
 
