@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """RUN64 SNOBOL in the simulator (stest.py). python3 tests.py [PART ...]:
 lines sums texts tests patterns more fuzz fuzz2 dots calls gotos errors tables heap files
-editor time examples (all when none is given). fuzz and sums compare with Python."""
+editor time engine regex dir examples (all when none is given). fuzz and sums compare with Python."""
 import sys, os, random, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
@@ -464,18 +464,19 @@ def t_heap():
     check('a collection for each object', w(c, 'GCN') > 1000, w(c, 'GCN'))
     t_calls(before=collect_always)
     t_fuzz2(60, 78, before=collect_always)
+    t_regex(before=collect_always)
     words = 'THE CAT AND THE DOG AND THE BIRD THE END'
     src = [" T = TABLE()", " P = BREAK(&UCASE) SPAN(&UCASE) . W", 'L N = N + 1', " S = '%s'" % words, 'M S P = :F(NX)', ' T<W> = T<W> + 1 :(M)', 'NX LT(N,%d) :S(L)',
            " A = CONVERT(T,'ARRAY')", 'O I = I + 1', " OUTPUT = A<I,1> '=' A<I,2> :S(O)", 'END']
     want = lambda n: ''.join('%s=%d\n' % (k, words.split().count(k) * n) for k in dict.fromkeys(words.split()))
     t, c = prog([l % 3 if '%d' in l else l for l in src], before=collect_always)
     check('words, a collection each time', t == want(3), t)
-    t, c = prog([l % 40 if '%d' in l else l for l in [" X = DUPL('A',8000)", " Y = X 'B'", ' Z = ARRAY(500,7)', '* '] + src], steps=300_000_000)
+    t, c = prog([l % 40 if '%d' in l else l for l in [" X = DUPL('A',6500)", " Y = X 'B'", ' Z = ARRAY(500,7)', '* '] + src], steps=300_000_000)
     check('words, collections by themselves', t == want(40) and w(c, 'GCN') > 1, (t, w(c, 'GCN'), c.halt))
     t, c = prog(['L A = A DUPL("X",100) :(L)'], ['OUTPUT = SIZE(A)', 'BYE'])
     check('&MAXLNGTH in a loop', t.startswith('?TEXT TOO LONG IN 10\n') and '\n8100\n' in t, t)
     t, c = prog([' T = TABLE()', 'L I = I + 1', ' T<I> = DUPL("X",1000) :(L)'], ['OUTPUT = I SIZE(T<3>)', 'T =', "X = DUPL('A',8000)", "OUTPUT = SIZE(X)", 'BYE'])
-    check('full: told, then room again', t.startswith('?OUT OF MEMORY IN 30\n') and re.search(r'\n(19|2\d)1000\n', t) and '\n8000\n' in t, t)
+    check('full: told, then room again', t.startswith('?OUT OF MEMORY IN 30\n') and re.search(r'\n1[5-9]1000\n', t) and '\n8000\n' in t, t)
     t, c = prog(['L I = I + 1', ' $("V" I) = I :(L)'], ['OUTPUT = V9 I', 'BYE'], steps=200_000_000)
     check('full of variables', '?OUT OF MEMORY IN 20\n' in t and re.search(r'\n9\d{4}\n', t), t)
 
@@ -530,6 +531,11 @@ def t_editor():
     check('BYE', c.halt == 'returned', c.halt)
     c = run([], disk=d, args='P /R')
     check('SNOBOL P /R', c.text.endswith('HI\n\nREADY.\n'), c.text[-200:])
+    for a in ('"P.SNO",U /R', 'P.SNO /R', 'P /D8 /R', 'P /R /D8'):
+        c = run([], disk=d, args=a)
+        check('SNOBOL ' + a, c.text.endswith('HI\n\nREADY.\n'), c.text[-200:])
+    c = run([], disk=d, args='NONE /R')
+    check('SNOBOL NONE /R', '62,FILE NOT FOUND' in c.text and c.halt == 'input exhausted', c.text[-200:])
     c = run([], disk=d, args='"P.SNO",U')
     check('opened from Bench', 'LINES' in c.text and c.halt == 'input exhausted', c.text[-200:])
     hl = [l for l in __import__('sbuild').HELP.split('\n')]
@@ -561,6 +567,84 @@ def t_time():
     check('over midnight', t in ('150\n', '151\n'), t)
     t, c = prog(open(os.path.join(D, '..', 'benchmarks', 'text.sno')).read().rstrip('\n').split('\n'))
     check('text.sno', re.match(r'TEXT 300 WORDS, 90 THE, IN \d+ JIFFIES\n', t), t)
+
+
+def t_engine():
+    """the engine as sbuild.py translates it: the same bytes as ca65 makes"""
+    import shutil, subprocess, tempfile, sbuild
+    if not shutil.which('ca65'):
+        print('  (no ca65: not compared)')
+        return
+    with tempfile.TemporaryDirectory() as td:
+        f = lambda n: os.path.join(td, n)
+        open(f('a.s'), 'w').write('RX_ZP = $3A\nRX_ONCE = 1\n .segment "CODE"\n .include "regex.inc"\n')
+        open(f('a.cfg'), 'w').write('MEMORY { M: start=$2000, size=$1000, file=%O; B: start=$4000, size=$1000, file=""; }\n'
+                                    'SEGMENTS { CODE: load=M, type=ro; BSS: load=B, type=bss; }\n')
+        subprocess.check_call(['ca65', '-I', os.path.join(D, '..', '..', 'common'), '-o', f('a.o'), f('a.s')])
+        subprocess.check_call(['ld65', '-C', f('a.cfg'), '-o', f('a.bin'), f('a.o')])
+        want = open(f('a.bin'), 'rb').read()
+    names, code, var = sbuild.regex(0x4000)
+    got, _ = sbuild.Assembler(0x2000).assemble('RX_ZP = $3A\n' + names + code)
+    check("regex.inc: ca65's bytes", bytes(got) == want, (len(got), len(want), next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), None)))
+
+
+def t_regex(**kw):
+    """tools/regex_test.py's cases through REGEX(...), against Python's re; then by hand"""
+    sys.path.insert(0, os.path.join(D, '..', '..', 'tools'))
+    from regex_test import CASES, DIFFER, pet, expected
+    code = lambda s: pet(s).replace(b'\r', b'\1').replace(b'\n', b'\2').replace(b'\t', b'\3')
+    good, bad = [], []
+    for c in CASES:
+        (bad if expected(*c) in ('error', 'steps', 'stack') else good).append(c)
+    src = [' &MATCHLIMIT = 100000', " INPUT(.L,'CASES')", ' A = CHAR(1) CHAR(2) CHAR(3)', ' B = CHAR(13) CHAR(10) CHAR(9)', 'N P = REPLACE(L,A,B) :F(END)', ' T = REPLACE(L,A,B)',
+           ' T @S REGEX(P) @E :F(NO)', " OUTPUT = S '-' E :(N)", "NO OUTPUT = 'NO' :(N)", 'END']
+    file = lambda cs: {b'CASES': ('S', b''.join(code(p) + b'\r' + code(x) + b'\r' for p, x in cs))}
+    t, c = prog(src, disk=file(good), steps=400_000_000, **kw)
+    for case, got in zip(good, t.split('\n') + [''] * len(good)):
+        e = expected(*case)
+        check('regex %r on %r' % case, got == ('NO' if e is None else '%d-%d' % e[0]), got)
+    check('as many answers as cases', len(t.strip('\n').split('\n')) == len(good), t[-300:])
+    for case in bad:
+        t, c = prog(src, disk=file([case]), steps=400_000_000, **kw)
+        want = {'error': r'\?REGEX: .* AT \d+ IN 70\n$', 'steps': r'\?MATCH TOO LONG IN 70\n$', 'stack': r'\?MATCH TOO DEEP IN 70\n$'}[expected(*case)]
+        check('regex %r' % (case,), re.match(want, t), t)
+    each('regex', [
+        out("REGEX('(A')", '?REGEX: ) MISSING AT 3'), out("REGEX('A)')", '?REGEX: NO ( FOR ) AT 2'), out("REGEX('*')", '?REGEX: NOTHING TO REPEAT AT 1'), out("REGEX('A**')", '?REGEX: REPEATED TWICE AT 3'),
+        out("REGEX('[A')", '?REGEX: ] MISSING AT 1'), out("REGEX('[Z-A]')", '?REGEX: RANGE BACKWARDS AT 1'), out(r"REGEX('\Q')", '?REGEX: UNKNOWN \\ AT 1'),
+        out("REGEX(DUPL('(A)',10))", '?REGEX: MORE THAN 9 ( ) AT 28'), out("REGEX(DUPL('A',200))", '?REGEX: TOO LONG AT 113'), out("REGEX(DUPL('(?:',8))", '?REGEX: ( ) TOO DEEP AT 22'),
+        out(r"REGEX('\1')", '?REGEX: NO SUCH GROUP AT 1'), out("REGEX(DUPL('A',256))", '?ILLEGAL ARGUMENT'),
+        (["P = REGEX('A+')", "'XXAAAB' P . Y REGEX('[A-C]') . Z", 'OUTPUT = Y "," Z'], 'AAA,B'), ("'AAAB' REGEX('A+') 'AB'", 'FAILED'), ("'AAAB' REGEX('A+?') 'AAB'", ''),       # one way only
+        (["Q = REGEX('[0-9]+')", "R = REGEX('[A-Z]+')", "'12AB34CD' Q . A R . B Q . C R . D", "OUTPUT = D C B A"], 'CD34AB12'), (["'AB12' ARB . X Q", 'OUTPUT = X'], 'AB'),
+        ("'AXB' 'A' REGEX('^X')", 'FAILED'), ("'XB' REGEX('^X')", ''), (r"'AB' 'A' REGEX('\bB')", 'FAILED'), ("'ABC' REGEX('B$')", 'FAILED'), (["'ABC' REGEX('$') @N", 'OUTPUT = N'], '3'),
+        (["L = DUPL('A',300) '12' DUPL('B',300)", r"L REGEX('\bA')", r"L 'A' REGEX('^A')"], 'FAILED'), (['L Q . X @N', 'OUTPUT = X "," N'], '12,302'), ("L REGEX('B*')", ''), ("L POS(302) REGEX('B*')", '?MATCH TOO DEEP'), (r"L POS(302) REGEX('(B{60})\1\1\1B{13}')", '?TEXT TOO LONG'), (r"L POS(302) REGEX('(B{60})\1\1\1B{12}')", ''), ("L POS(500) REGEX('B*$')", ''),
+        (["L POS(1) REGEX('A{3}') @N", 'OUTPUT = N'], '4'), (["K = '[0-9]'", "'A7' REGEX(*K) . X", 'OUTPUT = X'], '7'),
+        ('&MATCHLIMIT = 512', ''), ("DUPL('A',60) POS(0) REGEX('A*A*A*B')", '?MATCH TOO LONG'), ("DUPL('A',200) REGEX('B')", 'FAILED'), ('&MATCHLIMIT = 0', ''), ("'A' REGEX('A')", '?MATCH TOO LONG'), ('&MATCHLIMIT = 20000', ''), ("'A' REGEX('A')", ''),
+        out("DATATYPE(REGEX(''))", 'PATTERN'), ("'A' REGEX('')", ''), ("'' REGEX('A*')", '')], **kw)
+    t, c = prog([" &MATCHLIMIT = 8000000", " DUPL('A',100) REGEX('A*A*B')"], stop=20)
+    check('RUN/STOP between the starts', t == '?BREAK IN 20\n', t)
+    c = run(["X = 'A" + '\xba' + "2" + '\xc0' + "' ", "'BAAA' REGEX(X) . Y", 'OUTPUT = Y'])           # the keys for { }
+    check('SHIFT and @, *', c.text.endswith('OUTPUT = Y\nAA\n'), c.text[-200:])
+
+
+def t_dir():
+    d = lambda: Disk({b'ONE.SNO': ('S', bytes(300)), b'TWO WORDS': ('P', bytes(3)), b'BIG': ('U', bytes(254 * 300)), b'LAST.SNO': ('U', b'X')})
+    src = lambda n: [" INPUT(.D,'%s')" % n, 'L OUTPUT = D :S(L)', ' OUTPUT = "END"', ' OUTPUT = D :S(L)', 'END']
+    t, c = prog(src('$'), disk=d())
+    check('$', t == 'ONE.SNO,SEQ,2\nTWO WORDS,PRG,1\nBIG,USR,300\nLAST.SNO,USR,1\nEND\n', t)
+    t, c = prog(src('$:*.SNO'), disk=d())
+    check('$:*.SNO', t == 'ONE.SNO,SEQ,2\nLAST.SNO,USR,1\nEND\n', t)
+    t, c = prog(src('8:$:*.SNO'), disk=d())
+    check('8:$:*.SNO', t == 'ONE.SNO,SEQ,2\nLAST.SNO,USR,1\nEND\n', t)
+    t, c = prog(src('$:NO*'), disk=d())
+    check('none', t == 'END\n', t)
+    t, c = prog(src('$'), disk=Disk({b'FILE%d' % i: ('S', bytes(i * 200)) for i in range(60)}), before=collect_always)
+    check('60 files, collecting', t == ''.join('FILE%d,SEQ,%d\n' % (i, (i * 200 + 253) // 254) for i in range(60)) + 'END\n', t)
+    t, c = prog([" OUTPUT(.D,'$')"], disk=d())
+    check('not to write', t == '?ILLEGAL ARGUMENT IN 10\n', t)
+    t, c = prog([" INPUT(.D,'9:$')"], disk=d())
+    check('no drive', t == '?NO DRIVE IN 10\n', t)
+    t, c = prog([" INPUT(.D,'$')", ' OUTPUT = D', " INPUT(.F,'LAST.SNO')", ' OUTPUT = F', ' OUTPUT = D', ' DETACH(.D)', " INPUT(.D,'LAST.SNO')", ' OUTPUT = D'], disk=d())
+    check('beside a file', t == 'ONE.SNO,SEQ,2\nX\nTWO WORDS,PRG,1\nX\n', t)
 
 
 def t_examples():

@@ -29,8 +29,8 @@ New: have a look first
 By release, the newest first.
 
 0.86:
+[ ] SNOBOL: DIRLIST ON DRIVES 8 9 10
 [ ] SNOBOL: CALC, RUN: 2*(3+4)-5 IS 9
-[ ] SNOBOL: HANOI, RUN, 5 DISCS
 [ ] LOGO: LOAD "DEMOS, THEN DEMO
 [ ] LOGO: F1, F3, RUN/STOP DRAWING
 [ ] LANDER: BEST SCORE KEPT ON DISK?

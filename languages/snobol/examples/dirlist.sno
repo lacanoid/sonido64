@@ -1,0 +1,16 @@
+* DIRLIST: the directory read as a file, the blocks added up by type
+        ENTRY = BREAK(',') . F ',' BREAK(',') . T ',' REM . N
+        SUM = TABLE()
+        OUTPUT = 'WHICH FILES? (*.SNO, RETURN: ALL)'
+        P = TRIM(INPUT)                         :F(END)
+        P = DIFFER(P) ':' P
+        INPUT(.LINE, '$' P)                     :F(END)
+LOOP    LINE ENTRY                              :F(SHOW)
+        FILES = FILES + 1
+        OUTPUT = RPAD(F, 17) RPAD(T, 4) LPAD(N, 5)
+        SUM<T> = SUM<T> + N                     :(LOOP)
+SHOW    OUTPUT = +FILES ' FILES'
+        A = CONVERT(SUM, 'ARRAY')               :F(END)
+TOTAL   I = I + 1
+        OUTPUT = A<I,1> ': ' A<I,2> ' BLOCKS'   :S(TOTAL)
+END

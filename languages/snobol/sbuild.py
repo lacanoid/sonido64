@@ -39,14 +39,14 @@ CODES = '''end st var nam kw kwn ind nind idx nidx int lit null cat alt casg add
 FUNCS = [('SIZE', 1), ('DUPL', 2), ('REPLACE', 3), ('TRIM', 1), ('REVERSE', 1), ('SUBSTR', 3), ('LPAD', 3), ('RPAD', 3),
          ('INTEGER', 1), ('DATATYPE', 1), ('IDENT', 2), ('DIFFER', 2), ('EQ', 2), ('NE', 2), ('LT', 2), ('LE', 2),
          ('GT', 2), ('GE', 2), ('LGT', 2), ('CHAR', 1), ('ORD', 1), ('INPUT', 3), ('OUTPUT', 3), ('ENDFILE', 1), ('DETACH', 1),
-         ('LEN', 1), ('POS', 1), ('RPOS', 1), ('TAB', 1), ('RTAB', 1), ('ANY', 1), ('NOTANY', 1), ('SPAN', 1), ('BREAK', 1),
+         ('LEN', 1), ('POS', 1), ('RPOS', 1), ('TAB', 1), ('RTAB', 1), ('ANY', 1), ('NOTANY', 1), ('SPAN', 1), ('BREAK', 1), ('REGEX', 1),
          ('TABLE', 1), ('ARRAY', 2), ('CONVERT', 2), ('ARBNO', 1), ('DEFINE', 2), ('TIME', 1)]
 # what may follow a command (else the line is a statement): 1 "NAME", 2 numbers, 4 *
 CMDS = [('LIST', 'c_list', 2), ('RUN', 'c_run', 1), ('NEW', 'c_new', 1), ('SAVE', 'c_save', 1), ('LOAD', 'c_load', 1),
         ('DIR', 'c_dir', 4), ('BYE', 'c_bye', 0), ('EXIT', 'c_bye', 0), ('QUIT', 'c_bye', 0), ('HELP', 'c_help', 0),
         ('DRIVE', 'c_drive', 2), ('RENUM', 'c_renum', 0)]
 KEYWORDS = ['ANCHOR', 'TRIM', 'STLIMIT', 'STCOUNT', 'MAXLNGTH', 'MATCHLIMIT', 'UCASE', 'LCASE', 'ALPHABET']
-NODES = 'cat alt asg len pos rpos tab rtab rem any notany span break arb bal fail abort fence succeed more iasg at defv expr'.split()
+NODES = 'cat alt asg len pos rpos tab rtab rem any notany span break arb bal fail abort fence succeed more iasg at defv expr regex'.split()
 
 HELP = '''
 EDIT: 10 LOOP L = INPUT :F(END)
@@ -60,7 +60,7 @@ OPERATORS: A B (JOINED) + - * / **
 PATTERN: LEN(N) SPAN(S) BREAK(S) ANY(S)
    NOTANY(S) POS(N) RPOS(N) TAB(N)
    RTAB(N) REM ARB ARBNO(P) BAL FAIL
-   FENCE  P $ X  @X  *X  &ANCHOR = 1
+   FENCE  P $ X  @X  *X  REGEX('A+')
 TEXT: SIZE TRIM REVERSE REPLACE(S,A,B)
    DUPL(S,N) SUBSTR(S,I,N) LPAD RPAD
    CHAR ORD  TESTS: IDENT DIFFER LGT
@@ -112,7 +112,7 @@ def macros(src):
 def tables():
     t = ''.join('O_%s = %d\n' % (c.upper(), i) for i, c in enumerate(CODES))
     t += ''.join('NP_%s = %d\n' % (c.upper(), i + 128) for i, c in enumerate(NODES))
-    t += 'O_LEN = %d\nO_BREAK = %d\n' % tuple(len(CODES) + [f for f, _ in FUNCS].index(x) for x in ('LEN', 'BREAK'))
+    t += 'O_LEN = %d\nO_REGEX = %d\n' % tuple(len(CODES) + [f for f, _ in FUNCS].index(x) for x in ('LEN', 'REGEX'))
     ops = ['op_' + c for c in CODES] + ['f_' + f.lower() for f, _ in FUNCS]
     assert len(ops) < 128
     code = 'optab:\n' + ''.join('        .word %s-1\n' % o for o in ops)
@@ -176,6 +176,78 @@ def editor():
     return "SH_ID = 'N'\nT_EOL = 0\nT_NUM = 1\nT_ID = 2\nT_STR = 3\n" + ed + look + err
 
 
+# the zero page under regex.inc's single bytes: N to SCE, SB to SLVA (snobol.asm)
+RX_OVER = list(range(0x42, 0x59)) + list(range(0x6E, 0x89))
+
+
+def regex(bss=None):
+    """common/regex.inc (ca65's language) for ../asm6502.py, made anew at each
+    build: (names, code, variables). bss: all its variables from there on, as
+    ca65 lays them out (tests.py compares the bytes with ca65's)."""
+    defs, skip, inbss, glob, anon = {'RX_ZP', 'RX_ONCE'}, [], False, '', 0
+    names, code, var, free = [], [], [], list(RX_OVER)
+    for ln in open(os.path.join(D, '..', '..', 'common', 'regex.inc')):
+        ln = re.sub(r"'(.)'", lambda m: '$%02X' % ord(m[1]), ln.rstrip('\n')).split(';')[0].rstrip()
+        w = ln.split()
+        if not w:
+            continue
+        if w[0] in ('.ifdef', '.ifndef'):
+            skip.append((w[1] in defs) != (w[0] == '.ifdef'))
+            continue
+        if w[0] == '.endif':
+            skip.pop()
+            continue
+        if any(skip) or w[0] in ('.assert', '.segment'):
+            continue
+        if w[0] in ('.pushseg', '.popseg'):
+            inbss = w[0] == '.pushseg'
+            continue
+        if inbss:
+            m = re.match(r'(\w+):\s+\.res (\w+)$', ln)
+            n = int(m[2]) if m[2].isdigit() else dict(RX_PROGMAX=224, RX_STACK=128, RX_NSLOT=28, RX_DEPTH=8)[m[2]]
+            if bss is not None:
+                names.append('%s = %d' % (m[1], bss))
+                bss += n
+            elif n <= 3:                    # (2 and 3 bytes: side by side)
+                i = next(i for i in range(len(free)) if free[i:i + n] == list(range(free[i], free[i] + n)))
+                names.append('%s = %d' % (m[1], free[i]))
+                del free[i:i + n]
+            else:
+                var.append('%s: .res %d' % (m[1], n))
+            continue
+        m = re.match(r'(\w+)\s*=\s*(.*)$', ln)
+        if m and m[2].startswith('*'):      # NAME = * - LABEL
+            code.append('%s_e:' % m[1])
+            code.append('%s = %s_e%s' % (m[1], m[1], m[2][1:].replace(' ', '')))
+            continue
+        if m:
+            names.append('%s = %s' % (m[1], m[2].replace(' ', '')))
+            continue
+        assert w[0][0] != '.' or w[0] in ('.byte', '.lobytes', '.hibytes'), ln
+        m = re.match(r'(@?\w*):(?!\w)(.*)$', ln)
+        if m:                               # a label: NAME:, @NAME:, :
+            if not m[1]:
+                anon += 1
+                code.append('rx_a%d:' % anon)
+            elif m[1][0] == '@':
+                code.append('%s_%s:' % (glob, m[1][1:]))
+            else:
+                glob = m[1]
+                code.append(glob + ':')
+            ln = m[2]
+        ln = ln.strip()
+        if not ln:
+            continue
+        ln = re.sub(r'@(\w+)', glob + r'_\1', ln)
+        ln = re.sub(r':(\++|-+)$', lambda m: 'rx_a%d' % (anon + len(m[1]) if m[1][0] == '+' else anon + 1 - len(m[1])), ln)
+        m = re.match(r'\.(lo|hi)bytes (.*)$', ln)
+        if m:
+            ln = '.byte ' + ','.join(('<' if m[1] == 'lo' else '>') + x.strip() for x in m[2].split(','))
+        k, _, a = ln.partition(' ')
+        code.append('        %s %s' % (k if k[0] == '.' else k.upper(), re.sub(r' ([-+]) ', r'\1', a.strip())))
+    return ['\n'.join(x) + '\n' for x in (names, code, var)]
+
+
 def source():
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
@@ -190,8 +262,9 @@ def source():
     const, code = x.split(';@CODE\n')
     code, bss = code.split(';@BSS\n')
     names, tabs = tables()
-    return (head + zp + 'TOPMEM = $%04X\n' % TOP + names + const + rt + '\nboot:   JSR sys_init\n        JMP cold\n' + editor()
-            + macros(code) + tabs + 'codeend:\n' + bss)
+    rxn, rxc, rxv = regex()
+    return (head + zp + 'TOPMEM = $%04X\n' % TOP + names + const + rxn + rt + '\nboot:   JSR sys_init\n        JMP cold\n' + editor()
+            + macros(code) + 'rxcode:\n' + rxc + 'rxend:\n' + tabs + 'codeend:\n' + bss.replace('SRC:\n', rxv + 'SRC:\n'))
 
 
 def assemble(src):

@@ -1,5 +1,7 @@
 # MML: music as text (designed; nothing built)
 
+**Since 2026-12-28**: tunes are to be written in [MULANG](MULANG.md); this grammar stays for `PLAY` strings and the lessons, the sounds and the player below serve both. No app of its own.
+
 The user (2026-12-19): "MML is a good idea. please look into how this works in c128 basic 7 and also in gwbasic for IBM PC and do something better then that." MML (Music Macro Language) writes a tune as a line of text: `T120 L8 CDEFG`. Below: the two BASICs, what the other dialects add, then run64's MML: one text for every SID, played by MIDIPLAY's engine with KLANG's instruments.
 
 Written from memory: the manuals' pages could not be fetched. Items marked **(?)** are to be checked against the C128 System Guide and the GW-BASIC manual before the compatibility modes are coded.

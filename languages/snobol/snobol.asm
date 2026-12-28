@@ -31,7 +31,7 @@ DF_N   = 3              ; all the names: itself, the arguments, the locals
 DF_E   = 4              ; their entries
 NMAX   = 24
 SMAX   = 96             ; the evaluation stack
-AMAX   = 64             ; . assignments in one match
+AMAX   = 48             ; . assignments in one match
 NUNIT  = 4              ; files open
 UBUFN  = 254            ; a file's buffer: a block's bytes
 LINMAX = 1000           ; a line read from a file at most
@@ -116,6 +116,9 @@ A1     = $83            ; tables: the container
 OV     = $85
 SGN    = $86
 SLVA   = $87            ; the subject's load
+; ../../common/regex.inc works on P; its own single bytes lie over N ... SCE and
+; SB ... SLVA (sbuild.py, RX_OVER): nothing of theirs is alive while it runs
+RX_ZP  = P
 ;@CODE
 snstart:
 ; ---------------- small things ----------------
@@ -287,6 +290,10 @@ enname: LDY #VE_N
 sninit: LDA #1
         STA STALE
         LDA #0
+        STA RXC
+        STA RXC+1
+        STA RXID
+        STA RXID+1
         STA GCF
         STA COMPF
         STA GCN
@@ -1505,7 +1512,7 @@ cfunc:  LDA #<fntab
         PHA
         CMP #O_LEN
         BCC @1b
-        CMP #O_BREAK+1
+        CMP #O_REGEX+1
         BCS @1b
         JSR inctp
         PLA
@@ -1809,20 +1816,16 @@ valof:  LDY #VE_F
         LDA (E),Y
         BPL @1
         JMP rdline
-@1:     JSR push
-        LDY #VE_V
-        LDA (E),Y
-        STA S0,X
-        INY
-        LDA (E),Y
-        STA S1,X
-        INY
-        LDA (E),Y
-        STA S2,X
-        INY
-        LDA (E),Y
-        STA S3,X
-        RTS
+@1:
+; pushv: its value as it is
+pushv:: CLC
+        LDA E
+        ADC #VE_V
+        STA D
+        LDA E+1
+        ADC #0
+        STA D+1
+        JMP pushd
 op_ind: LDX SPX
         LDA S0,X
         CMP #T_ELEM             ; (.A<1>)
@@ -2345,15 +2348,20 @@ plain:  LDX SPX
         RTS
 ; swap1: the top over the one below it, dropped
 swap1:  LDX SPX
-        LDA S0,X
-        STA S0-1,X
-        LDA S1,X
-        STA S1-1,X
-        LDA S2,X
-        STA S2-1,X
-        LDA S3,X
-        STA S3-1,X
+        DEX
+downv:  JSR getv                ; the top to X
         DEC SPX
+        RTS
+; getv: the value on top to the place X
+getv:   LDY SPX
+cpv:    LDA S0,Y                ; cpv: the one at Y
+        STA S0,X
+        LDA S1,Y
+        STA S1,X
+        LDA S2,Y
+        STA S2,X
+        LDA S3,Y
+        STA S3,X
         RTS
 op_cat: LDX SPX                 ; (no text: the other as it is)
         JSR isnull
@@ -3215,19 +3223,12 @@ op_mat: LDA #0
         JMP match
 ; op_matr: X P = : name, text, start, end are left for op_repl
 op_matr: JSR push
-        LDY #0                  ; the name twice below the pattern
-@1:     LDA S0-1,X
-        STA S0,X
-        LDA S1-1,X
-        STA S1,X
-        LDA S2-1,X
-        STA S2,X
-        LDA S3-1,X
-        STA S3,X
+        LDY SPX                 ; the name twice below the pattern
+        DEY
+        JSR cpv
         DEX
-        INY
-        CPY #2
-        BNE @1
+        DEY
+        JSR cpv
         LDA #1
         STA MTY
         JMP match
@@ -3344,15 +3345,9 @@ match:  LDX SPX
         STA E+1
         JSR valof
 @v:     LDX SPX                 ; (its value in its place)
-        LDA S0,X
-        STA S0-2,X
-        LDA S1,X
-        STA S1-2,X
-        LDA S2,X
-        STA S2-2,X
-        LDA S3,X
-        STA S3-2,X
-        DEC SPX
+        DEX
+        DEX
+        JSR downv
         JMP @s
 @k:     CMP #T_ELEM
         BNE @k1
@@ -3616,23 +3611,23 @@ cmpeq:  LDY #0
 @9:     RTS
 ; mslow: each 256 steps: RUN/STOP, &MATCHLIMIT
 mslow:  INC STEP+1
-        BNE @1
+        BNE mchk
         INC STEP+2
-@1:     JSR STOP
+mchk::  JSR STOP
         BNE @2
         JMP brk
 @2:     LDA KV+K_MATL+1
         CMP STEP+1
         LDA KV+K_MATL+2
         SBC STEP+2
-        BCC @long
+        BCC mlong
         RTS
-@long:  .err "MATCH TOO LONG"
+mlong:: .err "MATCH TOO LONG"
 ; mpush: X a new place on the matcher's stack, for the node the
 ; descriptor at G + Y has; KK with it
 mpush:  LDX MSP
         INX
-        BEQ @deep
+        BEQ mdeep
         STX MSP
         LDA (G),Y
         STA MNL,X
@@ -3642,7 +3637,7 @@ mpush:  LDX MSP
         LDA KK
         STA MK,X
         RTS
-@deep:  .err "MATCH TOO DEEP"
+mdeep:: .err "MATCH TOO DEEP"
 mleft:  LDY #5                  ; the left one of two, now
         LDA (G),Y
         TAX
@@ -3799,6 +3794,236 @@ op_evf: LDX #BLKM
         JSR unframe
         JSR subj
         JMP mfail
+
+; ---------------- REGEX ----------------
+; A node: its number, its program (made once, by rx_compile). RXID: the one
+; whose program is in rx_prog now
+f_regex: LDX SPX
+        JSR tostr
+        JSR lds
+        LDA L+1
+        BEQ @0
+        JMP illarg
+@0:     JSR allocl              ; the keys' signs as the engine's: | { }
+        LDX SPX
+        JSR lds
+        LDY #0
+@1:     CPY L
+        BEQ @4
+        LDA (P),Y
+        LDX #2
+@2:     CMP rxkey,X
+        BNE @3
+        LDA rxsign,X
+        BNE @3a
+@3:     DEX
+        BPL @2
+@3a:    STA (NEW),Y
+        INY
+        BNE @1
+@4:     .movw NEW,P
+        LDA L
+        JSR rx_compile
+        BCS @bad
+        LDA rx_n
+        STA PIX
+        .incw RXC
+        LDA RXC
+        ORA RXC+1
+        BNE @5
+        INC RXC
+@5:     .movw RXC,RXID
+        LDA PIX
+        LDX #0
+        LDY #0
+        JSR alloc
+        LDY PIX
+@6:     DEY
+        LDA rx_prog,Y
+        STA (NEW),Y
+        TYA
+        BNE @6
+        LDX SPX
+        JSR setnew
+        .movw RXC,N
+        LDA #NP_REGEX
+        STA NOP
+        LDA #8
+        JSR nodeal
+        LDX SPX
+        JSR nodeput
+        JMP setpat
+@bad:   TAX                     ; ?REGEX: ) MISSING AT 3
+        LDA rx_epos
+        STA N
+        LDA #0
+        STA N+1
+        STA N+2
+        .incw N
+        LDY #0
+@7:     DEX
+        BEQ @9
+@8:     LDA rxmsg,Y
+        INY
+        CMP #0
+        BNE @8
+        BEQ @7
+@9:     LDA rxmsg,Y
+        STA NAME,X
+        INY
+        INX
+        CMP #0
+        BNE @9
+        DEX
+        LDY #0
+@10:    LDA rxat,Y
+        STA NAME,X
+        INX
+        INY
+        CPY #4
+        BNE @10
+        STX PIX
+        JSR itoa
+        LDX PIX
+        LDY #0
+@11:    LDA DBUF,Y
+        STA NAME,X
+        INX
+        INY
+        CPY DLEN
+        BNE @11
+        LDA #0
+        STA NAME,X
+        .err "REGEX:"
+rxkey:  .byte $DD,$BA,$C0       ; (SHIFT and -, @, *)
+rxsign: .byte $7C,$7B,$7D
+rxat:   .byte " AT "
+rxmsg:  .byte ") MISSING",0,"NO ( FOR )",0,"NOTHING TO REPEAT",0,"REPEATED TWICE",0
+        .byte "] MISSING",0,"RANGE BACKWARDS",0,"UNKNOWN ",$5C,0,"MORE THAN 9 ( )",0
+        .byte "TOO LONG",0,"( ) TOO DEEP",0,"MOST BELOW LEAST",0,"NO SUCH GROUP",0
+; m_regex: the engine at the cursor. It sees the whole subject, or when that
+; is longer than 254 the 254 from the character before the cursor on
+m_regex: LDA (G),Y
+        INY
+        CMP RXID
+        BNE @load
+        LDA (G),Y
+        CMP RXID+1
+        BEQ @1
+@load:  LDY #1
+        LDA (G),Y
+        STA RXID
+        INY
+        LDA (G),Y
+        STA RXID+1
+        LDY #5
+        LDA (G),Y
+        STA P
+        SEC
+        SBC #2
+        STA Q
+        INY
+        LDA (G),Y
+        STA P+1
+        SBC #0
+        STA Q+1
+        LDY #0
+        LDA (Q),Y
+        TAY
+@l1:    DEY
+        LDA (P),Y
+        STA rx_prog,Y
+        TYA
+        BNE @l1
+@1:     LDA #0                  ; NCUR where its text starts, X the cursor in
+        STA NCUR                ;  it, PIX its length, FXN 1: not to the end
+        STA NCUR+1
+        STA FXN
+        LDX CUR
+        LDA SUBL+1
+        BNE @2
+        LDA SUBL
+        CMP #255
+        BCC @4
+@2:     LDX #0
+        LDA CUR
+        ORA CUR+1
+        BEQ @3
+        .movw CUR,NCUR
+        .decw NCUR
+        INX
+@3:     SEC
+        LDA SUBL
+        SBC NCUR
+        TAY
+        LDA SUBL+1
+        SBC NCUR+1
+        BNE @3a
+        TYA
+        CMP #255
+        BCC @4
+@3a:    INC FXN
+        LDA #254
+@4:     STA PIX
+        STX rx_start
+        CLC
+        LDA SUBP
+        ADC NCUR
+        STA P
+        LDA SUBP+1
+        ADC NCUR+1
+        STA P+1
+        SEC                     ; the steps left
+        LDA KV+K_MATL
+        SBC STEP
+        STA rx_limit
+        LDA KV+K_MATL+1
+        SBC STEP+1
+        STA rx_limit+1
+        LDA KV+K_MATL+2
+        SBC STEP+2
+        BMI @long
+        BNE @5
+        LDA rx_limit
+        ORA rx_limit+1
+        BNE @6
+@long:  JMP mlong
+@5:     LDA #$FF
+        STA rx_limit
+        STA rx_limit+1
+@6:     LDA PIX
+        JSR rx_exec
+        BCS @err
+        PHA
+        CLC
+        LDA STEP
+        ADC rx_steps
+        STA STEP
+        LDA STEP+1
+        ADC rx_steps+1
+        STA STEP+1
+        BCC @7
+        INC STEP+2
+@7:     JSR mchk
+        PLA
+        BEQ @no
+        LDA rx_slot+1
+        LDX FXN
+        BEQ @8
+        CMP #254                ; (to the end of what it sees: more there)
+        BNE @8
+        JMP chkmax_long
+@8:     CLC
+        ADC NCUR
+        STA CUR
+        LDA NCUR+1
+        ADC #0
+        STA CUR+1
+        JMP msucc
+@no:    JMP mfail
+@err:   CMP #RXE_STEPS
+        BEQ @long
+        JMP mdeep
 
 ; ---------------- frames, functions ----------------
 ; A frame: a value list in the heap: the frame before it (its 4th byte: how
@@ -3994,19 +4219,7 @@ op_call: JSR geta
         LDA #0                  ; the old values
 @4:     STA AI
         JSR dfent
-        JSR push
-        LDY #VE_V
-        LDA (E),Y
-        STA S0,X
-        INY
-        LDA (E),Y
-        STA S1,X
-        INY
-        LDA (E),Y
-        STA S2,X
-        INY
-        LDA (E),Y
-        STA S3,X
+        JSR pushv
         JSR putd
         DEC SPX
         INC AI
@@ -4056,18 +4269,8 @@ op_fret: LDA #1
         .err "RETURN WITHOUT A CALL"
 @1:     LDA #0
         JSR dfent
-        LDY #VE_V
-        LDA (E),Y
-        STA HOLD
-        INY
-        LDA (E),Y
-        STA HOLD+1
-        INY
-        LDA (E),Y
-        STA HOLD+2
-        INY
-        LDA (E),Y
-        STA HOLD+3
+        JSR pushv
+        JSR hold
         LDX #BLKC
         JSR unframe
         LDA #0
@@ -5468,6 +5671,11 @@ rdfile: STX UNIT
         LDA #0
         STA CNT
         STA CNT+1
+        LDX UNIT
+        LDA UDIR,X
+        BEQ @1
+        JSR dirline
+        JMP @end
 @1:     JSR ugetc
         BCS @end
         CMP #13
@@ -5522,6 +5730,67 @@ rdfile: STX UNIT
         LDA CNT+1
         STA (Q),Y
         .movw TO,HTOP
+        RTS
+; dirline: the next file of a directory, NAME,TYPE,BLOCKS at TO (CNT: 0 at
+; its end): a line is 2 bytes link, 2 blocks, the text, 0
+dirline: CMP #2
+        BNE @2
+        DEC UDIR,X              ; first: the load address, the disk's name
+        JSR @w
+        JSR @w
+        JSR @w
+@1:     JSR ugetc
+        BCS @9
+        BNE @1
+@2:     JSR @w
+        BCS @9
+        ORA N
+        BEQ @9
+        JSR @w
+        LDA #0
+        STA N+2
+@3:     JSR ugetc
+        BCS @9
+        BEQ @9                  ; (no name: BLOCKS FREE)
+        CMP #34
+        BNE @3
+@4:     JSR ugetc
+        BCS @9
+        BEQ @9
+        CMP #34
+        BEQ @5
+        JSR @put
+        JMP @4
+@5:     LDA #','
+        JSR @put
+@6:     JSR ugetc               ; the type: the letters, without * and <
+        BCS @7
+        BEQ @7
+        JSR isletter
+        BCC @6
+        JSR @put
+        JMP @6
+@7:     LDA #','
+        JSR @put
+        JSR itoa
+        LDX #0
+@8:     STX SX
+        LDA DBUF,X
+        JSR @put
+        LDX SX
+        INX
+        CPX DLEN
+        BNE @8
+@9:     RTS
+@w:     JSR ugetc
+        STA N
+        JSR ugetc
+        STA N+1
+        RTS
+@put:   LDY #0
+        STA (TO),Y
+        .incw TO
+        .incw CNT
         RTS
 ; ugetc: the next byte of UNIT's file (X the unit); C set: the end
 ugetc:  LDX UNIT
@@ -5878,7 +6147,16 @@ f_output: LDA #$40
         STA UCNT,X
         STA UEOF,X
         STA ULCR,X
-        JSR fopen
+        STA UDIR,X
+        LDA FNB+2               ; the directory
+        CMP #'$'
+        BNE @5
+        LDA #2
+        STA UDIR,X
+        LDA FMODE
+        BMI @5
+        JMP illarg
+@5:     JSR fopen
         LDX SPX
         LDA S1,X
         STA E
@@ -6033,7 +6311,12 @@ ftry:   LDA FDRV
         CLC
         ADC #2
         JSR rt_fcb
-        LDY #FN_OPEN
+        LDX UNIT
+        LDA UDIR,X
+        BEQ @2a
+        LDA #0                  ; (secondary address 0: as LOAD"$")
+        STA RTFCB+FC_SA
+@2a:    LDY #FN_OPEN
         JSR rt_fdo
         BCC @3
         CMP #FE_AS
@@ -6121,6 +6404,8 @@ DBUF:   .res 9
 NOP:    .res 1
 TSTART: .res 3                  ; TIME() counts from here (low first)
 FRM:    .res 2                  ; the last frame (0: none)
+RXC:    .res 2                  ; REGEX: the last number given
+RXID:   .res 2                  ;  whose program is in rx_prog (0: none)
 FLEV:   .res 2                  ; calls under way
 FBK:    .res 1
 FXN:    .res 1
@@ -6150,6 +6435,7 @@ UPOS:   .res NUNIT+1
 UCNT:   .res NUNIT+1
 UEOF:   .res NUNIT+1
 ULCR:   .res NUNIT+1
+UDIR:   .res NUNIT+1            ;  2, 1: a directory (2: its head to come)
 KV:     .res 18
 HEADS:  .res 128                ; the variables' 64 chains
 S0:     .res SMAX               ; the evaluation stack

@@ -1,5 +1,5 @@
 """SNOBOL in the simulator (../sim.py): lines typed, the text back"""
-import os, sys
+import os, sys, fnmatch, random
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 sys.path.append(os.path.join(D, '..', 'aljabr'))
@@ -36,6 +36,15 @@ class Machine(C64):
         return C64.trap(self, pc)
 
     def do_open(self):
+        if self.dev == 8 and self.name[:2] == b'$:' and self.sa == 0:      # a part of the directory
+            d, all_ = self.disk, self.disk.files
+            pat = self.name[2:].decode('latin-1')
+            d.files = {k: v for k, v in all_.items() if fnmatch.fnmatchcase(k.decode('latin-1'), pat)}
+            data = self.dir_stream()
+            d.files = all_
+            self.files[self.lfn] = {'dev': 8, 'sa': 0, 'data': data, 'pos': 0, 'write': False}
+            d.set(0, b'OK')
+            return
         p = self.name.split(b',')
         if self.dev == 8 and self.sa not in (0, 15) and len(p) == 3 and p[2] == b'A':     # append
             nm, d = p[0], self.disk
@@ -56,13 +65,27 @@ def w(c, name):
     return c.mem[SYM[name]] | c.mem[SYM[name] + 1] << 8
 
 
+runs = 0
+
+
+def junk(c, seed):
+    """what a C64 may have at the start: anything in the free RAM and in the zero
+    page's free part, the clock at any time (the simulator has zeros)"""
+    rnd = random.Random(seed)
+    end = 0x801 + len(PRG) - 2
+    for a, b in ((0x02, 0x0B), (0x0C, 0x90), (0x02A7, 0x0300), (end, 0xBF00), (0xC000, 0xCC00)):
+        c.mem[a:b] = rnd.randbytes(b - a)
+    c.mem[0xA0:0xA3] = (rnd.randrange(5184000) | 1).to_bytes(3, 'big')
+
+
 def run(lines, keys=(), disk=None, args=None, steps=40_000_000, stop=0, before=None):
     d = disk if isinstance(disk, Disk) else Disk({} if disk is None else disk)
     c = Machine(lines, keys, d, args, max_steps=steps)
     c.stop = stop
     c.load_prg(PRG)
-    end = 0x801 + len(PRG) - 2          # what is in memory at the start: junk, as on a C64
-    c.mem[end:0xBF00] = bytes((i * 167 + 91) & 255 for i in range(0xBF00 - end))
+    global runs
+    runs += 1
+    junk(c, runs + int(os.environ.get('SEED', '0')))
     if before:
         before(c)
     try:

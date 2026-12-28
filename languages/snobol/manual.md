@@ -77,6 +77,17 @@ A pattern may start anywhere in the text; with `&ANCHOR = 1` only at its start.
 
 A failed match goes back and tries the other ways. It stops with `?MATCH TOO LONG` after 20000 steps (`&MATCHLIMIT`), or with `?MATCH TOO DEEP` when too many ways are open. RUN/STOP stops it too.
 
+### REGEX
+
+`REGEX('[0-9]+')` is a pattern too, for what is short to say as a regular expression (`REGEX.md` has its signs): `L REGEX('[0-9]+-[0-9]+') . X`.
+
+- It gives one match, its first, and is not tried again for another length: `'AAAB' REGEX('A+') 'AB'` fails.
+- The bytes count: the capitals (`&UCASE`) are what the regex pages call a-z, so `[A-Z]` here are the capitals.
+- Where `REGEX.md` has a backslash, type the pound key: pound and `D` is a digit, pound and `W` a letter or digit. SHIFT and `-` is the bar, SHIFT and `@`, SHIFT and `*` the braces. `^`, `$` and pound with `B` look at the whole subject.
+- It is made when the statement runs, so make it once, before the loop. A mistake is told with its place: `?REGEX: ) MISSING AT 3`.
+- It sees at most 254 characters of a longer subject, from one before the cursor on; a match that would go on after them is `?TEXT TOO LONG`. `A*` over more than 127 characters is `?MATCH TOO DEEP`: `SPAN` has no such limit.
+- `&MATCHLIMIT` counts its steps too.
+
 ## Functions
 
 - `SIZE(S)`, `TRIM(S)` (blanks at the end off), `REVERSE(S)`, `DUPL(S,N)` (N times).
@@ -110,6 +121,7 @@ So `N = LT(N,10) N + 1 :S(LOOP)` counts to 10.
 - `INPUT(.L,'STORY')`: from now on `L` is the next line of STORY each time it is used. It fails at the end, and at once if there is no such file.
 - `OUTPUT(.L,'NEW')`: each value given to `L` becomes a line of NEW. A file of that name is replaced. `OUTPUT(.L,'NEW','A')` adds at its end.
 - `ENDFILE(.L)` closes it. The end of the run closes all.
+- `INPUT(.D,'$')`: the directory, a file a line: `NAME,TYPE,BLOCKS` (`STORY,SEQ,12`). `'$:*.SNO'`: those that end in .SNO; a 1541 and a 1581 look only at what is before the `*`. `'9:$'`: of drive 9.
 - `'9:STORY'`: on drive 9. Four files at once. A line longer than 1000 comes in pieces.
 
 ## Keywords
@@ -118,4 +130,4 @@ So `N = LT(N,10) N + 1 :S(LOOP)` counts to 10.
 
 ## Not yet
 
-Regular expressions; real numbers; `NRETURN`.
+`EVAL`, `CODE`, `DATA`; a regex's groups; real numbers; `NRETURN`.

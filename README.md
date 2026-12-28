@@ -124,6 +124,10 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 ### 0.86 (in progress)
 
 - SNOBOL, step 2
+- MULANG, step 1
+- SNOBOL, step 3
+- The six benchmarks for MASM64
+- CLAY designed
 - PROLOG designed
 - TEXT, a sixth benchmark
 - LOGO:  a turtle language written in our FORTH, a program with its own prompt

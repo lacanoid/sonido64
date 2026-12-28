@@ -575,6 +575,13 @@ SHOWCASE = tour groove nocturne
 SHOWCASE_2 = fat chain
 $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid): $(BUILD)/%.mid: tools/showcase_midi.py | $(BUILD)
 	python3 tools/showcase_midi.py $* $@
+# tunes written in MULANG (docs/MULANG.md): data/mulang/NAME.mu -> NAME.mid
+MULANG = fourchords sevens canon jacques minuet
+$(MULANG:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/mulang/%.mu tools/mulang.py | $(BUILD)
+	python3 tools/mulang.py $< $@
+.PHONY: mulangtest
+mulangtest:
+	python3 tools/mulang_test.py
 # CHASE: a fast piece in C64 game-music style, a test for MIDIPLAY
 $(BUILD)/chase.mid: tools/chase_midi.py tools/showcase_midi.py | $(BUILD)
 	python3 tools/chase_midi.py $@

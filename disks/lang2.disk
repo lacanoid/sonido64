@@ -21,6 +21,7 @@ folder benchmarks
 glob languages/disk/benchmarks/*.apl %.apl,u
 glob languages/disk/benchmarks/*.fth %.fth,u
 glob languages/disk/benchmarks/*.sno %.sno,u
+glob languages/disk/benchmarks/*.asm %.asm,u
 each bench_%.prg % languages/benchmarks/*.bas
 folder c128
 file languages/apl/apl128.prg apl128

@@ -1,6 +1,6 @@
 # PROLOG: a language that finds the answers
 
-**A design, nothing built.** The user, 2026-12-28: "do you think we should also add prolog?" ... "we tend to like ones which bring something new and interesting"; "Write the design". **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The sizes and speeds are guesses.
+**A design; step 1 comes after SNOBOL's step 4 and the benchmarks.** The user, 2026-12-28: "do you think we should also add prolog?" ... "we tend to like ones which bring something new and interesting"; "Write the design". **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The sizes and speeds are guesses.
 
 ## What it brings
 
@@ -93,9 +93,9 @@ That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the 
 
 **200-400 calls a second** at 1 MHz: a family question at once; four countries under a second; six queens (all in Prolog) half a minute, eight minutes and more; an adventure's turn not felt. At the U64's 48 MHz all of it at once. The benchmarks: TEXT and MULT fit badly; a new one, QUEENS, which each language can do its own way.
 
-## To decide
+## Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended)
 
-| Question | Recommended |
+| Question | Decided |
 | --- | --- |
 | The letters | **small and capital** (the lower case set): Prolog needs both |
 | The syntax | **Edinburgh's**, so books and examples fit; not micro-PROLOG's lists |
@@ -103,7 +103,7 @@ That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the 
 | A name nobody defined | **an error**; `no` hides typing mistakes |
 | Whole numbers: 16 bits, or bigger | **16 bits**, an error beyond; Prolog programs count little |
 | A value: 2 bytes or 3 | **3**: faster, simpler; about 8,000 of them in 24 KB |
-| The files' name | **`.PL`**; `.PRO` if it should not look like Perl's |
+| The files' name | **`.PL`** |
 | First the C64 only, or the C128 too | **C64 first** |
 | When | **after SNOBOL's step 4**; before the shared editor, since it takes the editor as it is |
 
