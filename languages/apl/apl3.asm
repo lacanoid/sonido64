@@ -9,9 +9,6 @@ newvec: LDA #1
         STA ND0
         LDA NCNT+1
         STA ND0+1
-        LDA #0
-        STA ND1
-        STA ND1+1
         JMP newarr
 cntar:  LDA AR                  ; AR's count -> A/X (and in SCNT)
         STA Z0

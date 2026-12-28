@@ -1,35 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="294" viewBox="0 0 760 294" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#191919">
-<rect width="760" height="294" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="314" viewBox="0 0 760 314" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#191919">
+<rect width="760" height="314" fill="white"/>
 <text x="12" y="24" font-size="16" font-weight="bold">CBASIC: times as fast as the C64’s own BASIC</text>
 <text x="12" y="42" fill="#666666">the examples and the benchmarks; the line at 1 is BASIC V2</text>
-<line x1="100.0" x2="100.0" y1="56" y2="262" stroke="#e5e5e5"/>
-<text x="100.0" y="277" text-anchor="middle" font-size="11" fill="#666666">0</text>
-<line x1="120.0" x2="120.0" y1="56" y2="262" stroke="#666666"/>
-<text x="120.0" y="277" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="300.0" x2="300.0" y1="56" y2="262" stroke="#e5e5e5"/>
-<text x="300.0" y="277" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<line x1="500.0" x2="500.0" y1="56" y2="262" stroke="#e5e5e5"/>
-<text x="500.0" y="277" text-anchor="middle" font-size="11" fill="#666666">20</text>
-<line x1="700.0" x2="700.0" y1="56" y2="262" stroke="#e5e5e5"/>
-<text x="700.0" y="277" text-anchor="middle" font-size="11" fill="#666666">30</text>
+<line x1="100.0" x2="100.0" y1="56" y2="282" stroke="#e5e5e5"/>
+<text x="100.0" y="297" text-anchor="middle" font-size="11" fill="#666666">0</text>
+<line x1="120.0" x2="120.0" y1="56" y2="282" stroke="#666666"/>
+<text x="120.0" y="297" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="300.0" x2="300.0" y1="56" y2="282" stroke="#e5e5e5"/>
+<text x="300.0" y="297" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="500.0" x2="500.0" y1="56" y2="282" stroke="#e5e5e5"/>
+<text x="500.0" y="297" text-anchor="middle" font-size="11" fill="#666666">20</text>
+<line x1="700.0" x2="700.0" y1="56" y2="282" stroke="#e5e5e5"/>
+<text x="700.0" y="297" text-anchor="middle" font-size="11" fill="#666666">30</text>
 <text x="92" y="72" text-anchor="end">GOSUB</text><path d="M100.0 61 H679.5 Q683.5 61 683.5 65.0 V71.0 Q683.5 75 679.5 75 H100.0 Z" fill="#257de0"><title>GOSUB: 29×</title></path>
 <text x="688.5" y="72" font-size="11">29×</text>
 <text x="92" y="92" text-anchor="end">FILL</text><path d="M100.0 81 H460.9 Q464.9 81 464.9 85.0 V91.0 Q464.9 95 460.9 95 H100.0 Z" fill="#257de0"><title>FILL: 18×</title></path>
 <text x="469.9" y="92" font-size="11">18×</text>
 <text x="92" y="112" text-anchor="end">BALLS</text><path d="M100.0 101 H367.7 Q371.7 101 371.7 105.0 V111.0 Q371.7 115 367.7 115 H100.0 Z" fill="#257de0"><title>BALLS: 14×</title></path>
 <text x="376.7" y="112" font-size="11">14×</text>
-<text x="92" y="132" text-anchor="end">SIEVE</text><path d="M100.0 121 H346.0 Q350.0 121 350.0 125.0 V131.0 Q350.0 135 346.0 135 H100.0 Z" fill="#257de0"><title>SIEVE: 12×</title></path>
-<text x="355.0" y="132" font-size="11">12×</text>
-<text x="92" y="152" text-anchor="end">LOOP</text><path d="M100.0 141 H330.8 Q334.8 141 334.8 145.0 V151.0 Q334.8 155 330.8 155 H100.0 Z" fill="#257de0"><title>LOOP: 12×</title></path>
-<text x="339.8" y="152" font-size="11">12×</text>
-<text x="92" y="172" text-anchor="end">MANDEL</text><path d="M100.0 161 H296.4 Q300.4 161 300.4 165.0 V171.0 Q300.4 175 296.4 175 H100.0 Z" fill="#257de0"><title>MANDEL: 10×</title></path>
-<text x="305.4" y="172" font-size="11">10×</text>
-<text x="92" y="192" text-anchor="end">MULT</text><path d="M100.0 181 H246.0 Q250.0 181 250.0 185.0 V191.0 Q250.0 195 246.0 195 H100.0 Z" fill="#257de0"><title>MULT: 7.5×</title></path>
-<text x="255.0" y="192" font-size="11">7.5×</text>
-<text x="92" y="212" text-anchor="end">PRIMES</text><path d="M100.0 201 H212.4 Q216.4 201 216.4 205.0 V211.0 Q216.4 215 212.4 215 H100.0 Z" fill="#257de0"><title>PRIMES: 5.8×</title></path>
-<text x="221.4" y="212" font-size="11">5.8×</text>
-<text x="92" y="232" text-anchor="end">SQUARES</text><path d="M100.0 221 H126.1 Q130.1 221 130.1 225.0 V231.0 Q130.1 235 126.1 235 H100.0 Z" fill="#257de0"><title>SQUARES: 1.5×</title></path>
-<text x="135.1" y="232" font-size="11">1.5×</text>
-<text x="92" y="252" text-anchor="end">THIRDS</text><path d="M100.0 241 H125.5 Q129.5 241 129.5 245.0 V251.0 Q129.5 255 125.5 255 H100.0 Z" fill="#257de0"><title>THIRDS: 1.5×</title></path>
-<text x="134.5" y="252" font-size="11">1.5×</text>
+<text x="92" y="132" text-anchor="end">ORDER</text><path d="M100.0 121 H358.7 Q362.7 121 362.7 125.0 V131.0 Q362.7 135 358.7 135 H100.0 Z" fill="#257de0"><title>ORDER: 13×</title></path>
+<text x="367.7" y="132" font-size="11">13×</text>
+<text x="92" y="152" text-anchor="end">SIEVE</text><path d="M100.0 141 H346.0 Q350.0 141 350.0 145.0 V151.0 Q350.0 155 346.0 155 H100.0 Z" fill="#257de0"><title>SIEVE: 12×</title></path>
+<text x="355.0" y="152" font-size="11">12×</text>
+<text x="92" y="172" text-anchor="end">LOOP</text><path d="M100.0 161 H330.8 Q334.8 161 334.8 165.0 V171.0 Q334.8 175 330.8 175 H100.0 Z" fill="#257de0"><title>LOOP: 12×</title></path>
+<text x="339.8" y="172" font-size="11">12×</text>
+<text x="92" y="192" text-anchor="end">MANDEL</text><path d="M100.0 181 H296.4 Q300.4 181 300.4 185.0 V191.0 Q300.4 195 296.4 195 H100.0 Z" fill="#257de0"><title>MANDEL: 10×</title></path>
+<text x="305.4" y="192" font-size="11">10×</text>
+<text x="92" y="212" text-anchor="end">MULT</text><path d="M100.0 201 H246.0 Q250.0 201 250.0 205.0 V211.0 Q250.0 215 246.0 215 H100.0 Z" fill="#257de0"><title>MULT: 7.5×</title></path>
+<text x="255.0" y="212" font-size="11">7.5×</text>
+<text x="92" y="232" text-anchor="end">PRIMES</text><path d="M100.0 221 H212.4 Q216.4 221 216.4 225.0 V231.0 Q216.4 235 212.4 235 H100.0 Z" fill="#257de0"><title>PRIMES: 5.8×</title></path>
+<text x="221.4" y="232" font-size="11">5.8×</text>
+<text x="92" y="252" text-anchor="end">SQUARES</text><path d="M100.0 241 H126.1 Q130.1 241 130.1 245.0 V251.0 Q130.1 255 126.1 255 H100.0 Z" fill="#257de0"><title>SQUARES: 1.5×</title></path>
+<text x="135.1" y="252" font-size="11">1.5×</text>
+<text x="92" y="272" text-anchor="end">THIRDS</text><path d="M100.0 261 H125.5 Q129.5 261 129.5 265.0 V271.0 Q129.5 275 125.5 275 H100.0 Z" fill="#257de0"><title>THIRDS: 1.5×</title></path>
+<text x="134.5" y="272" font-size="11">1.5×</text>
 </svg>

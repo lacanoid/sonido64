@@ -123,6 +123,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- ORDER, a benchmark APL does well
 - BALLS: gravity both ways
 - LISSAJOUS: up to 32 balls, up to 24 voices
 - Bench reads a new disk's directory once

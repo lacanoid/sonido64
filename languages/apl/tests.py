@@ -128,6 +128,11 @@ T = [
  (['Z←200+(⍳20)>15', '+/Z+Z'], '8010'),
  (['Z←(⍳20)>15', 'Z∧Z+1'], 'DOMAIN ERROR'),
  (['F←{⍵+1}', 'A←{⍺=3:⍵ ⋄ (⍺+1) ∇ F ⍵}', '0 A 5'], '8'),
+ # 0.24: V[I]'s vector with another (its second dimension was left over)
+ (['M←2 3⍴⍳6', 'X←5 3 2', 'Z←X[⍋X]', 'Z=2 3 5'], '1 1 1'),
+ (['X←101|37×⍳100', '+/X[⍋X]=⍳100'], '100'),
+ (['X←3 1 2', 'M←2 3⍴⍳6', 'X[⍳3]+X'], '6 2 4'),
+ (['M←2 3⍴⍳6', 'M[2;]+1 2 3'], '5 7 9'),
  # 0.20: WS FULL leaves no name behind (it pointed into the arena)
  (['B←1', 'A←⍳900', ')VARS'], 'WS FULL\nB '),
 ]

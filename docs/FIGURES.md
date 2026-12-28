@@ -47,8 +47,8 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 39 | [SCREEN BITMAP LOW with xdos64: BASIC from $4001, LOAD and RUN, a green paper](img/screen_bitmap_low.png) | [CONSOLE](CONSOLE.md#the-bitmap), The bitmap |
 | 40 | [SCRTEST C: 16 inks on 4 papers, reversed, scrolled](img/screen_bitmap.png) | [CONSOLE](CONSOLE.md#the-bitmap), The bitmap |
 | 41 | [SCREEN FULL: SCRTEST S's split (from row 12) dragged down 12 rows with the screen, the black band behind](img/screen_full_drag.png) | [CONSOLE](CONSOLE.md#full-the-raster-list-and-the-drag), FULL: the raster list and the drag |
-| 42 | [The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT and FILL; `tools/langchart.py` draws it](img/speeds_lang.svg) | [LANGUAGES](LANGUAGES.md#benchmarks), Benchmarks |
-| 43 | [The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT and FILL](img/speeds_lang128.svg) | [LANGUAGES](LANGUAGES.md#benchmarks), Benchmarks |
+| 42 | [The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT, FILL and ORDER; `tools/langchart.py` draws it](img/speeds_lang.svg) | [LANGUAGES](LANGUAGES.md#benchmarks), Benchmarks |
+| 43 | [The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT, FILL and ORDER](img/speeds_lang128.svg) | [LANGUAGES](LANGUAGES.md#benchmarks), Benchmarks |
 | 44 | [CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks](img/speeds_cbasic.svg) | [LANGUAGES](LANGUAGES.md#benchmarks), Benchmarks |
 | 45 | [CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks; `tools/langchart.py` draws it](img/speeds_cbasic.svg) | [CBASIC](CBASIC.md#tried-the-speed), Tried: the speed |
 | 46 | [Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE), and a 1541, a 1581 and an sd2iec with JiffyDOS (the U64); `tools/speedchart.py` draws them](img/speeds.svg) | [SPEED](SPEED.md#disks-the-serial-bus), Disks: the serial bus |
@@ -316,8 +316,8 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 248 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 249 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
 | 250 | Compared with the IBM 1401's | IBM 1401 (1959), ours (C64) | 6 | [LANGUAGES](LANGUAGES.md#compared-with-the-ibm-1401s) |
-| 251 | Benchmarks | C64, FORTRAN, COBOL, APL, FORTH, CBASIC, BASIC V2 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 252 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, FORTH128, BASIC 7 | 4 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 251 | Benchmarks | C64, FORTRAN, COBOL, APL, FORTH, CBASIC, BASIC V2 | 5 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 252 | Benchmarks | C128 mode, FORTRAN128, COBOL128, APL128, FORTH128, BASIC 7 | 5 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 253 | The user interface: as the other languages | At `OK, Does | 10 | [FORTH](FORTH.md#the-user-interface-as-the-other-languages) |
 | 254 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
 | 255 | Memory (guesses) | C64 | 4 | [FORTH](FORTH.md#memory-guesses) |
@@ -346,7 +346,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 278 | How | Memory, What | 5 | [FORTRAN](FORTRAN.md#how) |
 | 279 | How | 1000 times `S = S + X*1.5 - X/3, Jiffies (PAL, VICE) | 2 | [FORTRAN](FORTRAN.md#how) |
 | 280 | Still to do | Step, What | 2 | [FORTRAN](FORTRAN.md#still-to-do) |
-| 281 | Tried: the speed | BASIC, as designed, with the two below, times as fast | 7 | [CBASIC](CBASIC.md#tried-the-speed) |
+| 281 | Tried: the speed | BASIC, as designed, with the two below, times as fast | 8 | [CBASIC](CBASIC.md#tried-the-speed) |
 | 282 | Tried: the speed | BASIC, CBASIC, times as fast | 3 | [CBASIC](CBASIC.md#tried-the-speed) |
 | 283 | Directives | Directive, Here | 7 | [CBASIC](CBASIC.md#directives) |
 | 284 | The BASIC ROM | For, Routines, In rom.inc | 5 | [CBASIC](CBASIC.md#the-basic-rom) |

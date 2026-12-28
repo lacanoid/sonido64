@@ -4,6 +4,7 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **ORDER, a benchmark APL does well** (the user): 100 numbers put in order in each language; APL's `X[⍋X]` is 5.5 times as fast as BASIC. It found a bug, fixed in APL 0.24: what `X[...]` gives, compared with or added to another vector, was a LENGTH ERROR.
 - **BALLS: gravity both ways** (the user): GRAV from +36 to -36 in quarters of the old steps, below 0 the balls fall up and rest on the ceiling. A click on a ball pops it. A balloon let go sinks (an eighth of the gravity, before a 32nd) and is a ball again once it lands; a ball asleep on another falls when that one goes.
 - **LISSAJOUS: up to 32 balls, up to 24 voices** (the user): 24 to start with, `+` and `-`; a small sprite multiplexer of its own; with 8 SIDs ten hums and fourteen plucks.
 - **Bench reads a new disk's directory once**: with an REU and a disk other than the one it was left on (a new build), it read it twice at the start (the feedback).

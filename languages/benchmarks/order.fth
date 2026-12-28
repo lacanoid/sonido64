@@ -1,0 +1,13 @@
+\ BENCHMARK: 100 NUMBERS PUT IN ORDER, AN INSERTION SORT
+CREATE A 204 ALLOT
+VARIABLE N
+: A@ ( I -- N ) 2 * A + @ ;
+: A! ( N I -- ) 2 * A + ! ;
+: FILL-A  0 1 A! 101 1 DO I 37 * 101 MOD I 1+ A! LOOP ;
+: SORT-A  102 3 DO I A@ I 1- 2 * A +
+    BEGIN 2DUP @ < WHILE DUP @ OVER 2 + ! 2 - REPEAT
+    2 + ! LOOP ;
+: BENCH  FILL-A TICKS SORT-A TICKS SWAP - 0 N !
+  102 2 DO I A@ I 1- = IF 1 N +! THEN LOOP
+  ." ORDER " N @ . ." IN " . ." JIFFIES" CR ;
+BENCH

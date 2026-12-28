@@ -34,6 +34,7 @@ FORTRAN's compiled code runs the [benchmarks](LANGUAGES.md#benchmarks) 8 to 25 t
 | SIEVE | 350 | 28 | 28 | 12.5 |
 | MULT | 900 | 278 | 120 | 7.5 |
 | FILL | 2682 | 418 | 147 | 18 |
+| ORDER (0.03, 2026-12-28) | 2588 | - | 197 | 13 |
 | GOSUB (3000 calls, an `IF`; BASIC searches past 30 lines) | 3005 | 104 | 103 | 29 |
 | THIRDS (`S=S+I/3`, 1000 times) | 439 | 298 | 298 | 1.5 |
 | SQUARES (`S=S+I*I`, past 32767) | 357 | 237 | 237 | 1.5 |

@@ -50,7 +50,7 @@ def languages(first, name, title, base):
     names.sort(key=lambda n: -sum(r[t[0].index(n) - 1] and r[-1] / r[t[0].index(n) - 1] for _, r in rows))
     W, L, bh, step, ph = 760, 78, 14, 20, n_l * 20 + 58
     pw = (W - 2 * L - 60) / 2
-    s = head(W, 62 + 2 * ph, title, f'the line at 1 is {base}; each step of the scale is 10 times; right is faster')
+    s = head(W, 62 + (len(rows) + 1) // 2 * ph, title, f'the line at 1 is {base}; each step of the scale is 10 times; right is faster')
     for i, (test, v) in enumerate(rows):
         x0, y0 = L + (i % 2) * (pw + L + 30), 66 + (i // 2) * ph
         X = lambda r: x0 + 50 + (pw - 84) * (math.log10(r) + 1.05) / 2.55

@@ -200,6 +200,9 @@ newarr: LDA NR
         JMP nwa3
 nwa1:   CMP #1
         BNE nwa2
+        LDA #0                  ; (a vector's second: 0, asdy compares it)
+        STA ND1
+        STA ND1+1
         LDA ND0
         STA NCNT
         LDA ND0+1
