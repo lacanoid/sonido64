@@ -34,42 +34,42 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
 # ---------------- the codes of a compiled statement: O_NAME, its routine op_name.
 # A load and the same place's name are neighbours (nam = var + 1 ...)
 CODES = '''end st var nam kw kwn ind nind idx nidx int lit null cat alt casg add sub mul div pow neg plus
-           drop asg mat matr repl goto goi jmp note'''.split()
+           drop asg mat matr repl goto goi jmp note iasg atx defv expr evx evf call ret fret'''.split()
 # the functions: name, arguments; each its own code
 FUNCS = [('SIZE', 1), ('DUPL', 2), ('REPLACE', 3), ('TRIM', 1), ('REVERSE', 1), ('SUBSTR', 3), ('LPAD', 3), ('RPAD', 3),
          ('INTEGER', 1), ('DATATYPE', 1), ('IDENT', 2), ('DIFFER', 2), ('EQ', 2), ('NE', 2), ('LT', 2), ('LE', 2),
          ('GT', 2), ('GE', 2), ('LGT', 2), ('CHAR', 1), ('ORD', 1), ('INPUT', 3), ('OUTPUT', 3), ('ENDFILE', 1), ('DETACH', 1),
          ('LEN', 1), ('POS', 1), ('RPOS', 1), ('TAB', 1), ('RTAB', 1), ('ANY', 1), ('NOTANY', 1), ('SPAN', 1), ('BREAK', 1),
-         ('TABLE', 1), ('ARRAY', 2), ('CONVERT', 2)]
+         ('TABLE', 1), ('ARRAY', 2), ('CONVERT', 2), ('ARBNO', 1), ('DEFINE', 2), ('TIME', 1)]
 # what may follow a command (else the line is a statement): 1 "NAME", 2 numbers, 4 *
 CMDS = [('LIST', 'c_list', 2), ('RUN', 'c_run', 1), ('NEW', 'c_new', 1), ('SAVE', 'c_save', 1), ('LOAD', 'c_load', 1),
         ('DIR', 'c_dir', 4), ('BYE', 'c_bye', 0), ('EXIT', 'c_bye', 0), ('QUIT', 'c_bye', 0), ('HELP', 'c_help', 0),
         ('DRIVE', 'c_drive', 2), ('RENUM', 'c_renum', 0)]
 KEYWORDS = ['ANCHOR', 'TRIM', 'STLIMIT', 'STCOUNT', 'MAXLNGTH', 'MATCHLIMIT', 'UCASE', 'LCASE', 'ALPHABET']
-NODES = 'cat alt asg len pos rpos tab rtab rem any notany span break'.split()
+NODES = 'cat alt asg len pos rpos tab rtab rem any notany span break arb bal fail abort fence succeed more iasg at defv expr'.split()
 
 HELP = '''
 EDIT: 10 LOOP L = INPUT :F(END)
-      (10 ALONE DELETES IT)
 CMDS: LIST [A-B] RUN NEW RENUM DIR [*]
       LOAD"F" SAVE["F"] (TEXT, .SNO)
       RUN"P"  DRIVE N  EXIT (QUIT, BYE)
-STATEMENT: LABEL SUBJECT PATTERN = NEW
-      :S(YES)F(NO)   OR :(ALWAYS)
+LABEL SUBJECT PATTERN = NEW :S(Y)F(N)
    X = 'CAT'   X 'A' = 'U'   OUTPUT = X
 OPERATORS: A B (JOINED) + - * / **
    P ~ Q (EITHER)  P . X (PART INTO X)
 PATTERN: LEN(N) SPAN(S) BREAK(S) ANY(S)
    NOTANY(S) POS(N) RPOS(N) TAB(N)
-   RTAB(N) REM   &ANCHOR = 1
+   RTAB(N) REM ARB ARBNO(P) BAL FAIL
+   FENCE  P $ X  @X  *X  &ANCHOR = 1
 TEXT: SIZE TRIM REVERSE REPLACE(S,A,B)
    DUPL(S,N) SUBSTR(S,I,N) LPAD RPAD
    CHAR ORD  TESTS: IDENT DIFFER LGT
    EQ NE LT LE GT GE INTEGER DATATYPE
 TABLES: T = TABLE()  T<'KEY'> = 1
    CONVERT(T,'ARRAY')  A = ARRAY('3,4')
+OWN: DEFINE('F(A,B)C') :(RETURN)
 FILES: INPUT(.X,'F') OUTPUT(.X,'F')
-   ENDFILE(.X)
+   ENDFILE(.X)   TIME(): JIFFIES
 '''
 
 
@@ -112,6 +112,7 @@ def macros(src):
 def tables():
     t = ''.join('O_%s = %d\n' % (c.upper(), i) for i, c in enumerate(CODES))
     t += ''.join('NP_%s = %d\n' % (c.upper(), i + 128) for i, c in enumerate(NODES))
+    t += 'O_LEN = %d\nO_BREAK = %d\n' % tuple(len(CODES) + [f for f, _ in FUNCS].index(x) for x in ('LEN', 'BREAK'))
     ops = ['op_' + c for c in CODES] + ['f_' + f.lower() for f, _ in FUNCS]
     assert len(ops) < 128
     code = 'optab:\n' + ''.join('        .word %s-1\n' % o for o in ops)

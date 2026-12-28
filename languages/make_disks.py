@@ -72,7 +72,7 @@ def benchmarks():
     os.makedirs(d, exist_ok=True)
     for f in sorted(glob.glob(os.path.join(D, 'benchmarks', '*.*'))):
         ext = f.rsplit('.', 1)[1]
-        if ext not in ('for', 'cbl', 'apl', 'fth', 'bas'):
+        if ext not in ('for', 'cbl', 'apl', 'fth', 'bas', 'sno'):
             continue
         lines = open(f, encoding='utf-8').read().strip('\n').split('\n')
         text = ''.join((enc(l) if ext == 'apl' else l.upper() if ext == 'bas' else l) + '\r' for l in lines)

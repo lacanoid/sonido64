@@ -82,3 +82,16 @@ A PRG for $7000 (read to $7900), 9.75 KB at most (11 KB before 0.03), words low 
 ## Memory
 
 Code to $1FFF, the font at $2000, six sprites at $27C0 (the staff's at $2880), code and variables to $78FF, the stack at $7900-$9FFF, the scores and the page at $C000-$C6FF (in EDITOR's block, as FBLINE). No BASIC ROM routine used. Phrases play on the first SID; a second takes only a fourth note at once, since two notes that beat, or are compared, must come from one chip.
+
+## More than music lessons
+
+**An idea, nothing built** (the user, 2026-12-28: parts of the languages might serve CARDS too, "if we make it more generic than just music lessons"). Quizzes in any subject, language courses, guides, adventures, a menu for a disk. The cards, buttons, scripts, groups, scores and backgrounds are general already; what is missing, by worth:
+
+1. **An answer typed**: `INPUT ROW COLUMN WIDTH`, then `MATCH "PARIS", "PARIS FRANCE"`: capitals and extra blanks do not count, a pattern of SNOBOL's or REGEX's kind for the rest (`common/regex.inc` is there).
+2. **Variables and conditions**: `SET N +1`, `IF N > 3 GO WIN`; a name typed, shown in a text (`{NAME}`). With `ANY` that is an adventure.
+3. **Pictures**: PETSCII ones first (KEYCAPS' and SKETCH's characters), a sprite, a bitmap last.
+4. **Doors**: a button that runs a program or opens a file, and comes back to the card.
+5. **Stacks made on the C64**: `stack.py` is Python; a small compiler, or an editor of cards, needs the shared editor first.
+6. **A language behind it**: rules in Prolog to choose the next card (which question for who missed what), its search for guessing games. A stack asks, a program answers: door 4 with an answer brought back.
+
+Shared with others: links, text in rows and forms are WWW64's as well ([WWW64.md](WWW64.md)): one piece for both. **The music goes into a part of its own** (piano, staff, chords, `HOLD`, `READ`, `TAP`), loaded for a stack that uses it: room for 1-4 in the others. The code is nearly full now ($1FFF).

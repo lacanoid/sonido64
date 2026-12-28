@@ -65,12 +65,17 @@ A text is a pattern: itself. Then:
 - `POS(0)`, `RPOS(0)`: only here, counted from the start, from the end.
 - `TAB(5)`, `RTAB(1)`: all up to here, counted from the start, from the end.
 - `P Q`: P, then Q. P, the bar (SHIFT and -), Q: P, or else Q.
-- `P . X`: what P took goes into X, once the whole pattern has matched.
+- `ARB`: any text, the shortest that will do. `ARBNO(P)`: P as often as needed, or not at all.
+- `BAL`: a part whose brackets are in pairs: `(A+B)*C`, not `A)`.
+- `P . X`: what P took goes into X, once the whole pattern has matched. `X` may be a place, `T<'KEY'>`.
+- `P $ X`: into X at once, even if the rest fails. `@X`: the place reached, counted from 0, into X at once.
+- `*X`: the value X has when the match gets there. So a pattern can use what it has just found: `LEN(1) $ C ARB *C`, `LEN(*N)`; and it can use itself: `P = 'A' *P 'B'` and the bar and `'X'`. Any value can come after the `*`: `*F(N)`, `*(N + 1)`.
+- `FAIL`: go back and try the next way. `FENCE`: no way back past here. `ABORT`: no match at all. `SUCCEED`: always goes on, also when tried again.
 - Patterns are values: `WORD = SPAN(&UCASE)`, then `X WORD ' ' WORD`.
 
 A pattern may start anywhere in the text; with `&ANCHOR = 1` only at its start.
 
-A failed match goes back and tries the other ways. It stops with `?MATCH TOO LONG` after 20000 steps (`&MATCHLIMIT`).
+A failed match goes back and tries the other ways. It stops with `?MATCH TOO LONG` after 20000 steps (`&MATCHLIMIT`), or with `?MATCH TOO DEEP` when too many ways are open. RUN/STOP stops it too.
 
 ## Functions
 
@@ -81,6 +86,23 @@ A failed match goes back and tries the other ways. It stops with `?MATCH TOO LON
 - `DATATYPE(X)`, `CONVERT(X,'INTEGER')`, `CONVERT(X,'STRING')`.
 
 So `N = LT(N,10) N + 1 :S(LOOP)` counts to 10.
+
+`TIME()`: jiffies (1/60 second) since `RUN`.
+
+## Your own functions
+
+```
+10  DEFINE('FACT(N)') :(START)
+20 FACT FACT = 1
+30  FACT = GT(N,1) N * FACT(N - 1) :(RETURN)
+40 START OUTPUT = FACT(5)
+```
+
+- `DEFINE('F(A,B)C,D')`: F with the arguments A and B; C and D are its own too. A call goes on at the label F. `DEFINE('F(A)','L')`: at the label L.
+- What F has at `:(RETURN)` is the call's value. `:(FRETURN)`: the call fails.
+- After the call A, B, C, D and F are what they were before it.
+- `DEFINE` is done when the program gets to it, so jump over the function's lines, as above.
+- A function may call itself, as deep as there is memory: `?CALLS TOO DEEP`.
 
 ## Files
 
@@ -96,4 +118,4 @@ So `N = LT(N,10) N + 1 :S(LOOP)` counts to 10.
 
 ## Not yet
 
-`ARB`, `ARBNO`, `BAL`, `$` and `@` in patterns, `*X`, your own functions (`DEFINE`), regular expressions.
+Regular expressions; real numbers; `NRETURN`.

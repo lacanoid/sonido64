@@ -87,7 +87,8 @@ Every page here, the most important first within each group and the groups in or
 - [ALJABR64.md](ALJABR64.md): ALJABR64, symbolic math: a worksheet and a prompt, exact numbers, expand, diff, solve, rules.
 - [BASICWORDS.md](BASICWORDS.md): BASIC's screen, key and sound words (Sinclair's and V2's) in each language.
 - [XBASE.md](XBASE.md): xBase, a dot prompt and dBase III's language on `.DBF` tables; built (0.02): BROWSE, forms with GET and READ.
-- [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; step 1 built.
+- [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; steps 1 and 2 built.
+- [PROLOG.md](PROLOG.md): PROLOG, facts, rules and questions; designed.
 - [ASSEMBLER.md](ASSEMBLER.md): MASM64, an assembler behind the languages' editor, with a monitor.
 - [NAMES.md](NAMES.md): the names tables (`C64.SYM`): the C64's addresses by name, for MASM64 and others; `SET` and `SHOW` for CLI, designed.
 - [FORTRAN.md](FORTRAN.md): `REAL`, `COMPLEX` and the math functions in FORTRAN.

@@ -11,4 +11,7 @@ EXAMPLES = [
     ('palin', ['NEVER ODD OR EVEN', 'HELLO', '...', '.'], {}, lambda t, d: 'EVEN\nYES\nHELLO\nNO, IT ENDS OLLEH\n' in t),
     ('dates', ['FROM 24.12.2026 TO 1/2/27.', 'NONE', '.'], {}, lambda t, d: '\nFROM 2026-12-24 TO 2027-02-01.\n' in t),
     ('numbered', ['T', 'N'], {b'T': ('S', b'ONE\rTWO\r')}, lambda t, d: '\n2 LINES\n' in t and d.files[b'N'][1] == b'   1  ONE\r   2  TWO\r'),
+    ('hanoi', ['3'], {}, lambda t, d: '  1: DISC 1 FROM A TO C\n  2: DISC 2 FROM A TO B\n  3: DISC 1 FROM C TO B\n  4: DISC 3 FROM A TO C\n' in t and '\n7 MOVES\n' in t),
+    ('calc', ['2 * (3 + 4) - 5', '10 - 3 - 2', '((7))', '100/7*2', '4/(2-2)', '(1+2', '3*(2-(5-1))*2', '.'], {},
+     lambda t, d: [l for l in t.split('\n') if l[:1] in '=I' and l] == ['= 9', '= 5', '= 7', '= 28', 'I CANNOT DO THAT', 'I CANNOT DO THAT', '= -12']),
 ]

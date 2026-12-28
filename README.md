@@ -123,6 +123,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- SNOBOL, step 2
+- PROLOG designed
+- TEXT, a sixth benchmark
 - LOGO:  a turtle language written in our FORTH, a program with its own prompt
 - FORTH: a program made with `MAKE` now keeps all of the file code (LANDER's best score was not saved)
 - XBASE, dates and days

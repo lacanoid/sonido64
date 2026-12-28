@@ -112,4 +112,26 @@
 <text x="82.0" y="494" text-anchor="end">COBOL</text>
 <path d="M205.4 483 H217.1 Q221.1 483 221.1 487.0 V493.0 Q221.1 497 217.1 497 H205.4 Z" fill="#257de0"><title>COBOL, ORDER: 1.6×</title></path>
 <text x="226.1" y="494" font-size="11">1.6×</text>
+<text x="392.0" y="392" font-weight="bold">TEXT</text>
+<line x1="511.7" x2="511.7" y1="398" y2="502" stroke="#e5e5e5"/>
+<text x="511.7" y="516" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="585.4" x2="585.4" y1="398" y2="502" stroke="#666666"/>
+<text x="585.4" y="516" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="659.1" x2="659.1" y1="398" y2="502" stroke="#e5e5e5"/>
+<text x="659.1" y="516" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="462.0" y="414" text-anchor="end">FORTH</text>
+<path d="M585.4 403 H683.5 Q687.5 403 687.5 407.0 V413.0 Q687.5 417 683.5 417 H585.4 Z" fill="#257de0"><title>FORTH, TEXT: 24×</title></path>
+<text x="692.5" y="414" font-size="11">24×</text>
+<text x="462.0" y="434" text-anchor="end">FORTRAN</text>
+<path d="M585.4 423 H679.8 Q683.8 423 683.8 427.0 V433.0 Q683.8 437 679.8 437 H585.4 Z" fill="#257de0"><title>FORTRAN, TEXT: 22×</title></path>
+<text x="688.8" y="434" font-size="11">22×</text>
+<text x="462.0" y="454" text-anchor="end" font-weight="bold">CBASIC</text>
+<path d="M585.4 443 H634.4 Q638.4 443 638.4 447.0 V453.0 Q638.4 457 634.4 457 H585.4 Z" fill="#257de0"><title>CBASIC, TEXT: 5.2×</title></path>
+<text x="643.4" y="454" font-size="11">5.2×</text>
+<text x="462.0" y="474" text-anchor="end">APL</text>
+<path d="M585.4 463 H593.1 Q597.1 463 597.1 467.0 V473.0 Q597.1 477 593.1 477 H585.4 Z" fill="#257de0"><title>APL, TEXT: 1.4×</title></path>
+<text x="602.1" y="474" font-size="11">1.4×</text>
+<text x="462.0" y="494" text-anchor="end">COBOL</text>
+<path d="M585.4 483 H601.0 Q605.0 483 605.0 487.0 V493.0 Q605.0 497 601.0 497 H585.4 Z" fill="#257de0"><title>COBOL, TEXT: 1.8×</title></path>
+<text x="610.0" y="494" font-size="11">1.8×</text>
 </svg>

@@ -11,10 +11,10 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | RUN64 ALJABR64 0.05 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
 | RUN64 XBASE 0.02 | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs, `BROWSE`, forms (`@ GET`, `READ`), dates and days ([XBASE.md](XBASE.md)) | XBASE.R64, 93 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
 | RUN64 MASM64 0.01 | a two-pass assembler and a monitor, for small programs and learning; the C64's names from a table ([ASSEMBLER.md](ASSEMBLER.md), [NAMES.md](NAMES.md)) | MASM64.R64, 76 blocks | – | [README](../languages/masm/README.md), [manual](../languages/masm/manual.md) |
-| RUN64 SNOBOL 0.01 | text and patterns, a SNOBOL4 subset: patterns are values, a statement succeeds or fails; tables, files ([SNOBOL.md](SNOBOL.md)) | SNOBOL.R64, 83 blocks | – | [README](../languages/snobol/README.md), [manual](../languages/snobol/manual.md) |
+| RUN64 SNOBOL 0.01 | text and patterns, a SNOBOL4 subset: patterns are values, a statement succeeds or fails; tables, files, functions ([SNOBOL.md](SNOBOL.md)) | SNOBOL.R64, 92 blocks | – | [README](../languages/snobol/README.md), [manual](../languages/snobol/manual.md) |
 | RUN64 CBASIC V2 (0.03) | Compiled BASIC: BASIC V2, compiled by `RUN` or, a program of its own, `MAKE`; reads BASIC's own programs; hex numbers `$D020`, `PRINT @X,Y`, `PLOT`; `RUN "NAME"`, and `::` leaves the rest of a line to the BASIC interpreter ([CBASIC.md](CBASIC.md)) | CBASIC.R64, 105 blocks | – | [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md) |
 
-**Designed**: SNOBOL's steps 2-4 ([SNOBOL.md](SNOBOL.md#in-order)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
+**Designed**: SNOBOL's steps 3-4 ([SNOBOL.md](SNOBOL.md#in-order)); PROLOG ([PROLOG.md](PROLOG.md)); FORTH's step 5 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
 **The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64, FORTH and SNOBOL, and MASM64. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128 and COBOL128, APL128 and FORTH128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
@@ -194,13 +194,14 @@ The 1401's side from [Wikipedia's IBM 1401](https://en.wikipedia.org/wiki/IBM_14
 
 ## Benchmarks
 
-The BENCHMARKS folder on the disk (`languages/benchmarks/`): five small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`) and BASIC V2 (`.BAS`, text for CBASIC; the name alone, a program for BASIC), each printing its result and the time it took (the timer above; BASIC's `TI`):
+The BENCHMARKS folder on the disk (`languages/benchmarks/`): six small programs, each written the same way in FORTRAN (`.FOR`), COBOL (`.CBL`), APL (`.APL`), FORTH (`.FTH`, `INCLUDE LOOP`) and BASIC V2 (`.BAS`, text for CBASIC; the name alone, a program for BASIC), each printing its result and the time it took (the timer above; BASIC's `TI`):
 
 - **LOOP**: count to 10000 in a loop (APL: by tail recursion, 10000 calls).
 - **SIEVE**: the primes up to 250, Eratosthenes' way (53; APL: with whole vectors, a mask per number up to 15).
 - **MULT**: the 30 by 30 times table, each product mod 7, added up (2361; APL: `+/+/7|(⍳30)∘.×⍳30`).
 - **FILL**: the 1000 cells of the screen filled with balls, one PLOT (BASIC: two POKEs) at a time.
 - **ORDER**: 100 numbers put in order by an insertion sort (APL: `X[⍋X]`; its `⍋` is an insertion sort too, in machine code). Written for what APL is good at.
+- **TEXT**: the words of `THE OLD MAN AND THE SEA AND THE OLD SHIP`, taken out one by one and counted, and those that are `THE`, 30 times over (300 and 90; FORTRAN, which has no text variables, on letter codes; APL with whole vectors, no words taken out).
 
 Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08 and CBASIC 0.03 measured 2026-12-28, BASIC V2 2026-12-27, BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
@@ -211,8 +212,9 @@ Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), 
 | MULT | 109 | 613 | 152 | 106 | 120 | 869 |
 | FILL | 101 | 844 | 967 | 86 | 144 | 2438 |
 | ORDER | 108 | 1584 | 432 | 74 | 197 | 2588 |
+| TEXT | 46 | 539 | 689 | 41 | 190 | 993 |
 
-![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT, FILL and ORDER; `tools/langchart.py` draws it](img/speeds_lang.svg)
+![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT; `tools/langchart.py` draws it](img/speeds_lang.svg)
 
 | C128 mode | FORTRAN128 | COBOL128 | APL128 | FORTH128 | BASIC 7 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -221,8 +223,9 @@ Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), 
 | MULT | 114 | 661 | 160 | 112 | 1104 |
 | FILL | 109 | 914 | 1011 | 110 | 2887 |
 | ORDER | 112 | 1714 | 450 | 75 | 3497 |
+| TEXT | 48 | 583 | 742 | 42 | 1359 |
 
-![The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT, FILL and ORDER](img/speeds_lang128.svg)
+![The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT](img/speeds_lang128.svg)
 
 FORTRAN's compiled code is 8 to 24 times BASIC's speed, FORTH's (compiled as it is typed) as fast or faster; COBOL's interpreter is about BASIC's speed in LOOP and SIEVE, 1.4 times in MULT, 1.6 times in ORDER, almost 3 times in FILL; APL is faster than BASIC in all five: a little in LOOP, twice in SIEVE and FILL, 6 times in MULT and ORDER, where whole arrays do the work (0.24: whole numbers skip the decimal arithmetic, in braces too). C128 mode is about 4% slower (the 128's heavier IRQ; BASIC 7 is 25-35% slower than BASIC V2).
 
@@ -239,5 +242,7 @@ After MASM64 and SNOBOL, perhaps:
 - **Runtimes and libraries**: what each language has (`rt.asm`, `real.asm`, `cplx.asm`, `fmt.asm`, `dbf.inc`, `bcd.asm`), what could be shared, and with other programs.
 - **Smaller languages, in pieces loaded as needed**: a core, and optional parts brought in when a program uses them: at its start (one pass over the source tells which), or paged from the REU or the drive. COBOL 0.26 as the example: big numbers 2.2 KB, relative files 1.8 KB, groups 1.4 KB, in every program's way now, used or not. Also the editor while a program runs, and MAKE leaving out what is not used. With the resident drivers' free slots (`docs/XDOS.md`).
 - **Symbol tables**: one format for names and addresses (MASM64 step 2 makes it: the ROM's names, a program's own labels), read by MASM64, the monitors and CLI (`SET`, `SHOW`); could the compilers write their variables and line numbers in it too?
+- **Going to a name in the editor** (the user, 2026-12-28; as Unix tags): finding a place in a long source takes too much time now. A key lists the names a program defines (FORTRAN's `SUBROUTINE` and `FUNCTION`, COBOL's paragraphs and sections, FORTH's `:` words, APL's `∇` functions, XBASE's `PROCEDURE`, SNOBOL's and MASM64's labels, CBASIC's `REM` headings and `GOSUB` targets); typing narrows it, RETURN goes to the line; on a name in the text, a key goes to where it is defined, and one goes back. Proposed: **no table kept**: each language gives the shared editor one small routine, "does this line define a name, and which?", and the editor reads the source when asked, so the list is never out of date and works before a compile. The table a compile makes (names, addresses, lines) is for the debugger, and for names in other files: a tags file for a program in several parts.
 - **Debugging**: MASM64 has its monitor; what do the others get? Stopping at a line, one line at a time, seeing and changing variables, a trace. An interpreter (COBOL, APL) can do it itself, compiled code (FORTRAN, CBASIC) needs its line numbers and symbols. The same commands and keys in all.
+- **More languages?** (the user, 2026-12-28: Prolog? "we tend to like ones which bring something new and interesting".) By what each would bring: **Prolog** (facts and rules, questions answered by search; recommended first; designed: [PROLOG.md](PROLOG.md)), **a Lisp** (ALJABR64's core opened: programs that are lists), **MML or a small music language** (closest to the sound apps), **Smalltalk-like objects** (too big for 64 KB, perhaps with the REU). Pascal, C, Comal: good, but nothing new beside FORTRAN and CBASIC.
 - **Languages mixed in one program**, where it makes sense: MASM64 for a function of another language's.

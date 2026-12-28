@@ -1,6 +1,6 @@
 # SNOBOL: a language for text, with patterns
 
-**Step 1 built** (0.01, [languages/snobol](../languages/snobol/README.md)), with the editor from step 3 and, from step 2, arrays, tables, `CONVERT`, `&MATCHLIMIT` and `:($X)`. The rest is a design: [As built](#as-built) says where they differ. **RUN64 SNOBOL** (`SNOBOL.R64`, later `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
+**Steps 1 and 2 built** (0.01, [languages/snobol](../languages/snobol/README.md)), with the editor from step 3. The rest is a design: [As built](#as-built) says where they differ. **RUN64 SNOBOL** (`SNOBOL.R64`, later `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -177,11 +177,12 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
 
 ## As built
 
-- **Memory**: no fixed split. The source ($66ED up), its code and the heap grow up, the variables down from $BF00: 22,546 bytes for all of it. SNOBOL itself is 12.1 KB (guessed: 8-10), the editor and runtime 8.5 KB.
-- **The next steps' room**: step 2's rest at 2-3 KB and step 3's regex.inc at 2.9 KB would leave about 17 KB.
+- **Memory**: no fixed split. The source ($6FD6 up), its code and the heap grow up, the variables down from $BF00: 20,263 bytes for all of it. SNOBOL itself is 14.3 KB (guessed: 8-10), the editor and runtime 8.5 KB.
+- **Step 2** took 2.2 KB; step 3's regex.inc at 2.9 KB would leave about 17 KB.
+- **Functions**: their frames are in the heap, so recursion goes as deep as there is memory. `NRETURN` is not built. `TIME()` (jiffies) is ours.
 - **`/`** is looser than `*`, as in SNOBOL4: `12 / 2 * 3` is 2.
 - **`&LCASE`, `&UCASE`**: the C64's own view: capitals $41-$5A, small letters $C1-$DA. An ASCII file's small letters ($61-$7A) are in neither.
-- **`'$'`** as a file (the directory) and `&ARG` are not built; `P . A<1>` is not either.
+- **`'$'`** as a file (the directory) and `&ARG` are not built.
 - **A full collection** takes 1.0-1.5 s with 14 KB of small objects in use (guessed: 0.3-0.6).
 - The word count and the date examples above run as shown, but for the texts' case.
 

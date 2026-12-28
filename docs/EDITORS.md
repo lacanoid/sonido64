@@ -41,7 +41,7 @@ Built in 0.86:
 | a line changed | variables cleared | "not compiled" noted |
 | the F-keys' texts | – | its own |
 
-**txed64** can take the lines, the token table and the files from the core, not the screen: it edits in the whole window with a pointer, menus and a selection, CEDIT on the KERNAL's screen editor. So a client for the text, with its own front.
+**txed64 is to be remade on the shared editor** (the user, 2026-12-28: it is not good enough as it is); until then only bugs are fixed in it. It can take the lines, the token table and the files from the core, not the screen: it edits in the whole window with a pointer, menus and a selection, CEDIT on the KERNAL's screen editor. So a client for the text, with its own front.
 
 **APL** keeps names, not lines: it takes the keys, the files and the pages.
 

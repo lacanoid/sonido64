@@ -4,6 +4,9 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **SNOBOL, step 2** (still 0.01): the whole set of patterns (`ARB ARBNO BAL FENCE FAIL ABORT SUCCEED`; `$` and `@` give a value at once; `*X` is looked up during the match, so a pattern can use itself), places in arrays and tables after `.` and `$`, functions of your own with `DEFINE`, `RETURN` and `FRETURN`, as deep as memory allows, `TIME()`. Examples: CALC, HANOI; the benchmark TEXT.
+- **PROLOG designed** ([docs/PROLOG.md](PROLOG.md)): facts, rules, questions. CARDS for more than lessons: an idea ([docs/CARDS.md](CARDS.md#more-than-music-lessons)).
+- **TEXT, a sixth benchmark**: words taken out of a text, counted and compared, in FORTRAN, COBOL, APL, FORTH, SNOBOL and BASIC; [the figures](LANGUAGES.md#benchmarks).
 - **LOGO** (FORTH's folder, C64): a turtle language written in our FORTH, a program with its own prompt. `REPEAT 4 [FD 50 RT 90]`, `TO SQUARE :SIZE ... END`, recursion, `IF`, `MAKE`, sums, `EDIT`, `SAVE` and `LOAD`; the turtle draws above six lines of text. `LOAD "DEMOS`, then `DEMO`: a flower, a tree, a snowflake and more.
 - **FORTH**: a program made with `MAKE` now keeps all of the file code (LANDER's best score was not saved). `mkdemo.py` makes the ready programs, LANDER and LOGO.
 - **XBASE, dates and days**: `DUE + 14`, `DATE() - DUE`.

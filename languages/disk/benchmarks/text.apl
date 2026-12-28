@@ -1,0 +1,1 @@
+L_'THE OLD MAN AND THE SEA AND THE OLD SHIP'I_É37W_¿×=0:Á Â U_' ',L,' ' Â (Á+(+/' '=1ÕU),+/(' '=U[I])°('T'=U[I+1])°('H'=U[I+2])°('E'=U[I+3])°' '=U[I+4]) W ×-1ªB_¿T_ÌTI Â S_0 0 W 30 Â T_ÌTI-T Â 'TEXT ',(ÆS[1]),' WORDS, ',(ÆS[2]),' THE, IN ',(ÆT),' JIFFIES'ªÌLX_'B 0'

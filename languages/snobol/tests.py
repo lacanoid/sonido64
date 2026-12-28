@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """RUN64 SNOBOL in the simulator (stest.py). python3 tests.py [PART ...]:
-lines sums texts tests patterns fuzz dots gotos errors tables heap files
-editor examples (all when none is given). fuzz and sums compare with Python."""
+lines sums texts tests patterns more fuzz fuzz2 dots calls gotos errors tables heap files
+editor time examples (all when none is given). fuzz and sums compare with Python."""
 import sys, os, random, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
@@ -215,6 +215,191 @@ def t_fuzz(n=350, seed=5, **kw):
     return each('fuzz', cases, steps=200_000_000, **kw)
 
 
+class Abort(Exception):
+    pass
+
+
+def t_fuzz2(n=200, seed=11, **kw):
+    """as fuzz, with step 2's patterns; what $ and @ gave stays after a failure"""
+    rnd = random.Random(seed)
+    env, left = {}, [0]
+
+    def step(f):                                    # (too long a search: another pattern)
+        def g(S, c, a):
+            left[0] -= 1
+            if left[0] < 0:
+                raise OverflowError
+            return f(S, c, a)
+        return g
+
+    def text(s):
+        return step(lambda S, c, a: iter([(c + len(s), a)] if S.startswith(s, c) else []))
+
+    def cat(lf, rf):
+        return step(lambda S, c, a: (q for e, b in lf(S, c, a) for q in rf(S, e, b)))
+
+    def alt(lf, rf):
+        def f(S, c, a):
+            yield from lf(S, c, a)
+            yield from rf(S, c, a)
+        return step(f)
+
+    def bal(S, c, a):
+        while c < len(S):
+            d = 0
+            while True:
+                d += {'(': 1, ')': -1}.get(S[c], 0)
+                c += 1
+                if d < 0: return
+                if d == 0: break
+                if c == len(S): return
+            yield c, a
+
+    def fence(S, c, a):
+        yield c, a
+        raise Abort
+
+    def abort(S, c, a):
+        raise Abort
+        yield
+
+    def arbno(lf):
+        def rec(S, c, a):
+            yield c, a
+            for e, b in lf(S, c, a):
+                if e != c:
+                    yield from rec(S, e, b)
+        return step(rec)
+
+    def at(v):
+        def f(S, c, a):
+            env[v] = c
+            yield c, a
+        return f
+
+    def now(v, lf):
+        def f(S, c, a):
+            for e, b in lf(S, c, a):
+                env[v] = S[c:e]
+                yield e, b
+        return f
+
+    length = step(lambda S, c, a: iter([(c + int(env['N'] or 0), a)] if c + int(env['N'] or 0) <= len(S) else []))
+    R = lambda S, c, a: alt(cat(text('A'), cat(R, text('B'))), text('('))(S, c, a)        # R = 'A' *R 'B' | '('
+    LEAF = [("ARB", step(lambda S, c, a: ((e, a) for e in range(c, len(S) + 1)))), ("BAL", step(bal)), ("LEN(*N)", length), ("*LEN(N)", length), ("@N", at('N')), ("*R", R),
+            ("FENCE", fence), ("FAIL", lambda S, c, a: iter([])), ("*NO()", lambda S, c, a: iter([])), ("*F('AB')", text('AB')), ("*F('B')", text('B')),
+            ("*F('A' | 'AB')", alt(text('A'), text('AB'))), ("RPOS(0)", lambda S, c, a: iter([(c, a)] if c == len(S) else [])), ("*Q", text('AB'))]
+
+    def gen(d):
+        k = rnd.randrange(20 if d else 8)
+        if k < 3:
+            s = ''.join(rnd.choice('AB()') for _ in range(rnd.randint(1, 2)))
+            return "'%s'" % s, text(s)
+        if k < 8:
+            if rnd.random() < .04:
+                return 'ABORT', abort
+            return rnd.choice(LEAF)
+        l, lf = gen(d - 1)
+        if k == 8:
+            return 'ARBNO(%s)' % l, arbno(lf)
+        if k == 9:
+            v = rnd.choice('XYZ')
+            return '(%s) . %s' % (l, v), lambda S, c, a: ((e, b + [(v, S[c:e])]) for e, b in lf(S, c, a))
+        if k == 10:
+            v = rnd.choice('XYZ')
+            return '(%s) $ %s' % (l, v), now(v, lf)
+        r, rf = gen(d - 1)
+        if k < 14:
+            return '(%s | %s)' % (l, r), alt(lf, rf)
+        return '(%s) (%s)' % (l, r), cat(lf, rf)
+    prog_ = number([" DEFINE('F(T)U,V')", " DEFINE('NO()') :(ON)", 'F IDENT(DATATYPE(T),"PATTERN") :S(F1)', ' T LEN(1) . U REM . V', ' F = U V :(RETURN)', 'F1 F = T :(RETURN)', 'NO :(FRETURN)', "ON R = 'A' *R 'B' | '('", " Q = 'AB'"])
+    cases = [(prog_ + ['RUN'], '\nREADY.')]
+    done = 0
+    while done < n:
+        s = ''.join(rnd.choice('AAB()') for _ in range(rnd.randint(0, 7)))
+        p, f = gen(3)
+        line = "S (%s) = '<>'" % p
+        if len(line) > 86:
+            continue
+        env.update(X='', Y='', Z='', N=1)
+        res, ok = s, False
+        left[0] = 700
+        try:
+            for st in range(len(s) + 1):
+                m = next(f(s, st, []), None)
+                if m:
+                    env.update(m[1])
+                    res, ok = s[:st] + '<>' + s[m[0]:], True
+                    break
+        except Abort:
+            pass
+        except (OverflowError, RecursionError):
+            continue
+        except RuntimeError:
+            continue
+        done += 1
+        cases.append((["S = '%s'; X =; Y =; Z =; N = 1" % s, line], '' if ok else 'FAILED'))
+        cases.append(out("S ',' X ',' Y ',' Z ',' N", ','.join([res, env['X'], env['Y'], env['Z'], str(env['N'])])))
+    return each('fuzz2', cases, steps=300_000_000, **kw)
+
+
+def t_more():
+    """step 2's patterns one by one, worked out by hand"""
+    got = lambda s, p, want: ((["S = '%s'" % s, "R = '#'", "S (%s) . R =" % p, "OUTPUT = R"], '#' if want is None else want))
+    each('more', [got(*c) for c in [
+        ('ABCD', 'ARB', ''), ('ABCD', "ARB 'C'", 'ABC'), ('ABCD', "'A' ARB 'D'", 'ABCD'), ('ABCD', "'A' ARB 'X'", None), ('ABCD', 'POS(0) ARB RPOS(0)', 'ABCD'), ('', 'ARB', ''),
+        ('AAAB', "POS(0) ARBNO('A') 'B'", 'AAAB'), ('AAAB', "ARBNO('A')", ''), ('ABABC', "ARBNO('AB') 'C'", 'ABABC'), ('ABAC', "POS(0) ARBNO('AB') 'C'", None),
+        ('A,B,C', "POS(0) LEN(1) ARBNO(',' LEN(1)) RPOS(0)", 'A,B,C'), ('AB', "ARBNO('') 'X'", None), ('AAB', "POS(0) ARBNO('' | 'A') 'B'", 'AAB'),
+        ('(A)(B', 'BAL', '(A)'), ('(A)(B', 'POS(0) BAL RPOS(0)', None), (')A', 'BAL', 'A'), ('((A+B)*C)-D', "POS(0) BAL '-'", '((A+B)*C)-'), ('((A)', 'POS(0) BAL', None), ('A(B)', 'POS(0) BAL RPOS(0)', 'A(B)'), ('', 'BAL', None), ('))', 'BAL', None),
+        ('ABC', "'A' FAIL | 'B'", 'B'), ('ABC', "'A' FENCE 'C'", None), ('ABC', "'B' FENCE 'C'", 'BC'), ('ABC', "FENCE 'B'", None), ('ABC', "'A' ABORT | 'B'", None), ('ABC', "'X' ABORT | 'B'", 'B'), ('ABC', "SUCCEED 'A'", 'A'),
+        ('AAABBB', "*('A' 'A')", 'AA'), ('3ABCDE', "SPAN('0123456789') $ N LEN(*N)", '3ABC'), ('AXA', "LEN(1) $ C ARB *C", 'AXA'), ('ABCB', "LEN(1) $ C LEN(1) *C", 'BCB'), ('ABCD', "LEN(1) $ C LEN(1) *C", None), ('ABCD', "'AB' @P 'C'", 'ABC')]] + [
+        out('P', '2'), ("'ABC' LEN(1) $ X 'Z'", 'FAILED'), out('X', 'C'), ("'AB' POS(0) ARB $ OUTPUT RPOS(0)", '\nA\nAB'),
+        ("'AB' @OUTPUT 'X'", '0\n1\n2\nFAILED'),
+        (["P = 'A' *P 'B' | 'X'", "Q = POS(0) P RPOS(0)", "'AAAXBBB' Q"], ''), ("'AAAXBB' Q", 'FAILED'), ("'X' Q", ''),
+        (["T = TABLE(); A = ARRAY(3)", "'KEY=VAL' BREAK('=') . T<'K'> '=' REM . A<2>", "OUTPUT = T<'K'> '/' A<2>"], 'KEY/VAL'), (["'12' LEN(1) $ A<1> 'X'", 'OUTPUT = A<1>'], '2'),
+        (["'AB' LEN(1) @A<3>", 'OUTPUT = A<3>'], '1'), ("'10' SPAN('01') . &ANCHOR", ''), out('&ANCHOR', '10'), ('&ANCHOR = 0', ''),
+        (["K = 2", "P = LEN(*K) . V", "'ABCDE' P", 'K = 4', "'ABCDE' P", 'OUTPUT = V'], 'ABCD'), (["P = *K", "'ABCDE4' P"], ''), out('DATATYPE(*K) DATATYPE(P)', 'PATTERNPATTERN'),
+        ("'A' *TABLE()", '?ILLEGAL TYPE'), ("'A' LEN(*Z9) 'A'", ''), ("Z9 = -1; 'A' LEN(*Z9)", '?ILLEGAL ARGUMENT'), ("'A' *(1 / 0)", '?DIVISION BY ZERO'), ("'A' *LT(2,1)", 'FAILED'), ("'A' *LT(1,2) 'A'", ''),
+        ('P = *P', ''), ("'A' P", '?MATCH TOO LONG'), ("P = *P 'A' | 'A'; 'AA' P", '?MATCH TOO DEEP'), ("'A' SUCCEED FAIL", '?MATCH TOO LONG'), out("'OK'", 'OK'),
+        ('&MATCHLIMIT = 512', ''), ("DUPL('A',600) ARB 'B'", '?MATCH TOO LONG'), ('&MATCHLIMIT = 20000', ''), ("DUPL('A',100) ARB 'B'", 'FAILED'),
+        ("DUPL('A',400) POS(0) ARBNO('A') RPOS(0)", '')])
+    for p in ('SUCCEED FAIL', '*(DUPL("A",3) FAIL) | SUCCEED "B"'):
+        t, c = prog([' &MATCHLIMIT = 8000000', " 'AAA' " + p], stop=40)
+        check('RUN/STOP in a match without end', t == '?BREAK IN 20\n', (t, c.halt))
+
+
+FACT = [" DEFINE('FACT(N)')", ' :(ON)', 'FACT FACT = 1', ' FACT = GT(N,1) N * FACT(N - 1) :(RETURN)', 'ON']
+
+
+def t_calls(**kw):
+    def p(name, src, want, more=(), **k):
+        t, c = prog(src, more, **dict(kw, **k))
+        check(name, t == want if isinstance(want, str) else want(t), t)
+        return c
+    p('FACT', FACT + [' OUTPUT = FACT(10) " " FACT(0) " " N "."'], '3628800 1 .\n')
+    p('arguments and locals back', [" DEFINE('F(A,B)C,D')", " A = 1; B = 2; C = 3; D = 4; F = 5; G = 6 :(ON)", "F F = A '/' B '/' C '/' D", " A = 8; B = 8; C = 8; D = 8; G = 7 :(RETURN)", "ON OUTPUT = F('X')", " OUTPUT = F('X','Y','Z') F()", ' OUTPUT = A B C D F G'],
+      'X///\nX/Y/////\n123457\n')
+    p('values waiting', [" DEFINE('G(X)') :(ON)", 'G G = X X :(RETURN)', "ON OUTPUT = 'A' G('B') G(G('C')) 'D' 2 * G(1) + 1"], 'ABBCCCCD23\n')
+    p('FRETURN', [" DEFINE('POSIT(N)') :(ON)", 'POSIT GT(N,0) :F(FRETURN)', ' POSIT = N :(RETURN)', 'ON OUTPUT = POSIT(3)', ' OUTPUT = "A" POSIT(-3) "B" :S(END)', ' OUTPUT = "F"', 'END'], '3\nF\n')
+    p('two functions', [" DEFINE('EVEN(N)'); DEFINE('ODD(N)') :(ON)", "EVEN EVEN = EQ(N,0) 'YES' :S(RETURN)", " EVEN = ODD(N - 1) :(RETURN)", "ODD ODD = EQ(N,0) 'NO' :S(RETURN)", " ODD = EVEN(N - 1) :(RETURN)", "ON OUTPUT = EVEN(20) ' ' EVEN(13)"], 'YES NO\n')
+    p('a label of its own, defined again', [" DEFINE('F(X)','L1')", ' OUTPUT = F(2)', " DEFINE('F(X,Y)', .L2)", ' OUTPUT = F(2,3) :(END)', 'L1 F = X + 1 :(RETURN)', 'L2 F = X * Y :(RETURN)', 'END'], '3\n6\n')
+    p('FIB', [" DEFINE('FIB(N)') :(ON)", 'FIB FIB = LT(N,2) N :S(RETURN)', ' FIB = FIB(N - 1) + FIB(N - 2) :(RETURN)', 'ON OUTPUT = FIB(12)'], '144\n')
+    p('100 deep', [" DEFINE('S(N)') :(ON)", 'S S = GT(N,0) N + S(N - 1) :(RETURN)', 'ON OUTPUT = S(100)'], '5050\n')
+    p('a match in a function in a match', [" DEFINE('NEXT(C)T') :(ON)", "NEXT 'ABCDEFG' C LEN(1) . T :F(FRETURN)", ' NEXT = T :(RETURN)', "ON 'XADABCE' LEN(1) $ C *NEXT(C) . R LEN(1) . S", ' OUTPUT = C R S', " 'AXBZ' LEN(1) $ C *NEXT(C) :S(END)", ' OUTPUT = "F" T "."', 'END'], 'ABC\nF.\n')
+    p('matches in matches, 5 deep', [" DEFINE('M(N)') :(ON)", "M M = 'A'", " EQ(N,0) :S(RETURN)", " DUPL('A',N) POS(0) *M(N - 1) . M :F(FRETURN)S(RETURN)", "ON 'XXA' *M(5) . Z @Y", ' OUTPUT = Z Y'], 'A3\n')
+    p('errors', [' OUTPUT = F(1)'], '?NO SUCH FUNCTION: F IN 10\n')
+    p('errors', [' :(RETURN)'], '?RETURN WITHOUT A CALL IN 10\n')
+    p('errors', [" DEFINE('F(X)')", ' F(1)'], '?UNDEFINED LABEL: F IN 20\n')
+    p('errors', [" DEFINE('SIZE(X)')"], '?IN USE: SIZE IN 10\n')
+    for d in ("F", "F(X", "(X)", "F(X)Y Z)", "F(X;Y)", ""):
+        p('DEFINE %r' % d, [" DEFINE('%s')" % d], '?ILLEGAL ARGUMENT IN 10\n')
+    p('too many names', [" DEFINE('F(%s)')" % ','.join('V%d' % i for i in range(23))[:60], " DEFINE('G(' DUPL('A,',30) 'B)')"], '?TOO MANY NAMES IN 20\n')
+    if not kw:                                      # (a collection each time: far too long)
+        p('no end to it: told, then room again', [" DEFINE('F(N)') :(ON)", 'F F = F(N + 1) :(RETURN)', 'ON F(1)'], lambda t: t.startswith('?CALLS TOO DEEP IN 20\n') and '\n8000\n' in t,
+          ["OUTPUT = SIZE(DUPL('A',8000))", 'BYE'], steps=200_000_000)
+    p('from the prompt', FACT, lambda t: 'FACT(5)\n120\n' in t and "FACT(3)\n6\n" in t, ['OUTPUT = FACT(5)', "'X6' 'X' *FACT(3) . OUTPUT; N = FACT(3)", 'BYE'])
+
+
 def t_dots():
     each('dots', [
         (["A = 'OLD'", "'KEY=VAL' BREAK('=') . A '=' 'X'", 'OUTPUT = A'], 'OLD'),              # undone: the match failed later
@@ -247,7 +432,7 @@ def t_errors():
                       ([" X = 'A'B"], 'A BLANK IS MISSING IN 10'), ([' X = FOO(1)'], 'NO SUCH FUNCTION: FOO IN 10'), ([' &FOO = 1'], 'NO SUCH KEYWORD: FOO IN 10'),
                       (['L X = 1', 'L X = 2'], 'LABEL TWICE: L IN 20'), ([' X = 1 = 2'], 'SYNTAX IN 10'), ([' X :S(A'], 'SYNTAX IN 10'), ([' X :X(A)'], 'SYNTAX IN 10'),
                       ([' X = 1', ' X = X + LEN(1)'], 'ILLEGAL TYPE IN 20'), ([' X A = 1 :S(L)T(L)'], 'SYNTAX IN 10'), ([' ' + 'A' * 25 + ' = 1'], 'NAME TOO LONG IN 10'),
-                      ([' X = *Y'], 'NOT BUILT YET IN 10'), ([' X = Y<1>'], 'NOT AN ARRAY OR A TABLE IN 10'), ([' X = ' + '(' * 60 + '1'], 'TOO COMPLEX IN 10'), ([' X = - 1'], 'SYNTAX IN 10'),
+                      ([' X = A @Y@Z'], 'SYNTAX IN 10'), ([' X = *'], 'SYNTAX IN 10'), ([' X = A @ B'], 'SYNTAX IN 10'), ([' X = @1'], 'NOT A VARIABLE IN 10'), ([' X = A $ 1'], 'NOT A VARIABLE IN 10'), ([' FOO(1) = 2'], 'NOT A VARIABLE IN 10'), ([' X = Y<1>'], 'NOT AN ARRAY OR A TABLE IN 10'), ([' X = ' + '(' * 60 + '1'], 'TOO COMPLEX IN 10'), ([' X = - 1'], 'SYNTAX IN 10'),
                       ([' ; = 1'], 'TWO BLANKS BEFORE A STATEMENT IN 10'), (['+ X'], 'SYNTAX IN 10'), ([' &UCASE = 1'], 'NOT A VARIABLE IN 10')]:
         t, c = prog(src)
         check('error %s' % src, t.startswith('?' + want + '\n'), t)
@@ -277,6 +462,8 @@ def t_heap():
     t_tables(before=collect_always)
     c = t_fuzz(120, 77, before=collect_always)
     check('a collection for each object', w(c, 'GCN') > 1000, w(c, 'GCN'))
+    t_calls(before=collect_always)
+    t_fuzz2(60, 78, before=collect_always)
     words = 'THE CAT AND THE DOG AND THE BIRD THE END'
     src = [" T = TABLE()", " P = BREAK(&UCASE) SPAN(&UCASE) . W", 'L N = N + 1', " S = '%s'" % words, 'M S P = :F(NX)', ' T<W> = T<W> + 1 :(M)', 'NX LT(N,%d) :S(L)',
            " A = CONVERT(T,'ARRAY')", 'O I = I + 1', " OUTPUT = A<I,1> '=' A<I,2> :S(O)", 'END']
@@ -347,6 +534,33 @@ def t_editor():
     check('opened from Bench', 'LINES' in c.text and c.halt == 'input exhausted', c.text[-200:])
     hl = [l for l in __import__('sbuild').HELP.split('\n')]
     check('HELP fits', max(map(len, hl)) <= 39 and len(hl) < 26, (max(map(len, hl)), len(hl)))
+
+
+def t_time():
+    """TIME(), a day's end between; the text benchmark (../benchmarks/text.sno)"""
+    clk = lambda v: lambda c: c.mem.__setitem__(slice(0xA0, 0xA3), v.to_bytes(3, 'big'))
+    src = [' T = TIME()', 'L N = N + 1', ' LT(N,300) :S(L)', " T = TIME() - T", ' OUTPUT = GT(T,0) LT(T,600) "GOOD"', 'END']
+    for v in (0, 70000):
+        t, c = prog(src, before=clk(v))
+        check('TIME() from %d' % v, t == 'GOOD\n', t)
+    w = lambda c, a: c.mem[a] + 256 * c.mem[a + 1]
+    for v in range(1, 256, 23):                     # the variables' chains empty at RUN, whatever the clock
+        t, c = prog([' OUTPUT = "GOOD"', 'END'], before=clk(0x010000 + v))
+        bad = [h for h in (w(c, SYM['HEADS'] + i) for i in range(0, 128, 2)) if h and not w(c, SYM['VBOT']) <= h < 0xBF00]
+        check('chains, RUN at clock %d' % v, t == 'GOOD\n' and not bad, (t, bad[:3]))
+    def midnight(c):                                # 50 jiffies before it, then 100 after it
+        clk(5184000 - 50)(c)
+        st, n = c.mpu.step, [0]
+        def step():
+            if c.mpu.pc == SYM['f_time']:
+                n[0] += 1
+                clk(5184000 - 50 if n[0] == 1 else 100)(c)
+            st()
+        c.mpu.step = step
+    t, c = prog([' T = TIME()', " OUTPUT = TIME() - T"], before=midnight)
+    check('over midnight', t in ('150\n', '151\n'), t)
+    t, c = prog(open(os.path.join(D, '..', 'benchmarks', 'text.sno')).read().rstrip('\n').split('\n'))
+    check('text.sno', re.match(r'TEXT 300 WORDS, 90 THE, IN \d+ JIFFIES\n', t), t)
 
 
 def t_examples():
