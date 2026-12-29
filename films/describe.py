@@ -43,7 +43,7 @@ def chapters(film):
 
 def film_of(path):
     """(film, release) of a file's name; the first films have no release in it"""
-    m = re.fullmatch(r"(?:(\d{4}-\d\d-\d\d)-)?(.+?)(?:-(v\d+\.\d+))?(?:-(\d{4}-\d\d-\d\d))?(?:-long|-\d+)?\.mp4",
+    m = re.fullmatch(r"(?:run64-)?(?:(\d{4}-\d\d-\d\d)-)?(.+?)(?:-(v\d+\.\d+))?(?:-(\d{4}-\d\d-\d\d))?(?:-long|-\d+)?\.mp4",
                      os.path.basename(path))
     return (m[2], m[3] or films.RELEASE) if m and m[2] in films.ABOUT else (None, None)
 

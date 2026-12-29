@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """cut.py [-n] FILM...: a film of films.py from its takes and the voices, 4:3,
-to build/video/FILM-RELEASE-DATE.mp4 (never over one that is there), with a text
+to build/video/run64-FILM-RELEASE-DATE.mp4 (never over one that is there), with a text
 for YouTube beside it (describe.py). -n only prints
 where each scene is, and marks those too short for what is said."""
 import concurrent.futures
@@ -105,7 +105,7 @@ def film(name, dry):
         fc += f"[{k + i}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={int(t * 1000)}:all=1[v{i}];"
     fc += "[c]" + "".join(f"[v{i}]" for i in range(len(voices)))
     fc += f"amix=inputs={len(voices) + 1}:normalize=0:duration=first,alimiter=limit=0.9[a]"
-    out = os.path.join(OUT, name + "-" + films.RELEASE + time.strftime("-%Y-%m-%d.mp4"))
+    out = os.path.join(OUT, "run64-" + name + "-" + films.RELEASE + time.strftime("-%Y-%m-%d.mp4"))
     if os.path.exists(out):
         out = out[:-4] + time.strftime("-%H%M%S.mp4")
     ffmpeg(*[x for p in parts + [f for f, _ in voices] for x in ("-i", p)], "-filter_complex", fc, "-map", "[v]",
