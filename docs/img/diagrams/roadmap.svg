@@ -24,7 +24,7 @@
 <polyline points="252.0,55.0 270.0,55.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
 <rect x="520.0" y="40.0" width="230.0" height="30.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
 <text x="635.0" y="59.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">designed / ideas</text>
-<text x="530.0" y="92.0" font-size="12" text-anchor="start" fill="#352879">amon, COMMANDS, APPS</text>
+<text x="530.0" y="92.0" font-size="12" text-anchor="start" fill="#352879">CLI, COMMANDS, APPS</text>
 <text x="530.0" y="116.0" font-size="12" text-anchor="start" fill="#352879">assigns, file specs</text>
 <text x="530.0" y="140.0" font-size="12" text-anchor="start" fill="#352879">XDOS64N (new firmware)</text>
 <text x="530.0" y="164.0" font-size="12" text-anchor="start" fill="#352879">txed64 at $C000</text>

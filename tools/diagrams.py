@@ -165,103 +165,40 @@ def seq(d, parts, msgs, x0=20, y0=20, gap=170, top_h=44, step=40):
 
 @diagram
 def overview():
-    d = D(760, 432)
-    d.text(380, 24, 'The parts and how they meet', 'middle', 15, True)
-    d.box(40, 50, 220, 54, ['Minibench', 'the desktop (GUI)'])
-    d.box(500, 50, 220, 54, ['imon / CLI', 'the command-line shells'])
-    d.box(250, 150, 260, 54, ['the launcher', 'tape buffer, or the nucleus'], 'res')
-    d.arrow(150, 104, 300, 150, 'LOAD + RUN', lx=180, ly=135, anchor='start')
-    d.arrow(610, 104, 460, 150, 'LOAD + RUN', lx=560, ly=135, anchor='start')
-    progs = ['KLING', 'TXED64', 'INFO', 'CHOOSE', 'any PRG']
-    for i, p in enumerate(progs):
-        x = 40 + i * 140
-        d.box(x, 250, 120, 40, p, 'tpa')
-        d.line([(380, 204), (x + 60, 250)], INK, 1)
-    d.text(40, 312, 'programs, in the TPA', 'start', 12, color='#555')
-    d.line([(740, 270), (750, 270), (750, 77), (720, 77)], SOFT, dash='6 4')
-    d.text(745, 180, 'READY: back', 'end', 12, color=SOFT)
-    d.text(745, 195, '($0300 hook)', 'end', 12, color=SOFT)
-    d.box(40, 336, 300, 54, ['xdos64, the core', 'nucleus, Ultimate library'], 'res')
-    d.box(420, 336, 140, 54, ['KERNAL', 'BASIC (ROM)'], 'rom')
-    d.box(580, 336, 140, 54, ['drives 8-11', 'Ultimate, U'], 'io')
-    d.arrow(170, 290, 170, 336, 'ucall', lx=176, anchor='start')
-    d.arrow(450, 290, 480, 336)
-    d.arrow(600, 290, 640, 336)
-    d.text(380, 415, 'orange: resident (stays)   blue: transient (comes and goes)', 'middle',
-           12, color='#555')
-    return d
+    d = D(820, 640)
+    d.text(20, 24, 'run64 in layers: each uses the ones below it', 'start', 15, True)
 
+    def band(y, h, title, sub, boxes, fill, bfill='free'):
+        d.rect(20, y, 780, h, fill, rx=6)
+        d.text(34, y + 22, title, 'start', 14, True)
+        d.text(786, y + 22, sub, 'end', 12, color='#444')
+        n, gap = len(boxes), 12
+        w = (752 - gap * (n - 1)) / n
+        for k, b in enumerate(boxes):
+            d.box(34 + k * (w + gap), y + 34, w, h - 46, b, bfill, size=12)
 
-@diagram
-def components():
-    d = D(1000, 742)
-    d.text(500, 24, 'The parts and what each is responsible for', 'middle', 15, True)
-    X0, W = 170, 810
-
-    def band(y, h, title, sub, fill='free'):
-        d.rect(16, y, 968, h, fill, stroke='#c8c4e6', rx=6, sw=1)
-        d.text(26, y + 22, title, 'start', 13, True)
-        for i, t in enumerate(sub):
-            d.text(26, y + 40 + i * 15, t, 'start', 11, color='#555')
-
-    def row(y, h, boxes, fill, size=12):
-        n = len(boxes)
-        gap = 10
-        w = (W - gap * (n - 1)) / n
-        xs = []
-        for i, b in enumerate(boxes):
-            x = X0 + i * (w + gap)
-            d.box(x, y, w, h, b, fill, size=size)
-            xs.append(x + w / 2)
-        return xs
-
-    band(42, 104, 'programs', ['transient: in the', 'TPA, one at a time'])
-    row(52, 84, [['KLING', 'the SID effect editor', 'its own sound driver',
-                  'tables, A/B, variations'],
-                 ['TXED64', 'the text and BASIC', 'editor, any drive;',
-                  "Minibench's EDIT"],
-                 ['CHOOSE  INFO', 'choosing a file (an', 'example); the system',
-                  'report: what is there'],
-                 ['the demos', 'CLOCK  BOXES', 'UILAB  PLANETS',
-                  'GUI ideas, tried out']], 'tpa')
-    band(158, 104, 'shells', ['where you start', 'programs from; they', 'come back after'])
-    xs = row(168, 84, [['MINIBENCH', 'the desktop: drives, files,', 'run, edit, info, delete;',
-                        'mouse, joystick, TURBO'],
-                       ['IMON / CLI', 'command-line shells:', 'a program + arguments;',
-                        'CLI: XDOS64 in the REU']], 'box')
-    band(274, 116, 'resident', ['stays while', 'programs come', 'and go'], 'free')
-    row(284, 96, [['THE LAUNCHER', 'LOAD + RUN a program, then', 'the shell again (the READY',
-                   'hook, RUN/STOP + RESTORE);', 'in the tape buffer + KEEP'],
-                  ['XDOS64, THE CORE', 'the nucleus at $CF00: the', 'launcher, capabilities;',
-                   'the Ultimate library, the', 'sound driver, the REU']], 'res')
-    band(402, 176, 'built into', ['each program:', 'common/*.inc', '(source, shared;', 'one way to do', 'each thing)'])
-    cm = [['sys.inc', 'ROM names', '(rom.inc: all)'],
-          ['theme.inc', 'colours,', 'light / dark'],
-          ['font.inc', 'chars14_mac;', 'text.inc: text'],
-          ['glyphs.inc', 'symbols by', 'function'],
-          ['ports.inc', 'mouse 1351,', 'joystick'],
-          ['proginfo.inc', 'a program\'s', 'letters (needs)']]
-    cm2 = [['launcher.inc', 'the shells\'', 'resident part'],
-           ['chooser.inc', 'choosing a', 'file (ROM font)'],
-           ['uci.inc', 'Ultimate', 'commands'],
-           ['ult.inc', 'the Ultimate', 'library'],
-           ['detect.inc', 'what the', 'machine has'],
-           ['caps.inc', 'capabilities', 'in the nucleus']]
-    row(412, 72, cm, 'note', size=11)
-    row(494, 72, cm2, 'note', size=11)
-    band(590, 104, 'the machine', ['ROM and hardware'])
-    row(600, 84, [['KERNAL  BASIC', 'files, keys, the screen', 'editor, LOAD, the jiffy',
-                   'clock (ROM)'],
-                  ['VIC  SID  CIA', 'text, sprites, colours;', 'sound; keys, ports,',
-                   'time of day'],
-                  ['drives 8-11', '1541, 1581, sd2iec,', "the Ultimate's: files,",
-                   'the error channel'],
-                  ['ULTIMATE  REU', 'commands, the clock,', 'turbo; the REU: kept',
-                   'memory, partitions']], 'io')
-    d.text(500, 718, 'blue: transient \u00b7 lilac: shells (they return) \u00b7 orange: resident '
-           '\u00b7 yellow: shared source \u00b7 red: the machine', 'middle', 12, color='#555')
-    d.text(500, 736, 'built on a Mac or PC with ca65 / ld65 and make; tested in VICE '
-           '(tools/vicetest.py) and on an Ultimate 64', 'middle', 11, color='#777')
+    band(40, 92, 'Shells', 'where you start, and where you come back to',
+         [['Bench', 'files, windows'], ['DESK', 'icons'], ['CLI, imon', 'a typed line'],
+          ['CARDS', 'the lessons'], ['CHECKLIST', 'tests']], 'box')
+    band(144, 108, 'Programs', 'one at a time, from $0801',
+         [['Sound', 'KLING KLANG', 'ORGEL MIDIPLAY'], ['Languages', 'CBASIC FORTRAN', 'FORTH APL ...'],
+          ['Tools', 'PIP DUP INFO', 'CEDIT DISKUTIL'], ['Demos, games', 'BALLS PLANETS', 'PUZZLE']], 'tpa')
+    band(264, 92, 'Built into each program', 'shared source, common/*.inc: one way to do each thing',
+         [['look', 'theme, font'], ['input', 'mouse, joystick'], ['files', 'file chooser'],
+          ['ending', 'app.inc: all back'], ['letters', 'what it needs']], 'note')
+    band(368, 108, 'xdos64, the core', 'stays in memory; everything runs without it too, with less',
+         [['The nucleus', 'runs a program,', 'brings the shell back'],
+          ['Libraries', 'the Ultimate, files,', 'clipboard, assigns'],
+          ['Sound driver', "the system's", 'sounds'],
+          ['REU keeper', 'shells, programs,', 'suspended ones']], 'res')
+    band(488, 108, 'The machine', 'red: only if it is there',
+         [['ROMs', 'KERNAL, BASIC'], ['Chips', 'VIC  SID  CIA'], ['Drives 8-11', '1541 1581 sd2iec'],
+          ['', ''], ['', '']], 'rom')
+    w = (752 - 48) / 5
+    d.box(34 + 3 * (w + 12), 522, w, 62, ['REU', 'extra memory'], 'io', size=12)
+    d.box(34 + 4 * (w + 12), 522, w, 62, ['Ultimate', 'its drives, turbo'], 'io', size=12)
+    d.text(410, 624, 'lilac, blue: come and go \u00b7 yellow: part of each program \u00b7 orange: stays',
+           'middle', 12, color='#555')
     return d
 
 
@@ -845,6 +782,103 @@ def roadmap():
         if i:
             d.arrow(x - 18, 55, x, 55)
     return d
+
+# ---------------------------------------------------------------------------
+# 2026-12-29: MEMORY.md, CLI.md, BUILD.md (picked by the user of four examples)
+
+@diagram
+def memory_behind():
+    d = D(820, 560)
+    d.text(20, 24, 'The same addresses twice: what a program sees, and the RAM behind it', 'start', 15, True)
+    LX, LW, RX, RW = 80, 280, 480, 320
+    d.text(LX + LW / 2, 52, 'what a program sees', 'middle', 13)
+    d.text(RX + RW / 2, 52, 'the RAM behind it', 'middle', 13)
+    rows = [('$E000', 62, ['KERNAL ROM', '8 KB'], 'rom', ["xdos64's library", 'the Ultimate, the sound driver'], 'res'),
+            ('$D000', 62, ['I/O', 'VIC, SID, colours, CIA'], 'io', ['the clipboard, batches', '$DD00 up; below it lent to programs'], 'res'),
+            ('$CC00', 40, 'core, nucleus', 'res', None, None),
+            ('$C000', 40, 'editor, drivers', 'res', None, None),
+            ('$A000', 62, ['BASIC ROM', '8 KB'], 'rom', ["8 KB more for programs", "MORE's text, a language's data"], 'tpa'),
+            ('$0801', 132, ['the program', 'BASIC or machine code, 38 KB'], 'tpa', None, None),
+            ('$0400', 32, 'the screen', 'free', None, None),
+            ('$0300', 40, 'vectors, launcher, home', 'res', None, None),
+            ('$0000', 40, 'zero page, stack, KEEP', 'rom', None, None)]
+    y = 62
+    for a, h, name, fill, behind, bf in rows:
+        d.box(LX, y, LW, h - 4, name, fill, rx=0)
+        d.text(LX - 8, y + h - 8, a, 'end', 12, color=SOFT)
+        if behind:
+            d.box(RX, y, RW, h - 4, behind, bf, rx=0)
+            d.line([(LX + LW + 4, y + h / 2 - 2), (RX - 4, y + h / 2 - 2)], GREY, 1.2, dash='4 4', both=True)
+            d.text((LX + LW + RX) / 2, y + h / 2 - 9, '$01', 'middle', 12, color='#555')
+        y += h
+    d.text(RX, 372, 'The byte at $01 says which of the two', 'start', 12, color='#444')
+    d.text(RX, 390, 'the processor reads. Writing goes to the', 'start', 12, color='#444')
+    d.text(RX, 408, 'RAM behind a ROM without switching.', 'start', 12, color='#444')
+    d.text(RX, 444, 'With interrupts off while the KERNAL', 'start', 12, color='#444')
+    d.text(RX, 462, 'or the I/O is switched out.', 'start', 12, color='#444')
+    d.text(410, y + 22, "orange: run64's \u00b7 blue: the running program's \u00b7 grey: the ROMs' and BASIC's \u00b7 red: the chips",
+           'middle', 11.5, color='#555')
+    d.h = int(y + 40)
+    return d
+
+
+@diagram
+def cli_command():
+    d = D(820, 500)
+    d.text(20, 24, 'A line typed in CLI, from RETURN to the next prompt', 'start', 15, True)
+    X, W, X2, W2 = 60, 330, 500, 290
+    steps = [(['8> HELP PIP', 'you type it, RETURN'], 'free', None, None),
+             (['CLI looks HELP up', 'it stands for  *:PIP PIP.MD /M'], 'box',
+              ['CLI.APP', "the defined commands' lines"], 'note'),
+             (['the launcher loads PIP over CLI', 'and starts it: PIP.MD /M its arguments'], 'res',
+              ['the REU, else the drive', 'kept there from the last time'], 'io'),
+             (['PIP shows the page', 'SPACE on, B back, Q quits'], 'tpa',
+              ['PIP.MD', "the folder's, or home's HELP"], 'io'),
+             (['PIP ends, BASIC says READY', 'the launcher is asked first'], 'res', None, None),
+             (['CLI is back:  8>', 'its drive and settings kept'], 'box',
+              ['the REU, else the drive', 'CLI, as it was'], 'io')]
+    y = 44
+    for k, (t, f, t2, f2) in enumerate(steps):
+        d.box(X, y, W, 50, t, f)
+        if t2:
+            d.box(X2, y, W2, 50, t2, f2)
+            d.arrow(X2, y + 25, X + W, y + 25)
+        if k < len(steps) - 1:
+            d.arrow(X + W / 2, y + 50, X + W / 2, y + 72)
+        y += 72
+    d.text(410, y + 8, 'lilac: the shell \u00b7 orange: the launcher, always there \u00b7 blue: the program \u00b7 red: read from',
+           'middle', 12, color='#555')
+    d.h = int(y + 26)
+    return d
+
+
+@diagram
+def build_path():
+    d = D(820, 440)
+    d.text(20, 24, 'From the source to your C64', 'start', 15, True)
+    d.rect(20, 40, 780, 150, 'free', stroke=SOFT, rx=8, dash='6 4')
+    d.text(34, 60, 'on the Mac:  make all', 'start', 13, True)
+    d.box(40, 74, 210, 96, ['source', 'assembler, CLAY64', 'texts, tunes, examples', 'docs, help pages'], 'note')
+    d.box(305, 74, 210, 96, ['build/', 'programs, .PRG', 'converted texts', 'and tables'], 'box')
+    d.box(570, 74, 210, 96, ['disk images', 'main languages midi', 'lessons CLI C128', 'plain (.d64) diag'], 'sel')
+    d.arrow(250, 122, 305, 122)
+    d.arrow(515, 122, 570, 122)
+    d.text(542, 184, 'disks/NAME.disk', 'middle', 11, color='#555')
+    d.box(570, 236, 210, 54, ['VICE', 'tests, screenshots'], 'free')
+    d.box(305, 236, 210, 54, ['an Ultimate: make u64', 'or a real drive, SD card'], 'io', bold_first=True)
+    d.box(40, 236, 190, 54, ['folders on a big drive', '//SYS64/ ...'], 'io')
+    d.arrow(675, 170, 675, 236)
+    d.line([(675, 212), (410, 212), (410, 236)])
+    d.arrow(305, 263, 230, 263)
+    d.text(268, 254, 'INSTALLER', 'middle', 11, color='#555')
+    d.box(250, 346, 320, 54, ['run64 on the C64', 'Bench, or the shell you chose'], 'res')
+    d.arrow(410, 290, 410, 346, 'LOAD"*",8', lx=418, ly=322, anchor='start')
+    d.line([(135, 290), (135, 373), (250, 373)])
+    d.text(143, 322, 'LOAD"BOOT64",10', 'start', 12)
+    d.text(410, 426, 'cyan: the disks, made by their manifests \u00b7 red: where they are kept \u00b7 orange: running',
+           'middle', 12, color='#555')
+    return d
+
 
 def main():
     os.makedirs(OUT, exist_ok=True)

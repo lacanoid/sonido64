@@ -9,7 +9,7 @@
 <text x="120.0" y="141.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">imon</text>
 <text x="120.0" y="158.1" font-size="13" text-anchor="middle" fill="#444">type: NAME ARGS</text>
 <rect x="20.0" y="190.0" width="200.0" height="50.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="120.0" y="211.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">amon (planned)</text>
+<text x="120.0" y="211.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">CLI (planned)</text>
 <text x="120.0" y="228.1" font-size="13" text-anchor="middle" fill="#444">COMMANDS list</text>
 <rect x="300.0" y="120.0" width="170.0" height="50.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
 <text x="385.0" y="141.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">BUF + COUNT</text>

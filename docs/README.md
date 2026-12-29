@@ -221,8 +221,4 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [the REU](XDOS.md#the-reu) | partitions, the EBR, named blocks | [XDOS.md](XDOS.md#the-reu) |
 | [capabilities](SYS.md#capabilities) | what the machine has, as bits in the nucleus | [SYS.md](SYS.md#capabilities) |
 
-![The parts: shells, the launcher, programs, the core](img/diagrams/overview.svg)
-
-What each part is responsible for, layer by layer: the programs, the shells, what stays resident, the source every program is built with (`common/`) and the machine:
-
-![The parts and what each is responsible for](img/diagrams/components.svg)
+![run64 in layers: shells, programs, shared source, the core, the machine](img/diagrams/overview.svg)

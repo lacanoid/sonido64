@@ -118,6 +118,10 @@ The areas have names, so the docs, the code and the capability bits can say whic
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
 
+What lies behind the ROMs and the I/O:
+
+![The same addresses twice: what a program sees, and the RAM behind it](img/diagrams/memory_behind.svg)
+
 
 "The core" in the text below means CORE and NUCLEUS together, $CC00-$CFFF, the DOS wedge's place; CORE alone is its first three pages. **DRIVER0-DRIVER7** name the 8 pages $C800-$CFFF (sys.inc): DRIVER0-3 (DRIVERS, the top of EDITOR) take loaded drivers, DRIVER4 is the core's first page and the built-in driver, DRIVER5-7 the OS's ([XDOS.md](XDOS.md#device-drivers)).
 

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="502" viewBox="0 0 820 502" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="820" height="502" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">A line typed in CLI, from RETURN to the next prompt</text>
+<rect x="60.0" y="44.0" width="330.0" height="50.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="225.0" y="65.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">8&gt; HELP PIP</text>
+<text x="225.0" y="82.0" font-size="13" text-anchor="middle" fill="#444">you type it, RETURN</text>
+<polyline points="225.0,94.0 225.0,116.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="60.0" y="116.0" width="330.0" height="50.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="225.0" y="137.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">CLI looks HELP up</text>
+<text x="225.0" y="154.1" font-size="13" text-anchor="middle" fill="#444">it stands for  *:PIP PIP.MD /M</text>
+<rect x="500.0" y="116.0" width="290.0" height="50.0" rx="4" fill="#fffbe0" stroke="#352879" stroke-width="1.2"/>
+<text x="645.0" y="137.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">CLI.APP</text>
+<text x="645.0" y="154.1" font-size="13" text-anchor="middle" fill="#444">the defined commands&#x27; lines</text>
+<polyline points="500.0,141.0 390.0,141.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="225.0,166.0 225.0,188.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="60.0" y="188.0" width="330.0" height="50.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="225.0" y="209.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the launcher loads PIP over CLI</text>
+<text x="225.0" y="226.1" font-size="13" text-anchor="middle" fill="#444">and starts it: PIP.MD /M its arguments</text>
+<rect x="500.0" y="188.0" width="290.0" height="50.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="645.0" y="209.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the REU, else the drive</text>
+<text x="645.0" y="226.1" font-size="13" text-anchor="middle" fill="#444">kept there from the last time</text>
+<polyline points="500.0,213.0 390.0,213.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="225.0,238.0 225.0,260.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="60.0" y="260.0" width="330.0" height="50.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="225.0" y="281.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">PIP shows the page</text>
+<text x="225.0" y="298.1" font-size="13" text-anchor="middle" fill="#444">SPACE on, B back, Q quits</text>
+<rect x="500.0" y="260.0" width="290.0" height="50.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="645.0" y="281.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">PIP.MD</text>
+<text x="645.0" y="298.1" font-size="13" text-anchor="middle" fill="#444">the folder&#x27;s, or home&#x27;s HELP</text>
+<polyline points="500.0,285.0 390.0,285.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="225.0,310.0 225.0,332.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="60.0" y="332.0" width="330.0" height="50.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="225.0" y="353.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">PIP ends, BASIC says READY</text>
+<text x="225.0" y="370.1" font-size="13" text-anchor="middle" fill="#444">the launcher is asked first</text>
+<polyline points="225.0,382.0 225.0,404.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="60.0" y="404.0" width="330.0" height="50.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="225.0" y="425.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">CLI is back:  8&gt;</text>
+<text x="225.0" y="442.1" font-size="13" text-anchor="middle" fill="#444">its drive and settings kept</text>
+<rect x="500.0" y="404.0" width="290.0" height="50.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="645.0" y="425.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the REU, else the drive</text>
+<text x="645.0" y="442.1" font-size="13" text-anchor="middle" fill="#444">CLI, as it was</text>
+<polyline points="500.0,429.0 390.0,429.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="410.0" y="484.0" font-size="12" text-anchor="middle" fill="#555">lilac: the shell · orange: the launcher, always there · blue: the program · red: read from</text>
+</svg>

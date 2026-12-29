@@ -42,7 +42,7 @@
 <text x="274.0" y="418.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold"></text>
 <text x="286.0" y="418.0" font-size="12" text-anchor="start" fill="#352879">$0300 back, wait for keys</text>
 <polyline points="274.0,450.0 450.0,450.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
-<text x="362.0" y="444.0" font-size="12" text-anchor="middle" fill="#352879">LOAD &quot;//:MB64&quot;,8, RUN</text>
+<text x="362.0" y="444.0" font-size="12" text-anchor="middle" fill="#352879">LOAD &quot;//:BENCH&quot;,8, RUN</text>
 <polyline points="274.0,486.0 98.0,486.0" fill="none" stroke="#352879" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#a)"/>
 <text x="186.0" y="480.0" font-size="12" text-anchor="middle" fill="#352879">Minibench again</text>
 <rect x="92.0" y="510.0" width="12.0" height="24.0" rx="1" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>

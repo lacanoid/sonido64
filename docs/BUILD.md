@@ -10,6 +10,8 @@ The `Makefile` builds the programs (`make` alone lists what can be made, `make a
 
 Groups that several disks share are `disks/NAME.group`, put in with `include`: `texts`, `help`, `bin` (the shells and commands), `c128` (C128 mode's programs), `system`, `langs` (the languages' folders). The main disk's last line, `install`, makes [`INSTALL.INF`](INSTALL.md#installer-as-built-002), the list INSTALLER copies by, from the files above it: a file added to the disk is in it.
 
+![From the source to your C64: programs, disk images, the Ultimate, folders](img/diagrams/build_path.svg)
+
 ## The manifest's lines
 
 ```

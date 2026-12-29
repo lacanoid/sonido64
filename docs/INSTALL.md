@@ -4,6 +4,8 @@ The user, 2026-12-18: "some kind if installer app, which copies/updates run64 to
 
 **State (2026-12-25, 0.84): [home](#home-as-built-084) and [INSTALLER 0.02](#installer-as-built-002) (Easy install) built; Custom install and the update by differences not yet.** The rest of this page is the design of 2026-12-18.
 
+Where the disks and the folders come from, in a drawing: [BUILD.md](BUILD.md).
+
 ## Home, as built (0.84)
 
 **HOME** (`common/home.inc`, `MEM_HOME` $03EE-$03FB, the 14 bytes after the launcher): `H`, the drive, the length, the path (`SYS64/`, 11 characters with its last `/`). With it, `//:NAME` on home's drive becomes `//SYS64/:NAME`. Without it (every disk image) no name changes. Neither KEEP nor the nucleus changed.

@@ -53,6 +53,8 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | `EXECUTE NAME ARGS`, `. NAME ARGS` | the batch file `NAME.BAT`: its lines run one after another, on after each program (CLI 0.20, [COMMANDS.md](COMMANDS.md#batch-files)); `NAME` alone too when there is no program `NAME`. `STARTUP.BAT` at CLI's first start, unless C= is held |
 | `!` | the previous command line again, shown first (`8> !`, then `DIR A*` and what it does); spaces around it are allowed. Any other line becomes the previous one (not `!`, not an empty line; as typed, before a defined command makes its line). With nothing kept: `?NO PREVIOUS COMMAND` |
 
+![A line typed in CLI, from RETURN to the next prompt](img/diagrams/cli_command.svg)
+
 ### Several commands on a line
 
 CLI 0.26: `INFO ; DIR ; #9 ; HELLO A` runs one after another, each shown at a prompt as if typed. A `;` with a space before it (or first), not in quotes, ends a command; `A;B` stays an argument. An error (a program's, a `?` message, the drive's) or RUN/STOP stops: `-- NOT RUN: #9 ; HELLO A`. What follows the first `;`: 45 characters at most. It is kept as a batch file's place is ([COMMANDS.md](COMMANDS.md#batch-files)), so programs need nothing special and no REU; a batch file in such a line replaces what follows it, and in a batch file's own lines `;` is an argument.

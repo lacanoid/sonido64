@@ -219,6 +219,10 @@ The user (2026-12-29): "forth might make use of loadable modules, already compil
 
 **A slice of `SAVE-SYSTEM`**: that saves $0801 to `HERE`, this only what one INCLUDE added, by the same code. (MAKE's files will not do: they have no headers, so no new code can use their words.) New are the checks, the LOAD to `HERE` and the last line.
 
+**Only what is needed** (the user: "this way forth can include only the stuff it need and have it compile as needed. next time it compiles faster"): a program includes the libraries it uses, each compiled once. Then FORTH itself can be smaller: words few programs use (files, sound, the mouse, `SEE`) could move out of the kernel into libraries; which ones, to be measured then. Libraries in another order lie elsewhere and compile again, so: one order for ours (the system's first, the program's last), and a library includes nothing itself but says what it needs.
+
+**Programs in chunks, and finding a word** (the user: "it also lets you separate programs into nice chunks. we were mentioning smarter editor which can find stuff, no?"): with a program in several files, `EDIT NAME` has to know which one. A `.FTC` has every word's name already; with the source's line beside each (2 bytes a word) it is the program's tags file too: `EDIT NAME` loads the right file and goes to the line. In the file being edited the editor looks in the text itself, as proposed for all the languages ([LANGUAGES.md](LANGUAGES.md#to-discuss-a-design-session), Going to a name). Small files without a `.FTC` are read through when the name was not found.
+
 **Does it fit?** All of these, else the source:
 
 | Checked | Because |
