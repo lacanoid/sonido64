@@ -454,6 +454,8 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
             sz = pd[k]; pal.append(bytes(pd[k + 1:k + 4])); k += 1 + sz
         if op != 'png':                         # the whole frame, border too
             xo, yo, iw, ih = 0, 0, dw, dh
+        elif sys.argv[1].endswith('x64sc'):     # (x64sc says 4 pixels left and a line below the screen)
+            xo, yo = xo + 4, yo - 1
         rows = []
         for y in range(yo, yo + ih):
             row = buf[y * dw + xo:y * dw + xo + iw]

@@ -99,6 +99,10 @@ start:  lda #<rep
         sta old_crb
         lda #$7F
         sta CIA2_ICR
+        jsr turbo_now           ; (for the report: fast at the start?
+        sta t0
+        lda TB_REG              ;  what the register says)
+        sta r0
         jsr tb_find             ; the turbo: to be had? 1 MHz for now
         sta old_t
         bcc :+
@@ -108,6 +112,13 @@ start:  lda #<rep
 :       say "TURBO "
         lda has_t
         jsr yesno
+        say " (AT THE START "
+        lda t0
+        jsr hex2
+        say ", D031 "
+        lda r0
+        jsr hex2
+        say ")"
         jsr crlf
         jsr crlf
         jsr t_start
@@ -204,6 +215,21 @@ nstat:  ldx #0
         jsr out
         inx
         bne :-
+; hex2: A as two hex digits
+hex2:   pha
+        lsr
+        lsr
+        lsr
+        lsr
+        jsr :+
+        pla
+        and #$0F
+:       cmp #10
+        bcc :+
+        adc #6
+:       adc #'0'
+        jmp out
+
 crlf:   lda #13
         jmp out
 
@@ -673,6 +699,8 @@ rnames: .byte "READ 256    "
 old_t:   .res 1
 has_t:   .res 1
 turbo:   .res 1
+t0:      .res 1
+r0:      .res 1
 sopen:   .res 1
 sock:    .res 1
 rnd:     .res 1

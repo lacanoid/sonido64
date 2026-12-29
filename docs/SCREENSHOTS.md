@@ -54,23 +54,26 @@ Every program of run64 on its screen, taken in VICE (`make screenshots`, `tools/
 <td width="50%" valign="top"><a href="img/programs/alarmclock.png"><img src="img/programs/alarmclock.png" alt="ALARM CLOCK: clock, stopwatch, timer, alarm; six faces" width="400"></a><br><b><a href="CLI.md#commands">ALARM CLOCK</a></b>: clock, stopwatch, timer, alarm; six faces</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="img/programs/clockanalog.png"><img src="img/programs/clockanalog.png" alt="ALARM CLOCK, analog: one of its other faces" width="400"></a><br><b><a href="CLI.md#commands">ALARM CLOCK, analog</a></b>: one of its other faces</td>
 <td width="50%" valign="top"><a href="img/programs/keycaps.png"><img src="img/programs/keycaps.png" alt="KEYCAPS: what every key types" width="400"></a><br><b><a href="CLI.md#commands">KEYCAPS</a></b>: what every key types</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/diskutil.png"><img src="img/programs/diskutil.png" alt="DISKUTIL: the disk app: format, check, copy, repair" width="400"></a><br><b><a href="DISKUTIL.md">DISKUTIL</a></b>: the disk app: format, check, copy, repair</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><a href="img/programs/prefs.png"><img src="img/programs/prefs.png" alt="PREFS: the system's preferences" width="400"></a><br><b><a href="PREFERENCES.md">PREFS</a></b>: the system's preferences</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/sysinfo.png"><img src="img/programs/sysinfo.png" alt="SYSINFO: what is this machine?" width="400"></a><br><b><a href="SYSINFO.md">SYSINFO</a></b>: what is this machine?</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><a href="img/programs/tasks.png"><img src="img/programs/tasks.png" alt="TASKS: programs put aside, to go on with later" width="400"></a><br><b><a href="SUSPEND.md#the-list-tasks-bench-cli">TASKS</a></b>: programs put aside, to go on with later</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/getinfo.png"><img src="img/programs/getinfo.png" alt="GETINFO: a file's type, letters and lines" width="400"></a><br><b><a href="MINIBENCH.md#the-file-menu">GETINFO</a></b>: a file's type, letters and lines</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><a href="img/programs/choose.png"><img src="img/programs/choose.png" alt="CHOOSE: the file chooser every app uses" width="400"></a><br><b><a href="GUI.md#choosing-a-file">CHOOSE</a></b>: the file chooser every app uses</td>
-<td width="50%" valign="top"><a href="img/programs/palette.png"><img src="img/programs/palette.png" alt="PALETTE: the Ultimate 64's colours" width="400"></a><br><b><a href="PALETTE.md">PALETTE</a></b>: the Ultimate 64's colours</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="img/programs/palette.png"><img src="img/programs/palette.png" alt="PALETTE: the Ultimate 64's colours" width="400"></a><br><b><a href="PALETTE.md">PALETTE</a></b>: the Ultimate 64's colours</td>
 <td width="50%" valign="top"><a href="img/programs/netutil.png"><img src="img/programs/netutil.png" alt="NETUTIL: the network, through an Ultimate" width="400"></a><br><b><a href="NETUTIL.md">NETUTIL</a></b>: the network, through an Ultimate</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/checklist.png"><img src="img/programs/checklist.png" alt="CHECKLIST: a list to tick off" width="400"></a><br><b><a href="CHECKLIST.md">CHECKLIST</a></b>: a list to tick off</td>
 </tr>
 </table>

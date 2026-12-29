@@ -66,7 +66,8 @@ tb_find:
         rts
 @off15: lda #15
         .byte $2C
-@off:   lda #0
+@off:   lda #0                  ; (slow as found: not left at 15, NETSPEED 0.01)
+        sta TB_REG
         pha
         ldx #0                  ; a U64, xdos64 says?
         lda TB_XSIG
@@ -95,9 +96,12 @@ tb_try: sta TB_REG
 turbo_now:
         php
         sei
-        lda TB_RASTER           ; the start of a line
+        ldx #4                  ; the start of a line, the fourth: a new
+@l:     lda TB_RASTER           ;  speed takes a line or two to come
 :       cmp TB_RASTER
         beq :-
+        dex
+        bne @l
         lda TB_RASTER
         ldx #0
 :       inx

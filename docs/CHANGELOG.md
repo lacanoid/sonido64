@@ -4,6 +4,7 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **The turbo check waits for the new speed** (`common/turbo.inc`): it looked at once, could say NO TURBO on a U64 that has it, and then left the turbo on (NETSPEED's report, 2026-12-29). NETSPEED 0.02 reports the speed at its start and `$D031`.
 - **CBASIC's `NAMES` runs again**, found by the screenshots: its text was garbled on the disk (capitals in the source; make refuses them now). SNOBOL's examples: comments in capitals, not graphics characters.
 - **NETSPEED's first figures from the user's U64** ([docs/WWW64.md](WWW64.md#netspeed)): 211 KB a second read, 4.8 ms there and back.
 - **[docs/SCREENSHOTS.md](SCREENSHOTS.md)** (the user): a picture of every program, two in a row, taken in VICE by `make screenshots` (`tools/screenshots.py`; `SHOTS="orgel drum"` those alone).

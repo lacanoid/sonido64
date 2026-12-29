@@ -123,6 +123,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- The turbo check waits for the new speed
 - CBASIC's `NAMES` runs again
 - NETSPEED's first figures from the user's U64
 - docs/SCREENSHOTS.md

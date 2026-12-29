@@ -279,7 +279,7 @@ The user: the browser is a good way to improve the systems, as it needs so much.
 
 ## NETSPEED
 
-Step 0, built (`cmds/netspeed.s` 0.01, `tools/netspeed.py`; port 6464). On the computer `make netspeed`: it shows its address. On the U64 `NETSPEED` (TOOLS on the CLI disk of `make u64`), the address typed. Or `make netspeed-run`: started from the computer, the report fetched (the C64 is reset; `make config` must allow tests). It measures the connect; a byte there and back (the mean of 20); 1 KB asked for, a screen (the mean of 8); 16 KB read in answers of 256, 512 and 880 bytes; 16 KB sent, 512 a command; then again at the turbo. Every byte of the 16 KB is checked (`OK`, `BAD`). The report is sent as `/SD/RUN64/RESULTS/NETSPEED-REL-nnn.TXT`. `make nettest`: its test, a stand-in for the Ultimate over a real socket.
+Step 0, built (`cmds/netspeed.s` 0.02, `tools/netspeed.py`; port 6464). On the computer `make netspeed`: it shows its address. On the U64 `NETSPEED` (TOOLS on the CLI disk of `make u64`), the address typed. Or `make netspeed-run`: started from the computer, the report fetched (the C64 is reset; `make config` must allow tests). It measures the connect; a byte there and back (the mean of 20); 1 KB asked for, a screen (the mean of 8); 16 KB read in answers of 256, 512 and 880 bytes; 16 KB sent, 512 a command; then again at the turbo. Every byte of the 16 KB is checked (`OK`, `BAD`). The report is sent as `/SD/RUN64/RESULTS/NETSPEED-REL-nnn.TXT`. `make nettest`: its test, a stand-in for the Ultimate over a real socket.
 
 **On the user's U64** (2026-12-29, one run, 16 KB each way):
 
@@ -293,7 +293,7 @@ Step 0, built (`cmds/netspeed.s` 0.01, `tools/netspeed.py`; port 6464). On the c
 | Read, 880 | 77.6 | 211,134 |
 | Sent, 512 a command | 45.1 | 363,281 |
 
-The time goes into the number of answers more than the bytes: ask for 880 at once, the largest. The report says `TURBO NO`: the test could not switch the speed. But 880 bytes at a time came at under 5 cycles of 1 MHz a byte, which a 1 MHz CPU cannot copy, so the CPU was fast throughout (the U64's *Turbo Control* on Manual, probably). So these are the turbo's figures, right to the byte, and 1 MHz's are still to be measured.
+Ask for 880 at once, the largest answer: small ones cost far more time. The report said `TURBO NO`, though the turbo's registers are on (the user). But 880 at a time came at under 5 cycles of 1 MHz a byte, too few for a 1 MHz CPU to copy one, so the CPU was fast: the turbo check probably looked before the new speed had come, and left it on (`common/turbo.inc`, changed since; not yet tried on the U64). So these are likely the turbo's figures, and 1 MHz's are still to be measured: NETSPEED 0.02 also reports the speed at the start and `$D031`.
 
 ## Decisions to take
 
