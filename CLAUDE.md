@@ -1,11 +1,11 @@
 # CLAUDE.md: working on run64
 
-This repository began as Sonido64, a SID sound effect editor, and has grown into **run64**, a small system for the Commodore 64: the next generation of run64 (github.com/lacanoid/run64), whose name it takes. A core (xdos64), shells (Minibench, imon, CLI), commands (INFO, CHOOSE, CLOCK, ...) and apps (KLING, the example program, and txed64), sharing one interface, one set of system conventions and one disk. Start at `docs/README.md`: every program, its state and its documents.
+This repository began as Sonido64, a SID sound effect editor, and has grown into **run64**, a small system for the Commodore 64. It takes its name from an older project, **the first run64** (github.com/lacanoid/run64), and replaces it. A core (xdos64), shells (Bench, imon, CLI), commands (INFO, CHOOSE, PIP, ...), apps (KLING, the example program, MIDIPLAY, txed64, ...) and programming languages, sharing one interface, one set of system conventions and one disk. Start at `docs/README.md`: every program, its state and its documents.
 
 ## Aims
 
 - **Why: sound apps first, the system as their by-product** (the user, 2026-12-11). The project's purpose is a collection of nice, interoperable, user-friendly sound apps for the C64 (KLING, MIDIPLAY, KLANG, and more to come). Doing that well needs a common "OS", so run64 is built along the way: building the apps shows what the system really needs. A system feature earns its place by what the apps need from it (`docs/NEEDS.md`); when in doubt, the apps come first.
-- **The next generation of run64.** imon and CLI are improved versions of the first run64's kmon64 (github.com/lacanoid/run64, `tools/kmon.s`): smaller, more robust, more correct. Good parts of the first run64 are brought over, as `docs/FROM-RUN64.md` lists. Programs written for the first run64's shells keep working with ours: the argument convention (`docs/SHELL.md`, Arguments), the commands kmon64 users know.
+- **It replaces the first run64.** imon and CLI are improved versions of the first run64's kmon64 (github.com/lacanoid/run64, `tools/kmon.s`): smaller, more robust, more correct. Good parts of the first run64 are brought over, as `docs/FROM-RUN64.md` lists. Programs written for the first run64's shells keep working with ours: the argument convention (`docs/SHELL.md`, Arguments), the commands kmon64 users know.
 - **One system, not a set of programs.** Every program follows the same conventions: `docs/GUI.md` (the screen, keys, mouse, colours, sounds), `docs/SYS.md` (ROM names, capabilities; with `docs/MEMORY.md`, memory, and `docs/DEVICES.md`, files and drives, the keyboard), `docs/SHELL.md` (shells, running programs and coming back; `docs/CLI.md`, imon and CLI), `docs/XDOS.md` (the core). A new idea goes into these first, then into the programs.
 - **Apps can be written from the docs.** `docs/APPS.md` is how to write an app for run64, KLING the worked example. What building an app teaches (a rule, a trap, a piece worth sharing) goes into the convention page that defines it and is summed up in APPS.md; what the system should give and does not yet goes into `docs/NEEDS.md`.
 - **Small, because memory is shared.** The nucleus ($CF00), the library under the KERNAL and the exchange area ($CC00) are shared by every program and scarce. Growing them needs a reason; `make sizes` (`docs/SIZES.md`) shows where the bytes are.
@@ -22,11 +22,11 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 
 ## Building and testing
 
-- ca65/ld65 (cc65), VICE's `c1541`, Python 3. `make` alone lists the targets; `make all` builds every program and the main disks: `build/sonido64.d81` (1581, everything), `build/plain.d64` (a stock C64 with a 1541, small builds) and `build/c128.d81` (C128 mode, boots CLI128); Minibench boots from the first two, on a C128 too. What goes on each disk is its manifest, `disks/NAME.disk` (docs/BUILD.md): add a file there, not in the Makefile. `make prebuilt` the ready KLING; `make sizes`, `make docindex` keep `docs/SIZES.md` and `docs/FIGURES.md` current.
+- ca65/ld65 (cc65), VICE's `c1541`, Python 3. `make` alone lists the targets; `make all` builds every program and the main disks: `build/sonido64.d81` (1581, the system and its apps), `build/plain.d64` (a stock C64 with a 1541, small builds) and `build/c128.d81` (C128 mode, boots CLI128); Bench boots from the first two, on a C128 too. The others have a target each: `make languages` (`lang1.d81`, `lang2.d81`), `cli`, `lessons`, `midi`, `diag`, and `make cart` the cartridges (KICK64, KICK128). `make config` sets the options. What goes on each disk is its manifest, `disks/NAME.disk` (docs/BUILD.md): add a file there, not in the Makefile. `make prebuilt` the ready KLING; `make sizes`, `make docindex` keep `docs/SIZES.md` and `docs/FIGURES.md` current.
 - Programs load at $0801 with a BASIC `SYS` line (the linker config per program in `cmds/NAME.cfg` when it needs its own). Keep the driver's `CODE2` segment in RAM (it modifies itself).
 - **A program in a project of its own** begins with `docs/NEW-PROGRAM.md` and `starter/`; the diagnostics disk (`disks/diag.disk`, `make diag`) has the TO TEST lists and what is not for users.
 - **VICE** (`x64sc`, PAL and NTSC): `tools/vicetest.py` drives it through the binary monitor (keys, memory, the screen, PNGs, a fake mouse). **Read `docs/VICE.md` first**: other agents run it at the same time, and what looks like a crash is mostly theirs.
-- **The user's hardware**: the user deploys and tests on it themselves. `U64_HOST=... make u64` (tools/u64run.py) copies the disks by FTP to the Ultimate's /SD/RUN64 as run64-main.d81, run64-main.d64, run64-midi.d81 ... (tools/u64name.py), without touching the C64 (`make release`: git pull, clean, make, u64, u64watch); the user mounts and runs it from the Ultimate's menu. The user gives the host; never scan the network.
+- **The user's hardware**: the user deploys and tests on it themselves. `make u64` (tools/u64run.py; the address, `U64_HOST`, from `make config`) copies the disks by FTP to the Ultimate's folder (`U64_DIR`, /SD/RUN64) as run64-main.d81, run64-main.d64, run64-midi.d81 ... (tools/u64name.py), without touching the C64 (`make release`: git pull, clean, make, u64, u64watch); the user mounts and runs it from the Ultimate's menu. The user gives the host; never scan the network.
 
 ## Read first, by what you do
 
@@ -51,7 +51,7 @@ What you learn goes into the page it belongs to.
 - "Should" is a requirement; "could" is a suggestion, to do or to weigh against its cost.
 - Ask before big changes of direction; small choices, make and mention.
 - A changelog entry for each change in `docs/CHANGELOG.md`, under its release, newest first; the README's last three releases are written from it (`make docindex`).
-- **The release number** lives in the file `RELEASE` (0.58): bumped by hand for each release pushed to the user for testing; it names the files sent to the Ultimate (`RELEASE-0.58-001.CHK`) and heads the TO TEST list (`@RELEASE@` in `data/examples/totest.chk.txt`).
+- **The release number** lives in the file `RELEASE` (0.86): bumped by hand for each release pushed to the user for testing; it names the files sent to the Ultimate (`RELEASE-0.86-001.CHK`) and heads the TO TEST list (`@RELEASE@` in `data/examples/totest.chk.txt`).
 - Commit and push only when the user says so, each time.
 
 ## Repository
@@ -59,11 +59,20 @@ What you learn goes into the page it belongs to.
 ```
 docs/                     the documentation; docs/README.md is its home page
 src/                      KLING, the sound effect editor (docs/SPEC.md, docs/FILES.md)
-mb/                       Minibench, the shell with a file list (docs/MINIBENCH.md, docs/RUNNING.md)
+mb/                       Bench (UBENCH, once Minibench), the shell with a file list (docs/MINIBENCH.md, docs/RUNNING.md)
 imon/                     imon, the command-line shell, and CLI built from it (docs/CLI.md, docs/COMMANDS.md)
 xdos/                     xdos64, the core: the nucleus at $CF00, the library under the KERNAL, the REU (docs/XDOS.md)
-cmds/                     commands: INFO, CHOOSE, ALARMCLOCK, KEYCAPS, PREFS, READ, RUN64 (the boot program); demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
+cmds/                     commands and apps: INFO, CHOOSE, PIP, PREFS, READ, INSTALLER, LANGUAGES, RUN64 (the boot program); sound: MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
 txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
+languages/                the programming languages, FORTRAN to MASM64 (docs/LANGUAGES.md, languages/README.md)
+clay/                     programs in CLAY64, our own language for writing the system (docs/CLAY64.md)
+lessons/                  the music lessons, stacks for CARDS (docs/LESSONS.md)
+cart/                     KICK64 and KICK128, the cartridges (docs/CARTRIDGE.md)
+c128/                     C128 mode (docs/C128.md)
+vi128/                    VI128, vi for C128 mode
+starter/                  a small program to begin with (docs/NEW-PROGRAM.md)
+disks/                    what goes on each disk (docs/BUILD.md)
+prebuilt/                 the ready KLING (`make prebuilt`)
 common/                   shared: sys.inc and rom.inc, theme, font, ports, the launcher, ultapi.inc
 data/                     tables (sounds), fonts, help, examples
 boot/                     the C128 boot block, from its source (boot/README.md)
