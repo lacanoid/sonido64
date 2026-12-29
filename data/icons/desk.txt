@@ -17,7 +17,6 @@
 4  10 text      README    "*://:READ.R64 README.TXT"
 16 10 checklist CHECKLIST "*://:CHECKLIST.R64 RELEASE.CHK"
 30 10 alarmclock "ALARM CLOCK"
-5  17 regex     REGEX
 17 17 keycaps   KEYCAPS
 [SYSTEM]
 3  2  bench     BENCH

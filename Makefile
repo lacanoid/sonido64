@@ -393,7 +393,7 @@ $(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock ke
 
 # DESK's icons (docs/DESK.md; tools/icons.py): -ICONS, each program's (its
 # resource lines, or data/icons), and -DESK, the desk as it comes
-ICON_SRC = $(filter-out data/apps/kling.r64.txt data/apps/midiplay.r64.txt data/apps/uilab.r64.txt data/apps/desk.r64.txt,$(R64S:%=data/apps/%.r64.txt)) $(wildcard data/icons/*.r64.txt)
+ICON_SRC = $(filter-out data/apps/kling.r64.txt data/apps/midiplay.r64.txt data/apps/uilab.r64.txt data/apps/regex.r64.txt data/apps/desk.r64.txt,$(R64S:%=data/apps/%.r64.txt)) $(wildcard data/icons/*.r64.txt)
 $(BUILD)/icons.prg: $(ICON_SRC) tools/icons.py tools/lines.py | $(BUILD)
 	python3 tools/icons.py --icons $(BUILD)/icons.txt $(ICON_SRC)
 	python3 tools/lines.py $(BUILD)/icons.txt $@
@@ -406,7 +406,7 @@ $(BUILD)/desk.o: $(BUILD)/desk_gen.inc
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/apps.txt $(foreach a,$(filter-out uilab,$(R64S)),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
+	python3 tools/apps.py $(BUILD)/apps.txt $(foreach a,$(filter-out uilab regex,$(R64S)),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/apps.txt $@
 $(APPS64_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/apps64.txt $(foreach a,$(R64S_D64),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
@@ -644,7 +644,7 @@ $(D81): $(call DISK_NEEDS,main)
 # them); READ, PREFS, CHECKLIST, SYSINFO and a -APPS of their own
 CLI_D81 = $(BUILD)/cli.d81
 CLI_R64S = prefs sysinfo checklist   # at the top
-CLI_APPS = read diskutil uilab $(CLI_R64S) # READ, DISKUTIL in TOOLS, UILAB in DEMOS, still apps
+CLI_APPS = read diskutil regex uilab $(CLI_R64S) # READ, DISKUTIL in TOOLS, UILAB in DEMOS, still apps
 $(BUILD)/bootcli.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 2
 $(BUILD)/appscli.prg: $(CLI_APPS:%=data/apps/%.r64.txt) $(CLI_APPS:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)

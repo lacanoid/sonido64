@@ -18,7 +18,7 @@ include c128.group
 # (VI128: here and on the C128 disk only since 0.86, for room)
 prg vi128
 folder tools
-r64 read diskutil
+r64 read diskutil regex
 if DEV
 prg ultspeed netspeed
 end

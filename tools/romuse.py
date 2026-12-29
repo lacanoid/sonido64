@@ -112,7 +112,8 @@ def main():
     rom_range = lambda v: 0xA000 <= v <= 0xBFFF or 0xE000 <= v <= 0xE4FF or \
         v in {u['addr'] for u in und.values()}
     ca = [f for f in sources if not f.endswith('.asm') and os.path.basename(f) not in ('rom.inc', 'sys.inc')]
-    asm = [f for f in sources if f.endswith('.asm')]
+    # (languages/*/build.asm: made by a build, so not in every checkout)
+    asm = [f for f in sources if f.endswith('.asm') and os.path.basename(f) != 'build.asm']
     by_name = {}
     for f in ca: by_name.setdefault(os.path.basename(f), []).append(f)
 

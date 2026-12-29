@@ -55,10 +55,11 @@ include c128.group
 # TOOLS (the user's feedback on 0.73: "CALC GOES TO TOOLS", "READ GOES TO
 # TOOLS", and 2026-12-13: "TXED GOES INTO TOOLS")
 folder tools
-r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette regex netutil
+r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette netutil
 # DISK UTILITY (docs/DISKUTIL.md); its DEV build (make u64) has PROBE, so
 # DRVPROBE is on no disk now (the user, 2026-12-19: "so we have less tools")
 r64 diskutil
+# (REGEX: on the CLI disk since 0.86, for room)
 # (ULTSPEED, DEV: on the CLI disk since 0.86, for room)
 folder demos
 # (on the CLI disk, for room: UILAB, 0.85; PLANETS, RASTER, 0.86)
