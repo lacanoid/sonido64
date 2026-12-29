@@ -144,7 +144,7 @@ With xdos64 loaded Minibench has sounds, from the core's sound driver and its bu
 
 ## Turbo (a U64)
 
-On an **Ultimate 64** the button bar has **TURBO** (key `T`): the C64 at its own 1 MHz or at full speed (48 MHz), through the U64's turbo register (`$D031`: `POKE 53297,15` full, `POKE 53297,0` 1 MHz; on in the U64's menu, *Turbo Control: U64 Turbo Registers*). It has three settings, `T` going OFF → AUTO → ON → OFF:
+On an **Ultimate 64** the button bar has **TURBO** (key `T`): the C64 at its own 1 MHz or at full speed (48 MHz, an Elite-II 64), through the U64's turbo register (`$D031`: `POKE 53297,15` full, `POKE 53297,0` 1 MHz; on in the U64's menu, *Turbo Control: U64 Turbo Registers*). It has three settings, `T` going OFF → AUTO → ON → OFF:
 
 | Setting | The button | Minibench itself | A program it runs |
 | --- | --- | --- | --- |

@@ -64,7 +64,7 @@ A **program file**, `NAME.APP`, tells how to run a program, as Windows's `.PIF` 
 | `^` | the executable: a file spec, or a folder where the program is (its name then the `.APP`'s) | `^*:KLING`, `^U:/USB0/C64/SIDPLAY.PRG` |
 | `=` | an assign the program wants ([COMMANDS.md](COMMANDS.md#file-specs-and-assigns)) | `=SND 8://SOUNDS/` |
 | `.` `,` | documents it opens: an extension, a CBM type | `.SN64 .SON64 ,U` |
-| `+` `!` `#` | its letters: capabilities, requirements, memory written ([SYS.md](SYS.md#the-letters)); `+...H` marks a program **turbo-OK** (runs right at a U64's 48 MHz), read by Minibench before it runs one ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64)); a letter in lower case is one switched off | `+PNEAJKGH !M #TB` |
+| `+` `!` `#` | its letters: capabilities, requirements, memory written ([SYS.md](SYS.md#the-letters)); `+...H` marks a program **turbo-OK** (runs right at a U64's full speed), read by Minibench before it runs one ([MINIBENCH.md](MINIBENCH.md#turbo-a-u64)); a letter in lower case is one switched off | `+PNEAJKGH !M #TB` |
 | `%` | a picture of PETSCII characters and colours ([DESK.md](DESK.md#icons)) | `%#F[  ]_K` |
 | `@` | a place, `XX,YY NAME`; `:` a page's name (`-DESK`'s) | `@03,02 KLING` |
 | `&` | data: a name, then bytes in base32 (below): a sprite, a character, a sound | `&POINTER AAAAAH...` |

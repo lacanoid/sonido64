@@ -1301,7 +1301,7 @@ xk_j:   jsr $FF00
 ; not the serial bus's (0-3: the keyboard, tape, RS-232, the screen). A,
 ; X, Y and the flags as the routine leaves them; the speed a program set
 ; itself is the one put back
-TG_REG = $D031                  ; the U64's speed: 0 1 MHz ... 15 48 MHz
+TG_REG = $D031                  ; the U64's speed: 0 1 MHz ... 15 full
 TG_KP  = $03                    ; (common/prefs.inc's KP_TURBO)
 tg_e:
         .repeat 8

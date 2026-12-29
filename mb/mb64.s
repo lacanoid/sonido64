@@ -44,7 +44,7 @@ VIC_IRR = $D019
 VIC_IMR = $D01A
 VIC_BORDER = $D020
 VIC_BG0 = $D021
-U64_TURBO = $D031               ; the U64's speed: 0 1 MHz ... 15 48 MHz
+U64_TURBO = $D031               ; the U64's speed: 0 1 MHz ... 15 full
 CIA1_PRA = $DC00
 CIA1_ICR = $DC0D
         .include "lines.inc"    ; (RS_TOP)

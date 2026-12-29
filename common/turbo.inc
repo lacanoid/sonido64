@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; turbo.inc - the Ultimate 64's turbo (docs/SYS.md, Turbo; Minibench's
 ; TURBO, docs/MINIBENCH.md): its register $D031, 0 the C64's 1 MHz, 15
-; full speed (48 MHz). Its menu's *Turbo Control* decides (the firmware's
+; full speed (48 MHz, an Elite-II 64). Its menu's *Turbo Control* decides (the firmware's
 ; u64_config.cc, the docs' Turbo mode settings): Off and Manual, the
 ; registers do nothing ($D031 and $D030 read $FF); U64 Turbo Registers,
 ; $D031 sets the speed; TurboEnable Bit, $D031 too, but only while $D030's
@@ -24,7 +24,7 @@
 ; Y is kept. About 110 bytes.
 ; ===========================================================================
 
-TB_REG    = $D031               ; the U64's speed: 0 1 MHz ... 15 48 MHz
+TB_REG    = $D031               ; the U64's speed: 0 1 MHz ... 15 full
 TB_EN     = $D030               ; the TurboEnable bit (bit 0)
 TB_RASTER = $D012
 TB_UCI_ID = $DF1D               ; the command interface's identity (ucidefs.inc)

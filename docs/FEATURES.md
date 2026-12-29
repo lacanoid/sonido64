@@ -44,7 +44,7 @@ What run64 can do that a C64 usually does not, the fanciest first. Each line lin
 
 ## On an Ultimate 64
 
-26. **48 MHz only when it is safe**: a program marked as fit for it gets the speed, the rest run at 1 MHz. [SYS.md](SYS.md)
+26. **Up to 64 MHz, only when it is safe**: a program marked as fit for it gets the U64's full speed (48 MHz, an Elite-II 64), the rest run at 1 MHz. [SYS.md](SYS.md)
 27. **The network**: look up names, ping, finger, whois. [NETUTIL.md](NETUTIL.md)
 28. **The Ultimate's own clock, drives and colours**: the time in ALARM CLOCK, its files in the shell, its palette edited live. [PALETTE.md](PALETTE.md)
 

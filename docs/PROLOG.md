@@ -91,7 +91,7 @@ That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the 
 
 ## Speed (guesses)
 
-**200-400 calls a second** at 1 MHz: a family question at once; four countries under a second; six queens (all in Prolog) half a minute, eight minutes and more; an adventure's turn not felt. At the U64's 48 MHz all of it at once. The benchmarks: TEXT and MULT fit badly; a new one, QUEENS, which each language can do its own way.
+**200-400 calls a second** at 1 MHz: a family question at once; four countries under a second; six queens (all in Prolog) half a minute, eight minutes and more; an adventure's turn not felt. At the U64's 48 or 64 MHz all of it at once. The benchmarks: TEXT and MULT fit badly; a new one, QUEENS, which each language can do its own way.
 
 ## Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended)
 

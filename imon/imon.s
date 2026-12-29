@@ -743,7 +743,7 @@ there_a:                        ; (the drive in A)
 ; $D031 reads $FF without a U64's turbo registers (a C64, a C128, VICE):
 ; nothing written. A kept. (Not in C128 mode: no $D031 there.)
 .ifndef C128
-TB_REG = $D031                  ; the U64's speed: 0 1 MHz ... 15 48 MHz
+TB_REG = $D031                  ; the U64's speed: 0 1 MHz ... 15 full
 bus_slow:
         pha
         lda TB_REG
