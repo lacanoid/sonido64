@@ -4,9 +4,9 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
-- **The turbo check waits for the new speed** (`common/turbo.inc`): it looked at once, could say NO TURBO on a U64 that has it, and then left the turbo on (NETSPEED's report, 2026-12-29). NETSPEED 0.03 asks for the turbo for about 4 seconds: started from the computer, the U64 seems to give it about a second late; it reports how long.
+- **The turbo check waits for the new speed** (`common/turbo.inc`): it looked at once, could say NO TURBO on a U64 that has it, and then left the turbo on (NETSPEED's report, 2026-12-29). NETSPEED 0.03 asks for the turbo for about 4 seconds: started from the computer, the U64 gives it late, 2.5 seconds measured; it reports how long.
 - **CBASIC's `NAMES` runs again**, found by the screenshots: its text was garbled on the disk (capitals in the source; make refuses them now). SNOBOL's examples: comments in capitals, not graphics characters.
-- **NETSPEED's first figures from the user's U64** ([docs/WWW64.md](WWW64.md#netspeed)): 37 KB a second read at 1 MHz, 211 with the turbo, 4 ms there and back.
+- **NETSPEED's first figures from the user's U64** ([docs/WWW64.md](WWW64.md#netspeed)): 41 KB a second read at 1 MHz, 309 at the turbo, 4 ms there and back.
 - **[docs/SCREENSHOTS.md](SCREENSHOTS.md)** (the user): a picture of every program, two in a row, taken in VICE by `make screenshots` (`tools/screenshots.py`; `SHOTS="orgel drum"` those alone).
 - **The diagnostics disk**, `build/diag.d81` (`make diag`; `make u64` copies it, a release leaves it out; the user: "another disk, diagnostics, which would contain all the diagnostic stuff we don't want to ship to the end user"): the TO TEST lists (`RELEASE.CHK`, `CLI.CHK`, `LANG1.CHK`, `LANG2.CHK`), CHECKLIST, ISHOWSPEED, ULTSPEED, NETSPEED, U64PROBE, SCRTEST, REGEX, UILAB, HELLO, OOPS, TBUF. They are off the other disks (CHECKLIST stays on the lessons' too, for the course): the main disk has over 200 blocks more.
 - **CHECKLIST 0.34 finds its programs on other drives** ([docs/CHECKLIST.md](CHECKLIST.md#where-the-programs-are)): its own, where run64 is installed, then 8 to 11; or where the list's `RUN FROM:` says.
