@@ -56,7 +56,10 @@ go:     cld
         tay
         jsr SETLFS
         jsr OPEN
-        ldx #4                  ; CD//
+        lda #'/'                ; CD// (the last try's CD:NAME is there)
+        sta cd+2
+        sta cd+3
+        ldx #4
         jsr send
         ldy #0                  ; CD:NAME, each folder of the path
 @d:     ldx #0
