@@ -72,6 +72,7 @@ Every page here, the most important first within each group and the groups in or
 ### The system: conventions for every program
 
 - [GUI.md](GUI.md): the user interface: the screen, colours, controls, keys, input devices, typing, choosing a file, selections.
+- [ACCESSORIES.md](ACCESSORIES.md): accessories, small programs in a window over a waiting program: a design.
 - [SYS.md](SYS.md): the system: ROM names, capabilities, turbo, starting and quitting, versions and builds.
 - [MEMORY.md](MEMORY.md): the memory map, the zero page, KEEP, the core, memory models, the REU.
 - [DEVICES.md](DEVICES.md): interrupts and timing, files and drives, the keyboard.
@@ -155,8 +156,8 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**Minibench**](MINIBENCH.md) (ubench, bench, mb64) | a file list: RETURN runs, or opens a document in the app that claims it (an app, `NAME.R64`, listed as `NAME`, type `APP`, says in its resource lines); a long directory opens in the short list (apps, documents, folders; A or the `.` button: all); drives 8-11 and the Ultimate's files; on a U64 TURBO OFF, AUTO (a program marked turbo-OK runs at full speed) or ON; comes back to the same place, after a reset too (the REU, MB64.CFG); B boots a program or a whole disk image, SHIFT+B the disk in drive 8 | 0.84 | [MINIBENCH.md](MINIBENCH.md) · [RUNNING.md](RUNNING.md): running a program and coming back |
 | [**DESK**](DESK.md) | icons that start programs, as Workbench's: pages of them, placed as you like, dragged by the mouse; RETURN or two clicks starts, C= + A adds one; kept in `-DESK` | 0.01 | [DESK.md](DESK.md) |
 | [**imon**](CLI.md#imon) | a command line: `NAME ARGS`, `$ @ # X ?` | 0.19 | [CLI.md](CLI.md#imon) |
-| **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again | 0.26 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-cli) |
-| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64 | 0.09 | [C128.md](C128.md) |
+| **CLI** | a bigger build of imon: defined commands (in `CLI.APP`, AmigaDOS's by default), TYPE, directory patterns; carries xdos64's REU part, and is kept in the REU from its first start; `!` the previous line again; several commands with `;` | 0.26 | [COMMANDS.md](COMMANDS.md#a-bigger-shell-cli) |
+| [**CLI128**](C128.md#c128-mode-built) | CLI for C128 mode (BASIC 7, $1C01): `$ @ # T !`, defined commands, programs with arguments; no xdos64; C64 programs start in C64 mode | 0.10 | [C128.md](C128.md) |
 | [VI128](VI128.md) | vi for C128 mode, 80 columns on the VDC: command and insert modes, motions (`f t ; ,` too), operators with counts, undo, `.`, search and `:s` with patterns, `~`, `:w :q :e`; help on F7; SEQ files (ASCII with `/A`) | 0.04 | [VI128.md](VI128.md) |
 | [VDC64](../vdc64/README.md) | 80 columns in C64 mode on a C128: the C128's screen editor at $C000, for programs that print through the KERNAL; booted, not run beside xdos64 | 0.6 | [vdc64/](../vdc64/README.md) |
 
@@ -202,7 +203,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`MOUNT [NAME] [/A] [/B]`](CLI.md#commands) | a disk image in the Ultimate's drive A or B; alone, what the drives are | 0.01 | [CLI.md](CLI.md#commands) |
 | [`ASSIGN [NAME: [TARGET]]`](FILEAPI.md) | names for drives and folders (`M:` = `10//MUSIC/`; `PROG:`, `SYS:` given), for others' folders, or several places: lists, sets, clears; xdos64 and an REU | 0.03 | [FILEAPI.md](FILEAPI.md) |
 | [`BOOT [NAME] [/Dn]`](CLI.md#commands) | a program or a disk image booted on a freshly reset machine, as Bench's B; alone: the disk in drive 8; `BOOT 9:` in 9 | 0.03 | [MINIBENCH.md](MINIBENCH.md#booting-a-program) |
-| [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/G` makes one | 0.02 | [PATCH64.md](PATCH64.md) |
+| [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/L` lists them; `/G` makes one | 0.03 | [PATCH64.md](PATCH64.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.03 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.02 | [SUSPEND.md](SUSPEND.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.44 | [EDITOR.md](EDITOR.md) |

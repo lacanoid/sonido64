@@ -1,0 +1,10 @@
+1 ?@ SHOWS THE DRIVE'S STATUS
+2 !A804=4CA5A9,BF53=AAAAAAAA,E4B7=AAAAAAAA
+# a statement that is no keyword goes to LET: by way of $BF53 (unused),
+# where "@" (less $80: $C0) is taken: STATUS 0; FA ORA 8 (0 after a reset);
+# LISTEN and SECOND first, as the KERNAL's OPEN does: no such drive, STATUS
+# bit 7 (TKSA would wait for it for ever); then $E4B7 (unused): TALK, TKSA,
+# ACPTR and CHROUT while STATUS is 0; UNTLK, and CHRGET past the "@"
+$A804 $4C53BF
+$BF53 $C9C0F0034CA5A9A9008590A5BA090885BA20B1FFA96F2093FFA5904CB7E4
+$E4B7 $3014A5BA20B4FFA96F2096FF20A5FF20D2FFA590F0F620ABFF4C7300

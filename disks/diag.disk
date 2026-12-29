@@ -22,8 +22,15 @@ file appsdiag.prg -apps
 # MEASURE: how fast, what is there
 folder measure
 r64 ishowspeed
-prg ultspeed netspeed u64probe
+prg netspeed
 r64 sysinfo
+# OLD_TOOLS (make config): those that have done their job (the user,
+# 2026-12-30: "selectable as a build option, particularly those we don't
+# need anymore"): U64PROBE's checks are DISKUTIL's PROBE now, ULTSPEED's
+# figures are taken (docs/FILEAPI.md)
+if OLD_TOOLS
+prg ultspeed u64probe
+end
 # TESTS: the console (SCRTEST), a program's end (HELLO, OOPS), the tape
 # buffer used (TBUF), regular expressions, the GUI's pieces (UILAB)
 folder tests

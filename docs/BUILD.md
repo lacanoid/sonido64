@@ -50,5 +50,6 @@ The programs' own rules (each has its sources, options and configs), the `-APPS`
 | `DU_PROFILE` | DISK UTILITY's PROFILE | 1 |
 | `UTC_OFFSET` | PLANETS: hours the Ultimate's clock is ahead of UTC | 0 |
 | `DEV` | the crash dump, the test tools | 1 for `make u64` and `release`, else 0 |
+| `OLD_TOOLS` | the test tools no longer needed (U64PROBE, ULTSPEED) on the diagnostics disk too | 0 |
 | `XDOS_REU` | the REU's partitions ([XDOS.md](XDOS.md#partitions)) | XDOS the top two banks |
 | `U64_HOST`, `U64_DIR` | the Ultimate's address, and its folder for the disks | none, `/SD/RUN64` |

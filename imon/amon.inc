@@ -1029,7 +1029,8 @@ has_xd: lda XSIG
 BL_MAX  = 45                    ; "NAME ARGS" kept, at most (then a 0)
 bs_mark = bst                   ; "B"
 bs_sum  = bst+1                 ; the sum of the rest (bs_add)
-bs_dev  = bst+2                 ; the batch's drive; 0: none running
+bs_dev  = bst+2                 ; the batch's drive; 0: none running;
+                                ;  BS_CMDS: commands after a ;, in bs_line
 bs_last = bst+3                 ; the number of the line run last
 bs_off  = bst+5                 ; the next line: its place in the file,
 bs_nxt  = bst+7                 ;  its number (the seek, with BS_SEEK)
@@ -1244,6 +1245,26 @@ p_sp:   lda (p),y
 bt_step:
         lda bs_dev
         beq @none
+        bpl @bat
+        lda cerr                ; CMD ; CMD: the next one, unless the last
+        bne @left               ;  had an error, or RUN/STOP
+        jsr STOP
+        beq @left
+        ldx #BL_MAX
+:       lda bs_line,x
+        sta line,x
+        dex
+        bpl :-
+        inx
+        stx bs_dev
+        ldy #0
+        jsr split
+        beq bt_step             ; (nothing between two ;)
+        jmp @show
+@left:  jmp bt_left
+@none:  sec
+        rts
+@bat:
         lda cerr
         beq :+
         bit bs_flag
@@ -1291,7 +1312,7 @@ bt_step:
         jmp @sl
 @end:   lda #0                  ; the end: done
         sta bs_dev
-@none:  sec
+        sec
         rts
 @got:   ldy #2
         lda (p),y
@@ -1358,7 +1379,8 @@ bt_step:
         cmp #';'
         bne :+
 @nx:    jmp @find
-:       jsr prompt              ; shown as if typed
+:
+@show:  jsr prompt              ; shown as if typed
         lda #<line
         ldy #>line
         jsr puts
@@ -1371,8 +1393,85 @@ bt_step:
         clc
         rts
 
+; bt_left: the commands not run after an error or RUN/STOP, told
+bt_left:
+        lda #<txt_left
+        ldy #>txt_left
+        jsr puts
+        lda #<bs_line
+        ldy #>bs_line
+        jsr puts
+        jmp bt_off
+
+; split: Y at a command in line: when a ; follows it (first, or after a
+; space; not in quotes), the line ends there and the rest is kept as
+; bs_line, bs_dev BS_CMDS, so it outlasts a program as a batch's state
+; does (bt_step runs it). Back: Y as it was, A the command (Z set: none);
+; carry set when the rest is too long (told)
+BS_CMDS = $80
+split:  sty num
+        lda #0
+        sta cnt                 ; bit 7: in quotes
+@s:     lda line,y
+        beq @r
+        cmp #'"'
+        bne :+
+        lda cnt
+        eor #$80
+        sta cnt
+:       cmp #';'
+        bne @n
+        bit cnt
+        bmi @n
+        cpy num
+        beq @f
+        lda line-1,y
+        cmp #' '
+        beq @f
+@n:     iny
+        bne @s
+@f:     sty cnt
+        iny
+        jsr skip_sp
+        ldx #0
+:       lda line,y
+        sta bs_line,x
+        beq :+
+        iny
+        inx
+        cpx #BL_MAX+1
+        bcc :-
+        lda #<txt_rest
+        ldy #>txt_rest
+        jsr puts
+        sec
+        rts
+:       sta bs_flag
+        sta cerr
+        txa
+        beq :+                  ; (a ; at the end: nothing more)
+        lda #BS_CMDS
+:       sta bs_dev
+        ldy cnt                 ; the line's end, the spaces before it too
+:       lda #0
+        sta line,y
+        cpy num
+        beq @r
+        dey
+        lda line,y
+        cmp #' '
+        beq :-
+@r:     ldy num
+        clc
+        lda line,y
+        rts
+
 ; bt_msg: the text A/Y, NAME.BAT and the line's number: the batch stopped
-bt_err: lda #<txt_bterr
+bt_err: bit bs_dev
+        bpl :+
+        jmp bt_left
+:
+        lda #<txt_bterr
         ldy #>txt_bterr
 bt_msg: jsr puts
         ldx #0
@@ -1389,7 +1488,7 @@ bt_msg: jsr puts
         ldx bs_last
         lda bs_last+1
         jsr LINPRT
-        lda #KEY_RETURN
+bt_off: lda #KEY_RETURN
         jsr CHROUT
         lda #0
         sta bs_dev
@@ -1500,7 +1599,9 @@ bt_back:
         bit bs_flag
         bvs @go
         jmp bt_err
-@go:    lda bs_flag
+@go:    lda bs_dev
+        bmi @r                  ; (CMD ; CMD: no file)
+        lda bs_flag
         and #<~BS_SEEK
         sta bs_flag
         jsr bt_file
@@ -1517,6 +1618,8 @@ txt_st:    .byte "STARTUP", 0
 bat_ext:   .byte ".BAT ", 0
 txt_bterr: .byte "-- ERROR IN ", 0
 txt_btbrk: .byte "-- BREAK IN ", 0
+txt_left:  .byte "-- NOT RUN: ", 0
+txt_rest:  .byte "?TOO LONG AFTER ;", KEY_RETURN, 0
 txt_lost:  .byte "-- BATCH LOST", KEY_RETURN, 0
 txt_nobat: .byte "?NO BATCH FILE", KEY_RETURN, 0
 

@@ -102,6 +102,15 @@ start:  tsx                     ; X returns to BASIC from here
         sta sh_drive
         lda #$FF
         sta ended
+.ifdef BATCH
+        ldx #LINE_MAX           ; the arguments (xd_put takes COUNT)
+:       lda BUF,x
+        sta line,x
+        dex
+        bpl :-
+        lda COUNT
+        sta ast
+.endif
 .ifdef AMON
         jsr xd_put              ; xdos64's REU part, when xdos64 is not
 .endif                          ;  there (before sh_start: its nucleus)
@@ -148,20 +157,21 @@ start:  tsx                     ; X returns to BASIC from here
 @first:
 .ifdef AMON
 .ifndef C128
-        ldy COUNT               ; CLI /Dn (Bench's C): drive n the current
-        lda BUF+1,y             ;  one (sh_drive, CLI's own, stays)
+        lda #0
+        sta bs_dev
+        ldy ast                 ; CLI /Dn (Bench's C): drive n the current
+        lda line+1,y            ;  one (sh_drive, CLI's own, stays)
         cmp #'/'
-        bne @nd
-        ldx #LINE_MAX           ; (where cmd_unit reads)
-:       lda BUF,x
-        sta line,x
-        dex
-        bpl :-
+        bne :+
         iny
         iny
         iny
         jsr cmd_unit
-@nd:
+:       jsr skip_sp             ; CLI ; CMD ; CMD: run them (bt_step)
+        cmp #';'
+        bne :+
+        jsr split
+:
 .endif
         jsr rx_keep             ; CLI in the REU: back from there
         jsr load_info
@@ -170,7 +180,10 @@ start:  tsx                     ; X returns to BASIC from here
         ldy #>txt_hello         ;  CLI.APP or built in; ? lists them)
         jsr puts
 .ifdef BATCH
+        lda bs_dev              ; (commands given: those instead)
+        bne :+
         jsr bt_startup          ; STARTUP.BAT, unless C= is held
+:
 .endif
         jmp loop
 
@@ -218,6 +231,12 @@ rdline:
         jsr again               ; "!": the previous line, else this one
         bcs loop                ;  kept as the previous (none: told)
         lda line,y
+.endif
+.ifdef BATCH
+        jsr split               ; CMD ; CMD: the first, the rest kept
+        bcs :+
+        bne cmd_line
+:       jmp loop
 .endif
 .ifdef AMON
 cmd_line:                       ; (NAME /?: HELP NAME, from tmpl_q)
@@ -418,7 +437,8 @@ cmd_run:
         bcc :+
         lda #<txt_long
         ldy #>txt_long
-        jmp puts
+        jsr puts
+        jmp loop
 :       stx k_len
         stx COUNT               ; the arguments start here
 :       lda line,y              ; the rest of the line as it is
@@ -457,6 +477,11 @@ cmd_run:
         txs
 .ifdef BATCH
         jsr sh_arm              ; (find looked for NAME.R64)
+        jmp (sh_lrun)
+.elseif .defined(AMON)
+        jsr sh_r64
+        jsr go64_prep           ; (CLI128: C64 programs too)
+        jsr sh_arm
         jmp (sh_lrun)
 .else
         jmp sh_run
@@ -914,6 +939,9 @@ txt_noprev: .byte "?NO PREVIOUS", KEY_RETURN, 0
 
         .segment "CODE"
         .include "more.inc"
+.if .defined(AMON) .and .defined(C128)
+        .include "go64.inc"
+.endif
         .include "launcher.inc"
 
         .segment "BSS"

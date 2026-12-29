@@ -2183,7 +2183,7 @@ xf_chrout: ldy #<CHROUT
         .endif
         .word rx_put, rx_get, rx_shell, rx_part
         .if XDOS_EMBED          ; (CLI's: no program cache, so the
-        .word rx_no, rx_no, rx_no ;  launcher's xl_load is a plain LOAD;
+        .word rx_no, xc_end, rx_no ;  launcher's xl_load is a plain LOAD;
         .word rx_no             ;  no effects)
         .else
         .word xc_get, xc_put, xc_stamp
@@ -3281,6 +3281,12 @@ sw_hdr: .res SWH_N
 sw_f:   .res 2                  ; the frame's first page (page, bank)
         .endif
         .endif                  ; (!XDOS_EMBED: the program cache, FX, the swap)
+
+        .if XDOS_EMBED
+xc_end: ldx EAL                 ; (uf_xc_put: X/Y the program's end, as
+        ldy EAL+1               ;  xl_load gives it on: the call took them,
+        rts                     ;  and BASIC's programs were out of memory)
+        .endif
 
 rx_sig:   .byte "XEBR", RX_VER
 rx_xname: .byte "XDOS"

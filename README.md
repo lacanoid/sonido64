@@ -123,8 +123,16 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- PATCH64 0.03 lists the patches there are
+- STATUS.PATCH: `@` in BASIC shows the drive's status
+- `OLD_TOOLS`:  U64PROBE and ULTSPEED, no longer needed, are left off the diagnostics disk unless asked for (BUILD.md)
+- Designed: accessories, small programs in a window over a waiting program (ACCESSORIES.md)
+- The grow spills onto the border
 - The diagnostics disk starts in CHECKLIST
 - Any program can be a disk's shell
+- Several commands on a line
+- C64 programs from C128 mode
+- Fixed: BASIC programs ended in ERROR 16 (out of memory) from a CLI that had put its own nucleus in the REU (started from BASIC, no xdos64)
 - VDC64: (vdc64/
 - The C128 boot block has its source here
 - Fixed: `make -j` could fail at random on the TO TEST lists (all four wrote one temporary file)

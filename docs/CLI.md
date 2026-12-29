@@ -53,6 +53,12 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | `EXECUTE NAME ARGS`, `. NAME ARGS` | the batch file `NAME.BAT`: its lines run one after another, on after each program (CLI 0.20, [COMMANDS.md](COMMANDS.md#batch-files)); `NAME` alone too when there is no program `NAME`. `STARTUP.BAT` at CLI's first start, unless C= is held |
 | `!` | the previous command line again, shown first (`8> !`, then `DIR A*` and what it does); spaces around it are allowed. Any other line becomes the previous one (not `!`, not an empty line; as typed, before a defined command makes its line). With nothing kept: `?NO PREVIOUS COMMAND` |
 
+### Several commands on a line
+
+CLI 0.26: `INFO ; DIR ; #9 ; HELLO A` runs one after another, each shown at a prompt as if typed. A `;` with a space before it (or first), not in quotes, ends a command; `A;B` stays an argument. An error (a program's, a `?` message, the drive's) or RUN/STOP stops: `-- NOT RUN: #9 ; HELLO A`. What follows the first `;`: 45 characters at most. It is kept as a batch file's place is ([COMMANDS.md](COMMANDS.md#batch-files)), so programs need nothing special and no REU; a batch file in such a line replaces what follows it, and in a batch file's own lines `;` is an argument.
+
+`CLI ; ONE ; TWO` starts CLI with commands (from Bench, BASIC's shells, CLI128: [C128.md](C128.md#a-command-line-that-goes-on-in-c64-mode)); STARTUP.BAT is not run then.
+
 **Where the previous line is kept**: in CLI's file itself (`prev`, 89 bytes in its `DATA` segment), so it is in RAM while CLI runs and, as CLI keeps itself in the REU again before each program (`rx_keep`), it comes back with CLI from the REU. Without an REU CLI is loaded again from the disk after a program, as it was: `!` then works only until the next program (`?NO PREVIOUS COMMAND` after it). KEEP is full, and the tape buffer is the launcher's. `!` is no command name in `CLI.APP` (its commands start with a letter; `!` there begins a resource line, skipped) nor a file spec; a program named `!` runs as `"!"`, and `!X` is a name as any other.
 
 A word that is the start of more than one name (`C`: COPY, CD, CLOCK) says `?WHICH ONE`. The current drive is kept while a program runs (in KEEP's shell state), so `#9` then `CLOCK` comes back to `9>`.
@@ -73,7 +79,7 @@ Built in CLI 0.17. Before each program CLI makes pip's mask from the line, `/A`-
 - **`HELP NAME`** is `CLI.APP`'s line `HELP *:READ.R64 %1[HELP].MD`: READ from CLI's drive on `NAME.MD`, beside it; `HELP` alone `HELP.MD`. `%1[TEXT]`: TEXT when there is no first word ([COMMANDS.md](COMMANDS.md#defined-commands)). Q in READ comes back to CLI; a page that is not there: READ's `NOT OPENED` on its status line. CLI's `?` is still the names.
 - **`NAME /?`**, the `/?` alone, is `HELP NAME` for any program (`PIP /?`, `DUP /?`, `COPY /?` gives pip's): CLI makes the line `HELP` and the program's name up to its `.` (`READ.R64 /?`: `HELP READ`), so no program needs code for it. In pip's and DUP's own loops (`PIP>`) it is not there.
 - **In C128 mode**: no READ there, so CLI128 does `HELP` itself: `HELP NAME` and `NAME /?` type `NAME.MD` a screen at a time, keys as in less (SPACE or RETURN on, DEL back a screen, Q or RUN/STOP quits), `HELP` alone `CLI128.MD`, its own page ([C128.md](C128.md#c128-mode-built)). The same pages, on the same disks.
-- **Room**: the `!` line's buffer lies after CLI's file end (segment `PREVX`); CLI has 14 bytes left before its BSS (CLI 0.25): the next feature needs bytes found first.
+- **Room**: the `!` line's buffer lies after CLI's file end (segment `PREVX`); 0.26 moved its BSS and CLI.APP up a page ($2C00, $2E00) for `;`: 24 bytes free before the BSS.
 
 **Later** (the first design, 2026-12-13): `HELP` alone as a loop at `HELP>` (as DUP's and pip's, [DUP.md](DUP.md#its-prompt)) listing every command, CLI's own, the defined ones and the apps, each with a one-line `?` help from its REMX lines; `?` lines for every program in BIN and SYSTEM; programs that are not ours show "NO HELP".
 

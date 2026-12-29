@@ -1,4 +1,4 @@
-1 ?ALL KEYS REPEAT, TWICE AS FAST
+1 ?EVERY KEY REPEATS, FASTER
 2 !EAF2=2C8A023016,EB1C=A004
 # not only the cursor keys, DEL and SPACE: the branch always taken
 $EAF2 $EAEAEA10

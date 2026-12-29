@@ -115,7 +115,10 @@ R64S_D64 = midiplay kling klang txed64
 all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg $(BUILD)/netspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/mount.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
+# OLD_TOOLS=1: the test tools no longer needed too (U64PROBE, ULTSPEED), on
+# the diagnostics disk
+OLD_TOOLS ?= 0
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(if $(filter 1,$(OLD_TOOLS)),$(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg) $(BUILD)/netspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/mount.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -383,8 +386,8 @@ $(VI128_PRG): $(BUILD)/vi128.o vi128/vi128.cfg
 	$(LD) -C vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
 # CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)
 CLI128_PRG = $(BUILD)/cli128.prg
-$(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc c128/help128.inc $(BUILD)/amon_info.inc | $(BUILD)
-	$(AS) -I c128 -I imon -I common -I $(BUILD) -D AMON=1 -D C128=1 -g -o $@ -l $(BUILD)/cli128.lst $<
+$(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc c128/help128.inc c128/go64.inc $(BUILD)/autostart64.128 $(BUILD)/amon_info.inc | $(BUILD)
+	$(AS) -I c128 -I imon -I common -I $(BUILD) --bin-include-dir $(BUILD) -D AMON=1 -D C128=1 -g -o $@ -l $(BUILD)/cli128.lst $<
 $(CLI128_PRG): $(BUILD)/cli128.o c128/cli.cfg
 	$(LD) -C c128/cli.cfg -m $(BUILD)/cli128.map -Ln $(BUILD)/cli128.lbl -o $@ $<
 
@@ -577,8 +580,9 @@ $(BUILD)/totest-%.pet: data/examples/totest.chk.txt tools/chkdisk.py tools/asc2p
 	python3 tools/asc2pet.py $(BUILD)/totest-$*.txt $@
 
 # the diagnostics disk's first list, what can be run (docs/CHECKLIST.md)
-$(BUILD)/homechk.pet: data/examples/home.chk.txt tools/asc2pet.py | $(BUILD)
-	python3 tools/asc2pet.py $< $@
+$(BUILD)/homechk.pet: data/examples/home.chk.txt tools/asc2pet.py $(BUILD)/oldtools.inc | $(BUILD)
+	$(if $(filter 1,$(OLD_TOOLS)),cat,sed -e '/^\[ \]/{N;/\^U64PROBE/d;/\^ULTSPEED/d;}') $< > $(BUILD)/homechk.txt
+	python3 tools/asc2pet.py $(BUILD)/homechk.txt $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file (disks/texts.group)
 $(BUILD)/man_%.pet: data/manual/%.txt tools/asc2pet.py | $(BUILD)
@@ -632,7 +636,7 @@ $(BUILD)/%.in64: data/instruments/%.s tools/instruments.py | $(BUILD)
 # FBLINE); the disks' name VOLNAME. A file to add to a disk: a line in its
 # manifest (and its rule here, if it is a new file).
 MKDISK = python3 tools/mkdisk.py
-DISK_VARS = BUILD=$(BUILD) DEV=$(DEV) FEEDBACK=$(FEEDBACK) "VOLNAME=$(VOLNAME)" "RELEASE=$(RELEASE)" C1541=$(C1541)
+DISK_VARS = BUILD=$(BUILD) DEV=$(DEV) OLD_TOOLS=$(OLD_TOOLS) FEEDBACK=$(FEEDBACK) "VOLNAME=$(VOLNAME)" "RELEASE=$(RELEASE)" C1541=$(C1541)
 DISK_NEEDS = disks/$(1).disk $(shell $(MKDISK) --deps disks/$(1).disk $(DISK_VARS)) \
 	tools/mkdisk.py tools/dirsep.py $(DEV_INC) $(FB_INC)
 DISK_MAKE = $(MKDISK) disks/$(1).disk $@ $(DISK_VARS)
@@ -687,6 +691,7 @@ U64_DISKS += $(CLI_D81)
 # the diagnostics disk (disks/diag.disk): the TO TEST lists, CHECKLIST, the
 # measuring programs and the tests; make u64 copies it, a release has it not
 DIAG_D81 = $(BUILD)/diag.d81
+OLD_INC := $(shell python3 tools/setdef.py $(BUILD)/oldtools.inc OLD_TOOLS "$(OLD_TOOLS)")
 DIAG_APPS = checklist ishowspeed regex uilab sysinfo read prefs
 diag: $(DIAG_D81)
 U64_DISKS += $(DIAG_D81)
@@ -695,7 +700,7 @@ $(BUILD)/diagreadme.pet: data/examples/readmediag.txt tools/asc2pet.py | $(BUILD
 $(BUILD)/appsdiag.prg: $(DIAG_APPS:%=data/apps/%.r64.txt) $(DIAG_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py Makefile | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsdiag.txt $(foreach a,$(DIAG_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsdiag.txt $@
-$(DIAG_D81): $(call DISK_NEEDS,diag)
+$(DIAG_D81): $(call DISK_NEEDS,diag) $(OLD_INC)
 	$(call DISK_MAKE,diag)
 
 # the MIDI test disk (disks/midi.disk; docs/MIDI.md, The test disk): MIDI

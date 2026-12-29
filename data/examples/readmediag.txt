@@ -22,10 +22,7 @@ S saves your answers, E sends them to
 the Ultimate, for make u64get.
 
 MEASURE  ISHOWSPEED  the disks
-         ULTSPEED    the Ultimate's
-                     files
          NETSPEED    its network (make
                      netspeed-run)
-         U64PROBE    what it answers
 TESTS    SCRTEST, HELLO, OOPS, TBUF,
          REGEX, UILAB

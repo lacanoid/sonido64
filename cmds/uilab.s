@@ -733,7 +733,16 @@ fx_play:
         sta fx_paper
         ora #FX_BORD            ; the border first, in the next screen's
         sta fx_bord             ;  colour (0.18)
-        lda mc_row              ; the cell clicked
+        txa                     ; ZOOM opening, as Bench's grow: to BASIC's
+        ora val+FX_ITEM         ;  colours, its edge the border's to be
+        bne :+                  ;  (0.29)
+        lda qu_vic+5
+        sta fx_paper
+        lda qu_vic+4
+        and #$0F
+        ora #FX_BEND
+        sta fx_bord
+:       lda mc_row              ; the cell clicked
         sta fx_row
         lda mc_col
         sta fx_col

@@ -68,11 +68,9 @@ entry:  ldx #3                  ; the zero page kept
         bpl :-
         lda fxp_dur
         sta fx_dur
-        lda fxp_bord            ; FXP_BEND + a colour: the border at the
-        cmp #FXP_BEND           ;  end, not first
-        bcc :+
-        lda #0
-:       sta fx_bord
+        lda fxp_bord            ; (FXP_BORD, FXP_BEND: fx.inc's)
+        sta fx_bord
+        .assert FXP_BEND = FX_BEND, error, "FXP_BEND: fx.inc's FX_BEND"
         lda #255
         sta fx_es
         lda #0                  ; the TV, the fade: as the frames go
@@ -96,11 +94,7 @@ entry:  ldx #3                  ; the zero page kept
 :       cmp #FXE_FADE
         bne @x
         jsr fx_fade
-@x:     lda fxp_bord            ; the border at the end (the user,
-        cmp #FXP_BEND           ;  2026-12-13: "border should be set to
-        bcc :+                  ;  the right final color immediately when
-        sta VIC_BORDER          ;  the transition ends"; the low nybble)
-:       jsr fx_wait             ; the last picture a frame at least
+@x:     jsr fx_wait             ; the last picture a frame at least
         lda #50                 ; the sound heard to its end (the user,
         sta fx_i                ;  2026-12-13: "effects also let you play
 @w:     xcall "sfx_busy"        ;  sound effect in its entirety before i/o

@@ -110,6 +110,8 @@ Built: finding it (`common/detect.inc`), the EBR, partitions, named blocks, Mini
 | imon kept the same way | idea | |
 | The core itself kept in the REU, put back when a program overwrote it | idea | |
 | Reusing the pages of replaced blocks; deleting a block | open | now only a new EBR frees them |
+| **Installed as images**: one folder with the .d81 files, assigns choosing what is used; an upgrade is new images | designed | [INSTALL.md](INSTALL.md#one-folder-with-images-in-it) |
+| **Accessories**: small programs in a movable window over the program that called them | **designed** | [ACCESSORIES.md](ACCESSORIES.md) |
 | **Suspending a program to the REU** (CTRL + RESTORE, TASKS) | **partly**: steps 1-2 and part of 3 in xdos64 0.28, TASKS 0.01 | [SUSPEND.md](SUSPEND.md#in-order) |
 | **Bigger programs for the languages**: the source in the REU while RUN and MAKE run; the editor and compiler out while a program runs; the source kept far always; big data in the REU; one map shared with the cache, the clipboard, DU.UNDO and suspend | step 1 done in COBOL 0.22 (0.83); FORTRAN's needs its layout changed; step 3 designed, the user decides ([cobol/README.md](../languages/cobol/README.md#keeping-the-source-far-always-step-3-a-design-the-user-decides)) | [LANGUAGES.md](LANGUAGES.md) |
 | The RAM disk, the REU's partitions in DISK UTILITY | designed | [DISKUTIL.md](DISKUTIL.md), [XDOS.md](XDOS.md) |

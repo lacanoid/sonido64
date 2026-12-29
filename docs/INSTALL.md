@@ -120,6 +120,37 @@ Over an older run64 the files that moved are scratched in home. ALARM CLOCK take
 
 **Not built**: `C:` and `TOOL:` set at the start, as `SYS:` is (without them the folders are used).
 
+## One folder with images in it
+
+**Proposed** (the user, 2026-12-30): "we should have the option one install directory such as run64, which could contain images and directories. what exactly gets used can be handled through assigns. this way we can also quickly upgrade large parts of the system, by uploading new images."
+
+```
+//RUN64/                  home: what is written, and what is yours
+  RUN64  UBENCH  XDOS64   the few files a start needs
+  ASSIGNS                 what is taken from where
+  MB64.CFG  FEEDBACK ...
+  RUN64-MAIN.D81  RUN64-CLI.D81  RUN64-LANG1.D81 ...
+  C/  TOOLS/              folders, for those who prefer them
+```
+
+- **It works on the Ultimate's drive**: a path goes through an image with no `CD` ([COMMANDS.md](COMMANDS.md#file-specs-and-assigns)), and `make u64` puts the images in such a folder already. sd2iec has to change into an image first, so there it stays with folders.
+- **The assigns choose**: `C:` and `TOOL:` = `10//RUN64/RUN64-MAIN.D81/`, or the folder, or both: an assign may stand for several places, tried in turn. With the folder first, a file put there wins over the image's: one program can be tried without a new image.
+- **Upgrading**: new images over the old ones; the folder's own files, with the user's settings, stay. An image is not to be replaced while a program runs from it.
+- **Writing** goes to the folder, never into an image: else an upgrade would lose it.
+- **Little to install** (the user: "build options already specify the directory and install should probably offer this as default, along with correct image for fast install. and it might not be needed to install much, really."): the build puts `U64_DIR`'s folder (`/SD/RUN64`: `RUN64` on the drive's partition 1) and the main image's name (`tools/u64name.py`) into INSTALLER, which offers them when they are there. Then it copies the few files of the start, some 100 blocks, and writes `ASSIGNS`: seconds, not two minutes.
+
+**Speed decides** (the user: "important consideration here is speed"). To measure first, on the U64, in ISHOWSPEED: the same file by LOAD from the folder and through the image, a small one (mostly the opening) and a big one, and the directory of each. If the image is slower at opening, the places are asked in the order that finds most at the first try (each miss is an opening too), and what runs often comes from the REU's cache as now.
+
+**What it needs**, in this order:
+
+1. That measurement.
+2. The `ASSIGNS` file, read at each start (now the table is given, and lost with the REU's contents).
+3. Bench, the file chooser and the apps' own files (`GM.IN64`, `-APPS`, help pages) through the assigns: today they look in home. Home's path has 11 characters, too few for an image's, so home stays the folder.
+4. INSTALLER: `COPY AS: FOLDERS / IMAGES`; IMAGES is the default when the image is in the folder already; else it copies it there.
+5. The version of what is there against the images', to say when the few files are older.
+
+**Limits**: assigns need an REU, and a place is 26 characters at most: `//RUN64/RUN64-LESSONS.D81/` just fits, a folder with a longer name or deeper does not.
+
 ## What was missing (checked in the code before home, 0.83)
 
 - **Built since the design**: `SYS:` and `PROG:` (xdos64 with an REU, [FILEAPI.md](FILEAPI.md#as-built-083-step-4)): names through `f_open` only, and `SYS:` has a drive, no path. The REU's shell (`xl_shell`) comes back from any folder.

@@ -43,7 +43,9 @@
 ; Entry points: fx_zoom, fx_fade, fx_blinds, fx_dissolve, fx_tv, fx_sright,
 ; fx_sbottom. Before a call: fx_dir (0 open, 1 close), fx_paper (the
 ; colour it ends in), fx_dur (2-128; 0 the standard), fx_bord (0: the
-; border left as it is; FX_BORD + a colour: the border set to it before
+; border left as it is; FX_BEND + a colour: the border set to it as the
+; effect ends, and the growing zoom's edge in it, so that the edge spills
+; onto the border: the user, 2026-12-29; FX_BORD + a colour: set before
 ; the first frame, the next screen's border: the user, "first set border
 ; to blue first and only then begin the animation"), and for the zoom
 ; fx_row, fx_col. They return after it; fx_n holds the frames.
@@ -89,6 +91,7 @@ FX_DARK   = COL_INK
 FX_N_PAL  = 20                  ; 400 ms (NTSC: 24)
 .endif
 FX_BORD   = $10                 ; fx_bord: + a colour, the border first
+FX_BEND   = $20                 ;  or: when it ends (the zoom's edge in it)
 FX_CTRL1  = $D011               ; the VIC-II: bit 7, raster line bit 8
 FX_LFSR   = $0240               ; x^10 + x^7 + 1: all of 1-1023
 
@@ -130,7 +133,7 @@ fx_bx:    .res 4                ; the zoom's box (t b l r)
 fx_pb:    .res 4                ;  what was cleared
 fx_w:     .res 1                ; the blinds', the TV's, the slides': done
 fx_dur:   .res 1                ; the frames asked for (0: FX_N_PAL)
-fx_bord:  .res 1                ; FX_BORD + the border first (0: none)
+fx_bord:  .res 1                ; FX_BORD/FX_BEND + the border (0: none)
 .ifdef FX_SLIDE
 fx_ax:    .res 1                ; the slide's axis: 0 columns, 1 rows
 fx_ln:    .res 2                ; a DMA's length
@@ -159,8 +162,9 @@ fx_run: stx @cb+1
         sty @cb+2
         lda fx_bord             ; the next screen's border, first
         beq :+
-        and #$0F
-        sta VIC_BORDER
+        cmp #FX_BEND
+        bcs :+
+        sta VIC_BORDER          ; (the low nybble)
 :
         lda fx_dur              ; the frames: PAL's, on NTSC a fifth more
         bne :+
@@ -215,7 +219,11 @@ fx_run: stx @cb+1
 .endif
 @cb:    jsr @cb                 ; (the callback: in RAM, changed)
         jmp @f
-@end:   lda fx_paper            ; the whole screen
+@end:   lda fx_bord             ; the border at the end, with the first
+        cmp #FX_BEND            ;  of the whole screen
+        bcc :+
+        sta VIC_BORDER
+:       lda fx_paper            ; the whole screen
         sta fx_cc
         lda #FX_BLANK
 ; fx_fill: the whole screen A, in fx_cc: the colours first, then the
@@ -439,6 +447,12 @@ fx_zoom:
         sta fx_pb,x             ; (open: inside the edge)
 :       dex
         bpl @e
+        lda fx_dir              ; growing, the border to come: the edge in
+        bne :+                  ;  its colour
+        lda fx_bord
+        cmp #FX_BEND
+        bcs fx_frame
+:
         fx_ldc FX_EDGE, fxp_edge
 ; fx_frame: fx_ot's box less fx_it's, in colour A
 fx_frame:

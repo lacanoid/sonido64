@@ -51,6 +51,9 @@ OPTIONS = [
      [('', 'for the Ultimate only'), ('1', 'always'), ('0', 'never')],
      'With the crash dump and the test tools. Standard: only `make u64` and '
      '`make release` build it.'),
+    ('OLD_TOOLS', 'Old test tools', '0', ONOFF,
+     'U64PROBE and ULTSPEED on the diagnostics disk too: they have done '
+     'their job. The tests still in use are always there.'),
     ('XDOS_REU', 'Memory expansion: partitions', '',
      r'[A-Z0-9]+ [0-9A-F]{2} [0-9A-F]{2}(,[A-Z0-9]+ [0-9A-F]{2} [0-9A-F]{2})*',
      'Name, first and last bank, with commas between: XDOS 07 07,RAMDISK 00 '

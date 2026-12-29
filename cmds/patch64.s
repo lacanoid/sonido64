@@ -6,9 +6,13 @@
 ;                     copied to RAM (unless they run there already), the
 ;                     patches applied in turn, and the machine started
 ;                     afresh from the RAM; /C: the copy, with no patch
-;   PATCH64           what is patched: the ranges that differ
+;   PATCH64           what is patched: the ranges that differ; then the
+;                     patches there are
+;   PATCH64 /L        the patches there are, each with what it is (its
+;                     first "?" line), here and in home's PATCHES
 ;   PATCH64 /L NAME   what NAME.PATCH does; nothing applied
-;   PATCH64 /G NAME   genpatch: the differences saved as NAME.PATCH
+;   PATCH64 /G NAME "TEXT"  genpatch: the differences saved as NAME.PATCH,
+;                     TEXT what it is
 ;   PATCH64 /R        the ROMs again
 ;   /F                though the ROM is another, or an entry point changes
 ;
@@ -25,7 +29,7 @@
         .include "keep.inc"
         .include "proginfo.inc"
 
-.define PATCH64_VERSION "0.02"
+.define PATCH64_VERSION "0.03"
 
 KEY_RETURN = $0D
 N_SIG   = $CF00                 ; the nucleus: "XD"
@@ -87,6 +91,7 @@ main:   lda #0
         lda BUF                 ; from BASIC: what is, then the line asked
         bpl @args
         jsr report
+        jsr list
         ldx #t_ask-t_msg
         jsr msg
         lda #' '
@@ -141,9 +146,13 @@ main:   lda #0
         bne :+
         arg_test 'C'
         bne @go
-        jmp report
+        arg_test 'L'
+        bne @ls
+        jsr report
+@ls:    jmp list
 :       arg_test 'L'
-        bne @r
+        beq @go
+        rts
 @go:    jsr known               ; the KERNAL's reset as we know it?
         bcs @r
 
@@ -438,7 +447,7 @@ load:   lda #0
 ; drive; not for a drive given (9:NAME) that is another
 pa_home:
         lda hp_try
-        bne @no
+        bne @n1
         inc hp_try
         lda HM_MARK
         cmp #HM_SET
@@ -447,26 +456,11 @@ pa_home:
         cmp HM_DRV
         beq :+
         cmp drive
-        bne @no
+@n1:    bne @no
 :       ldy nl
         cpy #17
         bcs @no
-        lda #'/'
-        sta hp_nm
-        sta hp_nm+1
-        ldx #0
-:       lda HM_PATH,x
-        sta hp_nm+2,x
-        inx
-        cpx HM_LEN
-        bcc :-
-        ldy #0
-:       lda hp_dir,y
-        sta hp_nm+2,x
-        inx
-        iny
-        cpy #hp_n
-        bcc :-
+        jsr hp_path
         ldy #0
 :       lda nm,y
         cmp #':'
@@ -487,6 +481,25 @@ pa_home:
         clc
         rts
 @no:    sec
+        rts
+; hp_path: hp_nm = "//PATH/PATCHES/:", X = its length - 2
+hp_path:
+        lda #'/'
+        sta hp_nm
+        sta hp_nm+1
+        ldx #0
+:       lda HM_PATH,x
+        sta hp_nm+2,x
+        inx
+        cpx HM_LEN
+        bcc :-
+        ldy #0
+:       lda hp_dir,y
+        sta hp_nm+2,x
+        inx
+        iny
+        cpy #hp_n
+        bcc :-
         rts
 hp_dir: .byte "PATCHES/:"
 hp_n = * - hp_dir
@@ -1011,6 +1024,263 @@ report: lda patched
         jmp msgr
 @r:     rts
 
+; list: the .PATCH files of the drive's directory, then of home's PATCHES
+; (run64 in a folder), each with its first "?" line. The names are read
+; first (to FILES, NAMEZ bytes each), then each file as far as that line
+NAMEZ   = 16
+NAMES_N = 64                    ; names at most
+list:   lda drive
+        sta dv
+        lda #0
+        sta tot                 ; (files shown)
+        sta pre
+        jsr l_dir
+        bcs @r                  ; (told)
+        lda HM_MARK
+        cmp #HM_SET
+        bne @e
+        jsr hp_path             ; (X its length - 2)
+        inx
+        inx
+        stx pre
+        lda HM_DRV
+        sta dv
+        jsr l_dir               ; (not there: nothing said)
+@e:     lda tot
+        bne @r
+        ldx #0
+:       lda t_nofil,x
+        beq @r
+        jsr CHROUT
+        inx
+        bne :-
+@r:     rts
+
+; l_dir: those of dv, in hp_nm's folder (pre its length; 0: the current
+; one); carry set: the drive did not answer, or an error
+l_dir:  ldx #0                  ; "$", or "$" and the path
+        lda #'$'
+        sta lb
+:       cpx pre
+        bcs :+
+        lda hp_nm,x
+        sta lb+1,x
+        inx
+        bne :-
+:       inx
+        txa
+        ldy #0                  ; (secondary address 0: the listing)
+        jsr l_open
+        bcc :+
+        jmp @dv
+:
+        lda #<FILES
+        sta p
+        lda #>FILES
+        sta p+1
+        lda #0
+        sta cnt                 ; the names kept
+        jsr CHRIN               ; (the load address)
+        jsr CHRIN
+        lda STATUS              ; not a listing: the drive's words
+        beq @ln
+        jmp @bad
+@ln:    jsr CHRIN               ; a line: its link (0: the end), blocks
+        sta t
+        jsr CHRIN
+        ora t
+        beq @end
+        jsr CHRIN
+        jsr CHRIN
+        ldy #$FF                ; the name between its quotes
+@q:     jsr CHRIN
+        ldx STATUS
+        bne @end
+        cmp #0
+        beq @ln
+        cmp #'"'
+        bne @q
+        iny
+@nm:    jsr CHRIN
+        cmp #'"'
+        beq @got
+        cmp #0
+        beq @ln
+        cpy #NAMEZ
+        bcs @nm
+        sta (p),y
+        iny
+        bne @nm
+@got:   cpy #7                  ; ends with .PATCH?
+        bcc @tail
+        sty t2
+        ldx #5
+:       dey
+        lda (p),y
+        cmp t_ext,x
+        bne @tail
+        dex
+        bpl :-
+        ldy t2
+        cpy #NAMEZ
+        bcs :+
+        lda #0
+        sta (p),y
+:       lda p
+        clc
+        adc #NAMEZ
+        sta p
+        bcc :+
+        inc p+1
+:       inc cnt
+@tail:  jsr CHRIN
+        ldx STATUS
+        bne @end
+        cmp #0
+        bne @tail
+        lda cnt
+        cmp #NAMES_N
+        bcc @ln
+@end:   jsr l_close
+        lda cnt
+        beq @ok
+        lda #<FILES             ; each file
+        sta p
+        lda #>FILES
+        sta p+1
+@f:     jsr l_file
+        jsr STOP
+        beq @ok
+        lda p
+        clc
+        adc #NAMEZ
+        sta p
+        bcc :+
+        inc p+1
+:       dec cnt
+        bne @f
+@ok:    clc
+        rts
+@bad:   jsr l_close
+        lda pre                 ; (no PATCHES folder: all right)
+        bne @ok
+        lda #1
+        sta nl
+        lda #'$'
+        sta nm
+        jmp status1
+@dv:    jsr l_close
+        ldx #t_dev-t_msg
+        jsr msgr
+        sec
+        rts
+
+; l_file: the file named at p: "NAME       WHAT IT IS"
+l_file: ldy #0
+:       lda (p),y
+        beq :+
+        jsr CHROUT
+        iny
+        cpy #NAMEZ
+        bcc :-
+:       sty nl
+        tya                     ; (without .PATCH: taken back)
+        tax
+        ldy #6
+:       lda #$14                ; DEL
+        jsr CHROUT
+        dey
+        bne :-
+        txa
+        sec
+        sbc #6
+        tax
+:       lda #' '
+        jsr CHROUT
+        inx
+        cpx #11
+        bcc :-
+        ldx #0                  ; its name, with the path
+:       cpx pre
+        bcs :+
+        lda hp_nm,x
+        sta lb,x
+        inx
+        bne :-
+:       ldy #0
+:       lda (p),y
+        sta lb,x
+        inx
+        iny
+        cpy nl
+        bcc :-
+        txa
+        ldy #2
+        jsr l_open
+        bcs @x
+        inc tot
+        jsr CHRIN
+        jsr CHRIN
+        lda #3                  ; the first lines: 0, then the "?" one
+        sta any
+@l:     jsr CHRIN               ; the link, the number
+        sta t
+        jsr CHRIN
+        ora t
+        beq @x
+        jsr CHRIN
+        jsr CHRIN
+        jsr CHRIN               ; REM, X, a space, "?"
+        jsr CHRIN
+        jsr CHRIN
+        jsr CHRIN
+        ldx STATUS
+        bne @x
+        cmp #'?'
+        beq @t
+:       jsr CHRIN               ; another line: past it
+        ldx STATUS
+        bne @x
+        cmp #0
+        bne :-
+        dec any
+        bne @l
+        beq @x
+@t:     ldy #28                 ; what it is, to the line's end
+:       jsr CHRIN
+        cmp #0
+        beq @x
+        jsr CHROUT
+        ldx STATUS
+        bne @x
+        dey
+        bne :-
+@x:     jsr l_close
+        lda PNTR                ; (a full line has gone on already)
+        beq :+
+        lda #KEY_RETURN
+        jsr CHROUT
+:       rts
+
+; l_open: lb, A long, from dv, secondary address Y, and input from it
+l_open: sty t
+        ldx #<lb
+        ldy #>lb
+        jsr SETNAM
+        lda #2
+        ldx dv
+        ldy t
+        jsr SETLFS
+        jsr OPEN
+        bcs :+
+        ldx #2
+        jmp CHKIN
+:       rts
+l_close:
+        jsr CLRCHN
+        lda #2
+        jmp CLOSE
+
 ; gen: /G NAME: the ranges that differ, a line each, as NAME.PATCH
 gen:    lda patched
         bne :+
@@ -1021,7 +1291,8 @@ gen:    lda patched
         bne :+
         ldx #t_name-t_msg
         jmp msgr
-:       jsr name
+:       sty ay                  ; (what it is, after the name)
+        jsr name
         bcc :+
         rts
 :       lda #0                  ; none? (before a file is made)
@@ -1081,7 +1352,21 @@ gen:    lda patched
         lda #0
         tax
         jsr put
-        jsr sums
+        ldy ay                  ; line 1: what it is
+        jsr args_word
+        beq @nt
+        jsr rem
+        lda #'?'
+        jsr add
+:       lda BUF,x
+        jsr add
+        inx
+        cpx ag_we
+        bcc :-
+        lda #0
+        ldx #1
+        jsr put
+@nt:    jsr sums
         lda #0
         sta d
         lda #>BASROM
@@ -1322,6 +1607,10 @@ put:    sta t+1
         jmp CHROUT
 
 ; status: dv's error channel read; carry set: an error, told
+status1:
+        jsr status
+        sec
+        rts
 status: jsr o15
         bcs c15
         jsr words
@@ -1489,6 +1778,7 @@ t_name: .byte "?WHAT NAME", 0
 t_same: .byte "?NOTHING DIFFERS", 0
 t_saved: .byte " SAVED", 0
         .assert * - t_msg <= 256, error, "msg: the texts in 256 bytes"
+t_nofil: .byte "?NO PATCHES", $0D, 0
 t_ext:  .byte ".PATCH"
 t_pw:   .byte ",P,W"
 t_head: .byte $99, '"'
@@ -1503,6 +1793,7 @@ patched: .res 1                 ; 1: we run on the RAM's ROMs
 nm:     .res NAMEW
 nl:     .res 1
 hp_try: .res 1                  ; 1: home's PATCHES looked at
+pre:    .res 1                  ; list: hp_nm's length (0: no folder)
 hp_nm:  .res 2+HM_MAX+hp_n+16
 ay:     .res 1                  ; where in the command line
 fend:   .res 2                  ; past the last file

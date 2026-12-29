@@ -60,7 +60,13 @@ l_run:  jsr l_keys              ; RETURN (or fire) let go
         jsr SETNAM
         lda k_dev
         jsr l_load
+.ifdef l_go64
+        bcs :+
+        jmp l_go64              ; (CLI128: a C64 program to C64 mode)
+:
+.else
         bcc l_start
+.endif
         ora #$F0                ; not loaded: $F0 + the KERNAL's error
         tax                     ; (4 file not found, 5 no device): back
                                 ; to the shell

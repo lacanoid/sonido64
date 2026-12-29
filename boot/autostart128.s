@@ -20,7 +20,8 @@ AS64:   lda $03                 ; the BRK's page (the monitor's PC)
         beq GO64GO
         jmp MON_BRK             ; another BRK: the monitor
 
-        .assert GO64GO = $0C09, lderror, "diskutil_boot.inc: its JMP goes there"
+        .assert GO64GO = $0C09, lderror, "diskutil_boot.inc, c128/go64.inc: they go there"
+        .assert __CARTHDR_LOAD__ + 9 = $0C6E, lderror, "c128/go64.inc: AS_SET"
 GO64GO: ldx #<(__VICGO64_SIZE__+__CARTHDR_SIZE__+__AUTOSTART64_SIZE__+1)
 :       lda __VICGO64_LOAD__-1,x ; the rest to the screen's memory
         sta VICGO64-1,x

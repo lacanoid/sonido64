@@ -40,7 +40,17 @@ resultRegister = $d7ff
 
         ; autodetect vdc version and exit if not found
         jsr detect
+        ldx #emsg-emsg
         bcs perror
+        lda MEM_NUCLEUS         ; xdos64's nucleus ("XD"), which the
+        cmp #'X'                ;  editor would overwrite
+        bne :+
+        lda MEM_NUCLEUS+1
+        cmp #'D'
+        bne :+
+        ldx #emsg2-emsg
+        bne perror
+:
 
         ; copy editor code into place
         ldx #>(mainend-main)
@@ -92,7 +102,6 @@ detect: ; detect VDC
         rts
 
 perror:
-        ldx #0
 @pe1:   lda emsg, x
         beq @pe2
         jsr CHROUT
@@ -101,7 +110,8 @@ perror:
 @pe2:
         rts
 
-emsg:   .asciiz "NO VDC. TRY ON C128."
+emsg:   .byte "NO VDC. TRY ON C128.", 13, 0
+emsg2:  .byte "XDOS64 IS THERE: BOOT VDC64 INSTEAD.", 13, 0
 
 banner: ; print banner and info
         lda COLOR

@@ -86,6 +86,8 @@ def make(src):
             die('a line is too long: ' + l)
         if t != t.upper():
             die('capitals only: ' + l)
+        if t[0] == '?' and a < 10 and len(t) > 29 and not any(x[1][3:4] == b'?' for x in lines[1:]):
+            die('what it is: 28 characters at most (PATCH64 /L): ' + l)
         lines.append((a, b'\x8fX ' + t.encode('ascii')))
     out, at = bytearray(b'\x01\x08'), 0x0801
     for n, t in lines:

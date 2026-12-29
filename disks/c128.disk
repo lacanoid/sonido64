@@ -2,13 +2,15 @@
 # programs, CLI128 first (the boot block loads and RUNs it in C128 mode);
 # CLI.APP (its DIR, TYPE ...), the help pages CLI128 types, the languages'
 # manuals, sources and benchmarks, the BASIC tests that run under BASIC 7
-# (not TBUF: the 128's tape buffer). No C64 programs but VDC64, which is
-# for a C128 in C64 mode (80 columns there).
+# (not TBUF: the 128's tape buffer). C64 programs: VDC64
+# (80 columns in C64 mode), CLI, where CLI128's line goes on in C64 mode,
+# and INFO.
 label "run64 c128,c8"
 boot bootbench.128 autostart64.128
 prg cli128
 file read128.pet readme.txt,s
 prg prefs128 imon128 vi128 vdc64
+prg cli info
 file cli.app.prg cli.app
 file languages/fortran128.prg fortran128
 file languages/cobol/cobol128.prg cobol128

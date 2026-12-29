@@ -29,7 +29,7 @@ This machine
     ^INFO /C
 [ ] What the system keeps (KEEP)
     ^INFO /K
-[ ] What each drive understands
+[ ] What the Ultimate answers
     ^U64PROBE
 
 How fast?

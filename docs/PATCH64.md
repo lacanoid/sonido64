@@ -1,4 +1,4 @@
-# PATCH64: the ROMs in RAM, patched (steps 1 and 2 built, 0.01, release 0.84)
+# PATCH64: the ROMs in RAM, patched (steps 1 and 2 built; 0.03, release 0.86)
 
 The user (2026-12-25): "it copies ROMs to underlying RAM and patches them ... patched system also survives system reset and comes up patched already. this is great. what we would like now is to improve patch64 command", with patch files "loaded in turn (with load so it's fast) and applied", "compact", in a "REMX like format", and genpatch, which "would compare ROM and RAM and construct a patch file".
 
@@ -12,8 +12,9 @@ The first run64's `patch64` (`tools/patch64.s`) copies BASIC and the KERNAL to t
 | --- | --- |
 | `PATCH64 COLOURS PROMPT GERMAN` | the ROMs copied to RAM (unless they are there already), each `.PATCH` loaded with LOAD and applied in turn, then the machine started from the RAM. All are read and checked first: an error, and nothing has changed |
 | `/C` | the copy alone, no patch: to change by `POKE` |
-| `PATCH64` | what is patched: each range that differs from the ROM |
-| `/G NAME` | **genpatch**: RAM compared with the ROM, the differences saved as `NAME.PATCH` |
+| `PATCH64` | what is patched: each range that differs from the ROM; then the patches there are |
+| `/L` | **the patches there are** (0.03), each with what it is: those of the current folder, then home's `PATCHES` |
+| `/G NAME "TEXT"` | **genpatch**: RAM compared with the ROM, the differences saved as `NAME.PATCH`; TEXT what it is |
 | `/L NAME` | what a patch file does, nothing applied |
 | `/R` | the ROMs again |
 | `/F` | apply a patch though the ROM is not the one it was made for, or an entry point changes |
@@ -40,6 +41,7 @@ A BASIC-format PRG at $0801 of [REMX lines](RESOURCES.md#the-line-format-remx), 
 - **The text** is runs, one after another: `"..."` characters as they are; `$0D0A` bytes in hex; `*40,AA` a byte repeated. In quotes a backslash escapes: `\"` a quote, `\\` itself, and `\Y` a letter with bit 7 set (`"READ\Y"`: BASIC's keywords and the KERNAL's messages end so).
 - **`REMX %`** a packed line, for big patches: raw bytes, with $01 before a byte that a line cannot hold ($00, $01, sent as the byte + $40). About 3% over the bytes themselves; hex would double them. genpatch writes text where a run is letters, packed lines when a run is longer than 32 bytes. A whole new BASIC (8 KB) is about 34 blocks.
 - **Two differences up to 8 bytes apart** are written as one line: a line costs 9 bytes.
+- **`?`** what the patch is, for people. The first such line, at most 28 characters, is what `/L` lists; `/L NAME` shows them all.
 - **`!`** the sums of the ROMs it was made for. Another ROM (JiffyDOS, KERNAL 2, an SX-64) stops it before a byte is written, unless `/F`; a BASIC-only patch names only BASIC's sum and so works on any KERNAL. Any other address before the `=` gives the bytes the ROM must have there (`!E535=0E,ECD9=0E06`): so a small patch works on JiffyDOS too, where it left those bytes alone. The sum is the 8 KB's bytes added up, 16 bits; genpatch writes sums, our own patches bytes.
 
 A patch that writes over one of our entry points (below) is refused too, unless the bytes there are the same.
@@ -88,6 +90,7 @@ The jump table $FF81-$FFF3 is official. **Semi-official: every ROM routine our p
 | `NOTAPE`, `NORS232` | the areas above made free, their devices refused |
 | `KEYS` | needs NOTAPE: function keys in BASIC, C= + letter commands |
 | `KEYREPEAT` | every key repeats, the cursor faster (built, 0.86) |
+| `STATUS` | `@` shows the drive's status, in a program too (built, 0.86): 58 bytes, all of the two unused places ($BF53, $E4B7), so not beside another patch that uses them |
 | `STAY` | the reset button survived |
 | `GERMAN` (an example) | BASIC's messages in another language; the keywords the same way |
 

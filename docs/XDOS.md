@@ -301,8 +301,8 @@ Built with **`make DEV=1`** (0.76; `build/devset.inc`): RUN64 and KICK64 (run on
 | `fxp_paper` $CDB9 | the colour the screen ends in |
 | `fxp_row`, `fxp_col` | the zoom's cell (a file's row) |
 | `fxp_dur` $CDBC | frames of 20 ms; 0 the part's standard: 13, 260 ms (NTSC 15) |
-| `fxp_bord` | 0, or `FXP_BORD` + the border's colour, set first, or (0.19) `FXP_BEND` + it, set in the effect's last frame (Bench's grow: the border right as the transition ends) |
-| `fxp_edge`, `fxp_dark`, `fxp_bright` $CDBE-$CDC0 | the zoom's edge (`COL_SEL`), the TV's dark and bright (light theme: `COL_INK`, `COL_PAPER`): the caller's theme |
+| `fxp_bord` | 0, or `FXP_BORD` + the border's colour, set first, or (0.19) `FXP_BEND` + it, set in the effect's last frame, the grow's edge in that colour too, so that it spills onto the border (Bench, DESK) |
+| `fxp_edge`, `fxp_dark`, `fxp_bright` $CDBE-$CDC0 | the zoom's edge (`COL_SEL`; not growing with `FXP_BEND`), the TV's dark and bright (light theme: `COL_INK`, `COL_PAPER`): the caller's theme |
 
 - **The lent buffer**: `FX_PAGES` (6) pages from a page boundary, below $CC00 (not the core; not $F600-$FEFF), in plain RAM (under BASIC's ROM only for a caller running with it out); the part's code, its variables and, while it is put there, its bitmap. Lost after the call: the caller's own scratch (Bench: $4000-$45FF since 0.69, its file's images dead after `copy_parts`).
 - **The call**: `fx_get` (A = the buffer's page) answers carry set when the part is not there: no REU, CLI's built-in core, an older xdos64 (its stub says so), or a buffer that reaches $CC00; the program just goes on, no effect. Carry clear: `jsr BUF` runs it (the screen at $0400, the colour RAM; the zero page $FB-$FE used and put back) and returns with carry clear when done and when the sound playing has ended (`sfx_busy`, at most 50 frames more).
