@@ -7,6 +7,7 @@ By release, newest first. The README shows the last three as headlines, written 
 - **DEEPNOTE 0.15** (the user): the waveform chosen from a row of small pictures in its button bar, as the drive selector; a click or W, heard at once.
 - **UILAB 0.30** (the user): WIDGETS (W, or its button on CONTROLS): the controls the sound programs use on one page, with a sound: slider with a knob, waves two ways, a number, drawbars, voices, PLAY, picking with the hand.
 - **[EVOLUTION.md](EVOLUTION.md)** (the user): how the programs looked, from the first day to now, with dates and a comment each. Old pictures are kept in `docs/img/old/`; `make screenshots` keeps one before it takes a new one in a later release.
+- **Fixed**: Bench's bottom line wrote `FILESXDOS` for a long count of files: `FILES` is left out when no space is left after it.
 - **Fixed**: CARDS' lessons page (F5) left out the last lesson, SKETCHPAD, and kept 40 scores for 41 lessons.
 - ALJABR64 and CLI had the same letter in KEEP, so ALJABR64 could take CLI's mark for its own (started from BASIC after CLI). It is `J` now ([SHELL.md](SHELL.md)).
 - **The documentation checked against the programs**: about 60 pages corrected (versions, sizes, keys, addresses, what is built and what is not).

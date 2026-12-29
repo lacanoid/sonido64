@@ -126,6 +126,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - DEEPNOTE 0.15
 - UILAB 0.30:  WIDGETS (W, or its button on CONTROLS): the controls the sound programs use on one page, with a sound: slider with a knob, waves two ways, a number, drawbars, voices, PLAY, picking with the hand
 - EVOLUTION.md
+- Fixed: Bench's bottom line wrote `FILESXDOS` for a long count of files: `FILES` is left out when no space is left after it
 - Fixed: CARDS' lessons page (F5) left out the last lesson, SKETCHPAD, and kept 40 scores for 41 lessons
 - ALJABR64 and CLI had the same letter in KEEP, so ALJABR64 could take CLI's mark for its own (started from BASIC after CLI)
 - The documentation checked against the programs

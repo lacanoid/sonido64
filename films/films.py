@@ -34,7 +34,7 @@ FILMS = {'introduction': [
     ('LQ', 75.1, 75.9, ['i12'], {'fast': .2}),
     ('LQ', 75.9, 81.5, [], {'vol': 1.2}),
     ('DE', 50.1, 60, ['i13'], {'fast': 1.6}),
-    ('BS', 45.1, 51.5, ['i14']),                                # MUSIC, ACID.ORG64: ORGEL starts
+    ('BS', 48.2, 55, ['i14']),                                # MUSIC, ACID.ORG64: ORGEL starts
     ('BS', 80, 82.5),
     ('BS', 101, 103),
     ('SU', 68.7, 77, [], {'vol': 2.4}),                         # CTRL + RESTORE at 77

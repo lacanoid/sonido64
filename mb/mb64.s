@@ -3025,8 +3025,8 @@ draw_status:
         jsr print_txt
         lda nall
         jsr print_n3
-        lda scr                 ; (FILES unless it would reach XDOS)
-        cmp #<(SCREEN+24*40+27)
+        lda scr                 ; (FILES if a space is left before XDOS)
+        cmp #<(SCREEN+24*40+26)
         bcc @fl
         jsr xd_here
         beq @xd
