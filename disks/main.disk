@@ -1,6 +1,6 @@
 # the main disk, build/sonido64.d81 (run64-main.d81): everything (docs/BUILD.md)
 # RUN64 first, so LOAD"*",8 and RUN start it (docs/RUN64.md), then the
-# TO TEST list, README, the apps (NAME.R64) and Minibench's -APPS; then the
+# README, the apps (NAME.R64) and Minibench's -APPS; then the
 # groups, each after a separator (fake folders, display only: everything is
 # loaded by its name); the last ends with an empty one, so files saved
 # later show at the top (the user, 2026-12-12)
@@ -9,7 +9,6 @@ boot bootbench.128 data/boot/autostart64.128
 prg run64
 # INSTALLER: run64 to a folder of a big drive (docs/INSTALL.md)
 r64 installer
-file totest-main.pet release.chk,u
 file readme.pet readme.txt,u
 r64 kling midiplay klang orgel harmonic drum
 file apps.prg -apps
@@ -55,20 +54,19 @@ include c128.group
 # TOOLS (the user's feedback on 0.73: "CALC GOES TO TOOLS", "READ GOES TO
 # TOOLS", and 2026-12-13: "TXED GOES INTO TOOLS")
 folder tools
-r64 txed64 read calc checklist ishowspeed alarmclock keycaps palette netutil
+r64 txed64 read calc alarmclock keycaps palette netutil
 # DISK UTILITY (docs/DISKUTIL.md); its DEV build (make u64) has PROBE, so
 # DRVPROBE is on no disk now (the user, 2026-12-19: "so we have less tools")
 r64 diskutil
-# (REGEX: on the CLI disk since 0.86, for room)
-# (ULTSPEED, DEV: on the CLI disk since 0.86, for room)
+# (CHECKLIST, RELEASE.CHK, ISHOWSPEED, REGEX, SCRTEST, the tests: on the
+# diagnostics disk, diag.disk, since 0.86)
 folder demos
-# (on the CLI disk, for room: UILAB, 0.85; PLANETS, RASTER, 0.86)
+# (PLANETS, RASTER: on the CLI disk, for room, 0.86)
 prg puzzle boxes lissajous balls
 r64 deepnote
-# (TESTS, HELLO OOPS TBUF: on the CLI disk, for room, 0.86)
 include system.group
 # what INSTALLER copies, and where: these in folders, the rest beside RUN64
-# (what is loaded by name from there: the shells, CHOOSE, CHECKLIST, DESK's
+# (what is loaded by name from there: the shells, CHOOSE, DESK's
 # TOUR; ~: beside RUN64 in an earlier release; BIN is C there, as C:)
-install install.inf,s -apps!,-desk!,-icons!,release.chk!,alarms.sn64!,readme.txt,tour.mid,imon,cli,choose,checklist.r64,cli128,prefs128,imon128 texts help~ music sounds math lessons~ patches~ bin=c~ tools~ demos~
+install install.inf,s -apps!,-desk!,-icons!,alarms.sn64!,readme.txt,tour.mid,imon,cli,choose,cli128,prefs128,imon128 texts help~ music sounds math lessons~ patches~ bin=c~ tools~ demos~
 folder

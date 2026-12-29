@@ -18,6 +18,7 @@ run64 $(RELEASE): what can be made
     make lessons      the music lessons' disk
     make languages    lang1: FORTRAN, COBOL, XBASE, CBASIC;  lang2: APL, ALJABR, FORTH, SNOBOL, PROLOG, MASM64
     make cli          the command line's disk
+    make diag         the diagnostics disk: the test lists, measuring, tests
     make c128         the C128's disk
     make plain        a .d64 for a plain C64 with a 1541
     make cart         KICK64, the boot cartridge;  make kick128: the C128's
@@ -102,6 +103,8 @@ AM_INFO = $(BUILD)/cli.app.prg
 # letters from the built programs): a
 # fresh disk needs no reading
 R64S    = midiplay kling klang read txed64 checklist ishowspeed uilab sysinfo alarmclock keycaps prefs calc regex deepnote palette netutil diskutil tasks cards orgel harmonic drum installer desk
+# (on the diagnostics disk only, so not in the main disk's -APPS, -ICONS)
+DIAG_ONLY = uilab regex checklist ishowspeed
 R64_INCS = $(R64S:%=$(BUILD)/%.r64.inc)
 APPS_PRG = $(BUILD)/apps.prg
 # the .d64's: the apps on it only (READ is on the .d81 only: its texts
@@ -123,7 +126,7 @@ TX_PRG = $(BUILD)/txed64.prg
 
 .PHONY: netfake netspeed netspeed-run nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch vi128test
 
-.PHONY: help config cli u64-d81 u64-run
+.PHONY: help config cli diag u64-d81 u64-run
 help:
 	$(info $(HELP))
 	@:
@@ -393,7 +396,7 @@ $(foreach a,midiplay klang read checklist ishowspeed uilab sysinfo alarmclock ke
 
 # DESK's icons (docs/DESK.md; tools/icons.py): -ICONS, each program's (its
 # resource lines, or data/icons), and -DESK, the desk as it comes
-ICON_SRC = $(filter-out data/apps/kling.r64.txt data/apps/midiplay.r64.txt data/apps/uilab.r64.txt data/apps/regex.r64.txt data/apps/desk.r64.txt,$(R64S:%=data/apps/%.r64.txt)) $(wildcard data/icons/*.r64.txt)
+ICON_SRC = $(filter-out data/apps/kling.r64.txt data/apps/midiplay.r64.txt $(DIAG_ONLY:%=data/apps/%.r64.txt) data/apps/desk.r64.txt,$(R64S:%=data/apps/%.r64.txt)) $(wildcard data/icons/*.r64.txt)
 $(BUILD)/icons.prg: $(ICON_SRC) tools/icons.py tools/lines.py | $(BUILD)
 	python3 tools/icons.py --icons $(BUILD)/icons.txt $(ICON_SRC)
 	python3 tools/lines.py $(BUILD)/icons.txt $@
@@ -406,7 +409,7 @@ $(BUILD)/desk.o: $(BUILD)/desk_gen.inc
 
 # (each app's letters read from its built program: prog_info's line 20)
 $(APPS_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/apps.txt $(foreach a,$(filter-out uilab regex,$(R64S)),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
+	python3 tools/apps.py $(BUILD)/apps.txt $(foreach a,$(filter-out $(DIAG_ONLY),$(R64S)),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
 	python3 tools/lines.py $(BUILD)/apps.txt $@
 $(APPS64_PRG): $(R64S:%=data/apps/%.r64.txt) $(R64S:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/apps64.txt $(foreach a,$(R64S_D64),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
@@ -486,7 +489,7 @@ $(BUILD)/drum_tab.inc: tools/drum_tab.py | $(BUILD)
 $(BUILD)/harmonic_regs.inc: tools/harmonic_regs.py | $(BUILD)
 	python3 $< $@
 $(BUILD)/harmonic.o: $(FONTS) cmds/orgel.s $(BUILD)/harmonic_regs.inc
-$(BUILD)/checklist.o: $(FONTS)
+$(BUILD)/checklist.o: $(FONTS) cmds/checkfind.inc common/home.inc
 $(BUILD)/read.o: $(FONTS)
 $(BUILD)/cards.o: $(FONTS)
 $(BUILD)/installer.o: $(BUILD)/home64.prg   # (.incbin: the starters)
@@ -641,10 +644,10 @@ $(D81): $(call DISK_NEEDS,main)
 # the CLI disk (disks/cli.disk; 2026-12-13, the user: "make another .d81
 # for primary use with CLI, but include GUI essentials and ubench"): its
 # boot sector's preferences say CLI (tools/bootprefs.py; PREFS can change
-# them); READ, PREFS, CHECKLIST, SYSINFO and a -APPS of their own
+# them); READ, PREFS, SYSINFO and a -APPS of their own
 CLI_D81 = $(BUILD)/cli.d81
-CLI_R64S = prefs sysinfo checklist   # at the top
-CLI_APPS = read diskutil regex uilab $(CLI_R64S) # READ, DISKUTIL in TOOLS, UILAB in DEMOS, still apps
+CLI_R64S = prefs sysinfo   # at the top
+CLI_APPS = read diskutil $(CLI_R64S) # (READ, DISKUTIL in TOOLS)
 $(BUILD)/bootcli.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 2
 $(BUILD)/appscli.prg: $(CLI_APPS:%=data/apps/%.r64.txt) $(CLI_APPS:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)
@@ -654,8 +657,20 @@ cli: $(CLI_D81)
 $(CLI_D81): $(call DISK_NEEDS,cli)
 	$(call DISK_MAKE,cli)
 U64_DISKS += $(CLI_D81)
-# DRVPROBE (cmds/u64probe.s, common/drvprobe.inc: what a drive answers)
-# is built but on no disk: DISK UTILITY's DEV build has it as PROBE
+
+# the diagnostics disk (disks/diag.disk): the TO TEST lists, CHECKLIST, the
+# measuring programs and the tests; make u64 copies it, a release has it not
+DIAG_D81 = $(BUILD)/diag.d81
+DIAG_APPS = checklist ishowspeed regex uilab sysinfo read prefs
+diag: $(DIAG_D81)
+U64_DISKS += $(DIAG_D81)
+$(BUILD)/diagreadme.pet: data/examples/readmediag.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
+$(BUILD)/appsdiag.prg: $(DIAG_APPS:%=data/apps/%.r64.txt) $(DIAG_APPS:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py Makefile | $(BUILD)
+	python3 tools/apps.py $(BUILD)/appsdiag.txt $(foreach a,$(DIAG_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
+	python3 tools/lines.py $(BUILD)/appsdiag.txt $@
+$(DIAG_D81): $(call DISK_NEEDS,diag)
+	$(call DISK_MAKE,diag)
 
 # the MIDI test disk (disks/midi.disk; docs/MIDI.md, The test disk): MIDI
 # files found on the web (data/midi/test, its README.md: the credits) and
@@ -819,10 +834,10 @@ u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
 	for d in $(U64_DISKS) $(KICK64_CRT); do C1541="$(C1541)" python3 tools/u64run.py --ftp-only $$(case $$d in (*lessons*) echo --keep cards.sav;; esac) --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $$d)" $$d || exit 1; done
 	for c in $(U64_CFGS); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $$c || exit 1; done
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
-LANG_TOOLS = data/apps/read.r64.txt:$(BUILD)/read.prg data/apps/checklist.r64.txt:$(BUILD)/checklist.prg data/amon/amon.app.txt
+LANG_TOOLS = data/apps/read.r64.txt:$(BUILD)/read.prg data/amon/amon.app.txt
 $(BUILD)/appslang1.prg: $(LANG1_R64)
 $(BUILD)/appslang2.prg: $(LANG2_R64)
-$(BUILD)/appslang%.prg: Makefile data/apps/read.r64.txt $(BUILD)/read.prg data/apps/checklist.r64.txt $(BUILD)/checklist.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
+$(BUILD)/appslang%.prg: Makefile data/apps/read.r64.txt $(BUILD)/read.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appslang$*.txt $(LANG$*_R64) $(LANG_TOOLS)
 	python3 tools/lines.py $(BUILD)/appslang$*.txt $@
 $(BUILD)/lang1.d81: $(call DISK_NEEDS,lang1)

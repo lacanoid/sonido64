@@ -10,7 +10,7 @@ SCREEN BITMAP LOW|HIGH  the layout asked for: LOW ($2000, BASIC from $4001), HIG
 SCREEN MOUSE    the mouse alone, much smaller and out of the way: no guard needed
 SCREEN ?        what is there (from BASIC: CLI's `NAME ?` is its help)
 SCREEN OFF      remove: the vectors as found, the slots free
-SCRTEST [C|S]   the test: the mouse on the top line; C the bitmap's colours, S a split (FULL)
+SCRTEST [C|S]   the test (on the diagnostics disk): the mouse on the top line; C the bitmap's colours, S a split (FULL)
 ```
 
 FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`), and SCREEN MOUSE refuses SCREEN and is refused by it the same way; BITMAP is the 0.01 part, with the guard and, since 0.06, two layouts.

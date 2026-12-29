@@ -23,7 +23,7 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | PLANETS | 11840 | 47 | a demo: the planets, the moon, the earth now |
 | XDOS64 | 15129 | 60 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 15716 | 62 | the text and BASIC editor |
-| CHECKLIST | 19685 | 78 | a checklist: the RELEASE lists (font at $2000 included) |
+| CHECKLIST | 20278 | 80 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 15583 | 62 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17487 | 69 | the disk speed measurer (font at $2000 included) |
 | SYSINFO | 14325 | 57 | what is this machine: INFO as an app (font at $2000 included) |

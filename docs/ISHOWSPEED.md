@@ -1,6 +1,6 @@
 # ISHOWSPEED: how fast is this disk?
 
-ISHOWSPEED (`cmds/ishowspeed.s`, version 0.18; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte, finding and patching a block in place) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. In TOOLS on the main disk.
+ISHOWSPEED (`cmds/ishowspeed.s`, version 0.18, on the diagnostics disk; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte, finding and patching a block in place) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md. In TOOLS on the main disk.
 
 <img src="img/screens/ishowspeed.png" alt="ISHOWSPEED 0.14: a run in VICE with disk traps, the list scrolled down to FIND DIR, the scroll bar at the right" width="640">
 

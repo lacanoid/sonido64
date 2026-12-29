@@ -4,7 +4,7 @@
     chkdisk.py DISK IN OUT        DISK: main, cli, lang1 or lang2
 
 (the user, 2026-12-18: "put only relevant items into each disks
-release.chk"). An item ("[ ] ..." and the lines under it, indented or
+release.chk"; all on the diagnostics disk since 2026-12-29). An item ("[ ] ..." and the lines under it, indented or
 ^NAME) goes on one disk, the one it is tried on: a languages' one when it
 names one (LANG1, LANG2), the CLI disk's when it names a command (CLI), else the
 main disk's; the first item naming a program gets a run line for it
@@ -108,6 +108,12 @@ def main():
             if k == 'item':
                 b = runline(b, disk, seen)
             res += b
+    # where the programs are (docs/CHECKLIST.md, Where the programs are)
+    at = next(i for i, l in enumerate(res) if re.match(r'^[=-]{3,}$', l)) + 1
+    res[at:at] = ['', 'RUN FROM: _ANY_',
+                  'ANY: LOOKS FOR A PROGRAM ITSELF. OR A',
+                  'DRIVE, 10, OR A FOLDER ON IT:',
+                  '10//RUN64/RUN64-%s.D81/' % disk.upper()]
     if res and disk != 'main':
         res[0] += ' (' + disk.upper() + ')'
     s = '\n'.join(res)

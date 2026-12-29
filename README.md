@@ -123,6 +123,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- The diagnostics disk
+- CHECKLIST 0.34 finds its programs on other drives
+- docs/NEW-PROGRAM.md and `starter/`
 - KICK64 0.08: a menu, one key each
 - docs/FEATURES.md: the features, the fanciest first
 - DISKUTIL 0.05: BOOTBLOCK

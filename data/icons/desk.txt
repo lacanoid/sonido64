@@ -15,7 +15,6 @@
 15 2  read      READ
 31 2  calc      CALC
 4  10 text      README    "*://:READ.R64 README.TXT"
-16 10 checklist CHECKLIST "*://:CHECKLIST.R64 RELEASE.CHK"
 30 10 alarmclock "ALARM CLOCK"
 17 17 keycaps   KEYCAPS
 [SYSTEM]
@@ -26,7 +25,6 @@
 16 9  diskutil  DISKUTIL
 30 9  tasks     TASKS
 3  16 netutil   NETUTIL
-15 16 ishowspeed ISHOWSPEED
 30 16 palette   PALETTE
 [DEMOS]
 4  2  balls     BALLS

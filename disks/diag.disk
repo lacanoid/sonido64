@@ -1,0 +1,33 @@
+# the diagnostics disk, build/diag.d81 (the user, 2026-12-29: "we could make
+# another disk, diagnostics, which would contain all the diagnostic stuff we
+# don't want to ship to the end user"): the TO TEST lists, CHECKLIST, the
+# measuring programs, the tests. For development: `make u64` builds and
+# copies it, `make all` does not. The programs a list is about are on the
+# other disks: CHECKLIST looks for them (docs/CHECKLIST.md, Where the
+# programs are)
+label "run64 diag,dg"
+boot bootbench.128 data/boot/autostart64.128
+prg run64
+r64 checklist
+file totest-main.pet release.chk,u
+file totest-cli.pet cli.chk,u
+file totest-lang1.pet lang1.chk,u
+file totest-lang2.pet lang2.chk,u
+file diagreadme.pet readme.txt,u
+file appsdiag.prg -apps
+# MEASURE: how fast, what is there
+folder measure
+r64 ishowspeed
+prg ultspeed netspeed u64probe
+r64 sysinfo
+# TESTS: the console (SCRTEST), a program's end (HELLO, OOPS), the tape
+# buffer used (TBUF), regular expressions, the GUI's pieces (UILAB)
+folder tests
+prg scrtest hello oops tbuf
+r64 regex uilab
+file help_regex.pet regex.md,s
+folder tools
+r64 read prefs
+prg cli info choose
+include system.group
+folder

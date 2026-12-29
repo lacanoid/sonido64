@@ -51,7 +51,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.33"
+.define CHECKLIST_VERSION "0.34"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -131,7 +131,7 @@ MAXR     = 230                  ; a list too long: the lines kept (room for
 LINE_MAX = 40                   ; characters in a line read
 ED_MAX   = 38                   ;  in a line typed
 SLOT     = 40                   ; a line's room
-POOL     = $6B00                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
+POOL     = $6F00                ; the lines' slots, up to POOL_END (MAXL x SLOT fit;
                                 ;  $6A00 before the clipboard, 0.81,
                                 ;  $6500 before the line editor, 2026-12-12,
                                 ;  $6600 before the pointer in the IRQ and find, 0.23)
@@ -1928,6 +1928,11 @@ k_run:  ldx cur
         beq @none
         stx COUNT
         stx ru_n
+        jsr find_prog           ; (checkfind.inc: its drive and path)
+        bcc :+
+        rts
+:       lda k_len
+        sta ru_n
         lda #'C'                ; where to come back to: the list's drive,
         sta BUF+BK_AT           ;  type and name past the command line
         lda #'K'
@@ -1947,10 +1952,6 @@ k_run:  ldx cur
         sta BUF+BK_AT+BK_LEN-1
         lda mydrv               ; the program comes back to CHECKLIST
         jsr sh_self             ;  (from its drive)
-        lda ru_n
-        sta k_len
-        lda mydrv               ; the program from that drive too
-        sta k_dev
         lda cur                 ; the place in the list
         sta k_state
         lda l_top
@@ -2711,6 +2712,8 @@ quit:   jsr sh_leave            ; (to the shell that started this one)
 APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent (past HIGH)
         .include "app.inc"
 SH_HICODE = 1                   ; (CODE is full: the font is at $2000)
+HM_NOCODE = 1
+        .include "home.inc"     ; (home's names only)
         .include "launcher.inc" ; (the shell's part: sh_start, sh_run ...)
         .segment "CODE"
 
@@ -4410,6 +4413,7 @@ PORTS_WHEEL_HI2 = 1             ;  CODE is full)
 PU_REDRAW = draw_screen          ; (its menus are up to 12 x 21 cells: more
                                 ;  than popup.inc's buffer; nothing saved)
         .include "popup.inc"
+        .include "checkfind.inc" ; where an entry's program is
 ; the file chooser (common/chooser.inc), in our skin (chars14_mac,
 ; GLYPHS_FONT 0: no font switch), past the font
         .segment "HICODE"

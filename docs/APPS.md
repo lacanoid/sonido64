@@ -2,6 +2,8 @@
 
 How to write a program that fits into run64: started from a shell, on the system's screen and keys, using the shared code, and giving the machine back when it ends. This page is the way in: it says what to do, in order, and points to the pages that define each convention ([GUI.md](GUI.md), [SYS.md](SYS.md), [SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md)). KLING is the worked example of a whole app; LISSAJOUS the smallest program with a window, buttons and the mouse.
 
+In a project of your own, begin with [NEW-PROGRAM.md](NEW-PROGRAM.md) and its starter.
+
 **Keeping this page.** run64's conventions are being found by writing apps. When building one shows a rule, a trap or a piece worth sharing, it goes into the page that defines it and is summed up here, so the next app starts from it. What the system does not give yet, and should: [NEEDS.md](NEEDS.md).
 
 ## 1. Start from an example

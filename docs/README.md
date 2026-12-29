@@ -12,6 +12,7 @@ Every page here, the most important first within each group and the groups in or
 
 - [FEATURES.md](FEATURES.md): what is fancy here, the fanciest first.
 - [ROADMAP.md](ROADMAP.md): what is queued, in order, and what is planned; how far each project has got.
+- [NEW-PROGRAM.md](NEW-PROGRAM.md): a new program for run64, for people and agents in a project of their own: the starter program, the rules, testing in VICE.
 - [APPS.md](APPS.md): how to write an app for run64, KLING the worked example; the way into everything below.
 - [GLOSSARY.md](GLOSSARY.md): the words used throughout.
 
@@ -140,7 +141,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**KLING**](https://github.com/lacanoid/sonido64/blob/main/README.md) (until 0.54 Sonido64), the sound effect editor | `.SN64` tables | 0.59 | [SPEC.md](SPEC.md): the effects, the driver, the editor · [FILES.md](FILES.md): its files · [keys](https://github.com/lacanoid/sonido64/blob/main/README.md#keys) |
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.14 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
 | [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.45 | [EDITOR.md](EDITOR.md) |
-| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.33 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
+| [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.34 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
 | [**FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE, CBASIC, MASM64, SNOBOL, PROLOG**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF .XB64 .FTH .ALJ .BAS .ASM .SNO .PL` (RUN runs, OPEN loads) | FORTRAN 0.27 (C128 0.29; C64: `REAL`, `COMPLEX` and the math functions; `FORMAT`), COBOL 0.26 (C128 0.28) with .DBF, relative files, groups and REDEFINES, numbers to 36 digits, APL 0.24, FORTH 0.08 (CAVE, a text adventure; C64: the editor, .FTH files, our words, FILE words), ALJABR64 0.05 (C64: the worksheet, the `>` prompt: exact numbers, rules and sets, `use "FILE"`, expand, simplify, diff, solve, factor, polynomial division and GCD), XBASE 0.02 (C64: a dot prompt on `.DBF` tables, BROWSE, forms), CBASIC 0.03 (C64: BASIC compiled by RUN; MAKE, files), MASM64 0.01 (C64: an assembler and monitor; MAKE, the C64's names), SNOBOL 0.01 (C128 0.01: text and patterns) , PROLOG 0.01| [LANGUAGES.md](LANGUAGES.md) |
 
 ### Shells: where programs are started

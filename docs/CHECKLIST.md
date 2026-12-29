@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.30) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is the second file on the main .d81; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.34) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is on the diagnostics disk (`build/diag.d81`, since 0.86) with `CLI.CHK`, `LANG1.CHK` and `LANG2.CHK`; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST 0.20: RELEASE.CHK, with marks (works, needs more work, broken, not sure), a note and an answer" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST 0.20 in dark (make THEME=dark): the pop-up menu" width="640">
@@ -12,7 +12,7 @@ CHECKLIST (`cmds/checklist.s`, version 0.30) shows a checklist, a text file with
 - On opening, the cursor is on the first entry still to do, scrolled into view: an item still `[ ]`, or one whose blank is still empty (answer some, save, test some, answer more, over several sittings); none left: the top.
 - Back from a program it ran (below): the same list, the cursor on the same entry, the list scrolled as it was.
 
-CHECKLIST is on the main .d81 (TOOLS), the CLI and the languages disks; not on the plain .d64.
+CHECKLIST is on the diagnostics disk, and on the lessons' (the course's list).
 
 ## The file
 
@@ -86,7 +86,18 @@ Opening a list reads `NAME.CHK`, then applies `NAME.ANS` if it is there. A line 
 
 ## Running programs: CHECKLIST as a shell
 
-An entry names the program it is about with a run line, `    ^NAME ARGS` under its item (`    ^CLOCK`, `    ^MIDIPLAY CHASE.MID`); R, RUN in the pop-up or a click on the run line saves the list when changed and runs it, the way Minibench runs a program ([RUNNING.md](RUNNING.md), [SHELL.md](SHELL.md#the-launcher)): the command line in BUF (the name, then the arguments; COUNT at them), the launcher (`common/launcher.inc`, in the tape buffer, or xdos64's nucleus) loads NAME from the drive CHECKLIST came from and RUNs it, with CHECKLIST (`//:CHECKLIST.R64`, `SHELL_ID` `C`) as the shell to return to; a NAME not on the disk is run as `NAME.R64` (`^MIDIPLAY CHASE.MID` runs MIDIPLAY.R64, [SHELL.md](SHELL.md#arguments)). When the program quits, CHECKLIST comes back: from the REU when xdos64 has one (CHECKLIST keeps a copy of itself there at its start, as Minibench and CLI do: the launcher's `rx_shell` finds it by name), else loaded from disk. It reads the list again (as saved) and puts the cursor and the scroll back. A program that could not be loaded, or ended with a BASIC error, is reported on the status line (`NOT LOADED: NAME`, `IT ENDED WITH AN ERROR: nn`).
+An entry names the program it is about with a run line, `    ^NAME ARGS` under its item (`    ^CLOCK`, `    ^MIDIPLAY CHASE.MID`); R, RUN in the pop-up or a click on the run line saves the list when changed and runs it, the way Minibench runs a program ([RUNNING.md](RUNNING.md), [SHELL.md](SHELL.md#the-launcher)): the command line in BUF (the name, then the arguments; COUNT at them), the launcher (`common/launcher.inc`, in the tape buffer, or xdos64's nucleus) loads NAME from where it was found ([below](#where-the-programs-are)) and RUNs it, with CHECKLIST (`//:CHECKLIST.R64`, `SHELL_ID` `C`) as the shell to return to; a NAME not on the disk is run as `NAME.R64` (`^MIDIPLAY CHASE.MID` runs MIDIPLAY.R64, [SHELL.md](SHELL.md#arguments)). When the program quits, CHECKLIST comes back: from the REU when xdos64 has one (CHECKLIST keeps a copy of itself there at its start, as Minibench and CLI do: the launcher's `rx_shell` finds it by name), else loaded from disk. It reads the list again (as saved) and puts the cursor and the scroll back. A program that could not be loaded, or ended with a BASIC error, is reported on the status line (`NOT LOADED: NAME`, `IT ENDED WITH AN ERROR: nn`).
+
+<a id="where-the-programs-are"></a>
+**Where the programs are** (0.34, `cmds/checkfind.inc`): the lists are on one disk, their programs on others. A line in the list, near its top, says where to look; it is a blank, so RETURN changes it, and it is saved with the answers:
+
+| `RUN FROM: ` | Looked at |
+| --- | --- |
+| `_ANY_`, or no such line | CHECKLIST's own drive, the drive run64 is installed on, then 8 to 11, the first that has it |
+| `_10_` | that drive |
+| `_10//RUN64/_` | that folder, or disk image (`10//RUN64/RUN64-LANG1.D81/`), and `TOOLS`, `C`, `DEMOS` in it |
+
+On a drive with folders (it answers `G-P`) run64's folder is looked at too: home, else `//RUN64/`, with its `TOOLS`, `C` and `DEMOS`. NAME, then NAME.R64, at each place. Nowhere: `NOT FOUND: ITS DISK IN? SEE RUN FROM`, and nothing has changed.
 
 What is kept while the program runs: in KEEP, the cursor's entry and the first row shown (`k_state`, 2 bytes); the list's name, drive and type in BASIC's input buffer past the command line (`BUF+$40`, 22 bytes with a sum), since KEEP has no room for a name. A program that uses BUF itself (BASIC's INPUT) may overwrite it: then CHECKLIST opens `RELEASE.CHK` and says `BACK; THE LIST'S NAME WAS LOST`. Not in the file (no `#AT` line): reading the place from KEEP needs no save when nothing changed.
 

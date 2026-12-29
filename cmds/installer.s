@@ -2749,7 +2749,7 @@ t_load_b: .byte "LOAD", $22, "BOOT64", $22, ",", 0
 t_load_r: .byte "LOAD", $22, "RUN64", $22, ",", 0
 t_run:   .byte "RUN", 0
 t_kept:  .byte "KEPT AS THEY WERE: ", 0
-t_kept2: .byte "(-APPS, -DESK, RELEASE.CHK, ALARMS)", 0
+t_kept2: .byte "(-APPS, -DESK, -ICONS, ALARMS)", 0
 t_foreign: .byte "BOOT64, UBENCH OR CLI IN THE ROOT", 0
 t_foreign2: .byte "IS NOT OURS AND WAS LEFT ALONE.", 0
 t_ddone: .byte "RETURN QUITS", 0

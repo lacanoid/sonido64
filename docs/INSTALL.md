@@ -111,10 +111,10 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 
 | Folder | Has |
 | --- | --- |
-| `C` (BIN on the disk) | the commands: INFO, PIP, DUP, SCREEN, SCRTEST, UPDATEDB, CLIP, ASSIGN, BOOT, PATCH64, CEDIT |
-| `TOOLS` | TXED64, READ, CALC, ISHOWSPEED, ALARMCLOCK, KEYCAPS, PALETTE, REGEX, NETUTIL, DISKUTIL |
+| `C` (BIN on the disk) | the commands: INFO, PIP, DUP, SCREEN, UPDATEDB, CLIP, ASSIGN, BOOT, PATCH64, CEDIT |
+| `TOOLS` | TXED64, READ, CALC, ALARMCLOCK, KEYCAPS, PALETTE, NETUTIL, DISKUTIL |
 | `DEMOS` | PUZZLE, BOXES, LISSAJOUS, BALLS, DEEPNOTE: looked in after `TOOL:`, no assign of its own |
-| home | the apps, and what is started from there by its name: RUN64, UBENCH, XDOS64, GETINFO, the shells (CLI, IMON, CHECKLIST: the way back without an REU), CHOOSE, the C128's, DESK's TOUR |
+| home | the apps, and what is started from there by its name: RUN64, UBENCH, XDOS64, GETINFO, the shells (CLI, IMON: the way back without an REU), CHOOSE, the C128's, DESK's TOUR |
 
 Over an older run64 the files that moved are scratched in home. ALARM CLOCK takes home's `ALARMS.SN64`.
 
