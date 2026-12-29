@@ -26,7 +26,7 @@ The Ultimate's command interface, target 3 ([its documentation](https://1541u-do
 | A connect waits as long as the firmware's TCP tries; a C64 reset closes the sockets; no TLS is documented | the firmware's source. So our own time-out and ABORT, as `net_cmd` has; a way to come back; HTTPS at the proxy |
 | **Files** through the same registers: 36,950 bytes a second at 1 MHz | **measured** (ULTSPEED on the user's U64, [FILEAPI.md](FILEAPI.md#next)): about 27 cycles a byte |
 | The same at the turbo: 719,385, but **wrong bytes** | **measured**; the cause is not known. So read at 1 MHz, and check every screen by a sum |
-| **The network's** speed and the time of a round trip | **measured** (NETSPEED on the user's U64, 2026-12-29, [below](#netspeed)): a byte there and back 4.8 ms, 1 KB asked for 29 ms, 211,134 bytes a second in answers of 880 bytes; every byte right |
+| **The network's** speed and the time of a round trip | **measured** (NETSPEED on the user's U64, 2026-12-29, [below](#netspeed)): a byte there and back 4.8 ms, 1 KB asked for 29 ms; about 37,000 bytes a second at 1 MHz, 211,134 with the turbo; every byte right |
 
 *Other ways in*: the firmware's own [HTTP target](https://1541u-documentation.readthedocs.io/en/latest/uci/http_target.html) (3.15 and later; one request at a time, no open connection); its [SwiftLink modem](https://1541u-documentation.readthedocs.io/en/latest/howto/modem.html), which [C64 OS uses](https://c64os.com/c64os/networkingguide/c64ultimate) (38,400 baud set, about 3.8 KB a second if that is its real speed; NMIs).
 
@@ -279,21 +279,21 @@ The user: the browser is a good way to improve the systems, as it needs so much.
 
 ## NETSPEED
 
-Step 0, built (`cmds/netspeed.s` 0.02, `tools/netspeed.py`; port 6464). On the computer `make netspeed`: it shows its address. On the U64 `NETSPEED` (TOOLS on the CLI disk of `make u64`), the address typed. Or `make netspeed-run`: started from the computer, the report fetched (the C64 is reset; `make config` must allow tests). It measures the connect; a byte there and back (the mean of 20); 1 KB asked for, a screen (the mean of 8); 16 KB read in answers of 256, 512 and 880 bytes; 16 KB sent, 512 a command; then again at the turbo. Every byte of the 16 KB is checked (`OK`, `BAD`). The report is sent as `/SD/RUN64/RESULTS/NETSPEED-REL-nnn.TXT`. `make nettest`: its test, a stand-in for the Ultimate over a real socket.
+Step 0, built (`cmds/netspeed.s` 0.03, `tools/netspeed.py`; port 6464). On the computer `make netspeed`: it shows its address. On the U64 `NETSPEED` (TOOLS on the CLI disk of `make u64`), the address typed. Or `make netspeed-run`: started from the computer, the report fetched (the C64 is reset; `make config` must allow tests). It measures the connect; a byte there and back (the mean of 20); 1 KB asked for, a screen (the mean of 8); 16 KB read in answers of 256, 512 and 880 bytes; 16 KB sent, 512 a command; then again at the turbo. Every byte of the 16 KB is checked (`OK`, `BAD`). The report is sent as `/SD/RUN64/RESULTS/NETSPEED-REL-nnn.TXT`. `make nettest`: its test, a stand-in for the Ultimate over a real socket.
 
-**On the user's U64** (2026-12-29, one run, 16 KB each way):
+**On the user's U64** (2026-12-29, two runs, 16 KB each way, every byte right):
 
-| Test | Milliseconds | Bytes a second |
-| --- | ---: | ---: |
-| Connect | 5.5 | |
-| A byte there and back | 4.8 | |
-| 1 KB asked for (a screen) | 29.1 | |
-| Read, answers of 256 bytes | 496.5 | 32,998 |
-| Read, 512 | 265.2 | 61,779 |
-| Read, 880 | 77.6 | 211,134 |
-| Sent, 512 a command | 45.1 | 363,281 |
+| Test | At 1 MHz | B/s | With the turbo coming on midway | B/s |
+| --- | ---: | ---: | ---: | ---: |
+| Connect | 5.2 ms | | 5.5 ms | |
+| A byte there and back | 4.1 ms | | 4.8 ms | |
+| 1 KB asked for (a screen) | 28.7 ms | | 29.1 ms | |
+| Read, answers of 256 bytes | 430.5 ms | 38,058 | 496.5 ms | 32,998 |
+| Read, 512 | 480.5 ms | 34,097 | 265.2 ms | 61,779 |
+| Read, 880 | 435.1 ms | 37,655 | **77.6 ms** | **211,134** |
+| Sent, 512 a command | 292.5 ms | 56,013 | **45.1 ms** | **363,281** |
 
-Ask for 880 at once, the largest answer: small ones cost far more time. The report said `TURBO NO`, though the turbo's registers are on (the user). But 880 at a time came at under 5 cycles of 1 MHz a byte, too few for a 1 MHz CPU to copy one, so the CPU was fast: the turbo check probably looked before the new speed had come, and left it on (`common/turbo.inc`, changed since; not yet tried on the U64). So these are likely the turbo's figures, and 1 MHz's are still to be measured: NETSPEED 0.02 also reports the speed at the start and `$D031`.
+At 1 MHz the CPU's copying is the limit, some 27 cycles a byte as with files, whatever the answers' size. In the first run NETSPEED set the turbo, saw none and left the register at 15 (`common/turbo.inc`, changed since): the first tests are as slow as at 1 MHz, the last ones too fast for it, so the turbo seems to have come on about a second later. Not known why: perhaps the U64 holds it back after starting a program from the computer. NETSPEED 0.03 asks for it for about 4 seconds and reports how long it took.
 
 ## Decisions to take
 
@@ -314,7 +314,7 @@ Small ones taken here unless the user objects: the name WWW64, 38 columns beside
 
 ## Not confirmed
 
-- The network target's speed at 1 MHz; why file reads at the turbo go wrong (network reads did not, [NETSPEED](#netspeed), one run).
+- Why the turbo comes late after a start from the computer ([NETSPEED](#netspeed)); why file reads at the turbo go wrong (network reads did not, [NETSPEED](#netspeed), one run).
 - That a part of a network answer is the queue's 896 bytes (the queue is documented, the network's constant was not seen).
 - VICE's SwiftLink over TCP and its WiC64, for our use; the modem's real speed.
 - How Teletext64U draws a cell and what its proxy sends: its README says only what is given above.

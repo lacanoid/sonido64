@@ -441,5 +441,5 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 373 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
 | 374 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
 | 375 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 376 | NETSPEED | Test, Milliseconds, Bytes a second | 7 | [WWW64](WWW64.md#netspeed) |
+| 376 | NETSPEED | Test, At 1 MHz, B/s, With the turbo coming on midway, B/s | 7 | [WWW64](WWW64.md#netspeed) |
 | 377 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

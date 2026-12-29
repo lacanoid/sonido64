@@ -15,7 +15,8 @@ for l in open(os.path.join(R, 'build', 'netspeed.lbl')):
 
 class Ult(bytearray):
     """the memory, the Ultimate at $DF1C-$DF1F"""
-    def setup(self, packet, most, damage=False):
+    def setup(self, packet, most, damage=False, late=0):
+        self.late = late                     # the turbo comes only after so many readings of the clock
         self.packet, self.most, self.damage = packet, most, damage
         self.cmd, self.data, self.stat, self.parts, self.state = [], [], [], [], 0
         self.sock = self.th = None; self.files = {}; self.f = None; self.errs = []; self.reads = 0; self.raster = self.lines = 0
@@ -27,10 +28,10 @@ class Ult(bytearray):
             if a == 0xDF1E: return self.data.pop(0) if self.data else 0
             if a == 0xDF1F: return self.stat.pop(0) if self.stat else 0
             if a == 0xD012:                  # (a line lasts longer for a faster CPU)
-                self.lines += 1 if bytearray.__getitem__(self, 0xD031) == 15 else 24
+                self.lines += 1 if bytearray.__getitem__(self, 0xD031) == 15 and self.late <= 0 else 24
                 return self.lines // 72 & 255
             if a == 0xD011: self.raster += 1; return 0x80 if self.raster & 64 else 0
-            if a == 0xA2: self.raster += 1; return self.raster >> 6 & 255
+            if a == 0xA2: self.late -= 1; self.raster += 1; return self.raster >> 6 & 255
         return bytearray.__getitem__(self, a)
     def __setitem__(self, a, v):
         if type(a) is int:
@@ -118,6 +119,11 @@ def good(kw):
     return [('%s: %d results, all OK' % (kw, len(lines)), len(lines) in (7, 12) and all(l.endswith('OK') for l in lines), t),
             ('  no slip in the handshake', not u.errs, str(u.errs)),
             ('  the report sent', any(f.startswith('NETSPEED-') and b'LARGEST' in d for f, d in u.files.items()), str(u.files.keys()))]
+def late(kw):
+    t, u = run('192.168.1.20', late=60, **GOOD[0])
+    t2, u2 = run('192.168.1.20', late=10**9, **GOOD[0])
+    return [('a turbo that comes late: waited for', 'TURBO YES' in t and 'AT THE TURBO' in t, t),
+            ('none at all: NO, and left at 1 MHz', 'TURBO NO' in t2 and u2[0xD031] == 0, t2)]
 def wrong(kw):
     t, u = run('192.168.1.20', damage=True, **GOOD[0])
     return [('a wrong byte is seen', t.count('BAD') >= 3, t)]
@@ -131,7 +137,7 @@ if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
     bad = 0
     with ProcessPoolExecutor(3) as ex:
-        for j in [ex.submit(good, k) for k in GOOD] + [ex.submit(wrong, None), ex.submit(nobody, None)]:
+        for j in [ex.submit(good, k) for k in GOOD] + [ex.submit(wrong, None), ex.submit(late, None), ex.submit(nobody, None)]:
             for what, ok, more in j.result():
                 bad += not ok; print('ok   ' if ok else 'FAIL ', what, '' if ok and '-v' not in sys.argv else more, flush=True)
     print(bad, 'failed'); sys.exit(bad > 0)

@@ -25,7 +25,7 @@
         .include "release.inc"
 US_HAVEREL = 1
 
-.define NS_VERSION "0.01"
+.define NS_VERSION "0.03"
 NS_PORT  = 6464
 
 TBUF     = $2000                ; the test's bytes
@@ -103,7 +103,29 @@ start:  lda #<rep
         sta t0
         lda TB_REG              ;  what the register says)
         sta r0
-        jsr tb_find             ; the turbo: to be had? 1 MHz for now
+        lda TIME+2
+        sta t1
+@tb:    jsr tb_find             ; the turbo: to be had? 1 MHz for now
+        bcs @tbok               ; (just started from the computer the U64 may
+        ldy TB_REG              ;  not give it yet, 2026-12-29: asked again,
+        iny                     ;  about 4 seconds, if its register is there)
+        beq @tbno
+        tay
+        lda TIME+2
+        sec
+        sbc t1
+        cmp #240
+        tya
+        bcc @tb
+@tbno:  clc
+@tbok:  php
+        pha
+        lda TIME+2
+        sec
+        sbc t1
+        sta t1
+        pla
+        plp
         sta old_t
         bcc :+
         inc has_t
@@ -118,7 +140,10 @@ start:  lda #<rep
         say ", D031 "
         lda r0
         jsr hex2
-        say ")"
+        say ", $"
+        lda t1
+        jsr hex2
+        say " JIFFIES)"
         jsr crlf
         jsr crlf
         jsr t_start
@@ -700,6 +725,7 @@ old_t:   .res 1
 has_t:   .res 1
 turbo:   .res 1
 t0:      .res 1
+t1:      .res 1
 r0:      .res 1
 sopen:   .res 1
 sock:    .res 1
