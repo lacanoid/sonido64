@@ -149,7 +149,7 @@ ESTKEND = ESTK+$200
 SQLO   = SQT            ; (page-aligned)
 SQHI   = SQT+$300
 DIGB   = DPG+$200       ; pmag0's digits: registers 2 and 3 (nothing in them then)
-SH_ID  = 'A'          ; the shell's letter (KEEP's k_id; docs/SHELL.md)
+SH_ID  = 'J'          ; the shell's letter (KEEP's k_id; docs/SHELL.md)
 
 ; BASIC's ROM out (the RAM under it ours; nothing here calls BASIC)
 basout: LDA R6510

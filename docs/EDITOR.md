@@ -1,13 +1,13 @@
 # txed64, the text editor
 
-A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **txed64 0.41** (`txed/`, TXED64.R64 on the .d81 and the .d64): what is built comes first; the rest of this page is what we have decided and not built yet. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
+A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **txed64 0.45** (`txed/`, TXED64.R64 on the .d81 and the .d64): what is built comes first; the rest of this page is what we have decided and not built yet. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
 
 <img src="img/screens/txed64.png" alt="txed64 0.33: HELLO, a BASIC program, its long lines not wrapped" width="640">
 
 <a id="what-is-built-006"></a>
 ## What is built
 
-The TPA build: **the editor moves itself to the top of the TPA** ($7400-$9FFF: the code, about 10.4 KB; the file chooser under BASIC's ROM at $A000; its variables, buffers and tables at $C000-$C613, in EDITOR: not in the tape buffer, where the shells' launcher is when xdos64 is not loaded), and **the text is the BASIC program at $0801**, so it has $0801-$73FF (about 27.6 KB) and what the editor leaves behind is the program BASIC sees.
+The TPA build: **the editor moves itself to the top of the TPA** ($7400-$9FFF: the code, about 10.9 KB; the file chooser under BASIC's ROM at $A000; its variables, buffers and tables at $C000-$C644, in EDITOR: not in the tape buffer, where the shells' launcher is when xdos64 is not loaded), and **the text is the BASIC program at $0801**, so it has $0801-$73FF (about 27.6 KB) and what the editor leaves behind is the program BASIC sees.
 
 - `TXED64 ["]NAME["][,P|,S|,U] [/Dn]`, or from Minibench (EDIT). A PRG (or, without a type, a file starting with $01 $08) is a BASIC program: tokenized, its numbers shown, saved as a PRG. A SEQ or USR file is text: one line each (CR ends a line, LF is dropped, lines over 250 bytes are cut), numbers hidden, saved as its type (USR for a new one).
 - The cursor anywhere (CRSR keys, HOME the line's start, CLR the text's start, F3 / F5 a page); typing inserts; DEL; RETURN splits the line (BASIC: the new line numbered, the step as below); DEL at a line's start joins it to the line before; INST makes the next key go in as its code. Long lines wrap at 40 columns (39 while the scroll bar is shown), or (an option) each line stays one row and the screen scrolls sideways with the cursor.
@@ -165,7 +165,7 @@ As in [SYS.md](SYS.md):
 - **The type in the name**: `NOTES,S` opens or saves a SEQ file, `NOTES,U` a USR file, as the drive's own syntax, so both kinds can be worked with. Without one, saving makes USR, and opening tries the name as it is, then with `,U` (as KLING).
 - **Options as arguments**, as pip takes them, after the file's name: `/A` ASCII (cases swapped, LF line ends), `/T` tokenization on (loading text as a BASIC program, saving it spelled out), `/N` line numbers on (the columns shown, automatic numbering). Example: `TXED64 NOTES,S /A`.
 - On the drive the editor came from ($BA), with the error channel read after every command; a file that exists is scratched first, then saved.
-- **Through the file API** (release 0.81, [FILEAPI.md](FILEAPI.md)): reads and writes 256 bytes a call (`common/fbuf.inc`), xdos64's files library when it is there, else the stub (`common/fstub.inc`); that code (FCODE, 499 bytes) is copied to EDITOR after the variables ($C642) at the start, its block is EDITOR's last page ($CB00). Since 0.41 the chooser's directory too: `f_dir` through `common/fdir.inc` (`CH_FDIR`), the same listing, at 1 MHz only inside the calls.
+- **Through the file API** (release 0.81, [FILEAPI.md](FILEAPI.md)): reads and writes 256 bytes a call (`common/fbuf.inc`), xdos64's files library when it is there, else the stub (`common/fstub.inc`); that code (FCODE, 568 bytes) is copied to EDITOR after the variables ($C645) at the start, its block is EDITOR's last page ($CB00). Since 0.41 the chooser's directory too: `f_dir` through `common/fdir.inc` (`CH_FDIR`), the same listing, at 1 MHz only inside the calls.
 
 ## Memory
 
@@ -173,7 +173,7 @@ txed64 works with the RAM a plain C64 has, and the RAM under BASIC's ROM:
 
 | Where | What |
 | --- | --- |
-| $C000-$CBFF | TPA build: the variables, buffers and tables ($C000-$C641), the file API's code (FCODE) and its block ($CB00). Resident build: the editor (code, variables, the line buffer), 3 KB |
+| $C000-$CBFF | TPA build: the variables, buffers and tables ($C000-$C644), the file API's code (FCODE) and its block ($CB00). Resident build: the editor (code, variables, the line buffer), 3 KB |
 | $CC00-$CFFF | the core and the nucleus ([SYS.md](SYS.md), Resident and transient): not the editor's |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the TPA (see [SYS.md](SYS.md)). Resident build: the text from TXTTAB to VARTAB, then free. TPA build: the text from TXTTAB to VARTAB ($0801-$73FF at most), then the editor at $7400. Later, the undo log and the clipboard in the free part, from the top down |
 | $A000-$BFFF | TPA build: the file chooser, under BASIC's ROM |

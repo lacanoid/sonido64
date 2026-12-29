@@ -22,9 +22,9 @@ The window of [GUI.md](GUI.md#the-screen): the title bar with the close box, the
 
 - **The tests are INFO's**, shared in `common/`: `machine.inc` (the type bits, the speed), `detect.inc` (JiffyDOS, the REU), `sidfind.inc` (the SIDs), `video.inc` (the raster lines and the VDC: taken out of INFO for SYSINFO, INFO 0.11), `uci.inc` (the Ultimate's command interface). A drive's name is ISHOWSPEED's `drive_id`, grown to tell the kind (0.05; not shared: INFO and imon keep their one command each).
 - **Everything is found first, then drawn**: `detect` fills the variables (the drives last, the page already drawn), each tab draws from them, so switching tabs asks nothing again.
-- **Letters**: `+PNCEIDGKJ #T`. Not `H`: the SID's model is told by reading its oscillator a few cycles after it is started, which a faster CPU reads too soon, so SYSINFO wants 1 MHz (Minibench's TURBO AUTO gives it that). `D` as ISHOWSPEED: the `UI` sent to a drive that names itself no other way is a soft reset.
+- **Letters**: `+PNCEIDGKJH #TEI`. `H` though the SID's model is told by reading its oscillator a few cycles after it is started, which a faster CPU reads too soon: `common/sidfind.inc` turns the turbo off for its search. `D` as ISHOWSPEED: the `UI` sent to a drive that names itself no other way is a soft reset.
 - **The REU's free space**: `common/reufree.inc` (`reu_free`, shared: Bench's toolbar is to use it) counts from the EBR, in pages: every page of the REU, less the EBR's (the last), less each partition's, plus what is left of XDOS's partition after its next free page (the EBR's offset 5), less the known fixed areas no EBR records (MIDIPLAY's cache, 172 pages in bank 0, when MIDIPLAY would use it); KB = pages / 4, rounded down. Who writes where in the REU, and why this can be trusted: [XDOS.md, Who uses the REU](XDOS.md#who-uses-the-reu).
-- **Memory**: code to $1FFF, the font at $2000 and the pointer's sprite at $27C0, more code and the texts from $2800, the variables from $4400 (`cmds/sysinfo.cfg`, as ISHOWSPEED's). About 14 KB on disk.
+- **Memory**: code to $1FFF, the font at $2000 and the pointer's sprite at $27C0, more code and the texts from $2800, the variables from $4400 (`cmds/sysinfo.cfg`, as ISHOWSPEED's). About 15 KB on disk.
 
 ## Seen in VICE
 

@@ -31,10 +31,10 @@ A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`; for the C128'
 
 | Memory | |
 | --- | --- |
-| the runtime and the editor | $0801-$2950 |
-| SNOBOL | $2950-$7159 (regex 2.0 KB) |
+| the runtime and the editor | $0801-$2953 |
+| SNOBOL | $2953-$715C (regex 2.0 KB) |
 | variables, the two stacks | to $80EB |
-| the source, its code, the heap, up; the variables, down | $80EB-$BF00, 15,892 bytes |
+| the source, its code, the heap, up; the variables, down | $80EE-$BF00, 15,889 bytes |
 | LOAD's buffer | $B000-$BEFF (the variables go) |
 
 ## SNOBOL128

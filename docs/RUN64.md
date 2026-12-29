@@ -34,15 +34,15 @@ The disk's first file (what `LOAD"*",8,1` loads) becomes RUN64, small, instead o
 5. **The shell, by the launcher** (`common/launcher.inc` with `LAUNCH_ONLY`, as READ's EDIT): the launcher copied to the tape buffer, the name in BUF, `l_run`: loaded over RUN64 at $0801 and RUN, exactly as `LOAD` and `RUN` would (READY not hooked: Minibench starts as from BASIC, its REU copy and KEEP as always). The shell is `K2_SHELL`'s: 0 Bench (UBENCH, which runs on every C64, an Ultimate or not), 1 IMON, 2 CLI, 3 DESK, 4 CARDS (`DESK.R64`, `CARDS.R64`; quitting CARDS gives READY), 5 the one the boot sector names ([PREFERENCES.md](PREFERENCES.md#the-disks-own-shell): the diagnostics disk's CHECKLIST). **Unless `KP_NOCORE`** (LOAD XDOS64 AT START OFF; on by default): XDOS64 is run first (`KT_XTRIED` set, so Bench does not run it again: [PREFERENCES.md](PREFERENCES.md#the-systems-preferences-a-few-bytes-in-the-boot-sector)), READY hooked to the launcher, so when xdos64 ends the launcher loads the shell (`k_shname`) as after any program.
 
 
-**The CLI disk** (`build/cli.d81`, `disks/cli.disk`: for use with CLI, with the GUI's essentials and UBENCH) boots into CLI this way: its boot sector carries our preferences with `K2_SHELL` 2 (`tools/bootprefs.py`, the rest as RUN64 fills them). On it: PREFS, SYSINFO, CHECKLIST, the texts, HELP, BIN (with the C128 programs), TOOLS (READ, DISKUTIL), TESTS and SYSTEM (UBENCH and BENCH, xdos64, FBLINE); `UBENCH` at CLI's prompt starts Bench.
+**The CLI disk** (`build/cli.d81`, `disks/cli.disk`: for use with CLI, with the GUI's essentials and UBENCH) boots into CLI this way: its boot sector carries our preferences with `K2_SHELL` 2 (`tools/bootprefs.py`, the rest as RUN64 fills them). On it: PREFS, SYSINFO, the texts, HELP, BIN, PATCHES, the C128 programs, TOOLS (READ, DISKUTIL), DEMOS (PLANETS, RASTER) and SYSTEM (UBENCH and BENCH, xdos64, FBLINE); `UBENCH` at CLI's prompt starts Bench.
 
-Not yet: **the fast loader** (below); the capabilities kept; the shell's own name for `K2_SHELL` 3.
+Not yet: **the fast loader** (below); the capabilities kept.
 
 **`make DEV=1`**: RUN64's development build (`cmds/run64dev.inc`, 3.7 KB, 15 blocks) takes the [crash dump](XDOS.md#the-crash-dump-development-builds-only) and asks before saving it (`SAVE A CORE DUMP? Y/N`, no after 10 s); its line says `RUN64 0.84 DEV`.
 
 ## When it does not boot
 
-Every disk's boot sector carries the tiny preferences, its shell among them (`tools/bootprefs.py`: Bench on the main disks, MIDI and languages; CLI on the CLI disk; since 0.73), and RUN64 takes them at each boot, so a shell left in KEEP by another disk does not carry over.
+Every disk's boot sector carries the tiny preferences, its shell among them (`tools/bootprefs.py`: Bench on the main disks, MIDI and languages; CLI on the CLI disk, CHECKLIST on the diagnostics disk; since 0.73), and RUN64 takes them at each boot, so a shell left in KEEP by another disk does not carry over.
 
 RUN64 must say why it does not boot, not just drop back to BASIC. One case: **KEEP outlives a reset**, so the shell the CLI disk chose (CLI) was still the shell when the MIDI disk, which has only UBENCH, was booted next: both of the launcher's tries failed and READY came under RUN64's line.
 

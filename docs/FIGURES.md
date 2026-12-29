@@ -32,7 +32,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 24 | [A command line in BUF, and COUNT](img/diagrams/shell_args.svg) | [SHELL](SHELL.md#arguments), Arguments |
 | 25 | [Running a program from Minibench and coming back: a sequence diagram](img/diagrams/running_seq.svg) | [RUNNING](RUNNING.md#coming-back), Coming back |
 | 26 | [A line typed in CLI, from RETURN to the next prompt](img/diagrams/cli_command.svg) | [CLI](CLI.md#cli), CLI |
-| 27 | [How imon finds what a typed line runs](img/diagrams/commands_lookup.svg) | [COMMANDS](COMMANDS.md#commands-planned), Commands (planned) |
+| 27 | [How imon finds what a typed line runs](img/diagrams/commands_lookup.svg) | [COMMANDS](COMMANDS.md#commands), Commands |
 | 28 | [A file spec, and an assign](img/diagrams/commands_spec.svg) | [COMMANDS](COMMANDS.md#file-specs-and-assigns), File specs and assigns |
 | 29 | [Suspending a program to the REU, and going on with it](img/diagrams/suspend_resume.svg) | [SUSPEND](SUSPEND.md#what-it-is), What it is |
 | 30 | [The screen as one window](img/diagrams/gui_window.svg) | [GUI](GUI.md#the-screen), The screen |
@@ -68,7 +68,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 60 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 61 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (388)
+## Tables (389)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -80,7 +80,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
 | 7 | The programs | Program, Status, Next | 28 | [ROADMAP](ROADMAP.md#the-programs) |
 | 8 | The programs | Program, Status, Next | 14 | [ROADMAP](ROADMAP.md#the-programs) |
-| 9 | Three main disks (built in 0.76; the user, 2026-12-18) | Disk, For, Format, On it, Free (0.83) | 3 | [ROADMAP](ROADMAP.md#three-main-disks-built-in-076-the-user-2026-12-18) |
+| 9 | Three main disks (built in 0.76; the user, 2026-12-18) | Disk, For, Format, On it | 3 | [ROADMAP](ROADMAP.md#three-main-disks-built-in-076-the-user-2026-12-18) |
 | 10 | The core (xdos64) | Item, Status, Notes | 10 | [ROADMAP](ROADMAP.md#the-core-xdos64) |
 | 11 | The REU | Item, Status, Notes | 8 | [ROADMAP](ROADMAP.md#the-reu) |
 | 12 | Shells, commands and files | Item, Status, Notes | 9 | [ROADMAP](ROADMAP.md#shells-commands-and-files) |
@@ -97,7 +97,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 23 | Loading, and the cache (0.10) | 0.09, 0.10 | 4 | [MIDI](MIDI.md#loading-and-the-cache-010) |
 | 24 | Examples on the disk | File, What it shows, Length, Size | 6 | [MIDI](MIDI.md#examples-on-the-disk) |
 | 25 | Examples on the disk | File, Piece, Bars, Notes at once, Size | 1 | [MIDI](MIDI.md#examples-on-the-disk) |
-| 26 | The test disk | File, What | 10 | [MIDI](MIDI.md#the-test-disk) |
+| 26 | The test disk | File, What | 11 | [MIDI](MIDI.md#the-test-disk) |
 | 27 | ELECTRO: our own, in the spirit of Jarre and Kraftwerk | File, Like, Length, What | 5 | [MIDI](MIDI.md#electro-our-own-in-the-spirit-of-jarre-and-kraftwerk) |
 | 28 | Its parts, and what they share | Part, From | 5 | [MIDI](MIDI.md#its-parts-and-what-they-share) |
 | 29 | Keys and the mouse | Key, Does | 12 | [KLANG](KLANG.md#keys-and-the-mouse) |
@@ -194,7 +194,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 120 | The tabs | Tab (C= +), Does | 6 | [NETUTIL](NETUTIL.md#the-tabs) |
 | 121 | The format | Word, Entry, Then, Does | 10 | [RASTER](RASTER.md#the-format) |
 | 122 | Use | Key, What it does | 17 | [MINIBENCH](MINIBENCH.md#use) |
-| 123 | The disks' folders | Where, sonido64.d81, plain.d64 | 10 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
+| 123 | The disks' folders | Where, sonido64.d81, plain.d64 | 13 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
 | 124 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
 | 125 | Using it |  | 13 | [DESK](DESK.md#using-it) |
 | 126 | Icons |  | 7 | [DESK](DESK.md#icons) |
@@ -214,7 +214,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 140 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 14 | [COMMANDS](COMMANDS.md#command-sets) |
 | 141 | File specs and assigns | Device, Meaning, Path | 5 | [COMMANDS](COMMANDS.md#file-specs-and-assigns) |
 | 142 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
-| 143 | KICK64, the boot cartridge (built) | Key | 10 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 143 | KICK64, the boot cartridge (built) | Key | 11 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
 | 144 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
 | 145 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
 | 146 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
@@ -307,14 +307,14 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 233 | Lines, frames, windows | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 12 | [GLYPHS](GLYPHS.md#lines-frames-windows) |
 | 234 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 6 | [GLYPHS](GLYPHS.md#fills) |
 | 235 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 16 | [GLYPHS](GLYPHS.md#objects-and-text) |
-| 236 | Our own glyphs | Program, Code, Name, What it is, Replaces, Picture, Source | 38 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
+| 236 | Our own glyphs | Program, Code, Name, What it is, Replaces, Picture, Source | 39 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
 | 237 | Our own glyphs | Program, Its font, Free | 7 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
 | 238 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
 | 239 | Where | Memory, What | 10 | [CONSOLE](CONSOLE.md#where) |
 | 240 | SCREEN MOUSE | Memory, What | 3 | [CONSOLE](CONSOLE.md#screen-mouse) |
 | 241 | Mouse events through the keyboard | Code, Event | 4 | [CONSOLE](CONSOLE.md#mouse-events-through-the-keyboard) |
 | 242 | The line format: REMX | Byte, What | 4 | [RESOURCES](RESOURCES.md#the-line-format-remx) |
-| 243 | What is kept as resources | Resource, What, Where it is described | 7 | [RESOURCES](RESOURCES.md#what-is-kept-as-resources) |
+| 243 | What is kept as resources | Resource, What, Where it is described | 8 | [RESOURCES](RESOURCES.md#what-is-kept-as-resources) |
 | 244 | Program files (.APP) | First character, The line, Example | 11 | [RESOURCES](RESOURCES.md#program-files-app) |
 | 245 | Finding a resource by its number | Lines, A group (example) | 4 | [RESOURCES](RESOURCES.md#finding-a-resource-by-its-number) |
 | 246 | Binary data as text: base32 | Data, Bytes, Base32 | 4 | [RESOURCES](RESOURCES.md#binary-data-as-text-base32) |
@@ -331,7 +331,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 257 | Memory | FORTH, C64, C128 mode | 4 | [LANGUAGES](LANGUAGES.md#memory) |
 | 258 | Our own extras | Extra, FORTRAN, COBOL, APL | 37 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
 | 259 | Against their standards | FORTRAN 66 / IV, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 260 | Against their standards | COBOL-74, ours, notes | 15 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 260 | Against their standards | COBOL-74, ours, notes | 16 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 261 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
 | 262 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
 | 263 | Compared with the IBM 1401's | IBM 1401 (1959), ours (C64) | 6 | [LANGUAGES](LANGUAGES.md#compared-with-the-ibm-1401s) |
@@ -361,102 +361,103 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 287 | Memory (guesses) | C64 | 6 | [SNOBOL](SNOBOL.md#memory-guesses) |
 | 288 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 12 | [SNOBOL](SNOBOL.md#decisions-the-user-2026-12-19-take-both) |
 | 289 | In order | Step, What, Size | 5 | [SNOBOL](SNOBOL.md#in-order) |
-| 290 | How it works | C64 (guesses; SNOBOL's came out half as big again as guessed) | 3 | [PROLOG](PROLOG.md#how-it-works) |
-| 291 | Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended) | Question, Decided | 9 | [PROLOG](PROLOG.md#decisions-the-user-2026-12-28-then-start-on-prolog-step-1-the-choices-as-recommended) |
-| 292 | In order | Step, What, Size | 4 | [PROLOG](PROLOG.md#in-order) |
-| 293 | The flavour | Turbo Assembler, ca65, MASM64 | 11 | [ASSEMBLER](ASSEMBLER.md#the-flavour) |
-| 294 | Memory |  | 4 | [ASSEMBLER](ASSEMBLER.md#memory) |
-| 295 | Steps | Step, What | 4 | [ASSEMBLER](ASSEMBLER.md#steps) |
-| 296 | Decided (the user, 2026-12-27) |  | 4 | [ASSEMBLER](ASSEMBLER.md#decided-the-user-2026-12-27) |
-| 297 | Tables of names |  | 4 | [NAMES](NAMES.md#tables-of-names) |
-| 298 | The format, version 1 | Bytes | 6 | [NAMES](NAMES.md#the-format-version-1) |
-| 299 | The format, version 1 | Kind | 8 | [NAMES](NAMES.md#the-format-version-1) |
-| 300 | How | Memory, What | 5 | [FORTRAN](FORTRAN.md#how) |
-| 301 | How | 1000 times `S = S + X*1.5 - X/3, Jiffies (PAL, VICE) | 2 | [FORTRAN](FORTRAN.md#how) |
-| 302 | Still to do | Step, What | 2 | [FORTRAN](FORTRAN.md#still-to-do) |
-| 303 | Tried: the speed | BASIC, as designed, with the two below, times as fast | 8 | [CBASIC](CBASIC.md#tried-the-speed) |
-| 304 | Tried: the speed | BASIC, CBASIC, times as fast | 3 | [CBASIC](CBASIC.md#tried-the-speed) |
-| 305 | Directives | Directive, Here | 7 | [CBASIC](CBASIC.md#directives) |
-| 306 | The BASIC ROM | For, Routines, In rom.inc | 5 | [CBASIC](CBASIC.md#the-basic-rom) |
-| 307 | Our own extras | Now, with POKE and PEEK, Proposed | 6 | [CBASIC](CBASIC.md#our-own-extras) |
-| 308 | Steps | Step, What, Shown by | 7 | [CBASIC](CBASIC.md#steps) |
-| 309 | To decide | Question, Proposed | 3 | [CBASIC](CBASIC.md#to-decide) |
-| 310 | Waiting for a decision | Question, Proposal, Where | 11 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
-| 311 | Chosen while building, to confirm | Choice, Made, Where | 4 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
-| 312 | Where partitions live | Drive, Partitions, Directories, Names, Free blocks | 4 | [PARTITIONS](PARTITIONS.md#where-partitions-live) |
-| 313 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
-| 314 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | Way, Bytes, Cycles, Time | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
-| 315 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | In memory, the same 98 entries, Bytes | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
-| 316 | The format: the listing as LOAD"$" gives it | Byte, Bit, Name, What, Set by | 8 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
-| 317 | The format: the listing as LOAD"$" gives it | Where, Free bits, Cost | 5 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
-| 318 | The module: `common/dirlist.inc` | Routine, What, Bytes (estimate) | 8 | [DIRLIST](DIRLIST.md#the-module-commondirlistinc) |
-| 319 | The list view: `common/listview.inc` | Input, Does | 10 | [DIRLIST](DIRLIST.md#the-list-view-commonlistviewinc) |
-| 320 | Each program on it | Program, Uses, Room for `DL_BUF, Gains, Bytes | 7 | [DIRLIST](DIRLIST.md#each-program-on-it) |
-| 321 | The order of work | Step, What, Risk | 5 | [DIRLIST](DIRLIST.md#the-order-of-work) |
-| 322 | BUILD: the Makefile and the disks' manifests | Manifest, Image, On the Ultimate | 3 | [BUILD](BUILD.md#build-the-makefile-and-the-disks-manifests) |
-| 323 | Options | Option, What, Standard | 11 | [BUILD](BUILD.md#options) |
-| 324 | The budget: a frame | PAL, NTSC | 4 | [SPEED](SPEED.md#the-budget-a-frame) |
-| 325 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
-| 326 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
-| 327 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 9 | [SPEED](SPEED.md#loading-a-whole-file-load) |
-| 328 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
-| 329 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
-| 330 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
-| 331 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
-| 332 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
-| 333 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
-| 334 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
-| 335 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
-| 336 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
-| 337 | It is probably not a crash | What you see, What it is, What to do | 5 | [VICE](VICE.md#it-is-probably-not-a-crash) |
-| 338 | Fast or exact drives | Options, For | 2 | [VICE](VICE.md#fast-or-exact-drives) |
-| 339 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 340 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 42 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
-| 341 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
-| 342 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 343 | Modules | Routine, Bytes, For, What it does | 38 | [SIZES](SIZES.md#modules) |
-| 344 | Modules | Routine, Bytes, For, What it does | 85 | [SIZES](SIZES.md#modules) |
-| 345 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
-| 346 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
-| 347 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
-| 348 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 349 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 350 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 351 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
-| 352 | By program | Program, Routines, Zero page and low RAM | 52 | [ROM](ROM.md#by-program) |
-| 353 | Memory (guesses, C64, at step 4's size) |  | 4 | [ALJABR64](ALJABR64.md#memory-guesses-c64-at-step-4s-size) |
-| 354 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
-| 355 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
-| 356 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
-| 357 | What goes wrong in assembler | An example, What would have stopped it | 6 | [CLAY64](CLAY64.md#what-goes-wrong-in-assembler) |
-| 358 | Libraries (proposed, not built) | Library, Who has it now, who would use it | 3 | [CLAY64](CLAY64.md#libraries-proposed-not-built) |
-| 359 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
-| 360 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
-| 361 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
-| 362 | To decide | Question, Recommended | 4 | [CLAY64](CLAY64.md#to-decide) |
-| 363 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 364 | Its third-party programs, and ours | There, What it is, Ours | 14 | [FROM-RUN64](FROM-RUN64.md#its-third-party-programs-and-ours) |
-| 365 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 366 | Read before you need it | When you, Read | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#read-before-you-need-it) |
-| 367 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
-| 368 | The command | Form, Does | 8 | [PATCH64](PATCH64.md#the-command) |
-| 369 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
-| 370 | The first patch files | File, Changes | 9 | [PATCH64](PATCH64.md#the-first-patch-files) |
-| 371 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
-| 372 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 373 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 374 | It does not answer | What you see, What it is, What to do | 4 | [U64](U64.md#it-does-not-answer) |
-| 375 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
-| 376 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
-| 377 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
-| 378 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
-| 379 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
-| 380 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
-| 381 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
-| 382 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
-| 383 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
-| 384 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
-| 385 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
-| 386 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 387 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
-| 388 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |
+| 290 | To decide | Proposed | 4 | [PANELS](PANELS.md#to-decide) |
+| 291 | How it works | C64 (guesses; SNOBOL's came out half as big again as guessed) | 3 | [PROLOG](PROLOG.md#how-it-works) |
+| 292 | Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended) | Question, Decided | 9 | [PROLOG](PROLOG.md#decisions-the-user-2026-12-28-then-start-on-prolog-step-1-the-choices-as-recommended) |
+| 293 | In order | Step, What, Size | 4 | [PROLOG](PROLOG.md#in-order) |
+| 294 | The flavour | Turbo Assembler, ca65, MASM64 | 11 | [ASSEMBLER](ASSEMBLER.md#the-flavour) |
+| 295 | Memory |  | 4 | [ASSEMBLER](ASSEMBLER.md#memory) |
+| 296 | Steps | Step, What | 4 | [ASSEMBLER](ASSEMBLER.md#steps) |
+| 297 | Decided (the user, 2026-12-27) |  | 4 | [ASSEMBLER](ASSEMBLER.md#decided-the-user-2026-12-27) |
+| 298 | Tables of names |  | 4 | [NAMES](NAMES.md#tables-of-names) |
+| 299 | The format, version 1 | Bytes | 6 | [NAMES](NAMES.md#the-format-version-1) |
+| 300 | The format, version 1 | Kind | 8 | [NAMES](NAMES.md#the-format-version-1) |
+| 301 | How | Memory, What | 5 | [FORTRAN](FORTRAN.md#how) |
+| 302 | How | 1000 times `S = S + X*1.5 - X/3, Jiffies (PAL, VICE) | 2 | [FORTRAN](FORTRAN.md#how) |
+| 303 | Still to do | Step, What | 2 | [FORTRAN](FORTRAN.md#still-to-do) |
+| 304 | Tried: the speed | BASIC, as designed, with the two below, times as fast | 8 | [CBASIC](CBASIC.md#tried-the-speed) |
+| 305 | Tried: the speed | BASIC, CBASIC, times as fast | 3 | [CBASIC](CBASIC.md#tried-the-speed) |
+| 306 | Directives | Directive, Here | 7 | [CBASIC](CBASIC.md#directives) |
+| 307 | The BASIC ROM | For, Routines, In rom.inc | 5 | [CBASIC](CBASIC.md#the-basic-rom) |
+| 308 | Our own extras | Now, with POKE and PEEK, Proposed | 6 | [CBASIC](CBASIC.md#our-own-extras) |
+| 309 | Steps | Step, What, Shown by | 7 | [CBASIC](CBASIC.md#steps) |
+| 310 | To decide | Question, Proposed | 3 | [CBASIC](CBASIC.md#to-decide) |
+| 311 | Waiting for a decision | Question, Proposal, Where | 11 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
+| 312 | Chosen while building, to confirm | Choice, Made, Where | 4 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
+| 313 | Where partitions live | Drive, Partitions, Directories, Names, Free blocks | 4 | [PARTITIONS](PARTITIONS.md#where-partitions-live) |
+| 314 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
+| 315 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | Way, Bytes, Cycles, Time | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
+| 316 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | In memory, the same 98 entries, Bytes | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
+| 317 | The format: the listing as LOAD"$" gives it | Byte, Bit, Name, What, Set by | 8 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
+| 318 | The format: the listing as LOAD"$" gives it | Where, Free bits, Cost | 5 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
+| 319 | The module: `common/dirlist.inc` | Routine, What, Bytes (estimate) | 8 | [DIRLIST](DIRLIST.md#the-module-commondirlistinc) |
+| 320 | The list view: `common/listview.inc` | Input, Does | 10 | [DIRLIST](DIRLIST.md#the-list-view-commonlistviewinc) |
+| 321 | Each program on it | Program, Uses, Room for `DL_BUF, Gains, Bytes | 7 | [DIRLIST](DIRLIST.md#each-program-on-it) |
+| 322 | The order of work | Step, What, Risk | 5 | [DIRLIST](DIRLIST.md#the-order-of-work) |
+| 323 | BUILD: the Makefile and the disks' manifests | Manifest, Image, On the Ultimate | 3 | [BUILD](BUILD.md#build-the-makefile-and-the-disks-manifests) |
+| 324 | Options | Option, What, Standard | 11 | [BUILD](BUILD.md#options) |
+| 325 | The budget: a frame | PAL, NTSC | 4 | [SPEED](SPEED.md#the-budget-a-frame) |
+| 326 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
+| 327 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
+| 328 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 9 | [SPEED](SPEED.md#loading-a-whole-file-load) |
+| 329 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
+| 330 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
+| 331 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
+| 332 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
+| 333 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
+| 334 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
+| 335 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
+| 336 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
+| 337 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
+| 338 | It is probably not a crash | What you see, What it is, What to do | 5 | [VICE](VICE.md#it-is-probably-not-a-crash) |
+| 339 | Fast or exact drives | Options, For | 2 | [VICE](VICE.md#fast-or-exact-drives) |
+| 340 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
+| 341 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 42 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 342 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
+| 343 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
+| 344 | Modules | Routine, Bytes, For, What it does | 38 | [SIZES](SIZES.md#modules) |
+| 345 | Modules | Routine, Bytes, For, What it does | 85 | [SIZES](SIZES.md#modules) |
+| 346 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
+| 347 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
+| 348 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
+| 349 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 350 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 351 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 352 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
+| 353 | By program | Program, Routines, Zero page and low RAM | 52 | [ROM](ROM.md#by-program) |
+| 354 | Memory (guesses, C64, at step 4's size) |  | 4 | [ALJABR64](ALJABR64.md#memory-guesses-c64-at-step-4s-size) |
+| 355 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
+| 356 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
+| 357 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
+| 358 | What goes wrong in assembler | An example, What would have stopped it | 6 | [CLAY64](CLAY64.md#what-goes-wrong-in-assembler) |
+| 359 | Libraries (proposed, not built) | Library, Who has it now, who would use it | 3 | [CLAY64](CLAY64.md#libraries-proposed-not-built) |
+| 360 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
+| 361 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
+| 362 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
+| 363 | To decide | Question, Recommended | 4 | [CLAY64](CLAY64.md#to-decide) |
+| 364 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 365 | Its third-party programs, and ours | There, What it is, Ours | 14 | [FROM-RUN64](FROM-RUN64.md#its-third-party-programs-and-ours) |
+| 366 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 367 | Read before you need it | When you, Read | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#read-before-you-need-it) |
+| 368 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
+| 369 | The command | Form, Does | 8 | [PATCH64](PATCH64.md#the-command) |
+| 370 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
+| 371 | The first patch files | File, Changes | 9 | [PATCH64](PATCH64.md#the-first-patch-files) |
+| 372 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
+| 373 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
+| 374 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 375 | It does not answer | What you see, What it is, What to do | 4 | [U64](U64.md#it-does-not-answer) |
+| 376 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
+| 377 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
+| 378 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
+| 379 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
+| 380 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
+| 381 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
+| 382 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
+| 383 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
+| 384 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
+| 385 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
+| 386 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
+| 387 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
+| 388 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
+| 389 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

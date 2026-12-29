@@ -2,16 +2,16 @@
 
 **Documentation: [lacanoid.github.io/sonido64](https://lacanoid.github.io/sonido64/)** (the `docs/` folder, formatted)
 
-**run64** is a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): a core (**xdos64**), shells to start programs from and come back to (**Minibench**, a file list with the mouse; **imon** and **amon**, command lines that improve on the first run64's kmon64), commands (INFO, CHOOSE, ALARM CLOCK, PLANETS, ...) and apps, all with one interface and on one disk. On a plain C64 with a 1541, with an REU, or on an Ultimate 64.
+**run64** is a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64): a core (**xdos64**), shells to start programs from and come back to (**Minibench**, a file list with the mouse; **imon** and **CLI**, command lines that improve on the first run64's kmon64), commands (INFO, CHOOSE, ALARM CLOCK, PLANETS, ...) and apps, all with one interface and on one disk. On a plain C64 with a 1541, with an REU, or on an Ultimate 64.
 
-It began as **Sonido64**, the sound effect editor (now **KLING**), still its first app and its example program (a whole program on the system's conventions: the interface, the mouse, files, sounds): it edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is, and loads and saves them on disk. The other app is **txed64**, the text and BASIC editor.
+It began as **Sonido64**, the sound effect editor (now **KLING**), still its first app and its example program (a whole program on the system's conventions: the interface, the mouse, files, sounds): it edits tables of SID sound effects (12 bytes per effect: voice, waveform, pitch, slide, length, envelope, pulse width, loop, chain), plays them on the real SID through a small sound driver that a game can use as it is, and loads and saves them on disk. Another app is **txed64**, the text and BASIC editor.
 
 - What it does: [docs/SPEC.md](docs/SPEC.md)
 - Notes for Claude Code: [CLAUDE.md](CLAUDE.md)
 - The built-in effects, the table KLING starts with: [data/tables/game.s](data/tables/game.s)
 - The web editor it is based on (open in a browser): [reference/web-editor/sound_editor.html](reference/web-editor/sound_editor.html)
 - The font, chars14_mac (a freeware Mac-style interface set): [docs/FONT.md](docs/FONT.md)
-- imon, the command-line shell, and how arguments are passed: [docs/SHELL.md](docs/SHELL.md)
+- imon and CLI, the command-line shells: [docs/CLI.md](docs/CLI.md); how arguments are passed: [docs/SHELL.md](docs/SHELL.md)
 - Minibench (mb64): [docs/MINIBENCH.md](docs/MINIBENCH.md); how it runs programs and what they must do to come back: [docs/RUNNING.md](docs/RUNNING.md)
 - User interface abstractions, shared by all our programs: [docs/GUI.md](docs/GUI.md); system abstractions (ROM, memory, files and drives): [docs/SYS.md](docs/SYS.md); shells and running programs: [docs/SHELL.md](docs/SHELL.md)
 - The text and BASIC editor, txed64: [docs/EDITOR.md](docs/EDITOR.md)
@@ -32,8 +32,8 @@ Needs the cc65 suite (`ca65`, `ld65`), VICE's `c1541` and Python 3 (`tools/fxtab
 make          # the list of what can be made
 make config   # the options, in a menu
 make all      # every program (build/*.prg) and the disks: build/sonido64.d81 (1581), build/plain.d64, build/c128.d81; what is on each: docs/BUILD.md
-make d81      # the disk only
-make u64      # the .d81s copied by FTP to an Ultimate 64's /SD/RUN64 (U64_HOST=...), to mount from its menu (make u64-run: the main .d81 also mounted on drive A and run)
+make d81      # the main disk only
+make u64      # every disk and KICK64 copied by FTP to an Ultimate 64's /SD/RUN64 (U64_HOST=...), to mount from its menu (make u64-run: the main .d81 also mounted on drive A and run)
 make u64watch # stays running: the results sent from the C64 (CHECKLIST's SEND) fetched from the Ultimate's /SD/RUN64/RESULTS by FTP into build/results/ and read, as they arrive (U64_HOST=...; Ctrl-C stops it; make u64get: once) (docs/CHECKLIST.md)
 make prebuilt # copy the PRG to prebuilt/
 make run      # KLING in VICE (x64sc, PAL); make run-ntsc for NTSC; make run-mb the .d81
@@ -123,6 +123,14 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- DEEPNOTE 0.15
+- UILAB 0.30:  WIDGETS (W, or its button on CONTROLS): the controls the sound programs use on one page, with a sound: slider with a knob, waves two ways, a number, drawbars, voices, PLAY, picking with the hand
+- EVOLUTION.md
+- Fixed: CARDS' lessons page (F5) left out the last lesson, SKETCHPAD, and kept 40 scores for 41 lessons
+- ALJABR64 and CLI had the same letter in KEEP, so ALJABR64 could take CLI's mark for its own (started from BASIC after CLI)
+- The documentation checked against the programs
+- The CLAY64 programs (ASSIGN's trial, the benchmarks, PROLOG) are commented throughout, the same code
+- Written down, not built: PANELS.md, describing a program's screen as a list of controls in CLAY64
 - HARMONIC is now HARMONIX
 - One folder:  INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` (INSTALL.md)
 - INSTALLER finds the image of the disk it was started from

@@ -18,7 +18,7 @@ This page is what every shell shares; imon and CLI, the command-line shells, are
 | DESK | a desktop of icons, for starting programs only: pages of icons, moved about ([DESK.md](DESK.md)) | built |
 | CHECKLIST | a checklist that runs the program an item is about (`    ^NAME ARGS` lines) and comes back to the same item ([CHECKLIST.md](CHECKLIST.md#running-programs-checklist-as-a-shell)) | built |
 | imon, CLI | command-line shells in the manner of run64's kmon64: type a program's name and its arguments, see how it ended; CLI with defined commands ([CLI.md](CLI.md)) | built |
-| FORTRAN, COBOL, APL, CBASIC, SNOBOL | the languages ([LANGUAGES.md](LANGUAGES.md#as-shells)): `RUN "NAME"` (APL `)RUN NAME`) runs a program and comes back to the editor, the source kept; shell ids F, O, L, B, N; EXIT puts back the shell that started them | built (0.14) |
+| FORTRAN, COBOL, APL, CBASIC, SNOBOL | the languages ([LANGUAGES.md](LANGUAGES.md#as-shells)): `RUN "NAME"` (APL `)RUN NAME`) runs a program and comes back to the editor, the source kept; shell ids F, O, L, B, N (MASM64 S, PROLOG Y, FORTH H, XBASE X, ALJABR64 J); EXIT puts back the shell that started them | built (0.14) |
 | Minibench, small and large | Minibench may split into a smaller version (the list and running) and a larger one (more file handling, the editor's EDIT, ...) | an idea |
 
 All of them use the same launcher and the same rules, so a program written for one runs from any of them, and from run64's loader.

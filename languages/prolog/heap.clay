@@ -35,6 +35,7 @@ LEFT: byte              # USED: the cells keep their mark still
 
 def mark(q: ptr, n: byte):
     """the n cells at q, and all they lead to"""
+    # a cell once marked is not looked into again, so rings end too
     sp: byte = 0
     while True:
         t: byte = q[0]
@@ -43,6 +44,7 @@ def mark(q: ptr, n: byte):
             LIVE += 3
             if t == REF or t >= STR and t <= ENV:
                 p: ptr = word(q[1], q[2])
+                # how many cells it leads to
                 k: byte = 1
                 if t == STR:
                     k = (p[0] & 31) + 1
@@ -52,9 +54,11 @@ def mark(q: ptr, n: byte):
                     if p == 0:
                         k = 0
                     else:
+                        # ENV, FUN, RAW, then the variables
                         k = (p[3] & 31) + 3
                 if k != 0:
                     if n > 1:
+                        # no room to remember the rest: mended() finds it later
                         if sp > 117:
                             GMISS = 1
                         else:
@@ -88,6 +92,8 @@ def leads(q: ptr) -> bool:
 
 def thread(q: ptr):
     """q's cell hangs itself on DEST, the one it leads to"""
+    # DEST's own bytes move into q, and DEST points to q: one link more in its chain.
+    # The kind of q's cell goes along, for the way back
     p: ptr = DEST
     t: byte = q[0] & 0x3F
     q[0] = p[0]
@@ -101,6 +107,7 @@ def thread(q: ptr):
 def unthread(p: ptr, to: word):
     """all that hang on p lead to `to`"""
     while p[0] & CHAIN != 0:
+        # the reverse of thread: q's kind back, its address the new one
         t: byte = p[0] & 0x3F
         q: ptr = word(p[1], p[2])
         p[0] = q[0]
@@ -111,7 +118,7 @@ def unthread(p: ptr, to: word):
         q[2] = to.hi
 
 
-RW: byte
+RW: byte                                # what root() does: 0 mark, 1 hang, 2 take the marks off
 
 
 def root(q: ptr, n: byte):
@@ -130,6 +137,7 @@ def root(q: ptr, n: byte):
 
 
 def roots(w: byte):
+    """root() for all that is outside the heap: E, CE, the values, choices, notes"""
     RW = w
     root(addr(RE), 1)
     root(addr(RC), 1)
@@ -137,6 +145,7 @@ def roots(w: byte):
     c: ptr = B
     while c != BTOP:
         if w == 0:
+            # (not the height B_H: it alone keeps no cell alive; heights() sees to it)
             root(c + B_E, c[B_N] + 1)
         else:
             root(c + B_H, c[B_N] + 2)
@@ -176,6 +185,7 @@ def heights():
 
 def collect():
     """only what E, CE, the values, the choices and the notes lead to stays"""
+    # E and CE as cells, so that they are treated like all the others
     GCS += 1
     RE[0] = ENV
     RE[1] = E.lo
@@ -185,6 +195,7 @@ def collect():
     RC[2] = CE.hi
     GMISS = 0
     LIVE = 0
+    # 1. mark what is in use
     roots(0)
     while mended():
         pass
@@ -192,6 +203,7 @@ def collect():
     LIVE += 3
     heights()
     H += 3
+    # 2. what is outside hangs itself on its cells; then down and up through the heap
     LEFT = USED
     roots(1)
     q: ptr = H                              # down: what points down is told where it goes
@@ -214,6 +226,7 @@ def collect():
                 thread(to)
             to += 3
         q += 3
+    # 3. the new top; the marks off, E and CE back
     H = to - 3
     roots(2)
     E = word(RE[1], RE[2])

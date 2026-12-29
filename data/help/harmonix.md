@@ -33,6 +33,6 @@ Left the flues, from 16' (an octave below) to 1' (three above); right the solo s
 
 ## To play with
 
-In MUSIC: ORBIT, MACHINE, CRYSTAL, NEON, SIGNAL, TIDES, PULSAR, COMET. C= + `O` opens one, C= + `P` plays it; play along, C= + `1` to `0` change what is what.
+In MUSIC: ORBIT, MACHINE, CRYSTAL, NEON, SIGNAL, TIDES, PULSAR, COMET, and songs in the styles of ARABIC, BALKAN, BREAKBEAT, GIGUE, REGGAE and WALTZ. C= + `O` opens one, C= + `P` plays it; play along, C= + `1` to `0` change what is what.
 
 [All the help](HELP.MD)

@@ -621,8 +621,8 @@ The user's words, taken out of the pages they shaped when the docs were made sho
 
 ## SNOBOL.md
 
-- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](SNOBOL.md#snobol-a-language-for-text-with-patterns-a-design): "SNOBOL with regex might be interesting as well"
-- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](SNOBOL.md#snobol-a-language-for-text-with-patterns-a-design): "Yes, draft SNOBOL"
+- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](SNOBOL.md): "SNOBOL with regex might be interesting as well"
+- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](SNOBOL.md): "Yes, draft SNOBOL"
 
 ## C128.md
 

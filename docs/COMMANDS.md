@@ -1,8 +1,8 @@
-# Commands (planned)
+# Commands
 
 The commands typed in a shell (imon): those **internal** to the shell, those **defined** in a text file, and the **assigns**, the device names before `:` in a file name. Pages for single parts (a command set, a command program) are linked from here as they are written.
 
-Now imon has its internal commands and runs any other word as a program of that name on the current drive ([CLI.md](CLI.md#imon)). **CLI** ([CLI.md](CLI.md#cli)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Batch files are built (CLI 0.20, [below](#batch-files)), and assigns (0.83: xdos64's table, the ASSIGN command, names through the file API: [FILEAPI.md](FILEAPI.md#as-built-083-step-4)); `C:`, search paths, arguments by type and the requirement checks are designed, not built.
+Now imon has its internal commands and runs any other word as a program of that name on the current drive ([CLI.md](CLI.md#imon)). **CLI** ([CLI.md](CLI.md#cli)) has the defined commands: they are the command lines of its program file `CLI.APP` ([RESOURCES.md](RESOURCES.md#program-files-app)), with a built-in AmigaDOS set when it is not there. Batch files are built (CLI 0.20, [below](#batch-files)), and assigns (0.83: xdos64's table, the ASSIGN command, names through the file API: [FILEAPI.md](FILEAPI.md#as-built-083-step-4)), with `C:` and several places for a name (0.86); arguments by type and the requirement checks are designed, not built.
 
 ![How imon finds what a typed line runs](img/diagrams/commands_lookup.svg)
 
@@ -158,7 +158,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ![A file spec, and an assign](img/diagrams/commands_spec.svg)
 
-**Built (0.83)**: the table in xdos64 (in the REU), `ASSIGN NAME: DRIVEPATH` ([CLI.md](CLI.md#commands)), names through `f_open` (FORTRAN's and COBOL's LOAD); the given `PROG:` and `SYS:`. 0.86: assigns that name others, several places for a name. Not yet: a typed program name, CLI's `$`, txed64, the `ASSIGNS` file, the hook for every program, `U` and `*` as devices ([FILEAPI.md](FILEAPI.md#as-built-083-step-4)).
+**Built (0.83)**: the table in xdos64 (in the REU), `ASSIGN NAME: DRIVEPATH` ([CLI.md](CLI.md#commands)), names through `f_open` (FORTRAN's and COBOL's LOAD); the given `PROG:` and `SYS:`. 0.86: assigns that name others, several places for a name. A typed program name too (CLI 0.26). Not yet: CLI's `$`, txed64, the `ASSIGNS` file, the hook for every program, `U` and `*` as devices ([FILEAPI.md](FILEAPI.md#as-built-083-step-4)).
 
 **Assigns** are device names, as on the Amiga (`SYS:`, `C:`, `FONTS:`) or VMS (logical names): what comes before the `:` stands for a device and a path. `SYS:INFO` with `SYS` assigned to `8://SYS/` is `8://SYS/:INFO`, wherever a spec is taken: a defined command, a typed program name, `$`, LOAD in a shell, CHOOSE.
 
@@ -173,16 +173,16 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 ```
 
 - **The core keeps them small.** The core does not read the text file: the shell (or the ASSIGN program) reads it and hands the core a compact table ([INTERNALS.md](INTERNALS.md#assigns-in-the-core)). The table lives in the REU's XDOS partition (0.83: no room under the KERNAL).
-- **Through disk images** (the user's idea, 2026-12-27): the Ultimate's IEC drive opens a file by a path that goes through an image, with no `CD`: `LOAD"//RUN64/RUN64-MAIN.D81/:INFO",10` works on the user's U64. So an assign can name a folder or an image (`C:` = `10//RUN64/BIN/`, `TOOL:` = `10//RUN64/RUN64-MAIN.D81/`), and run64 could run from its .d81 files, updated by copying one. To do, in this order: the `ASSIGNS` file read at boot (the table is lost with the REU's contents), assigns in the file chooser and Bench, then INSTALLER's "run from the image". Limits now: a path of 26 characters, 7 assigns, an REU.
+- **Through disk images** (the user's idea, 2026-12-27): the Ultimate's IEC drive opens a file by a path that goes through an image, with no `CD`: `LOAD"//RUN64/RUN64-MAIN.D81/:INFO",10` works on the user's U64. So an assign can name a folder or an image (`C:` = `10//RUN64/BIN/`, `TOOL:` = `10//RUN64/RUN64-MAIN.D81/`), and run64 could run from its .d81 files, updated by copying one. To do, in this order: the `ASSIGNS` file read at boot (the table is lost with the REU's contents), assigns in the file chooser and Bench, then INSTALLER's "run from the image". Limits now: a path of 56 characters, about 12 assigns, an REU.
 - **Everywhere, through the KERNAL** (planned): a special build of xdos64 hooks the KERNAL's OPEN, LOAD and SAVE (their vectors at $031A, $0330, $0332), so any program, not only our shells, can open `SYS:NOTES` and get a file on any device and in any directory. The hook changes the name and the device, then goes on to the KERNAL's own routine; a name without an assign passes untouched.
-- **Search paths** (planned): an assign may stand for several places (`C:` = `8://C/`, `9://TOOLS/`, as the Amiga's multiple assigns and `PATH`); a file not found in the first is looked for in the next. Through the hook, a program finds its files wherever they are on the system.
-- **A command directory**, as the Amiga's `C:`: built in CLI 0.26 ([INSTALL.md](INSTALL.md#programs-in-folders)): the current folder, then `C:`, `TOOL:` and home.
+- **Search paths** (built for programs in `C:` and `TOOL:`, 0.86; the hook planned): an assign may stand for several places (`C:` = `8://C/`, `9://TOOLS/`, as the Amiga's multiple assigns and `PATH`); a file not found in the first is looked for in the next. Through the hook, a program finds its files wherever they are on the system.
+- **A command directory**, as the Amiga's `C:`: built in CLI 0.26 ([INSTALL.md](INSTALL.md#programs-in-folders)): the current folder, then `C:`, `TOOL:`, home's APP and DEM, and home.
 
 ## What imon does with a typed line
 
 1. An **internal** command (`$ @ # X ?`) is done at once.
 2. Else the first word is looked up in the **defined** commands; its line, with `%` filled in, is what runs (an internal command or a program).
-3. Else it is a **program**: on the current drive, then (CLI) in `C:`, `TOOL:` and home.
+3. Else it is a **program**: on the current drive, then (CLI) in `C:`, `TOOL:`, home's APP and DEM, and home.
 4. An assign at the start of a spec is replaced by what it stands for.
 5. The program gets the rest of the line as its arguments (BUF and COUNT, [SHELL.md](SHELL.md#arguments)); the launcher loads it, runs it, and comes back.
 

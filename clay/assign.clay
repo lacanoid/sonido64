@@ -10,7 +10,9 @@ TAB: byte[256] = at(0x2000)             # the table, a page
 NEW: byte[256] = at(0x2100)             # the one made from it
 BUF: byte[89] = at("BUF")               # the command line
 COUNT: byte = at("COUNT")
+# the core's mark: "XU" when xdos64 is there with an REU
 XSIG: byte[2] = at("XSIG")
+# the shell's own drive
 k_shdev: byte = at("k_shdev")
 
 nm: byte[NM_MAX + P_MAX]                            # the name and ":", then (from NM_MAX) the path
@@ -26,6 +28,7 @@ pos: byte = reg("y")                    # the place in BUF
 @rom("CHROUT", "a", keeps="axy")
 def out(ch: byte): ...
 
+# LINPRT prints A (high) and X (low) as a number: here only X counts
 @asm("x", keeps="")
 def decimal(n: byte):
     """
@@ -33,6 +36,7 @@ def decimal(n: byte):
     jsr LINPRT
     """
 
+# xdos64's f_assign: the whole table to TAB; true: there is none (carry)
 @asm(keeps="")
 def table_get() -> bool:
     """
@@ -42,6 +46,7 @@ def table_get() -> bool:
     xcall "f_assign"
     """
 
+# NEW becomes the table
 @asm(keeps="")
 def table_put():
     """
@@ -53,6 +58,7 @@ def table_put():
 
 
 def start():
+    """without an argument the list, else the change asked for"""
     if XSIG[0] != 'X' or XSIG[1] != 'U' or table_get():
         fail("?NO ASSIGNS HERE (XDOS64 AND AN REU)")
     if BUF[0] < 128:                    # (a token: run from BASIC, no arguments)
@@ -65,12 +71,14 @@ def start():
 
 def show():
     """each assign, a line: NAME: (or "+"), the drive, the path"""
+    # an entry: its flags and length, the drive, then NAME:PATH
     i: byte = AS_FIRST
     while TAB[i] != 0:
         f: byte = TAB[i]
         end: byte = i + (f & AS_LMAX)
         d: byte = TAB[i + AS_DEV]
         i += AS_TXT
+        # n: the blanks still missing, so that all drives stand in one column
         n: byte = 5
         if f & AS_F_MORE:
             out('+')
@@ -85,6 +93,7 @@ def show():
         while n != 0:
             out(' ')
             n -= 1
+        # what it leads to: another assign (no drive), or a drive's number
         if f & AS_F_AS or d == AS_PROG:
             print("  ")
         else:
@@ -95,6 +104,7 @@ def show():
                 out(' ')
             decimal(e)
         out(' ')
+        # the path; n: where it began, to know whether there was one
         n = i
         while i != end:
             out(TAB[i])
@@ -110,6 +120,7 @@ def show():
 
 
 def bad():
+    """the argument is not understood: say so and stop"""
     fail("?BAD ARGUMENT (M: 10//PATH/ [/A])")
 
 
@@ -121,11 +132,13 @@ def skip() -> byte:
 
 
 def digit() -> byte:
+    """the digit at pos; 10 and more: it is none"""
     return BUF[pos] - '0'
 
 
 def letters(i: byte) -> byte:
     """1-4 letters to nm[i], and where they end"""
+    # n: letters still allowed, and one: at 0 there were five
     n: byte = 5
     while 'A' <= BUF[pos] <= 'Z':
         nm[i] = BUF[pos]
@@ -146,6 +159,7 @@ def name():
     pl = 0
     md = 0
     i: byte = letters(0)
+    # U: is the Ultimate's own prefix
     if i == 1 and nm[0] == 'U':
         bad()
     nm[i] = ':'
@@ -163,6 +177,7 @@ def target():
     """the drive, or another assign's name; the path; /A"""
     md = 1
     i: byte = NM_MAX
+    # which drive: * the system's, a number, or another assign's name
     if BUF[pos] == '*':
         pos += 1
         dv = AS_SYS
@@ -183,6 +198,7 @@ def target():
         fl = AS_F_AS
     if BUF[pos] == ':':
         pos += 1
+    # the path, up to a blank
     while BUF[pos] != 0 and BUF[pos] != ' ':
         if i >= P_MAX + NM_MAX:
             bad()
@@ -190,6 +206,7 @@ def target():
         i += 1
         pos += 1
     pl = i
+    # /A: one more place for a name that has one
     if skip() != 0:
         if BUF[pos] != '/' or BUF[pos + 1] != 'A':
             bad()
@@ -201,12 +218,14 @@ def target():
 
 def make():
     """NEW from TAB with the change, back to xdos64"""
+    # the head as it is, no entries yet
     for i in range(0, 256):
         NEW[i] = TAB[i]
     for i in range(AS_FIRST, AS_END):
         NEW[i] = 0
     to = AS_FIRST
     found: byte = 0
+    # every old entry goes over, except the one that changes
     e: byte = AS_FIRST
     while TAB[e] != 0:
         if not TAB[e] & AS_F_MORE and same(e):
@@ -217,6 +236,7 @@ def make():
                 e = after(e)
                 if not TAB[e] & AS_F_MORE:
                     break
+            # behind the places kept, or in the old one's place
             if md == 2:
                 put(AS_F_MORE)
             elif md != 0:
@@ -224,6 +244,7 @@ def make():
         else:
             copy(e)
             e = after(e)
+    # a new name: at the end; nothing to clear is an error
     if found == 0:
         if md == 0:
             fail("?NOT ASSIGNED")
@@ -243,10 +264,12 @@ def same(e: byte) -> bool:
 
 
 def after(e: byte) -> byte:
+    """where the entry behind e starts"""
     return (TAB[e] & AS_LMAX) + e
 
 
 def add(ch: byte):
+    """one byte to NEW, if it still fits"""
     if to >= AS_END:
         fail("?NO ROOM FOR MORE ASSIGNS")
     NEW[to] = ch
@@ -254,6 +277,7 @@ def add(ch: byte):
 
 
 def copy(e: byte):
+    """TAB's entry e to NEW, as it is"""
     n: byte = TAB[e] & AS_LMAX
     while n != 0:
         add(TAB[e])
@@ -271,4 +295,5 @@ def put(more: byte):
             add(nm[i])
     for i in range(NM_MAX, pl):
         add(nm[i])
+    # only now is its length known
     NEW[at] = (to - at) | more | fl

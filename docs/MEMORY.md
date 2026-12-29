@@ -17,7 +17,7 @@ What is left in each area and program, and where to win more: [ROOM.md](ROOM.md)
 | $0334-$03ED | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | $03EE-$03FB | **HOME**: run64's folder on a big drive ([INSTALL.md](INSTALL.md#home-as-built-084)); on a disk image Bench's TURBO stub ($03EE-$03FF, while a program is loaded): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
-| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program: [CEDIT](CEDIT.md) at $C000-$C7FF (2 KB, the DRIVERS left free; its hooks $0302-$0309); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY: its visualizers' overlay at $C200-$CB28 ([MIDI.md](MIDI.md)); FORTRAN: its REAL numbers, $C000-$CBC5 ([FORTRAN.md](FORTRAN.md#how)) |
+| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program: [CEDIT](CEDIT.md) at $C000-$C7FF (2 KB, the DRIVERS left free; its hooks $0302-$0309); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY: its visualizers' overlay at $C200-$CB72 ([MIDI.md](MIDI.md)); FORTRAN: its REAL numbers, $C000-$CBC5 ([FORTRAN.md](FORTRAN.md#how)) |
 | $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the built-in driver's header ($CC00-$CC04, DRIVER4), the exchange area ($CC06-$CDD9) and the stub ($CDFE-$CEFF) there |
 | $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
 | $DD00-$DDFF | under the I/O: **the clipboard's RAM clip** (`MEM_CLIP`, [CLIPBOARD.md](CLIPBOARD.md)), a page: a reset keeps it, power-off loses it |
@@ -33,7 +33,7 @@ Asked for in [NEEDS.md](NEEDS.md) (4). The free blocks, largest first, and when 
 | $A5-$AB | 7 | CNTDN, BUFPT, INBIT, BITCI, RINONE, RIDATA, RIPRTY | no tape and no RS-232 in use (tape sync and buffer pointer, RS-232 input bits) | – |
 | $B0-$B6 | 7 | CMP0 (2), TAPE1 (2), BITTS, NXTBIT, RODATA | no tape and no RS-232 (tape timing, the tape buffer's address, RS-232 output bits) | – |
 | $FB-$FE | 4 | FREKZP | always: free for programs (the KERNAL and BASIC never touch it) | txed64, CHECKLIST, KLANG, MIDIPLAY (`ZP2`) and others: taken by whichever program runs |
-| $F7-$FA | 4 | RIBUF (2), ROBUF (2) | no RS-232 channel open (its two buffers' addresses, set by OPEN) | – |
+| $F7-$FA | 4 | RIBUF (2), ROBUF (2) | no RS-232 channel open (its two buffers' addresses, set by OPEN) | CALC, REGEX, KICK64 |
 | $BD-$BF | 3 | ROPRTY, FSBLK, MYCH | no tape and no RS-232 (parity, block count, tape scratch) | – |
 | $9B-$9C | 2 | PRTY, DPSW | no tape (parity, the byte-received flag) | – |
 | $9E-$9F | 2 | PTR1, PTR2 | no tape (the pass's error log) | – |
@@ -94,7 +94,7 @@ Only the bytes our programs use or may use: the free ones (**A** always, **B** w
 | $CF | BLNON | the cursor shown now | | as BLNSW |
 | $D4 | QTSW | in quotes | | (printing control codes) |
 | $D8 | INSRT | inserts pending | | (printing control codes) |
-| $F7-$FA | RIBUF, ROBUF | RS-232 buffers' addresses | T | – |
+| $F7-$FA | RIBUF, ROBUF | RS-232 buffers' addresses | T | CALC, REGEX, KICK64 |
 | $FB-$FE | FREKZP | free for programs | A | `ZP2` in txed64, CHECKLIST, KLANG, MIDIPLAY and others |
 | $FF | BASZPT | BASIC: a number turned into text | B | – |
 
@@ -114,7 +114,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | **HOME** | $03EE-$03FB | 14 bytes | the drive and the folder run64 is installed in ([INSTALL.md](INSTALL.md#home-as-built-084)) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
 | **UNDERIO** | $D000-$DCFF | 3.25 KB | the RAM under the I/O ($01 = $34, interrupts off): SCREEN BITMAP's copy of the screen; FORTRAN's COMPLEX and HELP, FBLINE's keep, MIDIPLAY's overlay while they run. $DD00-$DFFF above it is the core's: the clipboard, CLI's batch |
-| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EBC9 (the Ultimate functions, the sound driver); SCREEN's guard at $F200-$FCFF and $FE00-$FFF9 (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)), or SCREEN MOUSE at $FB00-$FD26 and $FD50-$FED8; **$FD30-$FD4F is RESTOR's**: VECTOR's `STA ($C3),Y` writes the ROM's table at $FD30 to the RAM under it at every RESTOR (RUN/STOP + RESTORE too), so nothing lives there; $F100-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
+| **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EF7B (the Ultimate functions, the sound driver); SCREEN's guard at $F200-$FCFF and $FE00-$FFF9 (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)), or SCREEN MOUSE at $FB00-$FD26 and $FD50-$FED8; **$FD30-$FD4F is RESTOR's**: VECTOR's `STA ($C3),Y` writes the ROM's table at $FD30 to the RAM under it at every RESTOR (RUN/STOP + RESTORE too), so nothing lives there; $F100-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)
 

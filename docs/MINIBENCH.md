@@ -6,7 +6,7 @@ A small shell for the C64 in the style of KLING: it lists the files on the curre
 
 ## Starting
 
-`make all` builds the disks, `build/sonido64.d81` and the smaller `build/plain.d64` ([BUILD.md](BUILD.md)): the first file is **RUN64** ([RUN64.md](RUN64.md)), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, the second file: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** (the .d81) is the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it.
+`make all` builds the disks, `build/sonido64.d81` and the smaller `build/plain.d64` ([BUILD.md](BUILD.md)): the first file is **RUN64** ([RUN64.md](RUN64.md)), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, in SYSTEM: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** (the .d81) is the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it.
 
 ## Use
 
@@ -74,7 +74,7 @@ RUN and TURBO (a U64 only) with their padding, a space each side; the drives `8 
 
 ## Directories
 
-On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder drive), a DIR entry is gone into with `CD:NAME`, a disk image the same way (sd2iec), and back (←, the back button) sends `CD←` (`CD` and the left arrow, the CMD form sd2iec also takes). On an Ultimate with the Command Interface enabled, a disk image chosen on its software IEC drive (the number $DF1B reports, 11 by default) is instead **mounted on the Ultimate's emulated drive** (the one of A and B that is on with the lower number, so 8 when either is; BENCH and MB64, through xdos64's library: A if it is on, else B), and Minibench shows that drive: the image's programs run from there like from any disk, fast loaders and all. To do it Minibench asks the software IEC target for the image's path on the Ultimate's file system (GET_FATNAME), changes the DOS target's directory to it (CHANGE_DIR) and mounts the file by its own name (MOUNT_DISK, on the drive GET_DRVINFO reports on). With both drives off it says `THE ULTIMATE'S DRIVES ARE OFF`. If the Ultimate refuses, the status line shows `COULD NOT MOUNT`, the step that failed (1 the path, 2 the directory, 3 the mount) and its answer (for example `3 90,DRIVE NOT PRESENT` when drive A is off or not at 8). Step 1 needs Ultimate firmware **3.15** or later, the first with GET_FATNAME (an older one: `COULD NOT MOUNT 1`). Without the Command Interface (the corner says `C64`) or on another drive, an image is gone into with `CD:`, which the Ultimate's software IEC drive does not take. PARENT on that drive goes back to the drive the image came from (until Minibench is loaded again after a program). Images on other drives (sd2iec) are gone into with `CD:` as before.
+On drives with directories (sd2iec, CMD HD / FD / RAMLink, VICE's host-folder drive), a DIR entry is gone into with `CD:NAME`, a disk image the same way (sd2iec), and back (←, the back button) sends `CD←` (`CD` and the left arrow, the CMD form sd2iec also takes). On an Ultimate with the Command Interface enabled, a disk image booted (B; until 0.83 one opened too) on its software IEC drive (the number $DF1B reports, 11 by default) is **mounted on the Ultimate's emulated drive** (the one of A and B that is on with the lower number, so 8 when either is; BENCH and MB64, through xdos64's library: A if it is on, else B), and Minibench shows that drive: the image's programs run from there like from any disk, fast loaders and all. To do it Minibench asks the software IEC target for the image's path on the Ultimate's file system (GET_FATNAME), changes the DOS target's directory to it (CHANGE_DIR) and mounts the file by its own name (MOUNT_DISK, on the drive GET_DRVINFO reports on). With both drives off it says `THE ULTIMATE'S DRIVES ARE OFF`. If the Ultimate refuses, the status line shows `COULD NOT MOUNT`, the step that failed (1 the path, 2 the directory, 3 the mount) and its answer (for example `3 90,DRIVE NOT PRESENT` when drive A is off or not at 8). Step 1 needs Ultimate firmware **3.15** or later, the first with GET_FATNAME (an older one: `COULD NOT MOUNT 1`). Without the Command Interface (the corner says `C64`) or on another drive, an image is gone into with `CD:`. PARENT on that drive goes back to the drive the image came from (until Minibench is loaded again after a program). Images on other drives (sd2iec) are gone into with `CD:` as before.
 
 **Drive U** (the Ultimate's file system through the command interface, for firmware before 3.15) is gone since 0.78: the software IEC drive's partitions and folders do its work. ubench builds the library with `ULT_OLDFW = 0` (`common/ult.inc`; xdos64 keeps the old calls).
 
@@ -86,7 +86,7 @@ Entries such as `.` and `..`, when the drive lists them, work as directories too
 
 The status line shows the blocks free and the number of files, `XDOS` when xdos64 is loaded, the machine in the right corner (`C64`; `U64` on an Ultimate 64, `U2` with a 1541 Ultimate II / II+ cartridge, `ULT` for an Ultimate whose firmware does not say which: only when the Ultimate's "Command Interface" is enabled in its menu; see `common/uci.inc`), the drive's error message when there is one, and how the last program ended when it ended with a BASIC error. A program that did not come back is xdos64's to tell, at boot ([XDOS.md](XDOS.md#the-crash-record)).
 
-Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). **A disk image has the disk icon by its extension alone, whatever its type**: `.D64`, `.D71`, `.D81`, `.DNP`, `.G64`, `.G71` in any PETSCII case, a PRG, SEQ, USR or DIR (the Ultimate's software IEC drive lists them as files, sd2iec as DIR). RETURN on one goes into it or mounts it (also by its extension). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
+Left of each name is an icon: a folder (DIR), a window (a program), a disk (a disk image, `NAME.D64` ..., or a CBM partition), a page (SEQ, USR, REL and the rest). **A disk image has the disk icon by its extension alone, whatever its type**: `.D64`, `.D71`, `.D81`, `.DNP`, `.G64`, `.G71` in any PETSCII case, a PRG, SEQ, USR or DIR (the Ultimate's software IEC drive lists them as files, sd2iec as DIR). RETURN on one goes into it (also by its extension). The folder and the window are in the font ($0D, $0E); Minibench draws the page and the disk into the font's unused codes $E0 and $E1.
 
 **EDIT** (E, and RETURN or a double click on a SEQ or USR file): the file opened in the [editor](EDITOR.md), txed64. Minibench runs `//:TXED64.R64` from its own drive (the root of an sd2iec or CMD drive, where TXED64.R64 is kept beside BENCH) with the command line `TXED64 "NAME",T` (T the type: P, S or U) and `/Dn` when the file is on another drive ([SHELL.md](SHELL.md), Arguments). The editor loads the file; C= + Q in it comes back to Minibench, on the same file. Other types: `EDIT: A PRG, SEQ OR USR FILE`.
 
@@ -123,16 +123,19 @@ Our disks are laid out in fake folders, display only (everything is still loaded
 
 | Where | sonido64.d81 | plain.d64 |
 | --- | --- | --- |
-| the top | RUN64 (first; hidden by Bench), README.TXT, the apps KLING, MIDIPLAY, KLANG, PREFS, SYSINFO, TASKS (`NAME.R64`), -APPS | RUN64, KLING, MIDIPLAY, KLANG, -APPS |
-| TEXTS | the manual's texts, the help pages | - |
-| MUSIC | the MIDI files | TOUR, NOCTURNE, CHAIN |
+| the top | RUN64 (first; hidden by Bench), README.TXT, INSTALLER, the apps KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, PREFS, SYSINFO, TASKS, LANGUAGES, DESK (`NAME.R64`), -APPS, -DESK, -ICONS | RUN64, KLING, MIDIPLAY, KLANG, -APPS |
+| TEXTS | the manual's texts | - |
+| HELP | the help pages, CALC.MD | - |
+| MUSIC | the MIDI files, ORGEL's, HARMONIX's and DRUM's examples | TOUR, NOCTURNE, CHAIN |
 | SOUNDS | KLING's tables (`.SN64`), but UI.SN64 | the same |
 | MATH | CALC's .CAL examples | - |
-| BIN | the shell commands (`disks/bin.group`: IMON, CLI, CHOOSE, INFO, PIP, ASSIGN ...) and the C128 programs (CLI128, PREFS128, IMON128, VI128) | - |
+| LESSONS | CARDS, and where the lessons are | - |
+| BIN | the shell commands (`disks/bin.group`: IMON, CLI, CHOOSE, INFO, PIP, ASSIGN ...) | - |
+| PATCHES | PATCH64's patch files; after them the C128 programs (CLI128, PREFS128, IMON128) | - |
 | TOOLS | TXED64, READ, CALC, ALARM CLOCK, KEYCAPS, PALETTE, NETUTIL, DISKUTIL (apps), still run by name (CLI's `HELP`, `NAME /?` and Bench's texts run `READ.R64`) | - |
-| DEMOS | PUZZLE, BOXES, PLANETS, LISSAJOUS, BALLS, RASTER, DEEPNOTE | BOXES, LISSAJOUS, BALLS, DEEPNOTE, KEYCAPS |
-| TESTS (the CLI disk) | HELLO, OOPS, TBUF | - |
-| SYSTEM | the system's files, so they do not clutter: Bench (UBENCH, BENCH, MB64), GETINFO, XDOS64, XDOS64O, CLI.APP, FBLINE (feedback builds), GM.IN64, UI.SN64; all loaded by name, so where they are listed changes nothing | UBENCH, XDOS64S, GM.IN64, UI.SN64 |
+| DEMOS | PUZZLE, BOXES, LISSAJOUS, BALLS, DEEPNOTE (PLANETS, RASTER on the CLI disk) | BOXES, LISSAJOUS, BALLS, DEEPNOTE, KEYCAPS |
+| TESTS (the diagnostics disk) | SCRTEST, HELLO, OOPS, TBUF, REGEX, UILAB | - |
+| SYSTEM | the system's files, so they do not clutter: Bench (UBENCH, BENCH, MB64), GETINFO, XDOS64, CLI.APP, FBLINE (feedback builds), GM.IN64, UI.SN64; all loaded by name, so where they are listed changes nothing | UBENCH, XDOS64S, GM.IN64, UI.SN64 |
 
 Each ends with the empty separator `--------`, so a file saved later shows at the top.
 

@@ -14,7 +14,7 @@ KLING is about 20 KB. Most of it is the editor: the effects, their fields, the i
 | The frame: a raster IRQ, 50 times a second | `irq_init`, `irq` (main.s) | no | Minibench, txed64 (polls the jiffy clock), the demos (poll the raster), the chooser (its own IRQ) |
 | The mouse, the joystick, the pointer | `ports.inc`, `mouse.inc` | `ports.inc`; SCREEN's driver gives every program the pointer ([CONSOLE.md](CONSOLE.md)) | every program with a pointer; each has its own `mouse_poll` |
 | Buttons in a bar, clicks on them | a table per row (`button` macro, `click_tab`) | no | Minibench, txed64, LISSAJOUS, BALLS, PUZZLE, KEYCAPS: five more formats |
-| A list with a scroll bar | the effect list: arrows only | no | Minibench and txed64 (scroll bars, 2026-12-11), UILAB, the chooser (arrows) |
+| A list with a scroll bar | the effect list: arrows only | no | Minibench and txed64 (scroll bars, 2026-12-11), UILAB, the chooser |
 | Typing a name | the status-line prompt (load, save, export, rename, copy, "save changes?") | the editing keys: `lineed.inc` (2026-12-12, [GUI.md](GUI.md#typing-text)); the prompt itself no ([GUI.md](GUI.md#typing-a-name) describes it) | txed64 (`ask_name`), CHECKLIST, the feedback line: the same keys |
 | Choosing a file | the chooser, built in since 0.30 | `chooser.inc`; CHOOSE run through xdos64's swap (`chooseswap.inc`) | txed64, CHOOSE, READ |
 | Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | reading files: the file API (`fcall.inc`, [FILEAPI.md](FILEAPI.md)), not in KLING yet | Minibench, txed64, ALARM CLOCK, INFO, each its own; on the file API: CHOOSE, KLANG, MIDIPLAY, READ, MB64, txed64 |
@@ -61,7 +61,7 @@ Each of these happened while building KLING or the programs after it.
 9. **The sound.** KLING has the whole driver, xdos64 the small one with the abstract sounds, BALLS and PUZZLE a copy of the small one with tables of their own. A program that wants a click when a button is pressed has three ways to get it.
    *Need:* **should** one way: `snd_play` with an abstract sound (GUI.md, Abstract sounds) or a row of the app's own table; through xdos64's driver when it is loaded, a built-in copy otherwise (the `SND_IN_CODE` build BALLS uses), the same calls either way. **Could:** an app's table handed to the core's driver, so it need not carry a copy.
 
-10. **Widgets copied, not shared.** The scroll bar was written for Minibench, then for txed64 (two days, the same rules), and UILAB had a third; the chooser still has the old arrows. The button bar exists in six formats.
+10. **Widgets copied, not shared.** The scroll bar was written for Minibench, then for txed64 (two days, the same rules), and UILAB had a third, the chooser has its own. The button bar exists in six formats.
     *Need:* **should** the widgets GUI.md describes as includes: the title bar with the close box, the button bar (one table format: text, key, action), the list with its scroll bar, the status line with messages. Each drawn in either font. A program then lays out its screen and gives them its data.
 
 11. **Quitting.** Each program keeps its own list of what to give back ($D011, $D015, $D018, $D020, $D021, the IRQ, MODE, the cursor colour) and some forget one (txed64's white cursor, fixed in 0.14).
@@ -77,7 +77,7 @@ Each of these happened while building KLING or the programs after it.
     *Need:* **could** a test hook in the frame routine (3 above): the events of 5 fed from memory, so a test can hold keys and press RESTORE.
 
 15. **A home.** Every program finds the system's files at the drive's root (`//:NAME`) or in the current directory; installed in a folder of a big drive (INSTALLER), neither is home.
-    *Need:* **should** a home (drive and path) set at boot and one routine that puts it before a name ([INSTALL.md](INSTALL.md#what-must-change)).
+    *Need:* **should** a home (drive and path) set at boot and one routine that puts it before a name. **Done** (0.84): `common/home.inc` ([INSTALL.md](INSTALL.md#home-as-built-084)).
 
 The sound apps (KLING, an instrument editor, the MIDI player, [SOUND.md](SOUND.md)) are where these are built and tried first.
 

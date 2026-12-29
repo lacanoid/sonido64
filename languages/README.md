@@ -20,20 +20,20 @@ It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or CLI.
 
 ## Files
 
-The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)), XBASE in `xbase/` ([xbase/README.md](xbase/README.md)), CBASIC in `cbasic/` ([cbasic/README.md](cbasic/README.md)), MASM64 in `masm/` ([masm/README.md](masm/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/languages.d81` (`make languages`), which boots into Bench with READ, IMON, CLI, CHOOSE and INFO, and uses run64's fake folders. `make_disks.py` fills `disk/`, what the disk holds from here.
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)), XBASE in `xbase/` ([xbase/README.md](xbase/README.md)), CBASIC in `cbasic/` ([cbasic/README.md](cbasic/README.md)), MASM64 in `masm/` ([masm/README.md](masm/README.md)), SNOBOL in `snobol/` ([snobol/README.md](snobol/README.md)), PROLOG in `prolog/` ([prolog/README.md](prolog/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/lang1.d81` and `build/lang2.d81` (`make languages`), which boot into Bench with READ, IMON, CLI, CHOOSE and INFO, and use run64's fake folders. `make_disks.py` fills `disk/`, what the disks hold from here.
 
 | File | What |
 | --- | --- |
 | the disk | `build/lang1.d81` (FORTRAN, COBOL, XBASE, CBASIC) and `build/lang2.d81` (APL, ALJABR64, FORTH, SNOBOL, PROLOG, MASM64; `make languages` in the repo): the languages, their manuals and examples, Bench |
-| `manual.md` | the manual for kids, in Markdown; on the disk as `MANUAL.MD` (PETSCII, SEQ: READ or txed64) |
-| `fortran.r64`, `fortran128.prg` | the compiler alone (73 blocks), and its C128-mode build (77 blocks) |
-| `benchmarks/` | the same 4 benchmarks in FORTRAN, COBOL, APL, FORTH and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
+| `manual.md` | the manual for kids, in Markdown; on the disk as `FORTRAN.MD` in TEXTS (PETSCII, SEQ: READ or txed64) |
+| `fortran.r64`, `fortran128.prg` | the compiler alone (110 blocks), and its C128-mode build (85 blocks) |
+| `benchmarks/` | the same 6 benchmarks in FORTRAN, COBOL, APL, FORTH, SNOBOL, MASM64 and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
 | `comp.asm`, `rt.asm`, `fmt.asm` | the editor and compiler, the runtime library, FORMAT's part of it (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `fastsim.py` | the same with the processor in C (made and compiled into `build/` by itself): some 200 times as fast; FORTH's tests and `mkdemo.py` use it |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
-| `examples/*.f` | the 19 example programs (on the disk as NAME.FOR and NAME; BREAKOUT, FFT and LIFE made and checked in VICE, not run by run_examples.py) |
+| `examples/*.f` | the 23 example programs (on the disk as NAME.FOR and NAME; BREAKOUT, FFT, LIFE and MANDEL made and checked in VICE, not run by run_examples.py) |
 | `d64.py`, `make_disks.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.
@@ -41,12 +41,12 @@ For the disks: `make all` in the repo, then `python3 run_examples.py` here and i
 
 ## C128 mode: FORTRAN128, COBOL128, APL128
 
-(FORTH128 and SNOBOL128 too: [forth](forth/README.md), [snobol](snobol/README.md#snobol128).)
+(FORTH128 and SNOBOL128 too: [forth](forth/README.md), [snobol](snobol/README.md#snobol128); the others are for the C64 only.)
 
-Each language is also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On the languages' disks they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
+These are also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On the languages' disks they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
 
 - **The build**: `asm6502.py` takes `.ifdef C128` and the names of the repo's `c128/sys.inc` (a name there replaces the C64 value of the same name: NDX, COUNT, COLOR, RVS, QTSW, INSRT, MODE, ...). At $1C01, with line 9 `IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END` (`common/proginfo.inc`) first.
-- **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. FORTRAN128 (0.24) keeps the source in bank 1 while a program is compiled and runs, so the source and the program each get the room between the runtime and the compiler ([Bank 1](#bank-1-fortran128-024-release-081)); APL128 (0.17) keeps its globals' values in bank 1 at $0400-$BFFF ([apl/README.md](apl/README.md)) and COBOL128 (0.22) the source while RUN reads it ([cobol/README.md](cobol/README.md#bank-1-cobol128-022-release-081)), each through a small copy loop in the zero page that both banks see; $C000-$FFFF are the 128's ROMs, so the tops are the C64's; everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/LANGUAGES.md](../docs/LANGUAGES.md#memory).
+- **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. FORTRAN128 (0.24) keeps the source in bank 1 while a program is compiled and runs, so the source and the program each get the room between the runtime and the compiler ([Bank 1](#bank-1-fortran128-024-release-081)); APL128 (0.17) keeps its globals' values in bank 1 at $0400-$BFFF ([apl/README.md](apl/README.md)) and COBOL128 (0.22) the source while RUN reads it ([cobol/README.md](cobol/README.md#bank-1-cobol128-022-release-081)), each through a small copy loop in the zero page that both banks see; $C000-$FFFF are the 128's ROMs (APL128, COBOL128 and SNOBOL128 use the RAM at $C000, the KERNAL's ROM in only for its calls: `gates.py`); everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/LANGUAGES.md](../docs/LANGUAGES.md#memory).
 - **The screen it was started on** (0.16): 40 columns (the VIC) or 80 (the VDC), as `MODE80` ($D7) says; text through the editor's CHROUT on both, so lines wrap at the width. On 80 columns `PLOT`, `SCREEN()`, `SCOLOR()` (APL's ⎕PLOT, ⎕SCREEN) go to the VDC's RAM (row × 80 + column from its registers 12 and 20), colours as the VIC's 0-15 through the editor's VIC-to-VDC table; `COLOR`'s paper is also the VDC's register 26, `INK` the VDC's attribute in COLOR; the prompt's cursor is the VDC's (`vdccur`); the VDC's colours are put back at the end. APL's font goes into the VDC's character RAM too, both sets (`vdcfont`), and the ROM's back with the KERNAL's `DLCHR` at the end.
 - **What differs**: the IRQ is the 128's own (the VIC's raster: `sys_quit` leaves the CIA alone); the screen is cleared with CHR$(147), the editor keeping its own cursor; no R6510 switching. APL's font is at $3800 as on the C64, set through VM1 ($0A2C, which the editor's IRQ copies to $D018), the character ROM read through the MMU's bit 0.
 - **MAKE** writes C128-mode programs (the runtime's C128 build, at $1C01 with line 9).
@@ -103,8 +103,9 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 ## The language
 
 It's a subset of FORTRAN 77, with a little FORTRAN 90 and C64 extras.
-**Every value is a 16-bit integer** (-32768 to 32767). Variable names are
-significant to 6 letters, as in old FORTRAN, and all variables are INTEGER.
+**An INTEGER has 16 bits** (-32768 to 32767); on the C64 there are `REAL` and `COMPLEX`
+too ([docs/FORTRAN.md](../docs/FORTRAN.md)). Variable names are significant to 6 letters,
+as in old FORTRAN.
 
 ```
 PROGRAM NAME            SUBROUTINE S(A, B)      INTEGER FUNCTION F(N)   END
@@ -209,11 +210,11 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
   with `,T`, and `/R` and `/Dn`. A token in BUF means it was run from BASIC, with
   no arguments. Minibench's form `FORTRAN.R64 "GUESS.FOR",U` works.
 - **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
-  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1AA4,
-  compiled programs (code and data) go up to $6000, the compiler and its
-  tables are at $6000-$9DD9, and the source is up to $BF00 ([docs/LANGUAGES.md](../docs/LANGUAGES.md#memory));
+  runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1DE6,
+  compiled programs (code and data) go up to $5C00, the compiler and its
+  tables are at $5C00-$9FB8, the source is up to $BF00, `REAL`'s part at $C000-$CBDE ([docs/LANGUAGES.md](../docs/LANGUAGES.md#memory));
   $BFF0-$BFFF keep the shell's sum while `RUN "NAME"` runs.
-  KEEP, $0300, LAUNCH ($0334-$03FB) and $C000-$CFFF are left alone.
+  KEEP, $0300, LAUNCH ($0334-$03FB) and $CC00-$CFFF are left alone.
   A program made by MAKE needs no RAM under the ROM.
 - **Disk**: it uses the drive it came from (FA, 8 if lower) and reads the error
   channel after every open, load, save and scratch, showing the drive's text. A
@@ -233,7 +234,7 @@ port of it.
 
 ## Limits
 
-16-bit integers only (no REAL), arrays of one or two dimensions, and no FORMAT, CHARACTER
-variables or recursion. Up to 64 names and 64 labels per program unit, 32
-subroutines and functions, and 16 nested blocks. About 8.5 KB of source and
-17.7 KB for the compiled program and its data (FORTRAN128: 20 KB each).
+Integers of 16 bits, arrays of one or two dimensions, no REAL in FORTRAN128, no FORMAT
+for READ, no CHARACTER variables or recursion. Up to 64 names and 64 labels per program unit, 32
+subroutines and functions, and 16 nested blocks. About 8 KB of source and
+15.9 KB for the compiled program and its data (FORTRAN128: 17.6 KB each).

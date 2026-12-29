@@ -222,7 +222,7 @@ Changing a few bytes at a file's start without copying the file: **yes, on a dri
 ## Tricks: the fast ways (collected)
 
 - **Load, don't read**: whole files by LOAD to the address wanted ([RESOURCES.md](RESOURCES.md)).
-- **One consolidated file instead of many**: Minibench's `-APPS` (all the apps' lines in one, loaded at once) rather than opening every `.R64`; read the many only on request (F7).
+- **One consolidated file instead of many**: Minibench's `-APPS` (all the apps' lines in one, loaded at once) rather than opening every `.R64`; read the many only on request (PREFS's SCAN, UPDATEDB).
 - **Keep in the REU what is used again**: the shell, libraries, tables, songs; a page at a time.
 - **Ask the drive for less**: a directory pattern (free space: `$:` and a name nothing matches, two lines; one type with `=T`); `$:NAME` to test whether a file exists.
 - **Do work between frames, not in them**: what the music needs each frame comes first; drawing and disk work fit around it.
@@ -239,6 +239,6 @@ Changing a few bytes at a file's start without copying the file: **yes, on a dri
 
 ## To measure: ISHOWSPEED
 
-The measuring program is **[ISHOWSPEED](ISHOWSPEED.md)** (main disk). It runs only the tests not yet measured for the setup it finds (the drive's kind, JiffyDOS, an Ultimate): the known figures are built in from this page's numbers (`tools/speedknown.py`, from `tools/speedchart.py`); a new measurement goes into speedchart.py and the next build stops asking for it. Its results go to `SPEED.RES` (or are SENT to the Ultimate); `tools/speedread.py` makes the table to paste here.
+The measuring program is **[ISHOWSPEED](ISHOWSPEED.md)** (the diagnostics disk). It runs only the tests not yet measured for the setup it finds (the drive's kind, JiffyDOS, an Ultimate): the known figures are built in from this page's numbers (`tools/speedknown.py`, from `tools/speedchart.py`); a new measurement goes into speedchart.py and the next build stops asking for it. Its results go to `SPEED.RES` (or are SENT to the Ultimate); `tools/speedread.py` makes the table to paste here.
 
 Still to measure: the BARE rows with JiffyDOS on the U64 ([above](#jiffydos-byte-by-byte-why-so-slow)); the U64's drive 10 by partition, its SD and its **RAMDISK** (ISHOWSPEED 0.17's **P**); the PATCH blanks above; NTSC; the Ultimate's file system through its command interface.

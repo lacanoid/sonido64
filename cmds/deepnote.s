@@ -51,6 +51,7 @@
 ;           plays a new random start; playing, lit, a stop glyph and
 ;           STOP: the voices let go (S too); the right button, SHIFT+P or
 ;           R: the same start again (REPLAY); A a new start (a key only)
+;   waves   triangle, sawtooth, pulse, noise: a click, or W the next (0.15)
 ;   SLOW    a toggle (L; lit when on): one and a half times as long
 ; (0.11: no SIDS button, no I: the SIDs' row instead)
 ; Q, C= + Q, RUN/STOP or the close box quits. The @ in the title bar's
@@ -91,7 +92,7 @@ THEME_MODES = 3                 ; light and dark (theme.inc)
 GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md): the chrome
         .include "font.inc"     ;  (and glyphs.inc)
 
-.define DEEPNOTE_VERSION "0.14"
+.define DEEPNOTE_VERSION "0.15"
 
 SCREEN  = $0400                 ; the text screen (bank 0)
 COLRAM  = $D800
@@ -167,9 +168,11 @@ CH_BLOCK = $A0                  ; a blank cell (all paper)
 CH_PLAIN = $F0 | COL_PAPER      ; solid: the plain rows (BOXES')
 CH_PLAY  = $E0                  ; a play triangle (ours: font_src, 0.11)
 CH_STOP  = $E1                  ; a stop square
+CH_WAVE  = $E2                  ; triangle, sawtooth, pulse, noise (KLING's pictures; 0.15)
         .assert COL_PAPER < 2, error, "CH_PLAIN: $F0-$F1"
 KEY_CBM_Q = $AB                 ; C= + Q, as GETIN gives it
 KEY_CLOSE = $FF                 ; (the close box clicked)
+KEY_WAVE  = $01                 ; ($01-$04: a waveform in the bar; 0.15)
 KEY_SID   = $FE                 ; (an address in the SIDs' row clicked)
 BAR_ROW  = 1
 PF_TOP   = 3                    ; the picture's rows in the screen
@@ -285,6 +288,8 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta bank1
         lda #0
         sta slow
+        ldx #SW_SAW
+        stx wform
         sta state
         sta mb_prev
         sta NDX
@@ -441,7 +446,7 @@ let_go: ldx nv
         lda #$F6
         sta (vp),y
         ldy #SID_CTRL
-        lda #SW_SAW
+        lda wform
         sta (vp),y
         jmp @l
 @r:     rts
@@ -687,7 +692,8 @@ do_play:
         lda #8
         sta (vp),y
         jmp @g
-@on:    lda #SW_SAW|SW_GATE     ; (their gates: gates)
+@on:    lda wform               ; (their gates: gates)
+        ora #SW_GATE
         jsr gates_set
         lda #1
         sta state
@@ -737,7 +743,7 @@ do_tick:
         sta st_ph
         cmp #PH_FADE
         bne :+
-        lda #SW_SAW             ; the voices let go, one after another
+        lda wform               ; the voices let go, one after another
         jsr gates_set
         jsr shim_end
 :       lda st_ph
@@ -1670,17 +1676,20 @@ poll:   lda STKEY               ; RUN/STOP: quit
 
 ; the keys and their routines
 key_tab: .byte 'P', 'S', ' ', 'A', 'L', KEY_SID, 'R', 'P'|$80
+        .byte 'W', KEY_WAVE, KEY_WAVE+1, KEY_WAVE+2, KEY_WAVE+3
 .ifdef FEEDBACK
         .byte FB_KEY, FB_KEY2   ; C= + B, C= + @ (and the @ clicked)
 .endif
 KEYS_N = * - key_tab
 key_lo: .lobytes do_space-1, do_stop-1, do_space-1, do_again-1, do_slow-1
         .lobytes do_sidat-1, do_play-1, do_play-1
+        .lobytes do_wave-1, do_w1-1, do_w2-1, do_w3-1, do_w4-1
 .ifdef FEEDBACK
         .lobytes do_fb-1, do_fb-1
 .endif
 key_hi: .hibytes do_space-1, do_stop-1, do_space-1, do_again-1, do_slow-1
         .hibytes do_sidat-1, do_play-1, do_play-1
+        .hibytes do_wave-1, do_w1-1, do_w2-1, do_w3-1, do_w4-1
 .ifdef FEEDBACK
         .hibytes do_fb-1, do_fb-1
 .endif
@@ -1725,6 +1734,44 @@ do_slow:
         sta slow
         jsr set_rate
         jmp draw_bar
+
+; do_wave: W: the next waveform; do_w1-do_w4: one clicked (0.15, the user:
+; "deepnote could have a waveform selector widget, like kling has, but
+; perhaps more compact and in style of drive widget"). Heard at once: each
+; voice that sounds takes it, its gate as it is
+do_wave:
+        lda wform
+        asl a
+        bne wave_set
+do_w1:  lda #$10
+        bne wave_set
+do_w2:  lda #$20
+        bne wave_set
+do_w3:  lda #$40
+        bne wave_set
+do_w4:  lda #$80
+wave_set:
+        sta wform
+        lda gval                ; the gates still to come: with it
+        and #SW_GATE
+        ora wform
+        sta gval
+        lda state
+        beq @bar
+        ldx nv                  ; voices before gn have gval's gate, the
+@l:     dex                     ;  others the one before it
+        bmi @bar
+        lda gval
+        cpx gn
+        bcc :+
+        eor #SW_GATE
+:       pha
+        jsr voice_vp
+        ldy #SID_CTRL
+        pla
+        sta (vp),y
+        jmp @l
+@bar:   jmp draw_bar
 
 ; do_sidat: SID sid_click (clicked, or keys 1-8) on or off (0.11); the
 ; last one lit stays (said in the status line); playing: played again
@@ -2136,7 +2183,9 @@ draw_bar1:
         ldy #0
         stx key
 @n:     lda bar,x
-        beq @rest
+        bne :+
+        jmp @rest
+:
         inx
         cmp #'^'
         bne :+
@@ -2149,6 +2198,14 @@ draw_bar1:
         bne :+
         lda #'P'
         jsr bar_key1
+        jmp @n
+:       cmp #'|'                ; a waveform's: its key next, no letter
+        bne :+
+        lda bar,x
+        inx
+        sta key
+        jsr is_lit
+        sta bcol
         jmp @n
 :       cmp #'~'                ; the next letter: the key's colour
         beq @kc
@@ -2219,11 +2276,26 @@ is_lit: cmp #'P'
 :       cmp #'L'
         bne @off
         lda slow
-@c:     beq @off
+        jmp @c
+@off:   cmp #KEY_WAVE           ; a waveform's: the one that plays
+        bcc @btn
+        cmp #KEY_WAVE+4
+        bcs @btn
+        stx sf_t
+        tax
+        lda wbits-KEY_WAVE,x
+        ldx sf_t
+        cmp wform
+        bne @btn
         lda #COL_ON
         rts
-@off:   lda #COL_BTN
+@c:     beq @btn
+        lda #COL_ON
         rts
+@btn:   lda #COL_BTN
+        rts
+
+wbits:  .byte $10, $20, $40, $80
 
 ; puts: the text at A/Y (font codes, fcode; $00 at its end) at sp
 puts:   sta cp
@@ -2339,7 +2411,9 @@ bits:   .byte $80, $40, $20, $10, $08, $04, $02, $01
 
 ; the button bar (in RAM: the number of SIDs written in)
 bar:    .byte "  {"
-bar_pl: .byte CH_PLAY, "_~PLAY   S^LOW", 0
+bar_pl: .byte CH_PLAY, "_~PLAY   S^LOW   "
+        .byte "|", 1, "_", CH_WAVE, "|", 2, "_", CH_WAVE+1  ; (as the drive selector: " 8")
+        .byte "|", 3, "_", CH_WAVE+2, "|", 4, "_", CH_WAVE+3, 0
 pl_txt: .byte CH_PLAY, "_~PLAY", CH_STOP, "_~STOP" ; (bar_pl's first 7)
 
 ; ---------------------------------------------------------------------------
@@ -2412,6 +2486,10 @@ font_src: .incbin "chars14_mac.bin", 0, $E0*8
         .assert * = FONT + CH_PLAY*8, lderror, "the glyphs at CH_PLAY"
         .byte $FF, $9F, $87, $81, $81, $87, $9F, $FF   ; CH_PLAY
         .byte $FF, $81, $81, $81, $81, $81, $81, $FF   ; CH_STOP
+        .byte $FF, $E7, $DB, $DB, $BD, $BD, $7E, $FF   ; CH_WAVE: triangle,
+        .byte $FF, $FD, $F9, $F5, $ED, $DD, $BC, $FF   ;  sawtooth,
+        .byte $FF, $87, $B7, $B7, $B7, $B7, $30, $FF   ;  pulse,
+        .byte $FF, $BD, $AD, $29, $45, $6C, $EE, $FF   ;  noise
 
 ; the variables: in bank 1 after VARS (0.07; deepnote.cfg's BSSMEM)
         .segment "BSS"
@@ -2430,6 +2508,7 @@ sf_m:    .res 1
 sf_v:    .res SF_VARS           ; (sidfind.inc: sid_lo, sid_hi, their addresses)
 state:   .res 1                 ; 1: playing
 slow:    .res 1                 ; SLOW on
+wform:   .res 1                 ; the voices' waveform (SID_CTRL's bit)
 rate:    .res 1                 ; ticks a frame * 256 (0: every frame)
 acc:     .res 1
 seed:    .res 2                 ; the random numbers

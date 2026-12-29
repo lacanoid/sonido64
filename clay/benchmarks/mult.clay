@@ -5,6 +5,7 @@ from bprint import *
 sum: word
 
 
+# the 6502 has no multiplication: bit by bit, w doubled each time
 def times(a: byte, b: byte) -> word:
     p: word = 0
     w: word = a

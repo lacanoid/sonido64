@@ -6,13 +6,14 @@
     screenshots.py --page       the page alone
 
 The disks are build/'s (make all lessons cli diag midi languages c128
-cart); each run has its own copy. Five VICEs at a time (docs/VICE.md),
+cart); each run has its own copy. JOBS VICEs at a time (5; docs/VICE.md),
 about 40 seconds each. A program is one line of SHOTS below: its group,
 its picture's name, title, page, a line about it, then how the picture is
 taken: the disk, how it starts (cli: a line typed in CLI; basic: LOAD and
 RUN; the cartridges), and vicetest.py's steps after it.
 """
 import concurrent.futures as cf, os, re, shutil, subprocess, sys, tempfile
+import oldshots
 
 TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(TOP, 'docs/img/programs')
@@ -36,7 +37,7 @@ SHOTS = [
     (G2, 'klang', 'KLANG', 'KLANG.md', 'the instrument editor', 'main', 'cli:KLANG', 'wait 14'),
     (G2, 'midiplay', 'MIDIPLAY', 'MIDI.md', 'plays MIDI files, notes on staves', 'main', 'cli:MIDIPLAY PRELUDE.MID', 'wait 24'),
     (G2, 'orgel', 'ORGEL', 'ORGEL.md', 'the C64 as a live instrument', 'main', 'cli:ORGEL WALTZ.ORG64', 'wait 16'),
-    (G2, 'harmonic', 'HARMONIX', 'HARMONIX.md', 'a synthesizer of harmonics', 'main', 'cli:HARMONIX COMET.HAR64', 'wait 16'),
+    (G2, 'harmonix', 'HARMONIX', 'HARMONIX.md', 'a synthesizer of harmonics', 'main', 'cli:HARMONIX COMET.HAR64', 'wait 16'),
     (G2, 'drum', 'DRUM', 'DRUM.md', 'a drum machine: design your own drums', 'main', 'cli:DRUM CLUB.DRM64', 'wait 14'),
     (G2, 'cards', 'CARDS', 'CARDS.md', '40 music lessons, played as a game', 'lessons', 'basic:CARDS.R64', 'wait 12'),
     (G2, 'deepnote', 'DEEPNOTE', 'DEEPNOTE.md', 'the deep note on every SID', 'main', 'cli:DEEPNOTE', 'wait 8;key P;wait 14'),
@@ -94,6 +95,7 @@ SHOTS = [
 
     (G8, 'ishowspeed', 'ISHOWSPEED', 'ISHOWSPEED.md', 'how fast is this disk?', 'diag', 'cli:ISHOWSPEED', 'wait 12'),
     (G8, 'uilab', 'UILAB', 'GUI.md', 'where GUI ideas are tried', 'diag', 'cli:UILAB', 'wait 12'),
+    (G8, 'uilab_widgets', 'UILAB, WIDGETS', 'GUI.md', "the sound programs' controls", 'diag', 'cli:UILAB', 'wait 12;key W;wait 3'),
     (G8, 'regex', 'REGEX', 'REGEX.md', 'regular expressions, tested', 'diag', 'cli:REGEX', 'wait 12'),
     (G8, 'scrtest', 'SCREEN, SCRTEST', 'CONSOLE.md', 'BASIC on a bitmap, any ink on any paper', 'diag', 'cli:SCREEN BITMAP', 'wait 7;key SCRTEST C\\r;wait 9'),
 
@@ -130,12 +132,12 @@ def run(s, tmp):
             if kind == 'c128v': opt += ',-80col'; shot = 'pngv'
             else: opt += ',-40col'
             pre = rf'wait 6;key LOAD"{what}",8\r;wait 6;key RUN\r;'
-    try: os.remove(png)
-    except FileNotFoundError: pass
     r = subprocess.run(['python3', '-u', os.path.join(TOP, 'tools/vicetest.py'), os.path.join(VICE, exe),
                         'build/hello.prg', '-', opt, f'{pre}{steps};{shot} {tmp}/{name}.png'],
                        cwd=TOP, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=150)
-    if os.path.exists(f'{tmp}/{name}.png'): shutil.move(f'{tmp}/{name}.png', png)
+    if os.path.exists(f'{tmp}/{name}.png'):
+        oldshots.keep(name)             # (an earlier release's: into docs/img/old)
+        shutil.move(f'{tmp}/{name}.png', png)
     else: return f'{name}: no picture: {(r.stdout + r.stderr).strip()[-200:]}'
     return f'{name}: taken'
 
@@ -166,9 +168,10 @@ def main():
     if args != ['--page']:
         os.makedirs(OUT, exist_ok=True)
         todo = [s for s in SHOTS if not args or s[1] in args]
-        with tempfile.TemporaryDirectory(prefix='shots') as tmp, cf.ThreadPoolExecutor(5) as ex:
+        with tempfile.TemporaryDirectory(prefix='shots') as tmp, cf.ThreadPoolExecutor(int(os.environ.get('JOBS', 5))) as ex:
             for r in ex.map(lambda s: run(s, tmp), todo): print(r, flush=True)
     page()
+    oldshots.page()
 
 
 main()

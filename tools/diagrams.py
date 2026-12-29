@@ -763,17 +763,17 @@ def xdos_reu():
 
 @diagram
 def roadmap():
-    d = D(760, 300)
-    d.text(20, 22, 'Done, next, and ideas', 'start', 15, True)
-    cols = [('done', 'ok', ['Sonido64 0.26', 'Minibench 0.26, sounds', 'xdos64 0.06: nucleus,',
-                             '  library, sounds, REU', 'INFO 0.08, CHOOSE, imon', 'txed64 0.04 (partly)',
-                             'capabilities (machine)', 'diagrams, manual']),
-            ('next / open', 'note', ['test on the U64', 'library: under the KERNAL', '  or in the REU?',
-                                     'slimming the nucleus', 'imon kept in the REU', 'txed64: LINES, selections',
-                                     'reusing REU pages']),
-            ('designed / ideas', 'free', ['CLI, COMMANDS, APPS', 'assigns, file specs', 'XDOS64N (new firmware)',
-                                          'txed64 at $C000', 'partition tool, RAM disk', 'output redirection',
-                                          'our own LNKPRG'])]
+    d = D(760, 330)
+    d.text(20, 22, 'Done, next, and ideas (0.86)', 'start', 15, True)
+    cols = [('done', 'ok', ['the sound apps: KLING, KLANG,', '  MIDIPLAY, ORGEL, HARMONIX,', '  DRUM, CARDS and 40 lessons',
+                             'Bench, DESK, CLI', 'xdos64: files, REU, assigns', 'ten languages', 'install in one folder',
+                             'KICK64, the cartridge']),
+            ('next', 'note', ['the design session: languages,', '  libraries, sound shared', 'SHELL button in Bench',
+                              '. for hidden files', 'FORTH: compiled files', 'one editor for all, step 2',
+                              'CLAY64: panels, libraries']),
+            ('designed / ideas', 'free', ['a tracker, MULANG step 2', 'accessories', 'WWW64, a web browser',
+                                          'fonts for more languages', 'PATCH64 step 3', 'a MIDI editor',
+                                          'RAM disk'])]
     for i, (title, f, items) in enumerate(cols):
         x = 20 + i * 250
         d.box(x, 40, 230, 30, title, f, size=13)

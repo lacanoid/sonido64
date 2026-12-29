@@ -107,8 +107,8 @@ Everything else in the tables above is in some sets only, so a program needing i
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `CH_SB_UP`, `CH_SB_DOWN` | scroll arrow with the bar's edge | — | — | — | (`CH_UP`, `CH_DOWN`) | 🮸 $52, 🮷 $51 | (▲ $1E, ▼ $1F) | — | — |
 | `CH_SB_LEFT`, `CH_SB_RIGHT` | scroll arrow left/right, with the edges | — | — | — | — | 🮵 $4F, 🮶 $50 | (◄ $11, ► $10) | — | — |
-| `CH_SB_TRACK` | the bar's track (grey) | `:` | ▒ ![](img/glyphs/pg-66.png) $66 | ▒ ![](img/glyphs/pt-66.png) $66 | ▒ ![](img/glyphs/c14-1C.png) $1C | 🮕 $57 | ░ $B0, ▒ $B1 | — | — |
-| `CH_SB_THUMB` | the bar's thumb | `#` | reversed space █ ![](img/glyphs/pg-A0.png) $A0 | █ ![](img/glyphs/pt-A0.png) $A0 | ![](img/glyphs/c14-1B.png) $1B | 🮖 $56 | █ $DB | — | — |
+| `CH_SB_TRACK` | the bar's track (grey) | `:` | ▒ ![](img/glyphs/pg-66.png) $66 | ▒ ![](img/glyphs/pt-66.png) $66 | ![](img/glyphs/c14-1B.png) $1B | 🮕 $57 | ░ $B0, ▒ $B1 | — | — |
+| `CH_SB_THUMB` | the bar's thumb | `#` | reversed space █ ![](img/glyphs/pg-A0.png) $A0 | █ ![](img/glyphs/pt-A0.png) $A0 | ▒ ![](img/glyphs/c14-1C.png) $1C | 🮖 $56 | █ $DB | — | — |
 
 ## Lines, frames, windows
 
@@ -161,7 +161,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 
 ## Our own glyphs
 
-The characters our programs draw into their fonts themselves, for reference: what each one puts where, and what was there before. Only chars14_mac is ever changed: every program in the ROM font (Minibench's mb64, imon, CLI, txed64, CHOOSE, INFO, ALARMCLOCK, KEYCAPS, PREFS, MIDIPLAY, BOXES, PLANETS, LISSAJOUS, RASTER) shows the character ROM as it is, and draws its pictures (ALARMCLOCK's face and large digits, PUZZLE's PETSCII tiles (in rows split off from its chars14_mac chrome; its multicolour ones in its own tile font, [FONT.md](FONT.md#the-tile-font-tiles_mc)), BOXES' boxes, the balls and planets) from the ROM's own characters, reversed, and sprites. Of the programs in chars14_mac, BALLS (0.10) draws its balls as sprites; SYSINFO and ISHOWSPEED (its scroll bar too: `CH_SB_*`) draw nothing of their own; UILAB's ROM skin uses the ROM's heart and cross ($D3, $D6) and its feedback corner (`common/feedback.inc`, `FB_AT_VAR`) is the font's own @ in either skin.
+The characters our programs draw into their fonts themselves, for reference: what each one puts where, and what was there before. Only chars14_mac is ever changed: every program in the ROM font (Minibench's mb64, imon, CLI, txed64, CHOOSE, INFO, ALARMCLOCK, KEYCAPS, PREFS, MIDIPLAY, PLANETS, LISSAJOUS) shows the character ROM as it is, and draws its pictures (ALARMCLOCK's face and large digits, PUZZLE's PETSCII tiles (in rows split off from its chars14_mac chrome; its multicolour ones in its own tile font, [FONT.md](FONT.md#the-tile-font-tiles_mc)), BOXES' boxes, the balls and planets) from the ROM's own characters, reversed, and sprites. Of the programs in chars14_mac, BALLS (0.10) draws its balls as sprites; SYSINFO and ISHOWSPEED (its scroll bar too: `CH_SB_*`) draw nothing of their own; UILAB's ROM skin uses the ROM's heart and cross ($D3, $D6) and its feedback corner (`common/feedback.inc`, `FB_AT_VAR`) is the font's own @ in either skin.
 
 Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own characters in the FONT segment (`.incbin` around `.byte` rows), except CALC and UILAB, which draw theirs at the start (CALC's `make_glyphs`, UILAB's `lab_init`, into the copy at FONT_RAM). The pictures are drawn from those bytes in the sources by `tools/glyphs.py` (`make glyphs`; where each is: `tools/glyphs_ours.txt`, and `tools/glyphs.py -l` lists them with their lines), and were checked against each program's font in VICE's memory (2026-12-13); CALC's large characters, computed when it starts, are drawn by the same rule from chars14_mac. "Spare" is chars14_mac's spare codes $E0-$FF (FONT.md): a repeated A at $E0-$E7 and $EC-$EF.
 
@@ -173,7 +173,7 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 | KLING | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | src/main.s:1271 |
 | Minibench | $E0 | `CH_DOC` | a document (a file that is not a program) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E0.png) | mb/mb64.s:3371 |
 | Minibench | $E1 | `CH_DISK` | a disk, a disk image | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E1.png) | mb/mb64.s:3372 |
-| Minibench | $E2, $E3 | — | blank paper (kept free) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:3373 |
+| Minibench | $E2, $E3 | `CH_DISCLOSE`, `CH_DISCLOSE_ON` | a fake folder's triangle, closed and open | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:3373 |
 | KLANG | $E0 | `CH_HALF_INK_R` | the right half ink (a piano's black key, while a file loads; else the extended colour mode's) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E0.png) | cmds/klang.s:3987 |
 | KLANG | $E1 | `CH_HALF_INK_L` | the left half ink (not used since 0.31) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E1.png) | cmds/klang.s:3988 |
 | KLANG | $E2 | `CH_LAYERS` | a sound with layers: two sheets | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E2.png) | cmds/klang.s:3989 |
@@ -205,6 +205,7 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 | DEEPNOTE | $E0 | `CH_PLAY` | ▶, the PLAY toggle stopped (0.11) | spare | | cmds/deepnote.s |
 | ORGEL, HARMONIX | $9C | `PLAY_T` ($5C in a button's text) | ▶, DEEPNOTE's, on the buttons that play | the reversed `\` | | cmds/orgel.s |
 | DEEPNOTE | $E1 | `CH_STOP` | ■, the PLAY toggle playing | spare | | cmds/deepnote.s |
+| DEEPNOTE | $E2-$E5 | `CH_WAVE` | triangle, sawtooth, pulse, noise: KLING's pictures (0.15) | spare | | cmds/deepnote.s |
 
 81 codes in all: 35 from the sources' bytes (two of them chars14_mac's `_` moved, two Minibench's blanks), and CALC's 46 halves of its 23 large characters, computed.
 
@@ -215,7 +216,7 @@ Where more can go (chars14_mac's spare codes, by program; $E8-$EB are the rounde
 | Program | Its font | Free |
 | --- | --- | --- |
 | KLING | $3800, all 256 | $E4-$E7, $EC-$EF, $F8-$FF (and $F0-$F7) |
-| Minibench | $3800, all 256 | $E2-$E7 ($E2-$E3 blank now), $EC-$EF, $F8-$FF (and $F0-$F7) |
+| Minibench | $3800, all 256 | $E4-$E7, $EC-$EF, $F8-$FF (and $F0-$F7) |
 | KLANG | $3800, codes $00-$E3 only | $F3-$F7, while FONT2 stays as it is: $E4-$F2 hold code there (FONT2, fakedir.inc: $3F20-$3F96, 119 bytes, 2026-12-13), $F8-$FF the pointer's sprite ($3FC0) |
 | CHECKLIST, READ | $2000, $00-$F7 | $E6-$E7, $EC-$EF (and $F0-$F7); $F8-$FF are the pointer's sprite ($27C0) |
 | CALC | $2000, $00-$F7 | $EB (the corner left), $F0, $F2, $F4-$F7; $57-$5F, $77-$7F (the large characters' rows); $F8-$FF the sprite |

@@ -105,7 +105,7 @@ Tested against ca65: all 151 instructions, 42 sums, 60 random programs, four of 
 - **`@LOOP`** ends at the next full name, at `NAME = 5` too, as in ca65; up to 13 letters.
 - **`SYM`**, `SYM NAME`, `SYM *` (the C64's), `SYM"FILE"` (a table of your own). `@` names are not in them.
 - **`G`**, `G ADDRESS`: on at full speed. `D` and `Z` show names behind the instruction, `JSR $FFD2 ;CHROUT`, so a row can still be typed over; they do not load the table themselves.
-- **Memory**: 3.5 KB more code, so 19.0 KB for the source (MASM64 is 19.3 KB, 77 blocks). The table takes 2 KB of the names' 8, none of the source's: about 370 names with it. A program that needs its place gets it.
+- **Memory**: 3.5 KB more code, so 19.0 KB for the source (MASM64 is 19.3 KB, 76 blocks). The table takes 2 KB of the names' 8, none of the source's: about 370 names with it. A program that needs its place gets it.
 - **The example**: HEX, a command for CLI with its resource lines (`HEX 53280`, `HEX $D020`, `HEX ?`).
 
 Tested as step 1, and: every name of the table assembled as ca65 does with its value given; `MAKE`'s files byte by byte, one of 7 KB over MASM64 itself; in VICE HEX made, then run from CLI.

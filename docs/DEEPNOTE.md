@@ -1,10 +1,10 @@
 # DEEPNOTE: the deep note on every SID
 
-**DEEPNOTE** 0.13 (`cmds/deepnote.s`, DEEPNOTE.R64 in DEMOS on the .d81 and the .d64; first built 2026-12-18) plays the [deep note](https://en.wikipedia.org/wiki/Deep_Note) on every SID found: many voices starting at random pitches in a narrow band, wandering, then gliding apart into a wide chord over several octaves, swelling, holding, fading, while a picture draws it. Our own synthesis of the technique, 28 seconds (42 with SLOW). Keys and buttons: [CLI.md](CLI.md#commands), and below.
+**DEEPNOTE** 0.15 (`cmds/deepnote.s`, DEEPNOTE.R64 in DEMOS on the .d81 and the .d64; first built 2026-12-18) plays the [deep note](https://en.wikipedia.org/wiki/Deep_Note) on every SID found: many voices starting at random pitches in a narrow band, wandering, then gliding apart into a wide chord over several octaves, swelling, holding, fading, while a picture draws it. Our own synthesis of the technique, 28 seconds (42 with SLOW). Keys and buttons: [CLI.md](CLI.md#commands), and below.
 
 ## The sound
 
-- **Voices**: every voice of every SID found (3 a SID; 1 SID 3 voices, 2 6, 4 12, 8 24), all sawtooth. Voice *v* is voice *v / n* of SID *v mod n*, so each SID (left or right, as the machine wires them) gets low and high tones.
+- **Voices**: every voice of every SID found (3 a SID; 1 SID 3 voices, 2 6, 4 12, 8 24), all sawtooth unless [another wave](#buttons-011) is chosen. Voice *v* is voice *v / n* of SID *v mod n*, so each SID (left or right, as the machine wires them) gets low and high tones.
 - **Pitch**: semitones from C1 in 8.8 fixed point, a tick (1/50 s, PAL and NTSC alike). The SID's frequency from a table of the top octave (C6-B6) in 1/64 semitones, shifted right an octave at a time (`tools/deepnote_tab.py`: PAL and NTSC tables, the machine's copied at the start).
 - **Start** (0-4 s): random pitches between G3 and G4 (196-392 Hz), each with a random-walk speed, kept in the band.
 - **Glide** (bars 3-4, 8-16 s): towards the voice's tone by (tone - pitch) / 2^k a tick, k from 9 down to 2 (the cluster first drifts, then sweeps apart); the wandering dies away; from 16.4 s each voice is exactly its tone.
@@ -26,7 +26,8 @@
 - **PLAY, one toggle** ([GUI.md](GUI.md), Toggle buttons): stopped, `▶ PLAY`; a click, P or SPACE plays a **new** random start (the cluster different each time: what AGAIN did, the button's most-used meaning). Playing, lit, `■ STOP`: a click, P, SPACE or S lets the voices go. The same start again (the old PLAY) is the right button on it, SHIFT+P or R (*replay*); A, a new start, kept as a key. When the piece ends by itself the button goes out, `▶ PLAY` again. A fixed 6 cells in both states. The glyphs are DEEPNOTE's own, in its copy of chars14_mac at the spare $E0 (▶) and $E1 (■), loaded with the font ($3F00-$3F0F): no other program's font changes.
 - **The SIDs' row, a toggle each** (in place of a SIDS button): a click on an address, or keys 1-8, lights it (it plays) or puts it out; any set, the voices spread over the lit ones (3 each); the last lit one stays (`KEEP ONE SID` in the status line). Playing, the piece starts again at once (the same start) with the new set, so the change is heard; stopped, the next PLAY takes it.
 - **The time** (0.12), `SS:FF` at the bar's right end: seconds and frames (50 or 60 a second) while it plays; it stays when the piece ends (28:00).
-- **SLOW**'s S is now part of the button (a click on it, lit with it), as SIDS' was; the bar `  ▶ PLAY   SLOW`.
+- **The waveform** (0.15): triangle, sawtooth, pulse, noise as a row of pictures, the one that plays lit, as the drive selector; a click, or W for the next. Heard at once in the voices that sound. Sawtooth at the start.
+- **SLOW**'s S is now part of the button (a click on it, lit with it), as SIDS' was; the bar `  ▶ PLAY   SLOW`, then the four waves (0.15).
 
 ## Finding the SIDs
 
@@ -47,6 +48,6 @@ A hires bitmap (VIC bank 1) in rows 3-20 (18 rows, 8 lines kept for the shake) b
 
 **Feedback** (development builds, [FEEDBACK.md](FEEDBACK.md)): the `@` in the title bar's corner, C= + B or C= + @: stopped, the screen text meanwhile (the display list's stores to $DD00, the VIC's bank, would also set the serial bus's lines and break FBLINE's LOAD: a list without them then; 0.08: its 25 rows unshifted, so the SIDs' row and the status line a row higher meanwhile).
 
-**Memory** ([ROOM.md](ROOM.md)): the program $0801-$37FF (to $324C in 0.11, 1459 bytes left), the font loaded at $3800-$3EFF, our two glyphs $3F00-$3F0F (the file is padded to it), the variables in bank 1 after the voices' (`VARS`), from $54E8; the rest of bank 1 in `cmds/deepnote.s`.
+**Memory** ([ROOM.md](ROOM.md)): the program $0801-$37FF (to $324C in 0.11, 1459 bytes left), the font loaded at $3800-$3EFF, our six glyphs $3F00-$3F2F (▶, ■, the four waves) (the file is padded to it), the variables in bank 1 after the voices' (`VARS`), from $54E8; the rest of bank 1 in `cmds/deepnote.s`.
 
 24 voices take a little over a frame at the glide's fastest: the main loop counts the frames gone (up to 2) and catches up, so the piece keeps its time (VICE: 50 ticks a second, PAL and NTSC).

@@ -10,9 +10,11 @@ NLEN: byte = at("NLEN")
 E: ptr = at("E")                        # the entry
 
 
+# SNOBOL's own: E a new entry with room for a name of n letters
 @rom("newent", "a", keeps="")
 def newent(n: byte): ...
 
+# SNOBOL's own: the variable without a name
 @rom("nameless", keeps="")
 def nameless(): ...
 
@@ -23,12 +25,14 @@ def findvar():
     if NLEN == 0:
         nameless()
         return
+    # which of the 64 chains: a sum over the letters, the last one first
     h: byte = 0
     for i in down(NLEN, 1):
         h = h * 2 + NAME[i - 1]
     h = (h & 63) * 2
     E.lo = HEADS[h]
     E.hi = HEADS[h + 1]
+    # along the chain: the length first, then the letters from the end
     while E.hi != 0:
         if E[VE_N] == NLEN:
             x: byte = NLEN
@@ -36,13 +40,16 @@ def findvar():
             while True:
                 y -= 1
                 x -= 1
+                # below 0: all letters were the same, E is it
                 if x >= 128:
                     return
                 if E[y] != NAME[x]:
                     break
+        # another name: the next entry (n, since E is needed for both bytes)
         n: byte = E[0]
         E.hi = E[1]
         E.lo = n
+    # not there: made, and put first in its chain
     newent(NLEN)
     E[0] = HEADS[h]                     # first in its chain
     E[1] = HEADS[h + 1]

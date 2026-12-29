@@ -121,4 +121,4 @@ Where a program may keep such things: $1300 to $8FFF, for RUN only with an REU (
 
 ## Examples
 
-In the CBASIC folder: PHONE (a phone book in a file), WORDS (guess the word), NAMES (sorts them), CLOCK, MAZE, PRIMES, BALLS, WAVES, MANDEL. All but CLOCK run in BASIC as well, to compare: `LOAD"BALLS.BAS",8` and RUN there. BALLS, PRIMES and MANDEL say how long they took. In BENCHMARKS the four .BAS files; the same names without .BAS are for BASIC, to compare.
+In the CBASIC folder: PHONE (a phone book in a file), WORDS (guess the word), NAMES (sorts them), CLOCK, MAZE, PRIMES, BALLS, WAVES, MANDEL. All but CLOCK run in BASIC as well, to compare: `LOAD"BALLS.BAS",8` and RUN there. BALLS, PRIMES and MANDEL say how long they took. In BENCHMARKS the six .BAS files; the same names without .BAS are for BASIC, to compare.

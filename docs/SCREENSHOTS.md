@@ -167,7 +167,10 @@ Every program of run64 on its screen, taken in VICE (`make screenshots`, `tools/
 <td width="50%" valign="top"><a href="img/programs/uilab.png"><img src="img/programs/uilab.png" alt="UILAB: where GUI ideas are tried" width="400"></a><br><b><a href="GUI.md">UILAB</a></b>: where GUI ideas are tried</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="img/programs/uilab_widgets.png"><img src="img/programs/uilab_widgets.png" alt="UILAB, WIDGETS: the sound programs' controls" width="400"></a><br><b><a href="GUI.md">UILAB, WIDGETS</a></b>: the sound programs' controls</td>
 <td width="50%" valign="top"><a href="img/programs/regex.png"><img src="img/programs/regex.png" alt="REGEX: regular expressions, tested" width="400"></a><br><b><a href="REGEX.md">REGEX</a></b>: regular expressions, tested</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/scrtest.png"><img src="img/programs/scrtest.png" alt="SCREEN, SCRTEST: BASIC on a bitmap, any ink on any paper" width="400"></a><br><b><a href="CONSOLE.md">SCREEN, SCRTEST</a></b>: BASIC on a bitmap, any ink on any paper</td>
 </tr>
 </table>

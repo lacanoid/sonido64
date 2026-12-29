@@ -53,6 +53,15 @@ def same(e: byte) -> bool:
 - **What the project has**: `use rom.inc`: ROM routines by name with what they take and spoil, so `chrout(ch)`; `"text"` in font codes or PETSCII; `far` data in the REU or the C128's bank 1, fetched by the block; `when C128`, `when DEV`.
 - **Nothing hidden**: no memory taken at run time, no library that comes along unasked. What is not called is not there.
 
+**Comments** (the user, 2026-12-29: "comment stuff you write in clay"). Every `.clay` file is commented as it is written:
+
+- each procedure says what it does, what it takes and leaves (also in shared variables, as `T, V`);
+- each variable, array and constant that its name does not explain, one line;
+- inside, a line before each step that says **why**, or what holds there; not what the next line says itself;
+- `@rom` and `@asm`: what the routine does and in which registers.
+
+They cost nothing: the compiled program is the same byte for byte.
+
 ## Libraries (proposed, not built)
 
 The user: "perhaps clay64 could benefit from some support for various runtime libs, such as forth, bignums, minilisp".
@@ -71,6 +80,8 @@ The user: "perhaps clay64 could benefit from some support for various runtime li
 | 3 | **FORTH's core** (threaded words) | the `cold` byte code does much of this | last, if at all |
 
 Step 1 would be `use` and bignums, with SNOBOL as the first user. COBOL's and ALJABR64's stay until theirs need work.
+
+**A panel** (proposed): a program's screen written as a list of controls, kept as a resource, with CLAY64 only for what they do: [PANELS.md](PANELS.md).
 
 ## Three ways to make a routine
 

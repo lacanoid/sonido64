@@ -207,7 +207,7 @@ RETURN
 
 [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). Step 2 but for BROWSE's kind of screen, and most of step 3: the dot prompt, `USE CLOSE CREATE LIST DISPLAY GO SKIP LOCATE CONTINUE APPEND EDIT REPLACE DELETE RECALL PACK ZAP COUNT SUM AVERAGE`, variables, 39 functions, `.XB64` programs with `IF`, `DO WHILE`, `DO CASE`, `PROCEDURE`, `ACCEPT INPUT WAIT`, `@ SAY`. 76 blocks, 23,006 bytes for the table and the programs.
 
-**Since (0.02): `BROWSE`, `@ GET` and `READ`.** 90 blocks, 18,872 bytes for the table and the programs.
+**Since (0.02): `BROWSE`, `@ GET` and `READ`.** 93 blocks, 18,209 bytes for the table and the programs.
 
 - **BROWSE**: title (the table, the field, its type), names, 20 records, the status line; the current record's cell reversed. CRSR, F3/F5, HOME, C= + F1 F3 F5 F7; RETURN or typing edits in place, RETURN or CRSR keeps, RUN/STOP gives up; DEL the mark; RUN/STOP or ← ends. A column is as wide as its field or its name, 37 at most (a wider text scrolls while it is typed). Not of the design: the mouse, sorting by a column, a pop-up, APPEND from it, `BROWSE FIELDS`.
 - **`@ r,c [SAY x [PICTURE p]] [GET v [PICTURE p] [RANGE a,b]]`**, `READ`, `CLEAR GETS`: 24 GETs, variables or fields; PICTURE `9 # A N ! X`, `@!` and signs of its own for texts, 9s and a point for numbers. As dBase: a RANGE is tried only when the number was changed, `SAY` then `GET` a space apart. Other than dBase: a full field does not go on by itself, CRSR down stays on the last one.

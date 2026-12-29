@@ -2222,12 +2222,12 @@ RXT_AA = 11
 ;
 ; This code (RXLIB, RX_CODE pages, the last the program cache's list) is kept in the REU too, in the first pages of
 ; XDOS's partition (RX_RES: the code, then room for the window), and run in
-; a window under the KERNAL, RXW ($FB00-$FEFF): for each call the stub
+; a window under the KERNAL, RXW ($F100-$FEFF since 0.81): for each call the stub
 ; keeps the window in the REU, brings the code in, runs it and puts the
 ; window back (docs/XDOS.md, The REU's code). So nothing of it stays in
 ; the C64's memory. Each call reads the EBR into RX_EBR, the window's last
 ; page, and writes it back after a change. A block must not be in the
-; window ($FB00-$FEFF).
+; window (RXW-$FEFF).
 
 RX_EBR  = RXW + RX_CODE*256     ; (a whole page: the DMA moves pages)
 RX_LIST = RX_EBR - 256          ; the program cache's list: the code's

@@ -21,6 +21,6 @@ A small dBase III for the C64, a run64 app and shell (`XBASE.R64`, on `build/lan
 
 | Memory | |
 | --- | --- |
-| the runtime, the program | $0801-$6123 |
-| variables (1,536 bytes), temporary texts (1 KB), fields, the GETs, buffers | to $7548 |
-| the table up, the programs down | $7548-$BF00, 18,872 bytes |
+| the runtime, the program | $0801-$63BA |
+| variables (1,536 bytes), temporary texts (1 KB), fields, the GETs, buffers | to $77DF |
+| the table up, the programs down | $77DF-$BF00, 18,209 bytes |

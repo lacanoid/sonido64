@@ -7,7 +7,7 @@ A memory check before adding features. Measured 2026-12-18 (0.79) from `make siz
 | Program | Area | Left | Could move or be freed |
 | --- | --- | ---: | --- |
 | APL (C64) | tables $B100-$BEF1, SHKEEP at $BFF0 (`abuild.py`) | 254 | 0.18: the arena's end a page down ($B100: 9.25 KB); the workspace 4129 (158 to `)LIST` and `LOADING...`); more: tables into EDITOR with `#E` (2 KB) |
-| **xdos64** nucleus | $CF00-$CFFF: the launcher to $CFD8, `XD_VER` from $CFDB | **2** (+5: `DN_TR`, $CFFB-$CFFF, is a DEV build's only) | `CAP_DRV` holds drives 8-30 (23 bytes): 8-15 frees 15 |
+| **xdos64** nucleus | $CF00-$CFFF: the launcher to $CFD8, `XD_VER` from $CFDB | **2** (`DN_TR`, $CFFB-$CFFF, is CTRL + RESTORE's: in every build but XDOS64S) | `CAP_DRV` holds drives 8-30 (23 bytes): 8-15 frees 15 |
 | **ubench** (0.82) | BSS to $73FF | 259 | its UCI buffers (about 426) are the BSS it has more than bench |
 | | HICODE at $7300-$7FFF | 9 | |
 | | HICODE2 + HIBSS to $9EFF | **27** | |
@@ -22,7 +22,7 @@ A memory check before adding features. Measured 2026-12-18 (0.79) from `make siz
 | **MIDIPLAY** (0.85) | MAIN to $3EFF | 29 | HICODE has 35 to $5C9F, the overlay 120 to $CBA0; more: MBUF a page up (the song shorter) |
 | | the overlay $C200-$C971, up to `dname` $CBA1 (asserted); parked under the I/O at $D000-$D961 while the chooser runs (inside FBLINE's keep) | 560 (0.36: the staff in place of the scopes) | `MP_VIS=0` drops it ([MIDI.md](MIDI.md)) |
 | | VARS; VARS2 | 0; 4 | |
-| **CLI** (amon) | code to $2780; BSS to $28FF (CLI.APP at $2900) | 92; 77 | `xdosemb.bin` (2736) loaded only when xdos64 is not there |
+| **CLI** (amon) | code to $2780; BSS to $28FF (CLI.APP at $2900) | 92; 77 | `xdosemb.bin` (2803) loaded only when xdos64 is not there |
 | **SCREEN** | DRIVER0-2 ($C800-$CAF4) | 11 | |
 | | FULL; BITMAP (to $C77F); raster's BSS ($C780-$C7FF) | 400; 248; 101 | |
 | | the guard $FE00-$FF3F; $FF40-$FFF9 | 129; 10 | |
@@ -40,7 +40,7 @@ A memory check before adding features. Measured 2026-12-18 (0.79) from `make siz
 | page 2 $02A7-$02FF | 89 | 0 | vicetest $02A7-$02AA; SCREEN's stub or SCREEN MOUSE $02AB-$02BF; the pointer $02C0-$02FF |
 | page 3 | | 1 | $0313 (between USRPOK and CINV); $03FC-$03FF now Bench's |
 | the tape buffer $0334-$03FF | 204 | 0 | the launcher $0334-$03ED (186); HOME $03EE-$03FB (14, 0.83) or, without one, Bench's IGONE stub `TBS_AT` $03EE-$03FF (18; with HOME at BUF's end); KICK64's loader before them |
-| EDITOR $C000-$CBFF | 3 KB | one at a time | txed64 $C000-$C643; KLING $C000-$CBF3; MIDIPLAY's chooser $C000-$CBFF, its overlay $C200-$CB28; FBLINE $C100-$CBFF (what was there kept under the I/O); SCREEN's part $C000-$C79A and driver $C800-$CAF4 (parked for `#E`); KICK64 $CA80-$CBFF at boot |
+| EDITOR $C000-$CBFF | 3 KB | one at a time | txed64 $C000-$C643; KLING $C000-$CBF3; MIDIPLAY's chooser $C000-$CBFF, its overlay $C200-$CB72; FBLINE $C100-$CBFF (what was there kept under the I/O); SCREEN's part $C000-$C79A and driver $C800-$CAF4 (parked for `#E`); KICK64 $CA80-$CBFF at boot |
 | the exchange $CC00-$CDD9 | 474 | 0 | full, with overlays in time: `rx_tab` on `uci_buf` (start only), `xd_num` on `uci_st`, CHOOSE's answer on `ult_name` ([XDOS.md](XDOS.md)) |
 | `xl_load` $CDDA-$CDFD; the stub $CDFE-$CEFF | 36; 258 | 3; 0 | the stub's page full: function 29 goes through the library |
 | the library under the KERNAL (0.83) | XDOS64 $E000-$EF7B (3964), XDOS64O to $EFFE | 388 to $F0FF (XDOS64O 257; less with `DEV=1`) | the REU's window $F100-$FEFF lent during a call (the clipboard and SULIB run there); SCREEN's parked pages from $F200 |
@@ -64,6 +64,6 @@ Done (0.78-0.79): APL's arena a page down (APL 0.18), ubench's BSS (Bench 0.78),
 | | Where | Left | Cheapest win | About |
 | --- | --- | ---: | --- | ---: |
 | 1 | KLING | 3; 1; 10 | the chooser through CHOOSE | 3 KB |
-| 2 | the nucleus | 2 (7) | `CAP_DRV` for drives 8-15 only | 15 |
+| 2 | the nucleus | 2 | `CAP_DRV` for drives 8-15 only | 15 |
 | 3 | the exchange, the stub | 0 | what grows goes to the library | |
 | 4 | the library under the KERNAL | 388 | what moves into the REU's window (the clipboard, SULIB and ASLIB already run there) | |

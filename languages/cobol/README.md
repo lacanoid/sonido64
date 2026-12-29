@@ -9,7 +9,7 @@ A toy COBOL interpreter that runs on the Commodore 64. It is a run64 app (`COBOL
 8> SHOP                   a program made with MAKE runs by itself
 ```
 
-The manual for kids is `manual.md`, on the disk as `MANUAL.MD`.
+The manual for kids is `manual.md`, on the disk as `COBOL.MD` in TEXTS.
 
 ## How it works
 
@@ -55,19 +55,19 @@ The same as RUN64 FORTRAN (`../README.md`), checked by `tests_run64.py`:
 - the drive from FA
 - the error channel, scratch before save, `.CBL` added only to a name with no dot
 - `more` in LIST and DIR
-- KEEP, $0300, LAUNCH and $C000-$CFFF left alone; BASIC's ROM is switched out while it runs (made programs too), and put back at the end
+- KEEP, $0300, LAUNCH and $CC00-$CFFF left alone; BASIC's ROM is switched out while it runs (made programs too), and put back at the end
 
 The memory, all in the TPA:
 
 | What | Where |
 | --- | --- |
-| the code | $0801-$642A (0.22) |
-| the source | from $642A (up to $A900) |
+| the code | $0801-$7E11 |
+| the source | from $7E11 (up to $B100) |
 | the tokens | above the source; with xdos64 and an REU, while RUN runs, from 248 bytes after the source's start (the source in the REU: [below](#the-reu-cobol-022-release-083)) |
-| the items | down from $B100 |
-| the tables | $B100-$BFE3 (under BASIC's ROM) |
+| the items | down from $B900 |
+| the tables | $B900-$BF8B (under BASIC's ROM), $C000-$CBFF |
 
-MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 96 blocks, because the interpreter comes along.
+MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 122 blocks, because the interpreter comes along.
 
 ## POLYSORT, a polyphase merge sort to watch
 
@@ -83,13 +83,13 @@ POLYSORT 1.1 (COBOL 0.16) builds its DOS commands with reference modification (`
 The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in words, the table in memory, the heads being compared and the record written, reads, writes and compares. A speed at the start (1 slow, 2 normal, 3 fast; the same keys while it runs); SPACE pauses, then RETURN does one step. The lines start with the score, so they compare as text as the scores do: one `PIC X(14)` a record, `READ ... INTO`, `WRITE ... FROM`. On a C128 it fits again since COBOL128 0.22 (the source in bank 1 while it runs, [below](#bank-1-cobol128-022-release-081)): in 80 columns at 2 MHz, in the same 40-column layout. `LOAD "POLYSORT"`, RUN. At speed 3, from a fast drive (VICE, no true drive): about 4 minutes on a C64, 2 on a C128 in 80 columns.
 
 
-`python3 cbuild.py c128` makes `cobol128.prg`, the same COBOL for the 128's own mode (`../README.md`, C128 mode): at $1C01, the source from $7BC8 up to the tables at $B900, RUN's big tables at $1300 (0.22, below). Compared with Abacus's COBOL 64 and COBOL 128 of the 1980s, and with COBOL-74: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+`python3 cbuild.py c128` makes `cobol128.prg`, the same COBOL for the 128's own mode (`../README.md`, C128 mode): at $1C01, the source from $951F up to the tables at $BD00, RUN's big tables at $1300 (0.22, below). Compared with Abacus's COBOL 64 and COBOL 128 of the 1980s, and with COBOL-74: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
 
 ## Files
 
 | File | What |
 | --- | --- |
-| the disk | `build/lang1.d81` (`make languages` in the repo): 16 examples as `.CBL` (POLYSORT's and EDITDAT's PEOPLE.DAT and PEOPLE.DBF beside them), and GUESS, SHOP, STARS made with MAKE |
+| the disk | `build/lang1.d81` (`make languages` in the repo): 19 examples as `.CBL` (POLYSORT's and EDITDAT's PEOPLE.DAT and PEOPLE.DBF beside them), and SHOP made with MAKE |
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../comp.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |

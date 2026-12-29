@@ -3,8 +3,8 @@
 W_CHAR = 0x40           # still to be written (else: a term, inside the precedence given)
 W_NAME = 0x41
 W_REST = 0x42           # a list's rest
-WS: byte[240]
-WSP: byte
+WS: byte[240]                           # what is still to be written, the next one on top: a kind, a word
+WSP: byte                               # its top
 MODE: byte              # 1: what comes is a number or a sign: not right behind a sign
 
 
@@ -12,6 +12,7 @@ MODE: byte              # 1: what comes is a number or a sign: not right behind 
 def chrout(c: byte): ...
 
 
+# the runtime's: n in decimal
 @asm()
 def pnum(n: word):
     """
@@ -21,6 +22,7 @@ def pnum(n: word):
     """
 
 
+# a new line, unless the cursor is at a line's start
 @asm()
 def crlf():
     """
@@ -28,6 +30,7 @@ def crlf():
     """
 
 
+# the editor's BYE: out of PROLOG
 @asm()
 def bye():
     """
@@ -36,6 +39,7 @@ def bye():
 
 
 def patom(a: ptr):
+    """an atom's letters"""
     y: byte = A_TEXT
     n: byte = a[A_LEN]
     while n != 0:
@@ -45,6 +49,7 @@ def patom(a: ptr):
 
 
 def wpush(k: byte, w: word):
+    """w to be written after what is there now; too deep: only ..."""
     if WSP > 234:
         print("...")
         return
@@ -61,6 +66,7 @@ def spaced(a: ptr) -> bool:
 
 def show(q: ptr):
     """the term at q"""
+    # no recursion: a term writes what comes first and pushes the rest, last part first
     WSP = 0
     wpush(14, q)
     while WSP != 0:
@@ -76,6 +82,7 @@ def show(q: ptr):
             patom(w)
             continue
         look(w)
+        # the rest of a list: one more element, or its end: ] or |REST]
         if k == W_REST:
             if T == LIST:
                 chrout(',')
@@ -89,6 +96,7 @@ def show(q: ptr):
                     wpush(10, w)
         elif T == ATOM:
             patom(V)
+        # 16 bits with a sign
         elif T == INT:
             if V >= 0x8000:
                 chrout('-')
@@ -101,6 +109,7 @@ def show(q: ptr):
             wpush(10, x)
         elif T == STR:
             compound(k)
+        # a variable without a value: _ and where it is
         else:
             chrout('_')
             pnum(V)
@@ -108,6 +117,7 @@ def show(q: ptr):
 
 def compound(k: byte):
     """V: a term with parts, inside the precedence k"""
+    # o: is the name an operator, as it stands here? then its precedence and kind
     p: ptr = V
     a: ptr = word(p[1], p[2])
     n: byte = p[0] & 31
@@ -117,11 +127,14 @@ def compound(k: byte):
     elif n == 1:
         o = a[A_PRE]
     if o != 0:
+        # what may stand left and right without ( ): up to the same precedence on the
+        # side the operator groups to, one less on the other
         l: byte = o >> 2
         r: byte = l
         if o >> 2 > k:
             chrout('(')
             wpush(W_CHAR, ')')
+        # before one term: -X; a blank, or - and 5 would read as the number -5
         if n == 1:
             if o & 3 != XFY:
                 r -= 1
@@ -135,6 +148,7 @@ def compound(k: byte):
             r -= 1
         if o & 3 != YFX:
             l -= 1
+        # between two: pushed from the right: right side, blank, sign, blank, left side
         look(p + 6)
         s: byte = 0
         if spaced(a):
@@ -149,6 +163,7 @@ def compound(k: byte):
             wpush(W_CHAR, ' ')
         wpush(l, p + 3)
         return
+    # an ordinary term: name(parts), pushed from the last part
     patom(a)
     chrout('(')
     wpush(W_CHAR, ')')

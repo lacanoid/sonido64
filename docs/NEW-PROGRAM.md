@@ -67,7 +67,7 @@ Written in something other than ca65? Keep the outside the same: the `SYS` line,
 
 ## C128 mode, and the network
 
-- **A program for C128 mode** (the starter is for the C64): at $1C01 with a `SYS` line; it leaves $0110-$0136 and $0B00-$0BFF alone (the shell's data and its launcher), and at the end puts back the MMU, the zero page it used and the VDC, so CLI128 comes back. Bank 1 is free while it runs; from $C000 it is meant for the system later ([C128.md](C128.md#bank-1-the-split)).
+- **A program for C128 mode** (the starter is for the C64): at $1C01 with a `SYS` line; it leaves $0136-$013E and $0B00-$0BFF alone (the preferences; the shell's launcher and its data), and at the end puts back the MMU, the zero page it used and the VDC, so CLI128 comes back. Bank 1 is free while it runs; from $C000 it is meant for the system later ([C128.md](C128.md#bank-1-the-split)).
 - **Something from the internet** comes through [cbmproxy](https://github.com/lacanoid/cbmproxy), on a computer at home, not from the C64 alone: frames over TCP, a length (2 bytes, low first, without these 4), a type, a sequence number, at most 1024 bytes of contents ([WWW64.md](WWW64.md#the-protocol)). A file format that is a row of such pieces works from a disk and from the proxy alike.
 
 ## If others could use part of it

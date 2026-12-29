@@ -31,7 +31,7 @@ SV_NL    = 12
 SV_BEST  = 12                   ;  the best score, the stars, the times
 SV_STAR  = 14
 SV_PLAY  = 15
-SV_MAX   = 40
+SV_MAX   = 42                   ; (the page's two columns; ls_at's 3 A: under 128)
 LS_NM    = SV_E+SV_MAX*SV_EN    ; the page's names, SV_NL each
 sv_nm    = LS_NM+SV_MAX*SV_NL   ; a name looked for
 sv_v     = sv_nm+SV_NL
@@ -55,8 +55,9 @@ dk_sp    = sv_v+17
 dk_tb    = sv_v+18
 ls_e     = sv_v+19              ; (ls_read) how much of CRD
 sv_end_v = sv_v+20
+        .assert SV_MAX <= 2*LS_ROWS && SV_MAX*3 < 128, error, "cardscore: too many lessons"
         .assert sv_end_v <= $CC00, error, "cardscore: past $CBFF"
-LS_ROWS  = 20                   ; the page's rows, 3-22
+LS_ROWS  = 21                   ; the page's rows, 2-22
 SV_FREE  = 16                   ; 256 frames without a loss
 
 sv_init:                        ; (the start: these are not in BSS)
@@ -244,7 +245,7 @@ ls_at:  sta ip                  ; 12 A
         sta ip+1
         lda ip
         asl a
-        adc ip                  ; (3 A: under 121)
+        adc ip                  ; (3 A: under 128)
         asl a
         asl a
         rol ip+1
@@ -274,7 +275,6 @@ ls_place:
         tax
         ldy #22
 :       inx
-        inx
         inx
         rts
 

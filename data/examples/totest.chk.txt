@@ -129,7 +129,7 @@ By release, the newest first.
 [ ] SEVENTHS 3: HOLD Q E T U, TAKEN?
 [ ] ALJABR: A X*SIN(X), I: INTEGRAL
 [ ] LESSONS.D81: STARTS IN BENCH
-[ ] DEEPNOTE: 28 S, LONG ENOUGH?
+[ ] DEEPNOTE W: its waves; UILAB W
 
 0.84:
 [ ] THERE: PREFS SAVE, KEPT?

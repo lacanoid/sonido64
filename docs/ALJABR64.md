@@ -1,4 +1,4 @@
-# ALJABR64: symbolic math, interactive (designed, decided; step 3, the worksheet and integrate built: 0.04)
+# ALJABR64: symbolic math, interactive (designed, decided; step 3, the worksheet and integrate built: 0.05)
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
 

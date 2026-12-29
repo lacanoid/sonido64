@@ -1,6 +1,7 @@
 """PROLOG's solving: the goals, the choices, the built-ins."""
 
-STKEY: byte = at(0x91)
+STKEY: byte = at(0x91)                  # $7F: the STOP key is down
+# the atoms mod and //, the only sums' names longer than a sign
 A_MOD: byte[1] = at("a_mod")
 A_IDIV: byte[1] = at("a_idiv")
 CL: ptr                 # the clause to try,
@@ -24,6 +25,8 @@ def matching(c: ptr) -> word:
 
 
 def key_():
+    """KT, KV: the first value's kind and value, so that clauses that cannot match are passed
+    over (a term: its name and number of parts; a list: only that; a variable: any)"""
     KT = REF
     if NAR != 0:
         look(addr(AR))
@@ -39,10 +42,12 @@ def key_():
 
 def push(c: word):
     """a choice: c is tried when what follows fails"""
+    # room first: choices grow down, notes up, towards each other
     x: word = NAR
     B -= B_AR + x * 3
     if B < TR + 6:
         fail("TOO MANY CHOICES")
+    # all that back() needs to be here again
     B[B_UP] = CB.lo
     B[B_UP + 1] = CB.hi
     B[B_CL] = c.lo
@@ -52,6 +57,7 @@ def push(c: word):
     B[B_TR] = TR.lo
     B[B_TR + 1] = TR.hi
     B[B_N] = NAR
+    # (as cells, for the collector)
     B[B_H] = REF
     B[B_H + 1] = H.lo
     B[B_H + 2] = H.hi
@@ -66,17 +72,21 @@ def push(c: word):
         q[2] = AR[n + 2]
         q += 3
         n += 3
+    # what is older than this must be noted from now on
     HB = H
 
 
 def enter(again: byte) -> bool:
     """the clauses from CL on with the values in AR; again: the last choice is theirs"""
+    # none fits: failed, and the choice that brought us here is used up
     CL = matching(CL)
     if CL == 0:
         if again != 0:
             B = CB
             height()
         return False
+    # another one that fits is kept for later; the last one needs no choice, so a
+    # rule that has only one left runs without growing
     x: word = matching(word(CL[0], CL[1]))
     if x != 0:
         if again != 0:
@@ -97,6 +107,8 @@ def enter(again: byte) -> bool:
             return False
         PC = CPC
         return True
+    # the rule's place on the heap: the caller, where to go on there, the choices to
+    # cut back to, its variables without a value
     E = H
     E[0] = ENV
     E[1] = CE.lo
@@ -117,6 +129,7 @@ def enter(again: byte) -> bool:
 
 
 def vcount(y: byte) -> byte:
+    """the variables in y bytes, 9 of them the place's head (y / 3 - 3, without dividing)"""
     n: byte = 0
     while y != 9:
         y -= 3
@@ -127,11 +140,13 @@ def vcount(y: byte) -> byte:
 def back() -> bool:
     """to the last choice, and on; False: there is none"""
     while B != BTOP:
+        # every variable set since then is empty again
         q: ptr = word(B[B_TR], B[B_TR + 1])
         while TR != q:
             TR -= 3
             p: ptr = word(TR[1], TR[2])
             p[0] = FREE
+        # the heap, the caller and the values as they were
         H = word(B[B_H + 1], B[B_H + 2])
         HB = H
         CE = word(B[B_E + 1], B[B_E + 2])
@@ -148,6 +163,7 @@ def back() -> bool:
             q += 3
             n += 3
         key_()
+        # its next clause; when that fails too, the choice before
         if enter(1):
             return True
     return False
@@ -162,6 +178,7 @@ def cut():
             q = word(B[B_TR], B[B_TR + 1])
             B = word(B[0], B[1])
         height()
+        # a note is needed only for what is older than the choice that is now the last
         to: ptr = q
         while q != TR:
             x: word = word(q[1], q[2])
@@ -178,6 +195,7 @@ def solve(more: byte) -> bool:
     """on from PC to the question's end; more: another answer first"""
     ok: bool = more == 0
     while True:
+        # what was tried failed (or another answer is wanted): the last choice
         if not ok:
             if not back():
                 return False
@@ -187,6 +205,7 @@ def solve(more: byte) -> bool:
             if STKEY == 0x7F:
                 fail("STOPPED")
             p: ptr = word(PC[1], PC[2])
+            # a goal: room for its values, then they are built from the code
             CP0 = p
             NAR = 0
             CE = 0
@@ -195,6 +214,7 @@ def solve(more: byte) -> bool:
             PC += 5
             build(addr(AR), NAR)
             n: byte = p[P_OWN]
+            # a built-in, by its number: pbuild.py's OWN is in the same order
             if n != 0:
                 ok = select(n - 1, b_same, b_differ, b_equal, b_unequal, b_is, b_eq, b_ne, b_lt, b_gt, b_le, b_ge, b_true, b_fail, b_write, b_nl, b_tab, b_halt, b_var, b_nonvar, b_atom, b_number, b_true, b_true)
             else:
@@ -203,6 +223,7 @@ def solve(more: byte) -> bool:
                     GA = word(p[P_ATOM], p[P_ATOM + 1])
                     GN = NAR
                     fail("NO SUCH RULE:")
+                # rules: where to go on after them, and with whose variables
                 CPC = PC
                 CE = E
                 if PC[0] == END and E[2] != 0:      # (the last goal: its caller goes on)
@@ -215,6 +236,7 @@ def solve(more: byte) -> bool:
             PC += 1
             cut()
         elif op == END:
+            # the rule is done: its caller goes on; none: the question is answered
             if E[2] == 0:
                 return True
             PC = word(E[4], E[5])
@@ -230,6 +252,7 @@ M3: word
 SGN: byte
 
 
+# M3:M1 = M1 * M2, without a sign
 @asm()
 def umul():
     """
@@ -255,6 +278,7 @@ def umul():
     """
 
 
+# M1 = M1 / M2, M3 the rest, without a sign
 @asm()
 def udiv():
     """
@@ -282,6 +306,7 @@ def udiv():
 
 
 def big():
+    """out of -32768 to 32767"""
     fail("NUMBER TOO BIG")
 
 
@@ -298,6 +323,7 @@ def signs():
 
 def calc(op: byte, n: byte):
     """M1 = M1 op M2; n: how many there are"""
+    # s: bit 7: the signs differ. A sum is too big when equal signs give the other one
     s: byte = M1.hi ^ M2.hi
     r: word
     if n == 1:
@@ -319,6 +345,7 @@ def calc(op: byte, n: byte):
     elif op == '*':
         signs()
         umul()
+        # without signs: up to 32767, or 32768 when the result is below 0
         if M3 != 0:
             big()
         if SGN & 0x80 != 0:
@@ -333,6 +360,7 @@ def calc(op: byte, n: byte):
         w: word = M2
         signs()
         udiv()
+        # / and // cut towards 0
         if op == '/':
             if SGN & 0x80 != 0:
                 M1 = 0 - M1
@@ -352,6 +380,8 @@ XS: byte[64]            # numbers waiting
 
 def eval(q: ptr) -> word:
     """the sum at q"""
+    # a sum is pushed: the operator, its second side; the first is worked out now.
+    # When the operator comes off NS again, its sides are the top of XS
     sp: byte = 0
     xp: byte = 0
     look(q)
@@ -368,8 +398,10 @@ def eval(q: ptr) -> word:
             a: ptr = word(p[1], p[2])
             c: byte = a[A_TEXT]
             k: byte = a[A_LEN]
+            # (told by their first letter, as if they were one long)
             if a == addr(A_IDIV) or a == addr(A_MOD):
                 k = 1
+            # + - before one or between two, the others only between two
             if k != 1 or n > 2 or c != '+' and c != '-' and (n == 1 or c != '*' and c != '/' and c != 'm'):
                 GA = a
                 GN = n
@@ -392,6 +424,7 @@ def eval(q: ptr) -> word:
             fail("A VARIABLE WITHOUT A VALUE")
         else:
             fail("NOT A NUMBER")
+        # a number is there: do what can be done now, up to the next side to look at
         while True:
             if sp == 0:
                 return word(XS[0], XS[1])
@@ -417,11 +450,13 @@ C2: word
 
 def both():
     """the two sides worked out, to be compared as numbers without a sign"""
+    # (the sign's bit turned: -1 comes before 0 so)
     C1 = eval(addr(AR)) ^ 0x8000
     C2 = eval(addr(AR) + 3) ^ 0x8000
 
 
 def b_same() -> bool:
+    """X = Y"""
     return unify(addr(AR), addr(AR) + 3, 0)
 
 
@@ -429,6 +464,7 @@ def b_differ() -> bool:
     """not to be made one: tried, and what it set undone"""
     h: word = HB
     t: word = TR
+    # everything is noted, however young, or it could not be undone
     HB = 0xFFFF
     r: bool = unify(addr(AR), addr(AR) + 3, 0)
     HB = h
@@ -440,17 +476,20 @@ def b_differ() -> bool:
 
 
 def b_equal() -> bool:
+    """X == Y: the same already, nothing set"""
     return unify(addr(AR), addr(AR) + 3, 1)
 
 
 def b_unequal() -> bool:
+    """X \\== Y"""
     return not unify(addr(AR), addr(AR) + 3, 1)
 
 
-NC: byte[3]
+NC: byte[3]                             # is/2's result, as a cell
 
 
 def b_is() -> bool:
+    """X is SUM"""
     x: word = eval(addr(AR) + 3)
     NC[0] = INT
     NC[1] = x.lo
@@ -459,54 +498,65 @@ def b_is() -> bool:
 
 
 def b_eq() -> bool:
+    """X =:= Y, both worked out"""
     both()
     return C1 == C2
 
 
 def b_ne() -> bool:
+    """X =\\= Y, both worked out"""
     both()
     return C1 != C2
 
 
 def b_lt() -> bool:
+    """X < Y, both worked out"""
     both()
     return C1 < C2
 
 
 def b_gt() -> bool:
+    """X > Y, both worked out"""
     both()
     return C2 < C1
 
 
 def b_le() -> bool:
+    """X =< Y, both worked out"""
     both()
     return C2 >= C1
 
 
 def b_ge() -> bool:
+    """X >= Y, both worked out"""
     both()
     return C1 >= C2
 
 
 def b_true() -> bool:
+    """true, and what is only there for its name (! and , are compiled)"""
     return True
 
 
 def b_fail() -> bool:
+    """fail, false"""
     return False
 
 
 def b_write() -> bool:
+    """write(X)"""
     show(addr(AR))
     return True
 
 
 def b_nl() -> bool:
+    """nl"""
     chrout(13)
     return True
 
 
 def b_tab() -> bool:
+    """tab(N): N blanks; nothing from 256 on, or below 0"""
     n: word = eval(addr(AR))
     if n < 256:
         for i in range(0, n.lo):
@@ -515,26 +565,32 @@ def b_tab() -> bool:
 
 
 def b_halt() -> bool:
+    """halt"""
     bye()
     return True
 
 
 def kind() -> byte:
+    """T of the first value"""
     look(addr(AR))
     return T
 
 
 def b_var() -> bool:
+    """var(X)"""
     return kind() == REF
 
 
 def b_nonvar() -> bool:
+    """nonvar(X)"""
     return kind() != REF
 
 
 def b_atom() -> bool:
+    """atom(X)"""
     return kind() == ATOM
 
 
 def b_number() -> bool:
+    """integer(X), number(X)"""
     return kind() == INT

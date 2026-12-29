@@ -67,11 +67,13 @@ def deref():
 
 
 def look(q: ptr):
+    """T, V: what the value at q stands for in the end"""
     cell(q)
     deref()
 
 
 def put(q: ptr):
+    """T, V into the cell at q"""
     q[0] = T
     q[1] = V.lo
     q[2] = V.hi
@@ -88,6 +90,7 @@ def bind(q: ptr):
 def note(q: ptr):
     """the variable at q was set: going back empties it, if it is older than the choice"""
     if q < HB:
+        # a note is a cell too (REF -> the variable), so the collector keeps it right
         TR[0] = REF
         TR[1] = q.lo
         TR[2] = q.hi
@@ -96,6 +99,8 @@ def note(q: ptr):
             fail("TOO MANY CHOICES")
 
 
+# matching without recursion: the two terms' next parts, how many are left (the
+# last one too), and on US what waits while a part of them is looked into
 ua: ptr
 ub: ptr
 un: byte
@@ -123,14 +128,18 @@ def unify(a: ptr, b: ptr, same: byte) -> bool:
     ub = b
     un = 1
     usp = 0
+    # one pair of values a round; `continue`: a pair was opened, its parts are next
     while True:
         look(ub)
         u: byte = T
         w: word = V
         look(ua)
+        # the same cell twice is the same: nothing to do for the pair
         if T != u or V != w:
             if same != 0 and (T == REF or u == REF):
                 return False
+            # a variable takes the other's value. Two variables: the younger leads to the
+            # older, never the other way: going back cuts the younger ones off
             if T == REF:
                 if u == REF and V < w:      # (the younger one to the older)
                     bind(w)
@@ -161,6 +170,7 @@ def unify(a: ptr, b: ptr, same: byte) -> bool:
                 continue
             else:
                 return False
+        # this pair is done: the next, or what waited, or the end
         un -= 1
         if un != 0:
             ua += 3
@@ -175,12 +185,14 @@ def unify(a: ptr, b: ptr, same: byte) -> bool:
 
 
 # --- a clause's code to values
+# where the next value goes, how many more there, how much waits on US
 d: ptr
 dn: byte
 dsp: byte
 
 
 def dpush():
+    """the values after this one, for later: first the parts of the one made now"""
     if dn > 1:
         if dsp > 156:
             fail("TERM TOO DEEP")
@@ -253,6 +265,7 @@ def build(to: ptr, n: byte):
             dn = US[dsp + 2]
 
 
+# the goal's value looked at, how many more there, how much waits on MS
 m: ptr
 mn: byte
 msp: byte
@@ -267,11 +280,14 @@ def match(n: byte) -> bool:
     mn = n
     msp = 0
     while True:
+        # the clause's code says what must be there
         op: byte = PC[0]
         PC += 1
+        # a variable met before: its value and the goal's made one
         if op >= VAR:
             if not unify(E + (op & 127), m, 0):
                 return False
+        # its first time: it simply takes the goal's value
         elif op == NEW:
             cell(m)
             put(E + PC[0])
@@ -283,11 +299,13 @@ def match(n: byte) -> bool:
                 PC -= 1
                 build(x, 1)
                 note(x)
+            # a number or an atom: the same or nothing
             elif op < STR:
                 if T != op or V.lo != PC[0] or V.hi != PC[1]:
                     return False
                 PC += 2
             else:
+                # a list or a term: the same kind, then its k parts one by one
                 k: byte = 2
                 if op == LIST:
                     if T != LIST:
@@ -312,6 +330,7 @@ def match(n: byte) -> bool:
                 m = V
                 mn = k
                 continue
+        # on: the next value, or what waited, or all matched
         mn -= 1
         if mn != 0:
             m += 3

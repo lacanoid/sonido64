@@ -133,7 +133,7 @@ flowchart LR
     K --> I
     CH -- "note on, note off" --> A["voice allocation"]
     I --> A
-    A --> V["voices: 3 on one SID, 6 on two"]
+    A --> V["voices: 3 a SID, up to 24 on eight"]
     V --> E["voices_frame, once a frame"]
     E --> S[("SID registers")]
 ```
@@ -229,7 +229,7 @@ Pulse waves whose width sweeps: the square lead from $800 by 24 a frame, the syn
 
 **A kick drum: 128 KICK.**
 `$06, $00, $10, $0B, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82`, wave table rows 11-15: `$80 +36`, `$10 +12`, `$00 +6`, `$00 +0`, `$FF 0`.
-A frame of noise three octaves up (the click of the beater), then a triangle that falls an octave in three frames (+12, +6, 0), then decays in 168 ms; the kit plays it at G1 (key 36). Listen for the thump of the falling pitch. The kit's note (in `drums:`) tunes it; AD $08: a longer boom. Without the click, the triangle alone: rows 4-7, which the 808 kick (142) uses with a longer decay. KLANG does not edit the wave table yet: rows are written in `data/instruments/gm.s`.
+A frame of noise three octaves up (the click of the beater), then a triangle that falls an octave in three frames (+12, +6, 0), then decays in 168 ms; the kit plays it at G1 (key 36). Listen for the thump of the falling pitch. The kit's note (in `drums:`) tunes it; AD $08: a longer boom. Without the click, the triangle alone: rows 4-7, which the 808 kick (136) uses with a longer decay. KLANG does not edit the wave table yet: rows are written in `data/instruments/gm.s`.
 
 **A snare: 129 SNARE.**
 `$06, $00, $80, $01, $00, $08, $00, $00, $00, $00, $00, $00, $00, $00, $00, $82`, rows 1-3: `$80 +0`, `$40 −12`, `$FF 0`.
@@ -245,7 +245,7 @@ A square whose note cycles root, major third, fifth, a frame each, for as long a
 
 ## 5. Voices and polyphony
 
-One SID has **three voices**: three notes at once, drums included. With a second SID there are six voices and two filters, one a chip: MIDIPLAY and KLANG find a second SID at $D420, $D500 or $DE00 and then allocates over all six voices the same way (voices 1-3 on the first chip, 4-6 on the second). What follows is said for one SID, and holds per chip for the filter.
+One SID has **three voices**: three notes at once, drums included. With a second SID there are six voices and two filters, one a chip: KLANG plays two SIDs, MIDIPLAY up to eight (24 voices), wherever `common/sidfind.inc` finds them, and they allocate over all the voices the same way (voices 1-3 on the first chip, 4-6 on the second and so on). What follows is said for one SID, and holds per chip for the filter.
 
 **Voice allocation** (MIDIPLAY and KLANG, `oldest` and `note_off` in `common/instr.inc`). A note on takes, in order:
 

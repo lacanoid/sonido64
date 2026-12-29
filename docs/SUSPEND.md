@@ -1,6 +1,6 @@
 # SUSPEND: a whole program to the REU and back
 
-**State: steps 1 and 2 built in xdos64 0.28 (release 0.82), with part of step 3 ([In order](#in-order), [XDOS.md](XDOS.md#suspending-a-program-ctrl--restore)); TASKS 0.01 (main disk).** It grows out of the swap ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu), `sw_run`, which a program must call itself) and the development build's RESTORE dump ([XDOS.md](XDOS.md#the-crash-dump-development-builds-only), which takes the 64 KB but never puts it back). New here: any program, a key, putting everything back, and a list.
+**State: steps 1 and 2 built in xdos64 0.28 (release 0.82), with part of step 3 ([In order](#in-order), [XDOS.md](XDOS.md#suspending-a-program-ctrl--restore)); TASKS 0.02 (main disk).** It grows out of the swap ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu), `sw_run`, which a program must call itself) and the development build's RESTORE dump ([XDOS.md](XDOS.md#the-crash-dump-development-builds-only), which takes the 64 KB but never puts it back). New here: any program, a key, putting everything back, and a list.
 
 ## What it is
 
@@ -72,7 +72,7 @@ About 0.2 s from the key to Bench's screen, most of it the probes.
 
 ## Resuming, in order
 
-TASKS (or CLI's RESUME) calls `su_resume` with a slot. The code runs from SULIB at $F500, KERNAL out, interrupts off.
+TASKS (or CLI's RESUME) calls `su_resume` with a slot. The code runs from SULIB at $F100, KERNAL out, interrupts off.
 
 1. **Check the frame**: the header's sum and the bank's marks. A program run since then that wrote the REU outside its partition may have spoilt it: `FRAME SPOILT: DROP ONLY`. A full sum of the 64 KB would be 0.85 s at 1 MHz, so it is a could.
 2. **Patch the frame in the REU** (it is consumed now): where the header says the core was intact at the key, the current $CC00-$CFFF, library and launcher are stashed into the frame's image at their addresses, and the current `KEEP_TINY` too. So a program suspended before a new xdos64 (or a reset) wakes up with today's core, not a stale one that would call today's RXLIB with yesterday's numbers.
@@ -130,7 +130,7 @@ They live in a partition of their own, **`SUSPEND`**, not in XDOS's: XDOS's two 
 - **`sw_run`'s frames** ([XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): `rx_shell` brings the lowest one back when any program ends, so a suspended txed64 run from READ would bring READ back instead of Bench. First refused (above). Then carried: the waiting frames copied into the slot's first-bank room (through C64 memory, which is free after step 4), EBR byte 8 set to 0, and both put back at resume (Bench never runs inside a swap, so the top bank is free then).
 - **The program cache**: untouched. A resume is not a load.
 - **The crash record**: `CRS_SUSP` (new) at the key, so a reset in Bench does not report the program as lost. At resume it is set running again. The name comes from it.
-- **The dump (DEV)**: shares the trampoline and `dn_brk`, which first tests C=. Its bank pair stays below `SUSPEND` (banks 0-1).
+- **The dump (DEV)**: shares the trampoline and `dn_brk`, which first tests CTRL. Its bank pair stays below `SUSPEND` (banks 0-1).
 
 ## Costs (estimates)
 

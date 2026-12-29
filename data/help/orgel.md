@@ -39,7 +39,7 @@ Eight patterns of up to 64 steps, on the page SEQ.
 - C= + `R` REC: each key played is put at the step, which moves on; `SPACE` a rest, `=` a tie (the note goes on), DEL one back. While it plays: put where you play it
 - CRSR go through the steps; `+` and `-` a semitone, with SHIFT an octave; HOME the first step, SHIFT + HOME empties the pattern
 - KEYS TRANSP: while it plays, a key of its manual moves the whole pattern to that note
-- SONG: up to 16 patterns, set with `+` and `-`; LOOP SONG plays it
+- SONG: up to 64 patterns, set with `+` and `-`; LOOP SONG plays it
 
 ## The drums
 
@@ -47,7 +47,7 @@ C= + `D` starts and stops them, C= + `F` plays a fill. On the page DRUMS (`F3`) 
 
 ## To play with
 
-In MUSIC: ACID, BERLIN, BOOGIE, FUNK, SEVEN, FAIR, ARCADE, RAIN. C= + `O` opens one, C= + `P` plays it. Then play along: the lower keys move the sequence, the upper are yours. C= + `1` to `0` change what is what: `3` adds an arpeggio, `4` gives you all the keys, `5` slides, `7` has a chord on three keys side by side.
+In MUSIC: ACID, BERLIN, BOOGIE, FUNK, SEVEN, FAIR, ARCADE, RAIN, and songs in the styles of ARABIC, BALKAN, BREAKBEAT, GIGUE, REGGAE and WALTZ. C= + `O` opens one, C= + `P` plays it. Then play along: the lower keys move the sequence, the upper are yours. C= + `1` to `0` change what is what: `3` adds an arpeggio, `4` gives you all the keys, `5` slides, `7` has a chord on three keys side by side.
 
 The mouse does it all too and plays the keys, its wheel changes the value under it; a joystick in port 2 works as the CRSR keys.
 

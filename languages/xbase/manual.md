@@ -116,4 +116,4 @@ FRIENDS.XB64, an address book with a menu, on FRIENDS.DBF; ADDRESS.XB64, the sam
 
 ## Not in this version
 
-INDEX and SEEK, SORT, two tables at once, parameters, macros (&), memo fields, tables bigger than the memory (about 18800 bytes, 32 fields).
+INDEX and SEEK, SORT, two tables at once, parameters, macros (&), memo fields, tables bigger than the memory (about 18200 bytes, 32 fields).

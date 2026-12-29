@@ -1,4 +1,4 @@
-# RUN64 FORTH 0.07
+# RUN64 FORTH 0.08
 
 An interactive Forth for the C64, a run64 app and shell (`FORTH.R64`, on `build/lang2.d81`; C128 mode `FORTH128`, on `build/c128.d81` and the languages disk's C128 folder): type `2 3 + .` at `OK`, see `5`; write a program in the editor the other languages use, `RUN`, `SAVE` it as a `.FTH` text file. The design, what is built and the steps still to come: [docs/FORTH.md](../../docs/FORTH.md). This is **step 4** and part of step 5.
 
@@ -69,15 +69,15 @@ Subroutine threaded: a colon word is `JSR`s ending in `RTS` (a `JSR` last become
 
 | C64 | |
 | --- | --- |
-| mkgo's part (`;@FIX`), first: a made program's loader | $0801-$0974 |
-| the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, comp.asm's file helpers, up to `rtend` | $0974-$2D82 |
-| the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $C000 (0.08), not in the file | $2D82-$7181 |
-| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $7181-$BF00 (19838 bytes free) |
+| mkgo's part (`;@FIX`), first: a made program's loader | $0801-$0976 |
+| the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, comp.asm's file helpers, up to `rtend` | $0976-$2D92 |
+| the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $C000 (0.08), not in the file | $2D92-$71EF |
+| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $71EF-$BF00 (19728 bytes free) |
 | free | $BF00-$BFEF |
 | the line typed (TIB) | $0200 (88 characters) |
 | zero page | $02-$2E FORTH's and the editor's, $30-$8F the data stack ($02-$8F kept and given back) |
 
-FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4319, the kernel to $8A9E, **13409 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64); `COLOR` sets the VDC's background on 80 columns. The source stays in bank 0 (bank 1, as COBOL128's: later).
+FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4329, the kernel to $8AF1, **13326 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64); `COLOR` sets the VDC's background on 80 columns. The source stays in bank 0 (bank 1, as COBOL128's: later).
 
 **A made program** ([FORTH.md](../../docs/FORTH.md#as-built-step-5-forth-005)): the head and mkgo's part, the runtime's groups the program needs (fthbuild.py's table: 602 groups and what each needs), the code of each word kept (no headers), then a table (each piece's address and length). `mkgo` puts each piece back where it was (no relocation: the last first, each from its end), then runs the word. Ends as INFO when it only printed, through `sys_quit` when it used the screen, the SID or the mouse.
 
@@ -86,7 +86,7 @@ FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4319, the ke
 | File | What |
 | --- | --- |
 | `forth.asm` | the kernel; `;@ NAME FLAGS` before each word's code (I immediate, L inline) |
-| `fthbuild.py` | the build: `python3 fthbuild.py` makes `forth.r64` (FORTH.R64, 104 blocks) and `build.lbl` (VICE's labels), `python3 fthbuild.py c128` `forth128.prg` (106 blocks) and `build128.lbl`, from forth.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed), and MAKE's table of the runtime's groups; `;@IA` and `;@RT` mark forth.asm's parts, the RT ones first; it checks the runtime never names the rest |
+| `fthbuild.py` | the build: `python3 fthbuild.py` makes `forth.r64` (FORTH.R64, 107 blocks) and `build.lbl` (VICE's labels), `python3 fthbuild.py c128` `forth128.prg` (109 blocks) and `build128.lbl`, from forth.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed), and MAKE's table of the runtime's groups; `;@IA` and `;@RT` mark forth.asm's parts, the RT ones first; it checks the runtime never names the rest |
 | `tests.py`, `tests_run64.py` | 362 tests (CAVE played from start to ending, and as a turnkey; MAKE's programs run with all not kept a BRK: shaken, `VARIABLE VALUE DOES> CREATE` data, strings, `RECURSE`, errors, the refusals; `SAVE-SYSTEM` reloaded, `TURNKEY`; the words, the control words, `DOES>`, `SEE`'s output, the errors; the editor, `RUN`, `LOAD SAVE INCLUDE`, nested `INCLUDE`, the FILE words on the simulated disk, the arguments, the source moving; the SID's and the screen's bytes; 9 demos) and the run64 conventions (made, saved and turnkey files' heads, the zero page and NMI given back), on `../sim.py` |
 | `examples/*.fth` | the demos (`../make_disks.py` puts them in `../disk/forth/`, CAVE's, LANDER and LOGO in `../disk/forth64/`, CR line ends) |
 | `mkdemo.py` | `mkdemo.py NAME WORD`: an example compiled in the simulator and made a program, `../disk/forth64/name.prg` (LANDER, LOGO); LOGO's machine code (`examples/logo.asm`) is put in here |

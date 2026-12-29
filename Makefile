@@ -908,4 +908,4 @@ run-mb: $(D81)
 # they are nowhere else)
 clean:
 	@mkdir -p $(BUILD)
-	find $(BUILD) -mindepth 1 -maxdepth 1 ! -name results -exec rm -rf {} +
+	find $(BUILD) -mindepth 1 -maxdepth 1 ! -name results ! -name film ! -name video ! -name venv-film -exec rm -rf {} +

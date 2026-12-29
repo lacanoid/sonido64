@@ -10,16 +10,18 @@ zeropage = range(0x23, 0x90)
 
 TOP = 0xBF00            # the memory's end
 STALE: byte = at("STALE")       # 1: the program is not read yet, or was changed
+# our own atoms, predicates and rows, as pbuild.py made them: to begin again from
 OWNA: byte[1] = at("own_atoms")
 OWNP: byte[1] = at("own_preds")
 OWNR: byte[32] = at("own_rows")
 RUNS: byte              # 1: solving, not reading
 QBASE: word             # a question's start: what it brought goes after it
 LASTC: byte = at("LASTC")
-TC: byte[3]
+TC: byte[3]                             # the clause's term, as a cell
 LASTK: byte             # a key that was no answer to `;`?
 
 
+# 0: no key
 @rom("GETIN", keeps="")
 def getin() -> byte: ...
 
@@ -45,6 +47,7 @@ gb9: cli
     """
 
 
+# CP: the end of the program's lines: what is compiled goes behind them
 @asm()
 def srcend_():
     """
@@ -60,6 +63,7 @@ def reset():
     """only our own atoms and predicates"""
     for i in range(0, 32):
         ROWS[i] = OWNR[i]
+    # no atom has a predicate; then our predicates hang on theirs again
     a: ptr = addr(OWNA)
     while a[A_LEN] != 0:
         a[A_PRED] = 0
@@ -80,6 +84,7 @@ def forget():
     """what a question brought: its atoms, its predicates"""
     if QBASE == 0:
         return
+    # new entries come first in their chain: past them, the old chain is whole again
     CP = QBASE
     QBASE = 0
     i: byte = 0
@@ -101,6 +106,7 @@ def forget():
 
 def inside():
     """T, V: what a :- or ?- asks, if it is one"""
+    # RUNS says it to the caller
     if T == STR:
         q: ptr = V
         if q[0] == FUN + 1:
@@ -112,6 +118,7 @@ def inside():
 
 def begin():
     """T, V: the goals of a question: compiled, ready to be solved"""
+    # T, V kept: number_() uses them
     v: word = V
     t: byte = T
     QUIET = 1
@@ -119,9 +126,11 @@ def begin():
     T = t
     V = v
     deref()
+    # the goals as a clause without a head
     c: ptr = start_clause()
     NEWS = 0
     body()
+    # the memory behind it: heap up, then notes up and choices down
     HBASE = CP
     BTOP = TOP
     B = TOP
@@ -131,6 +140,7 @@ def begin():
     HB = 0
     NAR = 0
     CE = 0
+    # the question's own place, first on the heap, with no caller: solve() ends there
     E = HBASE
     H = HBASE + VTOP
     if H >= LIM:
@@ -156,6 +166,7 @@ def answer() -> bool:
     y: byte = 9
     for i in range(0, NV):
         k: byte = VAT[i]
+        # (a name that begins with _ is not shown)
         if VN[k] != '_' and VN[k] != 0x5F:
             if any_:
                 print(",", 13)
@@ -175,9 +186,11 @@ def ask():
         crlf()
         if not answer():
             print("yes")
+        # no choice is left: this was the last answer
         if B == BTOP:
             print(".", 13)
             return
+        # ; or a blank: the next one; any other key ends it
         k: byte = 0
         while k == 0:
             k = getin()
@@ -196,6 +209,7 @@ def ask():
 def text(p: word):
     """the questions at p"""
     RUNS = 0
+    # not a program line: RP alone
     LNP = 0
     RP = p
     CURLINE = 0xFFFF
@@ -213,6 +227,7 @@ def text(p: word):
 
 
 def term_() -> bool:
+    """the next term; while reading, terms may fill all the memory"""
     LIM = TOP
     return term()
 
@@ -227,6 +242,7 @@ def consult():
     reset()
     srcend_()
     CP += 1
+    # a quarter of the free memory for notes and choices
     x: word = TOP - CP
     STACKS = TOP - (x >> 2)
     LNP = addr(SRC)
@@ -242,6 +258,7 @@ def consult():
             break
         RUNS = 0
         inside()
+        # a :- or ?- line: done at once, then forgotten
         if RUNS != 0:
             QBASE = x
             begin()
@@ -254,6 +271,7 @@ def consult():
             forget()
         else:
             put(addr(TC))
+            # a clause: split at its :- , without one a fact
             bd: ptr = 0
             hd: ptr = addr(TC)
             if T == STR:
@@ -272,7 +290,7 @@ def question():
     text(TP)
 
 
-QMAIN: byte[5] = [0x4D, 0x41, 0x49, 0x4E, 0]
+QMAIN: byte[5] = [0x4D, 0x41, 0x49, 0x4E, 0] # MAIN, as a question
 
 
 @entry
@@ -291,8 +309,10 @@ def run():
 
 def line_of() -> word:
     """the line of the rule under way"""
+    # (in the question itself: it has no line)
     if PC >= QBASE and QBASE != 0:
         return 0xFFFF
+    # no table of lines: of all clauses, the last one that starts before PC
     best: ptr = 0
     i: byte = 0
     while i != 32:
@@ -323,6 +343,7 @@ def where(l: word):
 @entry
 def failed():
     """an error's end: whose, and the line"""
+    # the message ended with a colon: the name it is about, as NAME/PARTS
     if LASTC == ':':
         chrout(' ')
         patom(GA)

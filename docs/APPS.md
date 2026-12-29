@@ -10,13 +10,13 @@ In a project of your own, begin with [NEW-PROGRAM.md](NEW-PROGRAM.md) and its st
 
 | You are writing | Start from | Why |
 | --- | --- | --- |
-| a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (1300 lines, a third of them its sound) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
+| a small program with a window, buttons, the mouse, in the ROM font | `cmds/lissajous.s` (1700 lines, a third of them its sound) | the frame loop, the title bar, a button bar, the status line, the mouse, quitting |
 | the same with sounds | `cmds/balls.s`, `cmds/puzzle.s` | the sound driver built in, a table of the program's own sounds |
 | something that reads the keyboard itself | `cmds/keycaps.s` | the keyboard matrix, the NMI (RESTORE), the KERNAL's key tables |
-| a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read byte by byte with the drive's errors and converted as it comes into a compact form, BASIC's ROM switched out for the RAM under it, its own linker config |
+| a program that reads a file and plays it from a raster IRQ, in the ROM font with the chooser | `cmds/midiplay.s` | arguments, the chooser lent the zero page with its own IRQ stopped around it, a file read through the file API (`fcall.inc`) with the drive's errors and converted as it comes into a compact form, BASIC's ROM switched out for the RAM under it, its own linker config |
 | an app with a list, fields and the C64's keys as a piano, in chars14_mac (since KLANG 0.05), the chooser in the same skin (0.06) | `cmds/klang.s` | a list with the scroll bar, fields decoded, the keyboard matrix read for key releases (port 1 masked), the instrument engine `common/instr.inc` shared with MIDIPLAY, saving over a file |
 | a document app in chars14_mac that edits text lines in place, with a pop-up menu | `cmds/checklist.s` | a text file read into lines (slots and a table), a line typed in place, the right button's pop-up (`popup.inc`), a status-line question, saving over a file with the write-protect message ([CHECKLIST.md](CHECKLIST.md)) |
-| a document viewer in chars14_mac that runs another app on its file | `cmds/read.s` | a long text read byte by byte into high memory (BASIC's ROM out), rows made once with word wrap, the scroll bar for 16-bit row counts, a search typed on the status line (`lineed.inc`), running another program with arguments through the launcher without being a shell (`LAUNCH_ONLY`) ([READ.md](READ.md)) |
+| a document viewer in chars14_mac that runs another app on its file | `cmds/read.s` | a long text read (the file API) into high memory (BASIC's ROM out), rows made once with word wrap, the scroll bar for 16-bit row counts, a search typed on the status line (`lineed.inc`), running another program with arguments through the launcher without being a shell (`LAUNCH_ONLY`) ([READ.md](READ.md)) |
 | an app with documents (open, save) in chars14_mac | KLING (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
 | a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
 | something that searches text with patterns | `common/regex.inc`, `cmds/regex.s` | the shared regular expression engine (compile once, match each line, a step limit) and its test app ([REGEX.md](REGEX.md)) |
@@ -48,7 +48,7 @@ GLYPHS_FONT = 1                         ; the ROM's upper case set
 
 ## 3. Memory
 
-The program has the TPA, $0801 to $9FFF ([MEMORY.md](MEMORY.md)); BASIC's ROM may be switched out for the RAM under it, $A000-$BFFF (say `B` in the letters). It must leave alone: **KEEP** ($0110-$013E), **LAUNCH** ($0334-$03FB: the shells' launcher), **CORE** and **NUCLEUS** ($CC00-$CFFF: xdos64). $C000-$CBFF (EDITOR) is free when no resident editor is there (say `E`).
+The program has the TPA, $0801 to $9FFF ([MEMORY.md](MEMORY.md)); BASIC's ROM may be switched out for the RAM under it, $A000-$BFFF (say `B` in the letters). It must leave alone: **KEEP** ($0110-$013E), **LAUNCH** ($0334-$03ED: the shells' launcher), **HOME** ($03EE-$03FB: run64's folder), **CORE** and **NUCLEUS** ($CC00-$CFFF: xdos64). $C000-$CBFF (EDITOR) is free when no resident editor is there (say `E`).
 
 - **Zero page**: $02-$8F is BASIC's; a program may use it. The sound driver, where it is built in, uses $1E-$1F. cmds.cfg gives a command $22-$29.
 - **The VIC sees** $0000-$3FFF (bank 0): the screen at $0400, a font at $3800 (KLING, Minibench), sprites in a free 64-byte block (the pointer: `SPR_DATA`). $1000-$1FFF shows the ROM font to the VIC, not RAM.
@@ -56,12 +56,14 @@ The program has the TPA, $0801 to $9FFF ([MEMORY.md](MEMORY.md)); BASIC's ROM ma
 
 ## 4. Starting
 
-1. `jsr sys_init` first thing (`common/app.inc`, [SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)). **It keeps** what the end gives back, `$D011 $D015 $D018 $D01A $D020 $D021`, the IRQ vector, `$01`, `MODE` ($0291, SHIFT + C=), the cursor colour, the stack pointer, and with `QUIT_ZP_AT`/`QUIT_ZP_N` the zero page you use. What else you change (the NMI vector, other sprite registers) you keep yourself and give back in `quit_hook`. [RUNNING.md](RUNNING.md) lists what the shells expect. **It finds the capabilities**: `app_caps`, in `CAP_MACH`'s layout (`common/caps.inc`), the same whether xdos64 is loaded or not (its tested bits when its nucleus is there, else PAL or NTSC; with `APP_DETECT` the C128, JiffyDOS and a REU, with `APP_SID2` a second SID); `app_known` says which bits were tested, `app_xd` whether the core is there; test them with `lda app_caps` / `and #CM_REU`. **It checks the needs**: the `!` letters of your `prog_info` (step 2, [SYS.md](SYS.md#the-letters)): a REU (`!R`), a second SID (`!S`), JiffyDOS, a C128, an Ultimate, the core (`!X`). One missing prints `NEEDS A REU` and ends back in BASIC before anything is changed, so you declare what you need once, in the letters, and never start without it.
+1. `jsr sys_init` first thing (`common/app.inc`, [SHELL.md](SHELL.md#what-a-program-gives-back-commonappinc)). **It keeps** what the end gives back, `$D011 $D015 $D018 $D01A $D020 $D021`, the IRQ vector, `MODE` ($0291, SHIFT + C=), the cursor colour, the stack pointer, and with `QUIT_ZP_AT`/`QUIT_ZP_N` the zero page you use (`$01` is set to $37, the ROMs in, at both ends). What else you change (the NMI vector, other sprite registers) you keep yourself and give back in `quit_hook`. [RUNNING.md](RUNNING.md) lists what the shells expect. **It finds the capabilities**: `app_caps`, in `CAP_MACH`'s layout (`common/caps.inc`), the same whether xdos64 is loaded or not (its tested bits when its nucleus is there, else PAL or NTSC; with `APP_DETECT` the C128, JiffyDOS and a REU, with `APP_SID2` a second SID); `app_known` says which bits were tested, `app_xd` whether the core is there; test them with `lda app_caps` / `and #CM_REU`. **It checks the needs**: the `!` letters of your `prog_info` (step 2, [SYS.md](SYS.md#the-letters)): a REU (`!R`), a second SID (`!S`), JiffyDOS, a C128, an Ultimate, the core (`!X`). One missing prints `NEEDS A REU` and ends back in BASIC before anything is changed, so you declare what you need once, in the letters, and never start without it.
 
 The skeleton:
 
         .include "sys.inc"
         .include "proginfo.inc"
+        .segment "LOADADDR"
+        .word $0801
         .segment "EXEHDR"
         prog_info "+PNCEIDGK !R #T"     ; needs a REU (det_p: 2 bytes of zero page for its test)
         .segment "CODE"
@@ -101,7 +103,7 @@ Work that must run 50 times a second (the sound driver) skips every sixth frame 
 ## 7. Keys, the mouse, the joystick
 
 - **Keys** with `GETIN`. The keys every program shares ([GUI.md](GUI.md#keys-used-everywhere)): RUN/STOP cancels or leaves, C= + Q quits, C= + O and C= + S open and save, F1 the options; the cursor keys move; RETURN does.
-- **The mouse**: a 1351 in port 1 ([GUI.md](GUI.md#input-devices), `ports.inc`). With `PORTS_IRQ` (the way now) the frame IRQ calls `mouse_frame` and moves the pointer, the main loop calls `mouse_get` ([GUI.md](GUI.md#input-devices), The pointer in the IRQ); without, once a frame `read_ports`, then `mdelta` on the POT values, `move_axis`, `pointer_pos`; the pointer comes on (`pointer_on`) when the mouse first moves, so a joystick in port 1 still works. `mouse_cell` gives the cell under the pointer. A click is the left button going down; a double click, a second click on the same item within `DCLICK` frames.
+- **The mouse**: a 1351 in port 1 ([GUI.md](GUI.md#input-devices), `ports.inc`). With `PORTS_IRQ` (the way now) the frame IRQ calls `mouse_frame` and moves the pointer, the main loop calls `mouse_get` ([GUI.md](GUI.md#input-devices), The pointer in the IRQ); without, once a frame `read_ports`, then `mdelta` on the POT values, `move_axis`, `pointer_pos`; the pointer comes on (`pointer_on`) when the mouse first moves, so a joystick in port 1 still works. `mouse_cell` gives the cell under the pointer. A click is the left button going down; a double click, a second click on the same item within `PORTS_DCLICK` (25) frames.
 - **Trap: the button is a key.** The 1351's buttons pull port 1's lines, which the KERNAL's keyboard scan reads as keys (often a space). Do not take "any key" as meaning something about the mouse: a double click was lost that way (Minibench 0.39). Filter: ignore keys while a button is held (txed64), or act only on keys that are yours (Minibench, the chooser), or mask port 1's lines when reading the matrix (KEYCAPS).
 - **The joystick** in port 2 (`PORTS_JOY`, `joy_keys` in `ports.inc`): up and down choose, fire does.
 
@@ -135,7 +137,7 @@ Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own,
 
 ## 11. Testing
 
-- **VICE**: `tools/vicetest.py` (its header lists the steps) runs the program in `x64sc` through the binary monitor: keys typed, memory read by label (the `-Ln` file), the screen as text or a PNG, a fake mouse (`fake_ports`, then `poke pos ...` and the buttons in `$02A8`). Run it from the disk through a shell (`build/CLI.prg`, then type the name), PAL and NTSC, light and dark.
+- **VICE**: `tools/vicetest.py` (its header lists the steps) runs the program in `x64sc` through the binary monitor: keys typed, memory read by label (the `-Ln` file), the screen as text or a PNG, a fake mouse (`fake_ports`, then `poke pos ...` and the buttons in `$02A8`). Run it from the disk through a shell (`build/cli.prg`, then type the name), PAL and NTSC, light and dark.
 - **What VICE cannot be driven to do** through the monitor: hold keys in the matrix (`key` fills the keyboard buffer), press RESTORE, hold RUN/STOP. Those wait for the real machine.
 - **The real machine**: the user's Ultimate 64 (`make u64` copies the disks there, [BUILD.md](BUILD.md)); a line in the TO TEST list (`data/examples/totest.chk.txt`) for what the user should look at.
 - **The feedback line** ([FEEDBACK.md](FEEDBACK.md)): `.include "feedback.inc"` with `FB_ID`, `jsr fb_key` after the main loop's `GETIN`, `jsr fb_icon` after the title bar; then C= + B, C= + @ (or the `@`) in the app sends a text (up to 198 characters, typed in FBLINE) and the screen from the real machine. About 340 bytes; keep $C100-$CBFF out of the IRQ.
@@ -144,6 +146,6 @@ Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own,
 
 - The version up, the title showing it.
 - The program in `docs/README.md`'s table (with its version), a row in [CLI.md](CLI.md#commands) for a command, a page of its own for an app.
-- A changelog entry in the project page, newest first.
+- A changelog entry in `docs/CHANGELOG.md`, under its release, newest first.
 - `make prebuilt sizes docindex`; the program in its disks' manifests (`disks/NAME.disk`) and on the built disks.
 - What it taught: into the convention pages and this page; what it missed: into [NEEDS.md](NEEDS.md).

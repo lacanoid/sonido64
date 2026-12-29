@@ -2,7 +2,7 @@
 
 The user (2026-12-19): "another important language would be forth, indeed. perhaps we can start a design doc. some ideas: * start small * similar user interface as other interpreters * suport nice loading and saving of programs, from bench also... demo program suggestions, also for more elaborate ones?"
 
-**Steps 1 to 4 are built, and part of step 5** (FORTH 0.01, release 0.82; 0.02; 0.03; FORTH 0.04 and FORTH128, release 0.83; FORTH 0.05: MAKE shakes the runtime too, [As built](#as-built-step-5-forth-005); 0.06: `FIND REFILL` and [CAVE](#cave); 0.07: a mouse button is no key, MAKE leaves strings' text out of its search). **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
+**Steps 1 to 4 are built, and part of step 5** (FORTH 0.01, release 0.82; 0.02; 0.03; FORTH 0.04 and FORTH128, release 0.83; FORTH 0.05: MAKE shakes the runtime too, [As built](#as-built-step-5-forth-005); 0.06: `FIND REFILL` and [CAVE](#cave); 0.07: a mouse button is no key, MAKE leaves strings' text out of its search; 0.08: `VLIST`, the variables at $C000, MAKE keeps the file code). **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -86,7 +86,7 @@ No: start small. A later `F` word set (`F+ F* F. FSQRT FSIN`, its own stack of 5
 | the source, down from $BF00 | meets the dictionary: about 36 KB for both, `?OUT OF MEMORY` when they meet |
 | TIB, PAD, INCLUDE's buffers, tables | $BF00-$BFEF ($BFF0-$BFFF the shell's) and page 3's free bytes |
 
-The zero page: rt.asm's and the stacks' bytes in $02-$8F (BASIC's, its ROM switched out), KEEP and $0300, the launcher and $C000-$CFFF left alone. **C128 mode**: the same build with `C128`, at $1C01, 5 KB less; the source in bank 1 while `RUN` reads it, as FORTRAN128 0.24 ([languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)); later the dictionary's data (big `CREATE ... ALLOT` arrays) in bank 1 through `FAR@ FAR! FARC@ FARC!`. 40 or 80 columns, the screen it starts on. (As built, 0.04: 5.6 KB less, the source in bank 0.)
+The zero page: rt.asm's and the stacks' bytes in $02-$8F (BASIC's, its ROM switched out), KEEP and $0300, the launcher and $CC00-$CFFF left alone (the variables from $C000 since 0.08). **C128 mode**: the same build with `C128`, at $1C01, 5 KB less; the source in bank 1 while `RUN` reads it, as FORTRAN128 0.24 ([languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)); later the dictionary's data (big `CREATE ... ALLOT` arrays) in bank 1 through `FAR@ FAR! FARC@ FARC!`. 40 or 80 columns, the screen it starts on. (As built, 0.04: 5.6 KB less, the source in bank 0.)
 
 ## Testing
 

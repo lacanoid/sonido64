@@ -190,7 +190,7 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
   - A regex's groups (about 150): `REGEX(P, .G)`, the array `G` made as soon as the regex matches, as `$` does.
   - `&ARG` (about 195, 82 of them the text): `SNOBOL WORDS STORY.TXT` runs WORDS. A second word means that it is run, without `/R`; what follows the name is the program's own, options too, but `/R` and `/D9` right after the name are ours. `RUN"NAME" ARGS` gives them to a program in the same way.
   - Not built: real numbers, tables in the REU.
-- **Step 4, SNOBOL128**: 28,188 bytes; 13,540 bytes for the source and as much for the program and its data, one in bank 1 while the other is worked on ([how](../languages/snobol/README.md#snobol128)). The C64's has 15,892 for both together: a source of 8 KB that is out of memory there runs here. The variables stay after a run here too, which FORTRAN128 and COBOL128 do not need.
+- **Step 4, SNOBOL128**: 28,188 bytes; 13,540 bytes for the source and as much for the program and its data, one in bank 1 while the other is worked on ([how](../languages/snobol/README.md#snobol128)). The C64's has 15,889 for both together: a source of 8 KB that is out of memory there runs here. The variables stay after a run here too, which FORTRAN128 and COBOL128 do not need.
 - **Demos**: of those below, CIPHER, DIRLIST, CHAT and CAVE, MAIL (the regex above), and TREE and DESK (`DATA`, `EVAL`). MAKECHK, REPORT, PRETTY and MDTXT are not written.
 - **A full collection** takes 1.0-1.5 s with 14 KB of small objects in use (guessed: 0.3-0.6).
 - The word count and the date examples above run as shown, but for the texts' case.

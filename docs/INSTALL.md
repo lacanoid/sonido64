@@ -2,7 +2,7 @@
 
 The user, 2026-12-18: "some kind if installer app, which copies/updates run64 to the big disk drive (u64 internal, etc), so we can run comfortably from there. mac classing has a cute nice installer app."
 
-**State (2026-12-25, 0.84): [home](#home-as-built-084) and [INSTALLER 0.02](#installer-as-built-002) (Easy install) built; Custom install and the update by differences not yet.** The rest of this page is the design of 2026-12-18.
+**State (0.86): [home](#home-as-built-084), [INSTALLER 0.03](#installer-as-built-002) (Easy install) and [the update by differences](#updating) built; Custom install not yet.** The rest of this page is the design of 2026-12-18.
 
 Where the disks and the folders come from, in a drawing: [BUILD.md](BUILD.md).
 
@@ -16,7 +16,7 @@ Where the disks and the folders come from, in a drawing: [BUILD.md](BUILD.md).
 - **A program that uses the tape buffer** takes HOME with it: Bench (its place in the REU) and CLI (its copy there) put it back. Without an REU such a program never came back.
 - **TURBO's stub** was at the same bytes: with HOME it goes to BUF's end; a command line longer than 70 characters then runs at 1 MHz.
 
-**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); bare names only while the folder is home (but help pages, READ 0.13, and patches: home's HELP and PATCHES are looked in). **KICK64** (0.07) finds the starter BOOT64 on any drive and offers it ([CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive)).
+**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); bare names only while the folder is home (but help pages, READ 0.13, and patches: home's MAN and LIB are looked in). **KICK64** (0.07) finds the starter BOOT64 on any drive and offers it ([CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive)).
 
 **Seen in VICE 3.10** with a CMD native partition (a D2M image, drive 10), with and without an REU. VICE changes the current folder when a file is opened by a path, so a document in another folder than home could not be opened there by the program started from home; whether the Ultimate does the same is the first thing to try on it.
 
@@ -38,7 +38,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 
 ## INSTALLER, as built (0.02)
 
-`INSTALLER.R64` on the main disk, after RUN64 (`cmds/installer.s`, 36 blocks, the starters in it). Keys, mouse, joystick (the cursor keys, fire RETURN).
+`INSTALLER.R64` on the main disk, after RUN64 (`cmds/installer.s`, 64 blocks, the starters in it). Keys, mouse, joystick (the cursor keys, fire RETURN).
 
 1. **Welcome**: what it does.
 2. **Where from and where to**, one page. INSTALL FROM: the drive INSTALLER was started from, with its disk's release, blocks and files; SOURCE (S, a click, or cursor up to it and RETURN) [chooses another](#where-from). INSTALL ON: the other drives with their kinds (the Ultimate's IEC drive `U64`), the first one with folders chosen. FOLDER types its name (`RUN64`, [below](#beside-the-images); 10 letters, digits, `-`).
@@ -46,7 +46,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 4. **Finished**: `LOAD"BOOT64",10`. Or not: the file, the drive's answer, TRY AGAIN (all of it over again).
 
 - **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real ([below](#the-folders)); the rest is home's. A line of type `X` (a folder with a `~` in the manifest) is a name to scratch in home, where it was in an earlier release.
-- **Kept when there already** (`K`, the user's changes): `-APPS`, `RELEASE.CHK`, `ALARMS.SN64`. After a newer release PREFS SCAN makes `-APPS` new. Files of your own names are not touched; one that has a name of ours is replaced, so a folder that is there is asked about first.
+- **Kept when there already** (`K`, the user's changes): `-APPS`, `-DESK`, `-ICONS`, `ALARMS.SN64`. After a newer release PREFS SCAN makes `-APPS` new. Files of your own names are not touched; one that has a name of ours is replaced, so a folder that is there is asked about first.
 - **The folder is made at the root of the partition the drive is in** (`CD//`), reached with `CD:`; no path in a name is needed to copy.
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
 - **A drive without folders** (`CD//` refused: a 1581, 1541): asked (again when the blocks free are too few), then everything in its directory, no home, no starters; start with `RUN64`.
@@ -192,7 +192,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 4. INSTALLER: `COPY AS: FOLDERS / IMAGES`; IMAGES is the default when the image is in the folder already; else it copies it there.
 5. The version of what is there against the images', to say when the few files are older.
 
-**Limits**: assigns need an REU, and a place is 26 characters at most: `//RUN64/RUN64-LESSONS.D81/` just fits, a folder with a longer name or deeper does not.
+**Limits**: assigns need an REU, and a place is 56 characters at most (26 until 0.86).
 
 ## What was missing (checked in the code before home, 0.83)
 

@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `19669 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `19669 BYTES FREE, 19422 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `15086 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `15086 BYTES FREE, 14839 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
@@ -279,7 +279,7 @@ Some words now belong to COBOL and cannot be names: SCREEN, LINE, COL, COLUMN, B
 
 ## Programs that run by themselves
 
-`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 88 blocks, because the interpreter comes along.
+`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 122 blocks, because the interpreter comes along.
 
 ## When something goes wrong
 
@@ -335,8 +335,8 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, CALENDAR, FACTOR, STOCK, POLYSORT, POLYBIG and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). GUESS, SHOP and STARS are also there as ready programs.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, CALENDAR, FACTOR, STOCK, POLYSORT, POLYBIG and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). SHOP is also there as a ready program.
 
 ## What it cannot do
 
-No INDEXED files, no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. A program can be about 14 KB of text.
+No INDEXED files, no EVALUATE, no commas in PICTUREs, no tables in two dimensions, no STRING. A program can be about 12 KB of text.

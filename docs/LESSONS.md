@@ -1,4 +1,4 @@
-# LESSONS: music theory to play, as a game, in CARDS (step 1 built)
+# LESSONS: music theory to play, as a game, in CARDS (all 40 lessons built)
 
 The user (2026-12-21): "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned." Then: "notation can be included from the start", "use of chord names, so one can learn them", "make the whole lesson thing work like a game, with saves scores etc... to keep use coming back", and "lesson shell arhitecture like mac hypercard ... which stores lessons in card/screen stacks ... better than one app per lesson. start with small shell." The long plan, 40 lessons on five disks: [CURRICULUM.md](CURRICULUM.md). The starting point was the user's notes from a conversation with another assistant (`C64 Music Curriculum.docx`): its lesson outline and teaching ideas are taken up in our own words; its file format, scripts and BASIC example are not ([below](#what-we-leave-out)).
 

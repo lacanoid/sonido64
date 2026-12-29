@@ -175,7 +175,7 @@ NOTES (on items not broken or unsure) (1)
 
 ## Inside
 
-- chars14_mac at $2000 (the VIC's bank 0; the run sign in its spare code $E4, the ROM's ← at $9F where PETSCII $5F lands, the blanks' `_` at $E5), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $5500-$6A7F (with each line's id, the sum of its text as read: what saving compares against); the lines in 40-byte slots from $6B00 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
+- chars14_mac at $2000 (the VIC's bank 0; the run sign in its spare code $E4, the ROM's ← at $9F where PETSCII $5F lands, the blanks' `_` at $E5), the pointer's sprite at $27C0; the code below it and after it (the chooser, the files, the scroll bar, running, the launcher copied to the tape buffer at start); variables $5800-$6E19 (with each line's id, the sum of its text as read: what saving compares against); the lines in 40-byte slots from $6F00 (a table of 250 pointers and lengths: inserting a note moves the table, not the text). `cmds/checklist.cfg`.
 - The file is read byte by byte (as txed64 reads text) and parsed into lines as it comes; the answers file then applied; only the changed lines saved.
 - A raster IRQ for the frame (the keyboard scan skipped while port 1's lines are pressed, so the 1351's buttons type no keys), as KLANG's.
 - Shared: `common/app.inc`, `ports.inc`, `popup.inc`, `chooser.inc` (with `CH_STAY`: a save goes back where the file came from), `usave.inc` (SEND, with `uci.inc`), `launcher.inc` (running programs).

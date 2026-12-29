@@ -1,6 +1,6 @@
 # PIP
 
-The file tool, on its own drive unless a name says `9:`.
+The file tool, on CLI's current drive unless a name says `9:`.
 
 - `PIP NAME` the file printed
 - `/A` an ASCII file, `/N` line numbers, `/H` its bytes in hex

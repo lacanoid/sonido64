@@ -1,4 +1,4 @@
-# ORGEL: the C64 as a live instrument (0.02: steps 1 to 4 built, and drums)
+# ORGEL: the C64 as a live instrument (0.03: steps 1 to 4 built, and drums)
 
 The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64 into a live instrument", with "good quality output and use of all sids", "various keyboard arrangemets: 1) long piano (like it is now in klang), 2) stacked (like organ) - two instuments on two keyboards, a key to couple them together, 3) some other exotic but useful: accordeon basses, janko ...", and "include simple arpegiator and sequencer, like on real synth".
 
@@ -100,7 +100,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 | $3000-$37FF | the font; the file API's switch |
 | $3800-$39FF | the start's code, then the piano's 64 characters |
 | $3A00-$3FFF | files, texts; $3D00 the splits' blank character; the pointer |
-| $4000-$97FF | tables, the chooser, the arpeggiator, the sequencer, variables |
+| $4000-$9EFF | tables, the chooser, the arpeggiator, the sequencer, variables |
 | $9F00-$BFFF | the library (8.25 KB; 10 KB before the mixer; BASIC's ROM is out) |
 | $C000-$CBFF | EDITOR: the engine's and the keys' variables (letter E) |
 
@@ -110,7 +110,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 **Keys**: F1, F2 the layout (from another page: to PLAY first); ← to PLAY; F3 the page; CTRL the sounds' list from any page, and back to it (from SEQ: the sound the sequencer plays); RETURN the list, back to PLAY; F5 COUPLE; F7 UNISON; SHIFT LOCK the pedal; SPACE the sequencer on and off, SHIFT + SPACE the drums, C= + SPACE both; RUN/STOP silence; CRSR the fields (C=: big steps); `+` `-` the chosen value a step too (a sound: with the right SHIFT a bank); the wheel the value under the pointer; C= + L SLIDE; C= + 1-0 the setups, C= + K keeps one; C= + O, S the files; C= + Q quits (RUN/STOP does not, the user's wish: it silences, on every page, or cancels a question, a dialog, KEEP). The mouse does all of it and plays the pianos; joystick 2 as CRSR.
 
-**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start), 16-18 the mixer (SYNTH, ARP, DRUMS: 0 full to 6 silent, + 8 muted). **An `.ORG64` file** (USR, 960 bytes; `ORG1` and `ORG2`, before 0.86, do not open; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG3`, 10 (the setups), the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (16), the patterns' lengths (8), the patterns (8 of 64). `ORG1`, 312 bytes without the last three, opens too (rename it).
+**A setup** is 32 bytes: 0 the layout, 1 flags (1 COUPLE, 2 UNISON), 2 the split, 4-7 the lower manual (sound, octave, volume, SIDs a bit each), 12-15 the upper, 20-25 the arpeggiator, 26-31 the sequencer, 8-10 the drums (rhythm, fill, start), 16-18 the mixer (SYNTH, ARP, DRUMS: 0 full to 6 silent, + 8 muted). **An `.ORG64` file** (USR, 960 bytes; `ORG1` and `ORG2`, before 0.86, do not open; `.ORG` until the sequencer: the user, "make .org files .org64"): `ORG3`, 10 (the setups), the setup taken, the pattern shown, 1 (0 before 0.85: with `GM.IN64`, its sounds from 128 take their new numbers as it opens, `org_new`), the library's name (16), what plays, the eight, then the song (64), the patterns' lengths (8), the patterns (8 of 64), setups 9 and 10.
 
 Chosen on the way:
 
@@ -156,10 +156,10 @@ An organ's drum box (0.02, release 0.85; the user: "a drum machine in the style 
 ROCK, DISCO, BREAKBEAT, FUNK · BALLAD (12/8), SWING, MARCH, CHARLESTON · WALTZ, POLKA, GALLOP, GIGUE · TANGO, RUMBA, SAMBA, BOSSA NOVA · CHA CHA, REGGAE, BALKAN (7/8: 2+2+3), ARABIC (maqsum).
 
 - **FILL**: OFF, or every 4 or 8 bars, a cymbal after it. **START**: NOW, or KEY: with the first key played (an organ's synchro start). The tempo is the arpeggiator's and the sequencer's.
-- **Together**: started while the sequencer plays, the drums come in where its pattern begins; C= + P starts both; an arpeggio joins their beat. All saved in each setup (bytes 8-10, 0 in older files: ROCK).
+- **Together**: started while the sequencer plays, the drums come in where its pattern begins; C= + SPACE starts both; an arpeggio joins their beat. All saved in each setup (bytes 8-10, 0 in older files: ROCK).
 - **Voices of their own**: one SID, one voice (two left to play); two SIDs or more, two, on the last two. So a hit is never late or taken from a chord. With one voice a rhythm's first lane goes before its second.
 - **Fifteen drums, not the library's**: shaped 200 times a second: a click of noise, then a falling tone (kick, toms, congas) or noise (snare, brush, clap, hats, cymbals); measured from a recording, a hit within 5 ms.
-- **Room**: 2.9 KB more. To fit, the file chooser lists 128 files (144 before), as MIDIPLAY's.
+- **Room**: 2.9 KB more. To fit, the file chooser lists 64 files (144 before; HARMONIX's 56).
 
 ### The examples
 
@@ -194,7 +194,7 @@ Each has a rhythm that suits it (C= + D). C= + 1 to 0 mean the same in each: 1, 
 - **The same note on two keys** (JANKO has most of its twice) ends when the last is let go, in every layout.
 - A chord's key gives the arpeggiator its three notes; the sequencer records its root.
 
-**SLIDE** (C= + L or its button; the user: "add slide on/off button, like one on synths"): each note begins at the pitch of the one before it on its manual and slides to its own in 120 ms (6 frames), whether or not that one is still held; the notes of a chord (within 40 ms) all slide from the note before the chord. The arpeggiator and the sequencer slide too, each on its own. A sound's own glide goes before it; SPACE forgets the note before. In a setup: flag 16. `INSTR_SLIDE` in `common/instr.inc`.
+**SLIDE** (C= + L or its button; the user: "add slide on/off button, like one on synths"): each note begins at the pitch of the one before it on its manual and slides to its own in 120 ms (6 frames), whether or not that one is still held; the notes of a chord (within 40 ms) all slide from the note before the chord. The arpeggiator and the sequencer slide too, each on its own. A sound's own glide goes before it; RUN/STOP forgets the note before. In a setup: flag 16. `INSTR_SLIDE` in `common/instr.inc`.
 
 **The staff** (`common/staff.inc`, shared with MIDIPLAY; `cmds/orgelstaff.inc`; the user: "it needn't be very wide, but it likely tall. just do the noteheads"): treble and bass at the right of PLAY's and ARP's fields, 24 x 63 pixels in sprites 0-2 ($3A00), a line every 4 pixels, middle C in the middle, B-1 to D-6; a note beyond is moved by octaves, with an 8. The notes are the pianos' lit ones, so also the pedal's, the arpeggiator's and the sequencer's. Two heads a step apart stand side by side; two sharps that close touch. Made in the file list's memory, only when the notes change.
 

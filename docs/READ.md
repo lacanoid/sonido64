@@ -1,6 +1,6 @@
 # READ: a text reader
 
-READ 0.11 (`cmds/read.s`, `READ.R64`) shows a text file a screen at a time, as `more` and `less` do on Unix, More on the Amiga and Preview on the Mac: for reading, not changing. It is CHECKLIST's reading part without the checklist, with a small part of Markdown and a button to go on to the editor.
+READ 0.14 (`cmds/read.s`, `READ.R64`) shows a text file a screen at a time, as `more` and `less` do on Unix, More on the Amiga and Preview on the Mac: for reading, not changing. It is CHECKLIST's reading part without the checklist, with a small part of Markdown and a button to go on to the editor.
 
 <img src="img/screens/read.png" alt="READ 0.01: README.TXT, the word BACH found" width="640">
 <img src="img/screens/read_md.png" alt="READ 0.01: HELP.MD, its headings, bullets, bold, code and links, the last link chosen" width="640">
@@ -64,7 +64,7 @@ The file is read 256 bytes a call (LOAD cannot take a SEQ file at an address wit
 
 E or EDIT runs txed64 on the same file, the way a shell runs a program with arguments ([SHELL.md](SHELL.md#arguments), [the launcher](SHELL.md#the-launcher)): the command line `//:TXED64.R64 "NAME",T` (T the type it was opened as; `/Dn` when the file is on another drive than READ's) in BUF, COUNT at the arguments, txed64 from READ's drive, then the launcher (xdos64's nucleus when READY is hooked to it, else the tape buffer's: READ carries its resident part, `common/launcher.inc` with `LAUNCH_ONLY`, 188 bytes, and copies it there, the same bytes as every shell's). READ is no shell: it does not name itself to come back to, so txed64, when it quits, goes back to the shell that started READ (Minibench at the same place, CLI), as KEEP already says. Run from BASIC (no shell, READY not hooked), txed64 ends in BASIC. txed64 takes no line number, so it opens at the top, not at the row READ showed (a `/Ln` option in txed64 would do it: on the roadmap).
 
-**READ waits meanwhile** (with xdos64 and an REU: `+W`, [XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): EDIT keeps READ in the REU ($0800-$4DFF, its code and variables: an 82-page frame) instead, and when txed64 quits READ is back as it was, the file read again (txed64 may have changed it) and shown at the same row, its history (←) and search kept. Without them (or no room), as above.
+**READ waits meanwhile** (with xdos64 and an REU: `+W`, [XDOS.md](XDOS.md#swapping-a-program-out-to-the-reu)): EDIT keeps READ in the REU ($0800-$54FF, its code and variables) instead, and when txed64 quits READ is back as it was, the file read again (txed64 may have changed it) and shown at the same row, its history (←) and search kept. Without them (or no room), as above.
 
 ## Memory
 
@@ -72,13 +72,13 @@ E or EDIT runs txed64 on the same file, the way a shell runs a program with argu
 | --- | --- |
 | $0801-$1FFF | the code (the main loop, keys, links, the screen, the rows, the mouse) and the launcher's copy |
 | $2000-$27BF | chars14_mac (its $9F the ROM's ←, $E4 a bullet, $E5 the `_`), the pointer's sprite at $27C0 |
-| $2800-$40C7 | more code (the scroll bar, files, the file chooser, the line editor, the feedback line, the wheel, `chooseswap.inc`) and the texts |
-| $40C8-$5049 | the variables (the chooser's too) |
+| $2800-$44DA | more code (the scroll bar, files, the file chooser, the line editor, the feedback line, the wheel, `chooseswap.inc`) and the texts |
+| $44DB-$54FC | the variables (the chooser's too) |
 | $5500-$66FF | the rows (R_BASE): each row's start (low, high) and flags, 1536 rows |
-| $6700-$CBFF | the text (25.2 KB), BASIC's ROM switched out while READ runs (letters `#TBE`), a CR after it |
+| $6700-$CBFF | the text (25.2 KB), BASIC's ROM switched out while READ runs (letters `#TBEI`), a CR after it |
 | $22-$29, $57-$5C | zero page: BASIC's temporaries (lent to the chooser), its floating point scratch |
 
-`cmds/read.cfg`. The file is about 59 blocks (the code, the font, no gap): CHECKLIST's less the checklist, the answers file, SEND and the pop-up menus. Letters `+PNCEIDAGKJHW #TBE` (turbo-OK: it waits for frames).
+`cmds/read.cfg`. The file is about 62 blocks (the code, the font, no gap): CHECKLIST's less the checklist, the answers file, SEND and the pop-up menus. Letters `+PNCEIDAGKJHW #TBEI` (turbo-OK: it waits for frames).
 
 ## Inside
 

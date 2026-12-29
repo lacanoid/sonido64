@@ -6,11 +6,11 @@ The user (2026-12-12): some or all of run64 could go on a cartridge "at some poi
 
 ## KICK64, the boot cartridge (built)
 
-A small boot program on a cartridge that gives a C64 an autoboot, as the 128 has, and boots the shell directly, so the U64 boots without the firmware's file browser; it "should turn itself off when done so it doesn't interfere" (the user, 2026-12-13). `make kick64` (or `make cart`): `cart/kick64.s` → `build/kick64.bin` (8 KB) and `build/kick64.crt` (`tools/crt.py`).
+A small boot program on a cartridge that gives a C64 an autoboot, as the 128 has, and boots the shell directly, so the U64 boots without the firmware's file browser; it "should turn itself off when done so it doesn't interfere" (the user, 2026-12-13). `make kick64` (or `make cart`): `cart/kick64.s` → `build/kick64.bin` (16 KB, two banks) and `build/kick64.crt` (`tools/crt.py`).
 
-**The type: Magic Desk / Domark (.crt 19), 8 KB at $8000 (ROML).** Its one register is $DE00: bits 0-5 the bank, **bit 7 the ROM off** (EXROM released: nothing at $8000). The Ultimate lists type 19 for the U64, U2 and U2+ ([Cartridges](https://1541u-documentation.readthedocs.io/en/latest/howto/cartridges.html)); its firmware maps it to its Ocean 8K mode with the Domark variant, where bit 7 of a write to $DE00-$DEFF sets the ROM-off bit (1541ultimate `c64_crt.cc`: `CART_DOMARK`; `all_carts_v5.vhd`: "DOMARK ROM disable"); it reserves only $DExx, so the **REU ($DF00) and the command interface ($DF1C) stay on**. VICE: the same (`cartconv` reads it as Magic Desk, 8k Game). Type 0 cannot go off; Ocean cannot; EasyFlash takes $DF00.
+**The type: Magic Desk / Domark (.crt 19), banks of 8 KB at $8000 (ROML).** Its one register is $DE00: bits 0-5 the bank, **bit 7 the ROM off** (EXROM released: nothing at $8000). The Ultimate lists type 19 for the U64, U2 and U2+ ([Cartridges](https://1541u-documentation.readthedocs.io/en/latest/howto/cartridges.html)); its firmware maps it to its Ocean 8K mode with the Domark variant, where bit 7 of a write to $DE00-$DEFF sets the ROM-off bit (1541ultimate `c64_crt.cc`: `CART_DOMARK`; `all_carts_v5.vhd`: "DOMARK ROM disable"); it reserves only $DExx, so the **REU ($DF00) and the command interface ($DF1C) stay on**. VICE: the same (`cartconv` reads it as Magic Desk, 8k Game). Type 0 cannot go off; Ocean cannot; EasyFlash takes $DF00.
 
-**What it does.** At reset the KERNAL finds `CBM80` and jumps in. KICK64 copies its 8 KB to the RAM under it, writes $80 to $DE00 (off) and runs from the copy. Then the KERNAL's reset and BASIC's cold start by hand (the table below). The screen (the ROM font, run64's colours, `KICK64 0.07, ` and the build's date): the machine (C64, C128 in C64 mode, Ultimate 64, MEGA65, SX-64; PAL or NTSC; FAST when the CPU is), the KERNAL (JiffyDOS by its name, else its revision), the REU's size (det_reu: nine bytes written and put back), the SIDs ($D400's model; a second at $D420 or $D500), the Ultimate (U64 or U2, firmware before 3.15 or not, the software IEC drive's number), drives 8-11 with their status line (the DOS after a reset: "CBM DOS V2.6 1541"), what it would boot, and a countdown of 2 s. The drives are looked for every 1/4 s during it (a drive just reset answers late), never while a device holds the bus's DATA line (below); it waits up to 5 s for the chosen one.
+**What it does.** At reset the KERNAL finds `CBM80` and jumps in. KICK64 copies its 8 KB to the RAM under it, writes $80 to $DE00 (off) and runs from the copy. Then the KERNAL's reset and BASIC's cold start by hand (the table below). The screen (the ROM font, run64's colours, `KICK64 0.08, ` and the build's date): the machine (C64, C128 in C64 mode, Ultimate 64, MEGA65, SX-64; PAL or NTSC; FAST when the CPU is), the KERNAL (JiffyDOS by its name, else its revision), the REU's size (det_reu: nine bytes written and put back), the SIDs ($D400's model; a second at $D420 or $D500), the Ultimate (U64 or U2, firmware before 3.15 or not, the software IEC drive's number), drives 8-11 with their status line (the DOS after a reset: "CBM DOS V2.6 1541"), what it would boot, and a countdown of 2 s. The drives are looked for every 1/4 s during it (a drive just reset answers late), never while a device holds the bus's DATA line (below); it waits up to 5 s for the chosen one.
 
 **At start, step by step**: the cartridge initializes the system properly, as the KERNAL would. The KERNAL's RESET (`SEI`, `LDX #$FF`, `TXS`, `CLD`, the `CBM80` test) jumps in before all of it; compared with VICE's KERNAL 901227-03 and BASIC 901226-01, disassembled:
 
@@ -38,7 +38,8 @@ Also before the program: STATUS 0 (the probes of absent drives leave 128). Left 
 | I | INFO from the drive |
 | B, RUN/STOP | plain BASIC |
 | S | STAY on or off (below) |
-| C | C64 OS from the chosen drive (the button is there when the drive has it) |
+| 1-7, the cursor keys | a line of [the menu](#the-menu), C64 OS among them |
+| E | the REU's blocks |
 | RUN/STOP or C= held at power-on | plain BASIC at once |
 | any other, or the mouse moved | the countdown stops: `PRESS RETURN TO BOOT` |
 
@@ -137,7 +138,7 @@ From the Ultimate's documentation ([Cartridges](https://1541u-documentation.read
 
 ## Sending a .crt over the network
 
-`make u64` copies the disks by FTP (`tools/u64run.py --ftp-only`; the .d64, the .d81 and midi.d81); `make u64-run` mounts the .d64 through the REST API and types the LOAD; `--socket` uses the DMA service on TCP port 64 (`RUN_IMG`, $FF0B). For a cartridge:
+`make u64` copies the disks by FTP (`tools/u64run.py --ftp-only`; every disk); `make u64-run` mounts the main .d81 through the REST API and types the LOAD; `--socket` uses the DMA service on TCP port 64 (`RUN_IMG`, $FF0B). For a cartridge:
 
 - **REST API** (firmware 3.11 and later, [API calls](https://1541u-documentation.readthedocs.io/en/latest/api/api_calls.html)): `POST /v1/runners:run_crt` with the .crt as the request's body. The machine resets with the cartridge on; the Ultimate's settings are not changed, so it is gone after a reboot. `PUT /v1/runners:run_crt?file=...` does the same for a .crt already on the Ultimate. The password goes in `X-Password`, as `u64run.py` already sends it. So `make u64-crt` is a few lines in `u64run.py`.
 - **The DMA service** (port 64): the firmware's source seems to have a `RUN_CRT` command beside `RUN_IMG`, but the documentation does not list it. To check; REST is enough.

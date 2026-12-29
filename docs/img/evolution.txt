@@ -1,0 +1,80 @@
+# docs/EVOLUTION.md's pictures and comments (tools/oldshots.py makes the page).
+# `= RELEASE words` begins a release, the newest first; then PICTURE | comment,
+# a few interesting ones: a picture's name in programs/ (kept in old/ as
+# NAME-RELEASE.png before a later release takes it again), or @ and a path in img/.
+# A release before 0.59: the month and day.
+
+= 0.86 One folder to install, ten languages, and more sound.
+harmonix | HARMONIX, a synthesizer of harmonics: 128 instruments, and drawbars with an organ's stop names
+uilab_widgets | UILAB: the sound programs' controls on one page, to try and to hear
+deepnote | DEEPNOTE plays its piece on every SID found; the waveform is now chosen in the bar
+drum | DRUM: design the drums, then the beat
+lissajous | LISSAJOUS: each ball hums and plucks, on up to 24 voices
+balls | BALLS: inflate a ball, let it go, and hope that it does not burst
+lander | LANDER, a game written in our FORTH
+logo | LOGO, a turtle language, written in FORTH too
+prolog | PROLOG, the first program in CLAY64, our own language
+languages | LANGUAGES: all ten in a list
+kick64 | KICK64, the boot cartridge: what every drive can start, one key each
+sysinfo | SYSINFO has a fifth page, RUN64: where the system is installed
+
+= 0.85 The lessons are complete, and icons arrive.
+midiplay_staff | MIDIPLAY shows the notes on staves where the oscilloscopes were
+@screens/clock-faces.png | ALARM CLOCK: four new faces, words, lamps, the day's sky and an hourglass
+desk | DESK, icons on pages, after the Amiga's Workbench
+cards | CARDS: 40 music lessons as a game
+cbasic | CBASIC: BASIC, compiled
+orgel | ORGEL: the C64 as a live instrument, with sequencer and drum machine
+
+= 0.84 MIDIPLAY's pictures for the music, tried and later replaced by staves.
+midiplay_bars | A bar for each voice
+midiplay_roll | A piano roll
+midiplay_sparks | Sparks
+
+= 0.82 The network, through the Ultimate.
+netutil | NETWORK 0.01, today NETUTIL: looking up names (with a pretended network, in the emulator)
+
+= 0.78 KLING has its name, and half as many buttons.
+kling | KLING 0.55: the shortcut letters are yellow, three rows of buttons became tidier
+kling_ideas | Its ideas: ready short sounds, to try and to take
+
+= 0.76 The SID made visible.
+midiplay_scopes | MIDIPLAY 0.30: an oscilloscope for each voice
+midiplay_scopes2 | The same with two SIDs, six voices
+
+= 0.73 Instruments that change while they sound.
+klang_bands | KLANG 0.22: the voices' waves above the keys
+klang_chain | An instrument that goes on as another one: a piano's hammer, body and tail
+sysinfo_drives | SYSINFO asks every drive what it is
+@screen_full_drag.png | SCREEN: the text screen as a picture that can be dragged
+
+= 0.72 Looking for patterns.
+regex | REGEX 0.01: regular expressions, each group in its colour
+
+= 0.68 Colours find their places: yellow for keys, green for what is on.
+calc | CALC 0.04, a pocket calculator after HP's
+bench | Bench 0.63: apps first, then folders
+prefs | PREFERENCES 0.02: colours, mouse, theme, the shell at the start
+kling | Still Sonido64, 0.47
+
+= 0.66 Something to read.
+read | READ 0.01, for the texts on the disk
+
+= 0.62 What is this machine?
+sysinfo | SYSINFO 0.01: what the machine is and can do
+
+= 1212 Two days later: a tool for instruments, and lists to tick off.
+klang | KLANG 0.08, the instrument editor: a sound made of two layers
+klang_dark | The same in the dark: every program can be light or dark
+checklist | CHECKLIST 0.01, with the first list of things to test
+ishowspeed | ISHOWSPEED 0.01: how fast is this disk?
+
+= 1210 Day two: from one program to a small system.
+kling | SONIDO64 0.26, the sound effect editor that all this grew out of
+bench | MINIBENCH 0.27, its file list, on a disk that already holds a system
+txed64 | TXED64 0.09, the editor, with its first BASIC program
+imon | imon, the command line: the same directory, and nothing else
+alarmclock | CLOCK 0.07: the hands are balls
+
+= 1209 The first day.
+@mockup_chars14_mac.png | How SONIDO64 0.06 should look: the Mac's letters on a C64

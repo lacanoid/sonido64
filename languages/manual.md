@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-Under its name it shows the room for your program, as BASIC does: `8382 SOURCE, 17594 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `8007 SOURCE, 15898 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO
@@ -50,7 +50,7 @@ Commands:
 
 **Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
 
-**RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves, as EXIT. RESTORE alone does nothing.
+**RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves; a program not saved is asked about first: Y saves it, N leaves, RUN/STOP stays. EXIT does not ask. RESTORE alone does nothing.
 
 ## Numbers and formulas
 
@@ -363,9 +363,9 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 - BREAKOUT: a game: knock out the bricks (mouse, joystick or keys)
 - FFT: the Fast Fourier Transform finds the tones in a sound
 - LIFE: Conway's Game of Life that plays its births and deaths as notes
-- CURVE, ROOTS: with REAL numbers, a sine wave and a quadratic equation (texts only)
-- SAVINGS: money in a bank, in neat columns with FORMAT (text only)
-- MANDEL: the Mandelbrot set with COMPLEX numbers (text only)
+- CURVE, ROOTS: with REAL numbers, a sine wave and a quadratic equation
+- SAVINGS: money in a bank, in neat columns with FORMAT
+- MANDEL: the Mandelbrot set with COMPLEX numbers
 
 ## What it cannot do
 

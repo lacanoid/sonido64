@@ -47,7 +47,7 @@ GLYPHS_FONT = 0
 GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
         .include "glyphs.inc"
 
-.define UILAB_VERSION "0.29"
+.define UILAB_VERSION "0.30"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -257,7 +257,7 @@ quit:   jsr tb_quit             ; the speed as it was found
         .segment "HICODE"       ;  the pointer's: common/prefs.inc), past
         .include "prefs.inc"    ;  the font
         .popseg
-APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent (past the BSS)
+APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent (past HICODE)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------
@@ -348,8 +348,10 @@ pu_tick:
 ; ---------------------------------------------------------------------------
 ; key: A, a key from the main loop; carry set: quit
 key:    jsr lab_key             ; T, R, C= + 1-4 (uilab_x.inc)
-        bcs @none
-        cmp #'J'                ; the joystick: keys or pointer
+        bcc :+
+        clc
+        rts
+:       cmp #'J'                ; the joystick: keys or pointer
         bne :+
         lda joy_mode
         eor #1
@@ -372,6 +374,9 @@ key:    jsr lab_key             ; T, R, C= + 1-4 (uilab_x.inc)
         cmp #'D'                ; the screen dragged down (uidrag.inc)
         bne :+
         jmp drag_key
+:       cmp #'W'                ; WIDGETS (uiwidg.inc)
+        bne :+
+        jmp wg_go
 :       cmp #'S'                ; SPLITS (uisplit.inc)
         bne :+
         jsr spl_demo
@@ -505,7 +510,7 @@ click:  lda mc_btn
         jmp bars_click
 :       jsr item_at             ; an item of the tab, under the pointer
         bcc :+
-        jmp spl_click           ; (none: SPLITS' button? uisplit.inc)
+        jmp wg_click            ; (none: WIDGETS', SPLITS' button?)
 :       lda tmp
         jsr set_focus
         ldx tmp
@@ -1105,7 +1110,8 @@ draw_all:
         bne @txt
         jsr fx_info
         jsr spl_button          ; (uisplit.inc)
-@txt:   jsr dg_samples          ; (DIALOGS: the frames side by side)
+@txt:   jsr wg_button           ; (CONTROLS: WIDGETS...)
+        jsr dg_samples          ; (DIALOGS: the frames side by side)
         ldx tab                 ; and the tab's own text
         lda tab_text_lo,x
         sta sptr
@@ -2599,6 +2605,7 @@ SW_HOOK = col_apply             ; the colour shown as it is lit
         .pushseg
         .segment "HICODE"
         .include "uisplit.inc"  ; SPLITS... (HICODE)
+        .include "uiwidg.inc"   ; WIDGETS... (HICODE)
         .popseg
 
         .segment "BSS"
@@ -2645,7 +2652,6 @@ col_w:   .res 1                 ; the colour field open (its I_ACT)
 fx_t0:   .res 1                 ; the jiffy clock when a transition began
 pc_t:    .res 1                 ; (ports.inc)
 pc_w:    .res 1
-        .assert * <= APP_QUITFX, lderror, "uilab: the BSS past APP_QUITFX's pages"
 
 ; the font last, copied to FONT_RAM at the start: what is loaded from
 ; SPR_DATA on is only the font (uilab.cfg)

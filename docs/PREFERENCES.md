@@ -1,6 +1,6 @@
 # Preferences: the system's and the shell's
 
-**Built**: the system's tiny preferences, kept in KEEP, filled by the shells (and RUN64), saved in the boot sector, set by **PREFS 0.14** (`PREFS.R64`, title PREFERENCES, at the top of the main, CLI and MIDI disks; PREFS128 on the C128 disks): [below](#the-smallest-ones-in-keep). **Planned**: the capabilities kept with them ([below](#kept-together-with-the-capabilities-in-memory)). What the user said: "its for system preferences and shell (minibench) preferences. minibench goes into its file. system preferences go somewhere safe, so they stick around after reboot."
+**Built**: the system's tiny preferences, kept in KEEP, filled by the shells (and RUN64), saved in the boot sector, set by **PREFS 0.16** (`PREFS.R64`, title PREFERENCES, at the top of the main, CLI and MIDI disks; PREFS128 on the C128 disks): [below](#the-smallest-ones-in-keep). **Planned**: the capabilities kept with them ([below](#kept-together-with-the-capabilities-in-memory)). What the user said: "its for system preferences and shell (minibench) preferences. minibench goes into its file. system preferences go somewhere safe, so they stick around after reboot."
 
 ## Two kinds, two places
 
@@ -54,7 +54,7 @@ The bit and field names are in `common/prefs.inc` (`KP_TURBO KP_ACT KP_NOCORE KP
 
 **Who fills them**: RUN64 ([RUN64.md](RUN64.md)) when it starts the system; a shell started without it, when `KEEP_MARK` is not `P` (`prefs_fill` in `sh_start`, `common/launcher.inc`): the colours as it finds them, the shell's theme's pointer colour and dark bit, TURBO AUTO, the rest 0. Minibench then also reads **the boot sector** of the drive it came from (`bb_read`, `bb_take`, only at that first start), and takes ours from it, else run64's colours (bytes 18-20). imon, CLI and CHECKLIST take only the colours as found.
 
-**Other spare places**, for more tiny ones: the drive bytes' bits 5-7 (`k_dev`, `k_shdev`, `k_updev`: drives are 8-30), `k_len`'s bit 7. Not kept through a reset, but left alone by convention: the tape buffer's end after the launcher ($03F3-$03FF), for preferences of the session only.
+**Other spare places**, for more tiny ones: the drive bytes' bits 5-7 (`k_dev`, `k_shdev`, `k_updev`: drives are 8-30), `k_len`'s bit 7. Not kept through a reset, but left alone by convention: the tape buffer's end after the launcher and HOME ($03FC-$03FF), for preferences of the session only.
 
 ### On the disk: the boot sector
 
@@ -64,18 +64,18 @@ run64's bytes 17-20 stay as they are. Ours are in the room after run64's name: t
 
 ### PREFS 0.03
 
-`PREFS.R64` (`cmds/prefs.s`, title PREFERENCES; the ROM font, light or dark): a row for each setting, its value as a button at the right: BORDER, BACKGROUND, TEXT, MOUSE POINTER (a colour field: RETURN, SPACE or a click opens the chooser of 16 swatches, [GUI.md](GUI.md) Colour fields, `common/swatch.inc`), TURBO (ULTIMATE 64), BORDER WHEN BUSY, LOAD XDOS64 AT START, SYSTEM SOUNDS, EFFECTS, THEME, 80 COLUMNS (C128), MOUSE IN, SHELL AT START (BENCH IMON CLI DESK CARDS), MOUSE SPEED, DOUBLE-CLICK, KEY REPEAT (CURSORS ALL NONE), DEFAULT DRIVE (8-23), KICK64 AT RESETS. The cursor keys choose a row (up, down) and step its value (right, SPACE, RETURN, + on; left, - back); a click on a row steps it; an ON/OFF row is a toggle button, ON lit (`COL_ON`).
+`PREFS.R64` (`cmds/prefs.s`, title PREFERENCES; the ROM font, light or dark): a row for each setting, its value as a button at the right: BORDER, BACKGROUND, TEXT, MOUSE POINTER (a colour field: RETURN, SPACE or a click opens the chooser of 16 swatches, [GUI.md](GUI.md) Colour fields, `common/swatch.inc`), TURBO (ULTIMATE 64), BORDER WHEN BUSY, LOAD XDOS64 AT START, SYSTEM SOUNDS, EFFECTS, THEME, 80 COLUMNS (C128), MOUSE IN, SHELL AT START (BENCH IMON CLI DESK CARDS DISK'S), MOUSE SPEED, DOUBLE-CLICK, KEY REPEAT (CURSORS ALL NONE), DEFAULT DRIVE (8-23), KICK64 AT RESETS. The cursor keys choose a row (up, down) and step its value (right, SPACE, RETURN, + on; left, - back); a click on a row steps it; an ON/OFF row is a toggle button, ON lit (`COL_ON`).
 
 - **USE** (U) puts them in KEEP (the key repeat at once; the colours when the next program goes back to BASIC) and closes PREFS.
 - **SAVE** (S) uses them and writes the boot sector of the drive PREFS came from, says SAVED for a second and closes (a disk it cannot write: said, PREFS stays).
 - **QUIT** (Q, RUN/STOP, the close box) leaves what was not used.
 - **REBOOT** (R, at the right) uses them and starts RUN64 again from PREFS's drive as after a reset (READY BASIC's own again, `NERROR`; KEEP kept), so RUN64 starts the shell and the core the settings name. Changed since the last SAVE, it asks first: `SAVE CHANGES?  YES  NO  CANCEL`.
 
-Started without them in KEEP (no shell ran it), it starts from the colours as it finds them. Turbo and 80 columns are shown on every machine. It does not write run64's boot name. About 9 KB, 37 blocks.
+Started without them in KEEP (no shell ran it), it starts from the colours as it finds them. Turbo and 80 columns are shown on every machine. It does not write run64's boot name. About 10 KB, 40 blocks.
 
 <img src="img/screens/prefs.png" alt="PREFS: the settings as RUN64 left them, BORDER chosen" width="640">
 
-**PREFS128** (PREFS128 0.04, [C128.md](C128.md#c128-mode-built)): the same bytes, USE and SAVE in the 128's own mode, text only (40 or 80 columns), the shell shown with its C128 build (`IMON (C128: IMON128)`); TURBO and LOAD XDOS64 AT START (the C64's) kept as they are, not shown.
+**PREFS128** (PREFS128 0.05, [C128.md](C128.md#c128-mode-built)): the same bytes, USE and SAVE in the 128's own mode, text only (40 or 80 columns), the shell shown with its C128 build (`IMON (C128: IMON128)`); TURBO and LOAD XDOS64 AT START (the C64's) kept as they are, not shown.
 
 ### The APPS page
 

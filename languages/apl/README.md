@@ -8,7 +8,7 @@ A toy APL interpreter that runs on the Commodore 64: a run64 app (`APL.R64`), a 
 8> SKY                    a program made with )MAKE runs by itself
 ```
 
-The manual for kids is `manual.md`. On the disk it is `MANUAL.MD`, with each APL symbol written as its name, like `[rho]`, because PETSCII has no codes for them.
+The manual for kids is `manual.md`. On the disk it is `APL.MD` in TEXTS, with each APL symbol written as its name, like `[rho]`, because PETSCII has no codes for them.
 
 ## Building and testing
 
@@ -62,7 +62,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
   - )MAKE saves $0801 up to the workspace's top with a program header. The made program starts at `autorun`, runs `⎕LX`, and gives the ROM font back.
 - **run64**:
   - The header and letters come from `prog_info`, with resource lines `?RUN64 APL…` and `.APL`.
-  - It follows sys_init/sys_quit, keeps the zero page $02-$8F, and leaves KEEP, $0300, the launcher area and $C000-$CFFF alone.
+  - It follows sys_init/sys_quit, keeps the zero page $02-$8F, and leaves KEEP, $0300, the launcher area and $CC00-$CFFF alone.
   - Arguments come as `NAME`, `"NAME",T /Dn`.
   - The drive's own error text is shown, and a file is scratched before it is saved.
 

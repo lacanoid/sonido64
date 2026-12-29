@@ -50,6 +50,7 @@ So the line number is an identifier in a resource file, a BASIC line's number in
 | `ASSIGNS` | device names and paths (`SYS:`, `C:`) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | `-APPS` | which program opens which documents: Minibench's apps table, made from the apps' (`.R64`) lines | [below](#minibenchs-apps-table--apps), [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
 | icons | a program's own icon, for DESK: lines 4352 ($1100) and 4353; `-ICONS` (all of a disk's), `-DESK` (the desk) | [DESK.md](DESK.md#icons) |
+| panels (proposed) | a page of controls, one a line | [PANELS.md](PANELS.md) |
 | sprites | mouse pointers, a game's figures | below |
 | characters | custom characters, a whole font | below |
 
@@ -87,8 +88,8 @@ Every kind but the program's own is read the same way by every reader: Minibench
 **Resources in the program file itself** (`NAME.R64`, 2026-12-12). A machine-code program starts with BASIC lines anyway (line 10, `SYS`); more lines after it, REMX lines, hold resource lines, so the program and its resources are one file. MIDIPLAY.R64, as `LIST` shows it:
 
 ```
-10 SYS2157
-20 REMX +PNCEIDAGKJ #TEBR
+10 SYS2161
+20 REMX +PNCEIDAGKJH #TEBRI
 100 REMX ?MIDIPLAY, THE MIDI FILE PLAYER
 120 REMX .MID
 ```
@@ -129,14 +130,14 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
 
 - **At the start, from `-APPS`**, one file in Minibench's home (`//:-APPS` on the drive it was loaded from; the `-` makes it a system file, as `-BENCH*`). Fast: one short file. Without it, no reading at the start: the built-in rules alone, until a SCAN.
 - **All over again** with PREFS's SCAN (PREFERENCES's APPS page, [PREFERENCES.md](PREFERENCES.md#the-apps-page)) or `UPDATEDB` (below): every `.R64` on the drive read, `-APPS` written; Bench reads it when it starts again after them. Slow on a 1541 (a file each), so it is done only when asked. (Bench's own SCAN went in 0.78.)
-- **From the shell: `UPDATEDB`** (a command in BIN, 0.07): `UPDATEDB` scans the drive it was loaded from, `UPDATEDB /D9` (or `UPDATEDB 9`) another; every `.R64` (PRG) of the current directory, the whole directory (fake folders are only Bench's display, so the apps in TOOLS and DEMOS are found too), each told as it is read, a line an app (wrapped under its first word, 39 columns at most):
+- **From the shell: `UPDATEDB`** (a command in BIN, 0.10): `UPDATEDB` scans the drive it was loaded from, `UPDATEDB /D9` (or `UPDATEDB 9`) another; every `.R64` (PRG) of the current directory, the whole directory (fake folders are only Bench's display, so the apps in TOOLS and DEMOS are found too), each told as it is read, a line an app (wrapped under its first word, 39 columns at most):
 
   ```
-  UPDATEDB 0.07 DRIVE 8
+  UPDATEDB 0.10 DRIVE 8
   13 .R64 FILES
-  KLING       +PNCEIDAJGK #TB .SN64
+  KLING       +PNCEIDAJGKH #TBEI .SN64
               .SON64
-  MIDIPLAY    +PNCEIDAGKJ #TEBR .MID
+  MIDIPLAY    +PNCEIDAGKJH #TEBRI .MID
   ...
   GONE: KLANG.R64, NOT ON THE DISK
   13 APPS, 40 KINDS IN 9.2 SECONDS
@@ -147,33 +148,33 @@ Minibench keeps **a small table of apps in memory**: for each program (up to 32)
 
   then `-APPS` written as SCAN writes it (scratched, then written; the same lines, at $A000), or `13 APPS, NOT SAVED` and the drive's answer on the next line; a drive that is not there, `?NO DRIVE` (asked as INFO asks: a file opened on a missing drive can hang); a `.R64` that is not a program (no `SYS` line) is told `NOT AN APP` and left out, one that cannot be read gets the drive's answer. RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`). Its code is `cmds/updatedb.s`, the reading and writing `cmds/appscan.inc`, shared with PREFS's SCAN (the telling through a hook); it makes `-APPS` in memory directly, without a table. Like SCAN it reads only `.R64` files: an app known only from a `.APP` (CLI's, `CLI.APP`, which the build puts in the disks' `-APPS`) is not in what it writes.
 
-What a line becomes: `+`, `!` and `#` lines are the letters of the program of the last `^` line (several are joined, a space between; in a `NAME.R64` its line 20, `REMX +PNCEIDAGKJ #TEBR`, which `prog_info` writes); `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `&` lines and the program's own are passed over: the table keeps only what opening a document and running a program need.
+What a line becomes: `+`, `!` and `#` lines are the letters of the program of the last `^` line (several are joined, a space between; in a `NAME.R64` its line 20, `REMX +PNCEIDAGKJH #TEBRI`, which `prog_info` writes); `^*:NAME` the program NAME on the drive the `.APP` was found on, in the root (`//:NAME`, where Minibench runs TXED64 from); `^9:NAME` on drive 9; a name with its own path (`^*://GAMES/:NAME`) kept as it is; another device (`^U:...`) is not run by Minibench, so that program is passed over. The `?`, `=`, `&` lines and the program's own are passed over: the table keeps only what opening a document and running a program need.
 
 **What the letters are for**: when there is an `-APPS`, RUN goes by the table's letters alone (`!B` boots the program, `+H` lets it run fast with TURBO AUTO) and reads no program's first block; a program not in the table has no letters. Only with no `-APPS` at all does Minibench look in the program's first block. SCAN and UPDATEDB find the letters: every `.R64`'s line 20, written to `-APPS` ([MINIBENCH.md](MINIBENCH.md#a-programs-letters-the-table-or-its-first-block)).
 
-**Opening a document** (RETURN): first the name's extension, against the table's `.` kinds and then the built-in `.MID` (MIDIPLAY, any type) and `.SN64`/`.SON64` (KLING, SEQ or USR); then the file's CBM type against the table's `,` kinds (not for a PRG: a program is run); then the built-in rules (SEQ and USR in TXED64, PRG run). So an extension always comes before a type: `GM.IN64` (USR) opens in KLANG, `X.MID` (USR) in MIDIPLAY, though TXED64 claims `,U`. Letters are compared in any PETSCII case (a name from the Ultimate's menu or a PC may have `$6D` or `$CD` for M). The program is run as `//:NAME "FILE",T` from its drive, with `/Dn` when the file is on another ([SHELL.md](SHELL.md), Arguments). A PRG with a claimed extension has the document icon. **A run action** (Bench 0.73): a kind with a switch, `.FOR/R`, says the app runs such a document when given `/R`; RETURN, a double click and the menu's first item, RUN, pass it (`//:FORTRAN.R64 "F",U /R`), the menu's second, OPEN, does not. The languages declare `/R` ([LANGUAGES.md](LANGUAGES.md#as-shells)); any app may.
+**Opening a document** (RETURN): first the name's extension, against the table's `.` kinds and then the built-in `.MID` (MIDIPLAY, any type) and `.SN64`/`.SON64` (KLING, SEQ or USR); then the file's CBM type against the table's `,` kinds (not for a PRG: a program is run); then the built-in rules (SEQ and USR in TXED64, PRG run). So an extension always comes before a type: `GM.IN64` (USR) opens in KLANG, `X.MID` (USR) in MIDIPLAY, though READ claims `,U`. Letters are compared in any PETSCII case (a name from the Ultimate's menu or a PC may have `$6D` or `$CD` for M). The program is run as `//:NAME "FILE",T` from its drive, with `/Dn` when the file is on another ([SHELL.md](SHELL.md), Arguments). A PRG with a claimed extension has the document icon. **A run action** (Bench 0.73): a kind with a switch, `.FOR/R`, says the app runs such a document when given `/R`; RETURN, a double click and the menu's first item, RUN, pass it (`//:FORTRAN.R64 "F",U /R`), the menu's second, OPEN, does not. The languages declare `/R` ([LANGUAGES.md](LANGUAGES.md#as-shells)); any app may.
 
 **`-APPS` is a resource file**, the same format as a `.APP` (line 0 the stub, then REMX lines, linked as BASIC keeps a program, at $A000), so `TYPE`, `LIST`, txed64 and Minibench's one reader take both. As the lines' texts (each line `REMX ` first, as `LIST` shows it): program n (from 0) is lines 100 × (n + 1) on: its `^` line, resolved, then **its letters** (one line, the `+`, `!` and `#` words as the program writes them; no line when it has none), then a line for each document kind it claims:
 
 ```
 100 ^*://:MIDIPLAY.R64
-101 +PNCEIDAGKJ #TEBR
+101 +PNCEIDAGKJH #TEBRI
 102 .MID
 200 ^*://:KLING.R64
-201 +PNCEIDAJGK #TB
+201 +PNCEIDAJGKH #TBEI
 202 .SN64
 203 .SON64
 300 ^*://:KLANG.R64
-301 +PNCEIDAGKJ #T
+301 +PNCEIDAGKJH #TEI
 302 .IN64
 400 ^*://:READ.R64
-401 +PNCEIDAGKJH #TBE
+401 +PNCEIDAGKJHW #TBEI
 402 .TXT
 403 .MD
 404 ,S
 405 ,U
 500 ^*://:TXED64.R64
-501 +PNCEIDAFKLH #TE
+501 +PNCEIDAFKLH #TEI
 502 .CFG
 ...
 1100 ^*://:CLI

@@ -102,21 +102,25 @@ def adv():
 
 
 def small(c: byte) -> bool:
+    """a small letter: an atom begins"""
     return c >= 'a' and c <= 'z'
 
 
 def capital(c: byte) -> bool:
+    """a capital, or _ (two codes): a variable begins"""
     return c >= 'A' and c <= 'Z' or c == '_' or c == 0x5F
 
 
 def digit(c: byte) -> bool:
+    """0 to 9"""
     return c >= '0' and c <= '9'
 
 
-SIGNS: byte[17] = "+-*/\\^<>=~:.?@#&$"
+SIGNS: byte[17] = "+-*/\\^<>=~:.?@#&$"  # what operators are made of
 
 
 def sign(c: byte) -> bool:
+    """one of SIGNS?"""
     for i in range(0, 17):
         if SIGNS[i] == c:
             return True
@@ -133,11 +137,13 @@ def take():
 
 
 def letters():
+    """the rest of a name into NAME"""
     while small(CH) or capital(CH) or digit(CH):
         take()
 
 
 def blanks():
+    """past blanks and comments (% to the line's end)"""
     while True:
         if CH == ' ' or CH == 0xA0:
             adv()
@@ -153,6 +159,7 @@ def blanks():
 
 def intern() -> word:
     """the atom called NAME, made if it is new"""
+    # its row: a sum over the letters, both halves of the byte used
     h: byte = NLEN
     for i in range(0, NLEN):
         h = (h << 1) + NAME[i]
@@ -170,6 +177,7 @@ def intern() -> word:
             if j == NLEN:
                 return a
         a = word(a[0], a[1])
+    # new: the entry behind the clauses, first in its row
     a = CP
     more_(NLEN + A_TEXT)
     a[0] = ROWS[h]
@@ -204,6 +212,7 @@ def token():
         KIND = K_END
         TV = 0
         return
+    # what it is shows in its first character
     if small(CH):
         letters()
     elif capital(CH):
@@ -213,6 +222,7 @@ def token():
     elif digit(CH):
         TV = 0
         while digit(CH):
+            # (up to 32768: -32768 is read as 32768 behind a -)
             if TV >= 3277:
                 fail("NUMBER TOO BIG")
             TV = TV * 10 + (CH - '0')
@@ -227,6 +237,7 @@ def token():
         while True:
             if CH == 0:
                 fail("NO END OF TEXT")
+            # the quote twice is the quote itself
             if CH == q:
                 adv()
                 if CH != q:
@@ -237,6 +248,7 @@ def token():
             return
     elif sign(CH):
         take()
+        # a full stop only before a blank, the end or a comment: =.. is a name
         if NAME[0] == '.' and (CH == ' ' or CH == 0 or CH == '%'):
             KIND = K_END
             TV = 1
@@ -253,6 +265,7 @@ def token():
                 KIND = K_ATOM
             else:
                 return
+    # all that is left are names
     TV = intern()
     if CH == '(':
         OPENS = 1
@@ -260,6 +273,7 @@ def token():
 
 # --- terms put together
 def syntax():
+    """the text is no term here"""
     fail("SYNTAX")
 
 
@@ -274,6 +288,7 @@ def vpush():
 
 
 def vpop():
+    """T, V: the last term read, taken off"""
     VSP -= 3
     T = VS[VSP]
     V = word(VS[VSP + 1], VS[VSP + 2])
@@ -289,6 +304,7 @@ def scratch(n: byte):
 def mkterm(a: word, n: byte):
     """the last n terms read: one, called a"""
     scratch(n + 1)
+    # its cells, filled from the last part, as they come off
     r: ptr = H
     r[0] = n + FUN
     r[1] = a.lo
@@ -307,6 +323,7 @@ def mkterm(a: word, n: byte):
 
 
 def oopen(k: byte, pr: byte, w: word):
+    """something begins: an operator, a ( or a list; how many terms there were before"""
     if OSP > 154:
         fail("TERM TOO DEEP")
     OS[OSP] = k
@@ -324,12 +341,14 @@ def reduce(most: byte):
         if OS[i] > O_PRE or OS[i + 1] >> 2 > most:
             return
         OSP = i
+        # (O_OP 0: two terms, O_PRE 1: one)
         mkterm(word(OS[i + 2], OS[i + 3]), 2 - OS[i])
 
 
 def variable():
     """T, V: the variable called NAME"""
     n: byte = 0
+    # _ alone is a new one each time
     if NLEN != 1 or NAME[0] != '_' and NAME[0] != 0x5F:
         while n != NV:
             if VLEN[n] == NLEN:
@@ -346,6 +365,7 @@ def variable():
                     V = word(VLO[n], VHI[n])
                     return
             n += 1
+        # the name's first time: its name kept, its cell on the heap
         if NV == MOST or VNP + NLEN < VNP or VNP + NLEN > 250:
             fail("TOO MANY VARIABLES")
         VAT[n] = VNP
@@ -421,6 +441,8 @@ def term() -> bool:
     NV = 0
     VNP = 0
     H = STACKS
+    # an operator waits on OS until one that binds less, or an end, comes: reduce()
+    # then makes its term. So there is no recursion, and - is told apart by `want`
     want: byte = 1                          # 1: a term is wanted; 0: something behind one
     blanks()
     LINE = CURLINE
@@ -464,6 +486,7 @@ def term() -> bool:
             else:
                 a: ptr = TV
                 pre: byte = a[A_PRE]
+                # -5 is a number, not minus(5)
                 if TV == addr(A_MINUS) and digit(CH):
                     token()
                     T = INT
@@ -472,6 +495,7 @@ def term() -> bool:
                     want = 0
                 else:
                     blanks()
+                    # an operator with nothing behind it is only a name
                     if pre != 0 and CH != ')' and CH != ',' and CH != '|' and CH != ']' and CH != 0 and CH != '.':
                         oopen(O_PRE, pre, TV)
                     else:
@@ -491,6 +515,7 @@ def term() -> bool:
         elif KIND == K_SIGN:
             reduce(ARGP)
             k: byte = top()
+            # a comma: the next element, the next part, or the operator between goals
             if TV == ',':
                 want = 1
                 if k == O_LIST:
@@ -514,6 +539,7 @@ def term() -> bool:
                 cell(V)
                 vpush()
             elif TV == ')':
+                # name( ... ): the terms since the ( are its parts (3 bytes each)
                 if k == O_ARGS:
                     OSP -= 5
                     n: byte = VSP - OS[OSP + 4]
@@ -540,11 +566,13 @@ def infix(a: ptr):
     o: byte = a[A_IN]
     if o == 0:
         syntax()
+    # its left side may be as weak as itself only if it groups to the left
     p: byte = o >> 2
     l: byte = p
     if o & 3 != YFX:
         l -= 1
     reduce(l)
+    # and it must fit into the one that waits for its right side
     if OSP != 0:
         i: byte = OSP - 5
         if OS[i] <= O_PRE:
@@ -560,11 +588,12 @@ def infix(a: ptr):
 # --- a clause's code
 ROOM: word              # cells its values need
 NEWS: byte              # 1: in the head: a variable's first time is marked
-SEEN: byte[104]
-ES: byte[96]
+SEEN: byte[104]                         # by a variable's byte: 1: met already
+ES: byte[96]                            # terms still to be written
 
 
 def out(c: byte):
+    """one byte of code"""
     CP[0] = c
     more_(1)
 
@@ -573,6 +602,7 @@ def emit(a: ptr, n: byte):
     """the n terms at a as code"""
     if n == 0:
         return
+    # in the order match() and build() take it: a term, then at once its parts
     sp: byte = 0
     while True:
         look(a)
@@ -648,10 +678,11 @@ def number_():
     VTOP = y
 
 
-VTOP: byte
+VTOP: byte                              # the bytes of the variables, with the place's 9 before them
 
 
 def pvar(i: byte):
+    """the name of variable i"""
     k: byte = VAT[i]
     n: byte = VLEN[i]
     while n != 0:
@@ -667,6 +698,7 @@ def pred(a: ptr, n: byte) -> word:
         if p[P_N] == n:
             return p
         p = word(p[0], p[1])
+    # new: first in the atom's chain
     p = CP
     more_(P_SIZE)
     p[0] = a[A_PRED]
@@ -697,9 +729,9 @@ def goal_():
         fail("NOT A GOAL")
 
 
-GA: ptr
-GN: byte
-BS: byte[60]
+GA: ptr                                 # the goal: its name,
+GN: byte                                #  how many parts
+BS: byte[60]                            # goals behind a comma, still to come
 
 
 def body():
@@ -707,6 +739,7 @@ def body():
     sp: byte = 0
     while True:
         goal_()
+        # A, B: B for later, A now
         if GA == addr(A_COMMA) and GN == 2:
             q: ptr = V
             if sp > 57:
@@ -729,6 +762,7 @@ def body():
             out(CALL)
             out(p.lo)
             out(p.hi)
+            # the room its values need stands before them, and is known only after them
             at_: ptr = CP
             out(0)
             out(0)
@@ -766,6 +800,7 @@ def clause(hd: ptr, bd: ptr):
     if p[P_OWN] != 0:
         fail("BUILT IN:")
     c: ptr = start_clause()
+    # the first part's kind and value, for key_() (as there)
     if GN != 0:
         look(a)
         c[C_KEY] = 0
@@ -794,6 +829,7 @@ def clause(hd: ptr, bd: ptr):
     else:
         look(bd)
         body()
+    # behind the predicate's last clause: they are tried as written
     l: ptr = word(p[P_LAST], p[P_LAST + 1])
     if l == 0:
         p[P_CL] = c.lo

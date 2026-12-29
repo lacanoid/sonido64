@@ -40,4 +40,4 @@ Where the lists live:
 
 For: [COMMANDS.md](COMMANDS.md#file-specs-and-assigns).
 
-The core never parses an assigns file: it keeps a table of fixed-size entries (8 of 32 bytes, one page in the REU: the name in 4 bytes padded with spaces, the drive, the path's length, the path), which ASSIGN reads and writes whole through `f_assign`. `f_open` compares the 1-4 letters before the `:` with each entry. Built in 0.83: [FILEAPI.md](FILEAPI.md#as-built-083-step-4).
+The core never parses an assigns file: it keeps a table (a page in the REU) of entries of varying length (flags, the drive, the name and its path of up to 63 bytes; a name may have several places), which ASSIGN reads and writes whole through `f_assign`. `f_open` compares the 1-4 letters before the `:` with each entry. Built in 0.83, the table so since 0.86: [FILEAPI.md](FILEAPI.md#as-built-086-the-table).

@@ -8,6 +8,7 @@ n: word
 def start():
     clkon()
     n = 0
+    # both 16 bits, as in the other languages' loop
     i: word = 10000
     while i != 0:
         n += 1

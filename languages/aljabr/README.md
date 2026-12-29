@@ -1,4 +1,4 @@
-# RUN64 ALJABR64 0.04
+# RUN64 ALJABR64 0.05
 
 Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/lang2.d81`): exact numbers, symbols, definitions, on a worksheet (the start screen) and at a `>` prompt (F3), in the lowercase character set. The design and the steps still to come: [docs/ALJABR64.md](../../docs/ALJABR64.md). Built: **step 3** (the core, the canonical form, rules and rule sets, `USE`, the library: `expand`, `subst`, `simplify`, `diff`, `solve`, `integrate`, `taylor`; `factor`) and the worksheet of step 4.
 
@@ -81,10 +81,10 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 | C64 | |
 | --- | --- |
 | the runtime (../rt.asm's start, end, NMI, print; comp.asm's line and F keys) | $0801-$0BD0 |
-| the core and the worksheet (the file API's stub, the library's image in the file after it) | $0BD0-$6EF7 |
-| the registers, the squares, the eval stack, the bindings, the history, the digits | $6F00-$8100 |
-| the byte heap (up), the symbols (down) | $8100-$9500 (5 KB) |
-| 2,496 cells (2,112 since release 0.85, 1,043 free with the library), their mark and done bitmaps, the GC's page table | $9500-$BEE4 |
+| the core and the worksheet (the file API's stub, the library's image in the file after it) | $0BD0-$74F0 |
+| the registers, the squares, the eval stack, the bindings, the history, the digits | $7500-$8700 |
+| the byte heap (up), the symbols (down) | $8700-$9B00 (5 KB) |
+| 2,112 cells (1,043 free with the library), their mark and done bitmaps, the GC's page table | $9B00-$BE84 |
 | the pointer's picture | $02C0-$02FE |
 | zero page | $02-$8E ($02-$8F kept and given back) |
 
@@ -94,7 +94,7 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 | --- | --- |
 | `aljabr.asm` | the core; `p"..."` is PETSCII as the lowercase set shows it; `;@SYM` lines the built-in symbols |
 | `sheet.asm` | the worksheet, put into aljabr.asm by the build |
-| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 118 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed); the memory map after the code |
+| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 134 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed); the memory map after the code |
 | `squeeze.py` | the program made smaller at build time (`;@HOT` parts left alone; `abuild.py -plain`: without it) |
 | `lib.alj` | the library, built in |
 | `mpushim.py` | py65's MPU on tools/sim6502.py, when py65 is not installed |

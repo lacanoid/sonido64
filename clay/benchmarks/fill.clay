@@ -19,6 +19,7 @@ def start():
         p += 40
         c += 40
     clkoff()
+    # HOME and down, so that the result stands below the picture
     print(19)
     for i in range(0, 23):
         print(13)

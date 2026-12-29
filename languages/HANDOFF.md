@@ -1,6 +1,6 @@
 # run64 languages: notes for developers
 
-What the languages are, their versions, memory and extras: [docs/LANGUAGES.md](../docs/LANGUAGES.md). Each one's README has its design and its run64 conventions ([README.md](README.md#how-it-fits-into-run64) for FORTRAN, [cobol/README.md](cobol/README.md), [apl/README.md](apl/README.md)); the changes, release by release, are in the repo's README.md.
+What the languages are, their versions, memory and extras: [docs/LANGUAGES.md](../docs/LANGUAGES.md). Each one's README has its design and its run64 conventions ([README.md](README.md#how-it-fits-into-run64) for FORTRAN, [cobol/README.md](cobol/README.md), [apl/README.md](apl/README.md)); the changes, release by release, are in [docs/CHANGELOG.md](../docs/CHANGELOG.md).
 
 ## The toolchain
 
@@ -12,12 +12,12 @@ What the languages are, their versions, memory and extras: [docs/LANGUAGES.md](.
 - **Tests** (need `pip install py65`; `sim.py` has no C128 model and no screen, so the C128 builds and the scrolling are checked in VICE only):
   - `tests.py` and `tests_run64.py` in each directory.
   - `run_examples.py` in each directory saves and runs the examples and leaves `/tmp/disk.pkl`, `/tmp/cdisk.pkl` and `/tmp/adisk.pkl`.
-- `make_disks.py`: fills `disk/` (the manuals in PETSCII, the sources and made programs; `--pkl DIR` takes them fresh from run_examples.py's pickles) for the repo's `make languages` (`build/lang1.d81, lang2.d81`, [disks/languages.disk](../disks/languages.disk)). The APL manual on disk spells each symbol as `[rho]` and so on, because PETSCII has none of them.
+- `make_disks.py`: fills `disk/` (the manuals in PETSCII, the sources and made programs; `--pkl DIR` takes them fresh from run_examples.py's pickles) for the repo's `make languages` (`build/lang1.d81, lang2.d81`, [disks/lang1.disk](../disks/lang1.disk), [lang2.disk](../disks/lang2.disk)). The APL manual on disk spells each symbol as `[rho]` and so on, because PETSCII has none of them.
 - `asc2pet.py`: run64's ASCII→PETSCII rules. Texts are USR PETSCII.
 
 ## BASIC ROM routines called
 
-**None**, in any of the languages: only the KERNAL, and CLSR $E544, which is the KERNAL's. So they run with BASIC's ROM switched out and need no bank-in trampoline. If one is ever added, list it here.
+Two languages use them, with BASIC's ROM in while a program runs: FORTRAN's `REAL` (`real.asm`, [docs/FORTRAN.md](../docs/FORTRAN.md)) and CBASIC ([docs/CBASIC.md](../docs/CBASIC.md#the-basic-rom)). The others: **none**, only the KERNAL, and CLSR $E544, which is the KERNAL's; they run with BASIC's ROM switched out. [docs/ROM.md](../docs/ROM.md), made from the sources, lists them.
 
 ## Traps
 

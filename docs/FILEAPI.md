@@ -79,7 +79,7 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 - **The code is in the REU**: ASLIB, a page, brought into the window by RXLIB's `as_fo0` and `as_ask0`; 13 bytes in the library under the KERNAL. An `f_open` with an REU costs one RXLIB call more (about 10 ms).
 - **The stub** (`fs_as`, 58 bytes): a name with an assign answers `FE_AS`; left out with `FS_DIR` (directory readers open `$` names only) or `FS_NOAS`.
 - **ASSIGN** (`cmds/assign.s`, 0.01; in BIN; CLI.APP's `ASSIGN *:ASSIGN %`): `ASSIGN` lists, `ASSIGN M: 10//MUSIC/` sets, `ASSIGN M:` clears ([CLI.md](CLI.md#commands)).
-- **Who gains them**: FORTRAN's and COBOL's LOAD and SAVE (`LOAD "M:HELLO"`, `LOAD "SYS:DICE"`; FORTRAN adds `.FOR` only below 13 characters, the assign counted). **Not yet**: txed64 (it opens with the KERNAL's OPEN; it needs `FAS_RES` and room), CLI's typed program names and its `$`.
+- **Who gains them**: FORTRAN's and COBOL's LOAD and SAVE (`LOAD "M:HELLO"`, `LOAD "SYS:DICE"`; FORTRAN adds `.FOR` only below 13 characters, the assign counted). **Not yet**: txed64 (it opens with the KERNAL's OPEN; it needs `FAS_RES` and room), CLI's `$`. CLI's typed program names since 0.86.
 - **To test on a real drive**: the path (VICE's host folder ignores `//MUSIC/`).
 
 ## As built (0.86): the table
@@ -97,7 +97,7 @@ The user's ideas (2026-12-27): entries of variable length, an assign that names 
 
 The Ultimate's own file access (`common/uci.inc`: its SD card and USB, 512 bytes a transfer; or `LOAD_REU`, a file straight into the REU), if ULTSPEED's figures are worth its memory; then the REU RAM disk ([XDOS.md](XDOS.md#planned)), then the cartridge as a drive ([CARTRIDGE.md](CARTRIDGE.md)).
 
-**First user: INSTALLER** (the user, 2026-12-26: "a very good candidate for fast ultimate disk access"). It copies some 2900 blocks, most of its time is the serial bus. To the Ultimate's drive it writes by the DOS target now ([INSTALL.md](INSTALL.md#fast-writing-on-the-ultimate)); the reading from the .d81 is still the bus's.
+**First user: INSTALLER** (the user, 2026-12-26: "a very good candidate for fast ultimate disk access"). It copies some 2900 blocks, most of its time is the serial bus. To the Ultimate's drive it writes by the DOS target now ([INSTALL.md](INSTALL.md#fast-writing-on-the-ultimate)); the .d81 is read so too ([INSTALL.md](INSTALL.md#fast-reading-on-the-ultimate)).
 
 **ULTSPEED** (`cmds/ultspeed.s`, 0.01; on the diagnostics disk when built with `OLD_TOOLS=1`, [BUILD.md](BUILD.md)): the same 16 KB on the Ultimate's software IEC drive through the KERNAL (SAVE, LOAD, CHRIN) and through the DOS target (written, opened, read; read four times at the turbo; `LOAD_REU`, then DMA), each in milliseconds and bytes a second, each byte checked (`OK`, `BAD`). `PATH` says where the drive's file is, as `GET_FATNAME` gives it: both should be on the same card to compare. The report is sent as `/SD/RUN64/RESULTS/ULTSPEED-REL-nnn.TXT`; its own files are deleted, the REU's bytes put back.
 

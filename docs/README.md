@@ -63,6 +63,7 @@ Every page here, the most important first within each group and the groups in or
 - [PIP.md](PIP.md): PIP, the file tool: copy, print, hex, the directory.
 - [DUP.md](DUP.md): DUP, the disk tool: check, sort, move, folders, undo.
 - [SUSPEND.md](SUSPEND.md): CTRL + RESTORE suspends a program to the REU; TASKS resumes it (steps 1-2 built).
+- [PATCH64.md](PATCH64.md): PATCH64, the ROMs in RAM, patched by patch files.
 - [CLIPBOARD.md](CLIPBOARD.md): the clipboard shared by the apps, and CLIP.
 - [CEDIT.md](CEDIT.md): CEDIT, BASIC's editor made better, resident at $C000.
 - [EDITORS.md](EDITORS.md): one editor for BASIC, the languages and txed64: a design.
@@ -82,7 +83,7 @@ Every page here, the most important first within each group and the groups in or
 - [CONSOLE.md](CONSOLE.md): the console driver SCREEN: the pointer, raster lists, a bitmap mode.
 - [RESOURCES.md](RESOURCES.md): numbered text lines in memory and on disk: `NAME.R64`, `NAME.CFG`, assigns, icons.
 - [PREFERENCES.md](PREFERENCES.md): the system's preferences in the boot sector, PREFS, and the shell's `MB64.CFG`.
-- [FILEAPI.md](FILEAPI.md): the file API and assigns (ASSIGN built; the rest a design).
+- [FILEAPI.md](FILEAPI.md): the file API and assigns; steps 1 to 4 built.
 - [SPRITES.md](SPRITES.md): the sprite multiplexer (`common/spritemux.inc`).
 
 ### The languages
@@ -94,6 +95,7 @@ Every page here, the most important first within each group and the groups in or
 - [XBASE.md](XBASE.md): xBase, a dot prompt and dBase III's language on `.DBF` tables; built (0.02): BROWSE, forms with GET and READ.
 - [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; steps 1 to 4 built, SNOBOL128 too.
 - [CLAY64.md](CLAY64.md): CLAY64, a language to write run64's programs in instead of assembler; the trial's results.
+- [PANELS.md](PANELS.md): a design: a program's screen described as a list of controls.
 - [PROLOG.md](PROLOG.md): PROLOG, facts, rules and questions; step 1 built.
 - [ASSEMBLER.md](ASSEMBLER.md): MASM64, an assembler behind the languages' editor, with a monitor.
 - [NAMES.md](NAMES.md): the names tables (`C64.SYM`): the C64's addresses by name, for MASM64 and others; `SET` and `SHOW` for CLI, designed.
@@ -111,7 +113,6 @@ Every page here, the most important first within each group and the groups in or
 - [NEEDS.md](NEEDS.md): what the apps still need from the system.
 - [UNSETTLED.md](UNSETTLED.md): every question not yet decided, in one list.
 - [PARTITIONS.md](PARTITIONS.md): partitions and big drives, made to look like folders.
-- [PATCH64.md](PATCH64.md): PATCH64, the ROMs in RAM, patched by patch files; genpatch.
 - [DIRLIST.md](DIRLIST.md): one directory module and one list view for every program.
 - [FROM-RUN64.md](FROM-RUN64.md): what the first run64 has and what to bring over.
 
@@ -129,6 +130,7 @@ Every page here, the most important first within each group and the groups in or
 ### Reference and history
 
 - [ROM.md](ROM.md): the BASIC and KERNAL routines each program uses and their zero page (made by `make docindex`).
+- [EVOLUTION.md](EVOLUTION.md): how run64 grew, in pictures, the newest on top (`docs/img/evolution.txt`).
 - [FIGURES.md](FIGURES.md): every figure and table, numbered (made by `make docindex`).
 - [QUOTES.md](QUOTES.md): the user's words behind the designs, by document.
 - [img/](img/): screenshots and diagrams.
@@ -166,25 +168,25 @@ What each program is, its page, its version and state; the plans are in the [roa
 
 | Command | Does | Version | Read |
 | --- | --- | --- | --- |
-| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions; builds XDOS64 (firmware 3.15+), XDOS64O (older firmware), XDOS64S (a plain C64, [Builds](XDOS.md#builds)) | 0.31 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
+| [`XDOS64 [REU:...]`](XDOS.md) | puts the core in place; with `REU:` sets the REU's partitions; builds XDOS64 (firmware 3.15+), XDOS64O (older firmware), XDOS64S (a plain C64, [Builds](XDOS.md#builds)) | 0.32 | [XDOS.md](XDOS.md) · [partitions](XDOS.md#partitions) |
 | [`ALARM CLOCK`](CLI.md#commands) | a clock, a stopwatch, a timer and an alarm (its sounds from `ALARMS.SN64`, snooze), as tabs; six faces: digital, analog, words, lamps, sky, sand; the Ultimate's time and date when there is one; an app, `ALARMCLOCK.R64`, in TOOLS (CLOCK until 0.26; CLI's `CLOCK` runs it) | 0.34 | [CLI.md](CLI.md#commands) |
 | [`BOXES`](CLI.md#commands) | a demo, as the Amiga's: filled boxes in random colours as fast as possible (about 400 a second in text), in a window or full screen (in bitmap each box two colours in one of 5 halftones, 155 a second); SPACE: a box a frame; then how many a second | 0.19 | [CLI.md](CLI.md#commands) |
-| `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus (dragged, pop-up, select controls, three click rules), skins, transitions (TV on and off, slides by the REU's DMA, duration and acceleration sliders), the screen dragged down as on the Amiga (an experiment: a bitmap of memory above it, the borders opened), TURBO and REU switches to compare them, toggle buttons (lit when on, greyed, a focus ring), DECEL (fine pointer moves), like buttons that send feedback in one click, with the keys and the mouse | 0.29 | (none: a demo) |
+| `UILAB` | a demo and a place to try GUI ideas: controls, bars, dialogs, menus (dragged, pop-up, select controls, three click rules), skins, transitions (TV on and off, slides by the REU's DMA, duration and acceleration sliders), the screen dragged down as on the Amiga (an experiment: a bitmap of memory above it, the borders opened), TURBO and REU switches to compare them, toggle buttons (lit when on, greyed, a focus ring), DECEL (fine pointer moves), like buttons that send feedback in one click, with the keys and the mouse | 0.30 | (none: a demo) |
 | [`PLANETS`](CLI.md#commands) | a demo: the planets round the sun, the moon's phase and the earth's day and night, as they are now | 0.14 | [CLI.md](CLI.md#commands) |
 | [`LISSAJOUS`](CLI.md#commands) | a demo: up to 32 balls along a Lissajous curve, with sounds on up to 24 voices; its frequencies, phase, the balls' number, gap and speed set by keys or clicks | 0.10 | [CLI.md](CLI.md#commands) |
-| [`RASTER`](RASTER.md) | a demo of display lists (`common/raster.inc`, from the first run64's raster demo): one raster IRQ running a list of WAIT, POKE, CALL ... entries; 1-4: colour bars, two fonts and a bitmap, the borders opened, a moving bar (the list rebuilt and swapped each frame); on the .d81 | 0.07 | [RASTER.md](RASTER.md) |
+| [`RASTER`](RASTER.md) | a demo of display lists (`common/raster.inc`, from the first run64's raster demo): one raster IRQ running a list of WAIT, POKE, CALL ... entries; 1-4: colour bars, two fonts and a bitmap, the borders opened, a moving bar (the list rebuilt and swapped each frame); on the CLI disk | 0.07 | [RASTER.md](RASTER.md) |
 | [`BALLS`](CLI.md#commands) | a demo: up to eight coloured balls bouncing in gravity and off each other; a click held inflates a balloon (let go in time, it scores); gravity, bounce and size set by keys or clicks; KICK shakes the screen; sounds (its own driver) | 0.12 | [CLI.md](CLI.md#commands) |
-| [`PUZZLE`](CLI.md#commands) | the 15 puzzle, as the classic Mac's, with five PETSCII pictures; click or CRSR keys; sounds; the mac64 skin, the board split off in the ROM font; HINT, SOLVE to the end | 0.13 | [CLI.md](CLI.md#commands) |
+| [`PUZZLE`](CLI.md#commands) | the 15 puzzle, as the classic Mac's, with 17 pictures, 13 in PETSCII and four multicolour; click or CRSR keys; sounds; the mac64 skin, the board split off in the ROM font; HINT, SOLVE to the end | 0.13 | [CLI.md](CLI.md#commands) |
 | [`KEYCAPS`](CLI.md#commands) | the keyboard on the screen, as the Mac's Key Caps: the keys lit as they are held, what each types with SHIFT, C= or CTRL; the last code closer (hex, decimal, both sets' glyphs, the screen code or the control code's name, the matrix place); click a key to type it; each key sounds (the letters and digits notes of a scale, so the keyboard plays music), SOUND turns it off; an app, `KEYCAPS.R64` (KEYS until 0.04), in TOOLS | 0.13 | [CLI.md](CLI.md#commands) |
-| [`PREFS`](PREFERENCES.md#prefs-003) | PREFERENCES: the system's tiny preferences (the colours and the pointer's, turbo, activity on the border, the core, the sounds, the theme, 80 columns, the mouse, the shell at start, key repeat, the default drive), a row each; USE keeps them till the power goes off (KEEP), SAVE in the boot sector (both close it), REBOOT runs RUN64 again; an app, `PREFS.R64`, in TOOLS (the .d81) | 0.16 | [PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep) |
+| [`PREFS`](PREFERENCES.md#prefs-003) | PREFERENCES: the system's tiny preferences (the colours and the pointer's, turbo, activity on the border, the core, the sounds, the theme, 80 columns, the mouse, the shell at start, key repeat, the default drive), a row each; USE keeps them till the power goes off (KEEP), SAVE in the boot sector (both close it), REBOOT runs RUN64 again; an app, `PREFS.R64`, at the top of the disks | 0.16 | [PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep) |
 | [`PREFS128`](C128.md#c128-mode-built) | PREFS for C128 mode: text, the same boot-sector prefs (USE, SAVE) | 0.05 | [C128.md](C128.md) |
-| [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen; files up to about 44 KB, every SID there is (up to 8: 24 voices); layered ("fat") instruments, a note on 2-3 voices; chained instruments (a sound going on as another, D-50 style); files kept in the REU, so they load again at once; a master volume and a speed 0.50-2.00 | 0.37 | [MIDI.md](MIDI.md) · [CLI.md](CLI.md#commands) |
+| [`MIDIPLAY ["NAME"] [/Dn]`](MIDI.md) | plays a MIDI file (type 0 or 1) on the SID with the sounds of an instrument library (`GM.IN64`); the voices, the time and a piano keyboard on the screen; 16 KB of events, 63 with an REU, every SID there is (up to 8: 24 voices); layered ("fat") instruments, a note on 2-3 voices; chained instruments (a sound going on as another, D-50 style); files kept in the REU, so they load again at once; a master volume and a speed 0.50-2.00 | 0.37 | [MIDI.md](MIDI.md) · [CLI.md](CLI.md#commands) |
 | [`KLANG ["NAME"]`](KLANG.md) | the instrument editor, a first sketch: an instrument library's instruments as a list, the chosen one's 16 bytes as fields to change; the C64's keys as a piano (chords: three notes at once, six on two SIDs), a piano keyboard on the screen; SAVE; `/Dn` from Minibench; a voice test for one or two SIDs; the list at the left, the main keys a two-octave piano; a layers page and a chains page (a tab bar, F6), marks for the sounds with layers and chains; in chars14_mac, light and dark | 0.34 | [KLANG.md](KLANG.md) · [SOUND.md](SOUND.md) |
 | [`CARDS ["NAME"]`](CARDS.md) | music lessons: stacks of cards (`.CRD`) with text, buttons and a piano; 40 lessons, from PITCH to SKETCHPAD, points, stars and best scores kept; on the lessons disk | 0.03 | [CARDS.md](CARDS.md) · [LESSONS.md](LESSONS.md) |
 | [`ORGEL ["NAME"]`](ORGEL.md) | the C64 played live: PIANO, ORGAN's two manuals, an accordion's BASSES, JANKO or HARMONY on every SID, COUPLE, UNISON, sustain on SHIFT LOCK, an arpeggiator, a step sequencer, a drum machine of twenty rhythms, the chord held named; ten setups (`.ORG64`) | 0.03 | [ORGEL.md](ORGEL.md) |
 | [`HARMONIX ["NAME"]`](HARMONIX.md) | a synthesizer of harmonics: 16 bars with an organ's stop names and footages, 16 sliders of envelope, bend and filter, on every SID; ORGEL's keyboards, arpeggiator, sequencer and drums; 128 instruments in 8 banks, ten setups (`.HAR64`) | 0.02 | [HARMONIX.md](HARMONIX.md) |
 | [`DRUM ["NAME"]`](DRUM.md) | a drum machine: eight pads, drums made from 16 ideas and their variations on every SID, 48 ready patterns in ten meters, random beats and kits, songs (`.DRM64`) | 0.02 | [DRUM.md](DRUM.md) |
-| [`ISHOWSPEED`](ISHOWSPEED.md) | how fast is the disk? Times directories, opening, LOAD, SAVE, byte-by-byte reading and writing (PRG, SEQ, USR), `@0:`, finding a file's first block and patching it in place against rewriting it, the REU and a CPU copy on drive 8-11, in CPU cycles; checks only what is not known yet for the setup; READ SEQ BARE and its kin (JiffyDOS's slow byte transfers: the VIC, the IRQ?); the results to `SPEED.RES` (or SEND to the Ultimate) for `tools/speedread.py`; on the .d81 | 0.19 | [ISHOWSPEED.md](ISHOWSPEED.md) · [SPEED.md](SPEED.md) |
+| [`ISHOWSPEED`](ISHOWSPEED.md) | how fast is the disk? Times directories, opening, LOAD, SAVE, byte-by-byte reading and writing (PRG, SEQ, USR), `@0:`, finding a file's first block and patching it in place against rewriting it, the REU and a CPU copy on drive 8-11, in CPU cycles; checks only what is not known yet for the setup; READ SEQ BARE and its kin (JiffyDOS's slow byte transfers: the VIC, the IRQ?); the results to `SPEED.RES` (or SEND to the Ultimate) for `tools/speedread.py`; on the diagnostics disk | 0.19 | [ISHOWSPEED.md](ISHOWSPEED.md) · [SPEED.md](SPEED.md) |
 | [`SYSINFO`](SYSINFO.md) | what is this machine? INFO's report as an app (`SYSINFO.R64`): tabs MACHINE (the type, KERNAL, JiffyDOS, the CPU's speed, the Ultimate, the capabilities), SOUND (the SIDs, the video), MEMORY (a map, the TPA, the shell, what is resident, the REU, its partitions and its free space), DRIVES (8-11 and what each says it is, the Ultimate's drives, drive U), RUN64 (where it runs from, the assigns, CLI's commands); R asks again; on the .d81 | 0.15 | [SYSINFO.md](SYSINFO.md) |
 | [`CALC [NAME.CAL]`](CALC.md) | an RPN calculator (`CALC.R64`): the stack X Y Z T and LAST X with the classic lift rules; FLOAT: the scientific functions (logs, powers, trigonometry in DEG RAD GRAD, hyperbolics, conversions, x! and Γ, Cy,x Py,x), statistics, FIX SCI ENG, 10 digits, 21 registers with STO and RCL (+ - * /); INTEGER: HEX DEC OCT BIN, words of 1-64 bits, 2's 1's unsigned, C and G, the bit operations, DBL* DBL/; a keypad on the screen (clicks, f and g), light and dark (C= D); on the .d81. programs of 400 steps (labels, GTO GSB RTN, R/S SST BST PSE, tests, flags, DSZ ISZ DSE ISG), saved and loaded as NAME.CAL (C= S, C= L), opened from Minibench | 0.13 | [CALC.md](CALC.md) |
 | [`INFO [/F] [/D] [IMAGE]`](CLI.md#commands) | the machine: its type (C64, C128, U64, MEGA65 ...), KERNAL, video, SIDs, REU and its partitions, Ultimate, xdos64 (its build: `XDOS64S 0.28`), drives | 0.23 | [CLI.md](CLI.md#commands) |
@@ -196,7 +198,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`CEDIT`](CEDIT.md) | BASIC's editor made better, resident at $C000 (2 KB): scrolling at the screen's top and bottom, LOAD/SAVE keep the name, text files as untokenized lines, MERGE, RENUM (BASIC refused if it jumps by number) | 0.02 | [CEDIT.md](CEDIT.md) |
 | [`CHOOSE [DRIVE]`](CLI.md#commands) | choose a file with the file chooser | 0.32 | [CLI.md](CLI.md#commands) · [GUI.md](GUI.md#choosing-a-file) |
 | [`UPDATEDB [/Dn]`](CLI.md#commands) | Bench's SCAN from the shell: the apps table, `-APPS`, made again, each app told as it is read; with it `-ICONS`, the programs' icons for DESK | 0.10 | [CLI.md](CLI.md#commands) · [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps) |
-| [`DEEPNOTE`](DEEPNOTE.md) | a demo: the deep note on every SID found (up to 8, 24 voices), a random cluster gliding into a chord of D over six octaves, the voices' pitches drawn as they go; one PLAY toggle (▶/■), SLOW, the SIDs found a toggle each | 0.14 | [DEEPNOTE.md](DEEPNOTE.md) |
+| [`DEEPNOTE`](DEEPNOTE.md) | a demo: the deep note on every SID found (up to 8, 24 voices), a random cluster gliding into a chord of D over six octaves, the voices' pitches drawn as they go; one PLAY toggle (▶/■), SLOW, the SIDs found a toggle each | 0.15 | [DEEPNOTE.md](DEEPNOTE.md) |
 | [`PALETTE`](PALETTE.md) | the Ultimate 64's colours: swatches, R G B bars, presets, LIVE on firmware 3.15+, a TEST picture, SAVE/LOAD PALETTE.DAT; in TOOLS | 0.04 | [PALETTE.md](PALETTE.md) |
 | [`NETUTIL`](NETUTIL.md) | a network utility, as the old Mac's: INFO, LOOKUP, PING (TCP), SCAN, FINGER, WHOIS through the Ultimate's network target; in TOOLS | 0.07 | [NETUTIL.md](NETUTIL.md) |
 | [`SCREEN [FULL\|BITMAP\|MOUSE\|OFF]`](CONSOLE.md) | the console driver: the 1351 pointer for every program, FULL a raster list (splits, the screen dragged down), BITMAP LOW ($2000, BASIC from $4001: with xdos64) or HIGH ($E000); parks itself for CHECKLIST, MIDIPLAY, READ, txed64; MOUSE the mouse alone under the KERNAL, no guard needed; SCRTEST 0.02 tries it | 0.08 | [CONSOLE.md](CONSOLE.md) |
@@ -209,7 +211,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.03 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`LANGUAGES`](INSTALL.md#beside-the-images) | the programming languages in a list, each started from home, from the image beside it, or from a disk | 0.01 | [LANGUAGES.md](LANGUAGES.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.02 | [SUSPEND.md](SUSPEND.md) |
-| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.44 | [EDITOR.md](EDITOR.md) |
+| [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.45 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.14 | [READ.md](READ.md) |
 | [`KLING "NAME",U`](SPEC.md) | KLING, on a table | 0.59 | [FILES.md](FILES.md) |
 | [imon's own](CLI.md#imon): `$` `@` `#N` `X` `?` | the directory, the drive's status or a command, the drive, back to BASIC, help | | [CLI.md](CLI.md#imon) |

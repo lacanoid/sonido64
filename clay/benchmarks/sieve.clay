@@ -2,7 +2,7 @@
 
 from bprint import *
 
-F: byte[251]
+F: byte[251]                            # 1: not crossed out
 
 
 def start():
@@ -13,6 +13,7 @@ def start():
     for i in range(2, 251):
         if F[i] != 0:
             n += 1
+            # a prime: its multiples crossed out (compared this way round, j stays a byte)
             j: byte = i
             while j <= 250 - i:
                 j = j + i

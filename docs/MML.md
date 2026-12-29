@@ -1,4 +1,4 @@
-# MML: music as text (designed; nothing built)
+# MML: music as text (designed; built: `tools/mml.py`, for the lessons' phrases)
 
 **Since 2026-12-28**: tunes are to be written in [MULANG](MULANG.md); this grammar stays for `PLAY` strings and the lessons, the sounds and the player below serve both. No app of its own.
 

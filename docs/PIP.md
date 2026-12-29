@@ -26,7 +26,7 @@ pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages' disks): the
 
 **Help**: `PIP.MD` in HELP, opened by CLI's `HELP PIP` or `PIP /?` (CLI 0.19, [CLI.md](CLI.md#help): CLI's, no code in pip; at `PIP>` there is none).
 
-**From CLI**: `COPY A B` is `*:PIP A B` (CLI.APP). `DIR` stays the built-in `$`. A `/` and a letter after it (`DIR /B`, `DIR TEXTS/ /L`, `$/L`) makes CLI 0.18 run `*:PIP $8: ...` with its current drive (`dir_pip`, amon.inc; CLI is 135 bytes longer). pip itself uses the drive it was loaded from (the rule), so with CLI on another drive, copies need the drive written: `COPY 9:A 9:B`.
+**From CLI**: `COPY A B` is `*:PIP A B` (CLI.APP). `DIR` stays the built-in `$`. A `/` and a letter after it (`DIR /B`, `DIR TEXTS/ /L`, `$/L`) makes CLI 0.18 run `*:PIP $8: ...` with its current drive (`dir_pip`, amon.inc; CLI is 135 bytes longer). pip works on CLI's current drive (0.86, `common/curdrv.inc`; the drive it was loaded from before, and when no CLI ran it).
 
 ## MORE
 
