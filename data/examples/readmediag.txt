@@ -3,9 +3,11 @@ run64: the diagnostics disk
 
 For testing run64, not for its users.
 
-CHECKLIST opens RELEASE.CHK; F3 the
-others: CLI.CHK, LANG1.CHK, LANG2.CHK.
-R runs the program an item is about.
+It starts in CHECKLIST: R runs what
+the cursor is on, and it comes back.
+The TO TEST lists are at the top; Q
+in one goes back to the first list.
+
 It is looked for on this disk, where
 run64 is installed, then on drives
 8 to 11: put the disk it is on in

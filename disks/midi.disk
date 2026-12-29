@@ -3,7 +3,7 @@
 # everything there"): MIDI files found on the web (data/midi/test, its
 # README.md: the credits) and our own; it starts in Bench
 label "run64 midi,mi"
-boot bootbench.128 data/boot/autostart64.128
+boot bootbench.128 autostart64.128
 prg run64
 file midireadme.pet readme.txt,u
 file midicredits.pet credits.txt,s

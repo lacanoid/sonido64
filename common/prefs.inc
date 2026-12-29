@@ -75,10 +75,10 @@ KP_PORT2 = $80                  ; the mouse in port 2
 ; KEEP_DRIVE's high nybble
 KD_NOFX  = $10                  ; the effects off (Bench's grow and TV)
 KD_NOSTAY = $20                 ; KICK64 not back at every reset (its STAY off)
-KD_SHELL4 = $80                 ; the shell to start is 4 + K2_SHELL (4 CARDS)
+KD_SHELL4 = $80                 ; the shell to start is 4 + K2_SHELL (4 CARDS, 5 the disk's: BB_SHELL)
 ; KEEP_PREFS2: four fields of 2 bits
 K2_SHELL = $03                  ; the shell to start: 0 Bench, 1 imon, 2 CLI, 3 DESK
-                                ;  (4 CARDS: KD_SHELL4, this 0)
+                                ;  (4 CARDS, 5 the disk's own: KD_SHELL4, this 0, 1)
 K2_MSPD  = $0C                  ; the mouse's speed: 0 normal, 1 fast, 2 faster, 3 slow
 K2_DCLK  = $30                  ; double-click time: 0 normal, 1 long, 2 longer, 3 short
 K2_REP   = $C0                  ; key repeat: 0 the cursors and space (the
@@ -99,7 +99,7 @@ PF_BG     = $D021
 :
 .endmacro
 
-; the boot sector (run64's, data/boot/bootsect.128): our bytes in the
+; the boot sector (run64's, boot/bootsect.s): our bytes in the
 ; room after run64's name, so one read has run64's and ours
 BB_CTL   = 17                   ; run64's bootctl ($80 80 columns, $40 C64)
 BB_BG    = 18                   ; run64's colours: background, text, border
@@ -111,6 +111,7 @@ BB_MARK  = $1A                  ;  BB_MARK (a name of at most 4): "P", then
 BB_OURS_N = 8                   ;  KEEP_MARK .. KEEP_PREFS: 8 bytes with the
                                 ;  mark, to $21 (run64's code starts at $22)
 BB_N     = $22                  ; the bytes read
+BB_SHELL = $F0                  ; the disk's own shell, its name to a 0 (runboot.inc)
 BB_P     = 'P'
 
 .if .defined(SHELL_ID) .or .defined(PREFS_SECTOR)   ; (the shells, PREFS)

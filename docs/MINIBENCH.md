@@ -6,7 +6,7 @@ A small shell for the C64 in the style of KLING: it lists the files on the curre
 
 ## Starting
 
-`make all` builds the disks, `build/sonido64.d81` and the smaller `build/plain.d64` ([BUILD.md](BUILD.md)): the first file is **RUN64** ([RUN64.md](RUN64.md)), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, the second file: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** (the .d81) is the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `data/boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it.
+`make all` builds the disks, `build/sonido64.d81` and the smaller `build/plain.d64` ([BUILD.md](BUILD.md)): the first file is **RUN64** ([RUN64.md](RUN64.md)), so `LOAD"*",8` and `RUN` start it (in VICE: drag the image in), and it starts Minibench (ubench, with the Ultimate library built in, the second file: the system's colours from the boot sector first, xdos64 too when the preferences say so); **README.TXT** (the .d81) is the first thing to open. **A C128** starts it by itself: the disk has a C128 boot block (run64's, `boot`) that loads the first file (RUN64), switches to C64 mode and runs it. With **JiffyDOS**, SHIFT + RUN/STOP alone does it: it loads the first file on the disk and runs it.
 
 ## Use
 
@@ -49,6 +49,8 @@ Mouse (1351 in port 1): click a file to choose it, double-click it to run it; cl
  OPEN WITH READ       each other app that claims it (its extension or type), up to 3
  EDIT                 a PRG, SEQ or USR, in txed64 (E)
  BOOT                 a PRG, a disk image (B)
+ MOUNT A, MOUNT B     a disk image on the Ultimate's IEC drive: in its drive A or B,
+                      by the command MOUNT (0.86); Bench comes back where it was
  GET INFO...          the GETINFO program (below)
 ```
 

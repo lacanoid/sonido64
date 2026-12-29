@@ -109,6 +109,9 @@ rb_go:  lda #'S'                ; KEEP's launcher part: valid, fresh
         sta k_shdev
         sta k_dev
 .ifndef C128
+        jsr bb_shell            ; (the disk's own shell, by name)
+.endif
+.ifndef C128
         jsr rb_find             ; on the drive? (else another; or said
         bcc :+                  ;  why)
         jmp RB_FAIL
@@ -340,26 +343,70 @@ rb_name:
 :       sty k_shlen
         rts
 
+.ifndef C128
+; bb_shell: K2_SHELL 5 (KD_SHELL4 and 1): the shell is the one named in the
+; boot sector of the drive, BB_SHELL, up to 12 letters and a 0 (k_shname);
+; no name, not read: as it was (Bench). So a disk has any program as its
+; shell (the user, 2026-12-29: "store a shell name somewhere")
+bb_shell:
+        bit KEEP_DRIVE
+        bpl @r
+        lda KEEP_PREFS2
+        and #K2_SHELL
+        beq @r
+        lda drive
+        jsr bb_read             ; (run64's sector?)
+        bcs @r
+        lda drive
+        sta bb_dev
+        jsr bb_open
+        bcs @no
+        ldx #bb_u1-bb_cmds
+        jsr bb_cmd
+        bcs @no
+        ldx #BB_LF
+        jsr CHKIN
+        bcs @no
+        ldy #BB_SHELL           ; (up to it read: no B-P)
+:       jsr CHRIN
+        dey
+        bne :-
+        jsr CHRIN
+        cmp #0
+        beq @no                 ; (none)
+        ldy #0
+:       sta k_shname,y
+        iny
+        sty k_shlen
+        cpy #K_NAME
+        bcs @no
+        jsr CHRIN
+        cmp #0
+        bne :-
+@no:    jmp bb_done
+@r:     rts
+.endif
+
 ; rb_shell: X = the shell's name in sh_names (KEEP_PREFS2's K2_SHELL)
 rb_shell:
         lda KEEP_PREFS2
         and #K2_SHELL
         bit KEEP_DRIVE          ; (KD_SHELL4 is bit 7)
         bpl :+
-        lda #4
+        ora #4
 :       tax
         lda sh_at,x
         tax
         rts
 
-; the shells by K2_SHELL: 0 Bench, 1 imon, 2 CLI, 3 DESK, 4 CARDS; BENCH is sh_mb+1 (rb_find's others)
+; the shells by K2_SHELL: 0 Bench, 1 imon, 2 CLI, 3 DESK, 4 CARDS, 5 the disk's own (bb_shell; Bench without); BENCH is sh_mb+1 (rb_find's others)
 .ifdef C128                     ; (KICK128 in C128 mode: the C128 builds;
-sh_at:  .byte sh_am-sh_names, sh_im-sh_names, sh_am-sh_names, sh_am-sh_names, sh_am-sh_names
+sh_at:  .byte sh_am-sh_names, sh_im-sh_names, sh_am-sh_names, sh_am-sh_names, sh_am-sh_names, sh_am-sh_names
 sh_names:                       ;  no Bench: CLI128)
 sh_im:  .byte "IMON128", 0
 sh_am:  .byte "CLI128", 0
 .else
-sh_at:  .byte sh_mb-sh_names, sh_im-sh_names, sh_am-sh_names, sh_de-sh_names, sh_ca-sh_names
+sh_at:  .byte sh_mb-sh_names, sh_im-sh_names, sh_am-sh_names, sh_de-sh_names, sh_ca-sh_names, sh_mb-sh_names
 sh_names:
 sh_mb:  .byte "UBENCH", 0
 sh_im:  .byte "IMON", 0

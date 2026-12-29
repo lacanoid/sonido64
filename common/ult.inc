@@ -93,6 +93,13 @@ ult_drive:
         bcs @no
         lda uci_buf+2,x         ; on?
         beq @n
+.ifdef ULT_WANT                 ; (ult_want: 0 any, 1 A, 4 B)
+        lda ult_want
+        beq :+
+        cpx ult_want
+        bne @n
+:
+.endif
         lda uci_buf+1,x
 .ifdef ULT_LOWDRV
         cmp ult_drv
@@ -297,6 +304,9 @@ ult_fatmnt:
 ult_nlen: .res 1
 ult_drv:  .res 1
 ult_step: .res 1
+.ifdef ULT_WANT
+ult_want: .res 1
+.endif
 ult_name: .res UCI_BUF
 ult_cbuf: .res 3+UCI_BUF+1
         .popseg

@@ -1000,7 +1000,8 @@ keep_rep:
         and #K2_SHELL
         bit KEEP_DRIVE          ; (KD_SHELL4)
         bpl :+
-        lda #S_CARDS
+        clc
+        adc #S_CARDS            ; (and the disk's own)
 :       tax
         jsr sayln
         lda #<t_ddrive          ; DRIVE    8 (DEFAULT)
@@ -2179,7 +2180,7 @@ s_lo:   .byte <n_bench, <n_imon, <n_cli, <n_other
         .byte <n_xnot, <n_xtried
         .byte <n_disk, <n_screen, <n_pointer, <n_sound, <t_reuc, <n_q
         .byte <n_q, <n_1541, <n_1571, <n_1581, <n_sd2i, <n_cmd, <n_uiec, <n_none
-        .byte <n_80col, <n_dark, <n_quiet, <n_busy, <n_cards
+        .byte <n_80col, <n_dark, <n_quiet, <n_busy, <n_cards, <n_chk
 s_hi:   .byte >n_bench, >n_imon, >n_cli, >n_other
         .byte >t_off, >n_auto, >n_on, >n_q
         .byte >n_normal, >n_fast, >n_faster, >n_slow
@@ -2190,13 +2191,14 @@ s_hi:   .byte >n_bench, >n_imon, >n_cli, >n_other
         .byte >n_xnot, >n_xtried
         .byte >n_disk, >n_screen, >n_pointer, >n_sound, >t_reuc, >n_q
         .byte >n_q, >n_1541, >n_1571, >n_1581, >n_sd2i, >n_cmd, >n_uiec, >n_none
-        .byte >n_80col, >n_dark, >n_quiet, >n_busy, >n_cards
-        .assert s_hi - s_lo = S_ALSO + 5, error, "INFO: the names' tables"
+        .byte >n_80col, >n_dark, >n_quiet, >n_busy, >n_cards, >n_chk
+        .assert s_hi - s_lo = S_ALSO + 6, error, "INFO: the names' tables"
 n_bench:   .byte "BENCH", 0
 n_imon:    .byte "IMON", 0
 n_cli:     .byte "CLI", 0
 n_other:   .byte "DESK", 0
 n_cards:   .byte "CARDS", 0
+n_chk:     .byte "THE DISK'S OWN", 0
 t_off:     .byte "OFF", 0
 n_auto:    .byte "AUTO", 0
 n_on:      .byte "ON", 0

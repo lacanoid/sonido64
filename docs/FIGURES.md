@@ -68,7 +68,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 5 | [README](README.md#apps-opened-from-minibench) |
 | 2 | Shells: where programs are started | Shell, What, Version, Read | 9 | [README](README.md#shells-where-programs-are-started) |
-| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 44 | [README](README.md#commands-run-from-a-shells-command-line) |
+| 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 45 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What KLING builds for itself | Part, In KLING, Shared now, Who else has one | 17 | [NEEDS](NEEDS.md#what-kling-builds-for-itself) |
 | 6 | In order | #, Need, Where it lives, Size, roughly | 7 | [NEEDS](NEEDS.md#in-order) |
@@ -200,7 +200,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 132 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
 | 133 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
 | 134 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 135 | Commands | Command, What | 21 | [CLI](CLI.md#commands) |
+| 135 | Commands | Command, What | 22 | [CLI](CLI.md#commands) |
 | 136 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
 | 137 | Built-in commands: letters, a guideline | kmon64, Does, Ours now | 14 | [COMMANDS](COMMANDS.md#built-in-commands-letters-a-guideline) |
 | 138 | Defined commands | Written, The word typed, Put in as | 5 | [COMMANDS](COMMANDS.md#defined-commands) |
@@ -409,7 +409,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 341 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 342 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 63 | [ROM](ROM.md#the-undocumented-routines-used) |
 | 343 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
-| 344 | By program | Program, Routines, Zero page and low RAM | 48 | [ROM](ROM.md#by-program) |
+| 344 | By program | Program, Routines, Zero page and low RAM | 49 | [ROM](ROM.md#by-program) |
 | 345 | Memory (guesses, C64, at step 4's size) |  | 4 | [ALJABR64](ALJABR64.md#memory-guesses-c64-at-step-4s-size) |
 | 346 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
 | 347 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
@@ -441,5 +441,5 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 373 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
 | 374 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
 | 375 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 376 | NETSPEED | Test, At 1 MHz, B/s, With the turbo coming on midway, B/s | 7 | [WWW64](WWW64.md#netspeed) |
+| 376 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
 | 377 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

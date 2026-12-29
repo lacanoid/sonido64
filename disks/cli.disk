@@ -2,7 +2,7 @@
 # primary use with CLI, but include GUI essentials and ubench"): its boot
 # sector says CLI (tools/bootprefs.py); no sound apps, music, demos or games
 label "run64 cli,c1"
-boot bootcli.128 data/boot/autostart64.128
+boot bootcli.128 autostart64.128
 prg run64
 file readme.pet readme.txt,u
 r64 prefs sysinfo

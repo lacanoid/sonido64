@@ -123,6 +123,11 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- The diagnostics disk starts in CHECKLIST
+- Any program can be a disk's shell
+- The C128 boot block has its source here
+- Fixed: `make -j` could fail at random on the TO TEST lists (all four wrote one temporary file)
+- MOUNT:  a disk image in the Ultimate's drive A or B, by name, path or assign
 - The turbo check waits for the new speed
 - CBASIC's `NAMES` runs again
 - NETSPEED's first figures from the user's U64

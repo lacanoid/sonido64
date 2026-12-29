@@ -3,7 +3,7 @@
 # ORGEL and KLANG to play on, CHECKLIST with the course as a list. It
 # starts in Bench. The main disk has CARDS only
 label "run64 lessons,le"
-boot bootbench.128 data/boot/autostart64.128
+boot bootbench.128 autostart64.128
 prg run64
 file lessonsreadme.pet readme.txt,u
 file lessonscourse.chk.pet course.chk,u

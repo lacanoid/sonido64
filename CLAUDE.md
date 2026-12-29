@@ -48,7 +48,8 @@ xdos/                     xdos64, the core: the nucleus at $CF00, the library un
 cmds/                     commands: INFO, CHOOSE, ALARMCLOCK, KEYCAPS, PREFS, READ, RUN64 (the boot program); demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
 txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 common/                   shared: sys.inc and rom.inc, theme, font, ports, the launcher, ultapi.inc
-data/                     tables (sounds), fonts, the boot block
+data/                     tables (sounds), fonts, help, examples
+boot/                     the C128 boot block, from its source (boot/README.md)
 tools/                    build and test tools (Python)
 reference/web-editor/     the web sound editor KLING grew out of
 ```

@@ -898,7 +898,8 @@ k_open_d:
         jsr big_ask             ; a big text: asked first
         bcc :+
         rts
-:                               ; (op_sel: before 0.61 keep_place
+:
+op_go:                          ; (op_sel: before 0.61 keep_place
         jsr op_line             ;  moved sel out of a fake folder)
         lda #' '
         sta BUF,y
@@ -927,6 +928,8 @@ k_open_d:
         lda #'"'
         sta BUF,y
         iny
+        lda ii                  ; (0: MOUNT's, no type)
+        beq op_dn
         lda #','
         sta BUF,y
         iny
@@ -958,6 +961,27 @@ op_end: lda op_opt              ; the kind's run switch (.FOR/R): " /R"
         lda k_dev               ; the program's place before its name: C:,
         jsr hm_line             ;  TOOL: or home (common/home.inc)
         jmp run_go
+        .if MB_BOOT
+        .pushseg
+        .segment "HICODE3"
+; k_mnt: MOUNT A, MOUNT B (A: the letter) of the file menu: the command
+; MOUNT "NAME" /Dn /A on the chosen disk image
+k_mnt:  sta op_opt
+        lda #SFX_OPEN
+        jsr snd_play
+        lda #<txt_mnt
+        sta ptr3
+        lda #>txt_mnt
+        sta ptr3+1
+        lda mb_drive
+        sta op_drv
+        lda sel
+        sta op_sel
+        lda #0
+        sta ii
+        jmp op_go
+        .popseg
+        .endif
 ; op_line: the place kept; the command line begun: the program ptr3 names,
 ; from drive op_drv (Y its length)
 op_line:

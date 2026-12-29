@@ -244,11 +244,11 @@ fget:   lda f_n,x
         dey
         bne :-
 :       and fmask
-        cpx #F_SHELL            ; (the shell: 4 is KEEP_DRIVE's bit 7)
+        cpx #F_SHELL            ; (the shell: 4, 5: KEEP_DRIVE's bit 7)
         bne :+
         bit pv+3
         bpl :+
-        lda #4
+        ora #4
 :       rts
 
 ; fput: row X's value = A (fget first: fsh, fmask)
@@ -397,7 +397,7 @@ f_kind:  .byte FK_COL, FK_COL, FK_COL, FK_COL, FK_NAMES, FK_DRIVE, FK_NAMES, FK_
 f_off:   .byte 5, 5, 6, 6, 4, 3, 4, 7, 7, 7, 7, 3, 7, 4, 4, 3
 f_shift: .byte 4, 0, 4, 0, 0, 0, 6, 5, 6, 2, 4, 4, 7, 2, 4, 5
 f_mask:  .byte 15, 15, 15, 15, 3, 15, 3, 1, 1, 1, 1, 1, 1, 3, 3, 1
-f_n:     .byte 16, 16, 16, 16, 5, 16, 3, 2, 2, 2, 2, 2, 2, 4, 4, 2
+f_n:     .byte 16, 16, 16, 16, 6, 16, 3, 2, 2, 2, 2, 2, 2, 4, 4, 2
 f_val_lo: .lobytes 0, 0, 0, 0, v_shell, 0, v_rep, v_dark, v_off, v_off, v_on, v_on, v_port, v_mspd, v_dclk, v_on
 f_val_hi: .hibytes 0, 0, 0, 0, v_shell, 0, v_rep, v_dark, v_off, v_off, v_on, v_on, v_port, v_mspd, v_dclk, v_on
 
@@ -417,7 +417,7 @@ l_port:  .byte "MOUSE IN        ", 0
 l_mspd:  .byte "MOUSE SPEED     ", 0
 l_dclk:  .byte "DOUBLE-CLICK    ", 0
 l_stay:  .byte "KICK64 AT RESETS", 0
-v_shell: .byte "BENCH (C128: CLI128)", 0, "IMON (C128: IMON128)", 0, "CLI (C128: CLI128)", 0, "DESK (C128: CLI128)", 0, "CARDS (C128: CLI128)", 0
+v_shell: .byte "BENCH (C128: CLI128)", 0, "IMON (C128: IMON128)", 0, "CLI (C128: CLI128)", 0, "DESK (C128: CLI128)", 0, "CARDS (C128: CLI128)", 0, "DISK'S OWN (C128: CLI128)", 0
 v_rep:   .byte "CURSORS", 0, "ALL", 0, "NONE", 0
 v_dark:  .byte "LIGHT", 0, "DARK", 0
 v_off:   .byte "OFF", 0, "ON", 0

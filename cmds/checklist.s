@@ -4,7 +4,8 @@
 ;   CHECKLIST ["]NAME["] [,U|,S] [/Dn]  the list NAME (a .CHK file, PETSCII
 ;                         text) on drive n (Minibench gives it for a file
 ;                         on another drive than its own)
-;   CHECKLIST             RELEASE.CHK from the drive it was loaded from
+;   CHECKLIST             HOME.CHK from the drive it was loaded from, else
+;                         RELEASE.CHK
 ;
 ; The list as text, scrolled, in the chars14_mac skin: items "[ ] ...",
 ; their continuation lines indented 4 spaces, headings underlined with
@@ -51,7 +52,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 ULT_XDOS = 0                    ; the Ultimate's library built in (SEND);
         .include "ultapi.inc"   ;  xdos64's stub only for the REU (rx_keep)
 
-.define CHECKLIST_VERSION "0.34"
+.define CHECKLIST_VERSION "0.35"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -228,14 +229,12 @@ start:  lda #<__BSS_RUN__       ; the variables 0 (the BSS holds what the
 :       cmp frame
         beq :-
         jsr mouse_init
-        ldx flen                ; a name given, else RELEASE.CHK
-        bne :++
-        ldx #txt_deflt_len
-        stx flen
-:       lda txt_deflt-1,x
-        sta fname-1,x
-        dex
-        bne :-
+        lda flen                ; a name given, else HOME.CHK (not there:
+        bne :+                  ;  RELEASE.CHK, load_list)
+        ldy #txt_home_len
+        ldx #txt_home-txt_deflt
+        jsr set_deflt
+        inc deflt
 :       jsr draw_screen
         jsr read_build          ; the disk CHECKLIST came from: its name
         jsr load_list
@@ -261,6 +260,18 @@ loop:   jsr ed_left         ; (a key or a click that left a field)
         beq loop
         jsr do_key
         jmp loop
+
+; set_deflt: the list's name = the Y letters at txt_deflt + X
+set_deflt:
+        sty flen
+        ldy #0
+:       lda txt_deflt,x
+        sta fname,y
+        inx
+        iny
+        cpy flen
+        bne :-
+        rts
 
 ; do_key: the key A, if it is one of ours
 do_key: ldx #NKEYS-1
@@ -1718,6 +1729,9 @@ mt_show:
 k_quit: jsr ask_save
         bcs :+
         rts
+:       lda nest                ; (opened from HOME.CHK: back to it)
+        beq :+
+        jmp nest_up
 :       jmp quit
 
 ; k_open: another list from the chooser (saved first when changed)
@@ -1928,6 +1942,10 @@ k_run:  ldx cur
         beq @none
         stx COUNT
         stx ru_n
+        jsr nest_run            ; (CHECKLIST NAME: the list opened here)
+        bcs :+
+        rts
+:       ldx ru_n
         jsr find_prog           ; (checkfind.inc: its drive and path)
         bcc :+
         rts
@@ -1939,7 +1957,8 @@ k_run:  ldx cur
         sta BUF+BK_AT+1
         lda drive
         sta BUF+BK_AT+2
-        lda ftype
+        lda ftype               ; (bit 7: opened from HOME.CHK)
+        ora nest
         sta BUF+BK_AT+3
         lda flen
         sta BUF+BK_AT+4
@@ -1975,6 +1994,68 @@ k_run:  ldx cur
         ldx #$FA                ; a fresh stack for BASIC
         txs
         jmp sh_run
+
+; nest_run: BUF's line is CHECKLIST NAME: that list opened, no program
+; run, and Q comes back to HOME.CHK (nest); carry set: another line
+nest_run:
+        cpx #txt_self_len
+        bne @no
+        lda BUF,x
+        beq @no
+:       dex
+        bmi @it
+        lda BUF,x
+        cmp txt_self,x
+        beq :-
+@no:    sec
+        rts
+@it:    ldx #txt_self_len       ; a space, quote, comma, slash: as a
+:       inx                     ;  command line, by the program
+        lda BUF,x
+        beq :+
+        cmp #'-'
+        bcc @no
+        cmp #'/'
+        beq @no
+        cpx #txt_self_len+1+NAME_MAX
+        bcc :-
+        rts
+:       txa
+        sec
+        sbc #txt_self_len+1
+        beq @no
+        sta flen
+        tay
+:       lda BUF+txt_self_len,y
+        sta fname-1,y
+        dey
+        bne :-
+        lda #$80
+        sta nest
+nest_ld:
+        lda #'U'
+        sta ftype
+        jsr draw_name
+        jsr load_list
+        clc
+        rts
+
+; nest_up: Q in a list opened from HOME.CHK: HOME.CHK again
+nest_up:
+        lda #0
+        sta nest
+        lda mydrv
+        sta drive
+        ldy #txt_home_len
+        ldx #txt_home-txt_deflt
+        jsr set_deflt
+        jmp nest_ld
+        .pushseg
+        .segment "CODE"
+txt_self: .byte "CHECKLIST"
+txt_self_len = * - txt_self
+txt_key:     .byte 13, "PRESS A KEY", 0
+        .popseg
 
 ; read_build: bd_name (bd_len) = the name of the disk in the drive
 ; CHECKLIST came from (the build: RUN64 and its time), from the header
@@ -2582,7 +2663,29 @@ bk_sum: lda #$A5
 ; back_in: at the start, back from a program: the list's name, drive and
 ; type from BUF+BK_AT (back 1); not there (the program used BUF): the
 ; default list (back 2)
+; read_first: a program left a text on the screen: a key first
+read_first:
+        ldx #0                  ; it left a text (INFO, HELLO: apps clear
+:       lda SCREEN+80,x         ;  the screen): read first, till a key
+        ora SCREEN+$150,x
+        cmp #' '
+        bne @text
+        inx
+        bne :-
+        beq @go
+@text:  ldx #0
+:       lda txt_key,x
+        beq :+
+        jsr CHROUT
+        inx
+        bne :-
+:       sta NDX                 ; (A 0: nothing typed yet)
+:       jsr GETIN
+        beq :-
+@go:    rts
+
 back_in:
+        jsr read_first
         lda k_err               ; how it ended (the launcher's)
         sta bk_err
         lda #$FF
@@ -2617,7 +2720,10 @@ back_in:
         lda BUF+BK_AT+2
         sta drive
         lda BUF+BK_AT+3
+        and #$7F
         sta ftype
+        eor BUF+BK_AT+3
+        sta nest
         dec back
 @r:     rts
 
@@ -3688,6 +3794,13 @@ load_list:
         lda #LF_FILE
         jsr CLOSE
         jsr cmd_close
+        lda deflt               ; HOME.CHK not there: RELEASE.CHK
+        beq @drv
+        dec deflt
+        ldy #txt_deflt_len
+        ldx #0
+        jsr set_deflt
+        jmp load_list
 @drv:   lda #COL_FRAME          ; (the border after ACTIVITY)
         sta VIC_BORDER
         lda #0
@@ -4337,6 +4450,8 @@ txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
 txt_deflt:   .byte "RELEASE.CHK"
 txt_deflt_len = * - txt_deflt
+txt_home:    .byte "HOME.CHK"
+txt_home_len = * - txt_home
 txt_notep:   .byte "    > "            ; a note's start
 
 NSTATES = 7
@@ -4455,6 +4570,8 @@ drive:     .res 1
 adrive:    .res 1               ; the drive from /Dn (0: none)
 act_n:     .res 1               ; (the list read: its bytes, for ACTIVITY)
 ftype:     .res 1               ; the file's type when written: U or S
+nest:      .res 1               ; $80: this list was opened from HOME.CHK
+deflt:     .res 1               ; HOME.CHK tried for want of a name
 ta_d:      .res 1               ; (take_args)
 ta_t:      .res 1
 frame:     .res 1               ; frames (the IRQ counts)

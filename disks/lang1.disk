@@ -8,7 +8,7 @@
 # language; BENCHMARKS; C128 the C128 mode's builds; no BIN: its programs
 # in SYSTEM ("on languages disks, you can put bin stuff in system")
 label "run64 lang1,l1"
-boot bootbench.128 data/boot/autostart64.128
+boot bootbench.128 autostart64.128
 prg run64
 file languages/fortran.r64 fortran.r64
 file languages/cobol/cobol.r64 cobol.r64

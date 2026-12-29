@@ -4,7 +4,7 @@
 # manuals, sources and benchmarks, the BASIC tests that run under BASIC 7
 # (not TBUF: the 128's tape buffer). No C64 programs.
 label "run64 c128,c8"
-boot bootbench.128 data/boot/autostart64.128
+boot bootbench.128 autostart64.128
 prg cli128
 file read128.pet readme.txt,s
 prg prefs128 imon128 vi128

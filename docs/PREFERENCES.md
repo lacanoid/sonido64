@@ -11,7 +11,7 @@
 
 ## The system's preferences: a few bytes, in the boot sector
 
-The first run64 keeps them there: its boot sector (track 1, sector 0, the C128's boot block; our disks carry it, `data/boot/bootsect.128`, the sector marked used in the BAM) has, after the name `RUN64` at byte 7, four bytes at **byte 17**, which run64's `c/config` reads with `U1` and `B-P 2 17`:
+The first run64 keeps them there: its boot sector (track 1, sector 0, the C128's boot block; our disks carry it, `boot/bootsect.s`, the sector marked used in the BAM) has, after the name `RUN64` at byte 7, four bytes at **byte 17**, which run64's `c/config` reads with `U1` and `B-P 2 17`:
 
 | Byte | run64's name | What | On our disks now |
 | --- | --- | --- | --- |
@@ -39,8 +39,8 @@ KEEP ($0110-$013E, [SHELL.md](SHELL.md#the-launcher)) is the one place every pro
 | $0136 | (`KEEP_TINY`) | bit 0 `KT_XTRIED` (XDOS64 tried at a start, its nucleus not found since; not saved); the rest kept for more (0) |
 | $0137 | `KEEP_MARK` | `P` when the bytes after it are there: set by the shell that filled them (or RUN64, or the boot sector's copy); a shell that finds no `SH` in KEEP clears it |
 | $0138-$0139 | | kept for more (0; saved) |
-| $013A | `KEEP_DRIVE` | the default drive, 8 + the low nybble (8-23); bit 4 the effects off (`KD_NOFX`: Bench's grow and TV); bit 5 KICK64 not back at every reset (`KD_NOSTAY`: its STAY off, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)); bit 6 KICK64 staying (`KD_KICK`: its state, never saved, [SYS.md](SYS.md)); bit 7 `KD_SHELL4`: the shell to start is CARDS |
-| $013B | `KEEP_PREFS2` | four fields of 2 bits: 0-1 the shell to start (0 Bench, 1 imon, 2 CLI, 3 DESK; 4 CARDS: `KEEP_DRIVE`'s bit 7 and 0 here), 2-3 the mouse's speed (0 normal, 1 fast, 2 faster, 3 slow), 4-5 the double-click time (0 normal, 1 long, 2 longer, 3 short), 6-7 key repeat (0 the cursors and space: the KERNAL's, 1 all keys, 2 none) |
+| $013A | `KEEP_DRIVE` | the default drive, 8 + the low nybble (8-23); bit 4 the effects off (`KD_NOFX`: Bench's grow and TV); bit 5 KICK64 not back at every reset (`KD_NOSTAY`: its STAY off, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)); bit 6 KICK64 staying (`KD_KICK`: its state, never saved, [SYS.md](SYS.md)); bit 7 `KD_SHELL4`: the shell to start is CARDS or the disk's own |
+| $013B | `KEEP_PREFS2` | four fields of 2 bits: 0-1 the shell to start (0 Bench, 1 imon, 2 CLI, 3 DESK; 4 CARDS, 5 the disk's own: `KEEP_DRIVE`'s bit 7 and 0, 1 here), 2-3 the mouse's speed (0 normal, 1 fast, 2 faster, 3 slow), 4-5 the double-click time (0 normal, 1 long, 2 longer, 3 short), 6-7 key repeat (0 the cursors and space: the KERNAL's, 1 all keys, 2 none) |
 | $013C | `KEEP_COLS` | the border (high nybble), the background (low) |
 | $013D | `KEEP_COLS+1` | the text colour (high nybble), the mouse pointer (low) |
 | $013E | `KEEP_PREFS` | bits 0-1 turbo (0 OFF, 1 AUTO, 2 ON), 2 activity on the border, 3 xdos64 not loaded at start (`KP_NOCORE`), 4 the system's sounds off, 5 the dark theme, 6 80 columns (a C128's VDC), 7 the mouse in port 2 |
@@ -48,6 +48,9 @@ KEEP ($0110-$013E, [SHELL.md](SHELL.md#the-launcher)) is the one place every pro
 The bit and field names are in `common/prefs.inc` (`KP_TURBO KP_ACT KP_NOCORE KP_QUIET KP_DARK KP_80COL KP_PORT2`, `KD_NOFX KD_NOSTAY`, `K2_SHELL K2_MSPD K2_DCLK K2_REP`). Every program may read them (valid when `KEEP_MARK` is `P`); only the shells, RUN64 and PREFS write them.
 
 **Used now**: the colours (`prefs_colours`, called by `sys_back`, so every app puts them back on the way to BASIC, and by imon and CLI when they are left; the pointer's colour, in every program with a pointer), TURBO (the system's default; xdos64's launch and Minibench's button), the key repeat (`prefs_repeat`, by every shell at its start and by PREFS on USE), the activity on the border, the system's sounds off, load xdos64 at start, the effects, KICK64's STAY, the theme (CALC, REGEX), the shell to start (RUN64). INFO shows them. **Kept for the programs to come, used nowhere yet**: 80 columns, the mouse's port, the mouse's speed, the double-click time.
+
+<a id="the-disks-own-shell"></a>
+**The disk's own shell** (5, `DISK'S` in PREFS; 0.86): its file's name, up to 12 letters and a 0, at `$F0` of the boot sector (`BB_SHELL`), so any program can be the shell a disk starts. `tools/bootprefs.py IN OUT 'CHECKLIST.R*'` writes it; `bb_shell` (`common/runboot.inc`) reads it, for RUN64 and KICK64. No name there: Bench. Not the name at byte 21: that is the file the C128 loads first, RUN64.
 
 **Who fills them**: RUN64 ([RUN64.md](RUN64.md)) when it starts the system; a shell started without it, when `KEEP_MARK` is not `P` (`prefs_fill` in `sh_start`, `common/launcher.inc`): the colours as it finds them, the shell's theme's pointer colour and dark bit, TURBO AUTO, the rest 0. Minibench then also reads **the boot sector** of the drive it came from (`bb_read`, `bb_take`, only at that first start), and takes ours from it, else run64's colours (bytes 18-20). imon, CLI and CHECKLIST take only the colours as found.
 

@@ -115,7 +115,7 @@ R64S_D64 = midiplay kling klang txed64
 all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 
 # small commands (cmds/): CHOOSE, the file chooser example
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg $(BUILD)/netspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg $(BUILD)/netspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/mount.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -148,8 +148,9 @@ netspeed-run: $(BUILD)/netspeed.prg
 	@python3 tools/netspeed.py --run $(BUILD)/netspeed.prg
 	@sleep 5
 	@$(MAKE) --no-print-directory u64get
-nettest: $(BUILD)/netspeed.prg
+nettest: $(BUILD)/netspeed.prg $(BUILD)/mount.prg
 	python3 tools/netspeed_test.py
+	python3 tools/mount_test.py
 
 # VI128's patterns against Python's re, each of the three sizes (docs/VI128.md)
 vi128test:
@@ -224,7 +225,7 @@ docindex:
 	python3 tools/romuse.py common/rom.inc docs/ROM.md $(SYS_SRCS) \
 	    $(wildcard languages/*.asm languages/*/*.asm)
 
-SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
+SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard boot/autostart64.s src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc $(SYS_SRCS)
 	@python3 tools/layouts.py --check cmds/orgellay.inc
@@ -571,9 +572,13 @@ $(BUILD)/calc.pet: data/examples/calc.md tools/asc2pet.py | $(BUILD)
 # only relevant items into each disks release.chk"): totest-main.pet,
 # totest-cli.pet, totest-lang1.pet, totest-lang2.pet
 $(BUILD)/totest-%.pet: data/examples/totest.chk.txt tools/chkdisk.py tools/asc2pet.py RELEASE | $(BUILD)
-	sed -e 's/@RELEASE@/$(RELEASE)/g' -e "s/@DATE@/$$(date +%Y-%m-%d)/g" $< > $(BUILD)/totest.txt
-	python3 tools/chkdisk.py $* $(BUILD)/totest.txt $(BUILD)/totest-$*.txt
+	sed -e 's/@RELEASE@/$(RELEASE)/g' -e "s/@DATE@/$$(date +%Y-%m-%d)/g" $< > $@.all
+	python3 tools/chkdisk.py $* $@.all $(BUILD)/totest-$*.txt
 	python3 tools/asc2pet.py $(BUILD)/totest-$*.txt $@
+
+# the diagnostics disk's first list, what can be run (docs/CHECKLIST.md)
+$(BUILD)/homechk.pet: data/examples/home.chk.txt tools/asc2pet.py | $(BUILD)
+	python3 tools/asc2pet.py $< $@
 
 # the manual: data/manual/NAME.txt -> NAME.TXT, a SEQ file (disks/texts.group)
 $(BUILD)/man_%.pet: data/manual/%.txt tools/asc2pet.py | $(BUILD)
@@ -631,13 +636,29 @@ DISK_VARS = BUILD=$(BUILD) DEV=$(DEV) FEEDBACK=$(FEEDBACK) "VOLNAME=$(VOLNAME)" 
 DISK_NEEDS = disks/$(1).disk $(shell $(MKDISK) --deps disks/$(1).disk $(DISK_VARS)) \
 	tools/mkdisk.py tools/dirsep.py $(DEV_INC) $(FB_INC)
 DISK_MAKE = $(MKDISK) disks/$(1).disk $@ $(DISK_VARS)
-# every disk's boot block (run64's, data/boot: track 1, sectors 0 and 1,
+# every disk's boot block (run64's, boot/: track 1, sectors 0 and 1,
 # so a C128 starts RUN64 too) names its own shell (2026-12-14, the user:
 # "yes, configure disks so that they boot their appropriate shells"):
 # Bench (UBENCH) here, CLI on the CLI disk; so KEEP's shell from another
 # disk (CLI after the CLI disk) does not carry over
-$(BUILD)/bootbench.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+# the boot block itself, from its source (boot/README.md): both sectors in
+# one link, then a file each
+$(BUILD)/bootblock: $(wildcard boot/*.s) boot/boot.inc boot/boot.cfg c128/sys.inc common/sys.inc | $(BUILD)
+	for f in bootsect autostart128 autostart64; do \
+	  $(AS) -I boot -g -o $(BUILD)/bb_$$f.o boot/$$f.s || exit 1; done
+	$(LD) -C boot/boot.cfg -Ln $(BUILD)/bootblock.lbl -o $@ $(BUILD)/bb_bootsect.o $(BUILD)/bb_autostart128.o $(BUILD)/bb_autostart64.o
+$(BUILD)/bootsect.128: $(BUILD)/bootblock
+	head -c 256 $< > $@
+$(BUILD)/autostart64.128: $(BUILD)/bootblock
+	tail -c 256 $< > $@
+$(BUILD)/diskutil.o: $(BUILD)/bootsect.128 $(BUILD)/autostart64.128
+
+$(BUILD)/bootbench.128: $(BUILD)/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 0
+
+# the diagnostics disk's: CHECKLIST (the user, 2026-12-29)
+$(BUILD)/bootcheck.128: $(BUILD)/bootsect.128 tools/bootprefs.py | $(BUILD)
+	python3 tools/bootprefs.py $< $@ 'CHECKLIST.R*'
 
 $(BUILD)/empty: | $(BUILD)
 	: > $@
@@ -653,7 +674,7 @@ $(D81): $(call DISK_NEEDS,main)
 CLI_D81 = $(BUILD)/cli.d81
 CLI_R64S = prefs sysinfo   # at the top
 CLI_APPS = read diskutil $(CLI_R64S) # (READ, DISKUTIL in TOOLS)
-$(BUILD)/bootcli.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+$(BUILD)/bootcli.128: $(BUILD)/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 2
 $(BUILD)/appscli.prg: $(CLI_APPS:%=data/apps/%.r64.txt) $(CLI_APPS:%=$(BUILD)/%.prg) data/amon/amon.app.txt tools/apps.py tools/lines.py Makefile | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appscli.txt $(foreach a,$(CLI_APPS),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/amon/amon.app.txt
@@ -788,7 +809,7 @@ ifdef PLAIN_SUB
 $(BUILD)/appsplain.prg: $(PLAIN_R64S:%=data/apps/%.r64.txt) $(PLAIN_R64S:%=$(BUILD)/%.prg) tools/apps.py tools/lines.py | $(BUILD)
 	python3 tools/apps.py $(BUILD)/appsplain.txt $(foreach a,$(PLAIN_R64S),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg)
 	python3 tools/lines.py $(BUILD)/appsplain.txt $@
-$(BUILD)/bootplain.128: data/boot/bootsect.128 tools/bootprefs.py | $(BUILD)
+$(BUILD)/bootplain.128: $(BUILD)/bootsect.128 tools/bootprefs.py | $(BUILD)
 	python3 tools/bootprefs.py $< $@ 0 8
 $(BUILD)/ubench.o: Makefile        # (UBENCH_DEFS)
 $(PLAIN_OUT): $(call DISK_NEEDS,plain)

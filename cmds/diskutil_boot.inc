@@ -2,7 +2,7 @@
 ; diskutil_boot.inc - DISK UTILITY's BOOTBLOCK (docs/DISKUTIL.md; the user,
 ; 2026-12-29: "take autobooter stuff from old run64 project. you can then
 ; teach diskutil to write such bootblocks to disks"): run64's C128 boot
-; loader (data/boot) on track 1, sectors 0 and 1 of the chosen disk. A C128
+; loader (boot/) on track 1, sectors 0 and 1 of the chosen disk. A C128
 ; then starts the disk by itself, a C64 with KICK64 too.
 ;
 ; B in the drives' window: the disk's first program; in the directory's:
@@ -26,12 +26,12 @@ BO_NMAX = 12
 BO_NCOL = 5
 
         .segment "CODE"         ; (the room there is before the font)
-bo_s0:  .incbin "../boot/bootsect.128", 0, $B5
+bo_s0:  .incbin "bootsect.128", 0, $B5
         .byte $4C, $09, $0C     ; (its JMP $0800, a BRK, ends in the monitor
-        .incbin "../boot/bootsect.128", $B8, $D3-$B8    ; unless a SYS set $03:
+        .incbin "bootsect.128", $B8, $D3-$B8    ; unless a SYS set $03:
                                 ;  to where the BRK should lead, GO64GO)
 BO_S0N = * - bo_s0
-bo_s1:  .incbin "../boot/autostart64.128"
+bo_s1:  .incbin "autostart64.128"
 
         .segment "OVL"
 

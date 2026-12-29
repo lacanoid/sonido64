@@ -437,7 +437,7 @@ k_back: jsr get_val
 ; set_val: A = the chosen setting's new value, into pv; drawn
 set_val:
         ldx sel
-        ldy it_txt,x            ; the shell: 4 is a bit elsewhere
+        ldy it_txt,x            ; the shell: 4 (CARDS), 5 (the disk's own) are a bit elsewhere
         cpy #T_SHELL
         bne @sh
         pha
@@ -482,12 +482,12 @@ get_val:
         lsr a
         bpl :-
 :       and tmask
-        ldy it_txt,x            ; (the shell: 4)
+        ldy it_txt,x            ; (the shell: 4, 5)
         cpy #T_SHELL
         bne :+
         bit pv+3
         bpl :+
-        lda #4
+        ora #4
 :       rts
 
 ; k_use: U, USE: into KEEP (every program has them till the power goes
@@ -1011,17 +1011,17 @@ T_ONOFF = 5
 T_THEME = 7
 T_PORT  = 9
 T_SHELL = 11
-T_SPEED = 16
-T_DCLK  = 20
-T_REP   = 24
-T_DRV   = 27
+T_SPEED = 17
+T_DCLK  = 21
+T_REP   = 25
+T_DRV   = 28
 
 ; the settings, in the order shown: pv's byte, the field's shift, its
 ; values, their first text, its mask (not shifted), its label
 it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3, 3
 NIT = * - it_byte
 it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0, 5
-it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 5, 4, 4, 3, 16, 2
+it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 6, 4, 4, 3, 16, 2
 it_txt:  .byte T_COL, T_COL, T_COL, T_COL, T_TURBO, T_OFFON, T_ONOFF
          .byte T_ONOFF, T_ONOFF, T_THEME, T_OFFON, T_PORT, T_SHELL
          .byte T_SPEED, T_DCLK, T_REP, T_DRV, T_ONOFF
@@ -1060,7 +1060,7 @@ vtxt:   .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
         .byte "ON     ", 0, "OFF    ", 0                   ; T_ONOFF
         .byte "LIGHT  ", 0, "DARK   ", 0                   ; T_THEME
         .byte "PORT 1 ", 0, "PORT 2 ", 0                   ; T_PORT
-        .byte "BENCH  ", 0, "IMON   ", 0, "CLI    ", 0, "DESK   ", 0, "CARDS  ", 0
+        .byte "BENCH  ", 0, "IMON   ", 0, "CLI    ", 0, "DESK   ", 0, "CARDS  ", 0, "DISK'S ", 0
         .byte "NORMAL ", 0, "FAST   ", 0, "FASTER ", 0, "SLOW   ", 0
         .byte "NORMAL ", 0, "LONG   ", 0, "LONGER ", 0, "SHORT  ", 0
         .byte "CURSORS", 0, "ALL    ", 0, "NONE   ", 0     ; T_REP

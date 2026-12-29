@@ -164,7 +164,7 @@ The window lists the chosen drive's partitions: number, name, type, size where t
 
 ### BOOTBLOCK
 
-(0.05, `cmds/diskutil_boot.inc`; the user, 2026-12-29.) run64's boot loader ([data/boot](../data/boot/README.md)) on track 1, sectors 0 and 1, of a 1541, 1571 or 1581 disk. **B** takes the disk's first program (`:*`), in DIR the chosen one.
+(0.05, `cmds/diskutil_boot.inc`; the user, 2026-12-29.) run64's boot loader ([boot/](../boot/README.md)) on track 1, sectors 0 and 1, of a 1541, 1571 or 1581 disk. **B** takes the disk's first program (`:*`), in DIR the chosen one.
 
 - **MODE**: C64; C128; C128 with 80 columns. At first by the program's address ($1C01: C128). The program is loaded and run as BASIC's are; one made for another address: said, `MAY FAIL`.
 - **LOOK**: the colours as they are, or one of four sets. The loader has no other options.

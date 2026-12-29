@@ -6,9 +6,13 @@
 # other disks: CHECKLIST looks for them (docs/CHECKLIST.md, Where the
 # programs are)
 label "run64 diag,dg"
-boot bootbench.128 data/boot/autostart64.128
+boot bootcheck.128 autostart64.128
 prg run64
 r64 checklist
+# it starts in CHECKLIST with HOME.CHK, the diagnostics to run (the user,
+# 2026-12-29: "add checklist as a shell with list of different
+# diagnostics one can run directly")
+file homechk.pet home.chk,u
 file totest-main.pet release.chk,u
 file totest-cli.pet cli.chk,u
 file totest-lang1.pet lang1.chk,u

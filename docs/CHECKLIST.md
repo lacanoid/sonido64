@@ -1,6 +1,6 @@
 # CHECKLIST: a list to tick off
 
-CHECKLIST (`cmds/checklist.s`, version 0.34) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is on the diagnostics disk (`build/diag.d81`, since 0.86) with `CLI.CHK`, `LANG1.CHK` and `LANG2.CHK`; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
+CHECKLIST (`cmds/checklist.s`, version 0.35) shows a checklist, a text file with boxes, and lets the user mark each item: works, broken, not sure, or "I don't understand the question"; fill in the blanks of a question; add a note to an item; save it; and run the program an item is about, coming back to the list when it quits (a small **shell**). It was made for the round trip of testing a build on the real machine: the list of what to test, `RELEASE.CHK`, is on the diagnostics disk (`build/diag.d81`, since 0.86) with `CLI.CHK`, `LANG1.CHK` and `LANG2.CHK`; the user goes through it on the C64, saves it and gives the disk (or the file) back; `tools/checkread.py` prints what needs acting on.
 
 <img src="img/screens/checklist.png" alt="CHECKLIST 0.20: RELEASE.CHK, with marks (works, needs more work, broken, not sure), a note and an answer" width="640">
 <img src="img/screens/checklist_dark.png" alt="CHECKLIST 0.20 in dark (make THEME=dark): the pop-up menu" width="640">
@@ -8,7 +8,7 @@ CHECKLIST (`cmds/checklist.s`, version 0.34) shows a checklist, a text file with
 ## Starting it
 
 - From **Minibench**: RETURN on a `.CHK` file (CHECKLIST.R64 claims the extension in its resource lines). E still opens it in txed64: it is plain text.
-- From a shell: `CHECKLIST ["]NAME["] [,U|,S] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name `RELEASE.CHK` from the drive it was loaded from.
+- From a shell: `CHECKLIST ["]NAME["] [,U|,S] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name `HOME.CHK` from the drive it was loaded from, else `RELEASE.CHK`.
 - On opening, the cursor is on the first entry still to do, scrolled into view: an item still `[ ]`, or one whose blank is still empty (answer some, save, test some, answer more, over several sittings); none left: the top.
 - Back from a program it ran (below): the same list, the cursor on the same entry, the list scrolled as it was.
 
@@ -88,6 +88,11 @@ Opening a list reads `NAME.CHK`, then applies `NAME.ANS` if it is there. A line 
 
 An entry names the program it is about with a run line, `    ^NAME ARGS` under its item (`    ^CLOCK`, `    ^MIDIPLAY CHASE.MID`); R, RUN in the pop-up or a click on the run line saves the list when changed and runs it, the way Minibench runs a program ([RUNNING.md](RUNNING.md), [SHELL.md](SHELL.md#the-launcher)): the command line in BUF (the name, then the arguments; COUNT at them), the launcher (`common/launcher.inc`, in the tape buffer, or xdos64's nucleus) loads NAME from where it was found ([below](#where-the-programs-are)) and RUNs it, with CHECKLIST (`//:CHECKLIST.R64`, `SHELL_ID` `C`) as the shell to return to; a NAME not on the disk is run as `NAME.R64` (`^MIDIPLAY CHASE.MID` runs MIDIPLAY.R64, [SHELL.md](SHELL.md#arguments)). When the program quits, CHECKLIST comes back: from the REU when xdos64 has one (CHECKLIST keeps a copy of itself there at its start, as Minibench and CLI do: the launcher's `rx_shell` finds it by name), else loaded from disk. It reads the list again (as saved) and puts the cursor and the scroll back. A program that could not be loaded, or ended with a BASIC error, is reported on the status line (`NOT LOADED: NAME`, `IT ENDED WITH AN ERROR: nn`).
 
+<a id="the-home-list"></a>
+**The home list** (0.35): `HOME.CHK`, as CARDS has `HOME.CRD`: a list of what there is to run. A run line `^CHECKLIST NAME.CHK` in it opens that list at once, and Q there comes back to `HOME.CHK`; Q in `HOME.CHK` quits. The diagnostics disk has one (`data/examples/home.chk.txt`) and starts in it: CHECKLIST is that disk's shell ([PREFERENCES.md](PREFERENCES.md#the-disks-own-shell)).
+
+**A text left on the screen** (0.35): INFO, HELLO and other programs that print and end: `PRESS A KEY`, then the list. A program that clears the screen comes back at once.
+
 <a id="where-the-programs-are"></a>
 **Where the programs are** (0.34, `cmds/checkfind.inc`): the lists are on one disk, their programs on others. A line in the list, near its top, says where to look; it is a blank, so RETURN changes it, and it is saved with the answers:
 
@@ -99,7 +104,7 @@ An entry names the program it is about with a run line, `    ^NAME ARGS` under i
 
 On a drive with folders (it answers `G-P`) run64's folder is looked at too: home, else `//RUN64/`, with its `TOOLS`, `C` and `DEMOS`. NAME, then NAME.R64, at each place. Nowhere: `NOT FOUND: ITS DISK IN? SEE RUN FROM`, and nothing has changed.
 
-What is kept while the program runs: in KEEP, the cursor's entry and the first row shown (`k_state`, 2 bytes); the list's name, drive and type in BASIC's input buffer past the command line (`BUF+$40`, 22 bytes with a sum), since KEEP has no room for a name. A program that uses BUF itself (BASIC's INPUT) may overwrite it: then CHECKLIST opens `RELEASE.CHK` and says `BACK; THE LIST'S NAME WAS LOST`. Not in the file (no `#AT` line): reading the place from KEEP needs no save when nothing changed.
+What is kept while the program runs: in KEEP, the cursor's entry and the first row shown (`k_state`, 2 bytes); the list's name, drive and type in BASIC's input buffer past the command line (`BUF+$40`, 22 bytes with a sum), since KEEP has no room for a name. A program that uses BUF itself (BASIC's INPUT) may overwrite it: then CHECKLIST opens its home list and says `BACK; THE LIST'S NAME WAS LOST`. Not in the file (no `#AT` line): reading the place from KEEP needs no save when nothing changed.
 
 **Its own arguments only** (0.30): a launcher that brings CHECKLIST back leaves the program's line or `//:CHECKLIST.R*` in BUF, and COUNT as the program left it. So BUF is a command line for CHECKLIST only when the name before COUNT has `CHECKLIST` in it and COUNT is at a space or the $00; else no arguments (`RELEASE.CHK`). (A stale COUNT, after COBOL's BYE cleared `k_id`, gave it `UZZLE` as a name.)
 
@@ -135,7 +140,7 @@ The round trip: **SEND on the C64 → the watcher fetches → build/results/**, 
 ## The round trip: tools/checkread.py
 
 ```
-python3 tools/checkread.py build/sonido64.d81      # RELEASE.CHK from the disk (c1541)
+python3 tools/checkread.py build/diag.d81          # RELEASE.CHK from the disk (c1541)
 python3 tools/checkread.py DISK.d81 "OTHER.CHK"    # another list on it
 python3 tools/checkread.py "RELEASE.CHK"           # the file itself (and RELEASE.ANS
                                                    #  beside it, if there)

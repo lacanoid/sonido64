@@ -1,0 +1,85 @@
+run64's diagnostics
+===================
+
+R or a click on a program's name runs
+it; you come back here. Mark what you
+find, N a note, E sends it all.
+
+RUN FROM: _ANY_
+ANY: LOOKS ON EVERY DRIVE
+
+The test lists
+--------------
+[ ] What to test in this release
+    ^CHECKLIST RELEASE.CHK
+[ ] The same: CLI and the commands
+    ^CHECKLIST CLI.CHK
+[ ] FORTRAN, COBOL, XBASE, CBASIC
+    ^CHECKLIST LANG1.CHK
+[ ] APL, FORTH, ALJABR, MASM and more
+    ^CHECKLIST LANG2.CHK
+
+This machine
+------------
+[ ] What it is: SIDs, memory, drives
+    ^SYSINFO
+[ ] The same as text
+    ^INFO
+[ ] What the last crash left
+    ^INFO /C
+[ ] What the system keeps (KEEP)
+    ^INFO /K
+[ ] What each drive understands
+    ^U64PROBE
+
+How fast?
+---------
+[ ] The disks
+    ^ISHOWSPEED
+[ ] The Ultimate's own files
+    ^ULTSPEED
+[ ] The network; on the computer first
+    make netspeed
+    ^NETSPEED
+
+The disk
+--------
+[ ] The disk in drive 8: is it well?
+    ^DUP CHECK /D8
+[ ] Repair, copy, boot blocks
+    ^DISKUTIL
+
+Screen, keys and mouse
+----------------------
+[ ] Every key; STOP+RESTORE ends it
+    ^KEYCAPS
+[ ] Buttons, sliders, menus, effects
+    ^UILAB
+[ ] BASIC on a bitmap: turned on
+    ^SCREEN BITMAP
+[ ] then its colours, and the mouse
+    ^SCRTEST C
+[ ] and off again
+    ^SCREEN OFF
+
+A program's end
+---------------
+[ ] Its arguments: HI and THERE
+    ^HELLO HI THERE
+[ ] Ends with an error: said here?
+    ^OOPS
+[ ] Writes over the launcher: back?
+    ^TBUF
+[ ] Not on any disk: said, no crash?
+    ^NOSUCH
+
+Tools
+-----
+[ ] Regular expressions
+    ^REGEX
+[ ] The system's settings
+    ^PREFS
+[ ] The command line; X comes back
+    ^CLI
+[ ] Bench, the file list (it stays)
+    ^UBENCH

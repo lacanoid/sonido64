@@ -14,7 +14,7 @@ Groups that several disks share are `disks/NAME.group`, put in with `include`: `
 
 ```
 label "run64 cli,c1"           the disk's name and id; "$(VOLNAME)": run64 and the build time
-boot bootcli.128 data/boot/autostart64.128    the C128 boot block (track 1, sectors 0 and 1)
+boot bootcli.128 autostart64.128    the C128 boot block (track 1, sectors 0 and 1)
 file readme.pet readme.txt,u   one file: from, name on the disk[,s|u|p]
 prg hello oops                 HELLO.PRG as HELLO, ...
 r64 prefs sysinfo              PREFS.PRG as PREFS.R64, ...

@@ -54,7 +54,11 @@ IOBASE  = $FFF3                 ; the address of the I/O block
 SWAPPER = $FF5F                 ; (128) the other screen (40/80 columns)
 DLCHR   = $FF62                 ; (128) the VDC's character sets from the ROM
 SETBNK  = $FF68                 ; (128) the banks of LOAD's data (A) and name (X)
+PRIMM   = $FF7D                 ; (128) print the text after the call, to a 0
 JRUN_A_PROGRAM = $AF99          ; (128) BASIC: RUN the program loaded
+MON_BRK = $B003                 ; (our name, 128) the monitor, entered by a BRK
+COLADJ  = $CE5C                 ; (our name, 128) the VIC's colours as the VDC's (16 bytes)
+VDCOUT  = $CDCC                 ; (our name, 128) A into the VDC's register X
 
 IERROR  = $0300                 ; BASIC: an error (X), or READY with X=$80
 IMAIN   = $0302
@@ -100,6 +104,9 @@ INSRT   = $F5                   ; (128) inserts pending (the C64's $D8)
 MODE    = $F7                   ; (128) LOCKS: bit 7 C=+SHIFT locked (the C64's
                                 ;  MODE, $0291)
 CINV    = $0314                 ; the IRQ vector, as on the C64
+CBINV   = $0316                 ; BRK
+SAL     = $AC                   ; the start of a LOAD or SAVE (2 bytes)
+EAL     = $AE                   ; the end of a LOAD (2 bytes: the byte after it)
 CURMOD  = $0A2B                 ; (128) the VDC's cursor (its register 10)
 VM1     = $0A2C                 ; (128) the VIC's text screen and charset
                                 ;  ($D018), which the screen editor's IRQ
@@ -118,6 +125,7 @@ KEYIDX  = $D2                   ; (128) where the next of them is in PKYBUF
 PKYBUF  = $1000                 ; (128) the function keys' lengths (10), then
                                 ;  their texts (BASIC 7's KEY)
 MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
+MMU_LCRA = $FF01                ; (128) a write: bank 0, all RAM
 
 C64MODE = $FF4D                 ; (128) to C64 mode (GO64; the C64 KERNAL's reset)
 CURBNK  = $0AC0                 ; (128) the function ROM being looked at (0-3)

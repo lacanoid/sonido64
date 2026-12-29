@@ -801,7 +801,7 @@ rd_cbm: jsr prep
 ; rd_boot: track 1, sector 0, the C128's boot block (the user: "disk
 ; utility should probably indicate if there is c128/run64 bootblock"):
 ; pboot 0 none, 1 "CBM" (its message in pbname), 2 run64's own (its loader,
-; data/boot: JMP $0B22 at 14, and the message RUN64), 3 its loader for
+; boot/: JMP $0B22 at 14, and the message RUN64), 3 its loader for
 ; another program (BOOTBLOCK's: its name in pbname), 4 for the first; pbn: how many
 ; blocks follow it on track 1; read only
 rd_boot:

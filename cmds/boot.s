@@ -26,7 +26,14 @@ ULT_LOWDRV = 1
         .include "ultapi.inc"
 
 .define BOOT_VERSION "0.03"
+.ifdef MOUNT                    ; (cmds/mount.s: this source, no reset)
+.define ARGS_TEMPLATE "NAME,/A,/B,/D/N"
+ULT_WANT = 1
+AN_D = 3
+.else
 .define ARGS_TEMPLATE "NAME,/D/N"
+AN_D = 1
+.endif
 
 KEY_RETURN = $0D
 KEY_UP  = $91                   ; (the stub)
@@ -40,11 +47,37 @@ ptr:    .res 2                  ; (uci.inc)
         .segment "LOADADDR"
         .word $0801
         .segment "EXEHDR"
+.ifdef MOUNT
+        prog_info "+PNCEIOA #T", ARGS_TEMPLATE
+.else
         prog_info "+PNCEIOATK #T", ARGS_TEMPLATE
+.endif
 ARGS_TMPL = pi_tmpl
 
         .segment "CODE"
+.ifdef MOUNT
+start:  lda #0
+        sta bad
+        jsr boot1
+        lda bad                 ; what went wrong stays to be read: Bench
+        beq @r                  ;  draws its screen at once
+        lda k_sig
+        cmp #'S'
+        bne @r
+        lda k_id
+        cmp #'M'
+        bne @r
+        ldx #t_key-t_msg
+        jsr msgr
+        lda #0
+        sta NDX
+:       jsr GETIN
+        beq :-
+@r:     rts
+boot1:  lda FA                  ; the drive: CLI's current one, else MOUNT's
+.else
 start:  lda FA                  ; the drive: CLI's current one, else BOOT's
+.endif
         ldx k_sig
         cpx #'S'
         bne :+
@@ -60,13 +93,16 @@ start:  lda FA                  ; the drive: CLI's current one, else BOOT's
         bcc :+
         rts
 :       lda arg_given
-        and #2                  ; /Dn
+        and #1<<AN_D            ; /Dn
         beq :+
-        lda arg_at+1
+        lda arg_at+AN_D
         sta drive
 :       lda arg_given
         lsr a
         bcs named
+.ifdef MOUNT
+        jmp drives
+.else
         ldx arg_given           ; BOOT: the disk in drive 8; /D9: in 9
         bne @chk
         lda #8
@@ -75,6 +111,7 @@ start:  lda FA                  ; the drive: CLI's current one, else BOOT's
         bcs @br
         jmp disk
 @br:    rts
+.endif
 
 named:  ldx arg_at              ; the name; "9:" before it the drive
         ldy arg_len
@@ -123,6 +160,10 @@ named:  ldx arg_at              ; the name; "9:" before it the drive
         bcc :+
         jmp image
 :
+.ifdef MOUNT
+        ldx #t_what-t_msg
+        jmp msgr
+.else
         lda ftype
         cmp #'P'
         beq :+
@@ -134,6 +175,7 @@ named:  ldx arg_at              ; the name; "9:" before it the drive
         jmp go
 :       ldx #t_long-t_msg
         jmp msgr
+.endif
 
 ; image: a disk image: mounted on drive 8, or gone into there
 image:  jsr uci_detect
@@ -142,12 +184,16 @@ image:  jsr uci_detect
         lda UCI_IEC_ID
         cmp drive
         beq @mount
-@cd:    lda drive
+@cd:
+.ifndef MOUNT
+        lda drive
         cmp #8
         beq :+
         ldx #t_on8-t_msg
         jmp msgr
-:       lda #'D'                ; CD:NAME, CD//PATH/:NAME
+:
+.endif
+        lda #'D'                ; CD:NAME, CD//PATH/:NAME
         jsr spec
         lda #'C'
         sta cmd
@@ -156,7 +202,14 @@ image:  jsr uci_detect
         ldy #>cmd
         jsr status              ; (sent; the answer, told when bad)
         bcs :+
+.ifdef MOUNT
+        ldx #t_in-t_msg         ; "OPEN ON DRIVE 9"
+        jsr msg
+        lda drive
+        jmp num_cr
+.else
         jmp disk
+.endif
 :       ldx #t_nocd-t_msg       ; (after the drive's words)
         jmp msgr
 @mount: ldy nl
@@ -165,6 +218,15 @@ image:  jsr uci_detect
         sta ult_name-1,y
         dey
         bne :-
+.ifdef MOUNT
+        lda arg_given           ; /A, /B: that drive, else as BOOT
+        and #2|4
+        beq :+
+        cmp #4                  ; (1: A, 4: B)
+        beq :+
+        lda #1
+:       sta ult_want
+.endif
         jsr ult_fatmnt
         bcc @ok
         lda ult_step            ; '0': the Ultimate's drives are off
@@ -190,21 +252,106 @@ image:  jsr uci_detect
         bne :-
 @e:     lda #KEY_RETURN
         jmp CHROUT
+.ifdef MOUNT
+@ok:    ldx #t_ok-t_msg         ; "MOUNTED ON DRIVE 8"
+        jsr msg
+        lda ult_drv
+        jsr num_cr
+.else
 @ok:    lda ult_drv
         cmp #8
         beq :+
         ldx #t_no8-t_msg
         jmp msgr
-:       ldx #30                 ; half a second for the drive
+:
+.endif
+        ldx #30                 ; half a second for the drive
 @w:     lda TIME+2
 :       cmp TIME+2
         beq :-
         dex
         bne @w
+.ifdef MOUNT
+        rts
+
+; num_cr: A in decimal (0-99), a RETURN
+num_cr: ldx #'0'-1
+        sec
+:       inx
+        sbc #10
+        bcs :-
+        adc #10+'0'
+        cpx #'0'
+        beq :+
+        pha
+        txa
+        jsr CHROUT
+        pla
+:       jsr CHROUT
+        lda #KEY_RETURN
+        jmp CHROUT
+
+; drives: MOUNT alone: the Ultimate's drives A and B: "A ON  8 1541"
+drives: jsr uci_detect
+        lda uci_kind
+        beq @nu
+        jsr ult_drive           ; (GET_DRVINFO's answer in uci_buf; carry
+        lda uci_n               ;  set too when both are off)
+        beq @nu
+        ldx #1
+@d:     cpx uci_n
+        bcs @r
+        lda uci_buf,x
+        cmp #8                  ; (0-7: a 1541, 1571, 1581)
+        bcs @r
+        stx t
+        lda #'A'
+        cpx #1
+        beq :+
+        lda #'B'
+:       jsr CHROUT
+        ldx t
+        lda uci_buf+2,x
+        beq :+
+        ldx #t_on-t_msg
+        .byte $2C
+:       ldx #t_of-t_msg
+        jsr msg
+        ldx t
+        lda uci_buf,x
+        cmp #3
+        bcs @num
+        asl a
+        asl a
+        adc uci_buf,x           ; x 5
+        adc #t_41-t_msg
+        tax
+        jsr msg
+        lda #' '
+        jsr CHROUT
+@num:   ldx t
+        lda uci_buf+1,x
+        jsr num_cr
+        ldx t
+        inx
+        inx
+        inx
+        cpx #7                  ; (A and B)
+        bcc @d
+@r:     rts
+@nu:    ldx #t_nou-t_msg
+        jmp msgr
+.else
         lda #8
         sta drive
+.endif
 ; disk: the disk in the drive: its directory read first
-disk:   lda #1
+disk:
+.ifdef MOUNT                    ; ("9:": no name)
+        ldx #t_nof-t_msg
+        jmp msgr
+.else
+        lda #1
         ldx #<t_dir
         ldy #>t_dir
         jsr dir
@@ -215,6 +362,7 @@ disk:   lda #1
         sta nl
         beq go
 @r:     rts
+.endif
 
 ; drv_ok: carry set: drive is not 8-30, told
 drv_ok: lda drive
@@ -227,6 +375,7 @@ drv_ok: lda drive
         sec
 @r:     rts
 
+.ifndef MOUNT
 ; go: the program nm (nl; 0: the disk) on drive: booted, as mb/boot.inc's
 ; boot_2
 go:     jsr uci_detect          ; 1 MHz, as after a reset
@@ -296,6 +445,7 @@ keys_up:
         dey
         bne @w
 @r:     rts
+.endif
 
 ; number: BUF from X, Y long: "9:" (8-30) taken off as the drive; X, ln
 ; the rest
@@ -559,7 +709,11 @@ status: jsr SETNAM
         lda BUF+1
         cmp #'2'
         beq @q
-:       ldy #0
+:
+.ifdef MOUNT
+        inc bad
+.endif
+        ldy #0
 :       lda BUF,y
         beq :+
         jsr CHROUT
@@ -640,23 +794,43 @@ msgr:   jsr msg
         jmp CHROUT
 msg:    lda t_msg,x
         beq :+
+.ifdef MOUNT
+        cmp #'?'
+        bne @p
+        sta bad
+@p:
+.endif
         jsr CHROUT
         inx
         bne msg
 :       rts
 
         .include "args.inc"
+.ifndef MOUNT
         .include "sidoff.inc"
+.endif
         .include "ult.inc"
 
         .segment "RODATA"
 t_msg:
 t_drv:  .byte "?BAD DRIVE (8-30)", 0
 t_nof:  .byte "?FILE NOT FOUND", 0
+.ifdef MOUNT
+t_what: .byte "?NOT A DISK IMAGE", 0
+t_off:  .byte "?THAT DRIVE IS OFF", 0
+t_nou:  .byte "?NO ULTIMATE", 0
+t_ok:   .byte "MOUNTED ON DRIVE ", 0
+t_in:   .byte "OPEN ON DRIVE ", 0
+t_on:   .byte " ON  ", 0
+t_of:   .byte " OFF ", 0
+t_41:   .byte "1541", 0, "1571", 0, "1581", 0
+t_key:  .byte "PRESS A KEY", 0
+.else
 t_what: .byte "?A PRG OR A DISK IMAGE", 0
 t_on8:  .byte "?THE IMAGE MUST BE ON DRIVE 8", 0
 t_no8:  .byte "?NO ULTIMATE DRIVE IS NUMBER 8", 0
 t_off:  .byte "?THE ULTIMATE'S DRIVES ARE OFF", 0
+.endif
 t_nomt: .byte "?COULD NOT MOUNT ", 0
 t_dev:  .byte "?DEVICE NOT PRESENT", 0
 t_nod:  .byte "?NO DIRECTORY", 0
@@ -678,11 +852,16 @@ t_sz:   .word 683               ; (mb64.s's im_sz)
         .word 3200
         .byte 39
 SZ_N = * - t_sz
+.ifndef MOUNT
 BS_TURBO = 0
 BS_ANYDRV = 1
         .include "bootstub.inc"
+.endif
 
         .segment "BSS"
+.ifdef MOUNT
+bad:    .res 1                  ; an error was told
+.endif
 drive:  .res 1
 nl:     .res 1                  ; the name, its length
 nm:     .res NAMEW+1

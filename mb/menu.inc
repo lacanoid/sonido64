@@ -31,6 +31,8 @@ MN_OPEN  = 0                    ; mn_act: what an item does
 MN_EDIT  = 1                    ;  ($80 + an app: OPEN WITH it)
 MN_BOOT  = 2
 MN_INFO  = 3
+MN_MNTA  = 'A'                  ; MOUNT A, B (0.85): an image in the Ultimate's
+MN_MNTB  = 'B'                  ;  IEC drive, by the command MOUNT
 MN_COL   = 6                    ; M: under the name
 
 ; k_menu: M: the menu under the chosen file's row, its first item lit
@@ -38,11 +40,13 @@ k_menu:
         jsr mn_at
         ldy #0
         jsr mn_make
-        bcs mn_r
+        bcc :+
+        rts
+:
         jsr popup
         jmp mn_do
 
-        .segment "CODE"         ; (HICODE is full)
+        .segment "HICODE3"      ; (HICODE and CODE are full)
 ; mn_at: a menu opened by a key: its place, under the chosen file's row
 mn_at:  lda #0
         sta pu_btn
@@ -108,6 +112,9 @@ mn_do:  bcs @no
         cmp #MN_BOOT
         bne :+
         jmp k_boot
+:       cmp #MN_MNTA
+        bcc :+
+        jmp k_mnt               ; (A: 'A', 'B')
 :
         .endif
         lda #<txt_ginfo         ; GET INFO...
@@ -231,6 +238,16 @@ mn_make:
         jsr is_image            ; a disk image, of any type: BOOT
         bcc :+
         jsr @bt
+        jsr img_iec             ; the Ultimate's own drive: MOUNT A, B
+        bne :+
+        lda #MN_MNTA
+        ldx #<t_mnta
+        ldy #>t_mnta
+        jsr mn_item
+        lda #MN_MNTB
+        ldx #<t_mntb
+        ldy #>t_mntb
+        jsr mn_item
 :       ldx sel
         .endif
         lda f_type,x
@@ -374,13 +391,18 @@ t_edit:  fcode "EDIT"
          .if MB_BOOT
 t_boot:  fcode "BOOT"
          .byte 0
+t_mnta:  fcode "MOUNT A"
+         .byte 0
+t_mntb:  fcode "MOUNT B"
+         .byte 0
+txt_mnt: .byte "//:MOUNT", 0
          .endif
 t_info:  fcode "GET INFO..."
          .byte 0
 txt_ginfo: .byte "//:GETINFO", 0
 
         .segment "HIBSS"
-mn_act:  .res 2+MN_WITH+3       ; each item: what it does
+mn_act:  .res 2+MN_WITH+5       ; each item: what it does
 mn_n:    .res 1
 mn_w:    .res 1
 mn_l:    .res 1

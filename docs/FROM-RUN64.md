@@ -31,13 +31,32 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 - **imon and CLI** are kmon64's successors: smaller, with the launcher and coming back that kmon's `loader.s` started ([SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md)). imon has `$ @ # T X` (its `#N` changes the drive; kmon's `#` converted trigrams).
 - **pip**, done again (the old one cannot copy files): [PIP.md](PIP.md), PIP 0.06; CLI's COPY runs it.
 - **Batch files and a startup file**: CLI 0.20 ([COMMANDS.md](COMMANDS.md#batch-files)); unlike kmon's, a batch goes on after a program.
-- **The boot loader** (`boot/`, 128boot64): `data/boot`, on our disks; a C128 boots RUN64 ([RUN64.md](RUN64.md)); on any disk by DISKUTIL's BOOTBLOCK ([DISKUTIL.md](DISKUTIL.md#bootblock)).
+- **The boot loader** (`boot/`, 128boot64): here with its source since 0.86 ([boot/](../boot/README.md)), on our disks; a C128 boots RUN64 ([RUN64.md](RUN64.md)); on any disk by DISKUTIL's BOOTBLOCK ([DISKUTIL.md](DISKUTIL.md#bootblock)).
 - **kmon64's `B` (boot)**: Minibench 0.62 (B, SHIFT + RETURN, `!B`: [MINIBENCH.md](MINIBENCH.md#booting-a-program)).
 - **setup**: PREFS, the system's settings in the boot sector ([PREFERENCES.md](PREFERENCES.md)).
 - **The C128**: kmon128 is studied in [C128.md](C128.md); CLI128, IMON128 and VI128 run in C128 mode.
 - **Typeahead** is designed from kmon's `K` ([CLI.md](CLI.md#typeahead-an-idea-from-kmon64)).
 - **The command sets** (CP/M, RT-11, AmigaDOS ...) that kmon took after are compared in [CMDSETS.md](CMDSETS.md).
 - **The raster demo's display list**: `common/raster.inc` and the demo RASTER ([RASTER.md](RASTER.md)).
+
+## Its third-party programs, and ours
+
+| There | What it is | Ours |
+| --- | --- | --- |
+| Blitz! | a BASIC compiler | CBASIC |
+| the assembler, 64forth, figforth | | MASM64, FORTH |
+| smon, the monitors; DOS 5.1, the wedge | | imon, CLI |
+| fb | a file browser | Bench |
+| **dbc64** | a file manager: copies files and more; there is an 80-column one too | Bench, with PIP and DUP |
+| editor64, SpeedScript | editors | txed64, CEDIT; no word processor (page layout, printing) |
+| **svicc** | vi for the C64, can stay resident | VI128, on the C128 only |
+| **edt** | Commodore's clone of VMS EDT | not urgent: there is a vi |
+| **hare64** | a fast, simplified BASIC interpreter that mixes with ordinary BASIC | CBASIC compiles a whole program; nothing to mix in |
+| **rgb** | the C64's text screen mirrored to the VDC | none; with vdc64, below |
+| view bam | | DISKUTIL |
+| ramdos | the REU as a drive | planned: the RAM disk ([XDOS.md](XDOS.md)) |
+| crossref | where a BASIC program uses each variable and line | none |
+| BASIC 3.5, sbasic; CP/M+; apple1, emupet | | none |
 
 ## What to bring, and how
 
@@ -57,4 +76,4 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 ## Questions
 
 - Supermon64 (Jim Butterfield's, which kmon began from) on the disk, or not.
-- The boot loader is MIT-licensed (run64, from Richard Halkyard's 128boot64; `data/boot/README.md` says so): a licence file beside it?
+- The boot loader is MIT-licensed (run64, from Richard Halkyard's 128boot64): [boot/LICENSE](../boot/LICENSE).

@@ -5,7 +5,7 @@
 # loaded by its name); the last ends with an empty one, so files saved
 # later show at the top (the user, 2026-12-12)
 label "$(VOLNAME)"
-boot bootbench.128 data/boot/autostart64.128
+boot bootbench.128 autostart64.128
 prg run64
 # INSTALLER: run64 to a folder of a big drive (docs/INSTALL.md)
 r64 installer

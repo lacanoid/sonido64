@@ -10,7 +10,7 @@
 ; puts the program (a VIC-20 or a Plus/4 relocates LOAD"*",8 to its own
 ; BASIC start): the reset vector's low byte, $E2 on a C64 (or a C128 in
 ; C64 mode), as run64's uname tells the machines. Or a C128 booted by
-; run64's boot sector (data/boot): its BRK vector ($0316) at $0C00, its
+; run64's boot sector (boot/bootsect.s): its BRK vector ($0316) at $0C00, its
 ; autostart64. There the SYS finds the zeros the boot sector left at
 ; $0800-$08FF: a BRK, so autostart64 copies RUN64 to C64 mode and RUNs
 ; it there (as it did Minibench's SYS before). On a C64 line 1 runs:
@@ -29,7 +29,8 @@
 ;    0), so a shell starting next takes KEEP as it is (sh_start: no fill).
 ; 3. the colours set, the screen cleared, one line (RUN64 and its
 ;    version).
-; 4. the shell (K2_SHELL: 0 Bench UBENCH, 1 IMON, 2 CLI, 3 DESK, 4 CARDS)
+; 4. the shell (K2_SHELL: 0 Bench UBENCH, 1 IMON, 2 CLI, 3 DESK, 4 CARDS,
+;    5 the one the boot sector names: the diagnostics disk's CHECKLIST)
 ;    loaded and RUN by the launcher (common/launcher.inc, LAUNCH_ONLY, as
 ;    READ's EDIT): from the tape buffer, over RUN64, exactly as LOAD and
 ;    RUN would. Unless KP_NOCORE: XDOS64 first, READY hooked to the launcher,

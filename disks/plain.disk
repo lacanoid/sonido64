@@ -3,7 +3,7 @@
 # build/plain (BUILD), small (the Makefile's PLAIN_SUB); its boot sector:
 # Bench, TURBO OFF, xdos64 not loaded
 label "$(VOLNAME)"
-boot bootplain.128 data/boot/autostart64.128
+boot bootplain.128 autostart64.128
 prg run64
 r64 kling midiplay klang
 file appsplain.prg -apps
