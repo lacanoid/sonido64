@@ -145,7 +145,7 @@ start:  lda FA                  ; the disk INSTALLER came from
         sta p_len
         ldx #LF_FILE
         stx flf
-        ldx #t_folder_n-1       ; the folder's name: SYS64
+        ldx #t_folder_n-1       ; the folder's name: RUN64
 :       lda t_folder,x
         sta fold,x
         dex
@@ -693,7 +693,7 @@ dest:   lda #<t_wait
         bcs @no1
         inc flat
         bne @list
-@dir:   cmdt c_md               ; MD:SYS64 (63 when it is there)
+@dir:   cmdt c_md               ; MD:RUN64 (63 when it is there)
         jsr command_f
         bcc @cd
         cmp #63
@@ -1570,6 +1570,7 @@ p_done: lda #<b_done
         say 19, 5, t_kept2
 :       lda flat
         bne :+
+        say 20, 5, t_lang
         lda foreign
         beq :+
         say 21, 5, t_foreign
@@ -2723,7 +2724,7 @@ t_inf:  .byte "INSTALL.INF"
 t_inf_n = * - t_inf
 t_dir:  .byte "$:INSTALL.INF"
 t_dir_n = * - t_dir
-t_folder: .byte "SYS64"         ; (not RUN64: the disk images are in /SD/RUN64)
+t_folder: .byte "RUN64"         ; (beside the disk images, /SD/RUN64; SYS64 to 0.86)
 t_folder_n = * - t_folder
 t_run64: .byte "RUN64"          ; the file whose field HOME: is filled
 N_RUN64 = * - t_run64
@@ -2755,7 +2756,7 @@ t_shelp: .byte "RETURN: ANOTHER DRIVE OR DISK", 0
 t_whelp: .byte "CRSR CHOOSES, RETURN INSTALLS", 0
 t_type:  .byte "TYPE THE FOLDER'S NAME, THEN RETURN", 0
 t_qflat: .byte "NO FOLDERS THERE. IN ITS ROOT? (Y/N)", 0
-t_qthere: .byte "IT IS THERE. REPLACE OUR FILES? (Y/N)", 0
+t_qthere: .byte "THAT FOLDER IS THERE. INTO IT? (Y/N)", 0
 t_qfull: .byte "NOT ENOUGH ROOM. GO ON? (Y/N)", 0
 t_full:  .byte "NOT ENOUGH ROOM. BLOCKS FREE: ", 0
 t_copying: .byte "COPYING", 0
@@ -2777,6 +2778,7 @@ t_kept2: .byte "(-APPS, -DESK, -ICONS, ALARMS)", 0
 t_foreign: .byte "BOOT64, UBENCH OR CLI IN THE ROOT", 0
 t_foreign2: .byte "IS NOT OURS AND WAS LEFT ALONE.", 0
 t_ddone: .byte "RETURN QUITS", 0
+t_lang:  .byte "PROGRAMMING: LANGUAGES, IN BENCH", 0
 t_f0:    .byte "INSTALLATION WAS STOPPED AT", 0
 t_f1:    .byte "INSTALLATION DID NOT FINISH. AT", 0
 t_f2:    .byte "TRY AGAIN COPIES EVERYTHING OVER", 0

@@ -8,7 +8,7 @@ Where the disks and the folders come from, in a drawing: [BUILD.md](BUILD.md).
 
 ## Home, as built (0.84)
 
-**HOME** (`common/home.inc`, `MEM_HOME` $03EE-$03FB, the 14 bytes after the launcher): `H`, the drive, the length, the path (`SYS64/`, 11 characters with its last `/`). With it, `//:NAME` on home's drive becomes `//SYS64/:NAME`. Without it (every disk image) no name changes. Neither KEEP nor the nucleus changed.
+**HOME** (`common/home.inc`, `MEM_HOME` $03EE-$03FB, the 14 bytes after the launcher): `H`, the drive, the length, the path (`RUN64/`, 11 characters with its last `/`). With it, `//:NAME` on home's drive becomes `//RUN64/:NAME`. Without it (every disk image) no name changes. Neither KEEP nor the nucleus changed.
 
 - **Who sets it**: RUN64 and the **starters**, from a field in their own files (`HOME:`, a length, 11 bytes) that the installer fills; 0 on our disks.
 - **The starters** (`cmds/home64.s`, 3 blocks each) at the partition's root: `BOOT64`, `UBENCH`, `CLI`. Each sets HOME, goes to the folder and runs the real RUN64, UBENCH or CLI. So `LOAD"BOOT64",10` starts run64 after power-on, and the launcher's `//:UBENCH` finds its way back from any folder **without an REU**. (Not `RUN64`: a folder may have that name.)
@@ -41,7 +41,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 `INSTALLER.R64` on the main disk, after RUN64 (`cmds/installer.s`, 36 blocks, the starters in it). Keys, mouse, joystick (the cursor keys, fire RETURN).
 
 1. **Welcome**: what it does.
-2. **Where from and where to**, one page. INSTALL FROM: the drive INSTALLER was started from, with its disk's release, blocks and files; SOURCE (S, a click, or cursor up to it and RETURN) [chooses another](#where-from). INSTALL ON: the other drives with their kinds (the Ultimate's IEC drive `U64`), the first one with folders chosen. FOLDER types its name (`SYS64`; 10 letters, digits, `-`).
+2. **Where from and where to**, one page. INSTALL FROM: the drive INSTALLER was started from, with its disk's release, blocks and files; SOURCE (S, a click, or cursor up to it and RETURN) [chooses another](#where-from). INSTALL ON: the other drives with their kinds (the Ultimate's IEC drive `U64`), the first one with folders chosen. FOLDER types its name (`RUN64`, [below](#beside-the-images); 10 letters, digits, `-`).
 3. **Copying**: the bar, the file, `12 OF 100`, the time so far (CIA 2's clock; the last page says what it took). Each file is read whole, its sum checked, then `S:NAME` and a write under its own type. RUN/STOP stops: the file being written is scratched.
 4. **Finished**: `LOAD"BOOT64",10`. Or not: the file, the drive's answer, TRY AGAIN (all of it over again).
 
@@ -52,6 +52,14 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 - **A drive without folders** (`CD//` refused: a 1581, 1541): asked (again when the blocks free are too few), then everything in its directory, no home, no starters; start with `RUN64`.
 - **Room**: a new folder needs the blocks free, else it is removed again; over an old one the drive's `72,DISK FULL` tells.
 - **Limits**: a file over 26112 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
+
+### Beside the images
+
+(0.86; the user: "really, we should keep this in one folder".) The folder is `RUN64`, which is `/SD/RUN64` when the drive's partition 1 is the card: where `make u64` puts the disk images. (Until 0.86 it was `SYS64`, kept apart; that one can be deleted.)
+
+- A folder with files but no `INSTALL.INF`, such as one with only the images, is asked about: `THAT FOLDER IS THERE. INTO IT?`. The images stay.
+- **The languages are not copied.** **LANGUAGES** (`cmds/languages.s`, 0.01) lists the ten; RETURN starts one, looked for in this order: home, `NAME.R64`; the image beside it, `RUN64-LANG1.D81` or `RUN64-LANG2.D81` (gone into with `CD:`); drives 8 to 11. Not found: it says which file to copy, or which disk to put in a drive. INSTALLER's last page names it.
+- A language ends in the shell that ran LANGUAGES.
 
 ### Updating
 
@@ -138,7 +146,7 @@ Over an older run64 the files that moved are scratched in home. ALARM CLOCK take
 
 ## One folder with images in it
 
-**Proposed** (the user, 2026-12-30): "we should have the option one install directory such as run64, which could contain images and directories. what exactly gets used can be handled through assigns. this way we can also quickly upgrade large parts of the system, by uploading new images."
+**Proposed; its first step is built** ([one folder, LANGUAGES](#beside-the-images)). The rest is for 0.87 (the user): "we should have the option one install directory such as run64, which could contain images and directories. what exactly gets used can be handled through assigns. this way we can also quickly upgrade large parts of the system, by uploading new images."
 
 ```
 //RUN64/                  home: what is written, and what is yours

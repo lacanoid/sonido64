@@ -11,6 +11,18 @@ For anyone, person or agent, who makes a program for run64 in a project of their
 - **Other agents run on this Mac.** Stop only what you started, by its process id.
 - "Should" from the user is a requirement, "could" a suggestion.
 
+## Read before you need it
+
+| When you | Read |
+| --- | --- |
+| test in VICE | [VICE.md](VICE.md) |
+| write for the Ultimate 64, or send to the user's | [U64.md](U64.md) |
+| choose keys, draw a screen, ask something | [GUI.md](GUI.md#keys-used-everywhere), [C= + key](GUI.md#c--key-the-program-wide-commands) |
+| need the ROM, the machine's kind, your letters | [SYS.md](SYS.md) |
+| need memory, zero page, the REU | [MEMORY.md](MEMORY.md), [XDOS.md](XDOS.md) |
+| open files, read the keyboard | [DEVICES.md](DEVICES.md), [FILEAPI.md](FILEAPI.md), [SPEED.md](SPEED.md) |
+| take arguments, start a program, come back | [SHELL.md](SHELL.md) |
+
 ## Begin with the starter
 
 [`starter/`](../starter/) is a whole small program: a title bar, a button, the status line, a frame loop, a file name taken from the command line, a clean end. Copy the folder and build it:
@@ -64,7 +76,7 @@ Split that part off: a decoder, a player, a parser as a routine with no screen, 
 
 ## Testing in VICE
 
-[VICE.md](VICE.md) before the first run, all of it: it is short, and it saves days. The most important:
+[VICE.md](VICE.md) before the first run, all of it: it is short, and it saves days ([U64.md](U64.md): the same for the Ultimate 64). The most important:
 
 - **It is hardly ever a crash.** Exit code 137 or 143 means somebody stopped it. A screen that is not yours means two runs on one port.
 - **Use `tools/vicetest.py`**: it finds a free port, types keys, reads memory by label, makes pictures. Always with a limit (`alarm`), `</dev/null`, and your own copy of the disk.

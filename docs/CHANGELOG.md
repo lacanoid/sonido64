@@ -4,6 +4,9 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **One folder** (the user): INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` ([INSTALL.md](INSTALL.md#beside-the-images)).
+- **LANGUAGES** (new, 0.01): the ten languages in a list; RETURN starts one from the images in run64's folder, or from a disk in a drive, and says what is missing. INSTALLER's last page points to it.
+- **Notes for agents**: what we learned about the Ultimate 64 ([U64.md](U64.md)), and what to read before which work ([NEW-PROGRAM.md](NEW-PROGRAM.md#read-before-you-need-it), CLAUDE.md).
 - **ALIAS** (new, 0.01; the user): CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved. It changes `CLI.APP` safely and works at once ([COMMANDS.md](COMMANDS.md#alias)).
 - **KICK64 starts run64 by itself when it finds it** (the user), installed or on a disk, on any drive; **8, 9 and 0 start the floppy in that drive** ([CARTRIDGE.md](CARTRIDGE.md#the-menu)). KICK128's C64 mode too.
 - **CLI: `NAME ?` ends with `MORE WITH /?`** (the user): the template as before, and where the help page is.

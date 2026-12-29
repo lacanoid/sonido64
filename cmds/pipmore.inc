@@ -696,7 +696,7 @@ pg_open:
         lda HM_MARK
         cmp #HM_SET
         bne @own
-        ldx #0                  ; //SYS64/HELP/:NAME.MD
+        ldx #0                  ; //RUN64/HELP/:NAME.MD
         lda #'/'
         sta obuf
         sta obuf+1

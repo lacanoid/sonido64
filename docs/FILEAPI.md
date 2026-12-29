@@ -73,7 +73,7 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 ## As built (0.83): step 4
 
 - **The table**: a page of XDOS's partition in the REU (`RX_AS`), so it lasts through programs, XDOS64 put again and a reset ([XDOS.md](XDOS.md#assigns)). Its entries: [below](#as-built-086-the-table). No REU: no assigns (the user's "no REU: essentials only").
-- **The given ones**: `PROG:` the program's drive (KEEP's `k_dev`), `SYS:` the system's (`k_shdev`, the shell's), both 8 when KEEP has no shell. **Home** ([INSTALL.md](INSTALL.md#home-as-built-084)) is `SYS:`: xdos64 0.30 gives it home's path (`10 //SYS64/`) when run64 is installed in a folder.
+- **The given ones**: `PROG:` the program's drive (KEEP's `k_dev`), `SYS:` the system's (`k_shdev`, the shell's), both 8 when KEEP has no shell. **Home** ([INSTALL.md](INSTALL.md#home-as-built-084)) is `SYS:`: xdos64 0.30 gives it home's path (`10 //RUN64/`) when run64 is installed in a folder.
 - **Names through `f_open`** (and so `f_dir`'s `$`): 1-4 letters and `:` at the start (after a `$` or `@`, kept), not on channel 15. With no path, `FILE` (no `:`: VICE's drive refused `:FILE`). `FA` is the drive after it (the FCB is not changed). An assign not set: carry, `FE_AS`.
 - **`f_assign`**: A = `FAS_GET` / `FAS_PUT` (X/Y a page in plain RAM: the program edits the table, the core keeps no logic for it), `FAS_RES` (the name SETNAM and SETLFS set made the assign's at `AS_BUF`, for a program that opens with the KERNAL). Carry, A = 0: none (no REU, XDOS64S, an older xdos64).
 - **The code is in the REU**: ASLIB, a page, brought into the window by RXLIB's `as_fo0` and `as_ask0`; 13 bytes in the library under the KERNAL. An `f_open` with an REU costs one RXLIB call more (about 10 ms).

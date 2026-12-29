@@ -13,20 +13,20 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | BENCH | 20996 | 83 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 17072 | 68 | Minibench in the ROM font, the library from xdos64 |
 | KLING | 23468 | 93 | the effect editor |
-| IMON | 2063 | 9 | the command-line shell |
-| AMON | 8776 | 35 | CLI: imon with defined commands, and xdos64's REU part |
+| IMON | 2066 | 9 | the command-line shell |
+| AMON | 9062 | 36 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 6173 | 25 | the file chooser command |
 | INFO | 8063 | 32 | the system report |
 | ALARMCLOCK | 11265 | 45 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
 | BOXES | 8831 | 35 | a demo: boxes as fast as possible |
 | UILAB | 23245 | 92 | a demo: GUI ideas (controls, bars, dialogs, menus, pop-ups, skins) |
 | PLANETS | 11840 | 47 | a demo: the planets, the moon, the earth now |
-| XDOS64 | 15137 | 60 | the core: the nucleus, the Ultimate library and its stub |
+| XDOS64 | 15146 | 60 | the core: the nucleus, the Ultimate library and its stub |
 | TXED64 | 15716 | 62 | the text and BASIC editor |
 | CHECKLIST | 20474 | 81 | a checklist: the RELEASE lists (font at $2000 included) |
 | READ | 15583 | 62 | the text reader: pages, find, a small Markdown (font at $2000 included) |
 | ISHOWSPEED | 17487 | 69 | the disk speed measurer (font at $2000 included) |
-| SYSINFO | 14333 | 57 | what is this machine: INFO as an app (font at $2000 included) |
+| SYSINFO | 15284 | 61 | what is this machine: INFO as an app (font at $2000 included) |
 | CALC | 30242 | 120 | an RPN calculator, BASIC's floating point (font at $2000 included) |
 
 ## What the shells and the core are made of
@@ -79,19 +79,19 @@ By file (bytes in the program file):
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
 | other | 23 | 23 | 23 | 24 | 24 |  |
-| xdosemb.bin |  |  |  | 2798 |  |  |
-| imon/amon.inc |  |  |  | 2705 |  |  |
-| imon/imon.s |  |  |  | 1508 | 1275 |  |
-| build/amon_info.inc |  |  |  | 515 |  |  |
+| imon/amon.inc |  |  |  | 2955 |  |  |
+| xdosemb.bin |  |  |  | 2803 |  |  |
+| imon/imon.s |  |  |  | 1547 | 1278 |  |
+| build/amon_info.inc |  |  |  | 507 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
-| xdos/xdos64.s |  |  |  |  |  | 11764 |
+| xdos/xdos64.s |  |  |  |  |  | 11773 |
 | common/clip.inc |  |  |  |  |  | 951 |
 | src/sound.s |  |  |  |  |  | 476 |
 | common/detect.inc |  |  |  |  |  | 276 |
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26683 | 26089 | 22165 | 8919 | 2061 | 15198 |
+| **in the file** | 26683 | 26089 | 22165 | 9205 | 2064 | 15207 |
 | BSS | 8603 | 8177 | 8177 | 401 | 103 | 79 |
 
 ## Minibench's build options
@@ -116,7 +116,7 @@ What each option costs in the file, from the table:
 | --- | ---: | --- | --- |
 | the shells' launcher (`common/launcher.inc`) | 208 | $0334 (tape buffer) or $CF09 (the nucleus) | every shell, xdos64 |
 | the start and quit routine (`common/app.inc`: `sys_init`, `sys_quit`, `sys_back`) | 333 (16 in BSS); -5707 with a zero-page range and a hook (KLING) | in the program | KLING, Minibench, CHOOSE, ALARM CLOCK, BOXES, PLANETS, UILAB, LISSAJOUS, BALLS, PUZZLE, KEYCAPS |
-| transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 426; zoom 285, fade 94, blinds 108, dissolve 113, tv 318, the two slides 195, their REU part 364 and its pages found 178 (70 in BSS, all built) | in the program | UILAB |
+| transitions (`common/fx.inc`): the frame loop, the rectangle and the screen fill; each effect | 438; zoom 297, fade 94, blinds 108, dissolve 113, tv 318, the two slides 195, their REU part 364 and its pages found 178 (70 in BSS, all built) | in the program | UILAB |
 | pop-up menus, pull-downs, select controls (`common/popup.inc`) | 886 (283 in BSS, 256 of them the cells under a menu) | in the program | UILAB, CHECKLIST |
 | a dialog's frame (`common/frame.inc`) | 325 | in the program | UILAB |
 | an options dialog (`common/options.inc`) | 933 | in the program | UILAB |

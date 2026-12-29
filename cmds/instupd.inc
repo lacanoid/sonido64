@@ -43,7 +43,7 @@ dst_info:
         lda dst
         ldx #LF_DST
         jsr ch_open
-        cmdt t_root             ; "//SYS64/:INSTALL.INF,S,R"
+        cmdt t_root             ; "//RUN64/:INSTALL.INF,S,R"
         jsr c_text
         ldy #0
 :       lda fold,y

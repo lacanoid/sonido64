@@ -66,14 +66,15 @@ Every program of run64 on its screen, taken in VICE (`make screenshots`, `tools/
 <td width="50%" valign="top"><a href="img/programs/tasks.png"><img src="img/programs/tasks.png" alt="TASKS: programs put aside, to go on with later" width="400"></a><br><b><a href="SUSPEND.md#the-list-tasks-bench-cli">TASKS</a></b>: programs put aside, to go on with later</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="img/programs/languages.png"><img src="img/programs/languages.png" alt="LANGUAGES: the programming languages, to start one" width="400"></a><br><b><a href="INSTALL.md#beside-the-images">LANGUAGES</a></b>: the programming languages, to start one</td>
 <td width="50%" valign="top"><a href="img/programs/getinfo.png"><img src="img/programs/getinfo.png" alt="GETINFO: a file's type, letters and lines" width="400"></a><br><b><a href="MINIBENCH.md#the-file-menu">GETINFO</a></b>: a file's type, letters and lines</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/choose.png"><img src="img/programs/choose.png" alt="CHOOSE: the file chooser every app uses" width="400"></a><br><b><a href="GUI.md#choosing-a-file">CHOOSE</a></b>: the file chooser every app uses</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><a href="img/programs/palette.png"><img src="img/programs/palette.png" alt="PALETTE: the Ultimate 64's colours" width="400"></a><br><b><a href="PALETTE.md">PALETTE</a></b>: the Ultimate 64's colours</td>
-<td width="50%" valign="top"><a href="img/programs/netutil.png"><img src="img/programs/netutil.png" alt="NETUTIL: the network, through an Ultimate" width="400"></a><br><b><a href="NETUTIL.md">NETUTIL</a></b>: the network, through an Ultimate</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="img/programs/netutil.png"><img src="img/programs/netutil.png" alt="NETUTIL: the network, through an Ultimate" width="400"></a><br><b><a href="NETUTIL.md">NETUTIL</a></b>: the network, through an Ultimate</td>
 <td width="50%" valign="top"><a href="img/programs/checklist.png"><img src="img/programs/checklist.png" alt="CHECKLIST: a list to tick off" width="400"></a><br><b><a href="CHECKLIST.md">CHECKLIST</a></b>: a list to tick off</td>
 </tr>
 </table>

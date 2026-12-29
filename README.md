@@ -123,6 +123,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- One folder:  INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` (INSTALL.md)
+- LANGUAGES:  the ten languages in a list
+- Notes for agents
 - ALIAS:  CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved
 - KICK64 starts run64 by itself when it finds it
 - CLI: `NAME ?` ends with `MORE WITH /?`

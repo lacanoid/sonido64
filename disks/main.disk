@@ -16,6 +16,8 @@ file apps.prg -apps
 # topmost folder on disks")
 r64 prefs sysinfo
 r64 tasks
+# LANGUAGES: starts a language from the lang1, lang2 images beside run64
+r64 languages
 # DESK, icons that start programs, its desk and the programs' icons
 # (docs/DESK.md)
 r64 desk

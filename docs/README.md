@@ -119,6 +119,7 @@ Every page here, the most important first within each group and the groups in or
 
 - [BUILD.md](BUILD.md): the Makefile and the disks' manifests (`disks/NAME.disk`, `tools/mkdisk.py`); with [CLAUDE.md](../CLAUDE.md), the rules and the layout of the repository.
 - [SPEED.md](SPEED.md): what is fast on a C64 and what is slow, disks especially.
+- [U64.md](U64.md): the user's Ultimate 64, for agents: when it does not answer, its files and drives, the turbo.
 - [VICE.md](VICE.md): running and debugging in VICE, for agents: other runs beside yours, what looks like a crash and is none, oddities.
 - [SIZES.md](SIZES.md): the programs, the build options, the modules, with diagrams (made by `make sizes`).
 - [ROOM.md](ROOM.md): what is left in each program and shared area, and where to win more.
@@ -206,6 +207,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`BOOT [NAME] [/Dn]`](CLI.md#commands) | a program or a disk image booted on a freshly reset machine, as Bench's B; alone: the disk in drive 8; `BOOT 9:` in 9 | 0.03 | [MINIBENCH.md](MINIBENCH.md#booting-a-program) |
 | [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/L` lists them; `/G` makes one | 0.03 | [PATCH64.md](PATCH64.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.03 | [CLIPBOARD.md](CLIPBOARD.md) |
+| [`LANGUAGES`](INSTALL.md#beside-the-images) | the programming languages in a list, each started from home, from the image beside it, or from a disk | 0.01 | [LANGUAGES.md](LANGUAGES.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.02 | [SUSPEND.md](SUSPEND.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.44 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.14 | [READ.md](READ.md) |

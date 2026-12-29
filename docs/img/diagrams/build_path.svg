@@ -30,7 +30,7 @@
 <text x="410.0" y="276.1" font-size="13" text-anchor="middle" fill="#444">or a real drive, SD card</text>
 <rect x="40.0" y="236.0" width="190.0" height="54.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
 <text x="135.0" y="259.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">folders on a big drive</text>
-<text x="135.0" y="276.1" font-size="13" text-anchor="middle" fill="#444">//SYS64/ ...</text>
+<text x="135.0" y="276.1" font-size="13" text-anchor="middle" fill="#444">//RUN64/ ...</text>
 <polyline points="675.0,170.0 675.0,236.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
 <polyline points="675.0,212.0 410.0,212.0 410.0,236.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
 <polyline points="305.0,263.0 230.0,263.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>

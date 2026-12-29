@@ -3,16 +3,16 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="218" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">imon: the command-line shell</text>
-<text x="20" y="36" fill="#444444">By source file: 2061 bytes in the file, 103 in BSS (hatched); to the scale of the overview</text>
+<text x="20" y="36" fill="#444444">By source file: 2064 bytes in the file, 103 in BSS (hatched); to the scale of the overview</text>
 <rect x="20.0" y="44" width="31.1" height="26" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
 <rect x="51.1" y="44" width="10.8" height="26" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="61.9" y="44" width="1.8" height="26" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
 <rect x="63.7" y="44" width="1.4" height="26" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="65.1" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="69.6" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="70.2" y="44" width="2.5" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="65.2" y="44" width="4.5" height="26" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="69.7" y="44" width="0.6" height="26" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="70.3" y="44" width="2.5" height="26" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="82" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="92" fill="#222222">imon.s 1275</text>
+<text x="36.0" y="92" fill="#222222">imon.s 1278</text>
 <rect x="122.6" y="82" width="12" height="12" fill="#edc948" stroke="#777777" stroke-width="0.5"/>
 <text x="138.6" y="92" fill="#222222">launcher.inc 443</text>
 <rect x="258.2" y="82" width="12" height="12" fill="#fabfd2" stroke="#777777" stroke-width="0.5"/>
@@ -27,20 +27,20 @@
 <text x="36.0" y="110" fill="#222222">BSS 103 (not in the file)</text>
 <text x="20" y="136" fill="#444444">In memory, $0800-$1FFF (the launcher also runs at $0334, the tape buffer)</text>
 <rect x="20" y="144" width="860" height="26" fill="#f7f7f7" stroke="#9a9a9a"/>
-<rect x="20.1" y="144" width="262.5" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
-<text x="151.4" y="161.0" text-anchor="middle" fill="#ffffff">code and data 1875</text>
-<rect x="282.6" y="144" width="310.9" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
-<text x="438.0" y="161.0" text-anchor="middle" fill="#111111">free 2221</text>
+<rect x="20.1" y="144" width="262.9" height="26" fill="#4e79a7" stroke="#666666" stroke-width="0.5"/>
+<text x="151.6" y="161.0" text-anchor="middle" fill="#ffffff">code and data 1878</text>
+<rect x="283.0" y="144" width="310.5" height="26" fill="#eef7ee" stroke="#666666" stroke-width="0.5"/>
+<text x="438.2" y="161.0" text-anchor="middle" fill="#111111">free 2218</text>
 <rect x="593.5" y="144" width="14.4" height="26" fill="url(#hatch)" stroke="#666666" stroke-width="0.5"/>
 <rect x="607.9" y="144" width="272.1" height="26" fill="#cfe8cf" stroke="#666666" stroke-width="0.5"/>
 <text x="743.9" y="161.0" text-anchor="middle" fill="#111111">free 1944</text>
 <line x1="20.0" y1="170" x2="20.0" y2="174" stroke="#666666"/>
 <text x="20.0" y="185" text-anchor="start" font-size="10" fill="#444444">$0800</text>
-<line x1="282.6" y1="170" x2="282.6" y2="174" stroke="#666666"/>
-<text x="282.6" y="185" text-anchor="middle" font-size="10" fill="#444444">$0F54</text>
+<line x1="283.0" y1="170" x2="283.0" y2="174" stroke="#666666"/>
+<text x="283.0" y="185" text-anchor="middle" font-size="10" fill="#444444">$0F57</text>
 <line x1="593.5" y1="170" x2="593.5" y2="174" stroke="#666666"/>
 <text x="593.5" y="185" text-anchor="middle" font-size="10" fill="#444444">$1801</text>
 <line x1="880.0" y1="170" x2="880.0" y2="174" stroke="#666666"/>
 <text x="880.0" y="185" text-anchor="end" font-size="10" fill="#444444">$2000</text>
-<text x="20" y="198" fill="#222222">Free: 2221 at $0F54-$1800, 1944 at $1868-$1FFF</text>
+<text x="20" y="198" fill="#222222">Free: 2218 at $0F57-$1800, 1944 at $1868-$1FFF</text>
 </svg>

@@ -866,7 +866,7 @@ def build_path():
     d.text(542, 184, 'disks/NAME.disk', 'middle', 11, color='#555')
     d.box(570, 236, 210, 54, ['VICE', 'tests, screenshots'], 'free')
     d.box(305, 236, 210, 54, ['an Ultimate: make u64', 'or a real drive, SD card'], 'io', bold_first=True)
-    d.box(40, 236, 190, 54, ['folders on a big drive', '//SYS64/ ...'], 'io')
+    d.box(40, 236, 190, 54, ['folders on a big drive', '//RUN64/ ...'], 'io')
     d.arrow(675, 170, 675, 236)
     d.line([(675, 212), (410, 212), (410, 236)])
     d.arrow(305, 263, 230, 263)

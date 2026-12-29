@@ -12,7 +12,7 @@ Waiting for these
 These first, please: the next steps
 depend on them.
 
-[ ] INSTALLER AGAIN: ONLY CHANGES?
+[ ] INSTALLER: RUN64; AGAIN: CHANGES?
 [ ] 10: HELP PIP FROM ANOTHER FOLDER?
 [ ] CLI: BOOT GAME.D64 ON 10: STARTS?
 [ ] BENCH, CHOOSER: .D81 IS A DIR
@@ -20,7 +20,7 @@ depend on them.
 [ ] THEN LOAD"$",8 AND RUN64: FINE?
 [ ] MIDIPLAY: SIDS n, n X 3 VOICES?
 [ ] CARDS ROOM: DARK BASS FREES TUNE?
-[ ] MAKE RELEASE: UPLOADS ALL FILES?
+[ ] LANGUAGES ON 10: CBASIC; BACK OK?
 
 New: have a look first
 ----------------------

@@ -83,6 +83,15 @@ A hardware reset starts it again. Memory while it runs: $8000-$9FFF (its copy), 
 
 As an **external** cartridge on a C128, the .crt works as it is: the 128 sees a C64 cartridge and starts in C64 mode (KICK64 says "C128 IN C64 MODE"). For C128 mode, KICK128 (below).
 
+### An idea: what was booted last
+
+(The user, 2026-12-29: "kick could remember few recent disk images or programs booted".) Not built. The last four or so, under the found lines, a key each: `FALCON.D64`, `KLING`.
+
+- **Who writes them**: those who boot: Bench's B, CLI's BOOT, KICK64 itself. The name with its whole path and the drive; the newest first, one twice only once.
+- **Where**: a file `KICK.REC` beside `KICK.MNU` on the big drive (a cartridge can not write itself; the REU is empty after a power-off). `KICK.MNU` stays the user's own. No big drive: no list.
+- **An image** has to be put in the Ultimate's drive first, as Bench's B does: KICK64 talks to the Ultimate already, but the mounting is not in it. A program: loaded by its path.
+- **The lit line stays run64**; what is no longer there says so and goes from the list.
+
 ## KICK128, KICK64 as a C128 function ROM (built)
 
 `make kick128`: `cart/kick128.s` → `build/kick128.bin` (32 KB, $8000-$FFFF) and `build/kick128.crt` (a C128 .crt: "C128 CARTRIDGE", generic, two 16 KB chips; `tools/crt.py ... c128`, the same bytes as VICE's `cartconv -t c128`). Inside: a 120-byte front at $8000 (the function ROM's header: `CBM` at $8007, ID 2 at $8006), `build/kick64.bin` unchanged at $8100, its second bank after it, then `cart/kick64.s` built with `C128` at $AD00 (4.6 KB; its variables at $1300), interrupt vectors at $BFFA and $FFFA; nothing else in the top 16 KB (no `CBM` at $C007).

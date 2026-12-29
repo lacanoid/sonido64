@@ -97,7 +97,7 @@ pg_run: ldx #3
         lda #<rt_h
         ldy #>rt_h
         jsr heading
-        ldx #4                  ; FROM: DRIVE 10 //SYS64/
+        ldx #4                  ; FROM: DRIVE 10 //RUN64/
         lda #<rt_from
         ldy #>rt_from
         jsr label

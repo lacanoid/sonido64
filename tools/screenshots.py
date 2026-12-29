@@ -51,6 +51,7 @@ SHOTS = [
     (G3, 'prefs', 'PREFS', 'PREFERENCES.md', "the system's preferences", 'main', 'cli:PREFS', 'wait 10'),
     (G3, 'sysinfo', 'SYSINFO', 'SYSINFO.md', 'what is this machine?', 'main', 'cli:SYSINFO', 'wait 12'),
     (G3, 'tasks', 'TASKS', 'SUSPEND.md#the-list-tasks-bench-cli', 'programs put aside, to go on with later', 'main', 'cli:XDOS64', 'wait 9;key TASKS\\r;wait 10'),
+    (G3, 'languages', 'LANGUAGES', 'INSTALL.md#beside-the-images', 'the programming languages, to start one', 'main', 'cli:LANGUAGES', 'wait 8'),
     (G3, 'getinfo', 'GETINFO', 'MINIBENCH.md#the-file-menu', "a file's type, letters and lines", 'main', 'cli:GETINFO KLING.R64', 'wait 10'),
     (G3, 'choose', 'CHOOSE', 'GUI.md#choosing-a-file', 'the file chooser every app uses', 'main', 'cli:CHOOSE', 'wait 8'),
     (G3, 'palette', 'PALETTE', 'PALETTE.md', "the Ultimate 64's colours", 'main', 'cli:PALETTE', 'wait 10'),

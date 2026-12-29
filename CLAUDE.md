@@ -28,6 +28,23 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 - **VICE** (`x64sc`, PAL and NTSC): `tools/vicetest.py` drives it through the binary monitor (keys, memory, the screen, PNGs, a fake mouse). **Read `docs/VICE.md` first**: other agents run it at the same time, and what looks like a crash is mostly theirs.
 - **The user's hardware**: the user deploys and tests on it themselves. `U64_HOST=... make u64` (tools/u64run.py) copies the disks by FTP to the Ultimate's /SD/RUN64 as run64-main.d81, run64-main.d64, run64-midi.d81 ... (tools/u64name.py), without touching the C64 (`make release`: git pull, clean, make, u64, u64watch); the user mounts and runs it from the Ultimate's menu. The user gives the host; never scan the network.
 
+## Read first, by what you do
+
+Agents: read the row's pages before you start, not when something goes wrong.
+
+| You | Read |
+| --- | --- |
+| run or debug in VICE | `docs/VICE.md` |
+| send to the user's Ultimate 64, or write for it | `docs/U64.md` |
+| change a screen, keys, mouse, texts | `docs/GUI.md`: Keys used everywhere, C= + key, the status line |
+| write a program | `docs/APPS.md`; in a project of its own `docs/NEW-PROGRAM.md` |
+| use memory, zero page, the REU | `docs/MEMORY.md`, `docs/XDOS.md` |
+| call the ROM, test the machine, set a program's letters | `docs/SYS.md` |
+| open files, talk to drives, read the keyboard | `docs/DEVICES.md`, `docs/FILEAPI.md`, `docs/SPEED.md` |
+| start programs, take arguments, come back | `docs/SHELL.md` |
+
+What you learn goes into the page it belongs to.
+
 ## How the user works
 
 - The user names features and checks every build on the real machine or in VICE. Each build: the disk (.d81 and .d64) and the programs that changed, sent as files; the version on screen goes up in every program that changed (its `version.inc` or `VERSION`), with the version table in `docs/README.md` kept to match.
