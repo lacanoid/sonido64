@@ -27,6 +27,7 @@ run64 $(RELEASE): what can be made
   Ultimate 64 (its address: make config, or U64_HOST=192.168.x.y in front)
     make release      pull, clean, build, upload, then wait for reports
     make u64          every disk built and uploaded;  make u64-d81: the main one
+    make u64-install  run64 installed there: the files in folders, no INSTALLER
     make u64-run      the main disk uploaded, mounted and run
     make u64get       fetch your reports once;  make u64watch: as they come
     make netspeed     the computer's half of NETSPEED, the network test
@@ -129,7 +130,7 @@ TX_PRG = $(BUILD)/txed64.prg
 
 .PHONY: netfake netspeed netspeed-run nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs screenshots u64 u64cfg diagrams u64get u64watch vi128test
 
-.PHONY: help config cli diag u64-d81 u64-run
+.PHONY: help config cli diag u64-d81 u64-run u64-install
 help:
 	$(info $(HELP))
 	@:
@@ -173,6 +174,12 @@ vi128test:
 
 u64-d81: $(D81)
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $(D81))" $(D81)
+
+# run64 installed there without INSTALLER: the files into U64_DIR's folders,
+# the starters above it (tools/u64tree.py)
+u64-install: $(D81) $(BUILD)/home64.prg
+	$(U64_NEEDS_HOST)
+	C1541="$(C1541)" python3 tools/u64tree.py --build $(BUILD) --ftp-dir $(U64_DIR)
 
 u64-run: $(D81)
 	python3 tools/u64run.py $(D81)
@@ -325,7 +332,7 @@ $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 # the makefile so you get crash reports"): RUN64 then sends the dump to
 # /SD/RUN64/RESULTS and make u64get / u64watch fetch it and run dumpview;
 # the files sent as a release (plain make) stay DEV=0
-ifneq ($(filter u64 release,$(MAKECMDGOALS)),)
+ifneq ($(filter u64 u64-install release,$(MAKECMDGOALS)),)
 DEV ?= 1
 endif
 DEV ?= 0

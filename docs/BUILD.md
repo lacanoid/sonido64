@@ -27,6 +27,7 @@ glob languages/disk/apl/*.prg %        each match, sorted (% its stem); a name a
 folder tools                   a separator, ----TOOLS---- (---BENCHMARKS---: 16 characters at most)
 folder                         the empty one, --------: the files after it at the top again
 include system.group           a group's lines here
+place app kling.r64 prefs.r64  for INSTALLER: these, shown elsewhere on the disk, go into this folder (install ... help=man~: a whole folder under another name; ~: scratched loose in home)
 if DEV ... end                 when DEV is set (not empty or 0); if DISK=languages: on that disk only
 ```
 

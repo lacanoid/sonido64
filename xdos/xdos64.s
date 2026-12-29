@@ -3387,6 +3387,37 @@ as_fin: ldy #AS_DEV             ; the drive: its own, the program's or
         lda #>AS_BUF
         sta FNADR+1
         rts
+; as_dir: the name as_nm is no assign: with home, the folder of that name in
+; it (the user: MUS:, DOC: ...): "NAME/" before what is made, and on with
+; SYS: (0.32). Without home, or for a second place: FE_AS
+as_dir: lda AS_TAB+AS_HOME
+        beq @no
+        lda as_pl
+        bne @no
+        ldx as_x
+        tay                     ; (0)
+:       iny
+        lda as_nm,y
+        cmp #':'
+        bne :-
+        lda #'/'
+        bne :++
+:       lda as_nm,y
+:       dex
+        beq @no
+        sta AS_BUF,x
+        dey
+        bpl :--
+        ldy #3
+:       lda as_dsys,y
+        sta as_nm,y
+        dey
+        bpl :-
+        jmp as_lv
+@no:    lda #FE_AS
+        sec
+        rts
+as_dsys: .byte "SYS:"
 ; as_pdma: XDOS's page Y (RX_AS, RX_ASC) to or from the C64's page X, A
 ; the command; carry clear
 as_pdma: stx rx_c64
@@ -3532,6 +3563,7 @@ as_nth: stx uci_ptr
         lda #':'
         sta AS_BUF,x
 @rd:    stx as_c
+as_lv   = *
 @lv:    stx as_x
         lda #>AS_TAB            ; the name's entry
         sta uci_ptr+1
@@ -3539,7 +3571,7 @@ as_nth: stx uci_ptr
 @f:     sta uci_ptr
         ldy #0
         lda (uci_ptr),y
-        beq @bd
+        beq @df                 ; (none: a folder in home?)
         and #AS_F_MORE
         bne @nx
         tax
@@ -3597,6 +3629,7 @@ as_nth: stx uci_ptr
         .byte $24
 @no:    plp
         jmp as_bad
+@df:    jmp as_dir
         .assert * - ASW <= 256, error, "ASLIB: more than a page"
         .segment "RXLIB"
         .endif

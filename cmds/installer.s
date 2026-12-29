@@ -68,7 +68,7 @@ KEY_STOP = $03
 BAR_ROW  = 1
 STA_ROW  = 24
 SRC_ROW  = 4                    ; where from
-DRV_ROW  = 9                    ; the drives' first row
+DRV_ROW  = 10                   ; the drives' first row
 DRV_1ST  = 8
 DRV_N    = 8                    ; 8 to 15
 FLD_ROW  = 18                   ; the folder's
@@ -207,7 +207,9 @@ p_welcome:
         .segment "HICODE"
 p_where:
         lda #0
-        sta d_ok                ; (the drives: looked for)
+        sta d_ok                ; (the drives, the image: looked for)
+        sta f_src
+        sta f_len
 p_where1:                       ; (back from the choice: known)
         lda #<b_where
         ldx #>b_where
@@ -232,6 +234,8 @@ p_where1:                       ; (back from the choice: known)
         ldx #>t_wait
         jsr status
         jsr src_info
+        jsr s_hunt              ; (its image, on an Ultimate)
+        jsr draw_img
         jsr dst_new             ; (and what is there)
         lda inf_ok
         beq @k
@@ -338,6 +342,29 @@ help:   lda #<t_whelp
         lda #<t_shelp
         ldx #>t_shelp
 :       jmp status
+
+; draw_img: under where from: the image the disk is read from
+        .pushseg
+        .segment "CODE"
+draw_img:
+        lda s_sel
+        bne @r
+        lda f_len
+        beq @r
+        say SRC_ROW+3, 7, t_fimg
+        lda f_len               ; (its last 26)
+        sec
+        sbc #26
+        bcs :+
+        lda #0
+:       tax
+:       lda f_path,x
+        jsr pk_put
+        inx
+        cpx f_len
+        bcc :-
+@r:     rts
+        .popseg
 
 ; draw_from: where from: the drive's row, or the image's path (its end)
 draw_from:
@@ -2778,7 +2805,8 @@ t_kept2: .byte "(-APPS, -DESK, -ICONS, ALARMS)", 0
 t_foreign: .byte "BOOT64, UBENCH OR CLI IN THE ROOT", 0
 t_foreign2: .byte "IS NOT OURS AND WAS LEFT ALONE.", 0
 t_ddone: .byte "RETURN QUITS", 0
-t_lang:  .byte "PROGRAMMING: LANGUAGES, IN BENCH", 0
+t_fimg:  .byte "FAST: ", 0
+t_lang:  .byte "FORTRAN, FORTH ...: RUN LANGUAGES", 0
 t_f0:    .byte "INSTALLATION WAS STOPPED AT", 0
 t_f1:    .byte "INSTALLATION DID NOT FINISH. AT", 0
 t_f2:    .byte "TRY AGAIN COPIES EVERYTHING OVER", 0

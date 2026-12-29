@@ -45,7 +45,7 @@ pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages' disks): the
 
 - The file is read as far as it was looked at and stays in the copy's buffer: back needs no drive. 38 KB at most, then `FULL` for `END`.
 - Words are wrapped, a character short of the screen's width (KSCREEN). The lower case set; C= + SHIFT changes it. With the capitals' set before, the text is cleared on leaving.
-- A `.MD` file without its marks: `` ` ``, `**` and a link's `(NAME.MD)` dropped, a `#` line reversed. Not there: looked for in home's `HELP`, else on pip's own drive.
+- A `.MD` file without its marks: `` ` ``, `**` and a link's `(NAME.MD)` dropped, a `#` line reversed. Not there: looked for in home's `MAN`, else on pip's own drive.
 - **In C128 mode** CLI128 has `MORE` itself, with HELP's keys (on, back, quit), 40 or 80 columns.
 
 ## The copy's buffer

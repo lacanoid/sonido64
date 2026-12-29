@@ -10,7 +10,9 @@
 ; once); the image stays open; at 1 MHz (u_slow). Anything wrong: s_on 0,
 ; that file and the rest over the bus.
 ;
-;   s_find   s_on 1 when the image is found
+;   s_hunt   the page for where from: the image of the disk in drive src
+;            looked for, once: f_path, f_len (0: none; s_why says why)
+;   s_find   the copying's start: s_on 1 when it (or the chosen one) is open
 ;   s_part   the file l_name to FBUF, as f_part (more: s_next goes on).
 ;            Carry set: A = 1 not read, 2 stopped
 ;   s_bad    no more of it (X = why)
@@ -35,17 +37,52 @@ s_find: lda #0
         sta s_on
         sta s_act
         sta s_open
-        sta s_why
         lda uci_kind
         beq @r
-        inc s_why
         lda s_sel               ; chosen: that one
-        beq @look
+        beq :+
+        lda #1
+        sta s_why
         jsr s_try
-        bcs @r
+        jmp @on
+:       lda f_len               ; found: looked at again (another disk in
+        beq @r                  ;  the drive since?)
+        jsr f_take
+        jsr s_isit
+@on:    bcs @r
         inc s_on
 @r:     rts
-@look:  say PRG_ROW+2, 11, t_sfind
+
+; f_take: s_path = f_path
+f_take: ldx f_len
+        stx s_plen
+:       lda f_path-1,x
+        sta s_path-1,x
+        dex
+        bne :-
+        rts
+
+s_hunt: lda uci_kind
+        beq @r
+        lda s_sel
+        bne @r
+        lda inf_ok
+        beq @r
+        lda src
+        cmp f_src               ; (known)
+        bne @look
+@r:     rts
+@look:  sta f_src
+        lda #<t_sfind
+        ldx #>t_sfind
+        jsr status
+        jsr tm_start
+        lda #0
+        sta f_len
+        sta s_act
+        sta s_open
+        lda #1
+        sta s_why
         lda #<Q_AT              ; the folders still to look in: none
         sta qh
         sta qt
@@ -81,8 +118,14 @@ s_find: lda #0
         jmp @e
 :       jsr s_isit
         bcs @e
-        inc s_on
-        bne @end
+        ldx s_plen
+        stx f_len
+:       lda s_path-1,x
+        sta f_path-1,x
+        dex
+        bne :-
+        jsr s_end
+        jmp @end
 @late:  lda #5
         sta s_why
 @end:   lda #0                  ; (the page for where from: at the top)
@@ -572,13 +615,19 @@ s_r:    rts
 
 t_sdir: .byte "READING: DIRECT", 0
 t_sbus: .byte "READING: BUS ", 0
-t_sfind: .byte "FINDING THE IMAGE", 0
+        .pushseg
+        .segment "RODATA"
+t_sfind: .byte "LOOKING FOR THIS DISK'S .D81", 0
+        .popseg
 
         .segment "HIBSS"
 s_on:   .res 1                  ; 1: files are read there
 s_act:  .res 1                  ; 1: a file goes on there (more)
 s_open: .res 1                  ; 1: the image is open
 s_why:  .res 1
+f_path: .res U_PMAX+1           ; the mounted disk's image
+f_len:  .res 1                  ; 0: not found
+f_src:  .res 1                  ; the drive it was looked for
 qh:     .res 2                  ; the folders to look in: the next, the end
 qt:     .res 2
 s_i:    .res 1

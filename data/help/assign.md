@@ -1,6 +1,6 @@
 # ASSIGN
 
-Names for places: `M:BACH.MID` is BACH.MID in drive 10's MUSIC folder once M: is assigned. Programs that open files through run64's file calls take them (FORTRAN's and COBOL's LOAD and SAVE).
+Names for places: `M:BACH.MID` is BACH.MID in drive 10's MUSIC folder once M: is assigned. Installed in a folder, run64 knows its own folders without one: `MUS:`, `DOC:`, `MAN:`, `SND:`, `LIB:`, `APP:`, `DEM:`, `C:`, `TOOL:`. Programs that open files through run64's file calls take them (FORTRAN's and COBOL's LOAD and SAVE).
 
 - `ASSIGN` the assigns: name, drive, path
 - `ASSIGN M: 10//MUSIC/` M: set (`10://MUSIC/` too; `*` the system's drive)

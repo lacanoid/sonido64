@@ -94,7 +94,7 @@ hm_line:
         sta fd_len
         lda #3
         sta fd_nm
-        ldx #0                  ; C:, TOOL:, DEMOS
+        ldx #0                  ; C:, TOOL:, APP, DEM
         stx fd_pl
 @p:     stx fd_i
         jsr fd_at

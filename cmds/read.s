@@ -2922,7 +2922,7 @@ hm_help:
         dex
         dey
         bne :-
-        ldy #hp_n               ; "HELP/:", the path, "//" before it
+        ldy #hp_n               ; "MAN/:", the path, "//" before it
 :       lda hp_dir-1,y
         sta fname-1,x
         dex
@@ -2942,7 +2942,7 @@ hm_help:
         inc hp_try
         clc
         rts
-hp_dir: .byte "HELP/:"
+hp_dir: .byte "MAN/:"
 hp_n = * - hp_dir
         .popseg
 
@@ -3474,7 +3474,7 @@ cs_args:     .byte >R_BASE, 8, 1 ; (choose_swap: the end page, CHOOSE's
                                 ;  drive, /S as READ's own CH_STAY)
              .byte "READ  V", READ_VERSION, " OPEN A TEXT", 0
              .byte 0             ; (no mask: SEQ, USR and PRG texts)
-txt_runp:    .byte "RUNNING TXED64", 0      ; (PETSCII, on BASIC's screen)
+txt_runp:    .byte "TO TXED64", 0      ; (PETSCII, on BASIC's screen)
 types:       .byte "SUP"                    ; the types tried
 txt_reading: fcode "READING"
              .byte 0

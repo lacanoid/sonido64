@@ -187,7 +187,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 113 | In order | Step, What, Needs first | 6 | [DISKUTIL](DISKUTIL.md#in-order) |
 | 114 | Where run64 expects its home | What, Found as, In a folder | 7 | [INSTALL](INSTALL.md#where-run64-expects-its-home) |
 | 115 | Fast writing on the Ultimate | Step | 6 | [INSTALL](INSTALL.md#fast-writing-on-the-ultimate) |
-| 116 | Programs in folders | Folder, Has | 4 | [INSTALL](INSTALL.md#programs-in-folders) |
+| 116 | The folders | Name, Has, On the disk, and until 0.85 | 11 | [INSTALL](INSTALL.md#the-folders) |
 | 117 | Answered on the U64 (DRVPROBE 0.01, 2026-12-19: PROBE-0.81-001) | Asked, Answer | 5 | [INSTALL](INSTALL.md#answered-on-the-u64-drvprobe-001-2026-12-19-probe-081-001) |
 | 118 | The tests | Test, What is timed | 21 | [ISHOWSPEED](ISHOWSPEED.md#the-tests) |
 | 119 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |

@@ -32,6 +32,8 @@ A manifest's lines (# starts a comment):
                               names in STAY with a ! kept when there already;
                               a FOLDER with a ~: its files were in home once,
                               an old one there is scratched)
+    place FOLDER NAME ...     for `install`: these files (shown elsewhere on
+                              the disk) go into that folder there
     include FILE              another manifest's lines (a group), here
     if VAR / if VAR=VALUE     the lines up to `end` only when VAR is set
     end                       (not empty or 0) / equals VALUE
@@ -57,6 +59,7 @@ class Disk:
         self.seps = []
         self.files = []               # (folder, name, type, src)
         self.dir = ''                 # the folder now
+        self.place = {}               # name: its folder on a big drive
         self.listing = False          # --deps, --args: nothing is made
 
     def src(self, path):
@@ -103,17 +106,22 @@ class Disk:
                 s = (s * 2 + (s >> 15 & 1) + b) & 0xFFFF
             if n in stay or d.lower() not in folders or n.endswith('.R64') and d.lower() not in PROGRAMS:
                 d = ''
-            if d.lower() in moved and d:
+            if d.lower() in moved and d or n in self.place:
                 gone.append(f',{n},X')
             if d:
                 d = names[d.lower()].upper()
+            d = self.place.get(n, d)
             blocks = -(-len(data) // 254)
             total += blocks
             out.append((d, f'{d},{n},{t},{blocks},{s:04X}' + (',K' if stay.get(n) else '')))
         for s in stay:
             if s not in self.names and s.lower() not in self.names:
                 fail(where, f'{s}: not on the disk')
+        for n in self.place:
+            if n not in {f[1] for f in self.files}:
+                fail(where, f'place: {n} is not on the disk')
         order = [''] + [names[d].upper() for d in folders]
+        order += [d for d in self.place.values() if d not in order]
         out.sort(key=lambda x: order.index(x[0]))
         text = f"RUN64 {self.vars.get('RELEASE', '')},{total},{len(out)}\r" + ''.join(
             l + '\r' for l in gone + [l for _, l in out])
@@ -206,6 +214,8 @@ class Disk:
                                else os.path.basename(p), skip_dup=True)
             elif cmd == 'folder':
                 self.folder(where, a[0] if a else '')
+            elif cmd == 'place':
+                self.place.update({x.upper(): a[0].upper() for x in self.words(a[1:])})
             elif cmd == 'install':
                 if not self.listing:
                     self.install(where, a[0], a[1], a[2:])

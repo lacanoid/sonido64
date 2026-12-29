@@ -4,7 +4,7 @@
 ; programs on others: the list's line "RUN FROM: _ANY_" says where.
 ;   ANY       CHECKLIST's drive, home's, then drives 8 to 11
 ;   10        that drive
-;   10//DIR/  that folder of it (or disk image), and its TOOLS, C, DEMOS
+;   10//DIR/  that folder of it (or disk image), and its TOOL, C, APP, DEM
 ; ===========================================================================
         .segment "HICODE"
 
@@ -105,7 +105,7 @@ fp_drive:
 @r:     rts
 
 ; fp_folders: fp_base (fp_bn long, its last "/" with it) on k_dev: the name
-; there, and in its TOOLS, C and DEMOS
+; there, and in its TOOL, C, APP and DEM
 fp_folders:
         ldy #0
 @f:     ldx #0
@@ -114,7 +114,7 @@ fp_folders:
         inx
         cpx fp_bn
         bne :-
-:       lda txt_dirs,y          ; "TOOLS/:" ...
+:       lda txt_dirs,y          ; "TOOL/:" ...
         sta fp_pre,x
         inx
         iny
@@ -272,7 +272,7 @@ txt_from:    .byte "RUN FROM:"
 txt_from_len = * - txt_from
 txt_gp:      .byte "G-P"
 txt_run64:   .byte "//RUN64/"
-txt_dirs:    .byte ":TOOLS/:C/:DEMOS/:"
+txt_dirs:    .byte ":TOOL/:C/:APP/:DEM/:"
 txt_dirs_len = * - txt_dirs
 txt_look:    fcode "LOOKING FOR IT"
              .byte 0

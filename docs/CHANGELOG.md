@@ -5,6 +5,10 @@ By release, newest first. The README shows the last three as headlines, written 
 ## 0.86 (in progress)
 
 - **One folder** (the user): INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` ([INSTALL.md](INSTALL.md#beside-the-images)).
+- **INSTALLER finds the image of the disk it was started from** (the user) on its second page, and says so: `FAST:` and its path; the source list offers it too, and RETURN on the Ultimate's own drive there opens its folder.
+- **The install folder tidied** (the user): the apps, tools, demos, texts, help, songs, sounds and C128 programs in folders with short names, `APP`, `TOOL`, `DEM`, `DOC`, `MAN`, `MUS`, `SND`, `LIB`, `C128`, beside `C`. **`MUS:NAME` and the others work without an `ASSIGN`** ([INSTALL.md](INSTALL.md#the-folders)).
+- **Fixed**: `PATCH64 /L` lists the patches of home's folder on a CMD drive too.
+- **`make u64-install`** (the user): the finished install written to the Ultimate's storage over the network, without INSTALLER ([INSTALL.md](INSTALL.md#installed-by-make)).
 - **LANGUAGES** (new, 0.01): the ten languages in a list; RETURN starts one from the images in run64's folder, or from a disk in a drive, and says what is missing. INSTALLER's last page points to it.
 - **Notes for agents**: what we learned about the Ultimate 64 ([U64.md](U64.md)), and what to read before which work ([NEW-PROGRAM.md](NEW-PROGRAM.md#read-before-you-need-it), CLAUDE.md).
 - **ALIAS** (new, 0.01; the user): CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved. It changes `CLI.APP` safely and works at once ([COMMANDS.md](COMMANDS.md#alias)).

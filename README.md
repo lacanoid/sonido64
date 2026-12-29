@@ -124,6 +124,10 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 ### 0.86 (in progress)
 
 - One folder:  INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` (INSTALL.md)
+- INSTALLER finds the image of the disk it was started from
+- The install folder tidied
+- Fixed: `PATCH64 /L` lists the patches of home's folder on a CMD drive too
+- `make u64-install`
 - LANGUAGES:  the ten languages in a list
 - Notes for agents
 - ALIAS:  CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved

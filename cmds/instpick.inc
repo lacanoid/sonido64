@@ -7,7 +7,9 @@
 ;
 ;   p_disk    the page; it ends in p_where1
 ;   pk_list   the folder p_path: its folders and .d81 files at PK_AT, pk_n
-;             of them, PK_E bytes each: 1 a folder, the length, the name.
+;             of them, PK_E bytes each: the kind (0 a .d81, 8 to 15 that
+;             drive, $10 a folder, $20 the mounted disk's image, its whole
+;             path), the length, the name.
 ;             Carry set: no such folder. pk_more: on after the ones there
 ;   pk_ent    cp = entry A
 ;   pk_file   s_path = p_path/ and the entry at cp
@@ -145,10 +147,21 @@ p_disk: lda #<b_disk
         jsr pk_ent
         ldy #0
         lda (cp),y
-        beq :+
+        beq @pf
         cmp #$10
-        bcc @drv
-:       jsr pk_file
+        bcc @dr
+        beq @pf
+        jsr f_take              ; (the mounted disk's image)
+        jmp @img
+@dr:    ldx uci_kind            ; the Ultimate's own drive: its folder
+        beq @drv
+        cmp UCI_IEC_ID
+        bne @drv
+        jsr pk_iec
+        bcc :+                  ; (not told: the folders are in the list)
+        jmp @k
+:       jmp @list
+@pf:    jsr pk_file
         bcs @k0                 ; (too long a path)
         ldy #0
         lda (cp),y
@@ -187,7 +200,65 @@ pk_drvs:
         lda dn
         cmp #DRV_1ST+DRV_N
         bcc @l
+        ldx f_len               ; and the image of the mounted disk
+        beq @r
+        cpx #PK_LEN+1
+        bcs @r
+        lda pk_n
+        jsr pk_ent
+        inc pk_n
+        ldy #0
+        lda #$20
+        sta (cp),y
+        iny
+        lda f_len
+        sta (cp),y
+        ldx #0
+:       iny
+        lda f_path,x
+        sta (cp),y
+        inx
+        cpx f_len
+        bne :-
+@r:     rts
+
+; pk_iec: p_path = the folder the Ultimate's drive is in (GET_FATNAME of a
+; name there, without its last part). Carry set: not told
+        .pushseg
+        .segment "CODE"
+pk_iec: jsr u_slow
+        ldx #5
+:       lda pk_fat,x
+        sta u_cb,x
+        dex
+        bpl :-
+        ldy #6
+        jsr u_send
+        jsr u_fast
+        bcs @r
+        ldx uci_n
+        beq @no
+        cpx #U_PMAX
+        bcs @r
+        lda uci_buf
+        cmp #'/'
+        bne @no
+:       dex                     ; its last "/"
+        lda uci_buf,x
+        cmp #'/'
+        bne :-
+        stx p_len
+:       dex
+        bmi @ok
+        lda uci_buf,x
+        sta p_path,x
+        jmp :-
+@ok:    clc
+@r:     rts
+@no:    sec
         rts
+pk_fat: .byte $05, $22, 2, "X,P"
+        .popseg
 
 ; pk_cut: p_path without its last part
 pk_cut: ldx p_len
@@ -424,9 +495,15 @@ pk_draw:
         adc #PK_ROW
         ldx #34
         jsr at
+        ldy #0                  ; (the mounted disk's: FAST)
+        lda (cp),y
+        cmp #$20
         lda #<t_pkdir
         ldx #>t_pkdir
-        jsr puts
+        bcc :+
+        lda #<t_pkfast
+        ldx #>t_pkfast
+:       jsr puts
 @n:     inc pk_r
         lda pk_r
         cmp #PK_ROWS
@@ -497,6 +574,7 @@ b_disk:  .byte " ^OPEN ^UP ^BACK ^QUIT", 0
 t_pkhelp: .byte "A DRIVE OR A .D81 TO INSTALL FROM", 0
 t_pknone: .byte "NO FOLDERS, NO .D81 HERE", 0
 t_pkdir: .byte "DIR", 0
+t_pkfast: .byte "FAST", 0
 t_pkfull: .byte "ONLY THE FIRST 255 ARE SHOWN", 0
 pk_ext:  .byte ".D81"
 

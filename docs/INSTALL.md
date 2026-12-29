@@ -45,7 +45,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 3. **Copying**: the bar, the file, `12 OF 100`, the time so far (CIA 2's clock; the last page says what it took). Each file is read whole, its sum checked, then `S:NAME` and a write under its own type. RUN/STOP stops: the file being written is scratched.
 4. **Finished**: `LOAD"BOOT64",10`. Or not: the file, the drive's answer, TRY AGAIN (all of it over again).
 
-- **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real (TEXTS, HELP, MUSIC, SOUNDS, MATH, LESSONS, PATCHES, TESTS, and since 0.86 those of the programs: [below](#programs-in-folders)); the rest is home's. A line of type `X` (a folder with a `~` in the manifest) is a name to scratch in home, where it was in an earlier release.
+- **`INSTALL.INF`**, on the disk and, written last, in home: `RUN64 0.84,BLOCKS,FILES`, then a line a file: `FOLDER,NAME,TYPE,BLOCKS,SUM[,K]`. The manifest's last line makes it (`install`, [BUILD.md](BUILD.md)): which folders are real ([below](#the-folders)); the rest is home's. A line of type `X` (a folder with a `~` in the manifest) is a name to scratch in home, where it was in an earlier release.
 - **Kept when there already** (`K`, the user's changes): `-APPS`, `RELEASE.CHK`, `ALARMS.SN64`. After a newer release PREFS SCAN makes `-APPS` new. Files of your own names are not touched; one that has a name of ours is replaced, so a folder that is there is asked about first.
 - **The folder is made at the root of the partition the drive is in** (`CD//`), reached with `CD:`; no path in a name is needed to copy.
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
@@ -103,46 +103,65 @@ On the user's U64: 7:04 with this alone, all checked; 11 minutes over the bus; 2
 
 (0.02; `cmds/instsrc.inc`.) The disk INSTALLER is on is a .d81 in the Ultimate's storage: its files are read from there.
 
-1. Nothing says which file is mounted, so the .d81 files of the whole storage are looked at, whatever their names and folders: the top's first, then a level down at a time, for half a minute at most (RUN/STOP ends it).
-2. It is the one whose `INSTALL.INF` is, byte for byte, the one read from the mounted disk.
+1. When page 2 opens (0.86; before, at the start of the copying, unseen). Nothing says which file is mounted, so the .d81 files of the whole storage are looked at, whatever their names and folders: the top's first, then a level down at a time, for half a minute at most (RUN/STOP ends it).
+2. It is the one whose `INSTALL.INF` is, byte for byte, the one read from the mounted disk. Under INSTALL FROM: `FAST: /SD/RUN64/RUN64-MAIN.D81`. Looked at once more when the copying starts.
 3. The DOS target (1: the image stays open while target 2 writes) reads the directory and the files' blocks: `FILE_SEEK`, `READ_DATA` 256 bytes. The sums of `INSTALL.INF` are checked as before.
 
 Anything wrong: that file again and the rest over the bus. Under the time and on the last page, on an Ultimate: `READING: DIRECT`, or `READING: BUS 1`: 1 no .d81 there, 2 none of them is this disk, 3 not read, 4 a sum wrong, 5 not found in the half minute (choose the image instead).
 
 ### Where from
 
-(0.02; `cmds/instpick.inc`.) The list has the drives, and on an Ultimate its storage after them: every folder and .d81 file (255 in a folder at most, names of 61 letters at most, not the hidden ones). RETURN or a second click takes a drive or a disk, or opens a folder; UP (U, ←, DEL) the folder above, F3 and F5 a page, BACK (B). An image taken is the only source, mounted or not. There is no bus to go back to then: a file read wrong ends the copy (TRY AGAIN). A source without an `INSTALL.INF`, or one that is an installed run64, is said so and not copied.
+(0.02; `cmds/instpick.inc`.) The list has the drives, and on an Ultimate its storage after them: every folder and .d81 file (255 in a folder at most, names of 61 letters at most, not the hidden ones). The image found for the mounted disk has a row of its own, `FAST`. RETURN or a second click takes a drive or a disk, or opens a folder; **the Ultimate's own drive opens too**, at the folder it is in (the user, 2026-12-29: "i couldn't get to the image on the ultimate drive"); UP (U, ←, DEL) the folder above, F3 and F5 a page, BACK (B). An image taken is the only source, mounted or not. There is no bus to go back to then: a file read wrong ends the copy (TRY AGAIN). A source without an `INSTALL.INF`, or one that is an installed run64, is said so and not copied.
+
+## Installed by make
+
+`make u64-install` (`tools/u64tree.py`; the user, 2026-12-29: "make could probably upload finished installation faster than running install") writes the finished install over the network: each file of `INSTALL.INF` in its folder, the starters above it. The same as INSTALLER's result: your settings (`K`) and files of your own names stay, moved files are deleted, `INSTALL.INF` goes last. Not for a drive on the serial bus. **Not yet run on an Ultimate**, only against an FTP server on the Mac.
+
+**What goes in files, what in images**: files for what is started or changed often (programs, help, songs, sounds, settings); images for sets that are only read and replaced whole (languages, MIDI songs, lessons, C128, diagnostics). The main image stays too, for INSTALLER and to start from.
 
 ## Programs in folders
 
 **CLI, built** (0.26; `find` in `imon/amon.inc`). A name is looked for, as NAME then NAME.R64, in:
 
 1. the current folder (`*:NAME`: home); a `NAME.BAT` there comes before the rest
-2. `C:`, then `TOOL:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder `C` or `TOOLS` in home; then home's `DEMOS`
+2. `C:`, then `TOOL:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder `C` or `TOOL` in home; then home's `APP` and `DEM`
 3. home
 
 `8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).
 
 Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimate. VICE goes to the folder of a path it is given, even when the file is not there.
 
-**Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `TOOL:`, DEMOS, then home, by the same rule.
+**Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `TOOL:`, APP, DEM, then home, by the same rule.
 
-- `-APPS` keeps its format, `^*://:NAME.R64`: a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all four (one twice: the first counts).
+- `-APPS` keeps its format, `^*://:NAME.R64`: a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all five (one twice: the first counts).
 - An assign goes before the folder: with `C:` set elsewhere, what is only in the folder C is not found.
 - VICE's CMD drive stays in the folder a program was loaded from, so there (not in 0.85's Bench either) a document may not be found, and without an REU Bench does not come back. To see on the Ultimate.
 
-**The folders, built** (0.86, INSTALLER 0.03; the user: "bin and tools folders, probably, at least"):
+### The folders
 
-| Folder | Has |
-| --- | --- |
-| `C` (BIN on the disk) | the commands: INFO, PIP, DUP, SCREEN, UPDATEDB, CLIP, ASSIGN, BOOT, PATCH64, CEDIT |
-| `TOOLS` | TXED64, READ, CALC, ALARMCLOCK, KEYCAPS, PALETTE, NETUTIL, DISKUTIL |
-| `DEMOS` | PUZZLE, BOXES, LISSAJOUS, BALLS, DEEPNOTE: looked in after `TOOL:`, no assign of its own |
-| home | the apps, and what is started from there by its name: RUN64, UBENCH, XDOS64, GETINFO, the shells (CLI, IMON: the way back without an REU), CHOOSE, the C128's, DESK's TOUR |
+**Built** (0.86; the user, 2026-12-29: "use the short names, move the files into folders"). One rule for a name such as `MUS:` ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)): the assign MUS when there is one, else **the folder MUS in home**. An assign may point into a disk image, so folders and images mix.
 
-Over an older run64 the files that moved are scratched in home. ALARM CLOCK takes home's `ALARMS.SN64`.
+| Name | Has | On the disk, and until 0.85 |
+| --- | --- | --- |
+| `C:` | the commands: INFO, PIP, DUP ..., GETINFO | BIN |
+| `APP:` | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM, PREFS, SYSINFO, TASKS, LANGUAGES, INSTALLER | loose |
+| `TOOL:` | TXED64, READ, CALC, ALARMCLOCK, KEYCAPS, PALETTE, NETUTIL, DISKUTIL | TOOLS |
+| `DEM:` | the demos | DEMOS |
+| `DOC:` | the texts, CALC's sheets, the lessons' list | TEXTS, MATH, LESSONS |
+| `MAN:` | the help pages | HELP |
+| `MUS:` | songs | MUSIC |
+| `SND:` | KLING's sound tables | SOUNDS |
+| `LIB:` | the patches | PATCHES |
+| `C128:` | CLI128, IMON128, PREFS128 | loose |
+| `PIC:` | pictures: none yet, the folder is not made | |
 
-**Not built**: `C:` and `TOOL:` set at the start, as `SYS:` is (without them the folders are used).
+**Loose in home**: what is started from there by its name (RUN64, UBENCH, BENCH, XDOS64, the shells CLI, IMON, DESK and CARDS, CHOOSE), what programs load by name (CLI.APP, FBLINE, `GM.IN64`, `ALARMS.SN64`), DESK's TOUR, the user's settings, and the disk images.
+
+- **The disks keep their look**; the manifest's `install` line (`help=man~`) and its `place` lines say where a file goes ([BUILD.md](BUILD.md)).
+- **Over an older run64** the files that moved are scratched in home. The old folders (TEXTS, HELP, MUSIC, SOUNDS, MATH, TOOLS, DEMOS ...) stay, as they may hold files of yours: delete them by hand.
+- **Without an REU** there are no assigns: programs still look in the folders, but a typed `MUS:` is not known.
+
+**Not built**: a file chooser that starts in `MUS:` or `SND:`; `GM.IN64` and `UI.SN64` through `LIB:`.
 
 ## One folder with images in it
 
@@ -154,7 +173,7 @@ Over an older run64 the files that moved are scratched in home. ALARM CLOCK take
   ASSIGNS                 what is taken from where
   MB64.CFG  FEEDBACK ...
   RUN64-MAIN.D81  RUN64-CLI.D81  RUN64-LANG1.D81 ...
-  C/  TOOLS/              folders, for those who prefer them
+  C/  TOOL/  APP/ ...     folders, for what is started often
 ```
 
 - **It works on the Ultimate's drive**: a path goes through an image with no `CD` ([COMMANDS.md](COMMANDS.md#file-specs-and-assigns)), and `make u64` puts the images in such a folder already. sd2iec has to change into an image first, so there it stays with folders.
