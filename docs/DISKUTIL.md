@@ -160,7 +160,28 @@ The window lists the chosen drive's partitions: number, name, type, size where t
 - **PROFILE**: 19 commands and features, YES, NO or `?`. Asked at once: those that only read (`U1`, `B-P`, `M-R`, `T-RA`, `G-P`, `$=T`). By the drive's kind: the rest, `N0:` and `V` only so (never tried). MORE, asked, tries `R:` `C:` `S:` `MD` `CD` `RD` on a small file and folder it makes and removes, then `UI`. SAVE writes `PROFILE.TXT` on the drive DISK UTILITY came from. What a drive turns out not to have is refused with the reason; a drive that answers `U1` is read by its blocks. `cmds/diskutil_prof.inc`; `make DU_PROFILE=0` leaves it out. It uses drive_id.inc and parts.inc; drvprobe.inc's checks print as they go, so not those.
 - **PROBE** (DEV build, X or the menu): as before, now an overlay in the REU, which it needs.
 - **Sizes**: 29.8 KB, 118 blocks (PROFILE 3.0 KB of it); DEV 37.2 KB. `cmds/diskutil.cfg`: code to $1FFF, font $2000, code and texts $2800-$5807, an **overlay** $6000-$8471 (the directory window, FIRST AID, PROFILE) where the undo copy goes too: kept in the REU as `DU.OVL` and brought back after each copy; the entries $8900, the disk's blocks $B200-$BFFF (BASIC's ROM out), variables $C000-$CB13. No room in the REU for the overlay: no undo copies, so as without an REU.
-- **Not yet**: DISK COPY, PARTITIONS and MOUNT, the U and REU rows, scratching one unclosed file from FIRST AID, writing a boot block, tooltips.
+- **Not yet**: DISK COPY, PARTITIONS and MOUNT, the U and REU rows, scratching one unclosed file from FIRST AID, tooltips.
+
+### BOOTBLOCK
+
+(0.05, `cmds/diskutil_boot.inc`; the user, 2026-12-29.) run64's boot loader ([data/boot](../data/boot/README.md)) on track 1, sectors 0 and 1, of a 1541, 1571 or 1581 disk. **B** takes the disk's first program (`:*`), in DIR the chosen one.
+
+- **MODE**: C64; C128; C128 with 80 columns. At first by the program's address ($1C01: C128). The program is loaded and run as BASIC's are; one made for another address: said, `MAY FAIL`.
+- **LOOK**: the colours as they are, or one of four sets. The loader has no other options.
+- **The name** may have 12 characters; a longer one is cut to 11 and `*`, refused when another file starts so and comes first.
+- **The message** (`BOOTING HELLO...`) is the name's first 5 characters. **`RUN64` only for the program RUN64**: KICK64 and PREFS take a disk with that message for the system's. PREFS's bytes stay when it is written again.
+- **Track 1 in use** by a file: refused. No undo copy: REMOVE is the way back. It empties sector 0 and frees the two blocks; of another maker's block only sector 0.
+- **Who starts it**: a C128 (drive 8, at power-on or `BOOT`); KICK64 (C64 mode; its own search first: [CARTRIDGE.md](CARTRIDGE.md)). A plain C64 does not look. Bench's `B` starts the first file, whatever the block says.
+- **One change to the loader**: its `JMP $0800` (C64 mode, bit 6 of byte 17) relied on a `BRK` with $03 = 8, which only a `SYS` sets; ours goes to where that leads, $0C09.
+- Tried in VICE: written on all three kinds, started by an x128 (BASIC and a 37 KB machine code program in C64 mode, a BASIC 7 one) and by KICK64.
+
+### Planned: BLOCKS and the BAM on the whole screen
+
+(The user, 2026-12-29: "some kind of block viewer / editor", "fullscreen view of BAM, with quarter character blocks".)
+
+- **BAM**: a dot a block, four in a character: tracks across, sectors down. A 1581 (80 tracks of 40) fills 40 columns by 20 rows, a 1571 35 by 11, a 1541 18 by 11. The cursor or a click names the block; RETURN opens it. One colour a character; so the file under the cursor is shown by its name, or all of its characters lit.
+- **BLOCK**: 256 bytes as hex and text, half a block a page in 40 columns (16 rows of 8). N the next in the chain, + and - the neighbours, T a track and sector typed. Editing in memory, by hex or text; WRITE asks, compares the block on the disk with what was read, verifies, and keeps the old block for UNDO.
+- **Room**: the overlay is full (about 100 bytes left). These two would be a second overlay, from the REU, or from the disk without one.
 
 ## In order
 

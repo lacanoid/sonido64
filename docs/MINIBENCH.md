@@ -129,7 +129,7 @@ Our disks are laid out in fake folders, display only (everything is still loaded
 | BIN | the shell commands (`disks/bin.group`: IMON, CLI, CHOOSE, INFO, PIP, ASSIGN ...) and the C128 programs (CLI128, PREFS128, IMON128, VI128) | - |
 | TOOLS | TXED64, READ, CALC, CHECKLIST, ISHOWSPEED, ALARM CLOCK, KEYCAPS, PALETTE, REGEX, NETUTIL, DISKUTIL (apps), still run by name (CLI's `HELP`, `NAME /?` and Bench's texts run `READ.R64`) | - |
 | DEMOS | PUZZLE, BOXES, PLANETS, LISSAJOUS, BALLS, RASTER, DEEPNOTE | BOXES, LISSAJOUS, BALLS, DEEPNOTE, KEYCAPS |
-| TESTS | HELLO, OOPS, TBUF | - |
+| TESTS (the CLI disk) | HELLO, OOPS, TBUF | - |
 | SYSTEM | the system's files, so they do not clutter: Bench (UBENCH, BENCH, MB64), GETINFO, XDOS64, XDOS64O, CLI.APP, FBLINE (feedback builds), GM.IN64, UI.SN64; all loaded by name, so where they are listed changes nothing | UBENCH, XDOS64S, GM.IN64, UI.SN64 |
 
 Each ends with the empty separator `--------`, so a file saved later shows at the top.

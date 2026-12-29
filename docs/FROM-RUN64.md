@@ -31,7 +31,7 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 - **imon and CLI** are kmon64's successors: smaller, with the launcher and coming back that kmon's `loader.s` started ([SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md)). imon has `$ @ # T X` (its `#N` changes the drive; kmon's `#` converted trigrams).
 - **pip**, done again (the old one cannot copy files): [PIP.md](PIP.md), PIP 0.06; CLI's COPY runs it.
 - **Batch files and a startup file**: CLI 0.20 ([COMMANDS.md](COMMANDS.md#batch-files)); unlike kmon's, a batch goes on after a program.
-- **The boot loader** (`boot/`, 128boot64): `data/boot`, on our disks; a C128 boots RUN64 ([RUN64.md](RUN64.md)).
+- **The boot loader** (`boot/`, 128boot64): `data/boot`, on our disks; a C128 boots RUN64 ([RUN64.md](RUN64.md)); on any disk by DISKUTIL's BOOTBLOCK ([DISKUTIL.md](DISKUTIL.md#bootblock)).
 - **kmon64's `B` (boot)**: Minibench 0.62 (B, SHIFT + RETURN, `!B`: [MINIBENCH.md](MINIBENCH.md#booting-a-program)).
 - **setup**: PREFS, the system's settings in the boot sector ([PREFERENCES.md](PREFERENCES.md)).
 - **The C128**: kmon128 is studied in [C128.md](C128.md); CLI128, IMON128 and VI128 run in C128 mode.

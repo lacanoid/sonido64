@@ -74,15 +74,21 @@ go64:   sei
         lda #$80
         sta dst+1
         ldx #$20
-:       lda (src),y
+        jsr @copy
+        lda #$60                ; (image2 follows: to $6000)
+        sta dst+1
+        ldx #>MENU_N
+        jsr @copy
+        jmp C64MODE
+@copy:  lda (src),y
         sta (dst),y
         iny
-        bne :-
+        bne @copy
         inc src+1
         inc dst+1
         dex
-        bne :-
-        jmp C64MODE
+        bne @copy
+        rts
 
 ; stay: back to PHOENIX (the stack as it called us): the disk's boot
 stay:   sei
@@ -110,8 +116,9 @@ irq:    pha
 nmi:    rti
 
         .segment "IMAGE"
-image:  .incbin "kick64.bin"
-        .assert * - image = $2000, error, "kick64.bin is not 8 KB"
+image:  .incbin "kick64.bin", 0, $2000
+MENU_N = $0C00                  ; (kick64.s: its second bank, at $6000)
+image2: .incbin "kick64.bin", $2000, MENU_N
 
         .segment "VECS"         ; $BFFA (a 16 KB chip, mirrored)
         .word nmi, front, irq

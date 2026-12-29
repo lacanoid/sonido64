@@ -14,6 +14,7 @@ DISK UTILITY: the drives and their disks in a window, with the mouse, the keys o
 - F: FORMAT (NAME,ID; NAME alone: QUICK, the directory only)
 - U: UNDO, the directory as before the last change
 - V: VALIDATE, the drive makes the BAM again
+- B: BOOTBLOCK, the disk starts by itself on a C128, or on a C64 with KICK64: its first program. M the machine, L the look, W writes it; one that is there can be removed
 - P: PROFILE, which commands the drive knows (M tries more, S saves)
 - R: asked again (a disk was changed)
 - SHIFT RETURN or the right button: the menu
@@ -25,6 +26,7 @@ DISK UTILITY: the drives and their disks in a window, with the mouse, the keys o
 - S SORT, T TYPE, L LOCK, R RENAME, F a new FOLDER
 - W: WRITE the changes. Nothing is written before
 - C: SCRATCH, at once, asked
+- B: BOOTBLOCK that starts the chosen program
 - SPACE closes a folder; RETURN goes into one on a big drive
 - P: a drive's partitions
 - The left arrow: back

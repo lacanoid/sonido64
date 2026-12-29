@@ -123,6 +123,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- KICK64 0.08: a menu, one key each
+- docs/FEATURES.md: the features, the fanciest first
+- DISKUTIL 0.05: BOOTBLOCK
 - WWW64's design fits cbmproxy
 - LOGO is more like Commodore's
 - LANDER:  fly off the screen, over the scores or at a side, and the ship is lost in space, with a sound of its own

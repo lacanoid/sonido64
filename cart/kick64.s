@@ -1,5 +1,5 @@
 ; ===========================================================================
-; kick64 - the boot cartridge (docs/CARTRIDGE.md, KICK64): 8 KB at $8000
+; kick64 - the boot cartridge (docs/CARTRIDGE.md, KICK64): 2 x 8 KB at $8000
 ; (ROML), a Magic Desk / Domark cartridge (.crt type 19), whose ROM goes
 ; away when bit 7 is written to $DE00.
 ; The same image is inside KICK128 (cart/kick128.s), whose C128-mode front
@@ -17,18 +17,13 @@
 ;    uci.inc: the C64 or what it is, PAL or NTSC, the KERNAL, the REU, the
 ;    SIDs, the Ultimate), drives 8-11 as they answer (their status line:
 ;    the DOS), what it would boot, and a countdown of 2 seconds;
-; 5. boots from the drive chosen (the last one booted from, in KEEP, else
-;    8): a run64 disk (its boot sector, track 1 sector 0: "CBM", "RUN64")
-;    as RUN64 would (common/runboot.inc: KEEP, the preferences, XDOS64 or
-;    the shell by the launcher); a big drive with run64 installed: its
-;    starter BOOT64 (look); another disk with a C128 boot sector: its
-;    program, if it names one; else RUN64 if the disk has it, else C64 OS
-;    (look), else the first file (LOAD"*",dev,1 and RUN).
-; Keys: RETURN or SPACE boot now; 8 9 0 1 (F1 F3 F5 F7) the drive; D the
-; directory (cursor keys, RETURN runs one); I INFO from the drive; B or
-; RUN/STOP plain BASIC; S STAY; C the chosen drive's C64 OS (its button
-; is there when the drive has it); any other key (or the mouse moved) stops
-; the countdown.
+; 5. a menu of what the drives can start (kickmenu.inc, the second bank,
+;    copied to $6000), the chosen drive (the last one booted from, in KEEP,
+;    else 8) looked at first; its first line starts after the countdown.
+; Keys: 1-7 a line at once; cursor and RETURN or SPACE the lit one; 8 9 0
+; (F1 F3 F5 F7) the drive; D its directory (cursor keys, RETURN runs one);
+; I INFO from it; E the REU's blocks; B or RUN/STOP plain BASIC; S STAY;
+; any other key (or the mouse moved) stops the countdown.
 ; Before any of it starts, the copy at $8000-$9FFF is cleared (the wipe,
 ; from BASIC's input buffer), so nothing of KICK64 is left: "CBM80" gone,
 ; no vector changed. Plain BASIC is the KERNAL's own reset after the wipe.
@@ -37,7 +32,7 @@
 ; ROM in), so a reset that leaves the ROM off comes back here; a program
 ; writing $8000-$8029 takes it away (Bench writes it back: KEEP_DRIVE's
 ; KD_KICK, set here when staying). Not from RAM (KICK128's C64 MODE).
-; The EBR (rows 17-21): xdos64's REU blocks, read only.
+; The EBR (E): xdos64's REU blocks, read only.
 ; The mouse (a 1351 in port 1, common/ports.inc): a pointer once it moves;
 ; a click on a drive's row chooses it, on a button (COL_BTN, its key in
 ; COL_KEY) is its key; in the directory a click on a name runs it. A joystick in port 1 moves nothing, so its
@@ -88,7 +83,6 @@ dtext    = $2A00                ; the drives' status lines (32 bytes each)
 SPR_DATA = SPR7_IMAGE           ; the pointer (ports.inc): sprite 7's shape
 .else
 DIRBUF   = MEM_EDITOR           ; the directory's names, 16 bytes each
-dtext    = MEM_EDITOR+$A00      ; the drives' status lines (32 bytes each)
 SPR_DATA = $3FC0                ; the pointer (ports.inc): the VIC's bank 0
 .endif
 DIR_MAX  = 144                  ;  (2304 bytes, $C000-$C8FF; C128 $2000)
@@ -100,10 +94,14 @@ PROBE_T  = 15                   ; drives looked for again every 1/4 s
 R_TITLE = 0
 R_MACH  = 2
 R_DRV   = 8                     ; 8-11
+.ifdef C128
 R_PLAN  = 13
 R_MSG   = 15
-R_EBR   = 17                    ; the REU's EBR: its use, then its blocks
-                                ;  (18-21, two a row)
+.else
+R_MSG   = 21                    ; (14-20: the menu, kickmenu.inc)
+.endif
+R_EBR   = 14                    ; the REU's EBR: its use, then its blocks
+                                ;  (two a row; E, in the menu's place)
 R_KEYS  = 22
 R_DLIST = R_MACH+2              ; the directory's first name (20 rows)
 
@@ -176,7 +174,7 @@ cold:   sei
         txs
         cld
 .if CD_DEV
-kd_in:  lda #1                  ; to bank 1 (cart/kick64d.s): the crash
+kd_in:  lda #2                  ; to bank 2 (cart/kick64d.s): the crash
         sta MD_BANK             ;  dump, then back at kd_in+13; without a
         .res 8, $EA             ;  bank 1 (KICK128's copy in RAM): NOPs
         .assert kd_in = KD_IN, error, "kick64: KD_IN"
@@ -210,6 +208,15 @@ kd_in:  lda #1                  ; to bank 1 (cart/kick64d.s): the crash
 :       stx k_cart
         lda #MD_OFF             ; the ROM off: the same code goes on in RAM
         sta MD_BANK
+        ldx k_cart              ; bank 1 (kickmenu.inc) to $6000 (from RAM,
+        beq :++                 ;  KICK128: there already)
+        ldx #<(__TRAMP_SIZE__-1)
+:       lda __TRAMP_LOAD__,x
+        sta __TRAMP_RUN__,x
+        dex
+        bpl :-
+        jsr tramp
+:
         jsr keep_ok             ; STAY: KEEP's (KD_NOSTAY clear), else on
         stx k_kv
         lda #1
@@ -288,6 +295,9 @@ held:   lda CIA1_PRB
         bpl :-
         sta plan
         sta dmode
+.ifndef C128
+        jsr menu_ini
+.endif
         jsr mouse_init          ; (ports.inc: the pointer when it moves)
 
 ; ---------------------------------------------------------------------------
@@ -305,12 +315,16 @@ menu:
         jsr draw
         lda #1
         sta cd_on
+.ifdef C128
         sei                     ; the time from here
         lda TIME+2
         sta t0
         lda TIME+1
         sta t0+1
         cli
+.else
+        jsr cd_t0
+.endif
         lda #$FF
         sta tprobe              ; (the drives looked for at once)
 mloop:  jsr probe
@@ -321,6 +335,10 @@ mloop:  jsr probe
 :       jsr key
 :       lda cd_on
         beq mloop
+.ifndef C128
+        jsr cd_run
+        jmp mloop
+.else
         sei                     ; el: the jiffies since
         lda TIME+2
         sec
@@ -355,6 +373,7 @@ mloop:  jsr probe
         jmp mloop
 @show:  jsr cd_show
         jmp mloop
+.endif
 
 ; menu2: the screen again, no countdown (back from the directory)
 menu2:
@@ -395,13 +414,15 @@ keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'B', $03, 'C
 NKEYS = * - keys
 .define KEY_ADDR k_boot-1, k_boot-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, dir-1, basic-1, basic-1, k_c64-1, k_c128-1
 .else
-keys:   .byte 13, ' ', '8', '9', '0', '1', $85, $86, $87, $88, 'D', 'I', 'B', $03, 'S', 'C'
+keys:   .byte 13, ' ', '8', '9', '0', $88, $85, $86, $87, $88, 'D', 'I', 'B', $03, 'S', 'E', $11, $91, "1234567"
 NKEYS = * - keys
-.define KEY_ADDR k_boot-1, k_boot-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, dir-1, k_info-1, basic-1, basic-1, k_stay_t-1, k_c64os-1
+K_NUM = NKEYS - ME_MAX
+.define KEY_ADDR k_boot-1, k_boot-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, k_drv-1, dir-1, k_info-1, basic-1, basic-1, k_stay_t-1, k_ebr-1, k_down-1, k_up-1, k_num-1, k_num-1, k_num-1, k_num-1, k_num-1, k_num-1, k_num-1
 .endif
 key_lo: .lobytes KEY_ADDR
 key_hi: .hibytes KEY_ADDR
 
+.ifdef C128
 k_drv:  dex                     ; (X: the key's place in keys, 2-9)
         dex
         txa
@@ -409,19 +430,11 @@ k_drv:  dex                     ; (X: the key's place in keys, 2-9)
         sta sel
         lda #0
         sta plan
-.ifndef C128
-        ldx sel                 ; (looked for again: a card changed)
-        sta dhas,x
-.endif
         jsr draw_drives
         jsr draw_plan
-.ifndef C128
-        jsr draw_keys
-.endif
         jsr probe_sel
         jmp cd_stop
-
-.ifndef C128
+.else
 ; k_stay_t: S, the STAY button: on or off (only from a cartridge)
 k_stay_t:
         lda k_cart
@@ -437,16 +450,9 @@ k_stay_t:
 .endif
 
 .ifndef C128
-; k_c64os: C, the C64 OS button: the chosen drive's C64 OS, if it has it
-k_c64os:
-        jsr hasos
-        beq :+
-        lda #6
-        sta plan
-        bne boot
-:       jmp cd_stop
 .endif
 
+.ifdef C128
 ; k_boot: RETURN: boot now; after an error, try again
 k_boot: lda plan
         beq :+
@@ -460,7 +466,6 @@ k_boot: lda plan
         rts
 @no:    jmp t_notthere
 
-.ifdef C128
 ; k_c64: C64 MODE: KICK64 to RAM and C64MODE (kick128.s)
 k_c64:  jsr ptr_off
         jmp go64
@@ -486,47 +491,71 @@ k_info: jsr cd_stop
 ; ---------------------------------------------------------------------------
 ; Booting
 
+.ifdef C128
 boot:   jsr seldrv
         lda plan
-.if CD_DEV
-        cmp #1                  ; (DEV: a run64 disk by its RUN64, which
-        beq @run64              ;  saves a crash dump)
-.endif
         cmp #1
-        bne @plain
+        beq :+
+        jmp k_c128              ; (the disk's own boot)
+:       jsr leave
+        jsr rb_keep             ; KEEP's tiny preferences
+        lda r64sec              ; (the shell's file on any disk; the boot
+        beq @go                 ;  sector's preferences on run64's)
+        jsr bb_take
+@go:    jmp rb_go               ; KEEP, the colours, the line, the shell
+.else
+; boot: the menu's lit line (kickmenu.inc, P_)
+boot:   ldx mecur
+        lda me_kind,x
+        sta plan
+        ldy me_drv,x
+        sty sel
+        jsr seldrv
+        lda plan
+        cmp #P_FILE
+        bne :+
+        jsr bfile
+        jmp plain
+:       cmp #P_BLOCK
+        beq @block
+        cmp #P_DISK
+        bne @name
+.if CD_DEV                      ; (DEV: a run64 disk by its RUN64, which
+        lda #P_RUN64            ;  saves a crash dump)
+        sta plan
+        bne @name
+.else
         ; a run64 disk: RUN64's work (runboot.inc), as on a fresh machine
+        lda drive               ; (its boot sector again: the others were
+        jsr bb_read             ;  read over it)
         jsr leave
         jsr rb_keep             ; KEEP's tiny preferences
-.ifdef C128
-        lda r64sec              ; (C128: the shell's file on any disk; the
-        beq @go                 ;  boot sector's preferences on run64's)
+        jsr bb_take             ; the boot sector's
+        jmp rb_go               ; KEEP, the colours, the line, the shell
 .endif
-        jsr bb_take             ; the boot sector's (still in sector)
-@go:    jmp rb_go               ; KEEP, the colours, the line, the shell
-@plain:
-.ifdef C128
-        jmp k_c128              ; (C128: the disk's own boot)
-.else
-        cmp #2
-        bne @name
-        ldx #0                  ; the C128 boot sector's program
-:       lda pname,x
+@block: lda sel                 ; the boot block's program
+        jsr pn_at
+        tay
+        ldx #0
+:       lda PNAMES,y
         sta BUF,x
         beq :+
+        iny
         inx
         bne :-
 :       jmp plain               ; (A = 0)
-@run64: lda #3                  ; (DEV)
-@name:  pha                     ; 3-6: a file by its name (names)
-        tay
+@name:  pha                     ; 3-7: a file by its name (names)
+        ldy plan
         ldx plan_n-3,y
         ldy sel
         jsr rname
         pla
         ldy #0
-        cmp #4                  ; the first file, as LOAD"*",8,1; the
-        bne :+                  ;  rest as LOAD"NAME",8
-        iny
+        cmp #P_FIRST            ; as LOAD"*",8,1, LOAD"GEOS",8,1; the rest
+        beq :+                  ;  as LOAD"NAME",8
+        cmp #P_GEOS
+        bne :++
+:       iny
 :       tya
         ; (falls into plain)
 .endif
@@ -704,13 +733,16 @@ names:
 n_info:  .byte "INFO", 0
 n_run64: .byte "RUN64", 0
 n_first: .byte "*", 0
+n_geos:  .byte "GEOS", 0       ; (those with //: from here)
 n_boot:  .byte "//:BOOT64", 0
 n_c64os: .byte "//:C64OS", 0
+n_mnu:   .byte "//:KICK.MNU", 0
 n_gp:    .byte "G-P", 0
 n_cd:    .byte "CD//", 0
-plan_n:  .byte n_run64-names, n_first-names, n_boot-names, n_c64os-names
+plan_n:  .byte n_run64-names, n_first-names, n_boot-names, n_c64os-names, n_geos-names
 DH_RUN64 = 1                    ; dhas: run64 is installed there
 DH_C64OS = 2                    ;  C64 OS is
+DH_BIG   = $20                  ;  a drive with folders
 DH_ROOT  = $40                  ;  the names without "//:" (look)
 DH_SEEN  = $80                  ;  looked at
 
@@ -760,7 +792,9 @@ probe:  lda TIME+2
         ldx di
         lda #1
         sta dpres,x
+.ifdef C128
         jsr dstat               ; its status line: the DOS
+.endif
         ; (the place for the drive's KIND: a nybble per drive 8-11 in KEEP
         ;  $0138-$0139, from this status line; planned, with the drivers')
         ldx di
@@ -770,12 +804,8 @@ probe:  lda TIME+2
         cpx #4
         bne @d
 .ifndef C128
-        lda plan                ; then one drive a time looked at (look),
-        bne look_n              ;  after the chosen one's plan
-        ldx sel
-        lda dpres,x
-        beq look_n
-.endif
+        jmp scan_n              ; then one drive a time looked at
+.else
 probe_sel:
         lda plan                ; the chosen drive there, its plan not made
         bne @r
@@ -785,19 +815,10 @@ probe_sel:
         jsr mkplan
         jsr draw_plan
 @r:     rts
+.endif
 
 .ifndef C128
-; look_n: a drive there and not looked at yet: look
-look_n: ldx #3
-:       lda dpres,x
-        beq :+
-        lda dhas,x
-        beq look
-:       dex
-        bpl :--
-        rts
-
-; look: what is installed on drive X (0-3) into dhas, and its row. Only a
+; look: what is installed on drive X (0-3) into dhas (scan). Only a
 ; drive with folders can have it: "G-P" answers with its partition's type
 ; (1-$2F, not a digit), and nothing on it is changed; refused, "CD//" (to
 ; the root) is tried, for a drive with folders and no G-P (VICE's: its
@@ -825,7 +846,8 @@ look:   stx di
         sta dhas,x
         rts
 @root:  lda #DH_SEEN|DH_ROOT
-@yes:   ldx di
+@yes:   ora #DH_BIG
+        ldx di
         sta dhas,x
         ldx #n_boot-names
         jsr @there
@@ -835,25 +857,17 @@ look:   stx di
         beq :+
         lda UCI_IEC_ID
         cmp drive
-        beq @draw
+        beq @r
 :       ldx #n_c64os-names
         jsr @there
-        bcs @draw
+        bcs @r
         inc dhas,x
         inc dhas,x
-@draw:  ldx di
-        jsr draw_drive
-        jmp draw_keys
+@r:     rts
 @there: ldy di
         jsr rname
         jsr exists
         ldx di
-        rts
-
-; hasos: not 0 when the chosen drive has C64 OS
-hasos:  ldx sel
-        lda dhas,x
-        and #DH_C64OS
         rts
 
 ; ask: the command names+X to the drive, its answer (stbuf, st_d); carry
@@ -892,6 +906,7 @@ there:  sta drive
         asl a
 @r:     rts
 
+.ifdef C128
 ; dstat: drive di's status line into dtext: its message ("CBM DOS V2.6
 ; 1541" after a reset, "OK" later)
 dstat:  jsr st_open
@@ -928,10 +943,8 @@ dstat:  jsr st_open
         sta dtext,x
 @r:     rts
 
-; mkplan: what drive sel would boot, the first of these: plan 1 a run64
-; disk (its boot sector), 5 run64 installed (a big drive's BOOT64), 2 a
-; C128 boot sector's program (pname), 3 RUN64, 6 C64 OS, 4 the first file;
-; $FF an error (stbuf: the drive's answer)
+.endif
+
 .ifdef C128
 ; mkplan: what drive sel would boot in C128 mode: plan 1 the shell's C128
 ; build (sh_pick: CLI128 or IMON128) is on the disk, 2 the disk's own C128
@@ -973,94 +986,12 @@ mkplan: jsr seldrv
         lda #0
         sta cd_on
         jmp t_status
-.else
-mkplan: jsr seldrv
-        lda #0
-        sta sector
-        lda drive
-        jsr bb_read             ; (prefs.inc: U1 of track 1, sector 0)
-        bcs :+
-        lda #1                  ; run64's
-        sta plan
-        lda k_kv                ; STAY: the sector's, when KEEP had none
-        ora k_tog               ;  and it was not changed here
-        bne @r
-        lda a:sector+BB_MARK
-        cmp #BB_P
-        bne @r
-        lda a:sector+BB_MARK+KEEP_DRIVE-KEEP_MARK
-        and #KD_NOSTAY
-        eor #KD_NOSTAY
-        sta k_stay
-@r:     rts
-:       ldx sel                 ; run64 installed?
-        lda dhas,x
-        bne :+
-        jsr look
-:       ldx sel
-        lda dhas,x
-        lsr a
-        lda #5
-        bcs @set
-        ldx #2                  ; a C128 boot sector: "CBM"
-:       lda sector,x
-        cmp bb_cbm,x
-        bne @file
-        dex
-        bpl :-
-        ldy #7                  ; its message, to a 0
-:       lda sector,y
-        beq :+
-        iny
-        cpy #BB_N
-        bcc :-
-        bcs @file
-:       ldx #0                  ; then its program's name, to a 0
-:       iny
-        cpy #BB_N
-        bcs @file
-        lda sector,y
-        beq :+
-        sta pname,x
-        inx
-        cpx #16
-        bcc :-
-:       lda #0
-        sta pname,x
-        txa
-        beq @file
-        lda #2
-@set:   sta plan
-        rts
-@file:  ldx #n_run64-names      ; RUN64 on the disk?
-        jsr bname
-        jsr exists
-        lda #3
-        bcc @set
-        jsr hasos               ; C64 OS?
-        beq :+
-        lda #6
-        bne @set
-:       lda st_d                ; 62: not there; else the drive's error
-        cmp #'6'
-        bne @err
-        lda st_d+1
-        cmp #'2'
-        bne @err
-        ldx #n_first-names      ; the first file
-        jsr bname
-        jsr exists
-        lda #4
-        bcc @set
-@err:   lda #$FF
-        sta plan
-        lda #0
-        sta cd_on
-        jmp t_status
 .endif
 
-; exists: carry clear when the file BUF (X bytes) opens on the drive
-; (stbuf, st_d: the drive's answer)
+; exists: carry clear when the file BUF (X bytes) is there to be LOADed:
+; it opens, and its first byte comes (stbuf, st_d: the drive's answer). A
+; drive with folders opens a folder too ("00"), and LOAD then says ?FILE NOT
+; FOUND (the user, 2026-12-29): no byte comes, "62" here
 exists: stx ex_n
         jsr st_open
         bcs @r
@@ -1069,7 +1000,21 @@ exists: stx ex_n
         ldy #>BUF
         jsr open2
         jsr st_read
-        php
+        bcs @cl
+        ldx #2
+        jsr CHKIN
+        jsr CHRIN
+        lda STATUS              ; (as LOAD: nothing, or its only byte)
+        pha
+        jsr CLRCHN
+        pla
+        cmp #1                  ; (carry set: not 0)
+        bcc @cl
+        lda #'6'
+        sta st_d
+        lda #'2'
+        sta st_d+1
+@cl:    php
         lda #2
         jsr CLOSE
         jsr st_close
@@ -1549,110 +1494,14 @@ draw:   lda #COL_FRAME
         jsr pdec
 .endif
 @drv:   jsr draw_drives
+.ifdef C128
         jsr draw_plan
-.ifndef C128
-        jsr draw_reu
+.else
+        jsr draw_menu
 .endif
         jmp draw_keys
 
 .ifndef C128
-; draw_reu: the REU's EBR (xdos64's, read only: reulist.inc, reufree.inc):
-; XDOS's partition and the free space, then the blocks kept, two a row
-draw_reu:
-        lda mach
-        and #CM_REU
-        bne :+
-        rts
-:       ldx #R_EBR
-        ldy #1
-        jsr at
-        T t_ebr
-        jsr pt
-        lda #10
-        sta col
-        lda det_rlast
-        jsr rl_read
-        bcc :+
-        T t_noebr           ; none: a fresh REU, nothing recorded
-        jmp pt
-:       lda det_rlast
-        jsr reu_free
-        T t_noxdos
-        ldx rf_xp
-        beq :+
-        T t_xuses
-        jsr pt
-        lda rf_xused
-        ldx rf_xused+1
-        sec                     ; (rounded up)
-        jsr pkb
-        T t_comma
-:       jsr pt
-        lda rf_free
-        ldx rf_free+1
-        clc
-        jsr pkb
-        T t_free
-        jsr pt
-        lda #0
-        sta rb_n
-        sta rb_y
-@b:     ldx rb_n                ; the blocks
-        cpx #7
-        bcs @r
-        inc rb_n
-        jsr rl_block
-        bcs @b
-        cmp #9                  ; its name, cut to 9
-        bcc :+
-        lda #9
-:       sta rb_l
-        lda rb_y
-        lsr a
-        ldy #10
-        bcc :+
-        ldy #25
-:       clc
-        adc #R_EBR+1
-        tax
-        jsr at
-        inc rb_y
-        ldx rl_e
-:       lda RL_EBR,x
-        stx rb_x
-        jsr pchr
-        ldx rb_x
-        inx
-        dec rb_l
-        bne :-
-        lda #' '
-        jsr pchr
-        lda rl_pages
-        ldx #0
-        sec
-        jsr pkb
-        jmp @b
-@r:     rts
-
-; pkb: A/X pages as KB, "439K" (carry set: rounded up)
-pkb:    sta pw
-        stx pw+1
-        lda #0
-        bcc :+
-        lda #3
-:       adc pw                  ; (carry clear here)
-        sta pw
-        bcc :+
-        inc pw+1
-:       ldx #2
-:       lsr pw+1
-        ror pw
-        dex
-        bne :-
-        jsr pdw
-        lda #'K'
-        jmp pchr
-
 ; pdw: pw (16 bits) in decimal, no leading zeros
 pdw:    lda #0
         sta pw_z
@@ -1698,10 +1547,11 @@ draw_keys:
         ldy #>t_keys1
         jsr pstr
 .ifndef C128
-        jsr hasos               ; C64 OS on the chosen drive: its button
+        lda mach                ; an REU: its blocks
+        and #CM_REU
         beq :+
-        lda #<t_c64os
-        ldy #>t_c64os
+        lda #<t_kebr
+        ldy #>t_kebr
         jsr pstr
 :
 .endif
@@ -1883,6 +1733,7 @@ draw_drives:
         bne :-
         rts
 
+.ifdef C128
 ; draw_drive: drive X's row: its number, its status line or "-"
 draw_drive:
         stx dx
@@ -1921,16 +1772,6 @@ draw_drive:
         T t_dash
         jmp pt
 :
-.ifndef C128
-        lda dhas,x              ; installed there: that, not its DOS
-        and #DH_RUN64|DH_C64OS
-        beq :+
-        tax
-        lda t_has-1,x
-        ldy #>t_inst3
-        jmp pstr
-:
-.endif
         txa
         asl a
         asl a
@@ -1941,6 +1782,9 @@ draw_drive:
         .assert <dtext = 0, error, "kick64: dtext"
         jmp pstr
 
+.endif
+
+.ifdef C128
 ; draw_plan: what it would boot
 draw_plan:
         ldx #R_PLAN
@@ -2039,16 +1883,21 @@ fresh_cols:
         sta PF_BG
         rts
 
+.endif
+
 ; cd_show: the countdown, in tenths of a second; or waiting for the drive
 cd_show:
         jsr mrow
+.ifdef C128
         lda plan
         bne :+
         T t_waitd
         jsr pt
         jsr seldrv
         jmp pdec
-:       lda #<t_cd
+:
+.endif
+        lda #<t_cd
         ldy #>t_cd
         jsr pstr
         lda #CD_TIME            ; the jiffies left / 6: tenths
@@ -2072,6 +1921,7 @@ cd_show:
         ora #'0'
         jmp pchr
 
+.ifdef C128
 ; cd_stop: no countdown: RETURN boots
 cd_stop:
         lda #0
@@ -2084,6 +1934,8 @@ cd_stop:
         ldy #>t_press
         jmp pstr
 :       rts
+
+.endif
 
 ; t_status: the drive's answer as the message
 t_status:
@@ -2354,18 +2206,8 @@ t_keys2: .byte 4, 1, "B", 2, "ASIC", 5, 0
 t_stay:  .byte 6, 1, "S", 2, "TAY", 5, 0
 t_ston:  .byte " ON: EVERY RESET", 0
 t_stoff: .byte " OFF: ONCE", 0
-plan_t:  .word t_dash, t_p1, t_p2, t_p3, t_p4, t_inst1, t_inst2
-t_inst1: .byte "RUN64 INSTALLED", 0
-t_inst3: .byte "RUN64, "
-t_inst2: .byte "C64 OS INSTALLED", 0
-t_has:   .byte <t_inst1, <t_inst2, <t_inst3
-        .assert >t_inst1 = >t_inst2, error, "kick64: t_inst in two pages"
-t_c64os: .byte " ", 4, 1, "C", 2, "64 OS", 5, 0
-t_p1:    .byte "RUN64 DISK", 0
-t_p2:    .byte "C128 BOOT: ", 0
-t_p3     = n_run64
+t_kebr:  .byte " ", 4, 1, "E", 2, "BR", 5, 0
 .endif
-t_p4:    .byte "FIRST FILE", 0
 
 krev_b:  .byte $AA, $00, $03, $43, $64
 NKREV = 5
@@ -2479,7 +2321,19 @@ mhit:   lda mc_row
         lda #13
         sec
         rts
-@menu:  sec
+@menu:
+.ifndef C128
+        sec                     ; a line of the menu: its number
+        sbc #R_MENU
+        cmp men
+        bcs :+
+        adc #'1'
+        sec
+        rts
+:       lda mc_row
+.endif
+.ifdef C128
+        sec
         sbc #R_DRV
         cmp #4
         bcs @hint
@@ -2487,6 +2341,24 @@ mhit:   lda mc_row
         lda m_drv,x
         sec
         rts
+.else
+        ldx #0                  ; the drives: two rows of two
+        sec
+        sbc #R_DRV
+        cmp #2
+        bcc :+
+        ldx #2
+        sbc #3
+        cmp #2
+        bcs @hint
+:       lda mc_col
+        cmp #21
+        bcc :+
+        inx
+:       lda m_drv,x
+        sec
+        rts
+.endif
 @hint:  lda mc_row
         cmp #R_KEYS
         bcc @none
@@ -2569,7 +2441,12 @@ m_btn:  lda (zp_d),y
         plp
         rts
 
-m_drv:  .byte "8901"
+m_num:  .byte "8901"
+.ifdef C128
+m_drv = m_num
+.else
+m_drv:  .byte "890", $88
+.endif
 
 ; ptr_off: the pointer hidden (before a program, or C64 mode)
 ptr_off:
@@ -2577,6 +2454,14 @@ ptr_off:
         and #<~PTR_BIT
         sta VIC_SPREN
         rts
+.ifndef C128
+MENU_AT = $6000                 ; bank 1's place (kick64.cfg, kick128.s)
+MENU_N  = $0C00                 ;  and size
+        .import __TRAMP_LOAD__, __TRAMP_RUN__, __TRAMP_SIZE__
+        .include "kickmenu.inc"
+        .include "kickreu.inc"
+        .segment "CODE"
+.endif
         .import __KLOAD_LOAD__, __KLOAD_RUN__, __KLOAD_SIZE__
         .import __WIPE_LOAD__, __WIPE_RUN__, __WIPE_SIZE__
 
@@ -2647,6 +2532,25 @@ ld_dev: .byte 8
 ld_sa:  .byte 0
 ld_n:   .byte 0
 
+.ifndef C128
+        .segment "TRAMP"        ; (cold, in the tape buffer: this ROM's bank
+tramp:  lda #1                  ;  1 to $6000)
+        sta MD_BANK
+        ldy #0
+        ldx #>MENU_N
+@f:     lda CART_COLD,y
+@t:     sta MENU_AT,y
+        iny
+        bne @f
+        inc @f+2
+        inc @t+2
+        dex
+        bne @f
+        lda #MD_OFF
+        sta MD_BANK
+        rts
+.endif
+
         .segment "WIPE"         ; BUF+48: $8000-$9FFF cleared, then on
 .ifdef C128
 wp_go:  lda #0                  ; (C128 mode: nothing to clear; bank 15,
@@ -2673,7 +2577,6 @@ wp_to:  .word 0
 drive:  .res 1                  ; the drive being used (8-11)
 sel:    .res 1                  ; the drive chosen: 0-3 (8-11)
 plan:   .res 1                  ; what it boots (mkplan)
-pname:  .res 17                 ; a C128 boot sector's program, a 0
 dpres:  .res 4                  ; each drive there
 .ifndef C128
 dhas:   .res 4                  ; what is installed on it (look: DH_)
@@ -2704,7 +2607,9 @@ sf_v:   .res SF_VARS            ; (sidfind.inc)
 .endif
 ld_n0:  .res 1
 ld_sa0: .res 1
+.ifdef C128
 ktiny:  .res KEEP_TINY_N
+.endif
 sector: .res BB_N               ; the boot sector's first bytes (bb_read)
 shx:    .res 1                  ; (sh_pick)
 shcore: .res 1

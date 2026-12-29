@@ -329,7 +329,7 @@ $(BUILD)/kick64d.bin: $(BUILD)/kick64d.o cart/kick64d.cfg
 # KICK64, the boot cartridge (docs/CARTRIDGE.md): 8 KB at $8000, a Magic
 # Desk (.crt type 19) that switches itself off; tools/crt.py writes the .crt
 kick64 cart: $(KICK64_CRT)
-$(BUILD)/kick64.o: cart/kick64.s $(wildcard common/*.inc) $(BUILD)/release.inc $(BUILD)/builddate.inc | $(BUILD)
+$(BUILD)/kick64.o: cart/kick64.s $(wildcard cart/*.inc common/*.inc) $(BUILD)/release.inc $(BUILD)/builddate.inc | $(BUILD)
 	$(AS) -I cart -I common -I $(BUILD) -g -o $@ -l $(BUILD)/kick64.lst $<
 $(BUILD)/kick64.bin: $(BUILD)/kick64.o cart/kick64.cfg
 	$(LD) -C cart/kick64.cfg -m $(BUILD)/kick64.map -Ln $(BUILD)/kick64.lbl -o $@ $<
@@ -342,7 +342,7 @@ kick128: $(KICK128_CRT)
 $(BUILD)/kick128.o: cart/kick128.s c128/sys.inc $(BUILD)/kick64.bin $(BUILD)/release.inc | $(BUILD)
 	$(AS) -I c128 -I $(BUILD) --bin-include-dir $(BUILD) -g -o $@ -l $(BUILD)/kick128.lst $<
 # (KICK64's source built for C128 mode: KICK128's screen, at $A100)
-$(BUILD)/kick64c128.o: cart/kick64.s c128/sys.inc $(wildcard common/*.inc) $(BUILD)/release.inc $(BUILD)/builddate.inc | $(BUILD)
+$(BUILD)/kick64c128.o: cart/kick64.s c128/sys.inc $(wildcard cart/*.inc common/*.inc) $(BUILD)/release.inc $(BUILD)/builddate.inc | $(BUILD)
 	$(AS) -I c128 -I cart -I common -I $(BUILD) -D C128=1 -g -o $@ -l $(BUILD)/kick64c128.lst $<
 $(BUILD)/kick128.bin: $(BUILD)/kick128.o $(BUILD)/kick64c128.o cart/kick128.cfg
 	$(LD) -C cart/kick128.cfg -m $(BUILD)/kick128.map -Ln $(BUILD)/kick128.lbl -o $@ $(BUILD)/kick128.o $(BUILD)/kick64c128.o

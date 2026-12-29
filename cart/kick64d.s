@@ -1,5 +1,5 @@
 ; ===========================================================================
-; kick64d - KICK64's second bank (Magic Desk bank 1), development builds
+; kick64d - KICK64's third bank (Magic Desk bank 2), development builds
 ; only (make DEV=1; docs/XDOS.md, The crash dump): the crash dump taken
 ; before the KERNAL's reset work, while everything is still there.
 ;

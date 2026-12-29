@@ -17,7 +17,8 @@
 ; (common/drvprobe.inc) on the chosen drive, in the ROM font.
 ;
 ; Keys: CRSR up/down or 8 9 0 1 the drive; D or RETURN its directory, A
-; FIRST AID, I INFO again, L LABEL, F FORMAT, U UNDO, V VALIDATE, P PROFILE,
+; FIRST AID, I INFO again, L LABEL, F FORMAT, U UNDO, V VALIDATE, B
+; BOOTBLOCK (diskutil_boot.inc), P PROFILE,
 ; R ask again (a disk was changed), X PROBE (DEV); SHIFT + RETURN or the
 ; right button the menu; Q, RUN/STOP, C= + Q or the close box quit.
 ; ===========================================================================
@@ -54,7 +55,7 @@ DP_BUF_END = $C000
 DP_TMPBLK  = 31                 ; (PROBE.TMP's blocks: DP_BUF's room)
 .endif
 
-.define DU_VERSION "0.04"
+.define DU_VERSION "0.05"
 
         .segment "BSS"          ; (first in BSS, below FB_MOD: the IRQ counts
 fcount: .res 1                  ;  on while FBLINE is at $C100-$CBFF)
@@ -799,8 +800,10 @@ rd_cbm: jsr prep
                                 ; (on to rd_boot)
 ; rd_boot: track 1, sector 0, the C128's boot block (the user: "disk
 ; utility should probably indicate if there is c128/run64 bootblock"):
-; pboot 0 none, 1 "CBM" (its message in pbname), 2 run64's (data/boot:
-; JMP $0B22 at 14, ":*" at 21); read only
+; pboot 0 none, 1 "CBM" (its message in pbname), 2 run64's own (its loader,
+; data/boot: JMP $0B22 at 14, and the message RUN64), 3 its loader for
+; another program (BOOTBLOCK's: its name in pbname), 4 for the first; pbn: how many
+; blocks follow it on track 1; read only
 rd_boot:
         lda #0
         sta pboot
@@ -828,14 +831,38 @@ rd_boot:
         cpx #16
         bcc :-
 :       stx pbnl
-        ldx #4
-:       ldy bb_at,x             ; run64's?
-        lda BLK,y
-        cmp bb_r64,x
+        lda BLK+6
+        cmp #20                 ; (track 1's, 21 at least)
+        bcc :+
+        lda #0
+:       sta pbn
+        ldx #2                  ; run64's loader?
+:       lda BLK+14,x
+        cmp bo_s0+14,x
         bne @r
         dex
         bpl :-
         inc pboot
+        ldx #4
+:       lda BLK+7,x
+        cmp bo_s0+7,x
+        bne :+
+        dex
+        bpl :-
+        rts
+:       inc pboot
+        ldx #0
+        lda BLK+21              ; (":*")
+        cmp #':'
+        bne :+
+        inc pboot
+:       lda BLK+21,x
+        beq :+
+        sta pbname,x
+        inx
+        cpx #13
+        bcc :-
+:       stx pbnl
 @r:     rts
 
 ; rd_dir: the directory (after prep) into ENT, in its order, the used
@@ -1492,17 +1519,19 @@ ck_go:  jsr prep
         sbc n24+1
         sta ai_u+1
         lda pboot               ; (the boot block is in no file)
-        beq :+
+        beq :++++
         lda #1
         sta bt
-        lda #0
+        lda pbn
         sta bs
-        jsr is_free
-        bne :+
+:       jsr is_free
+        bne :++
         lda ai_u
-        bne @d1
+        bne :+
         dec ai_u+1
-@d1:    dec ai_u
+:       dec ai_u
+:       dec bs
+        bpl :---
 :       lda ai_u
         sec
         sbc ai_sum
@@ -1626,7 +1655,7 @@ va_go:  jsr prep
         dlgs "A GEOS DISK: THIS BREAKS ITS FILES!"
 :       lda pboot
         beq :+
-        dlgs "THE BOOT BLOCK IS FREED, THEN MARKED"
+        dlgs "THE BOOTBLOCK IS FREED, THEN MARKED"
         dlgs "AS USED AGAIN"
 :       lda #<btn_valid
         ldy #>btn_valid
@@ -1641,13 +1670,7 @@ va_go:  jsr prep
         jsr chk
         lda pboot
         beq :+
-        jsr open_dat
-        ldx #c_ba-t_cmds
-        jsr sendt
-        jsr shut_dat
-        ldx #c_i0-t_cmds
-        jsr sendt
-        jsr chk
+        jsr bt_mark
 :       ldx #t_valid-t_msg2
         jmp msg2
 
@@ -1742,7 +1765,10 @@ un_go:  jsr prep
         jmp ask_no
 :       jsr undo_keep
         jsr undo_put
-        ldx #t_undone-t_msg2
+        lda pboot               ; (a boot block written since: used still)
+        beq :+
+        jsr bt_mark
+:       ldx #t_undone-t_msg2
         jmp msg2
 
 ; ---------------------------------------------------------------------------
@@ -2687,8 +2713,8 @@ draw_list:
         bcc @d
         rts
 
-; draw_bar: the buttons, two rows: DIR AID LABEL FORMAT UNDO, VALIDATE
-; REREAD PROFILE; one that does not apply greyed (the word on the
+; draw_bar: the buttons, two rows: DIR AID VALIDATE FORMAT
+; UNDO, LABEL BOOTBLOCK REREAD PROFILE; one that does not apply greyed (the word on the
 ; paper; pressed, it says why)
 draw_bar:
         ldx #BAR_ROW
@@ -3008,12 +3034,13 @@ pan_undo:
         ldy pun_hi,x
         jmp pr
 
-; pan_boot: BOOT  RUN64, C128 "NAME", NONE
+; pan_boot: BOOT  RUN64, STARTS "NAME", C128 "MESSAGE", NONE
 pan_boot:
         ldx #PAN_ROW+6
         lda #<txt_bootl
         ldy #>txt_bootl
         jsr pan_label
+pr_boot:
         ldx pboot
         lda bb_txt,x            ; (its text's offset)
         ldy #>bb_txt0
@@ -3023,8 +3050,8 @@ pan_boot:
         iny
 :       jsr pr
         lda pboot
-        cmp #1
-        bne @r
+        lsr a                   ; (1 and 3: a name)
+        bcc @r
         lda #'"'
         jsr putch
         ldx #0
@@ -3518,6 +3545,7 @@ PT_ANS = sbuf
 PT_ZP = np
         .include "parts.inc"
         .include "diskutil_dir.inc"
+        .include "diskutil_boot.inc"
         .segment "HICODE"
 
 ; dr_back: at the end: the 1571s put in their two-sided mode by us
@@ -3720,13 +3748,14 @@ txt_dirl:    .byte "DIR", 0
 txt_bam:     .byte "BAM", 0
 txt_bootl:   .byte "BOOT", 0
 bb_txt:      .byte bb_none-bb_txt0, bb_c128-bb_txt0, bb_run64-bb_txt0
+             .byte bb_ours-bb_txt0, bb_frst-bb_txt0
 bb_txt0:
 bb_none:     .byte "NONE", 0
 bb_c128:     .byte "C128 ", 0
 bb_run64:    .byte "RUN64", 0
+bb_ours:     .byte "STARTS ", 0
+bb_frst:     .byte "STARTS THE FIRST FILE", 0
 bb_cbm:      .byte $43, $42, $4D                ; "CBM" (PETSCII)
-bb_at:       .byte $0E, $0F, $10, $15, $16      ; run64's: JMP $0B22, ":*"
-bb_r64:      .byte $4C, $22, $0B, $3A, $2A
 txt_of:      .byte " OF ", 0
 txt_disk:    .byte " DISK, DOS ", 0
 txt_dblk:    .byte " BLOCK", 0
@@ -3773,26 +3802,27 @@ ag_bits:     .byte $01, $02, $04, $08, $10, $20, $40, $80   ; (dupcore's bam_at)
 
 ; the buttons
 NBB1 = 5                        ; on the first row
-NBB = 7 + DU_PROFILE
-bb_txt_lo:   .byte <bb0, <bb1, <bb2, <bb3, <bb4, <bb5, <bb6
+NBB = 8 + DU_PROFILE
+bb_txt_lo:   .byte <bb0, <bb1, <bb2, <bb3, <bb4, <bb5, <bb6, <bb8
 .if DU_PROFILE
              .byte <bb7
 .endif
-bb_txt_hi:   .byte >bb0, >bb1, >bb2, >bb3, >bb4, >bb5, >bb6
+bb_txt_hi:   .byte >bb0, >bb1, >bb2, >bb3, >bb4, >bb5, >bb6, >bb8
 .if DU_PROFILE
              .byte >bb7
 .endif
-bb_key:      .byte 'D', 'A', 'L', 'F', 'U', 'V', 'R', 'P'
-bb_col0:     .byte 1, 7, 13, 21, 30, 1, 12, 21
+bb_key:      .byte 'D', 'A', 'V', 'F', 'U', 'L', 'B', 'R', 'P'
+bb_col0:     .byte 1, 7, 13, 24, 33, 1, 9, 21, 30
 bb_row:      .byte BAR_ROW, BAR_ROW, BAR_ROW, BAR_ROW, BAR_ROW
-             .byte BAR2_ROW, BAR2_ROW, BAR2_ROW
+             .byte BAR2_ROW, BAR2_ROW, BAR2_ROW, BAR2_ROW
 bb0:         .byte " DIR ", 0
 bb1:         .byte " AID ", 0
-bb2:         .byte " LABEL ", 0
+bb2:         .byte " VALIDATE ", 0
 bb3:         .byte " FORMAT ", 0
 bb4:         .byte " UNDO ", 0
-bb5:         .byte " VALIDATE ", 0
-bb6:         .byte " REREAD ", 0
+bb5:         .byte " LABEL ", 0
+bb6:         .byte " BOOTBLOCK ", 0
+bb8:         .byte " REREAD ", 0
 .if DU_PROFILE
 bb7:         .byte " PROFILE ", 0
 .endif
@@ -3810,6 +3840,7 @@ dt_probe:  .byte "PROBE", 0
 .endif
 dt_undo:   .byte "UNDO", 0
 dt_label:  .byte "LABEL", 0
+dt_boot:   .byte "BOOTBLOCK", 0
 dt_format: .byte "FORMAT", 0
 dt_write:  .byte "WRITE", 0
 dt_chg:    .byte "LEAVE", 0
@@ -3827,11 +3858,11 @@ bb_geos:   .byte $47, $45, $4F, $53
 ; the keys, by window (wmode): keys, key_acts; key_beg, key_end
 keys:
 k0_:    .byte KEY_UP, KEY_DOWN, '8', '9', '0', '1', 'D', KEY_RETURN
-        .byte 'A', 'I', 'L', 'F', 'U', 'V', 'P', 'R', 'X'
+        .byte 'A', 'I', 'L', 'F', 'U', 'V', 'B', 'P', 'R', 'X'
         .byte KEY_MENU, KEY_RMENU, 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
 k1_:    .byte KEY_UP, KEY_DOWN, KEY_F3, KEY_F5, KEY_LEFT, KEY_RIGHT
         .byte KEY_HOME, KEY_RETURN, ' ', 'M', 'S', 'T', 'L', 'R', 'C'
-        .byte KEY_DEL, 'F', 'N', 'W', 'U', 'P', KEY_BACK, KEY_STOP
+        .byte KEY_DEL, 'F', 'N', 'W', 'B', 'U', 'P', KEY_BACK, KEY_STOP
         .byte KEY_MENU, KEY_RMENU, 'Q', KEY_CBM_Q, KEY_CLOSE
 k2_:    .byte KEY_BACK, KEY_STOP, KEY_DEL, KEY_RETURN, 'P', 'S', 'M'
         .byte 'Q', KEY_CBM_Q, KEY_CLOSE
@@ -3841,14 +3872,14 @@ key_end: .byte k1_-keys-1, k2_-keys-1, k3_-keys-1
 key_acts:
         .word k_up-1, k_down-1, k_d8-1, k_d9-1, k_d10-1, k_d11-1
         .word k_dir-1, k_dir-1, k_aid-1, k_info-1, k_label-1, k_format-1
-        .word k_undo-1, k_valid-1, k_prof-1, k_scan-1, k_probe-1
+        .word k_undo-1, k_valid-1, k_boot-1, k_prof-1, k_scan-1, k_probe-1
         .word menu_key-1, menu_ptr-1, k_quit-1, k_quit-1, k_quit-1
         .word k_quit-1
         .assert (* - key_acts)/2 = k1_ - k0_, error, "keys, key_acts"
 k1a_:   .word kd_up-1, kd_dn-1, kd_pgu-1, kd_pgd-1, kd_pgu-1, kd_pgd-1
         .word kd_home-1, kd_open-1, kd_spc-1, kd_move-1, kd_sort-1
         .word kd_type-1, kd_lock-1, kd_ren-1, kd_scr-1, kd_scr-1
-        .word kd_fold-1, kd_fold-1, kd_write-1, k_undo-1, kd_parts-1
+        .word kd_fold-1, kd_fold-1, kd_write-1, kd_boot-1, k_undo-1, kd_parts-1
         .word k_back-1, k_back-1, menu_key-1, menu_ptr-1, k_quit-1
         .word k_quit-1, k_quit-1
         .assert (* - k1a_)/2 = k2_ - k1_, error, "keys, key_acts"
@@ -3865,7 +3896,8 @@ c_d0:   .byte " 0", 0
 c_i0:   .byte "I0", 0
 c_n0:   .byte "N0:", 0
 c_v0:   .byte "V0", 0
-c_ba:   .byte "B-A 0 1 0", 0
+c_ba:   .byte "B-A 0 1 ", 0
+c_bf:   .byte "B-F 0 1 ", 0
 c_m1:   .byte "U0>M1", 0
 c_m0:   .byte "U0>M0", 0
 c_s0:   .byte "S0:", 0
@@ -3888,7 +3920,7 @@ t_ukf:    .byte "?NOT DONE: NO ROOM FOR UNDO", $0D, 0
 t_splat:  .byte "?NOT CLOSED: ", 0
 t_lost:   .byte " BLOCKS IN NO FILE", $0D, 0
 t_more:   .byte " BLOCKS TOO FEW IN THE BAM", $0D, 0
-t_nboot:  .byte "NOTE: A BOOT BLOCK", $0D, 0
+t_nboot:  .byte "NOTE: A BOOTBLOCK", $0D, 0
 t_ngeos:  .byte "NOTE: A GEOS DISK", $0D, 0
 t_nrel:   .byte " REL FILES (NOTE)", $0D, 0
 t_msg2:                         ; (msg2: past 256)
@@ -3920,6 +3952,7 @@ mn_data: .byte mn_acte-mn_act, 15
         mn_ "FORMAT..."
         mn_ "UNDO..."
         mn_ "VALIDATE..."
+        mn_ "BOOTBLOCK..."
 .if DU_PROFILE
         mn_ "PROFILE"
 .endif
@@ -3928,7 +3961,7 @@ mn_data: .byte mn_acte-mn_act, 15
 .endif
         mn_ "REREAD DRIVES"
         mn_ "QUIT"
-mn_act: .byte 'D', 'I', 'A', 'L', 'F', 'U', 'V'
+mn_act: .byte 'D', 'I', 'A', 'L', 'F', 'U', 'V', 'B'
 .if DU_PROFILE
         .byte 'P'
 .endif
@@ -3937,7 +3970,7 @@ mn_act: .byte 'D', 'I', 'A', 'L', 'F', 'U', 'V'
 .endif
         .byte 'R', KEY_CLOSE
 mn_acte:
-mn_data2: .byte 10, 12
+mn_data2: .byte 11, 13
         mn_ "RENAME..."
         mn_ "LOCK"
         mn_ "TYPE..."
@@ -3946,9 +3979,10 @@ mn_data2: .byte 10, 12
         mn_ "SORT..."
         mn_ "NEW FOLDER"
         mn_ "WRITE..."
+        mn_ "BOOTBLOCK..."
         mn_ "BACK"
         mn_ "QUIT"
-mn_act2: .byte 'R', 'L', 'T', 'C', 'M', 'S', 'F', 'W', KEY_BACK, KEY_CLOSE
+mn_act2: .byte 'R', 'L', 'T', 'C', 'M', 'S', 'F', 'W', 'B', KEY_BACK, KEY_CLOSE
 
 row_lo: .repeat 25, i
         .byte <(SCREEN + i*40)
@@ -3986,9 +4020,16 @@ pstate:    .res 1               ; the disk: 0 no drive, 1 a CBM disk read,
 pkind:     .res 1               ;  2 its header only, 3 nothing read, 4 not yet
 pcn:       .res 18              ; its name and ID
 pdos:      .res 2
-pboot:     .res 1               ; the boot block: 0 none, 1 C128, 2 run64's
+pboot:     .res 1               ; the boot block: 0 none, 1 C128, 2 run64's, 3, 4 BOOTBLOCK's
 pbnl:      .res 1               ;  its message's length
-pbname:    .res 16              ;  and the message
+pbname:    .res 16              ;  and the message (3: the program)
+pbn:       .res 1               ;  the blocks after it
+bo_first:  .res 1               ; BOOT: the disk's first file
+bo_ts:     .res 2               ;  the program's first block, its address
+bo_la:     .res 2
+bo_mode:   .res 1               ;  0 C64, 1 C128, 2 its 80 columns
+bo_col:    .res 1
+bo_cmd:    .res 1
 pfree:     .res 2
 ptotal:    .res 2
 pnblk:     .res 1
