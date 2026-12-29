@@ -209,6 +209,72 @@ A turtle Logo after Commodore's, C64 only; its commands: [README](../languages/f
 - **Machine code** (`logo.asm`, 2.4 KB at $C2C0, over the variables): the split screen by a raster interrupt, which also hides RUN/STOP from FORTH; the lines, the turtle turned, the editor.
 - **The turtle** is one portrait of 16 by 16 dots in the source, turned by the sine table to one of 24 directions the first time it is needed. Places are in 1/64 dot.
 
+## Display lists: RASTER.FTH (designed, for after 0.86)
+
+The user (2026-12-29): FORTH could have [RASTER](RASTER.md) and "a nice safe way to switch display lists", "perhaps as a library of sorts". Not built. C64 first.
+
+A file, `INCLUDE RASTER`: `common/raster.inc`'s driver (623 bytes) and the words that make its lists. FORTH does not grow by it, but for the hook below; a program without it pays nothing.
+
+```
+INCLUDE RASTER
+DLIST: BARS
+   66 LINE   6 $D021 POKE,
+  130 LINE   2 $D021 POKE,
+;DLIST
+BARS SHOW      \ from the next frame
+NORMAL         \ no list, the screen as before
+```
+
+| Word | Does |
+| --- | --- |
+| `DLIST: NAME` ... `;DLIST` | makes a list in the dictionary; NAME gives its address |
+| `LINE ( n -- )` | what follows happens at line n of the frame |
+| `POKE, ( c addr -- )` | stores c there: $D000 up, the chips and the colour RAM |
+| `POKES, ( c1 .. cn n addr -- )` | n bytes, at addr and up (n at most 8) |
+| `SHOW ( list -- )` | starts the driver, or gives it the next list: taken at the frame's end, so never half of each |
+| `NORMAL` | stops it, the VIC's registers as they were at the first `SHOW` |
+| `FRAME` | waits for the next frame |
+| `VALUE> ( list n -- addr )` | the byte of its nth store, to change it: in the list not shown, then `SHOW` |
+| `SPLIT ( row mode1 mode2 -- list )`, `EDGE ( row list -- )` | the common one ready made: a mode above the row, another below; the row moved |
+
+**What `;DLIST` does and checks**: the lines go down the frame (else `LINE ORDER`), 256 bytes at most (`LIST TOO LONG`), only $D000-$DFFF in `POKE,`. It adds the KERNAL's part and the end itself, so the keys and the clock cannot be forgotten: after the last line, at 251 at the latest, or NTSC would miss it. Lines nearer than 4 come late ([Timing](RASTER.md#timing)): said, not refused.
+
+**No FORTH word in a list.** The interrupt comes in the middle of any word, with its data stack and zero page in use; a word is also too slow for a line. Machine code only inside the ready-made effects (`SPLIT`).
+
+**Safe: every way out**
+
+| Way | What puts the screen back |
+| --- | --- |
+| RUN/STOP + RESTORE; leaving FORTH; the end of a MAKE program | FORTH already, for the interrupt, CIA 1's timer and the six VIC registers in `qu_regs`; not what a list may store elsewhere ($DD00, the VIC's bank): **the hook** there too |
+| an error, RUN/STOP, `ABORT` | **the hook** |
+| `FORGET`, `RUN` again, which take the list or the driver away | **the hook**, before the memory is free |
+
+The hook is an address in FORTH, called by `abort`, `FORGET`, `RUN`, RESTORE and the way out when it is not 0; the library's `NORMAL` puts itself there. A few dozen bytes, the only change to FORTH. Looking from the interrupt whether the list is still there is not enough: `INCLUDE` can write over it within a frame.
+
+**The mouse and `SFX`** share the interrupt (`fwon` puts `fw_irq` in front of CINV):
+
+- Asked for after `SHOW`, they would stand in front of the driver and run at every line of the list. So `SHOW` calls `fwon` first; the driver then finds them behind it, once a frame.
+- On PAL `fw_irq` leaves every sixth interrupt out (60 a second to 50). With a list there are 50 already: it must not, or the sound is a sixth slow. `TIME` counts frames then, 50 a second.
+
+**How the driver gets in**: a tool makes RASTER.FTH from `raster.inc`: its bytes as rows of hex, and where its own addresses are, so the file puts it wherever `HERE` is. MAKE compiles again ([above](#as-built-step-5-forth-005)), so that works in a made program too. To find out first: 2 bytes of zero page for the driver's list ($FB-$FE are taken by rt.asm), whether MAKE keeps the driver when only `SHOW` is reached, and how long `INCLUDE` takes.
+
+**LOGO: the screen dragged** (the user, 2026-12-29: "logo could be lovely with draggable screen"). Its text is a screen in front of the picture; its top edge goes up and down, by the mouse or the keys. This is what the library's `SPLIT` has to be able to do, so it is designed first.
+
+- **A curtain, not a sliding page**: the text stays where it is and the edge moves over it: up shows more of the lines above, down more of the picture. Nothing is copied, only one line of the list changes, so it follows the mouse every frame; the newest line, at the bottom, stays in sight. (UILAB slides the whole screen, as the Amiga: it copies 1000 characters and colours, and its bottom rows go off: for LOGO the prompt.) The picture is whole behind it already: F5 shows all of it.
+- **By rows**: the edge stands on a text row, 1 to 24; F1 is row 0, F5 row 25, F3 where it was last (20 at the start). The change falls between the same two lines of every row, so what is clean at row 20 is clean at all.
+- **How**: a handle on the text's top row, a thin bar, that row's text kept and put back; drag it with the mouse (port 1), or C= + cursor up and down, a row a press. For programs, LOGO's word `SETSPLIT 12`.
+- **The cursor** never goes above the edge (`IN-SIGHT` knows row 20: the edge's row instead). The turtle's sprite is off below it, as now; the pointer is a second sprite, its shape in both banks.
+- **The three stores** ($D011, $D018, $DD00) must fall in one line's end; the driver's own are two. UILAB has it solved for the same change (`dg_spl`, a CALL timed by its line): that becomes the library's ready-made `SPLIT` effect. With the turtle's sprite on that line it takes fewer cycles, as `logo.asm` already counts.
+- **Room**: LOGO's machine code has 14 bytes left of its place; its own split goes out when the driver comes in (623 bytes), so something must move: to be counted first. Without room for the driver, `logo.asm` gets the moving edge itself: a variable for its 208, 209 and 190, and no library.
+- Words for it in the library: `EDGE ( row list -- )`, the split's row, from the next frame.
+
+**In order**
+
+1. The hook, `RASTER.FTH` with `DLIST:` to `FRAME`, the example BARS; tests of every way out, with the mouse and `SFX` on, PAL and NTSC.
+2. `VALUE>`, `SPLIT` and `EDGE`: a picture over text, its edge dragged (a small example, before LOGO); a moving bar on two lists.
+3. LOGO's dragged screen, on the library if it fits, else in `logo.asm`.
+4. The same driver for CBASIC and the others: a first case for the shared libraries of [the design session](LANGUAGES.md#to-discuss-a-design-session). FORTH128: C128 mode's KERNAL has a raster interrupt of its own, to be looked at then.
+
 ## Decisions (the user, 2026-12-19: "yes, take forth recommendations.")
 
 | Question | Decided |
