@@ -21,7 +21,7 @@ A shell for starting programs, as the Amiga's Workbench has icons: pictures made
 | C= + Q, the close box | quits |
 
 - A changed desk is **saved by itself** before a program starts and on quitting. When it cannot be (a protected disk) that is said, and the same key again goes on without.
-- A program is looked for as in Bench and CLI: `C:`, `TOOL:`, APP, DEM, then home ([INSTALL.md](INSTALL.md#programs-in-folders)). Back from it, DESK shows the same page and icon; with an REU it comes from there.
+- A program is looked for as in Bench and CLI: `C:`, `TOOL:`, APPS, DEMOS, then home ([INSTALL.md](INSTALL.md#programs-in-folders)). Back from it, DESK shows the same page and icon; with an REU it comes from there.
 - **Transitions**: pages slide in from their side; with xdos64 and an REU a program's start grows from its icon and the TV is switched on when DESK is back ([GUI.md](GUI.md#transitions-2026-12-12)). PREFS's EFFECTS turns them off.
 
 ## Icons

@@ -10,6 +10,7 @@ INSTALLER's (docs/INSTALL.md):
   * a file is NAME.prg, .seq or .usr there, as the Ultimate's drive names it;
   * a file marked K (the user's settings) stays when it is there already;
   * one marked X (loose in home in an earlier release) is deleted;
+  * APP, DOC, LIB and DEM, as 0.86 first had them, get their names of now;
   * the list, INSTALL.INF, goes last: without it the install is not finished.
 Any other file there is left alone. --out DIR writes the same tree into a
 folder on this machine instead (to look at, to test).
@@ -17,6 +18,7 @@ folder on this machine instead (to look at, to test).
 import argparse, ftplib, io, os, subprocess, sys, tempfile
 
 EXT = {'P': 'prg', 'S': 'seq', 'U': 'usr'}
+OLD = (('APP', 'APPS'), ('DOC', 'DOCS'), ('LIB', 'LIBS'), ('DEM', 'DEMOS'))
 STARTERS = (('BOOT64', 'RUN64'), ('UBENCH', 'UBENCH'), ('CLI', 'CLI'))
 
 
@@ -101,7 +103,12 @@ def to_ftp(host, password, folder, files, gone, starts):
         for old in ('INSTALL.INF.SEQ',):    # gone until all is done
             if old in there:
                 f.delete(there[old])
-        types = {}
+        for old, new in OLD:                # (what is in them comes along)
+            if old in there and new not in there:
+                try:
+                    f.rename(there[old], new)
+                except ftplib.Error as e:
+                    print(f'{old}: not renamed ({e}); {new} is made beside it: delete {old} by hand')
         for g in gone:
             for e in EXT.values():
                 n = there.get(f'{g}.{e}'.upper())

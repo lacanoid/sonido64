@@ -68,14 +68,14 @@ prg puzzle boxes lissajous balls
 r64 deepnote
 include system.group
 # what INSTALLER copies, and where (docs/INSTALL.md, Short names): these
-# folders under their short names; the apps in APP, the C128's shells in
+# folders under their short names; the apps in APPS, the C128's shells in
 # C128; the rest beside RUN64: what a start loads by name (the shells, DESK
 # and CARDS too: PREFS' shells) and what the user changes
-place app installer.r64 kling.r64 midiplay.r64 klang.r64 orgel.r64 harmonix.r64
-place app drum.r64 prefs.r64 sysinfo.r64 tasks.r64 languages.r64
+place apps installer.r64 kling.r64 midiplay.r64 klang.r64 orgel.r64 harmonix.r64
+place apps drum.r64 prefs.r64 sysinfo.r64 tasks.r64 languages.r64
 place c getinfo
 gone harmonic.r64
 place snd ui.sn64
 place c128 cli128 prefs128 imon128
-install install.inf,s -apps!,-desk!,-icons!,alarms.sn64!,readme.txt,tour.mid,imon,cli,choose texts=doc help=man~ music=mus sounds=snd math=doc lessons=doc~ patches=lib~ bin=c~ tools=tool~ demos=dem~
+install install.inf,s -apps!,-desk!,-icons!,alarms.sn64!,readme.txt,tour.mid,imon,cli,choose texts=docs help=man~ music=mus sounds=snd math=docs lessons=docs~ patches=libs~ bin=c~ tools=tool~ demos~
 folder

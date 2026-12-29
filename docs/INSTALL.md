@@ -124,14 +124,14 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 **CLI, built** (0.26; `find` in `imon/amon.inc`). A name is looked for, as NAME then NAME.R64, in:
 
 1. the current folder (`*:NAME`: home); a `NAME.BAT` there comes before the rest
-2. `C:`, then `TOOL:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder `C` or `TOOL` in home; then home's `APP` and `DEM`
+2. `C:`, then `TOOL:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder `C` or `TOOL` in home; then home's `APPS` and `DEMOS`
 3. home
 
 `8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).
 
 Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimate. VICE goes to the folder of a path it is given, even when the file is not there.
 
-**Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `TOOL:`, APP, DEM, then home, by the same rule.
+**Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `TOOL:`, APPS, DEMOS, then home, by the same rule.
 
 - `-APPS` keeps its format, `^*://:NAME.R64`: a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all five (one twice: the first counts).
 - An assign goes before the folder: with `C:` set elsewhere, what is only in the folder C is not found.
@@ -139,19 +139,19 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 
 ### The folders
 
-**Built** (0.86; the user, 2026-12-29: "use the short names, move the files into folders"). One rule for a name such as `MUS:` ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)): the assign MUS when there is one, else **the folder MUS in home**. An assign may point into a disk image, so folders and images mix.
+**Built** (0.86; the user, 2026-12-29: "use the short names, move the files into folders"; APPS, DOCS, LIBS "like amiga" and DEMOS were APP, DOC, LIB and DEM at first). One rule for a name such as `MUS:` ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)): the assign MUS when there is one, else **the folder MUS in home**. An assign may point into a disk image, so folders and images mix.
 
 | Name | Has | On the disk, and until 0.85 |
 | --- | --- | --- |
 | `C:` | the commands: INFO, PIP, DUP ..., GETINFO | BIN |
-| `APP:` | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, PREFS, SYSINFO, TASKS, LANGUAGES, INSTALLER | loose |
+| `APPS:` | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, PREFS, SYSINFO, TASKS, LANGUAGES, INSTALLER | loose |
 | `TOOL:` | TXED64, READ, CALC, ALARMCLOCK, KEYCAPS, PALETTE, NETUTIL, DISKUTIL | TOOLS |
-| `DEM:` | the demos | DEMOS |
-| `DOC:` | the texts, CALC's sheets, the lessons' list | TEXTS, MATH, LESSONS |
+| `DEMOS` | the demos | DEMOS |
+| `DOCS:` | the texts, CALC's sheets, the lessons' list | TEXTS, MATH, LESSONS |
 | `MAN:` | the help pages | HELP |
 | `MUS:` | songs | MUSIC |
 | `SND:` | KLING's sound tables | SOUNDS |
-| `LIB:` | the patches | PATCHES |
+| `LIBS:` | the patches | PATCHES |
 | `C128:` | CLI128, IMON128, PREFS128 | loose |
 | `PIC:` | pictures: none yet, the folder is not made | |
 
@@ -159,9 +159,11 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 
 - **The disks keep their look**; the manifest's `install` line (`help=man~`) and its `place` lines say where a file goes ([BUILD.md](BUILD.md)).
 - **Over an older run64** the files that moved are scratched in home. The old folders (TEXTS, HELP, MUSIC, SOUNDS, MATH, TOOLS, DEMOS ...) stay, as they may hold files of yours: delete them by hand.
+- **`DEMOS:` cannot be typed** (an assign's name has 4 letters at most): `//RUN64/DEMOS/:`. CLI, Bench and DESK find the demos by their names.
+- **An install with APP, DOC, LIB, DEM** (0.86 before its release): `make u64-install` renames them; INSTALLER makes the new ones beside them.
 - **Without an REU** there are no assigns: programs still look in the folders, but a typed `MUS:` is not known.
 
-**Not built**: a file chooser that starts in `MUS:` or `SND:`; `GM.IN64` and `UI.SN64` through `LIB:`.
+**Not built**: a file chooser that starts in `MUS:` or `SND:`; `GM.IN64` and `UI.SN64` through `LIBS:`.
 
 ## One folder with images in it
 

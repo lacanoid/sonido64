@@ -9,7 +9,7 @@
 ;   PATCH64           what is patched: the ranges that differ; then the
 ;                     patches there are
 ;   PATCH64 /L        the patches there are, each with what it is (its
-;                     first "?" line), here and in home's LIB
+;                     first "?" line), here and in home's LIBS
 ;   PATCH64 /L NAME   what NAME.PATCH does; nothing applied
 ;   PATCH64 /G NAME "TEXT"  genpatch: the differences saved as NAME.PATCH,
 ;                     TEXT what it is
@@ -399,7 +399,7 @@ load:   lda #0
         bcc @in
         cmp #5
         beq @dev
-        jsr pa_home             ; run64 in a folder: home's LIB
+        jsr pa_home             ; run64 in a folder: home's LIBS
         bcc @op
         jsr status              ; the drive's words (its light off)
         sec
@@ -482,7 +482,7 @@ pa_home:
         rts
 @no:    sec
         rts
-; hp_path: hp_nm = "//PATH/LIB/:", X = its length - 2
+; hp_path: hp_nm = "//PATH/LIBS/:", X = its length - 2
 hp_path:
         lda #'/'
         sta hp_nm
@@ -501,7 +501,7 @@ hp_path:
         cpy #hp_n
         bcc :-
         rts
-hp_dir: .byte "LIB/:"
+hp_dir: .byte "LIBS/:"
 hp_n = * - hp_dir
 HM_NOCODE = 1
         .include "home.inc"     ; (HOME's names alone)
@@ -1024,7 +1024,7 @@ report: lda patched
         jmp msgr
 @r:     rts
 
-; list: the .PATCH files of the drive's directory, then of home's LIB
+; list: the .PATCH files of the drive's directory, then of home's LIBS
 ; (run64 in a folder), each with its first "?" line. The names are read
 ; first (to FILES, NAMEZ bytes each), then each file as far as that line
 NAMEZ   = 16
@@ -1797,7 +1797,7 @@ dv:     .res 1
 patched: .res 1                 ; 1: we run on the RAM's ROMs
 nm:     .res NAMEW
 nl:     .res 1
-hp_try: .res 1                  ; 1: home's LIB looked at
+hp_try: .res 1                  ; 1: home's LIBS looked at
 pre:    .res 1                  ; list: hp_nm's length (0: no folder)
 hp_nm:  .res 2+HM_MAX+hp_n+16
 ay:     .res 1                  ; where in the command line

@@ -13,13 +13,13 @@ The first run64's `patch64` (`tools/patch64.s`) copies BASIC and the KERNAL to t
 | `PATCH64 COLOURS PROMPT GERMAN` | the ROMs copied to RAM (unless they are there already), each `.PATCH` loaded with LOAD and applied in turn, then the machine started from the RAM. All are read and checked first: an error, and nothing has changed |
 | `/C` | the copy alone, no patch: to change by `POKE` |
 | `PATCH64` | what is patched: each range that differs from the ROM; then the patches there are |
-| `/L` | **the patches there are** (0.03), each with what it is: those of the current folder, then home's `LIB` |
+| `/L` | **the patches there are** (0.03), each with what it is: those of the current folder, then home's `LIBS` |
 | `/G NAME "TEXT"` | **genpatch**: RAM compared with the ROM, the differences saved as `NAME.PATCH`; TEXT what it is |
 | `/L NAME` | what a patch file does, nothing applied |
 | `/R` | the ROMs again |
 | `/F` | apply a patch though the ROM is not the one it was made for, or an entry point changes |
 
-Run64 in a folder of a big drive: a patch not in the current folder is looked for in home's `LIB`.
+Run64 in a folder of a big drive: a patch not in the current folder is looked for in home's `LIBS`.
 
 From BASIC (a patched machine has no shell), `RUN` shows what is patched and asks for the rest of the line: `PATCHES? /G MINE`.
 

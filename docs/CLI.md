@@ -10,7 +10,7 @@ A small command-line shell (`imon/`; in BIN on the disk, `build/sonido64.d81`; t
 
 | Command | What |
 | --- | --- |
-| `NAME ARGS` | load NAME from the current drive (and directory) and RUN it with the arguments; CLI looks in `C:`, `TOOL:`, home's APP and DEM, and home too ([INSTALL.md](INSTALL.md#programs-in-folders)) |
+| `NAME ARGS` | load NAME from the current drive (and directory) and RUN it with the arguments; CLI looks in `C:`, `TOOL:`, home's APPS and DEMOS, and home too ([INSTALL.md](INSTALL.md#programs-in-folders)) |
 | `"NAME" ARGS` | the same, for a name with spaces or one that is also a command |
 | `$` | the directory |
 | `@` / `@CMD` | the drive's status / send CMD to the drive (`@CD:GAMES`, `@I`) |

@@ -325,7 +325,7 @@ dir_read:
         sta fd_dev
         jsr hm_ok
         bcs @flat
-@pl:    ldx fd_i                ; C:, TOOL:, APP, DEM, home last: what is in more
+@pl:    ldx fd_i                ; C:, TOOL:, APPS, DEMOS, home last: what is in more
         jsr fd_at               ;  than one is taken from the first, as
         bcs @nx                 ;  when it is run (progfind.inc)
         ldx k_len

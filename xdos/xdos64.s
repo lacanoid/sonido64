@@ -3388,7 +3388,7 @@ as_fin: ldy #AS_DEV             ; the drive: its own, the program's or
         sta FNADR+1
         rts
 ; as_dir: the name as_nm is no assign: with home, the folder of that name in
-; it (the user: MUS:, DOC: ...): "NAME/" before what is made, and on with
+; it (the user: MUS:, DOCS: ...): "NAME/" before what is made, and on with
 ; SYS: (0.32). Without home, or for a second place: FE_AS
 as_dir: lda AS_TAB+AS_HOME
         beq @no
