@@ -15,7 +15,8 @@
 ; it flies on as the pointer moved it, light (an eighth of the gravity, the
 ; air slows it) and wandering a little until it lands, and gives points,
 ; the more the bigger (its volume); too big (39 to 42 pixels, by chance), it pops and the
-; score is 0 again. A click on a ball pops it (the score stays).
+; score is 0 again: GAME OVER in the window, in turn with CLICK TO BLOW,
+; until the next balloon (note). A click on a ball pops it (the score stays).
 ; In the button bar, each with its value:
 ;   GRAV    gravity, +36 to -36, 64ths of a pixel a frame each frame (0:
 ;           none, the balls float; below 0 they fall up, to the ceiling;
@@ -284,6 +285,7 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta big
         sta paused
         sta mb_prev
+        sta note
         sta NDX
         sta nb
         sta xs_on
@@ -408,6 +410,7 @@ loop:   lda rs_frame            ; the frame after the last list given
         sta lf
         cli
         jsr t_count             ; the time, the status line once a second
+        jsr msg_tick
 @key:   jsr poll                ; (every key typed meanwhile: a long
         bcs quit                ;  step may have let several in)
         lda NDX
@@ -493,6 +496,16 @@ template:
         lda shk_v
         sta tw_x
         sta tf_x
+        ldx #COL_FRAME          ; the letters' colour: a message in ink; not
+        ldy #COL_PAPER          ;  while shaken (it is seen in the gap)
+        lda note
+        beq :+
+        lda shk
+        bne :+
+        ldx #COL_INK
+        ldy #COL_INK
+:       stx tw_b
+        sty tf_b
         ldx #<tpl_win
         ldy #>tpl_win
         lda full
@@ -1422,6 +1435,8 @@ hold:   ldx held
         sta score
         sta score+1
         jsr draw_status
+        lda #1                  ; GAME OVER
+        jsr msg_set
         ldx tx
         jmp pop_x
 air_t:  .byte 150, 125          ; a frame's: PAL, NTSC (4 to 5 seconds)
@@ -1662,7 +1677,9 @@ add_ball:
         jsr ball_at             ; on a ball: it pops (the score stays)
         bcc :+
         jmp pop_x
-:       jsr slot
+:       lda #0                  ; (no message while it is inflated)
+        jsr msg_set
+        jsr slot
         lda #0
         jsr set_size
         stx held
@@ -2846,6 +2863,7 @@ draw_screen:
         sta COLRAM+$2E8,x
         inx
         bne :-
+        jsr msg_draw
         lda full
         beq :+
         lda #COL_PAPER          ; full screen: the balls alone
@@ -2973,6 +2991,43 @@ draw_bar:
         iny
         bne @rest
 @r:     rts
+
+; The messages after a balloon popped (the user): note 0 none, 1 GAME OVER,
+; 2 CLICK TO BLOW, each MSG_T frames in turn; in the window's middle,
+; behind the balls, full screen too.
+MSG_ROW = 11
+MSG_W   = 13                    ; (both as wide: the one covers the other)
+MSG_T   = 150                   ; 3 seconds, 2.5 on NTSC
+MSG_AT  = SCREEN + MSG_ROW*40 + (40-MSG_W)/2
+
+; msg_tick: once a step: the other message when this one's time is over
+msg_tick:
+        lda note
+        beq msg_r
+        dec note_tm
+        bne msg_r
+        eor #3                  ; (1, 2)
+; msg_set: A = the message, from now on; X and Y lost
+msg_set:
+        sta note
+        lda #MSG_T
+        sta note_tm
+; msg_draw: the message, or the paper there
+msg_draw:
+        ldx note
+        ldy msg_end,x           ; its last character in msg_txt
+        ldx #MSG_W-1
+:       lda msg_txt,y
+        sta MSG_AT,x
+        dey
+        dex
+        bpl :-
+msg_r:  rts
+msg_end: .byte MSG_W-1, 2*MSG_W-1, 3*MSG_W-1
+msg_txt: fcode "             "
+        fcode "  GAME OVER  "
+        fcode "CLICK TO BLOW"
+        .assert * - msg_txt = 3*MSG_W, error, "the messages' width"
 
 ; draw_status: the status line: the score, the best, the balls and the
 ; step's mean time (ms), or "STOPPED"
@@ -3192,6 +3247,7 @@ tpl_win:
         RS_WAIT SPLIT_TOP
 tw_x = * + 2
         RS_POKE VIC_CTRL2, $C8
+tw_b = * + 2
         RS_POKE VIC_BG0, COL_FRAME
         RS_WAIT SPLIT_BOT
         RS_POKE VIC_CTRL2, $C8
@@ -3203,6 +3259,7 @@ tw_x = * + 2
 tpl_full:
 tf_x = * + 2
         RS_POKE VIC_CTRL2, $C8
+tf_b = * + 2
         RS_POKE VIC_BG0, COL_PAPER
         RS_WAIT FRAME_LINE
         RS_CALL fr_irq
@@ -3250,6 +3307,8 @@ lite:    .res MAXB              ; 1: a balloon let go (floats, wanders)
 cmx:     .res MAXB              ; its middle as shown, pixels (low byte)
 cmy:     .res MAXB
 held:    .res 1                 ; the ball being inflated, or NOHELD
+note:    .res 1                 ; the message shown (msg_tick)
+note_tm: .res 1                 ; its frames left
 hv:      .res 2                 ;  its volume, d^3 / 2
 g_lo:    .res 2                 ; this step's gravity: a ball's, a balloon's
 g_hi:    .res 2

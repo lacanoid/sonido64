@@ -111,7 +111,7 @@ def film(name, dry):
     ffmpeg(*[x for p in parts + [f for f, _ in voices] for x in ("-i", p)], "-filter_complex", fc, "-map", "[v]",
            "-map", "[a]", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p", "-c:a", "aac",
            "-b:a", "192k", "-movflags", "+faststart", out)
-    print(" ", os.path.relpath(out), os.path.relpath(describe.describe(out)))
+    print(" ", os.path.relpath(out), os.path.relpath(describe.describe(out) or os.path.splitext(out)[0] + ".txt"))
     playlist.write()
 
 

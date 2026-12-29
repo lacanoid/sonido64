@@ -37,3 +37,32 @@ i17 George Even one that does algebra. Your homework is no longer safe.
 i18 Alice It starts from a disk, on a plain Commodore 64. More memory and more SIDs make it nicer.
 i19 George It is free, with all its source. And here is where you find it.
 [last screen: Free and open source, github.com/lacanoid/sonido64, (c) MMXXVI. Its tune, 6 s]
+
+# 2. What is new in 0.86 (about 3:00)
+[first screen: run64 / What is new in 0.86]
+n1 George run64 is a small system for the Commodore 64, made around its sound chip. Here is what is new.
+n2 Alice First, a drum machine. DRUM has forty-eight patterns, and you can build every drum yourself.
+[PLAY 8 s: CLUB]
+n3 George Out of ideas? Press B, and it makes up a beat for you.
+[PLAY 12 s: B twice, then A]
+n4 Alice LISSAJOUS has learned to sing. Every ball hums, or rings, where it turns.
+[PLAY 14 s, on four SIDs]
+n5 George And BALLS has balloons. Hold the button to blow one up. Let go in time, or it is all for nothing.
+[PLAY 14 s: two let go, one bursts]
+n6 Alice The alarm clock tells the time in new ways. In words, in lamps, with the sun, or with sand.
+[ALARM CLOCK's faces]
+n7 George DESK is new, too: a desktop, with an icon for each program.
+n8 Alice There are four new languages. PROLOG answers questions. SNOBOL knows all about texts.
+[PROLOG: FAMILY, a question; SNOBOL's example]
+n9 George There is an assembler. And CBASIC, which makes your BASIC programs run faster.
+[LANGUAGES, MASM64]
+n10 Alice Here are eight balls in BASIC.
+[BALLS in BASIC V2, 6 s]
+n11 George And the same program in CBASIC. Fourteen times as fast.
+[compiled, run, 7 s]
+n12 Alice FORTH has learned a turtle language, LOGO, from the classrooms of the eighties.
+[LOGO's DEMO, 10 s]
+n13 George The KICK64 cartridge finds what your drives can start. One key, and it runs.
+n14 Alice And the installer puts all of it in one folder. Next time, it copies only what has changed.
+n15 George That is version 0.86. Free, with all its source. Have fun.
+[last screen]

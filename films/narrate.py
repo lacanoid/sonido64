@@ -16,7 +16,10 @@ VOICES = {"George": "bm_george", "Alice": "bf_alice"}
 SPEED = 1.0
 SAY = [(r"\brun64\b", "run sixty-four"), (r"\bSIDs\b", "sids"), (r"\bSID\b", "sid"), (r"\bMIDIPLAY\b", "middy play"),
        (r"\bMIDI\b", "middy"), (r"\bORGEL\b", "Orghel"), (r"\bHARMONIX\b", "Harmonix"), (r"\bKLING\b", "Kling"),
-       (r"\bDRUM\b", "Drum"), (r"\bCommodore 64\b", "Commodore sixty-four")]
+       (r"\bDRUM\b", "Drum"), (r"\bLISSAJOUS\b", "Lissajous"), (r"\bBALLS\b", "Balls"), (r"\bDESK\b", "Desk"),
+       (r"\bPROLOG\b", "Prolog"), (r"\bSNOBOL\b", "Snowball"), (r"\bCBASIC\b", "C basic"), (r"\bBASIC\b", "basic"),
+       (r"\bFORTH\b", "Forth"), (r"\bLOGO\b", "Logo"), (r"\bKICK64\b", "Kick sixty-four"), (r"\b0\.86\b", "zero point eighty-six"),
+       (r"\bCommodore 64\b", "Commodore sixty-four")]
 
 
 def lines():

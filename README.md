@@ -123,165 +123,219 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
-- DEEPNOTE 0.15
-- UILAB 0.30:  WIDGETS (W, or its button on CONTROLS): the controls the sound programs use on one page, with a sound: slider with a knob, waves two ways, a number, drawbars, voices, PLAY, picking with the hand
-- EVOLUTION.md
+**The system**
+
+- The grow spills onto the border
+- Fixed: BASIC programs ended in ERROR 16 (out of memory) from a CLI that had put its own nucleus in the REU (started from BASIC, no xdos64)
+- The turbo check waits for the new speed
+- ASSIGN: `ASSIGN TOOL`
+- RUN/STOP ends a slow read without xdos64 too
+- RUN/STOP ends a slow load
+- The mouse wheel in more programs
+- ASSIGN 0.03: assigns that name others, and several places for one name
+- What memory is in use
+
+**Bench, CLI and DESK**
+
+- Any program can be a disk's shell
 - Fixed: Bench's bottom line wrote `FILESXDOS` for a long count of files: `FILES` is left out when no space is left after it
-- Fixed: BALLS' CLEAR left the balls on the screen until the next one (`common/spritemux.inc`: no sprites at all did not turn the last ones off)
-- Fixed: BOOT64, UBENCH and CLI in the root, started from the Ultimate's menu, said `NO RUN64 IN //RUN64/`, `30,SYNTAX ERROR`: the C64 then takes drive 8 for the file's
-- Fixed: CARDS' lessons page (F5) left out the last lesson, SKETCHPAD, and kept 40 scores for 41 lessons
-- ALJABR64 and CLI had the same letter in KEEP, so ALJABR64 could take CLI's mark for its own (started from BASIC after CLI)
-- The documentation checked against the programs
-- The CLAY64 programs (ASSIGN's trial, the benchmarks, PROLOG) are commented throughout, the same code
-- Written down, not built: PANELS.md, describing a program's screen as a list of controls in CLAY64
-- HARMONIC is now HARMONIX
+- Bench reads a new disk's directory once
+- Bench finds programs in `C:` and `TOOL:` too
+- The file chooser shows sizes
+- CLI: `NAME ?` ends with `MORE WITH /?`
+- MORE in CLI and CLI128
+- Several commands on a line
+- CLI finds programs in `C:` and `TOOL:`
+- ALIAS:  CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved
+- From the feedback
+- DESK and CARDS as the shell at start
+- DESK 0.01, a desktop of icons
+- Our programs have icons
+
+**Installing and starting**
+
 - One folder:  INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` (INSTALL.md)
 - INSTALLER finds the image of the disk it was started from
 - The install folder tidied
-- Fixed: `PATCH64 /L` lists the patches of home's folder on a CMD drive too
 - `make u64-install`
-- LANGUAGES:  the ten languages in a list
-- Notes for agents
-- ALIAS:  CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved
-- KICK64 starts run64 by itself when it finds it
-- CLI: `NAME ?` ends with `MORE WITH /?`
-- SYSINFO 0.15: a RUN64 tab
-- Four more diagrams
-- New diagrams in the docs
-- MORE in CLI and CLI128
 - INSTALLER updates
-- PATCH64 0.03 lists the patches there are
-- STATUS.PATCH: `@` in BASIC shows the drive's status
-- `OLD_TOOLS`:  U64PROBE and ULTSPEED, no longer needed, are left off the diagnostics disk unless asked for (BUILD.md)
-- Designed: accessories, small programs in a window over a waiting program (ACCESSORIES.md)
-- The grow spills onto the border
-- The diagnostics disk starts in CHECKLIST
-- Any program can be a disk's shell
-- Several commands on a line
-- C64 programs from C128 mode
-- Fixed: BASIC programs ended in ERROR 16 (out of memory) from a CLI that had put its own nucleus in the REU (started from BASIC, no xdos64)
-- VDC64: (vdc64/
-- The C128 boot block has its source here
-- Fixed: `make -j` could fail at random on the TO TEST lists (all four wrote one temporary file)
-- MOUNT:  a disk image in the Ultimate's drive A or B, by name, path or assign
-- The turbo check waits for the new speed
-- CBASIC's `NAMES` runs again
-- NETSPEED's first figures from the user's U64
-- docs/SCREENSHOTS.md
-- The diagnostics disk
-- CHECKLIST 0.34 finds its programs on other drives
-- docs/NEW-PROGRAM.md and `starter/`
-- KICK64 0.08: a menu, one key each
-- docs/FEATURES.md: the features, the fanciest first
-- DISKUTIL 0.05: BOOTBLOCK
-- WWW64's design fits cbmproxy
-- LOGO is more like Commodore's
-- LANDER:  fly off the screen, over the scores or at a side, and the ship is lost in space, with a sound of its own
-- Made programs are apps
-- FORTH: `MAKE` has more room for big programs (its table goes over the variables)
-- Fixed: in the C128 languages the clock and RUN/STOP could stand still from the start
-- PROLOG: (new, 0.01, on LANG2
-- `make netspeed-run`
-- The benchmarks again
-- SNOBOL128:  SNOBOL for the C128's own mode, 40 or 80 columns
-- SNOBOL, step 4, the C64's half
-- ASSIGN: `ASSIGN TOOL`
-- SNOBOL, step 2
-- MULANG, step 1
-- SNOBOL, step 3
-- The six benchmarks for MASM64
-- CLAY64 designed
-- PROLOG designed
-- TEXT, a sixth benchmark
-- LOGO:  a turtle language written in our FORTH, a program with its own prompt: `REPEAT 4 [FD 50 RT 90]`
-- FORTH: a program made with `MAKE` now keeps all of the file code (LANDER's best score was not saved)
-- XBASE, dates and days
-- XBASE, four more examples
-- RUN/STOP ends a slow read without xdos64 too
-- SNOBOL 0.01: , a new language on LANG2 (step 1 of docs/SNOBOL.md): text and patterns, a subset of SNOBOL4, with the other languages' editor
-- Fonts for more languages
-- NETSPEED 0.01
-- COBOL: big numbers, relative files, groups
-- XBASE: `BROWSE` and forms
-- MASM64 0.01, new: an assembler
-- LANDER, a game in FORTH
-- RUN/STOP ends a slow load
-- The languages' disk is two
-- APL is faster
-- APL128 keeps functions' texts in bank 1
-- ORDER, a benchmark APL does well
-- BALLS: gravity both ways
-- LISSAJOUS: up to 32 balls, up to 24 voices
-- Bench reads a new disk's directory once
-- BALLS 0.12: balloons
-- From the feedback
 - INSTALLER 0.03 puts the programs in folders
-- VI128 0.04: patterns in `/` and `:s`
-- LISSAJOUS 0.10 sounds
-- The mouse wheel in more programs
-- BOOT 0.03 takes assigns
-- DRUM 0.02: chance
-- ASSIGN 0.03: assigns that name others, and several places for one name
-- The disks:  VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk (docs/BUILD.md)
-- DRUM 0.01, a drum machine
+- Fixed: BOOT64, UBENCH and CLI in the root, started from the Ultimate's menu, said `NO RUN64 IN //RUN64/`, `30,SYNTAX ERROR`: the C64 then takes drive 8 for the file's
+- KICK64 starts run64 by itself when it finds it
+- KICK64 0.08: a menu, one key each
+
+**Sound programs**
+
+- HARMONIC is now HARMONIX
 - ORGEL 0.03 and HARMONIX 0.02: the pattern's meter
-- FORTRAN 0.27 has `FORMAT`
-- COBOL 0.26 (C128 0.28): `GO TO A B C DEPENDING ON N`
-- APL 0.24: loops by recursion up to 1.5 times as fast
-- CBASIC: `RUN "NAME"` and `::`
-- CBASIC: `CBASIC NAME NEW /M`
-- The languages' speed measured again
-- CARDS 0.03: notes on a staff, practice in the lessons
-- C= with F1, F3, F5, F7
-- Designed: one editor core for CEDIT and the languages (docs/EDITORS.md), the assembler MASM64 (docs/ASSEMBLER.md), a tracker (docs/TRACKER.md)
-- The changelog by release
-- What memory is in use
-- Fixed: CHECKLIST and DEEPNOTE did not say that they use $C000 (for the feedback line), so SCREEN did not step aside
-- ULTSPEED (DEV builds) moved to the CLI disk, for room
-- FORTRAN has `COMPLEX` numbers
-- FORTRAN has `REAL` numbers and math functions
-- ALARM CLOCK 0.34: four more faces
-- DESK and CARDS as the shell at start
-- The languages show how far they are
-- Fixed: PREFS started without a shell showed garbage in the settings it had no values for
-- CBASIC: larger programs
-- CBASIC: `REM ** KF $3000-$3FFF`
-- CBASIC shows how far it is
-- Speed graphs: of the languages in docs/LANGUAGES.md and docs/CBASIC.md
-- CBASIC 0.03: `MAKE`, files, BASIC's own programs
-- Fixed: the languages waited for ever for a drive that is not there
-- `make config`
-- `make` alone shows what can be made
-- DESK 0.01, a desktop of icons
-- Our programs have icons
-- XDOS64O is off the main disk
-- CBASIC 0.02: strings and the rest of BASIC but files
 - ORGEL 0.03, HARMONIX 0.02: songs of 64 patterns
 - HARMONIX 0.02, ORGEL 0.03: the sound list by mouse
-- The languages ask before a program is lost
-- CBASIC, Compiled BASIC
-- CBASIC's speed tried
-- Bench finds programs in `C:` and `TOOL:` too
-- CBASIC designed
-- CLI finds programs in `C:` and `TOOL:`
-- The file chooser shows sizes
 - ORGEL, HARMONIX: volumes for SYNTH, ARP and DRUMS
 - ORGEL, HARMONIX: a red box when the synth is full
 - ORGEL, HARMONIX: BALKAN, ARABIC, GIGUE and BREAKBEAT
-- Notes start on time after a slow release
-- ALJABR64: RUN/STOP + RESTORE on the worksheet goes back to Bench
+- DRUM 0.02: chance
+- DRUM 0.01, a drum machine
 - PRELUDE15MIX: the sounds follow the note lengths
 - MIDIPLAY: tracks without music do not count
 - MIDIPLAY: the list of sounds has a close box
 - PRELUDE15MIX: closer sounds, pianos
+- Notes start on time after a slow release
+
+**Lessons**
+
+- Fixed: CARDS' lessons page (F5) left out the last lesson, SKETCHPAD, and kept 40 scores for 41 lessons
+- CARDS 0.03: notes on a staff, practice in the lessons
+
+**Languages**
+
+- LANGUAGES:  the ten languages in a list
+- Made programs are apps
+- Fixed: in the C128 languages the clock and RUN/STOP could stand still from the start
+- The languages' disk is two
+- C= with F1, F3, F5, F7
+- The languages show how far they are
+- Fixed: the languages waited for ever for a drive that is not there
+- The languages ask before a program is lost
+- The benchmarks again
+- The six benchmarks for MASM64
+- TEXT, a sixth benchmark
+- ORDER, a benchmark APL does well
+- The languages' speed measured again
+- Speed graphs: of the languages in docs/LANGUAGES.md and docs/CBASIC.md
+- CBASIC's `NAMES` runs again
+- CBASIC: `RUN "NAME"` and `::`
+- CBASIC: `CBASIC NAME NEW /M`
+- CBASIC: larger programs
+- CBASIC: `REM ** KF $3000-$3FFF`
+- CBASIC shows how far it is
+- CBASIC 0.03: `MAKE`, files, BASIC's own programs
+- CBASIC 0.02: strings and the rest of BASIC but files
+- CBASIC, Compiled BASIC
+- CBASIC's speed tried
+- CBASIC designed
+- FORTRAN 0.27 has `FORMAT`
+- FORTRAN has `COMPLEX` numbers
+- FORTRAN has `REAL` numbers and math functions
+- COBOL: big numbers, relative files, groups
+- COBOL 0.26 (C128 0.28): `GO TO A B C DEPENDING ON N`
+- XBASE, dates and days
+- XBASE, four more examples
+- XBASE: `BROWSE` and forms
+- APL is faster
+- APL128 keeps functions' texts in bank 1
+- APL 0.24: loops by recursion up to 1.5 times as fast
+- ALJABR64 and CLI had the same letter in KEEP, so ALJABR64 could take CLI's mark for its own (started from BASIC after CLI)
+- ALJABR64: RUN/STOP + RESTORE on the worksheet goes back to Bench
+- LOGO is more like Commodore's
+- LANDER:  fly off the screen, over the scores or at a side, and the ship is lost in space, with a sound of its own
+- FORTH: `MAKE` has more room for big programs (its table goes over the variables)
+- LOGO:  a turtle language written in our FORTH, a program with its own prompt: `REPEAT 4 [FD 50 RT 90]`
+- FORTH: a program made with `MAKE` now keeps all of the file code (LANDER's best score was not saved)
+- LANDER, a game in FORTH
+- SNOBOL128:  SNOBOL for the C128's own mode, 40 or 80 columns
+- SNOBOL, step 4, the C64's half
+- SNOBOL, step 2
+- SNOBOL, step 3
+- SNOBOL 0.01: , a new language on LANG2 (step 1 of docs/SNOBOL.md): text and patterns, a subset of SNOBOL4, with the other languages' editor
+- PROLOG: (new, 0.01, on LANG2
+- PROLOG designed
+- MASM64 0.01, new: an assembler
+- The CLAY64 programs (ASSIGN's trial, the benchmarks, PROLOG) are commented throughout, the same code
+- CLAY64 designed
+- MULANG, step 1
+
+**Commands and tools**
+
+- SYSINFO 0.15: a RUN64 tab
+- Fixed: PREFS started without a shell showed garbage in the settings it had no values for
+- MOUNT:  a disk image in the Ultimate's drive A or B, by name, path or assign
+- BOOT 0.03 takes assigns
+- DISKUTIL 0.05: BOOTBLOCK
+- Fixed: `PATCH64 /L` lists the patches of home's folder on a CMD drive too
+- PATCH64 0.03 lists the patches there are
+- STATUS.PATCH: `@` in BASIC shows the drive's status
+- ALARM CLOCK 0.34: four more faces
+- CHECKLIST 0.34 finds its programs on other drives
+- Fixed: CHECKLIST and DEEPNOTE did not say that they use $C000 (for the feedback line), so SCREEN did not step aside
+- ULTSPEED (DEV builds) moved to the CLI disk, for room
+- NETSPEED's first figures from the user's U64
+- NETSPEED 0.01
+
+**Demos**
+
+- BALLS: `GAME OVER`
+- Fixed: BALLS' CLEAR left the balls on the screen until the next one (`common/spritemux.inc`: no sprites at all did not turn the last ones off)
+- BALLS: gravity both ways
+- BALLS 0.12: balloons
+- LISSAJOUS: up to 32 balls, up to 24 voices
+- LISSAJOUS 0.10 sounds
+- DEEPNOTE 0.15
+- UILAB 0.30:  WIDGETS (W, or its button on CONTROLS): the controls the sound programs use on one page, with a sound: slider with a knob, waves two ways, a number, drawbars, voices, PLAY, picking with the hand
+
+**The C128**
+
+- C64 programs from C128 mode
+- VDC64: (vdc64/
+- The C128 boot block has its source here
+- VI128 0.04: patterns in `/` and `:s`
+
+**Disks, building and documentation**
+
+- EVOLUTION.md
+- The documentation checked against the programs
+- Written down, not built: PANELS.md, describing a program's screen as a list of controls in CLAY64
+- Notes for agents
+- Four more diagrams
+- New diagrams in the docs
+- `OLD_TOOLS`:  U64PROBE and ULTSPEED, no longer needed, are left off the diagnostics disk unless asked for (BUILD.md)
+- Designed: accessories, small programs in a window over a waiting program (ACCESSORIES.md)
+- The diagnostics disk starts in CHECKLIST
+- Fixed: `make -j` could fail at random on the TO TEST lists (all four wrote one temporary file)
+- docs/SCREENSHOTS.md
+- The diagnostics disk
+- docs/NEW-PROGRAM.md and `starter/`
+- docs/FEATURES.md: the features, the fanciest first
+- `make netspeed-run`
+- The disks:  VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk (docs/BUILD.md)
+- Designed: one editor core for CEDIT and the languages (docs/EDITORS.md), the assembler MASM64 (docs/ASSEMBLER.md), a tracker (docs/TRACKER.md)
+- The changelog by release
+- `make config`
+- `make` alone shows what can be made
+- XDOS64O is off the main disk
+- WWW64's design fits cbmproxy
+- Fonts for more languages
 
 ### 0.85 (2026-12-27)
 
-- CLI's COPY works again (PIP 0.08)
+**The system**
+
+- The mouse wheel over a value changes it by a step
+- RUN/STOP + RESTORE goes back to the shell in turbo too
+- Small fixes: INFO 0.22 and SYSINFO 0.13 run in turbo (`H`), so with TURBO AUTO they show the speed programs get, not 1 MHz
+- TURBO AUTO works
+
+**Bench, CLI and DESK**
+
 - The file chooser no longer closes by itself in MIDIPLAY
-- HARMONIC: the drawbars have a page of their own again, BARS
 - Bench: C starts CLI
-- ULTSPEED's first report
+- The file chooser stays open, and opens where it was
+- The file chooser: the drive lit on the bottom line
+- Disk images are `DIR`
+- CLI's COPY works again (PIP 0.08)
+
+**Installing and starting**
+
+- INSTALLER: INSTALL FROM and INSTALL ON on its second page
+- INSTALLER reads the disk straight from the Ultimate too
+- INSTALLER says when it copies over the bus, and why
+- INSTALLER checks every file it writes to the Ultimate
+- INSTALLER writes straight to the Ultimate's storage
+- INSTALLER: more folders
+- INSTALLER shows the time
+
+**Sound programs**
+
+- HARMONIC: the drawbars have a page of their own again, BARS
 - ORGEL, HARMONIC: HOLD plays no new note when no voice is left
 - ORGEL, HARMONIC: a light for each voice
 - ORGEL, HARMONIC: a play triangle
@@ -290,106 +344,134 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - HARMONIC: a list of 128 instruments
 - ORGEL, HARMONIC: setups 9 and 0
 - ORGEL, HARMONIC: SPACE plays and stops the sequencer
-- The mouse wheel over a value changes it by a step
 - HARMONIC 0.01, a synthesizer of harmonics
-- UILAB is on the CLI disk now
 - ORGEL: the mouse wheel changes the sound on the page SOUND only
-- GM.IN64: our own sounds a group a bank
-- PRELUDE15MIX on the MIDI disk
-- MIDIPLAY: longer songs with a REU
-- Sounds in banks of 16: MIDIPLAY, KLANG, ORGEL
-- Instruments with their full names
-- The file chooser stays open, and opens where it was
-- The file chooser: the drive lit on the bottom line
-- MIDIPLAY loads files from any folder
-- MIDIPLAY: a click on the bar goes there
-- MIDIPLAY shows the chord
-- RUN/STOP + RESTORE goes back to the shell in turbo too
 - ORGEL: F1 and the left arrow go to PLAY
-- Lessons: the notes' names under every keyboard
-- MIDIPLAY: a staff in place of the oscilloscopes
 - ORGEL shows the notes on a staff
 - ORGEL: CTRL goes to the list of sounds and back
 - ORGEL: the layout MANUALS is ORGAN
-- INSTALLER: INSTALL FROM and INSTALL ON on its second page
-- INSTALLER reads the disk straight from the Ultimate too
-- ALJABR64: always a way back to the worksheet
-- `make clean` keeps `build/results`
-- INSTALLER says when it copies over the bus, and why
-- INSTALLER checks every file it writes to the Ultimate
-- INSTALLER writes straight to the Ultimate's storage
-- Fixed: a mouse button was a key
-- SKETCH, FORTH's example, is a little PETSCII paint program
-- FORTH's MAKE: no longer takes the letters of a string for addresses: some programs come out smaller
-- XBASE's programs are `.XB64` files
-- INSTALLER: more folders
-- INSTALLER shows the time
-- Fixed: `BOOT 9:` and `BOOT /D9` start the disk in drive 9 (BOOT 0.02
-- ULTSPEED 0.01
-- INFO's lines are shorter
 - ORGEL has a drum machine, as old organs did
 - ORGEL has eight examples to play with
-- XBASE 0.01, a small dBase III
-- ALJABR64: `quo`, `rem`, `gcd` and `cancel`
-- F4 lists every file in FORTRAN and COBOL
-- TO TEST: FORTH's, ALJABR's and XBASE's items are on the languages disk's list, where the programs are, no longer on the main disk's
+- ORGEL 0.02: the mouse wheel
+- GM.IN64: our own sounds a group a bank
+- PRELUDE15MIX on the MIDI disk
+- MIDIPLAY: longer songs with a REU
+- MIDIPLAY loads files from any folder
+- MIDIPLAY: a click on the bar goes there
+- MIDIPLAY shows the chord
+- MIDIPLAY: a staff in place of the oscilloscopes
+- MIDIPLAY 0.36: every SID plays, up to 8, 24 voices
+- Sounds in banks of 16: MIDIPLAY, KLANG, ORGEL
+- Instruments with their full names
+
+**Lessons**
+
+- Lessons: the notes' names under every keyboard
 - Lessons 33 to 40, MODES, MINORS, EXTENSIONS, MODULATION, PACE, FORM, DRILL and SKETCHPAD: the course's disk 5, Keys and form, and its end
 - Lessons 25 to 32, TEXTURE, BASSLINES, MOTION, CANON, ROOM, HOCKET, SUSPEND and ARRANGE: the course's disk 4, Lines
 - Lessons 17 to 24, OFFBEAT, SIXEIGHT, SWING, TRIPLETS, CROSSING, RIFFS, BREATH and BUILDS: the course's disk 3, Groove
 - CARDS: `HOME` goes to the home stack
 - The lessons disk has CHECKLIST
-- MIDIPLAY 0.36: every SID plays, up to 8, 24 voices
-- Small fixes: INFO 0.22 and SYSINFO 0.13 run in turbo (`H`), so with TURBO AUTO they show the speed programs get, not 1 MHz
-- Disk images are `DIR`
-- ALJABR64 0.04: `integrate` and `taylor`
 - Lessons 11 to 16, SEVENTHS, FUNCTIONS, VISITORS, BORROWED, LOOPS and REHARM: the course's disk 2 is complete
 - CARDS keeps your score
 - The lessons are on their own disk only
-- DISKUTIL 0.03
-- TURBO AUTO works
-- ORGEL 0.02: the mouse wheel
 - Lesson 10, VOICES, and an A/B switch
-- DEEPNOTE 0.13: a bar shorter
 - Lessons disk 2 begun: INVERSIONS
 - A lessons disk, `build/lessons.d81`
 
+**Languages**
+
+- Fixed: a mouse button was a key
+- F4 lists every file in FORTRAN and COBOL
+- XBASE's programs are `.XB64` files
+- XBASE 0.01, a small dBase III
+- ALJABR64: always a way back to the worksheet
+- ALJABR64: `quo`, `rem`, `gcd` and `cancel`
+- ALJABR64 0.04: `integrate` and `taylor`
+- SKETCH, FORTH's example, is a little PETSCII paint program
+- FORTH's MAKE: no longer takes the letters of a string for addresses: some programs come out smaller
+
+**Commands and tools**
+
+- INFO's lines are shorter
+- Fixed: `BOOT 9:` and `BOOT /D9` start the disk in drive 9 (BOOT 0.02
+- DISKUTIL 0.03
+- ULTSPEED's first report
+- ULTSPEED 0.01
+
+**Demos**
+
+- DEEPNOTE 0.13: a bar shorter
+
+**Disks, building and documentation**
+
+- UILAB is on the CLI disk now
+- `make clean` keeps `build/results`
+- TO TEST: FORTH's, ALJABR's and XBASE's items are on the languages disk's list, where the programs are, no longer on the main disk's
+
 ### 0.84 (2026-12-25)
+
+**The system**
+
+- More programs start from the REU
+- One SID search for every program
+
+**Bench, CLI and DESK**
+
+- The file chooser says DRIVE once
+- Bench 0.82 boots whole disks
+- Bench opens once after a program
+- Bench 0.82, RUN64's core dump asked
+
+**Installing and starting**
 
 - INSTALLER's look
 - `make u64` builds again
-- PATCH64 0.01: (docs/PATCH64.md
-- BOOT, a command
+- INSTALLER 0.01: run64 in a folder of a big drive
+- KICK64 0.07 finds run64 on a big drive
+
+**Sound programs**
+
 - ORGEL's SLIDE
 - ORGEL's other keyboards
 - ORGEL's step sequencer
-- More programs start from the REU
-- The file chooser says DRIVE once
-- MIDIPLAY 0.35: PLAY as in DEEPNOTE, REWIND, full-screen GFX, sounds beside the tracks
-- KLANG 0.32: the mouse wheel
-- INSTALLER 0.01: run64 in a folder of a big drive
-- ALJABR64 starts on a worksheet
-- FORTH 0.06 (C64 and C128): CAVE, a bigger demo
 - ORGEL 0.01: the C64 as a live instrument
-- KICK64 0.07 finds run64 on a big drive
-- DISK UTILITY 0.02
-- CARDS 0.01, music lessons
-- ALJABR64 0.03
-- Bench 0.82 boots whole disks
-- The MIDI disk: HOMEMADE gone, DEEPNOTE on it
-- DEEPNOTE 0.12: to the score
-- One SID search for every program
-- KLANG 0.31: every voice plays
-- Bench opens once after a program
-- Bench 0.82, RUN64's core dump asked
-- GUI guideline
-- KLANG 0.31: the piano redrawn
-- DIR in the languages shows the language's own files
-- APL 0.22: symbols lined up with the C64's own
-- PATCH64 designed
-- The lessons' shell is CARDS, its stacks `.CRD`; ORGEL settled
-- ALJABR64 0.02, step 2
-- FORTH 0.05: (docs/FORTH.md): MAKE leaves out the parts of the runtime a program does not use (HELLO 2004 bytes, 8 blocks)
 - ORGEL designed
+- MIDIPLAY 0.35: PLAY as in DEEPNOTE, REWIND, full-screen GFX, sounds beside the tracks
+- The MIDI disk: HOMEMADE gone, DEEPNOTE on it
+- KLANG 0.32: the mouse wheel
+- KLANG 0.31: every voice plays
+- KLANG 0.31: the piano redrawn
+
+**Lessons**
+
+- CARDS 0.01, music lessons
+- The lessons' shell is CARDS, its stacks `.CRD`; ORGEL settled
 - LESSONS redesigned as a game of card stacks
 - LESSONS designed
+
+**Languages**
+
+- DIR in the languages shows the language's own files
+- APL 0.22: symbols lined up with the C64's own
+- ALJABR64 starts on a worksheet
+- ALJABR64 0.03
+- ALJABR64 0.02, step 2
 - ALJABR64 0.01, step 1
+- FORTH 0.06 (C64 and C128): CAVE, a bigger demo
+- FORTH 0.05: (docs/FORTH.md): MAKE leaves out the parts of the runtime a program does not use (HELLO 2004 bytes, 8 blocks)
+
+**Commands and tools**
+
+- DISK UTILITY 0.02
+- BOOT, a command
+- PATCH64 0.01: (docs/PATCH64.md
+- PATCH64 designed
+
+**Demos**
+
+- DEEPNOTE 0.12: to the score
+
+**Disks, building and documentation**
+
+- GUI guideline

@@ -46,7 +46,7 @@ class Take:
         self.disk, sids, opts = given + ["sonido64", 1, []][len(given):]
         shutil.copy(os.path.join(WORK, "disks", self.disk + ".d81"), self.dir + "/a.d81")
         self.opts = ["-pal", "-reu", "-reusize", "2048", "-sidenginemodel", "257", "-drive8type", "1581",
-                     "+drive8truedrive", "-trapdevice8", "-8", self.dir + "/a.d81", *opts]
+                     "+drive8truedrive", "-trapdevice8", "-8", self.dir + "/a.d81", *[x.replace("DISKS", os.path.join(WORK, "disks")) for x in opts]]
         if sids > 1:
             self.opts += ["-sidextra", str(sids - 1)]
             for i in range(1, sids):
@@ -121,6 +121,11 @@ class Take:
         elif k == "io":
             a, *b = v.split()
             self.poke(int(a, 16), *[int(x, 16) for x in b], bank="io")
+        elif k == "set":                        # APP LABEL BYTES: a program's variable, by its name
+            app, name, *b = v.split()
+            with open(os.path.join(WORK, "disks", app + ".lbl")) as f:
+                a = [int(x.split()[1], 16) for x in f if x.split()[2] == "." + name][0]
+            self.poke(a, *[int(x, 16) for x in b])
         elif k == "nmi":                        # RESTORE, as the CPU takes it
             for i in range(40):                 # (a busy Mac: VICE may take a while)
                 f = re.search(r"\.;([0-9a-f]{4}) (..) (..) (..) (..) .. .. ([01]{8})", self.mon("r", .3))

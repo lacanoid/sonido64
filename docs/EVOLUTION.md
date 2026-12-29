@@ -18,38 +18,40 @@ One folder to install, ten languages, and more sound.
 <td width="50%" valign="top"><a href="img/programs/drum.png"><img src="img/programs/drum.png" alt="DRUM: design the drums, then the beat" width="400"></a><br>DRUM: design the drums, then the beat</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="img/screens/clock-faces.png"><img src="img/screens/clock-faces.png" alt="ALARM CLOCK: four new faces, words, lamps, the day's sky and an hourglass" width="400"></a><br>ALARM CLOCK: four new faces, words, lamps, the day's sky and an hourglass</td>
+<td width="50%" valign="top"><a href="img/programs/desk.png"><img src="img/programs/desk.png" alt="DESK, icons on pages, after the Amiga's Workbench" width="400"></a><br>DESK, icons on pages, after the Amiga's Workbench</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><a href="img/programs/cbasic.png"><img src="img/programs/cbasic.png" alt="CBASIC: BASIC, compiled" width="400"></a><br>CBASIC: BASIC, compiled</td>
 <td width="50%" valign="top"><a href="img/programs/lissajous.png"><img src="img/programs/lissajous.png" alt="LISSAJOUS: each ball hums and plucks, on up to 24 voices" width="400"></a><br>LISSAJOUS: each ball hums and plucks, on up to 24 voices</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/balls.png"><img src="img/programs/balls.png" alt="BALLS: inflate a ball, let it go, and hope that it does not burst" width="400"></a><br>BALLS: inflate a ball, let it go, and hope that it does not burst</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><a href="img/programs/lander.png"><img src="img/programs/lander.png" alt="LANDER, a game written in our FORTH" width="400"></a><br>LANDER, a game written in our FORTH</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/logo.png"><img src="img/programs/logo.png" alt="LOGO, a turtle language, written in FORTH too" width="400"></a><br>LOGO, a turtle language, written in FORTH too</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><a href="img/programs/prolog.png"><img src="img/programs/prolog.png" alt="PROLOG, the first program in CLAY64, our own language" width="400"></a><br>PROLOG, the first program in CLAY64, our own language</td>
-<td width="50%" valign="top"><a href="img/programs/languages.png"><img src="img/programs/languages.png" alt="LANGUAGES: all ten in a list" width="400"></a><br>LANGUAGES: all ten in a list</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="img/programs/languages.png"><img src="img/programs/languages.png" alt="LANGUAGES: all ten in a list" width="400"></a><br>LANGUAGES: all ten in a list</td>
 <td width="50%" valign="top"><a href="img/programs/kick64.png"><img src="img/programs/kick64.png" alt="KICK64, the boot cartridge: what every drive can start, one key each" width="400"></a><br>KICK64, the boot cartridge: what every drive can start, one key each</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="img/programs/sysinfo.png"><img src="img/programs/sysinfo.png" alt="SYSINFO has a fifth page, RUN64: where the system is installed" width="400"></a><br>SYSINFO has a fifth page, RUN64: where the system is installed</td>
 </tr>
 </table>
 
 ## 0.85 (2026-12-27)
 
-The lessons are complete, and icons arrive.
+The C64 as an instrument, and 40 lessons.
 
 <table>
 <tr>
 <td width="50%" valign="top"><a href="img/old/midiplay_staff-0.85.png"><img src="img/old/midiplay_staff-0.85.png" alt="MIDIPLAY shows the notes on staves where the oscilloscopes were" width="400"></a><br>MIDIPLAY shows the notes on staves where the oscilloscopes were</td>
-<td width="50%" valign="top"><a href="img/screens/clock-faces.png"><img src="img/screens/clock-faces.png" alt="ALARM CLOCK: four new faces, words, lamps, the day's sky and an hourglass" width="400"></a><br>ALARM CLOCK: four new faces, words, lamps, the day's sky and an hourglass</td>
-</tr>
-<tr>
-<td width="50%" valign="top"><a href="img/programs/desk.png"><img src="img/programs/desk.png" alt="DESK, icons on pages, after the Amiga's Workbench" width="400"></a><br>DESK, icons on pages, after the Amiga's Workbench</td>
 <td width="50%" valign="top"><a href="img/programs/cards.png"><img src="img/programs/cards.png" alt="CARDS: 40 music lessons as a game" width="400"></a><br>CARDS: 40 music lessons as a game</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/cbasic.png"><img src="img/programs/cbasic.png" alt="CBASIC: BASIC, compiled" width="400"></a><br>CBASIC: BASIC, compiled</td>
 <td width="50%" valign="top"><a href="img/programs/orgel.png"><img src="img/programs/orgel.png" alt="ORGEL: the C64 as a live instrument, with sequencer and drum machine" width="400"></a><br>ORGEL: the C64 as a live instrument, with sequencer and drum machine</td>
 </tr>
 </table>

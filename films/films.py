@@ -8,8 +8,8 @@ alone (nobody speaks over a sound that matters)."""
 
 RELEASE = "v0.86"               # the run64 in the films, for their names and texts
 
-TITLES = {'introduction': 'Sound apps for your C64'}
-ORDER = ['introduction']
+TITLES = {'introduction': 'Sound apps for your C64', 'whats-new': 'What is new in 0.86'}
+ORDER = ['introduction', 'whats-new']
 
 FILMS = {'introduction': [
     ('TU', 52, 58.6, ['i1'], {'vol': .5}),
@@ -45,7 +45,32 @@ FILMS = {'introduction': [
     ('LD', 39.4, 45, [], {'vol': 1}),
     ('AJ', 42, 48.5, ['i17']),
     ('TU', 60, 66.8, ['i18']),
-    ('LI', 54, 59, ['i19'])]}
+    ('LI', 54, 59, ['i19'])],
+
+    'whats-new': [
+    ('TU', 56, 64.5, ['n1'], {'vol': .5}),
+    ('DP', 50.1, 50.9, ['n2'], {'fast': .13}),
+    ('DP', 50.9, 59.8, [], {'vol': 3.2}),
+    ('DP', 59.8, 64, [('n3', .1)], {'vol': .4}),               # B at 60, 64; A at 68
+    ('DP', 64, 73, [], {'vol': 3}),
+    ('LS', 51.1, 56, ['n4'], {'vol': .25}),
+    ('LS', 56, 67, [], {'vol': 1.1}),
+    ('BA', 51.6, 52.8, ['n5'], {'fast': .18}),
+    ('BA', 52.8, 68.4, [], {'vol': 3}),
+    ('CF', 52.1, 60.5, ['n6']),
+    ('DE', 50.1, 60, ['n7'], {'fast': 1.9}),
+    ('PR', 65.7, 75, ['n8']),
+    ('SN', 65.1, 74),
+    ('LG', 50.2, 52.8, ['n9'], {'fast': .42}),
+    ('MA', 66.1, 73),
+    ('BB', 17.5, 27, ['n10']),
+    ('CB', 66.1, 68),
+    ('CB', 68, 78, [('n11', .5)]),
+    ('LO', 65.1, 91, ['n12'], {'fast': 2}),
+    ('KI', 1.4, 8, ['n13']),
+    ('KI', 11, 14),
+    ('IN', 53.2, 55.7, ['n14'], {'fast': .38}),
+    ('LI', 53.5, 59, ['n15'])]}
 
 ABOUT = {
     'introduction': (
@@ -56,4 +81,11 @@ ABOUT = {
          (12, 'DRUM, a drum machine'), (14, 'MIDIPLAY plays MIDI files'), (16, 'KLING, sound effects'),
          (18, 'Forty music lessons'), (21, 'DESK, Bench and songs'), (25, 'Freeze a program, go on later'),
          (29, 'Ten programming languages'), (32, 'Free, with all its source')]),
+    'whats-new': (
+        "What is new in version 0.86 of run64, a small system for the Commodore 64 made around its SID chip: a drum "
+        "machine, demos that sing, new clocks, a desktop of icons, four new languages, LOGO's turtle, a boot cartridge "
+        "and an installer that puts it all in one folder.",
+        [(0, 'New in 0.86'), (1, 'DRUM, a drum machine'), (5, 'LISSAJOUS and BALLS'), (9, 'New clocks, and a desktop'),
+         (11, 'PROLOG, SNOBOL, an assembler'), (15, 'BASIC and CBASIC side by side'), (18, 'LOGO'),
+         (19, 'The cartridge and the installer')]),
 }

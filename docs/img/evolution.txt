@@ -9,6 +9,9 @@ harmonix | HARMONIX, a synthesizer of harmonics: 128 instruments, and drawbars w
 uilab_widgets | UILAB: the sound programs' controls on one page, to try and to hear
 deepnote | DEEPNOTE plays its piece on every SID found; the waveform is now chosen in the bar
 drum | DRUM: design the drums, then the beat
+@screens/clock-faces.png | ALARM CLOCK: four new faces, words, lamps, the day's sky and an hourglass
+desk | DESK, icons on pages, after the Amiga's Workbench
+cbasic | CBASIC: BASIC, compiled
 lissajous | LISSAJOUS: each ball hums and plucks, on up to 24 voices
 balls | BALLS: inflate a ball, let it go, and hope that it does not burst
 lander | LANDER, a game written in our FORTH
@@ -18,12 +21,9 @@ languages | LANGUAGES: all ten in a list
 kick64 | KICK64, the boot cartridge: what every drive can start, one key each
 sysinfo | SYSINFO has a fifth page, RUN64: where the system is installed
 
-= 0.85 The lessons are complete, and icons arrive.
+= 0.85 The C64 as an instrument, and 40 lessons.
 midiplay_staff | MIDIPLAY shows the notes on staves where the oscilloscopes were
-@screens/clock-faces.png | ALARM CLOCK: four new faces, words, lamps, the day's sky and an hourglass
-desk | DESK, icons on pages, after the Amiga's Workbench
 cards | CARDS: 40 music lessons as a game
-cbasic | CBASIC: BASIC, compiled
 orgel | ORGEL: the C64 as a live instrument, with sequencer and drum machine
 
 = 0.84 MIDIPLAY's pictures for the music, tried and later replaced by staves.

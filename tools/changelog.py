@@ -28,8 +28,16 @@ def main():
     out = '## Changelog\n\nThe last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANGELOG.md).\n'
     for part in log.split('\n## ')[1:1 + LAST]:
         title, body = part.split('\n', 1)
-        out += '\n### ' + title + '\n\n'
-        out += '\n'.join(headline('- ' + e) for e in re.split(r'(?:^|\n)- ', body)[1:]) + '\n'
+        out += '\n### ' + title + '\n'
+        if not re.search(r'^### ', body, re.M):
+            out += '\n'
+        for g in re.split(r'(?:^|\n)### ', '\n' + body):   # by component, where the release is
+            name, _, es = g.partition('\n')
+            if name:
+                out += '\n**' + name + '**\n\n'
+            es = re.split(r'(?:^|\n)- ', es)[1:]
+            if es:
+                out += '\n'.join(headline('- ' + e) for e in es) + '\n'
     path = os.path.join(ROOT, 'README.md')
     s = open(path).read()
     i = s.index('## Changelog\n')
