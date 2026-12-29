@@ -7,8 +7,11 @@
 ; an REU: it sets HOME, goes to the folder (CD//, CD:RUN64) and runs the
 ; file it names there (BOOT64: RUN64; a file RUN64 cannot be beside a
 ; folder RUN64), over itself, as RUN64 runs a shell. KEEP is
-; left as it is, so a shell knows it is back from its program. The file or
-; the folder not there: said, with the drive's answer, then READY.
+; left as it is, so a shell knows it is back from its program.
+; Started from the Ultimate's menu, FA is not the drive the file is on (it
+; stays 8): the folder or the file not on FA's drive, 11, 10, 9 and 8 are
+; tried, and FA's again; not there either: said, with that drive's answer,
+; then READY.
 ; ===========================================================================
 
         .include "sys.inc"
@@ -41,6 +44,10 @@ go:     cld
         bcs :+
         lda #8
 :       sta drive
+        sta first
+        lda #12                 ; (after FA's: 11 to 8)
+        sta try
+@try:   lda drive
         jsr hm_set
         lda #0                  ; the command channel, kept open
         jsr SETNAM
@@ -115,7 +122,21 @@ go:     cld
         txs
         jmp l_run
 
-@no:    ldx #0                  ; NO UBENCH IN //RUN64/: and the answer
+@no:    lda #15
+        jsr CLOSE
+        ldx try
+        beq @say
+        dex                     ; the next drive; after 8 FA's again, and
+        cpx #8                  ;  its answer is the one said
+        bcs :+
+        ldx #0
+:       stx try
+        txa
+        bne :+
+        lda first
+:       sta drive
+        jmp @try
+@say:   ldx #0                  ; NO UBENCH IN //RUN64/: and the answer
         jsr px
         ldy #0
 :       lda ho_name,y
@@ -138,14 +159,13 @@ go:     cld
         iny
         cmp #13
         bne :-
-        lda #15
-        jmp CLOSE
+        rts
 
 ; send: X bytes of cd to the drive, its answer (answer)
 send:   stx n
         ldx #15
         jsr CHKOUT
-        bcs answer
+        bcs nodev
         ldy #0
 :       lda cd,y
         jsr CHROUT
@@ -156,6 +176,7 @@ send:   stx n
 ; answer: the drive's to BUF, its CR last; carry set: not 00-19
 answer: ldx #15
         jsr CHKIN
+        bcs nodev
         ldy #0
 :       jsr CHRIN
         sta BUF,y
@@ -171,6 +192,11 @@ answer: ldx #15
         jsr CLRCHN
         lda BUF
         cmp #'2'
+        rts
+nodev:  jsr CLRCHN              ; no such drive (CHRIN would wait for a key)
+        lda #13
+        sta BUF
+        sec
         rts
 
 ; px: the text at t+X, to its 0 (X after it)
@@ -188,5 +214,7 @@ cd:     .byte "CD//"
 
         .segment "BSS"
 drive:  .res 1
+first:  .res 1                  ; FA's
+try:    .res 1                  ; the drive tried now; 0: FA's, the last time
 n:      .res 1
 py:     .res 1

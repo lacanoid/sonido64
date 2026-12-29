@@ -8,6 +8,8 @@ By release, newest first. The README shows the last three as headlines, written 
 - **UILAB 0.30** (the user): WIDGETS (W, or its button on CONTROLS): the controls the sound programs use on one page, with a sound: slider with a knob, waves two ways, a number, drawbars, voices, PLAY, picking with the hand.
 - **[EVOLUTION.md](EVOLUTION.md)** (the user): how the programs looked, from the first day to now, with dates and a comment each. Old pictures are kept in `docs/img/old/`; `make screenshots` keeps one before it takes a new one in a later release.
 - **Fixed**: Bench's bottom line wrote `FILESXDOS` for a long count of files: `FILES` is left out when no space is left after it.
+- **Fixed**: BALLS' CLEAR left the balls on the screen until the next one (`common/spritemux.inc`: no sprites at all did not turn the last ones off).
+- **Fixed**: BOOT64, UBENCH and CLI in the root, started from the Ultimate's menu, said `NO RUN64 IN //RUN64/`, `30,SYNTAX ERROR`: the C64 then takes drive 8 for the file's. They now look on drives 11 to 8 when the folder is not on that one ([docs/INSTALL.md](INSTALL.md)).
 - **Fixed**: CARDS' lessons page (F5) left out the last lesson, SKETCHPAD, and kept 40 scores for 41 lessons.
 - ALJABR64 and CLI had the same letter in KEEP, so ALJABR64 could take CLI's mark for its own (started from BASIC after CLI). It is `J` now ([SHELL.md](SHELL.md)).
 - **The documentation checked against the programs**: about 60 pages corrected (versions, sizes, keys, addresses, what is built and what is not).

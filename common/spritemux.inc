@@ -255,6 +255,8 @@ mx_assign:
         bpl :-
         lda mux_n
         bne @next
+        ldx mux_bk              ; none: the last ones off
+        sta mux_en,x
         rts
 @next:  ldx ma_i
         ldy mux_ord,x
