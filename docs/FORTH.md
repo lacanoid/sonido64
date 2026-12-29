@@ -209,6 +209,42 @@ A turtle Logo after Commodore's, C64 only; its commands: [README](../languages/f
 - **Machine code** (`logo.asm`, 2.4 KB at $C2C0, over the variables): the split screen by a raster interrupt, which also hides RUN/STOP from FORTH; the lines, the turtle turned, the editor.
 - **The turtle** is one portrait of 16 by 16 dots in the source, turned by the sine table to one of 24 directions the first time it is needed. Places are in 1/64 dot.
 
+## Compiled files: INCLUDE once, then LOAD (designed, for after 0.86)
+
+The user (2026-12-29): "forth might make use of loadable modules, already compiled forth, which is just loaded from disk. these could be used by include and such to speed up the compile"; "can't move as such, but this might not be really needed. include should check and produce appropriate compiled files." Not built. Before RASTER.FTH, which is then such a file.
+
+`INCLUDE LANDER` compiles as now and leaves **`LANDER.FTC`** beside the source: the words as they lie in memory, headers too. The next `INCLUDE LANDER` finds it, sees that it fits and loads it: one LOAD for LANDER's minute and a half at 1 MHz. Nothing to type, nothing to know; `FORGET`, `SEE`, `MAKE` see no difference.
+
+**Nothing moves.** A compiled file is good only for the place it was made at. That is the usual case: the same program includes the same files in the same order, from an empty dictionary. Elsewhere it does not fit, and INCLUDE compiles and writes it anew.
+
+**A slice of `SAVE-SYSTEM`**: that saves $0801 to `HERE`, this only what one INCLUDE added, by the same code. (MAKE's files will not do: they have no headers, so no new code can use their words.) New are the checks, the LOAD to `HERE` and the last line.
+
+**Does it fit?** All of these, else the source:
+
+| Checked | Because |
+| --- | --- |
+| FORTH's build | the built-in words' addresses are in the code |
+| `HERE` | nothing moves |
+| the words there already: a sum over their headers, names and addresses, and the constants' values | the code calls them; not their variables, which change as programs run |
+| the source's size, in blocks | edited since. One directory request, `$:LANDER.FT*`, gives both files and their sizes |
+
+- **An edit that keeps the size** is not seen by its blocks (the drives' dates cannot be relied on). FORTH's own `SAVE` scratches the `.FTC`, so only another editor can do it. `INCLUDE NAME /N` compiles anyway.
+- **The checks' bytes are at the file's end**: it is loaded straight to `HERE`, then looked at; `HERE` and the newest word are set only when all is right. A file that does not fit costs its LOAD, no more.
+
+**The last line is run, not kept.** Programs end with the line that starts them (`SKETCH`, `TURBO LANDER`). So the file is written just before the last line, while the variables still have their first values, with that line as text; loading it runs the line. If the last line ends a definition, the file is written after it.
+
+**What a file does while it is read** (`.(`, a colour set) in the lines before is not done again. What it puts into the dictionary is kept (tables, `CREATE`, names' lists). Written only when it can be right: not if the lines leave something on the stack or change `BASE`. A file that must be read each time says so: `NO-FTC` in it.
+
+**When nothing is written**, without a word: the source took less than about 5 seconds; the disk is full or protected; an error in it; it has `INCLUDE` in it (CAVE, LOGO: their parts have files of their own, so an edited part is seen).
+
+**FORTH128** has other addresses: `.FT8`, or the two would write over each other's. **Bench** shows both as compiled files, not to be opened.
+
+**Where the room is**: the file is about as large as the source (LANDER 16.9 KB for 14.7). It is loaded where the words go; the free memory is checked first, by its blocks. With the editor's source in memory as now.
+
+**Tried** (the simulator, 2026-12-29): LANDER, LOGO-TURTLE and JUKEBOX compiled at four places each differ only in addresses (933, 317, 77 of them), and moving those gives the same bytes as compiling there. So a file that moves is possible later, with a list of its addresses, if one place turns out too narrow.
+
+**In order**: 1. writing and checking, in the simulator: every example the same with and without its file; 2. the times, on a 1541, JiffyDOS and the U64; 3. RASTER.FTH.
+
 ## Display lists: RASTER.FTH (designed, for after 0.86)
 
 The user (2026-12-29): FORTH could have [RASTER](RASTER.md) and "a nice safe way to switch display lists", "perhaps as a library of sorts". Not built. C64 first.
@@ -256,7 +292,7 @@ The hook is an address in FORTH, called by `abort`, `FORGET`, `RUN`, RESTORE and
 - Asked for after `SHOW`, they would stand in front of the driver and run at every line of the list. So `SHOW` calls `fwon` first; the driver then finds them behind it, once a frame.
 - On PAL `fw_irq` leaves every sixth interrupt out (60 a second to 50). With a list there are 50 already: it must not, or the sound is a sixth slow. `TIME` counts frames then, 50 a second.
 
-**How the driver gets in**: a tool makes RASTER.FTH from `raster.inc`: its bytes as rows of hex, and where its own addresses are, so the file puts it wherever `HERE` is. MAKE compiles again ([above](#as-built-step-5-forth-005)), so that works in a made program too. To find out first: 2 bytes of zero page for the driver's list ($FB-$FE are taken by rt.asm), whether MAKE keeps the driver when only `SHOW` is reached, and how long `INCLUDE` takes.
+**How the driver gets in**: a tool makes RASTER.FTH from `raster.inc`: its bytes as rows of hex, and where its own addresses are, so the file puts it wherever `HERE` is. Slow to read once; then its [compiled file](#compiled-files-include-once-then-load-designed-for-after-086) is loaded. MAKE compiles again ([above](#as-built-step-5-forth-005)), so that works in a made program too. To find out first: 2 bytes of zero page for the driver's list ($FB-$FE are taken by rt.asm), whether MAKE keeps the driver when only `SHOW` is reached, and how long `INCLUDE` takes.
 
 **LOGO: the screen dragged** (the user, 2026-12-29: "logo could be lovely with draggable screen"). Its text is a screen in front of the picture; its top edge goes up and down, by the mouse or the keys. This is what the library's `SPLIT` has to be able to do, so it is designed first.
 
