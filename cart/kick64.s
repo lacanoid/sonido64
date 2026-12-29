@@ -1384,6 +1384,8 @@ draw:   lda #COL_FRAME
         lda #COL_INK
         sta PF_BG
         jsr clear
+        lda #0
+        sta cd_was
         ldx #R_MACH             ; the machine
         jsr label
         jsr m_name
@@ -1885,41 +1887,44 @@ fresh_cols:
 
 .endif
 
-; cd_show: the countdown, in tenths of a second; or waiting for the drive
+; cd_show: the countdown, in whole seconds; or waiting for the drive. Drawn
+; only when it is not what the row shows already (cd_was): it flashed (the
+; user, 2026-12-29: "take it easy")
 cd_show:
-        jsr mrow
 .ifdef C128
         lda plan
         bne :+
+        jsr seldrv              ; (8-11: cd_was)
+        jsr cd_new
+        beq cd_r
         T t_waitd
         jsr pt
-        jsr seldrv
+        lda drive
         jmp pdec
 :
 .endif
+        lda el                  ; (el < CD_TIME)
+        cmp #CD_TIME/2
+        lda #'2'
+        bcc :+
+        lda #'1'
+:       jsr cd_new
+        beq cd_r
         lda #<t_cd
         ldy #>t_cd
         jsr pstr
-        lda #CD_TIME            ; the jiffies left / 6: tenths
-        sec
-        sbc el
-        ldx #0
-:       cmp #6
-        bcc :+
-        sbc #6
-        inx
-        bne :-
-:       txa
-        jsr div10
-        pha
-        txa
-        ora #'0'
-        jsr pchr
-        lda #'.'
-        jsr pchr
-        pla
-        ora #'0'
+        lda cd_was
         jmp pchr
+; cd_new: A = what the row is to show: Z set when it does; else the row
+; cleared for it
+cd_new: cmp cd_was
+        beq cd_r
+        pha
+        jsr mrow
+        pla
+        sta cd_was
+cd_r:   rts
+        .assert CD_TIME = 120, error, "cd_show: 2 seconds"
 
 .ifdef C128
 ; cd_stop: no countdown: RETURN boots
@@ -1972,7 +1977,9 @@ t_notthere:
 
 ; mrow: the message's row cleared, in its colour (mrowc: A)
 mrow:   lda #COL_EDIT
-mrowc:  ldx #R_MSG
+mrowc:  ldx #0                  ; (another text: cd_show's is gone)
+        stx cd_was
+        ldx #R_MSG
         jmp row
 
 ; at: zp_c, zp_d to row X (X * 40: * 8 and * 32), col = Y (X kept)
@@ -2595,6 +2602,8 @@ col:    .res 1
 colr:   .res 1
 colb:   .res 1
 cd_on:  .res 1
+cd_was: .res 1                  ; cd_show's in the message's row: its digit, the
+                                ;  drive waited for, or 0: another text
 t0:     .res 2
 el:     .res 2
 tprobe: .res 1

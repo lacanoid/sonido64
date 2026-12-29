@@ -783,7 +783,9 @@ cd_run: jsr pending
         lda el
         cmp #<CD_WAIT
         bcs @stop
-@w:     jsr mrow
+@w:     jsr seldrv              ; (8-11; drawn once, as cd_show)
+        jsr cd_new
+        beq @r
         lda #<t_waitn
         ldy #>t_waitn
         jsr pstr

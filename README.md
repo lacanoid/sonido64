@@ -161,6 +161,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - INSTALLER updates
 - INSTALLER 0.03 puts the programs in folders
 - Fixed: BOOT64, UBENCH and CLI in the root, started from the Ultimate's menu, said `NO RUN64 IN //RUN64/`, `30,SYNTAX ERROR`: the C64 then takes drive 8 for the file's
+- KICK64 and KICK128: a calm countdown
 - KICK64 starts run64 by itself when it finds it
 - KICK64 0.08: a menu, one key each
 
