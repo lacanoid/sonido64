@@ -91,13 +91,31 @@ In a program file, `CLI.APP` (built: CLI), a line a command, each starting with 
 
 A word that does not fit (a letter for `N`) stops the command with `?TYPE  %1` and runs nothing, so a program is never given a bad number. `%` (everything) stays as typed. The number reading is the base conversion's own code, so the two come together. (A program's own typed arguments, its template, are built: `common/args.inc`, [SHELL.md](SHELL.md#arguments).)
 
-There is no command for defining commands. It is a resource file ([RESOURCES.md](RESOURCES.md#the-line-format-remx)): numbered REMX lines (`10 REMX DIR $%` as `LIST` shows it: the REM token, X and a space, then the text, not tokenized) after line `0 PRINT"RUN64 RESOURCE":END`, so it loads fast, `RUN` says what it is, and it is changed in BASIC's own editor (`LOAD"CLI.APP",8`, `LIST`, a line typed over, the old file scratched, `SAVE`) or in txed64's BASIC mode.
+### ALIAS
+
+`cmds/alias.s` (0.01, release 0.86; the user: "add (external) cli command alias to set and show cli defined commands, possibly load or merge another set"), as AmigaDOS's:
+
+| Typed | Does |
+| --- | --- |
+| `ALIAS` | the commands, a line each; SPACE pauses |
+| `ALIAS NAME` | that one, else those that start so |
+| `ALIAS NAME WHAT`, `NAME=WHAT` | set: `ALIAS LS $%`. In place of the old one, or at the end |
+| `ALIAS /D NAME` | taken out |
+| `ALIAS /M FILE` | FILE's commands merged in, over the same names |
+| `ALIAS /L FILE` | FILE's commands instead of these; without FILE, CLI's own again |
+| `ALIAS /S FILE` | the file as it is now saved as FILE; not over one that is there |
+
+- **The switch comes first**: what a command runs may end with one of its own (`/M`).
+- **FILE** is a resource file as `CLI.APP` (`.APP` added), on the current drive (`9:NAME` another), else where `CLI.APP` is. Only its command lines are taken.
+- **`CLI.APP`** is CLI's own, on its drive or in home. Its other lines (notes, title, letters) stay. It is written as `CLI.NEW`; when that went well the old one is scratched and the new one renamed, so a full or protected disk loses nothing. No `CLI.APP`: one is made from CLI's own set. CLI reads it when ALIAS ends, so a change works at once; CLI128 has the same file.
+- **Limits**: 4.5 KB (CLI's batch files load at $4000 now, not $3400), a name of 16 characters, no `;` in a line (CLI ends the command there).
+- By hand too: `LOAD"CLI.APP",8`, `LIST` shows `10 REMX DIR $%`; change it, scratch the old file, `SAVE`; or txed64's BASIC mode.
 
 Where the definitions are kept between programs (imon is loaded again after each one, and reading the file from a 1541 every time is slow): by the core, in the REU or under BASIC's ROM ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)). To settle.
 
 ## Command sets
 
-The names a user types are a matter of habit, so a definitions file can make imon feel like another system's shell. A set is one program file as `CLI.APP`; a few small programs (PIP, ASSIGN, INFO) serve every set. Only the AmigaDOS set ships; others (`CPM`, ...) would be files of the same kind, the one in use copied to `CLI.APP` (or named by a setting: to settle).
+The names a user types are a matter of habit, so a definitions file can make imon feel like another system's shell. A set is one program file as `CLI.APP`; a few small programs (PIP, ASSIGN, INFO) serve every set. Only the AmigaDOS set ships; others (`CPM`, ...) would be files of the same kind, the one in use copied to `CLI.APP`, or loaded with `ALIAS /L CPM`.
 
 The full comparison, with more commands and notes on each system: [CMDSETS.md](CMDSETS.md).
 
@@ -197,7 +215,7 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 1. **In CLI's own copy in the REU** (with xdos64 and an REU): `bst` lies after `prev` (the `!` line), in the part `rx_keep` keeps before each program, so it comes back with CLI. No byte of the core: the core has none to spare (CORE's exchange area is full to `XSIG`, the nucleus has 4 + 5 bytes).
 2. **At `MEM_BATKEEP`, $DFA7-$DFFF**, in the RAM under the I/O (89 bytes; read and written with interrupts off, all RAM in), always: `bst`'s copy and the last program's line (33 bytes, for `NAME.BAT` when `NAME` was not there). Not page 2: SCREEN's stub and the pointer's picture are there ([MEMORY.md](MEMORY.md#page-2)). A program that writes the RAM under the I/O spoils it: then, without an REU, CLI says `-- BATCH LOST` and stops, never runs a wrong line. KEEP's `k_state+1` (CLI's own) says that a batch ran the program.
 
-**The file again**: CLI loads it whole at $3000 (LOAD, one call: the fast way, [SPEED.md](SPEED.md)), and walks its lines in memory as `CLI.APP`'s, the next line's place (2 bytes) and number kept as a seek between lines. After each program it is loaded again from the disk, REU or not, so a batch edited meanwhile (txed64 on it, a copy over it) goes on as it is now: the first line with a higher number than the one run last, read from the start (no seek after a load: the place may be another line now). No drive seek: CBM DOS's `P` is for REL files only, and the whole file is one LOAD.
+**The file again**: CLI loads it whole at $4000 (LOAD, one call: the fast way, [SPEED.md](SPEED.md)), and walks its lines in memory as `CLI.APP`'s, the next line's place (2 bytes) and number kept as a seek between lines. After each program it is loaded again from the disk, REU or not, so a batch edited meanwhile (txed64 on it, a copy over it) goes on as it is now: the first line with a higher number than the one run last, read from the start (no seek after a load: the place may be another line now). No drive seek: CBM DOS's `P` is for REL files only, and the whole file is one LOAD.
 
 **What it cost**: 972 bytes in CLI; nothing in the core or KEEP but CLI's own `k_state+1`.
 

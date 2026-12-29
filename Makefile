@@ -118,7 +118,7 @@ all: $(APPS64_PRG)   # (on no disk since the .d64 was dropped; still made)
 # OLD_TOOLS=1: the test tools no longer needed too (U64PROBE, ULTSPEED), on
 # the diagnostics disk
 OLD_TOOLS ?= 0
-CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(if $(filter 1,$(OLD_TOOLS)),$(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg) $(BUILD)/netspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/boot.prg $(BUILD)/mount.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
+CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD)/boxes.prg $(BUILD)/uilab.prg $(BUILD)/planets.prg $(BUILD)/lissajous.prg $(BUILD)/balls.prg $(BUILD)/keycaps.prg $(BUILD)/puzzle.prg $(BUILD)/midiplay.prg $(BUILD)/klang.prg $(BUILD)/checklist.prg $(BUILD)/read.prg $(BUILD)/ishowspeed.prg $(BUILD)/sysinfo.prg $(BUILD)/fbline.prg $(BUILD)/raster.prg $(BUILD)/run64.prg $(BUILD)/prefs.prg $(BUILD)/calc.prg $(BUILD)/updatedb.prg $(BUILD)/getinfo.prg $(BUILD)/pip.prg $(BUILD)/dup.prg $(BUILD)/regex.prg $(BUILD)/screen.prg $(BUILD)/scrtest.prg $(BUILD)/deepnote.prg $(BUILD)/palette.prg $(BUILD)/netutil.prg $(if $(filter 1,$(OLD_TOOLS)),$(BUILD)/u64probe.prg $(BUILD)/ultspeed.prg) $(BUILD)/netspeed.prg $(BUILD)/clip.prg $(BUILD)/assign.prg $(BUILD)/alias.prg $(BUILD)/boot.prg $(BUILD)/mount.prg $(BUILD)/patch64.prg $(BUILD)/cedit.prg $(BUILD)/diskutil.prg $(BUILD)/tasks.prg $(BUILD)/cards.prg $(BUILD)/orgel.prg $(BUILD)/harmonic.prg $(BUILD)/drum.prg $(BUILD)/home64.prg $(BUILD)/installer.prg $(BUILD)/desk.prg
 
 # xdos64, the core for a start (xdos/)
 XD_PRG = $(BUILD)/xdos64.prg
@@ -507,11 +507,12 @@ $(BUILD)/ishowspeed.o: $(FONTS)
 $(BUILD)/ishowspeed.o: $(BUILD)/speedknown.inc     # (what is known: docs/SPEED.md)
 $(BUILD)/speedknown.inc: tools/speedknown.py tools/speedchart.py | $(BUILD)
 	python3 tools/speedknown.py $@
-$(BUILD)/sysinfo.o: $(FONTS)
+$(BUILD)/sysinfo.o: $(FONTS) $(BUILD)/release.inc
 $(BUILD)/palette.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 $(BUILD)/regex.o: $(FONTS)
 $(BUILD)/netutil.o: $(FONTS)
+$(BUILD)/alias.o: $(BUILD)/amon_info.inc    # (CLI's own commands)
 # DISK UTILITY (docs/DISKUTIL.md): DEV=1 builds its PROBE (drvprobe.inc),
 # DU_PROFILE=0 leaves PROFILE out
 DU_PROFILE ?= 1

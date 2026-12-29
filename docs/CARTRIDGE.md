@@ -32,7 +32,8 @@ Also before the program: STATUS 0 (the probes of absent drives leave 128). Left 
 | Key | |
 | --- | --- |
 | RETURN, SPACE | boot now (after an error: try again) |
-| 8 9 0 1, F1 F3 F5 F7 | drive 8, 9, 10, 11 (the countdown stops) |
+| 8 9 0 | KICK64: the floppy in drive 8, 9, 10 started ([the menu](#the-menu)); else, and KICK128's 8 9 0 1, as the next line |
+| F1 F3 F5 F7 | drive 8, 9, 10, 11 chosen (the countdown stops) |
 | D | the drive's programs (PRG), cursor keys, RETURN loads and RUNs one (`,1`), RUN/STOP back |
 | I | INFO from the drive |
 | B, RUN/STOP | plain BASIC |
@@ -46,7 +47,7 @@ Also before the program: STATUS 0 (the probes of absent drives leave 128). Left 
 **The REU's EBR**, rows 17-21, read only (`common/reulist.inc`, `common/reufree.inc`, the EBR's copy at $C900): `EBR  XDOS 25K, 444K FREE` (or `NO XDOS PARTITION, ...`; `NONE` on a fresh REU), then the blocks kept, two a row, `CACHE 21K  FX 2K` (the name cut to 9). No REU: no row. Not on KICK128's C128 screen (its C64 MODE has it).
 
 <a id="the-menu"></a>
-**The menu** (0.86, `cart/kickmenu.inc`; the user, 2026-12-29: "kick should present a nice menu of choices to boot, so i can do it with one key", "like different OSs and stuff", "could actually be also read from some file(s) somewhere"). Every drive there is looked at once, the chosen one first, and what it can start becomes a line, **1 to 7: that line at once**. Cursor and RETURN too, or a click. The lit line is the chosen drive's first; after 2 seconds it starts by itself. Nothing on that drive: the menu waits.
+**The menu** (0.86, `cart/kickmenu.inc`; the user, 2026-12-29: "kick should present a nice menu of choices to boot, so i can do it with one key", "like different OSs and stuff", "could actually be also read from some file(s) somewhere"). Every drive there is looked at once, the chosen one first, and what it can start becomes a line, **1 to 7: that line at once**. Cursor and RETURN too, or a click. **8 9 0**: the disk in floppy drive 8, 9 or 10, at once: its line shows that key instead of its number (which works too); drive 11's keeps its number, 1 being the first line's. **The lit line is run64 when it was found** (the user), on any drive: installed first, then a run64 disk, then a file RUN64; else the chosen drive's first. After 2 seconds it starts by itself. Nothing to light: the menu waits.
 
 - **Lines, in this order on a drive**: `KICK.MNU`'s; `RUN64 DISK` (its boot sector: RUN64's work done here, `common/runboot.inc`; nothing else is looked for then); `RUN64 INSTALLED` (`BOOT64`); a C128 boot block's program, by name; `RUN64`; `C64 OS`; `GEOS` (as `LOAD"GEOS",8,1`); with none of these `THE FIRST PROGRAM`. Numbers do not change while drives are still being looked at.
 - **Your own lines**: a text file `KICK.MNU` at the root of a drive with folders, the first found:
@@ -56,7 +57,7 @@ Also before the program: STATUS 0 (the probes of absent drives leave 128). Left 
       THE ASSEMBLER=TASM,8,1
 
   `TEXT=FILE`, then the drive and the `,1` if needed, as after LOAD. A PC's or Mac's text is fine.
-- **The drives**, two by two: the type (`common/drive_id.inc`) and below it the disk's label, or `NO DISK`. Keys 8 9 0 and F7 (11), or F1 F3 F5 F7: that drive chosen and looked at again. E: the REU's blocks (they were always shown before).
+- **The drives**, two by two: the type (`common/drive_id.inc`) and below it the disk's label, or `NO DISK`. F1 F3 F5 F7 (8 9 0 too, where they start nothing), or a click: that drive chosen and looked at again, as after another disk is put in. E: the REU's blocks (they were always shown before).
 - **A file is only offered when it can be loaded**: it opens and its first byte comes. A drive with folders answers `00` for a folder's name too, so a folder `RUN64`, or a folder first in the directory, was offered, and LOAD said `?FILE NOT FOUND` (the user, 2026-12-29).
 - **An empty 1541 or 1571** is asked once, quietly: its retries set to one and the head's bump off (`$6A`), then `I0`; `21` or `74` is no disk. In VICE about a second, the motor on, the head not moved; before, two rounds of bumps. A disk whose label track cannot be read at all looks the same: its drive's key asks the usual way.
 

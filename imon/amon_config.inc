@@ -33,5 +33,5 @@ HIST = 1
 ; kept outside CLI (bst: in CLI's copy in the REU, and at MEM_BATKEEP)
 .ifndef C128
 BATCH = 1
-BAT_BUF = $3400
+BAT_BUF = $4000                 ; (CLI.APP 4.5 KB: ALIAS, cmds/alias.s)
 .endif

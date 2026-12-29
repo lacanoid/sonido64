@@ -68,6 +68,8 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 
 `NAME:FILE` resolves through a table in the core, set by ASSIGN: `M:FILE` with M = `10//MUSIC/` opens `//MUSIC/:FILE` on drive 10. A name without `:` is the current drive, as before. How it is built: [As built (0.83): step 4](#as-built-083-step-4).
 
+![M:BACH.MID: from a short name to the file, by two assigns](img/diagrams/assign_path.svg)
+
 ## As built (0.83): step 4
 
 - **The table**: a page of XDOS's partition in the REU (`RX_AS`), so it lasts through programs, XDOS64 put again and a reset ([XDOS.md](XDOS.md#assigns)). Its entries: [below](#as-built-086-the-table). No REU: no assigns (the user's "no REU: essentials only").

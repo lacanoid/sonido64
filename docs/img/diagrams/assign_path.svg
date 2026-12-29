@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="430" viewBox="0 0 820 430" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="820" height="430" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">M:BACH.MID: from a short name to the file</text>
+<text x="20.0" y="56.0" font-size="12" text-anchor="start" fill="#555">you, or a program, say</text>
+<rect x="20.0" y="66.0" width="200.0" height="44.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="120.0" y="92.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">M:BACH.MID</text>
+<text x="300.0" y="56.0" font-size="12" text-anchor="start" fill="#555">the table, in the REU (ASSIGN shows and sets it)</text>
+<rect x="300.0" y="66.0" width="50.0" height="30.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="325.0" y="86.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">R:</text>
+<rect x="350.0" y="66.0" width="210.0" height="30.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="360.0" y="86.0" font-size="13" text-anchor="start" fill="#352879">10 //RUN64/MAIN.D81/</text>
+<text x="572.0" y="86.0" font-size="12" text-anchor="start" fill="#555">a folder, or a disk image</text>
+<rect x="300.0" y="96.0" width="50.0" height="30.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="325.0" y="116.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">M:</text>
+<rect x="350.0" y="96.0" width="210.0" height="30.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="360.0" y="116.0" font-size="13" text-anchor="start" fill="#352879">R:MUSIC/</text>
+<text x="572.0" y="116.0" font-size="12" text-anchor="start" fill="#555">in what R: is</text>
+<rect x="300.0" y="126.0" width="50.0" height="30.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="325.0" y="146.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">C:</text>
+<rect x="350.0" y="126.0" width="210.0" height="30.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="360.0" y="146.0" font-size="13" text-anchor="start" fill="#352879">10 //RUN64/C/</text>
+<text x="572.0" y="146.0" font-size="12" text-anchor="start" fill="#555"></text>
+<rect x="300.0" y="156.0" width="50.0" height="30.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="325.0" y="176.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">+</text>
+<rect x="350.0" y="156.0" width="210.0" height="30.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="360.0" y="176.0" font-size="13" text-anchor="start" fill="#352879">9 //</text>
+<text x="572.0" y="176.0" font-size="12" text-anchor="start" fill="#555">one more place for C:</text>
+<polyline points="220.0,88.0 300.0,110.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="20.0" y="226.0" width="780.0" height="44.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="410.0" y="252.9" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">10  //RUN64/MAIN.D81/MUSIC/:BACH.MID</text>
+<polyline points="120.0,110.0 120.0,226.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="130.0" y="206.0" font-size="12" text-anchor="start" fill="#555">M: put in, then R:</text>
+<rect x="20.0" y="306.0" width="180.0" height="50.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="110.0" y="327.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">drive 10</text>
+<text x="110.0" y="344.1" font-size="13" text-anchor="middle" fill="#444">R: says which</text>
+<polyline points="110.0,270.0 110.0,306.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="220.0" y="306.0" width="180.0" height="50.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="310.0" y="327.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">//RUN64/</text>
+<text x="310.0" y="344.1" font-size="13" text-anchor="middle" fill="#444">its folder</text>
+<polyline points="310.0,270.0 310.0,306.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="420.0" y="306.0" width="180.0" height="50.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="510.0" y="327.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">MAIN.D81/</text>
+<text x="510.0" y="344.1" font-size="13" text-anchor="middle" fill="#444">the image in it</text>
+<polyline points="510.0,270.0 510.0,306.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="620.0" y="306.0" width="180.0" height="50.0" rx="4" fill="#f6d6d6" stroke="#352879" stroke-width="1.2"/>
+<text x="710.0" y="327.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">MUSIC/:BACH.MID</text>
+<text x="710.0" y="344.1" font-size="13" text-anchor="middle" fill="#444">what M: and you add</text>
+<polyline points="710.0,270.0 710.0,306.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="410.0" y="388.0" font-size="13" text-anchor="middle" fill="#352879">A new image, or another drive: change R: alone, and M: goes along.</text>
+<text x="410.0" y="412.0" font-size="12" text-anchor="middle" fill="#555">green: used here · orange: what the drive is asked for · red: its parts on the drive</text>
+</svg>

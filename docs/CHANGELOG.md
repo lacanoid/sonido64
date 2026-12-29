@@ -4,6 +4,11 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **ALIAS** (new, 0.01; the user): CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved. It changes `CLI.APP` safely and works at once ([COMMANDS.md](COMMANDS.md#alias)).
+- **KICK64 starts run64 by itself when it finds it** (the user), installed or on a disk, on any drive; **8, 9 and 0 start the floppy in that drive** ([CARTRIDGE.md](CARTRIDGE.md#the-menu)). KICK128's C64 mode too.
+- **CLI: `NAME ?` ends with `MORE WITH /?`** (the user): the template as before, and where the help page is.
+- **SYSINFO 0.15: a RUN64 tab** (the user): installed or from a disk, the drive and folder, the release, the assigns, CLI's commands ([SYSINFO.md](SYSINFO.md)).
+- **Four more diagrams**: from an assign to the file ([FILEAPI.md](FILEAPI.md#names-and-assigns)), how the languages run a program ([LANGUAGES.md](LANGUAGES.md)), suspending ([SUSPEND.md](SUSPEND.md)), the disks ([BUILD.md](BUILD.md)).
 - **New diagrams in the docs**: run64 in layers ([docs/README.md](README.md#the-core-its-parts)), the memory behind the ROMs ([MEMORY.md](MEMORY.md#named-areas)), a line typed in CLI ([CLI.md](CLI.md#cli)), from the source to the C64 ([BUILD.md](BUILD.md)).
 - **MORE in CLI and CLI128**: a text a screen at a time, back and forth, with the keys of unix's less, `/` to look for a text (`PIP NAME /M`, [PIP.md](PIP.md#more)). **HELP** shows its pages this way too, in the terminal; `READ` opens them in a window.
 - **INSTALLER updates** ([INSTALL.md](INSTALL.md#updating)): it shows the release on the disk and the one in the folder (`RUN64 0.85, OLDER`), asks `UPDATE 0.85 TO 0.86: 40 FILES?` and copies only the files that changed or are gone; going back to an older one and copying the same again are asked too.

@@ -117,8 +117,9 @@ nmi:    rti
 
         .segment "IMAGE"
 image:  .incbin "kick64.bin", 0, $2000
-MENU_N = $0C00                  ; (kick64.s: its second bank, at $6000)
-image2: .incbin "kick64.bin", $2000, MENU_N
+MENU_N = $0D00                  ; (kick64.s: its second bank, at $6000)
+MENU_B = $0C80                  ; (what of it is used: kickmenu.inc)
+image2: .incbin "kick64.bin", $2000, MENU_B
 
         .segment "VECS"         ; $BFFA (a 16 KB chip, mirrored)
         .word nmi, front, irq

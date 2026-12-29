@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="536" viewBox="0 0 820 536" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="820" height="536" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">The disks, and what each is for</text>
+<rect x="20.0" y="42.0" width="780.0" height="84.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="410.0" y="70.9" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">run64-main.d81: start here</text>
+<text x="410.0" y="88.9" font-size="14" text-anchor="middle" fill="#444">Bench, xdos64, CLI and the commands, DESK, INSTALLER, the help pages</text>
+<text x="410.0" y="106.9" font-size="14" text-anchor="middle" fill="#444">KLING, MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM, CARDS, TXED64, tools, demos</text>
+<rect x="20.0" y="146.0" width="250.0" height="84.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="145.0" y="175.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-midi.d81</text>
+<text x="145.0" y="192.6" font-size="13" text-anchor="middle" fill="#444">tunes: Bach, folk, romantic,</text>
+<text x="145.0" y="209.6" font-size="13" text-anchor="middle" fill="#444">electro; MIDIPLAY, KLANG</text>
+<rect x="285.0" y="146.0" width="250.0" height="84.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="410.0" y="175.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-lessons.d81</text>
+<text x="410.0" y="192.6" font-size="13" text-anchor="middle" fill="#444">the music course, 5 parts;</text>
+<text x="410.0" y="209.6" font-size="13" text-anchor="middle" fill="#444">CARDS, ORGEL, KLANG</text>
+<rect x="550.0" y="146.0" width="250.0" height="84.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="675.0" y="175.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-cli.d81</text>
+<text x="675.0" y="192.6" font-size="13" text-anchor="middle" fill="#444">starts in CLI: the commands,</text>
+<text x="675.0" y="209.6" font-size="13" text-anchor="middle" fill="#444">patches, PLANETS, RASTER</text>
+<rect x="20.0" y="246.0" width="250.0" height="84.0" rx="4" fill="#fffbe0" stroke="#352879" stroke-width="1.2"/>
+<text x="145.0" y="275.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-lang1.d81</text>
+<text x="145.0" y="292.6" font-size="13" text-anchor="middle" fill="#444">FORTRAN, COBOL, XBASE,</text>
+<text x="145.0" y="309.6" font-size="13" text-anchor="middle" fill="#444">CBASIC; for C128 mode too</text>
+<rect x="285.0" y="246.0" width="250.0" height="84.0" rx="4" fill="#fffbe0" stroke="#352879" stroke-width="1.2"/>
+<text x="410.0" y="275.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-lang2.d81</text>
+<text x="410.0" y="292.6" font-size="13" text-anchor="middle" fill="#444">APL, ALJABR64, FORTH, SNOBOL,</text>
+<text x="410.0" y="309.6" font-size="13" text-anchor="middle" fill="#444">PROLOG, MASM64; C128 too</text>
+<rect x="550.0" y="246.0" width="250.0" height="84.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="675.0" y="275.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-c128.d81</text>
+<text x="675.0" y="292.6" font-size="13" text-anchor="middle" fill="#444">starts in CLI128, C128 mode:</text>
+<text x="675.0" y="309.6" font-size="13" text-anchor="middle" fill="#444">VI128, five languages</text>
+<rect x="152.0" y="346.0" width="250.0" height="84.0" rx="4" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="277.0" y="375.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-plain.d64</text>
+<text x="277.0" y="392.6" font-size="13" text-anchor="middle" fill="#444">a C64 and a 1541: Bench,</text>
+<text x="277.0" y="409.6" font-size="13" text-anchor="middle" fill="#444">KLING, MIDIPLAY, KLANG</text>
+<rect x="417.0" y="346.0" width="250.0" height="84.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="542.0" y="375.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-diag.d81</text>
+<text x="542.0" y="392.6" font-size="13" text-anchor="middle" fill="#444">tests and measurements,</text>
+<text x="542.0" y="409.6" font-size="13" text-anchor="middle" fill="#444">the checklists; not for users</text>
+<text x="410.0" y="462.0" font-size="13" text-anchor="middle" fill="#352879">To start: LOAD&quot;*&quot;,8 and RUN; on a C128, have the disk in the drive at power on.</text>
+<text x="410.0" y="486.0" font-size="13" text-anchor="middle" fill="#352879">INSTALLER puts the main disk in a folder of a big drive.</text>
+<text x="410.0" y="516.0" font-size="12" text-anchor="middle" fill="#555">green: the main one · blue: music · yellow: languages · lilac: command lines · orange: a plain C64</text>
+</svg>

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="470" viewBox="0 0 820 470" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="820" height="470" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">RUN in the languages: three ways from your text to the result</text>
+<rect x="20.0" y="180.0" width="125.0" height="70.0" rx="4" fill="#fffbe0" stroke="#352879" stroke-width="1.2"/>
+<text x="82.5" y="202.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">your program</text>
+<text x="82.5" y="219.6" font-size="13" text-anchor="middle" fill="#444">text, in</text>
+<text x="82.5" y="236.6" font-size="13" text-anchor="middle" fill="#444">the editor</text>
+<text x="182.0" y="44.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">compiled</text>
+<text x="800.0" y="44.0" font-size="12" text-anchor="end" fill="#555">FORTRAN, CBASIC, MASM64</text>
+<rect x="182.0" y="50.0" width="205.0" height="70.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="284.5" y="81.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the compiler</text>
+<text x="284.5" y="98.0" font-size="13" text-anchor="middle" fill="#444">the whole text, at once</text>
+<rect x="413.0" y="50.0" width="182.0" height="70.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="504.0" y="81.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">machine code</text>
+<text x="504.0" y="98.0" font-size="13" text-anchor="middle" fill="#444">in memory, or a file</text>
+<rect x="621.0" y="50.0" width="179.0" height="70.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="710.5" y="81.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the 6510 runs it</text>
+<text x="710.5" y="98.0" font-size="13" text-anchor="middle" fill="#444">fastest</text>
+<polyline points="387.0,85.0 413.0,85.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="595.0,85.0 621.0,85.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="162.0,215.0 162.0,85.0 182.0,85.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="182.0" y="174.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">word by word</text>
+<text x="800.0" y="174.0" font-size="12" text-anchor="end" fill="#555">FORTH</text>
+<rect x="182.0" y="180.0" width="205.0" height="70.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="284.5" y="211.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">FORTH</text>
+<text x="284.5" y="228.1" font-size="13" text-anchor="middle" fill="#444">each word as it is read</text>
+<rect x="413.0" y="180.0" width="182.0" height="70.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="504.0" y="211.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">words</text>
+<text x="504.0" y="228.1" font-size="13" text-anchor="middle" fill="#444">calls of other words</text>
+<rect x="621.0" y="180.0" width="179.0" height="70.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="710.5" y="211.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the 6510 runs it</text>
+<text x="710.5" y="228.1" font-size="13" text-anchor="middle" fill="#444">nearly as fast</text>
+<polyline points="387.0,215.0 413.0,215.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="595.0,215.0 621.0,215.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="145.0,215.0 182.0,215.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="182.0" y="304.0" font-size="13" text-anchor="start" fill="#352879" font-weight="bold">interpreted</text>
+<text x="800.0" y="304.0" font-size="12" text-anchor="end" fill="#555">COBOL, APL, SNOBOL, PROLOG, XBASE, ALJABR64</text>
+<rect x="182.0" y="310.0" width="205.0" height="70.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="284.5" y="341.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">read into a short form</text>
+<text x="284.5" y="358.1" font-size="13" text-anchor="middle" fill="#444">tokens, a list, a table</text>
+<rect x="413.0" y="310.0" width="182.0" height="70.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="504.0" y="341.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the short form</text>
+<text x="504.0" y="358.1" font-size="13" text-anchor="middle" fill="#444">not machine code</text>
+<rect x="621.0" y="310.0" width="179.0" height="70.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
+<text x="710.5" y="341.1" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">the language does it</text>
+<text x="710.5" y="358.1" font-size="13" text-anchor="middle" fill="#444">step by step: slower</text>
+<polyline points="387.0,345.0 413.0,345.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="595.0,345.0 621.0,345.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="162.0,215.0 162.0,345.0 182.0,345.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="410.0" y="420.0" font-size="12" text-anchor="middle" fill="#352879">All of them share the editor, the files, the sounds and the mouse, and come back to the editor when done.</text>
+<text x="410.0" y="446.0" font-size="12" text-anchor="middle" fill="#555">yellow: your text · green: what it became · blue: running</text>
+</svg>

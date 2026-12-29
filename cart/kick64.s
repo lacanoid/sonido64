@@ -2445,7 +2445,7 @@ m_num:  .byte "8901"
 .ifdef C128
 m_drv = m_num
 .else
-m_drv:  .byte "890", $88
+m_drv:  .byte $85, $86, $87, $88   ; (F1-F7: chosen; 8 9 0 start a floppy)
 .endif
 
 ; ptr_off: the pointer hidden (before a program, or C64 mode)
@@ -2456,7 +2456,7 @@ ptr_off:
         rts
 .ifndef C128
 MENU_AT = $6000                 ; bank 1's place (kick64.cfg, kick128.s)
-MENU_N  = $0C00                 ;  and size
+MENU_N  = $0D00                 ;  and size
         .import __TRAMP_LOAD__, __TRAMP_RUN__, __TRAMP_SIZE__
         .include "kickmenu.inc"
         .include "kickreu.inc"

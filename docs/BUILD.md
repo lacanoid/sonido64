@@ -12,6 +12,8 @@ Groups that several disks share are `disks/NAME.group`, put in with `include`: `
 
 ![From the source to your C64: programs, disk images, the Ultimate, folders](img/diagrams/build_path.svg)
 
+![The disks, and what each is for](img/diagrams/disks_what.svg)
+
 ## The manifest's lines
 
 ```

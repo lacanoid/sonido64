@@ -9,6 +9,8 @@
 - **Several at once**, each a frame in the REU, named by the program's name. A list (TASKS, below) shows them with RESUME and DROP.
 - **It needs an REU and xdos64.** A plain C64 without an REU keeps a working Bench with the mouse and a shell ([ROADMAP.md](ROADMAP.md), the essentials). There the key does what RESTORE alone does, after the border flashes for one frame.
 
+![Suspending a program to the REU, and going on with it](img/diagrams/suspend_resume.svg)
+
 ## The key
 
 RESTORE is the only key that gives an NMI, so it is the only key that reaches a program that runs with interrupts off or never reads the keyboard. RESTORE alone is already used twice: RUN/STOP + RESTORE (the KERNAL's warm start, which the launcher turns into "back to the shell") and the DEV build's dump. So:

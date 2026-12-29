@@ -880,6 +880,122 @@ def build_path():
     return d
 
 
+@diagram
+def assign_path():
+    d = D(820, 430)
+    d.text(20, 24, 'M:BACH.MID: from a short name to the file', 'start', 15, True)
+    d.text(20, 56, 'you, or a program, say', 'start', 12, color='#555')
+    d.box(20, 66, 200, 44, 'M:BACH.MID', 'free')
+    d.text(300, 56, 'the table, in the REU (ASSIGN shows and sets it)', 'start', 12, color='#555')
+    rows = [('R:', '10 //RUN64/MAIN.D81/', 'a folder, or a disk image'),
+            ('M:', 'R:MUSIC/', 'in what R: is'),
+            ('C:', '10 //RUN64/C/', ''), ('+', '9 //', 'one more place for C:')]
+    for k, (n, t, w) in enumerate(rows):
+        y = 66 + k * 30
+        f = 'sel' if k < 2 else 'box'
+        d.rect(300, y, 50, 30, f, rx=0)
+        d.text(325, y + 20, n, 'middle', 13, True)
+        d.rect(350, y, 210, 30, f, rx=0)
+        d.text(360, y + 20, t, 'start', 13)
+        d.text(572, y + 20, w, 'start', 12, color='#555')
+    d.arrow(220, 88, 300, 110)
+    d.box(20, 226, 780, 44, ['10  //RUN64/MAIN.D81/MUSIC/:BACH.MID'], 'res', size=14)
+    d.line([(120, 110), (120, 226)])
+    d.text(130, 206, 'M: put in, then R:', 'start', 12, color='#555')
+    for x, w, t, sub in ((20, 180, 'drive 10', 'R: says which'), (220, 180, '//RUN64/', 'its folder'),
+                         (420, 180, 'MAIN.D81/', 'the image in it'), (620, 180, 'MUSIC/:BACH.MID', 'what M: and you add')):
+        d.box(x, 306, w, 50, [t, sub], 'io')
+        d.arrow(x + w / 2, 270, x + w / 2, 306)
+    d.text(410, 388, 'A new image, or another drive: change R: alone, and M: goes along.', 'middle', 13)
+    d.text(410, 412, 'green: used here \u00b7 orange: what the drive is asked for \u00b7 red: its parts on the drive',
+           'middle', 12, color='#555')
+    return d
+
+
+@diagram
+def language_run():
+    d = D(820, 470)
+    d.text(20, 24, 'RUN in the languages: three ways from your text to the result', 'start', 15, True)
+    d.box(20, 180, 125, 70, ['your program', 'text, in', "the editor"], 'note')
+    ways = [(50, 'compiled', ['the compiler', 'the whole text, at once'], ['machine code', 'in memory, or a file'],
+             ['the 6510 runs it', 'fastest'], 'FORTRAN, CBASIC, MASM64'),
+            (180, 'word by word', ['FORTH', 'each word as it is read'], ['words', 'calls of other words'],
+             ['the 6510 runs it', 'nearly as fast'], 'FORTH'),
+            (310, 'interpreted', ['read into a short form', 'tokens, a list, a table'], ['the short form', 'not machine code'],
+             ['the language does it', 'step by step: slower'], 'COBOL, APL, SNOBOL, PROLOG, XBASE, ALJABR64')]
+    for y, name, a, b, c, who in ways:
+        d.text(182, y - 6, name, 'start', 13, True)
+        d.text(800, y - 6, who, 'end', 12, color='#555')
+        d.box(182, y, 205, 70, a, 'box')
+        d.box(413, y, 182, 70, b, 'sel')
+        d.box(621, y, 179, 70, c, 'tpa')
+        d.arrow(387, y + 35, 413, y + 35)
+        d.arrow(595, y + 35, 621, y + 35)
+        if y == 180:
+            d.arrow(145, 215, 182, 215)
+        else:
+            d.line([(162, 215), (162, y + 35), (182, y + 35)])
+    d.text(410, 420, 'All of them share the editor, the files, the sounds and the mouse, and come back to the editor when done.',
+           'middle', 12)
+    d.text(410, 446, 'yellow: your text \u00b7 green: what it became \u00b7 blue: running', 'middle', 12, color='#555')
+    return d
+
+
+@diagram
+def suspend_resume():
+    d = D(820, 450)
+    d.text(20, 24, 'Suspending a program, and going on with it', 'start', 15, True)
+    d.text(160, 56, "the C64's 64 KB", 'middle', 13, True)
+    d.text(650, 56, 'the REU', 'middle', 13, True)
+    d.rect(520, 66, 280, 314, 'free', stroke=SOFT, rx=8, dash='6 4')
+    d.box(40, 76, 240, 76, ['MIDIPLAY', 'playing a tune'], 'tpa')
+    d.box(40, 190, 240, 76, ['Bench', 'or any program you start'], 'box')
+    d.box(40, 304, 240, 76 - 10, ['MIDIPLAY goes on', 'the sound from the next note'], 'tpa')
+    d.box(540, 76, 240, 76, ['a frame: MIDIPLAY', 'all 64 KB, the colours,', 'the chips, the registers'], 'sel')
+    d.box(540, 190, 240, 76, ['xdos64, the core', 'a clean copy of it, and', 'what suspends and resumes'], 'res')
+    d.box(540, 304, 240, 66, ['the frame', 'there until resumed or dropped'], 'sel', size=12)
+    d.arrow(280, 114, 540, 114, 'CTRL + RESTORE', lx=410, ly=106)
+    d.text(410, 132, '64 KB in 0.07 seconds', 'middle', 12, color='#555')
+    d.arrow(540, 228, 280, 228, 'the core put back fresh', lx=410, ly=220)
+    d.arrow(540, 337, 280, 337, 'RESUME in TASKS', lx=410, ly=329)
+    d.arrow(160, 152, 160, 190, 'silent', anchor='start', lx=168, ly=175)
+    d.arrow(160, 266, 160, 304, 'run TASKS', anchor='start', lx=168, ly=289)
+    d.line([(660, 152), (660, 190)], SOFT, 1, dash='4 4', arrow=False)
+    d.line([(660, 266), (660, 304)], SOFT, 1, dash='4 4', arrow=False)
+    d.text(410, 412, 'It needs xdos64 and an REU, which has room for several. Programs that use RESTORE themselves are left alone.', 'middle', 12)
+    d.text(410, 436, 'blue: the program \u00b7 green: the program kept \u00b7 orange: the core', 'middle', 12, color='#555')
+    return d
+
+
+@diagram
+def disks_what():
+    d = D(820, 560)
+    d.text(20, 24, "The disks, and what each is for", 'start', 15, True)
+    d.box(20, 42, 780, 84, ['run64-main.d81: start here',
+                            'Bench, xdos64, CLI and the commands, DESK, INSTALLER, the help pages',
+                            'KLING, MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM, CARDS, TXED64, tools, demos'], 'sel', size=14)
+    cells = [('run64-midi.d81', ['tunes: Bach, folk, romantic,', 'electro; MIDIPLAY, KLANG'], 'tpa'),
+             ('run64-lessons.d81', ['the music course, 5 parts;', 'CARDS, ORGEL, KLANG'], 'tpa'),
+             ('run64-cli.d81', ['starts in CLI: the commands,', 'patches, PLANETS, RASTER'], 'box'),
+             ('run64-lang1.d81', ['FORTRAN, COBOL, XBASE,', 'CBASIC; for C128 mode too'], 'note'),
+             ('run64-lang2.d81', ['APL, ALJABR64, FORTH, SNOBOL,', 'PROLOG, MASM64; C128 too'], 'note'),
+             ('run64-c128.d81', ['starts in CLI128, C128 mode:', 'VI128, five languages'], 'box'),
+             ('run64-plain.d64', ['a C64 and a 1541: Bench,', 'KLING, MIDIPLAY, KLANG'], 'res'),
+             ('run64-diag.d81', ['tests and measurements,', 'the checklists; not for users'], 'free')]
+    for k, (n, t, f) in enumerate(cells):
+        r, c = divmod(k, 3)
+        x = 20 + c * 265
+        if r == 2:
+            x += 132
+        d.box(x, 146 + r * 100, 250, 84, [n] + t, f)
+    d.text(410, 462, 'To start: LOAD"*",8 and RUN; on a C128, have the disk in the drive at power on.', 'middle', 13)
+    d.text(410, 486, 'INSTALLER puts the main disk in a folder of a big drive.', 'middle', 13)
+    d.text(410, 516, 'green: the main one \u00b7 blue: music \u00b7 yellow: languages \u00b7 lilac: command lines \u00b7 orange: a plain C64',
+           'middle', 12, color='#555')
+    d.h = 536
+    return d
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, f in ALL.items():

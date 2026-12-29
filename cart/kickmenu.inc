@@ -215,10 +215,22 @@ scan:   stx sx
         jsr addent
 @done:  ldx sx
         jsr draw_drive
-        lda sx                  ; the chosen drive's first is the one lit
+        lda umov                ; the one lit: run64 when it was found,
+        bne @end                ;  installed first, on any drive
+        tay
+@rk:    ldx #0
+@re:    cpx men
+        bcs @rn
+        lda me_kind,x
+        cmp run_k,y
+        beq @hit
+        inx
+        bne @re
+@rn:    iny
+        cpy #RUN_KN
+        bcc @rk
+        lda sx                  ; else the chosen drive's first
         cmp sel
-        bne @end
-        lda umov
         bne @end
         lda men1
         cmp men
@@ -226,6 +238,12 @@ scan:   stx sx
         lda men0                ; (only KICK.MNU's lines there)
         cmp men
         bcs @end
+        bcc :+
+@hit:   txa
+        cmp mecur               ; (another line: the countdown anew)
+        beq :+
+        ldy #0
+        sty cd_ph
 :       sta mecur
         lda #1
         sta mown
@@ -236,6 +254,8 @@ scan:   stx sx
 :       rts
 @is:    jsr bname
         jmp exists
+run_k:  .byte P_INST, P_DISK, P_RUN64   ; run64, the best first
+RUN_KN = * - run_k
 
 ; addent: an entry of kind A on drive sx, drawn
 addent: ldy men
@@ -316,9 +336,8 @@ draw_ent:
         jsr pchr
         lda #COL_KEY
         sta colr
-        lda ei
-        clc
-        adc #'1'
+        ldx ei
+        jsr ekey
         jsr pchr
         lda #COL_BTN
         sta colr
@@ -364,6 +383,30 @@ draw_ent:
 :       clc
         adc #8
         jmp pdec
+
+; ekey: A = line X's key (X kept): the first line of a floppy in drive 8,
+; 9 or 10 has its drive's, 8 9 0 (its number starts it too); else its number
+ekey:   ldy me_drv,x
+        cpy #3                  ; (drive 11's would be 1, the first line's)
+        bcs @n
+        lda dhas,y
+        and #DH_BIG
+        bne @n
+        stx ek
+:       dex
+        bmi @f
+        tya
+        cmp me_drv,x
+        bne :-
+        ldx ek
+@n:     txa
+        clc
+        adc #'1'
+        rts
+@f:     ldx ek
+        lda @k,y
+        rts
+@k:     .byte "890"
 
 ; pn_at: A = drive A's place in PNAMES
 pn_at:  asl a
@@ -668,8 +711,27 @@ k_boot: lda men
         bne rescan
         jmp t_notthere
 
-; k_drv: a drive's key: chosen, and looked at again (another disk)
-k_drv:  dex                     ; (X: the key's place in keys, 2-9)
+; k_drv: 8 9 0: the floppy's line of that key, at once; else, and F1-F7:
+; the drive chosen, and looked at again (another disk)
+k_drv:  lda keys,x              ; (X: the key's place in keys, 2-9)
+        sta ekc
+        txa
+        pha
+        ldx #0
+:       cpx men
+        bcs :+
+        jsr ekey
+        cmp ekc
+        beq @go
+        inx
+        bne :-
+@go:    pla
+        stx mecur
+        jsr draw_menu
+        jmp boot
+:       pla
+        tax
+        dex
         dex
         txa
         and #3
@@ -709,6 +771,8 @@ cd_run: jsr pending
         bcs @r
         lda cd_ph
         bne @cnt
+        lda mown                ; (run64 found: no waiting for drive 8)
+        bne :+
         ldx sel
         lda dpres,x
         bne @go
@@ -726,7 +790,7 @@ cd_run: jsr pending
         jsr seldrv
         jmp pdec
 @go:    lda mown
-        bne :+
+        bne :+                  ; (never: seen above)
 @stop:  jmp cd_stop
 :       inc cd_ph
         jsr cd_t0
@@ -1005,7 +1069,7 @@ mw_rev: .byte "M-W", REVCNT, 0, 1
 mr_i:   .byte "I0"
 t_look: .byte "LOOKING AT DRIVE ", 0
 t_waitn: .byte "WAITING FOR DRIVE ", 0
-t_prs:  .byte 1, "1", 2, "-", 1, "7", 2, " BOOTS, OR CURSOR AND ", 1, "RETURN", 2, 0
+t_prs:  .byte 1, "A KEY", 2, " BOOTS, OR CURSOR AND ", 1, "RETURN", 2, 0
 t_nothing: .byte "NOTHING TO BOOT: A DISK, THEN ", 1, "RETURN", 2, 0
 t_drv:  .byte "DRIVE ", 0
 t_nodisk: .byte "NO DISK", 0
@@ -1018,6 +1082,7 @@ t_m4:   .byte "THE FIRST PROGRAM", 0
 t_m5:   .byte "RUN64 INSTALLED", 0
 t_m6:   .byte "C64 OS", 0
 t_m7:   .byte "GEOS", 0
+        .assert * <= MENU_AT+$0C80, lderror, "kickmenu: KICK128 keeps $0C80 bytes of it (MENU_B)"
 
         .segment "BSS2"          ; (kick64.cfg: $5E00; boot: set by menu_ini)
 me_kind: .res ME_MAX            ; the menu's lines: P_, the drive (0-3), the
@@ -1027,6 +1092,8 @@ me_hi:  .res ME_MAX
 men:    .res 1                  ; how many
 mecur:  .res 1                  ; the lit one
 mown:   .res 1                  ; 1: it is the chosen drive's (countdown)
+ek:     .res 1                  ; (ekey, k_drv)
+ekc:    .res 1
 umov:   .res 1                  ; 1: moved by hand
 ei:     .res 1
 sx:     .res 1                  ; the drive scanned

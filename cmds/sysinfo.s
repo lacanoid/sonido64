@@ -3,17 +3,18 @@
 ;
 ;   SYSINFO               from a shell or BASIC; no arguments
 ;
-; Four tabs (the tab bar, docs/GUI.md): MACHINE (the type bits, the
+; Five tabs (the tab bar, docs/GUI.md): MACHINE (the type bits, the
 ; KERNAL, JiffyDOS, the CPU's speed, the Ultimate, the capabilities),
 ; SOUND (the SIDs, the video chips), MEMORY (a map of the 64 KB, the TPA,
 ; the shell kept, what is resident: an editor at $C000, xdos64's core,
 ; nucleus and library; the REU, its size and partitions), DRIVES (8-11:
 ; each one's kind, what it says it is, blocks free, what it can do; the
-; C64's JiffyDOS; the Ultimate's drives and its files, drive U).
+; C64's JiffyDOS; the Ultimate's drives and its files, drive U), RUN64
+; (where it runs from, the assigns, CLI's commands: sysrun.inc).
 ; The tests are INFO's (common/machine.inc, detect.inc, sidfind.inc,
 ; video.inc, uci.inc); a drive's name as ISHOWSPEED reads it.
 ;
-; Keys: M S Y D (or CRSR left/right, a click) the tabs; R asks again (the
+; Keys: M S Y D U (or CRSR left/right, a click) the tabs; R asks again (the
 ; drives too); Q, RUN/STOP, C= + Q or the close box quit.
 ; ===========================================================================
 
@@ -28,7 +29,7 @@ ULT_XDOS = 1                    ; (ultapi.inc: the core's names; clip.inc)
         .include "ultapi.inc"
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.14"
+.define SI_VERSION "0.15"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -63,8 +64,8 @@ W_BOT    = 22
 TAB_ROW  = 23                   ; the tab bar
 STA_ROW  = 24                   ; the status line
 VAL_COL  = 11                   ; a value, after its label
-NTABS    = 4
-TAB_W    = 9                    ; a tab: 9 cells, then a paper one
+NTABS    = 5
+TAB_W    = 7                    ; a tab: 7 cells, then a paper one
 DRV_MAX  = 33                   ; a drive's text, at most
 LF_CMD   = 15
 LF_DIR   = 2                    ; (dir_free)
@@ -216,11 +217,11 @@ do_key: ldx #NKEYS-1
         rts
         .popseg
 
-keys:   .byte 'M', 'S', 'Y', 'D', KEY_LEFT, KEY_RIGHT, 'R'
+keys:   .byte 'M', 'S', 'Y', 'D', 'U', KEY_LEFT, KEY_RIGHT, 'R'
         .byte 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
 NKEYS = * - keys
 key_acts:
-        .word k_tab0-1, k_tab1-1, k_tab2-1, k_tab3-1, k_left-1, k_right-1
+        .word k_tab0-1, k_tab1-1, k_tab2-1, k_tab3-1, k_tab4-1, k_left-1, k_right-1
         .word refresh-1, quit-1, quit-1, quit-1, quit-1
 
 k_tab0: ldx #0
@@ -230,6 +231,8 @@ k_tab1: ldx #1
 k_tab2: ldx #2
         .byte $2C
 k_tab3: ldx #3
+        .byte $2C
+k_tab4: ldx #4
 go_tab: stx tab
         jsr draw_tabs
         jmp draw_page
@@ -303,14 +306,11 @@ click:  lda mc_row
         jmp do_key
 @tabs:  cmp #TAB_ROW
         bne @r
-        lda mc_col              ; tab i at 1 + 10 i, 9 wide
-        beq @r
-        sec
-        sbc #1
+        lda mc_col              ; tab i at 8 i, 7 wide
         ldx #0
-:       cmp #10
+:       cmp #8
         bcc :+
-        sbc #10
+        sbc #8
         inx
         bne :-
 :       cmp #TAB_W
@@ -427,6 +427,7 @@ detect: jsr uci_detect          ; (an Ultimate 64 says so)
         lda #<txt_asking_d      ; the drives last: they take a while
         ldy #>txt_asking_d
         jsr msg
+        jsr find_run            ; (CLI.APP; sysrun.inc)
         jmp find_drives
 
 ; find_reu: reu_ok, rlast (the last bank); the EBR (xdos64's: the REU's
@@ -1498,13 +1499,7 @@ draw_tabs:
         txa
         asl a
         asl a
-        asl a                   ; (8 x)
-        sta tt
-        txa
-        asl a
-        clc
-        adc tt
-        adc #1                  ; the column: 1 + 10 x
+        asl a                   ; the column: 8 x
         tay
         ldx #TAB_ROW
         jsr at
@@ -1514,11 +1509,12 @@ draw_tabs:
         bne :+
         lda #COL_SEL
 :       sta tc
-        txa                     ; the name: 9 characters at tab_txt + 9 x
+        txa                     ; the name: 7 characters at tab_txt + 7 x
         asl a
         asl a
         asl a
-        adc ti
+        sec
+        sbc ti
         sta tt
         ldy #0
 @c:     sty ty
@@ -1563,6 +1559,7 @@ draw_page:
         rts
 page_acts:
         .word pg_machine-1, pg_sound-1, pg_memory-1, pg_drives-1
+        .word pg_run-1
 
 ; clear_work: rows 2-22 paper
 clear_work:
@@ -3379,6 +3376,8 @@ PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
         .segment "CODE"
 .endif
 
+        .include "sysrun.inc"   ; (the RUN64 tab)
+
 ; ---------------------------------------------------------------------------
 ; Texts
 
@@ -3387,9 +3386,9 @@ PORTS_IRQ = 1                   ; the pointer moved by the IRQ (mouse_frame)
 txt_title:   fcode "SYSINFO  V", SI_VERSION, " "
              .byte 0
 bar:         .byte " {RREFRESH  {QQUIT", 0
-; the tabs: 9 characters each, the key's place
-tab_txt:     .byte " MACHINE ", "  SOUND  ", " MEMORY  ", " DRIVES  "
-tab_kpos:    .byte 1, 2, 6, 1
+; the tabs: 7 characters each, the key's place
+tab_txt:     .byte "MACHINE", " SOUND ", "MEMORY ", "DRIVES ", " RUN64 "
+tab_kpos:    .byte 0, 1, 5, 0, 2
 txt_asking:  .byte "LOOKING AT THE MACHINE", 0
 txt_asking_d: .byte "ASKING THE DRIVES", 0
 

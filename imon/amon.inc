@@ -801,7 +801,7 @@ tq_none:
         jsr tq_end
         lda #<txt_notmpl
         ldy #>txt_notmpl
-        jmp puts
+        jmp tq_put
 tq_end: jsr CLRCHN
         lda #2
         jmp CLOSE
@@ -879,8 +879,7 @@ tq_show:
         jsr CHROUT
         jmp @pr
 @done:  jsr tq_end
-        lda #KEY_RETURN
-        jmp CHROUT
+        jmp tq_more
 @mis:   cpx #2                  ; REMX of another kind, or the SYS line:
         bcs @sk                 ;  the next line; any other: the end
         cmp #$9E
@@ -889,6 +888,12 @@ tq_show:
         bne @sk
         beq @line
 @none:  jmp tq_none
+
+tq_put: jsr puts                ; (NO TEMPLATE)
+tq_more:
+        lda #<txt_more          ; its help page: NAME /?
+        ldy #>txt_more
+        jmp puts
 
 tq_mark: .byte TOK_REM, "X ??"  ; a template line's first 5 bytes
 
@@ -906,7 +911,8 @@ info_home: .byte "//:"
 info_name: .byte INFO_FILE
 txt_ambig:   .byte "?WHICH ONE", KEY_RETURN, 0
 txt_noname:  .byte "?FILE NAME", KEY_RETURN, 0
-txt_notmpl:  .byte "NO TEMPLATE", KEY_RETURN, 0
+txt_notmpl:  .byte "NO TEMPLATE", 0
+txt_more:    .byte KEY_RETURN, "MORE WITH /?", KEY_RETURN, 0
 
         .segment "BSS"
 cmds:   .res 2                  ; the defined commands

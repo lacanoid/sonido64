@@ -12,6 +12,7 @@
 - [CHOOSE](CHOOSE.MD): a file, chosen
 - [CLIP](CLIP.MD): the clipboard
 - [ASSIGN](ASSIGN.MD): names for drives and folders
+- [ALIAS](ALIAS.MD): commands of your own
 - [BOOT](BOOT.MD): a program or a disk, on an empty machine
 - [MOUNT](MOUNT.MD): a disk image in a drive
 - [PATCH64](PATCH64.MD): BASIC's ROMs in RAM, changed
