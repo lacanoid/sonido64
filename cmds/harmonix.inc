@@ -1,5 +1,5 @@
 ; ===========================================================================
-; harmonic.inc - HARMONIC's drawbars (docs/HARMONIC.md; included by orgel.s)
+; harmonix.inc - HARMONIX's drawbars (docs/HARMONIX.md; included by orgel.s)
 ;
 ; An instrument: 16 levels, 0-8, two a byte, and its SHAPE's 16. A note takes a voice for each
 ; bar that is out, the loudest first (hl_b), while there are voices: the
@@ -11,9 +11,9 @@ HB_N   = 16                     ; the bars,
 HB_FL  = 9                      ;  the flutes first,
 HB_DEC = 14                     ;  from this one they die away
         .pushseg
-; the instruments, packed (tools/harmonic_regs.py): HR_N; their bars and SHAPEs,
+; the instruments, packed (tools/harmonix_regs.py): HR_N; their bars and SHAPEs,
 ; kept under BASIC's ROM; their names, unpacked at the start
-        .include "harmonic_regs.inc"
+        .include "harmonix_regs.inc"
         .popseg
 H_TOP  = 8                      ; the bars' first row, their first column,
 H_COL  = 2                      ;  the voices'

@@ -34,6 +34,8 @@ A manifest's lines (# starts a comment):
                               an old one there is scratched)
     place FOLDER NAME ...     for `install`: these files (shown elsewhere on
                               the disk) go into that folder there
+    gone NAME ...             for `install`: names of an earlier release,
+                              scratched in home
     include FILE              another manifest's lines (a group), here
     if VAR / if VAR=VALUE     the lines up to `end` only when VAR is set
     end                       (not empty or 0) / equals VALUE
@@ -59,6 +61,7 @@ class Disk:
         self.seps = []
         self.files = []               # (folder, name, type, src)
         self.dir = ''                 # the folder now
+        self.gone = []                # names scratched in home
         self.place = {}               # name: its folder on a big drive
         self.listing = False          # --deps, --args: nothing is made
 
@@ -92,7 +95,7 @@ class Disk:
         folders = [f.split('=')[0] + '~' * f.endswith('~') for f in folders]
         moved = [d.rstrip('~') for d in folders if d.endswith('~')]
         folders = [d.rstrip('~') for d in folders]
-        gone = []
+        gone = [f',{n},X' for n in self.gone]
         stay = {s.rstrip('!').upper(): s.endswith('!') for s in stay.split(',')}
         out, total = [], 0
         for d, n, t, src in self.files:
@@ -216,6 +219,8 @@ class Disk:
                 self.folder(where, a[0] if a else '')
             elif cmd == 'place':
                 self.place.update({x.upper(): a[0].upper() for x in self.words(a[1:])})
+            elif cmd == 'gone':
+                self.gone += [x.upper() for x in a]
             elif cmd == 'install':
                 if not self.listing:
                     self.install(where, a[0], a[1], a[2:])

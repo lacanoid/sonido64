@@ -107,11 +107,11 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 33 | Step 1 as built | Memory | 7 | [ORGEL](ORGEL.md#step-1-as-built) |
 | 34 | The examples | File | 14 | [ORGEL](ORGEL.md#the-examples) |
 | 35 | Decisions (the user, 2026-12-25) | Question, Decided | 3 | [ORGEL](ORGEL.md#decisions-the-user-2026-12-25) |
-| 36 | The instruments | Bank | 8 | [HARMONIC](HARMONIC.md#the-instruments) |
-| 37 | The bars | Key | 4 | [HARMONIC](HARMONIC.md#the-bars) |
-| 38 | The bars | Flues (triangle), Solo stops | 9 | [HARMONIC](HARMONIC.md#the-bars) |
-| 39 | The shape | Slider | 9 | [HARMONIC](HARMONIC.md#the-shape) |
-| 40 | Setups and files | File | 14 | [HARMONIC](HARMONIC.md#setups-and-files) |
+| 36 | The instruments | Bank | 8 | [HARMONIX](HARMONIX.md#the-instruments) |
+| 37 | The bars | Key | 4 | [HARMONIX](HARMONIX.md#the-bars) |
+| 38 | The bars | Flues (triangle), Solo stops | 9 | [HARMONIX](HARMONIX.md#the-bars) |
+| 39 | The shape | Slider | 9 | [HARMONIX](HARMONIX.md#the-shape) |
+| 40 | Setups and files | File | 14 | [HARMONIX](HARMONIX.md#setups-and-files) |
 | 41 | Playing | Key | 6 | [DRUM](DRUM.md#playing) |
 | 42 | Chance | Key | 5 | [DRUM](DRUM.md#chance) |
 | 43 | A drum |  | 6 | [DRUM](DRUM.md#a-drum) |

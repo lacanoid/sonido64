@@ -973,7 +973,7 @@ def disks_what():
     d.text(20, 24, "The disks, and what each is for", 'start', 15, True)
     d.box(20, 42, 780, 84, ['run64-main.d81: start here',
                             'Bench, xdos64, CLI and the commands, DESK, INSTALLER, the help pages',
-                            'KLING, MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM, CARDS, TXED64, tools, demos'], 'sel', size=14)
+                            'KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, CARDS, TXED64, tools, demos'], 'sel', size=14)
     cells = [('run64-midi.d81', ['tunes: Bach, folk, romantic,', 'electro; MIDIPLAY, KLANG'], 'tpa'),
              ('run64-lessons.d81', ['the music course, 5 parts;', 'CARDS, ORGEL, KLANG'], 'tpa'),
              ('run64-cli.d81', ['starts in CLI: the commands,', 'patches, PLANETS, RASTER'], 'box'),

@@ -33,7 +33,7 @@ Every program of run64 on its screen, taken in VICE (`make screenshots`, `tools/
 <td width="50%" valign="top"><a href="img/programs/orgel.png"><img src="img/programs/orgel.png" alt="ORGEL: the C64 as a live instrument" width="400"></a><br><b><a href="ORGEL.md">ORGEL</a></b>: the C64 as a live instrument</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/harmonic.png"><img src="img/programs/harmonic.png" alt="HARMONIC: a synthesizer of harmonics" width="400"></a><br><b><a href="HARMONIC.md">HARMONIC</a></b>: a synthesizer of harmonics</td>
+<td width="50%" valign="top"><a href="img/programs/harmonix.png"><img src="img/programs/harmonix.png" alt="HARMONIX: a synthesizer of harmonics" width="400"></a><br><b><a href="HARMONIX.md">HARMONIX</a></b>: a synthesizer of harmonics</td>
 <td width="50%" valign="top"><a href="img/programs/drum.png"><img src="img/programs/drum.png" alt="DRUM: a drum machine: design your own drums" width="400"></a><br><b><a href="DRUM.md">DRUM</a></b>: a drum machine: design your own drums</td>
 </tr>
 <tr>

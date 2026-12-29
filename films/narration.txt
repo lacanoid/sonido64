@@ -1,0 +1,39 @@
+# What the films say: name, voice, text. [..] is the picture and the sound; PLAY: nobody speaks.
+# Said as: run64 = run sixty-four, SID = sid, MIDI = middy, C64 = C sixty-four
+
+# 1. Introduction, for 0.86 (about 3:45)
+[0:00 first screen: run64 / Sound apps for the Commodore 64. Its tune, 6 s]
+i1 George This is a Commodore 64. It has a sound chip that people still love: the SID.
+i2 Alice And this is run64. A small system, full of programs that play it.
+[Bench: ORGEL.R64 chosen, RETURN; ORGEL opens]
+i3 George ORGEL turns the computer into an instrument. The keys play notes, right away.
+[PLAY 10 s: a melody, then chords, typed; the staff and the chord's name are seen]
+i4 Alice It shows the notes as you play, and tells you the name of the chord.
+i5 George Or press the space bar, and let the sequencer play.
+[PLAY 12 s: BERLIN]
+[HARMONIX opens, the drawbars]
+i6 Alice HARMONIX is a synthesizer. You build a tone from its harmonics, with sliders, as on an old organ.
+[PLAY 14 s: one held note, five sliders pulled up one after the other]
+i7 George One SID has three voices. HARMONIX uses every SID it finds, up to eight. Here are four.
+[PLAY 14 s: CRYSTAL, on four SIDs]
+i8 Alice DRUM is a drum machine. You design the drums, too.
+[PLAY 10 s: a beat; one step switched on, one off]
+i9 George MIDIPLAY takes MIDI files from anywhere, and plays them on the SID. This is Bach.
+[PLAY 14 s: the prelude; staves and chord names]
+i10 Alice And games need noises. KLING makes those.
+[PLAY 7 s: four effects from its list, one after the other]
+i11 George New to music? There are forty lessons, from a single note to a tune of your own.
+i12 Alice They are played like a game. With points, and with stars.
+[PLAY 6 s: an exercise answered, the points]
+[DESK, its pages turned; then Bench, a song opened: its program starts]
+i13 George All of it works the same way. With a mouse, a joystick, or just the keys.
+i14 Alice Open a song, and the right program starts. Quit, and you are back where you were.
+i15 George With a memory expansion, you can even freeze a program, do something else, and go on later.
+[ORGEL playing, CTRL + RESTORE, the shell, TASKS, ORGEL goes on. PLAY 5 s before, 5 s after]
+[LANGUAGES: the list; FORTH's lander for a moment]
+i16 Alice And if you like to write programs yourself, there are ten languages. From FORTRAN to FORTH.
+i17 George Even one that does algebra. Your homework is no longer safe.
+[ALJABR64: a derivative appears]
+i18 Alice It starts from a disk, on a plain Commodore 64. More memory and more SIDs make it nicer.
+i19 George It is free, with all its source. And here is where you find it.
+[last screen: Free and open source, github.com/lacanoid/sonido64, (c) MMXXVI. Its tune, 6 s]

@@ -23,7 +23,7 @@
 - [READ](READ.MD): this reader
 - [CARDS](CARDS.MD): lessons as stacks of cards
 - [ORGEL](ORGEL.MD): the C64 as an instrument
-- [HARMONIC](HARMONIC.MD): a synthesizer of harmonics
+- [HARMONIX](HARMONIX.MD): a synthesizer of harmonics
 - [CLI128](CLI128.MD): CLI in C128 mode
 - [VI128](VI128.MD): vi in C128 mode
 - [REGEX](REGEX.MD): patterns, tested

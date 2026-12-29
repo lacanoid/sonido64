@@ -559,7 +559,7 @@ ins_zt: lda vins
         sta zt+1
         rts
 
-.ifndef NM_INDEXED              ; (HARMONIC has no library)
+.ifndef NM_INDEXED              ; (HARMONIX has no library)
 ; lib_layers: a library's layers and chains, after its names (ip their
 ; end, lp the data's end, A the version): version 2 none; 3: the layers
 ; (a count, then 9 bytes an entry: the instrument; two layers: instrument
@@ -941,7 +941,7 @@ vsid:   pha
 ; clamp_note: A + carry from a signed add -> 0-127 (A: note + signed
 ; offset, both as bytes; vf+1 scratch)
 clamp_note:
-.ifdef NOTE_FOLD                ; (HARMONIC: above it an octave lower)
+.ifdef NOTE_FOLD                ; (HARMONIX: above it an octave lower)
         cmp #192
         bcs :+
 @f:     cmp #NOTE_FOLD+1

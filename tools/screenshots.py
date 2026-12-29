@@ -36,7 +36,7 @@ SHOTS = [
     (G2, 'klang', 'KLANG', 'KLANG.md', 'the instrument editor', 'main', 'cli:KLANG', 'wait 14'),
     (G2, 'midiplay', 'MIDIPLAY', 'MIDI.md', 'plays MIDI files, notes on staves', 'main', 'cli:MIDIPLAY PRELUDE.MID', 'wait 24'),
     (G2, 'orgel', 'ORGEL', 'ORGEL.md', 'the C64 as a live instrument', 'main', 'cli:ORGEL WALTZ.ORG64', 'wait 16'),
-    (G2, 'harmonic', 'HARMONIC', 'HARMONIC.md', 'a synthesizer of harmonics', 'main', 'cli:HARMONIC COMET.HAR64', 'wait 16'),
+    (G2, 'harmonic', 'HARMONIX', 'HARMONIX.md', 'a synthesizer of harmonics', 'main', 'cli:HARMONIX COMET.HAR64', 'wait 16'),
     (G2, 'drum', 'DRUM', 'DRUM.md', 'a drum machine: design your own drums', 'main', 'cli:DRUM CLUB.DRM64', 'wait 14'),
     (G2, 'cards', 'CARDS', 'CARDS.md', '40 music lessons, played as a game', 'lessons', 'basic:CARDS.R64', 'wait 12'),
     (G2, 'deepnote', 'DEEPNOTE', 'DEEPNOTE.md', 'the deep note on every SID', 'main', 'cli:DEEPNOTE', 'wait 8;key P;wait 14'),

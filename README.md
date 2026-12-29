@@ -123,6 +123,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- HARMONIC is now HARMONIX
 - One folder:  INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` (INSTALL.md)
 - INSTALLER finds the image of the disk it was started from
 - The install folder tidied
@@ -212,7 +213,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - ASSIGN 0.03: assigns that name others, and several places for one name
 - The disks:  VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk (docs/BUILD.md)
 - DRUM 0.01, a drum machine
-- ORGEL 0.03 and HARMONIC 0.02: the pattern's meter
+- ORGEL 0.03 and HARMONIX 0.02: the pattern's meter
 - FORTRAN 0.27 has `FORMAT`
 - COBOL 0.26 (C128 0.28): `GO TO A B C DEPENDING ON N`
 - APL 0.24: loops by recursion up to 1.5 times as fast
@@ -244,8 +245,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - Our programs have icons
 - XDOS64O is off the main disk
 - CBASIC 0.02: strings and the rest of BASIC but files
-- ORGEL 0.03, HARMONIC 0.02: songs of 64 patterns
-- HARMONIC 0.02, ORGEL 0.03: the sound list by mouse
+- ORGEL 0.03, HARMONIX 0.02: songs of 64 patterns
+- HARMONIX 0.02, ORGEL 0.03: the sound list by mouse
 - The languages ask before a program is lost
 - CBASIC, Compiled BASIC
 - CBASIC's speed tried
@@ -253,9 +254,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - CBASIC designed
 - CLI finds programs in `C:` and `TOOL:`
 - The file chooser shows sizes
-- ORGEL, HARMONIC: volumes for SYNTH, ARP and DRUMS
-- ORGEL, HARMONIC: a red box when the synth is full
-- ORGEL, HARMONIC: BALKAN, ARABIC, GIGUE and BREAKBEAT
+- ORGEL, HARMONIX: volumes for SYNTH, ARP and DRUMS
+- ORGEL, HARMONIX: a red box when the synth is full
+- ORGEL, HARMONIX: BALKAN, ARABIC, GIGUE and BREAKBEAT
 - Notes start on time after a slow release
 - ALJABR64: RUN/STOP + RESTORE on the worksheet goes back to Bench
 - PRELUDE15MIX: the sounds follow the note lengths

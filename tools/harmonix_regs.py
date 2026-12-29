@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""HARMONIC's instruments (docs/HARMONIC.md): 8 banks of 16, packed for
-cmds/harmonic.inc.
+"""HARMONIX's instruments (docs/HARMONIX.md): 8 banks of 16, packed for
+cmds/harmonix.inc.
 
-    python3 tools/harmonic_regs.py OUT.inc
-    python3 tools/harmonic_regs.py --list      (as docs/HARMONIC.md has them)
+    python3 tools/harmonix_regs.py OUT.inc
+    python3 tools/harmonix_regs.py --list      (as docs/HARMONIX.md has them)
 
 Each: its name (A-Z, a space, 1-3, -; at most 16), its bars (16 5 1/3 8 4
 2 2/3 2 1 3/5 1 1/3 1 | BOMBARDE OBOE VIOLA VIOLINA TRUMPET CHIMES PIANO), its
@@ -187,7 +187,7 @@ def inc():
     n += [0] * (len(n) % 2)
     b = ''.join('{:05b}'.format(CODES.index(c)) for t in NAMES for c in t + '\0')
     b += '0' * (-len(b) % 8)
-    o = ['; made by tools/harmonic_regs.py', 'HR_N = %d' % len(INST),
+    o = ['; made by tools/harmonix_regs.py', 'HR_N = %d' % len(INST),
          'H_NAMES_N = %d' % sum(map(len, NAMES))]
     for seg, by in (('HREGS', reg_bytes(n)), ('HNAMES', bytes(int(b[i:i+8], 2) for i in range(0, len(b), 8)))):
         o += ['        .segment "%s"' % seg, 'h_p_%s:' % seg[1:].lower()]

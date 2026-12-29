@@ -503,20 +503,20 @@ g_labt: .byte "7THMINMAJBASDIM3RD"
 pl_typ: .res 64                 ; what each key plays (TY_)
 pl_s3:  .res 64                 ; a chord's third note sounding
         .popseg
-.ifdef HARMONIC
+.ifdef HARMONIX
         .pushseg
         .segment "BSS3"
 .endif
 nc_a:   .res 256                ; the keys on each note
-.ifdef HARMONIC
+.ifdef HARMONIX
         .popseg
 .endif
-.ifdef HARMONIC
+.ifdef HARMONIX
         .pushseg
         .segment "BSS3"
 .endif
 nc_b:   .res 256
-.ifdef HARMONIC
+.ifdef HARMONIX
         .popseg
 .endif
 nc_t:   .res 1
@@ -524,12 +524,12 @@ q_tk:   .res 1                  ; bit 7: the sequencer took the key
 ms_key: .res 1                  ; the key the mouse is on, sounding
 mkey:   .res 1
 g_st:   .res NGK                ; the caps' states
-.ifdef HARMONIC
+.ifdef HARMONIX
         .pushseg
         .segment "BSS3"
 .endif
 g_nst:  .res 128                ; the notes'
-.ifdef HARMONIC
+.ifdef HARMONIX
         .popseg
 .endif
 g_x:    .res 1

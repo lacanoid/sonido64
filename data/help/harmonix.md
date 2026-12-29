@@ -1,8 +1,8 @@
-# HARMONIC
+# HARMONIX
 
 A synthesizer of harmonics: each voice of every SID is one harmonic, set with sliders like an organ's drawbars.
 
-`HARMONIC NAME` opens the setups NAME.HAR64; `HARMONIC` alone its own ten.
+`HARMONIX NAME` opens the setups NAME.HAR64; `HARMONIX` alone its own ten.
 
 It is played like [ORGEL](ORGEL.MD): the same keyboards, arpeggiator, sequencer, drums and setups. What is different:
 

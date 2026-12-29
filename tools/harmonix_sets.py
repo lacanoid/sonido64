@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""HARMONIC's examples, data/harmonic/*.har64 (docs/HARMONIC.md, The
+"""HARMONIX's examples, data/harmonix/*.har64 (docs/HARMONIX.md, The
 examples): fourteen files of patterns to play over, our own, written as in
 orgel_sets.py; the setups are made alike in every file, so C= + 1 to 0 mean
 the same everywhere. The instruments are the built-in ones
-(harmonic_regs.py), with the file's own three as YOUR OWN 1 to 3.
+(harmonix_regs.py), with the file's own three as YOUR OWN 1 to 3.
 
-    python3 tools/harmonic_sets.py [--list]"""
+    python3 tools/harmonix_sets.py [--list]"""
 import os, re, sys
 from orgel_sets import *
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-OUT = os.path.join(ROOT, 'data', 'harmonic')
-from harmonic_regs import NAMES, INST, reg_bytes
+OUT = os.path.join(ROOT, 'data', 'harmonix')
+from harmonix_regs import NAMES, INST, reg_bytes
 O1, O2, O3 = 'YOUR OWN 1', 'YOUR OWN 2', 'YOUR OWN 3'
 
 

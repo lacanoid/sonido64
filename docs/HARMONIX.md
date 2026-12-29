@@ -1,8 +1,8 @@
-# HARMONIC: a synthesizer of harmonics
+# HARMONIX: a synthesizer of harmonics
 
-`HARMONIC ["NAME"]` (`cmds/harmonic.s`, `cmds/harmonic.inc`): an additive synthesizer played like an organ. Each SID voice is one harmonic with its own envelope; sliders set how much of each, and how they come and go. Nearer to the RMI Harmonic Synthesizer (1974: sets of 16 harmonic sliders, envelopes that may be percussive, an LFO, a bend at the attack, an arpeggiator) than to a Hammond.
+`HARMONIX ["NAME"]` (`cmds/harmonix.s`, `cmds/harmonix.inc`): an additive synthesizer played like an organ. Each SID voice is one harmonic with its own envelope; sliders set how much of each, and how they come and go. Nearer to the RMI Harmonic Synthesizer (1974: sets of 16 harmonic sliders, envelopes that may be percussive, an LFO, a bend at the attack, an arpeggiator) than to a Hammond.
 
-It is [ORGEL](ORGEL.md)'s source with `HARMONIC = 1`: the keyboards, arpeggiator, sequencer (each pattern with its own meter), drums, setups, staff and chord names are ORGEL's and work the same. In place of its library: 128 instruments of its own. Without the define ORGEL is built as before.
+It is [ORGEL](ORGEL.md)'s source with `HARMONIX = 1`: the keyboards, arpeggiator, sequencer (each pattern with its own meter), drums, setups, staff and chord names are ORGEL's and work the same. In place of its library: 128 instruments of its own. Without the define ORGEL is built as before.
 
 ## The instruments
 
@@ -19,7 +19,7 @@ CTRL opens the list from any page, and goes back: a bank of 16, its letters abov
 | G BASS, LEAD | DEEP BASS, FINGER BASS, SLAP BASS, ACID BASS, SAW BASS, RUBBER BASS, SUB OCTAVE, ORGAN BASS, SQUARE LEAD, SAW LEAD, SYNC LEAD, WHISTLE LEAD, FIFTH LEAD, SOFT LEAD, PORTA LEAD, CHIP LEAD |
 | H EFFECTS | RISING DAWN, UFO, SONAR, DIVE, FALLING ICE, HELICOPTER, UNDERWATER, SIREN, ALIEN CHOIR, WIND CHIMES, THUNDER, RADIO, GHOST, MACHINE ROOM, SPARKLE, LAST LIGHT |
 
-They are lines of digits in `tools/harmonic_regs.py`, packed into the program (1.9 KB). A new one takes the place of another: files name them by number.
+They are lines of digits in `tools/harmonix_regs.py`, packed into the program (1.9 KB). A new one takes the place of another: files name them by number.
 
 ## The bars
 
@@ -72,7 +72,7 @@ A note takes a voice for each bar that is out, the loudest first, on its manual'
 
 `.HAR64` (`HAR4`, USR): ORGEL's ten setups, song and patterns (960 bytes, [ORGEL.md](ORGEL.md)), then only the instruments you changed, at most 32: a number and 16 bytes each, 8 of bars and 8 of shape, two levels a byte. The others are as built in. Files from before (`HAR2`, `HAR3`) do not open. The names are fixed; YOUR OWN 1 to 3 (B14 to B16) are free.
 
-Fourteen examples in MUSIC (`tools/harmonic_sets.py`), each with a song and three instruments of its own; C= + O opens, C= + P plays, C= + 1 to 0 as in ORGEL's examples:
+Fourteen examples in MUSIC (`tools/harmonix_sets.py`), each with a song and three instruments of its own; C= + O opens, C= + P plays, C= + 1 to 0 as in ORGEL's examples:
 
 | File | |
 | --- | --- |
@@ -93,4 +93,4 @@ Fourteen examples in MUSIC (`tools/harmonic_sets.py`), each with a song and thre
 
 ## Inside
 
-`h_fix` makes both manuals' lists of bars, loudest first, and `h_make` their 32 instruments (16 bytes each, `instr.inc`'s), so the engine plays them as it plays a library's. `h_note` and `note_more` take the voices (`v_rank`: a voice's place in its note), `h_filt` moves each SID's filter 50 times a second. Variables and instruments lie under BASIC's ROM (`BSS3`, `REGS`), the packed ones too (`HREGS`, unpacked again when a file is opened); the program fills all from $0801 to $9FFF as it loads (`cmds/harmonic.cfg`: about 100 bytes left).
+`h_fix` makes both manuals' lists of bars, loudest first, and `h_make` their 32 instruments (16 bytes each, `instr.inc`'s), so the engine plays them as it plays a library's. `h_note` and `note_more` take the voices (`v_rank`: a voice's place in its note), `h_filt` moves each SID's filter 50 times a second. Variables and instruments lie under BASIC's ROM (`BSS3`, `REGS`), the packed ones too (`HREGS`, unpacked again when a file is opened); the program fills all from $0801 to $9FFF as it loads (`cmds/harmonix.cfg`: about 100 bytes left).

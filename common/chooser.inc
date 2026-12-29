@@ -2070,7 +2070,7 @@ ch_vo   .set 0
         chvar ch_t1, CH_MAX
         chvar ch_bl, CH_MAX             ; the blocks
         chvar ch_bh, CH_MAX
-.ifdef CH_NAMES3                 ; (HARMONIC: ch_names its own, under the ROM)
+.ifdef CH_NAMES3                 ; (HARMONIX: ch_names its own, under the ROM)
 .else
         chvar ch_names, CH_MAX*16
 .endif

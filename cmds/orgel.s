@@ -36,12 +36,12 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md)
         .endrepeat
 .endmacro
 
-.ifndef HARMONIC
+.ifndef HARMONIX
 .define ORGEL_VERSION "0.03"
         .define APP_NAME "ORGEL"
 .else
 .define ORGEL_VERSION "0.02"
-        .define APP_NAME "HARMONIC"
+        .define APP_NAME "HARMONIX"
 NM_INDEXED = 1                  ; (libnames.inc: h_unp's index)
 CH_NAMES3 = 1                   ; (chooser.inc: its names in BSS3)
 NOTE_FOLD = 106                 ; above A#7 an octave lower (the SID ends there)
@@ -70,38 +70,38 @@ SPR_DATA   = $3FC0              ; the pointer's sprite (ports.inc)
 PLAY_T     = $5C                ; in a button's text: the play triangle ($9C)
 CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 
-.ifndef HARMONIC
+.ifndef HARMONIX
 LIB      = $9F00                ; the instrument library ($9A00 before the mixer), on
 LIB_END  = $C000                ;  into the RAM under BASIC's ROM
 .else
 LIB      = $9CC0                ; (the start's code)
-LIB_END  = $C000                ;  into the RAM under BASIC's ROM (HARMONIC:
+LIB_END  = $C000                ;  into the RAM under BASIC's ROM (HARMONIX:
                                 ;  its setups there, BSS3)
 .endif
 KB_CHARS = $3800                ; the piano's characters (piano.inc)
 KB_TOP   = 12                   ;  its rows of the screen
 KB_ROWS  = 7
-.ifndef HARMONIC
+.ifndef HARMONIX
 ONCE_PG  = 6                    ; the start's code: pages
 .else
 ONCE_PG  = 6
 .endif
 BI_N     = 17                   ; the built-in sounds
 INSTR_CHIPS = 8                 ; (instr.inc)
-.ifdef HARMONIC
+.ifdef HARMONIX
 CH_MAX   = 56                   ; (chooser.inc: files listed, ch_mask's)
 KB_LSEG  = 1                    ; (piano.inc: kb_lw, kb_lit in BSS3)
 .else
 CH_MAX   = 64
 .endif
-.ifdef HARMONIC
+.ifdef HARMONIX
         .segment "BSS3"         ; (its first: rbuf runs on into it)
 ch_names: .res CH_MAX*16
 .endif
 INSTR_LIVE  = 1
 INSTR_PEAK  = 1                 ; (instr.inc: lower peaks, orgelmix.inc)
 .macro PEAK_BSS                 ; where its variables are
-  .ifdef HARMONIC
+  .ifdef HARMONIX
         .segment "BSS4"
   .else
         .segment "BSS"
@@ -244,7 +244,7 @@ ORG_N1   = ORG_HEAD+(NSET1+1)*S_N;  the pattern shown, 1, the library's name, wh
 ORG_N    = ORG_N1+Q_DATA+(NSET-NSET1)*S_N ;  plays, eight setups, the song,
 H_OWN    = 32                   ;  the lengths, the patterns, setups 9 and 10; an
                                 ;  .HAR64's: "HAR4", 0; its changed instruments
-                                ;  behind, so many at most (harmonic.inc)
+                                ;  behind, so many at most (harmonix.inc)
 
 LF_FILE  = 2
 LF_CMD   = 15
@@ -272,10 +272,10 @@ sid_of_z = zt
 
         .segment "LOADADDR"
         .word $0801
-.ifndef HARMONIC
+.ifndef HARMONIX
         .include "orgel.r64.inc"
 .else
-        .include "harmonic.r64.inc"
+        .include "harmonix.r64.inc"
 .endif
         .segment "EXEHDR"
         prog_info "+PNCEIDAGKJH #TEI"
@@ -283,7 +283,7 @@ sid_of_z = zt
 
         .segment "INIT"         ; (run once; then the piano's characters)
 start:
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr h_unp               ; (what lies where that code will run)
 .endif
         lda #<__ONCE_LOAD__     ; more of the start's code, from where the
@@ -339,7 +339,7 @@ start:
         lda R6510               ; BASIC's ROM out: RAM to $BFFF (sys_quit
         and #<~P_LORAM          ;  puts it back)
         sta R6510
-.ifdef HARMONIC
+.ifdef HARMONIX
 .endif
         jsr take_args           ; (BUF first)
         lda FA
@@ -409,7 +409,7 @@ start:
         dex
         bpl :-
         inc curset
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr h_reset             ; the instruments, their names
         lda #HR_N
         sta lib_n
@@ -425,7 +425,7 @@ start:
 .endif
         jmp start2
 clr_t:  .addr __BSS_RUN__, __BSS_SIZE__, __BSS2_RUN__, __BSS2_SIZE__
-.ifdef HARMONIC
+.ifdef HARMONIX
         .import __BSS3_RUN__, __BSS3_SIZE__
         .addr __BSS3_RUN__+CH_MAX*16, __BSS3_SIZE__-CH_MAX*16   ; (not ch_names: the start's code runs on into it; no further: h_unp's after it)
 .endif
@@ -433,7 +433,7 @@ CLR_N = (* - clr_t)/4
 
         .segment "CODE"
 start2: jsr kb_glyphs           ; (over the start's code; itself in ONCE)
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda #0                  ; (BSS4 is not cleared)
         ldx #PEAK_N
 :       sta peak_v-1,x
@@ -444,7 +444,7 @@ start2: jsr kb_glyphs           ; (over the start's code; itself in ONCE)
         dex
         bne :-
 .endif
-.ifndef HARMONIC
+.ifndef HARMONIX
         jsr lib_builtin         ; (until the library is read)
 .endif
         jsr irq_on
@@ -464,7 +464,7 @@ start2: jsr kb_glyphs           ; (over the start's code; itself in ONCE)
         lda flen
         sta olen
         jsr load_org
-.ifndef HARMONIC
+.ifndef HARMONIX
         lda lib_ok              ; (it named a library: read already)
         bne loop
 @lib:   jsr gm_name
@@ -700,14 +700,14 @@ k_slide:
 k_unison:
         lda #FL_UNISON
 tg:
-.ifdef HARMONIC
+.ifdef HARMONIX
         pha
 .endif
         eor cur+S_FLAGS
         sta cur+S_FLAGS
         jsr hold
         jsr changed
-.ifdef HARMONIC
+.ifdef HARMONIX
         pla                     ; ROTOR: in the notes that sound too
         and #FL_UNISON
         beq :+
@@ -750,7 +750,7 @@ k_page: ldx page                ; F3: the next page
         ldx #0
         beq page_go
 k_ret:  ldx #PG_SOUND           ; RETURN: the list for the sound, and back
-.ifdef HARMONIC
+.ifdef HARMONIX
         cpx page                ; (there: LIST, BARS, SHAPE)
         bne :+
         jsr h_ret
@@ -760,7 +760,7 @@ k_ret:  ldx #PG_SOUND           ; RETURN: the list for the sound, and back
         lda page
         beq page_go
 k_play: ldx #PG_PLAY            ; (the left arrow: PLAY)
-.ifdef HARMONIC
+.ifdef HARMONIX
 page_go:
         ldy #0                  ; (SOUND: its BARS; k_ctrl: its list)
 pg_y:   sty h_pg
@@ -778,7 +778,7 @@ page_go:
 .endif
 
         .segment "MIDCODE2"             ; (what room is left there)
-.ifdef HARMONIC
+.ifdef HARMONIX
 k_ctrl: ldx #PG_SOUND           ; CTRL: the list, and back to the page it
         cpx page                ;  was pressed on (as ORGEL's below), BARS
         bne @l                  ;  too
@@ -815,7 +815,7 @@ k_sust: lda pedal2
         .segment "CODE"
 ; page_new: the page X
 page_new:
-.ifdef HARMONIC
+.ifdef HARMONIX
         cpx page
         bne :+
         cpx #PG_SOUND           ; (its BARS or its list)
@@ -863,7 +863,7 @@ key_ctl:
         .segment "CODE"
 
 k_fnext:
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda #KEY_DOWN
         jsr h_key
         bcc h_kr
@@ -880,7 +880,7 @@ k_fnext:
         beq :--
         bne fld_go
 k_fprev:
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda #KEY_UP
         jsr h_key
         bcc h_kr
@@ -911,7 +911,7 @@ fld_sel:                        ; field X chosen
 :       rts
 
 k_right:
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda #KEY_RIGHT
         jsr h_key
         bcc h_kr
@@ -919,7 +919,7 @@ k_right:
         lda #0
         beq chg
 k_left:
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda #KEY_LEFT
         jsr h_key
         bcc h_kr2
@@ -930,7 +930,7 @@ chg:    sta fdir
 h_kr2:  jmp loop
 
 k_home:
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda #KEY_HOME
         jsr h_key
         bcc h_kr2
@@ -1012,7 +1012,7 @@ k_open: jsr ask_dirty
         cpx #NAME_MAX+1
         bcs @long
         jsr is_org
-.ifndef HARMONIC
+.ifndef HARMONIX
         bcs @org
         lda ch_drive
         sta libdrv
@@ -1151,7 +1151,7 @@ fld_there:
         beq @r
         cmp #PG_DRUM
         beq @r
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr on_bars              ; (BARS: the instruments alone)
         bcs @hp
         cpx #F_SPLIT
@@ -1622,7 +1622,7 @@ changed:
         bmi :+
         jmp @m
 :
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr h_fix
 .endif
         jsr arp_fix
@@ -1821,7 +1821,7 @@ tick:   inc tkn                 ; (the arpeggiator's clock: none lost)
         jsr arp
         lda phase
         jsr voices_slice
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda phase
         bne :+
         jsr h_filt
@@ -2525,7 +2525,7 @@ man_on: sta d1
         tya
         and #1
         tax
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda m_set,x
         sta vsetm
         jmp h_note
@@ -3201,7 +3201,7 @@ a_mans: .byte 2, 1, 3
 a_mul:  .byte 2, 3, 4, 6, 8, 12, 16, 24 ; steps a quarter, x 2
 
         .segment "CODE"
-.ifndef HARMONIC
+.ifndef HARMONIX
 ; note_more: (instr.inc, after a note and its layers) UNISON: the note
 ; again on a voice of each other SID of the manual, each detuned a little
 ; (one SID: on another voice of it). They are as layers: let go with the
@@ -3715,7 +3715,7 @@ draw_screen:
         ldx #TAB_ROW
         jsr draw_bar
         ldx page                ; the page's tab lit
-.ifdef HARMONIC
+.ifdef HARMONIX
         cpx #PG_SOUND           ; (BARS and SHAPE, or the list)
         bne :+
         lda h_pg
@@ -3732,7 +3732,7 @@ draw_screen:
         iny
         dex
         bne :-
-.ifndef HARMONIC                ; (HARMONIC: BARS's tab has the room; the lights)
+.ifndef HARMONIX                ; (HARMONIX: BARS's tab has the room; the lights)
         ldx #TAB_ROW            ; the SIDs
         ldy #34
         jsr at
@@ -3910,7 +3910,7 @@ draw_body:
         cmp #PG_SOUND
         bne @play
         jsr kb_hide
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr on_bars
         bcs :+
         jmp h_draw
@@ -4468,7 +4468,7 @@ list_cur:
         beq :+
         rts
 :
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr on_bars
         bcs :+
         jmp h_list
@@ -4602,7 +4602,7 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         txa
         beq @no
         jsr mouse_cell
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda h_drag
         beq :+
         jsr h_pull
@@ -4632,7 +4632,7 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         sta ms_key
         lda #0
         sta mx_drag
-.ifdef HARMONIC
+.ifdef HARMONIX
         sta h_drag
 .endif
 @no:    clc
@@ -4716,7 +4716,7 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         lda bar_key,x           ; (no key there: carry clear)
         cmp #1
         rts
-.ifdef HARMONIC
+.ifdef HARMONIX
 @list:  jsr h_click
         bcs :+
         rts
@@ -4784,7 +4784,7 @@ mouse:  lda mdx                 ; (mouse_get: the IRQ moved the pointer)
         rts
 @again: jsr @sid
         bcs @none
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr on_bars             ; (0.02) BARS, SHAPE: the chosen sound
         bcc @ctrl               ;  clicked: the list
 .endif
@@ -4844,7 +4844,7 @@ fld_hit:
 
 ; wh_val: a notch of the wheel (not 0)
 wh_val: jsr mouse_cell
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr on_bars
         bcs :+
         lda wheel
@@ -4907,7 +4907,7 @@ fld_at: stx d_w
         bne @at
 :       cmp #PG_SOUND
         bne @at
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr on_bars              ; (BARS: rows 4, 5)
         bcs :+
         txa
@@ -4983,7 +4983,7 @@ choose: jsr io_begin
         plp
         rts
 
-.ifndef HARMONIC
+.ifndef HARMONIX
 ; name_lib, name_org: the name into nbuf, nlen; dr its drive
 name_lib:
         ldx libdrv
@@ -5006,7 +5006,7 @@ nm_put: ldy #0
 :       sty nlen
         rts
 
-.ifndef HARMONIC
+.ifndef HARMONIX
 gm_name:
         ldx #NAME_MAX-1
 :       lda txt_gm,x
@@ -5107,7 +5107,7 @@ load_org:
         sta lp
         lda #>rbuf
         sta lp+1
-.ifdef HARMONIC
+.ifdef HARMONIX
 RB_END = rbuf+ORG_N+H_OWN*17+1
 .else
 RB_END = rbuf+ORG_N+1
@@ -5139,7 +5139,7 @@ RB_END = rbuf+ORG_N+1
         bne @bad
         dex
         bpl :-
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr h_take              ; (its instruments too)
         bcs @bad
 .else
@@ -5211,7 +5211,7 @@ RB_END = rbuf+ORG_N+1
 :       dex
         bpl :---
         jsr changed
-.ifndef HARMONIC
+.ifndef HARMONIX
         ldx #NAME_MAX-1         ; the library: another than this one?
         ldy lib_ok
 @lb:    lda rbuf+8,x
@@ -5257,7 +5257,7 @@ save_org:
         sta orgf+8,x
         dex
         bpl :-
-.ifdef HARMONIC
+.ifdef HARMONIX
         jsr h_pack
         bcc :+
         jsr io_end
@@ -5312,7 +5312,7 @@ save_org:
         ldx #LF_FILE
         jsr CHKOUT
         bcs @kerr
-.ifdef HARMONIC
+.ifdef HARMONIX
         lda #<rbuf
         sta lp
         lda #>rbuf
@@ -5671,7 +5671,7 @@ status_msg:
         jmp msg_e
 
         .segment "MIDCODE2"
-.ifndef HARMONIC
+.ifndef HARMONIX
 ; ---------------------------------------------------------------------------
 ; The library (docs/SOUND.md, Instrument libraries), as KLANG's
 
@@ -6139,15 +6139,15 @@ take_args:
 
         .segment "RODATA"
 txt_title:  .byte APP_NAME, " V", ORGEL_VERSION, " ", 0
-.ifndef HARMONIC
+.ifndef HARMONIX
 ch_t_title: .byte "ORGEL V", ORGEL_VERSION, " OPEN ORG64 IN64", 0
 .else
-ch_t_title: .byte "HARMONIC V", ORGEL_VERSION, " OPEN HAR64", 0
+ch_t_title: .byte "HARMONIX V", ORGEL_VERSION, " OPEN HAR64", 0
 .endif
 bar1:   .byte " C=+ {", KEY_CBM_O, "OPEN {", KEY_CBM_S, "SAVE {", KEY_CBM_K, "KEEP {"
         .byte $81, "1 {", $95, "2 {", $96, "3 {", $97, "4 {", $98, "5 {"
         .byte $99, "6 {", $9A, "7 {", $9B, "8 {", KEY_S9, "9 {", KEY_S0, "0", 0
-.ifndef HARMONIC
+.ifndef HARMONIX
 .define UNI_NAME "UNISON"
 .else
 .define UNI_NAME "ROTOR|"
@@ -6159,7 +6159,7 @@ lay_nm: .byte "PIANO   ORGAN   BASSES  JANKO   HARMONY "
         .assert * - lay_nm = NLAY*8, error, "lay_nm: 8 a layout"
 bar2:   .byte " ~", KEY_LEFT, "< ~", KEY_RIGHT, "> ^- ^+ CHANGE  {", ' ', "S{", ' ', "P{", ' ', "A{", ' ', "C{", ' ', "E|", PLAY_T, "|PLAY {", KEY_SIL, "S{", KEY_SIL, "T{", KEY_SIL, "O{", KEY_SIL, "P|QUIET", 0
 .define SND_NAME "SOUND"
-.ifdef HARMONIC
+.ifdef HARMONIX
 tabs:   .byte " {", KEY_F3, "F{", KEY_F3, "3 ~", KEY_TAB, "PLAY ~", KEY_TAB+PG_ARP, "ARP ~", KEY_TAB+PG_SEQ, "SEQ ~", KEY_TAB+PG_DRUM, "DRUMS ~", KEY_TAB+PG_SOUND, "BARS {", KEY_CTRL, "C{", KEY_CTRL, "T{", KEY_CTRL, "R{", KEY_CTRL, "L|~", KEY_CTRL, SND_NAME, 0
 tab_s:  .byte 4, 9, 13, 17, 23, 33
 tab_n:  .byte 4, 3, 3, 5, 4, 5
@@ -6171,7 +6171,7 @@ tab_n:  .byte 4, 3, 3, 5, 5
 bar3:   .byte " C=+ {", KEY_CBM_A, "ARP {", KEY_CBM_H, "HOLD ~", KEY_CBM_P, PLAY_T, "{", KEY_CBM_P, "PLAY {", KEY_CBM_R, "REC ~", KEY_CBM_L, "S{", KEY_CBM_L, "LIDE ~", KEY_CBM_D, PLAY_T, "{", KEY_CBM_D, "DRUM {", KEY_CBM_F, "FILL", 0
 vl_ch:  .byte CH_RADIO, CH_RADIO_ON, CH_RADIO_ON, CH_RADIO_ON     ; (status: by v_state)
 vl_col: .byte COL_PAPER, COL_ON, COL_BTN, COL_SEL
-.ifndef HARMONIC
+.ifndef HARMONIX
 txt_sids:   .byte " SIDS", 0
 txt_sid:    .byte " SID", 0
 .endif
@@ -6196,13 +6196,13 @@ txt_nolib:  .byte ": BUILT-IN", 0
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
 txt_in64:   .byte "IN64", 3
-.ifndef HARMONIC
+.ifndef HARMONIX
 txt_org:    .byte ".ORG64"
 .else
 txt_org:    .byte ".HAR64"
 .endif
 TXT_ORG_N = * - txt_org
-.ifndef HARMONIC
+.ifndef HARMONIX
 txt_org1:   .byte "ORG3", NSET, 0, 0, 1
 .else
 txt_org1:   .byte "HAR4", NSET, 0, 0, 0
@@ -6231,7 +6231,7 @@ row_hi: .repeat 25, i
 .endmacro
         .pushseg
         .segment "ONCE"
-.ifndef HARMONIC
+.ifndef HARMONIX
 org_def:
         setup LAY_PIANO, 0, 0, 163, 4, 15, $FF, 160, 3, 15, $FF ; PIPE ORGAN (ORGAN FLUTE)
         setup LAY_MAN, 0, 0, 160, 3, 15, $55, 163, 4, 15, $AA   ; PIPE ORGAN, ORGAN FLUTE
@@ -6248,7 +6248,7 @@ lay_def:
         setup LAY_JAN, 0, 0, 160, 3, 15, $FF, 163, 4, 15, $FF   ; ORGAN FLUTE
         setup LAY_HAR, 0, 0, 160, 3, 15, $FF, 163, 3, 15, $FF
 .else
-org_def:                        ; (the instruments: harmonic.inc)
+org_def:                        ; (the instruments: harmonix.inc)
         setup LAY_PIANO, 0, 0, 1, 3, 15, $FF, 0, 3, 15, $FF ; ADDITIVE LEAD, GLASS HARMONICS
         setup LAY_MAN, 0, 0, 2, 3, 12, $55, 1, 4, 15, $AA ; STARDUST PAD, ADDITIVE LEAD
         setup LAY_MAN, FL_ARP|FL_HOLD, 0, 7, 2, 15, $55, 27, 4, 15, $AA, 1, AO_UP, 2, 4, 5, 120 ; ELECTRO BASS, LASER LEAD
@@ -6287,7 +6287,7 @@ QUIT_ZP_N  = 4
         .include "prefs.inc"
 APP_INIT_INIT = 1
 APP_QUITFX = (LIB+$FF) & $FF00  ; the TV off on quitting: 6 pages lent, from a
-                                ;  page boundary (HARMONIC: $9D00-$A2FF, rbuf and
+                                ;  page boundary (HARMONIX: $9D00-$A2FF, rbuf and
                                 ;  ch_names: BASIC's ROM is out)
         .include "app.inc"
         .segment "HICODE"
@@ -6311,10 +6311,10 @@ CH_MASK = 1
         .include "chooser.inc"
         .segment "HICODE"
 .ifdef FEEDBACK                 ; the feedback line (common/feedback.inc)
-.ifndef HARMONIC
+.ifndef HARMONIX
 .define FB_ID "ORGEL V", ORGEL_VERSION
 .else
-.define FB_ID "HARMONIC V", ORGEL_VERSION
+.define FB_ID "HARMONIX V", ORGEL_VERSION
 .endif
         .include "feedback.inc"
         .segment "HICODE"
@@ -6324,8 +6324,8 @@ CH_MASK = 1
         .include "orgeldrum.inc"
         .include "orgelmix.inc"
         .include "orgelstaff.inc"
-.ifdef HARMONIC
-        .include "harmonic.inc"
+.ifdef HARMONIX
+        .include "harmonix.inc"
 .endif
         .segment "HICODE"
 ; ch_mask: (chooser.inc) the entry just read: carry set, not listed: folders
@@ -6348,7 +6348,7 @@ ch_mask:
         bne @drop
         dey
         lda (ch_p),y
-.ifndef HARMONIC
+.ifndef HARMONIX
         cmp #'G'
         beq @keep
         cmp #'N'                ; (not RUN64)
@@ -6434,12 +6434,12 @@ lib_b:     .res 1
 lib_w:     .res 1
 p_waves:   .res 2
 lib_k:     .res 1
-.ifndef HARMONIC
+.ifndef HARMONIX
 nm_ix:     .res 32              ; (libnames.inc)
 .endif
 
         .segment "BSS2"
-.ifdef HARMONIC
+.ifdef HARMONIX
 rbuf = LIB                      ; (a file read, or to write: no library here)
         .assert ch_names = $A000, lderror, "rbuf: ch_names after it"
         .assert $A000-LIB+CH_MAX*16 > ORG_N+H_OWN*17, error, "rbuf: a byte more than the longest file"
@@ -6450,7 +6450,7 @@ rbuf = ch_names                 ; (a file read: the chooser's list lent)
 ; the setting: what plays, the eight (an .ORG64 file as it is), each
 ; layout's own
         .pushseg
-.ifndef HARMONIC
+.ifndef HARMONIX
         .segment "BSS"
 .else
         .segment "BSS3"

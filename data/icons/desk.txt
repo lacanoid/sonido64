@@ -5,7 +5,7 @@
 16 2  midiplay  MIDIPLAY
 30 2  klang     KLANG
 3  9  orgel     ORGEL
-16 9  harmonic  HARMONIC
+16 9  harmonix  HARMONIX
 31 8  cards     CARDS
 4  16 drum      DRUM
 17 16 song      TOUR      "*://:MIDIPLAY.R64 TOUR.MID"

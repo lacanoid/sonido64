@@ -9,7 +9,7 @@ What run64 can do that a C64 usually does not, the fanciest first. Each line lin
 3. **Ten languages on the machine itself**, most behind one editor: FORTRAN, COBOL, APL, FORTH, SNOBOL, PROLOG, xBase, compiled BASIC, an assembler and symbolic math. Several make stand-alone programs. [LANGUAGES.md](LANGUAGES.md)
 4. **Algebra, not just arithmetic.** ALJABR64 expands, differentiates, integrates and solves on a worksheet, with exact numbers. [ALJABR64.md](ALJABR64.md)
 5. **The C64 as a live instrument.** ORGEL: a piano, an organ's two manuals, accordion basses or a Jankó keyboard under your fingers, with an arpeggiator, a sequencer, drums, and the chord you hold named and written on a staff. [ORGEL.md](ORGEL.md)
-6. **An additive synthesizer.** HARMONIC: sixteen harmonics as an organ's drawbars, each a SID voice with its own envelope, and 128 instruments. [HARMONIC.md](HARMONIC.md)
+6. **An additive synthesizer.** HARMONIX: sixteen harmonics as an organ's drawbars, each a SID voice with its own envelope, and 128 instruments. [HARMONIX.md](HARMONIX.md)
 7. **A music course as a game.** Forty lessons on stacks of cards, from pitch to writing a tune, with exercises, points, stars and best scores. [LESSONS.md](LESSONS.md), [CARDS.md](CARDS.md)
 
 ## Making sound

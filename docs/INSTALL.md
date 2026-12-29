@@ -144,7 +144,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 | Name | Has | On the disk, and until 0.85 |
 | --- | --- | --- |
 | `C:` | the commands: INFO, PIP, DUP ..., GETINFO | BIN |
-| `APP:` | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM, PREFS, SYSINFO, TASKS, LANGUAGES, INSTALLER | loose |
+| `APP:` | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, PREFS, SYSINFO, TASKS, LANGUAGES, INSTALLER | loose |
 | `TOOL:` | TXED64, READ, CALC, ALARMCLOCK, KEYCAPS, PALETTE, NETUTIL, DISKUTIL | TOOLS |
 | `DEM:` | the demos | DEMOS |
 | `DOC:` | the texts, CALC's sheets, the lessons' list | TEXTS, MATH, LESSONS |

@@ -5,7 +5,7 @@
 <rect x="20.0" y="42.0" width="780.0" height="84.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
 <text x="410.0" y="70.9" font-size="14" text-anchor="middle" fill="#352879" font-weight="bold">run64-main.d81: start here</text>
 <text x="410.0" y="88.9" font-size="14" text-anchor="middle" fill="#444">Bench, xdos64, CLI and the commands, DESK, INSTALLER, the help pages</text>
-<text x="410.0" y="106.9" font-size="14" text-anchor="middle" fill="#444">KLING, MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM, CARDS, TXED64, tools, demos</text>
+<text x="410.0" y="106.9" font-size="14" text-anchor="middle" fill="#444">KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, CARDS, TXED64, tools, demos</text>
 <rect x="20.0" y="146.0" width="250.0" height="84.0" rx="4" fill="#d9ecff" stroke="#352879" stroke-width="1.2"/>
 <text x="145.0" y="175.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">run64-midi.d81</text>
 <text x="145.0" y="192.6" font-size="13" text-anchor="middle" fill="#444">tunes: Bach, folk, romantic,</text>

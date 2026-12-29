@@ -1,5 +1,5 @@
 ; ===========================================================================
-; orgelmix.inc - ORGEL's and HARMONIC's mixer (docs/ORGEL.md, The mixer)
+; orgelmix.inc - ORGEL's and HARMONIX's mixer (docs/ORGEL.md, The mixer)
 ;
 ; Row MIX_ROW of every page but SOUND: SYNTH (the keys), ARP (the arpeggiator,
 ; the sequencer), DRUMS, seven levels each, about 3 dB apart. The SID has a
@@ -371,7 +371,7 @@ mix_set:
 ; ---------------------------------------------------------------------------
 ; The sliders: fields F_MIX on
 
-.ifdef HARMONIC
+.ifdef HARMONIX
         .segment "HREGS"        ; (copied under BASIC's ROM, h_unp)
 .endif
 

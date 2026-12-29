@@ -10,7 +10,7 @@ prg run64
 # INSTALLER: run64 to a folder of a big drive (docs/INSTALL.md)
 r64 installer
 file readme.pet readme.txt,u
-r64 kling midiplay klang orgel harmonic drum
+r64 kling midiplay klang orgel harmonix drum
 file apps.prg -apps
 # PREFS and SYSINFO at the top (0.76, the user: "put prefs and sysinfo in
 # topmost folder on disks")
@@ -32,8 +32,8 @@ folder music
 each %.mid %.mid,u tour prelude chain
 # ORGEL's examples (tools/orgel_sets.py; docs/ORGEL.md)
 glob data/orgel/*.org64 %.org64,u
-# HARMONIC's (tools/harmonic_sets.py; docs/HARMONIC.md)
-glob data/harmonic/*.har64 %.har64,u
+# HARMONIX's (tools/harmonix_sets.py; docs/HARMONIX.md)
+glob data/harmonix/*.har64 %.har64,u
 # DRUM's songs (tools/drum_sets.py; docs/DRUM.md)
 glob data/drum/*.drm64 %.drm64,u
 # SOUNDS: KLING's tables (UI.SN64 in SYSTEM)
@@ -71,9 +71,10 @@ include system.group
 # folders under their short names; the apps in APP, the C128's shells in
 # C128; the rest beside RUN64: what a start loads by name (the shells, DESK
 # and CARDS too: PREFS' shells) and what the user changes
-place app installer.r64 kling.r64 midiplay.r64 klang.r64 orgel.r64 harmonic.r64
+place app installer.r64 kling.r64 midiplay.r64 klang.r64 orgel.r64 harmonix.r64
 place app drum.r64 prefs.r64 sysinfo.r64 tasks.r64 languages.r64
 place c getinfo
+gone harmonic.r64
 place snd ui.sn64
 place c128 cli128 prefs128 imon128
 install install.inf,s -apps!,-desk!,-icons!,alarms.sn64!,readme.txt,tour.mid,imon,cli,choose texts=doc help=man~ music=mus sounds=snd math=doc lessons=doc~ patches=lib~ bin=c~ tools=tool~ demos=dem~

@@ -62,7 +62,7 @@ src/                      KLING, the sound effect editor (docs/SPEC.md, docs/FIL
 mb/                       Bench (UBENCH, once Minibench), the shell with a file list (docs/MINIBENCH.md, docs/RUNNING.md)
 imon/                     imon, the command-line shell, and CLI built from it (docs/CLI.md, docs/COMMANDS.md)
 xdos/                     xdos64, the core: the nucleus at $CF00, the library under the KERNAL, the REU (docs/XDOS.md)
-cmds/                     commands and apps: INFO, CHOOSE, PIP, PREFS, READ, INSTALLER, LANGUAGES, RUN64 (the boot program); sound: MIDIPLAY, KLANG, ORGEL, HARMONIC, DRUM; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
+cmds/                     commands and apps: INFO, CHOOSE, PIP, PREFS, READ, INSTALLER, LANGUAGES, RUN64 (the boot program); sound: MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
 txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 languages/                the programming languages, FORTRAN to MASM64 (docs/LANGUAGES.md, languages/README.md)
 clay/                     programs in CLAY64, our own language for writing the system (docs/CLAY64.md)
