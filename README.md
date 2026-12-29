@@ -125,6 +125,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 - The diagnostics disk starts in CHECKLIST
 - Any program can be a disk's shell
+- VDC64: (vdc64/
 - The C128 boot block has its source here
 - Fixed: `make -j` could fail at random on the TO TEST lists (all four wrote one temporary file)
 - MOUNT:  a disk image in the Ultimate's drive A or B, by name, path or assign

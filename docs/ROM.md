@@ -2,7 +2,7 @@
 
 Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the sources; do not edit. Programs may call the undocumented routines inside the BASIC and KERNAL ROMs, but we keep evidence of what we use, and of the zero page each touches, so a program knows what to save and what it need not swap in and out (the user, 2026-12-13: "it's not really well documented anywhere"). The routines, their addresses and the RAM they read and write are settled in `common/rom.inc`, section 2; "(traced in c64disasm)" there marks lists we made by following the code in c64ref's c64disasm. Note BITS $68: FADD and all built on it (FOUT, LINPRT, LOG, ...) shift it in and need it 0, as BASIC keeps it. Later, our own implementation of a routine can come in behind a build define (say `ROM_OWN_FOUT`), for a machine without BASIC's ROM.
 
-63 of the 77 undocumented routines and tables are used, by 49 of the 62 programs.
+65 of the 79 undocumented routines and tables are used, by 50 of the 63 programs.
 
 ## The undocumented routines used
 
@@ -37,7 +37,7 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | QINT | $BC9B | FAC to a 32-bit integer in FACHO.. | FAC $61-$66, FACOV $70 | FACHO-FACLO $62-$65, BITS $68 (left 0), FACOV $70 (traced in c64disasm) | calc, FORTRAN |
 | INT | $BCCC | FAC = INT(FAC), the floor | FAC $61-$66, FACOV $70 | FAC $61-$66, FACOV $70, CHARAC $07, BITS $68 (traced in c64disasm) | calc, FORTRAN |
 | FIN | $BCF3 | the number at TXTPTR (after CHRGET) to FAC | TXTPTR $7A-$7B (CHRGET $73), BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$23, RESHO $26-$2A, OLDOV $56, DECCNT-EXPSGN $5D-$60, SGNFLG $67, ARG $69-$6E, ARISGN $6F, TXTPTR $7A-$7B (traced in c64disasm) | calc, FORTRAN |
-| LINPRT | $BDCD | print the number X (low) A (high) | TEMPPT-LASTPT $16-$18, FRETOP $33-$34 (compared only), BITS $68 (0, as BASIC keeps it) | CHARAC-ENDCHR $07-$08, VALTYP $0D, TEMPPT-LASTPT $16-$17 and a descriptor at TEMPPT (TEMPST $19-$1B when empty; pushed and dropped), INDEX $22-$25, FDECPT $47, OLDOV $56, DECCNT-TENEXP $5D-$5E, FAC $61-$66, BITS $68, ARG $69-$6E, ARISGN $6F, FACOV $70, FBUFPT $71-$72, the digits at $00FF-$0109 (not copied to the string space); CHROUT (traced in c64disasm) | imon, assign, cedit, choose, clip, info, xdos64 |
+| LINPRT | $BDCD | print the number X (low) A (high) | TEMPPT-LASTPT $16-$18, FRETOP $33-$34 (compared only), BITS $68 (0, as BASIC keeps it) | CHARAC-ENDCHR $07-$08, VALTYP $0D, TEMPPT-LASTPT $16-$17 and a descriptor at TEMPPT (TEMPST $19-$1B when empty; pushed and dropped), INDEX $22-$25, FDECPT $47, OLDOV $56, DECCNT-TENEXP $5D-$5E, FAC $61-$66, BITS $68, ARG $69-$6E, ARISGN $6F, FACOV $70, FBUFPT $71-$72, the digits at $00FF-$0109 (not copied to the string space); CHROUT (traced in c64disasm) | vdc64, imon, assign, cedit, choose, clip, info, xdos64 |
 | FOUT | $BDDD | FAC as text at $0100 (A/Y), 0 at its end | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, INDEX $22-$25, RESHO $26-$2A, FDECPT $47, OLDOV $56, DECCNT-TENEXP $5D-$5E, BITS $68, ARG $69-$6E, ARISGN $6F, FBUFPT $71, the text at $0100-$010F (traced in c64disasm) | FORTRAN |
 | FHALF | $BF11 | 0.5 |  | data, no RAM | calc |
 | SQR | $BF71 | FAC = SQR(FAC) | FAC $61-$66, FACOV $70, BITS $68 (0, as BASIC keeps it) | FAC $61-$66, FACOV $70, CHARAC $07, INDEX $22-$25, RESHO $26-$2A, TEMPF3 $4E-$52, OLDOV $56, TEMPF1-TEMPF2 $57-$60, SGNFLG $67, BITS $68, ARG $69-$6E, ARISGN $6F, POLYPT $71-$72 (traced in c64disasm) | calc |
@@ -60,7 +60,9 @@ Made by `make docindex` (`tools/romuse.py`) from `common/rom.inc` and the source
 | MOVLIN | $E9C8 | (our name) a screen row copied, colours too: from SAL $AC (low) and A (its LDTB1 byte) to the row at PNT | SAL $AC, HIBASE $0288, PNT $D1-$D2 | SAL+1-EAL+1 $AD-$AF, USER $F3-$F4, the row (traced in the ROM) | cedit |
 | SETPNT | $E9F0 | (our name) PNT to row X's start | LDTB1 $D9-$F1, HIBASE $0288 | PNT $D1-$D2 (traced in the ROM) | cedit |
 | CLRLN | $E9FF | clear row X (spaces, the colour COLOR) | LDTB1, HIBASE, COLOR $0286 | PNT $D1-$D2, USER $F3-$F4, the row (traced in the ROM) | cedit |
-| KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | mb64, lissajous, xdos64 |
+| KEY | $EA31 | the KERNAL's IRQ: clock, keys, cursor |  | (no return: RTI) R6510 $01 (the tape motor bit: read, changed, written back), TIME $A0-$A2, STKEY $91, CAS1 $C0, LSTX $C5, NDX $C6, SFDX $CB, BLNCT-BLNON $CD-$CF, USER $F3-$F4, KEYTAB $F5-$F6, KEYD $0277-$0280, GDCOL $0287, KOUNT-DELAY $028B-$028C, SHFLAG-LSTSHF $028D-$028E, the cursor's character and colour; through KEYLOG $028F (traced in c64disasm) | vdc64, mb64, lissajous, xdos64 |
+| CHRIN_DEV | $F157 | (our name) CHRIN from a device other than 0 |  |  | vdc64 |
+| CHROUT_DEV | $F1D5 | (our name) CHROUT to one other than the screen |  |  | vdc64 |
 | IRQ_END | $EA81 | the end of an IRQ: registers back, RTI (our name) | the stack: Y, X, A | (no return: RTI) | lissajous |
 | KBD_NORM | $EB81 | the keys' codes by matrix place, 64 (KERNAL 3; our names) |  | data, no RAM | harmonic, keycaps, orgel |
 | KBD_SHIFT | $EBC2 | the same, with SHIFT |  | data, no RAM | harmonic, keycaps, orgel |
@@ -100,7 +102,7 @@ The ROMs by functional unit (the KERNAL's are its source files'), with the entry
 | KERNAL RS-232 IN | $EF59-$EFE0 | 136 | RS232RCVR: the bits received (in the NMI) | INBIT-RINONE $A7-$AB, $0293-$029C | - |
 | KERNAL RS-232 FILES | $EFE1-$F0BC | 220 | RS232INOUT: its CHKOUT, CHROUT, CHKIN, GETIN; the wait before the serial bus | RIBUF-ROBUF $F7-$FA, $0293-$02A1 | - |
 | KERNAL MESSAGES | $F0BD-$F13D | 129 | MESSAGES: I/O ERROR, SEARCHING, PRESS PLAY ... | MSGFLG $9D | - |
-| KERNAL CHARACTERS | $F13E-$F20D | 208 | CHANNELIO: GETIN, CHRIN, CHROUT | DFLTN-DFLTO $99-$9A, CRSW $D0, STATUS $90 | - |
+| KERNAL CHARACTERS | $F13E-$F20D | 208 | CHANNELIO: GETIN, CHRIN, CHROUT | DFLTN-DFLTO $99-$9A, CRSW $D0, STATUS $90 | CHRIN_DEV $F157 CHROUT_DEV $F1D5 |
 | KERNAL CHANNELS | $F20E-$F349 | 316 | OPENCHANNEL, CLOSE, CLALL: CHKIN, CHKOUT, CLOSE, CLALL, CLRCHN | LDTND $98, LAT-SAT $0259-$0276, LA-FA $B8-$BA | - |
 | KERNAL OPEN | $F34A-$F49D | 340 | OPEN: a file opened (tape, serial, RS-232) | as CHANNELS, FNLEN $B7, FNADR $BB | - |
 | KERNAL LOAD AND SAVE | $F49E-$F69A | 509 | LOAD, SAVE: (tape, serial) | STAL-MEMUSS $C1-$C4, SAL-EAL $AC-$AF, VERCK $93, FNLEN-FNADR $B7-$BC | - |
@@ -118,6 +120,7 @@ The zero page and low RAM (below $0400) the program's undocumented routines read
 |---|---|---|
 | kling | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
 | autostart64 | LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITMS, INITV, NMI_STOP | $00-$01, $03-$06, $10, $13, $16, $18, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $A3, $A5, $A7-$AB, $B4-$B6, $BD, $CC-$CD, $CF, $D1-$D3, $D5-$D6, $D9-$F4, $01F9-$01FA, $01FC-$01FD, $0281-$0284, $0286, $0289, $028B-$028C, $028F-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
+| vdc64 | LINPRT, KEY, CHRIN_DEV, CHROUT_DEV | $01, $07-$08, $0D, $16-$1B, $22-$25, $33-$34, $47, $56, $5D-$5E, $61-$66, $68-$72, $91, $A0-$A2, $C0, $C5-$C6, $CB, $CD-$CF, $F3-$F6, $00FF-$0109, $0277-$0280, $0287, $028B-$028F |
 | mb64 | LNKPRG, RUNC, STXTPT, NEWSTT, INITCZ, INITMS, INITV, CLSR, KEY, NMI_STOP | $00-$01, $03-$06, $10, $13, $16, $18, $22-$23, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $53-$54, $68, $73-$91, $94-$95, $98-$9A, $A0-$A3, $A5, $A7-$AB, $B4-$B6, $BD, $C0, $C5-$C6, $CB-$CF, $D1-$D3, $D5-$D6, $D9-$F6, $01F9-$01FA, $01FC-$01FD, $0277-$0284, $0286-$0289, $028B-$0291, $0297, $029B, $029D, $02A1, $0300-$030B, $0310-$0312, $0314-$0333 |
 | imon | LNKPRG, RUNC, STXTPT, NEWSTT, LINPRT | $07-$08, $0D, $10, $16-$1B, $22-$25, $2B-$34, $37-$3A, $3D-$3E, $41-$42, $47, $56, $5D-$5E, $61-$66, $68-$72, $7A-$7B, $90, $94-$95, $98-$9A, $A3, $A5, $00FF-$0109, $01F9-$01FA |
 | alarmclock | CLSR | $D1-$D3, $D5-$D6, $D9-$F4, $0288 |
@@ -172,6 +175,7 @@ None: dup, fbline, mount, netspeed, patch64, pip, scrtest, u64probe, ultspeed, u
 
 - **kling**: SECOND SCNKEY UNLSN LISTEN READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN UDTIM
 - **autostart64**: CINT IOINIT RAMTAS RESTOR SETMSG SETLFS SETNAM OPEN CLOSE CHKIN CLRCHN CHRIN CHROUT LOAD CLALL
+- **vdc64**: SCNKEY CLRCHN CHROUT UDTIM KSCREEN PLOT
 - **mb64**: CINT IOINIT RAMTAS RESTOR SETMSG READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD SAVE GETIN CLALL
 - **imon**: SECOND TKSA ACPTR CIOUT UNTLK UNLSN LISTEN TALK READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD STOP GETIN
 - **alarmclock**: READST SETLFS SETNAM OPEN CLOSE CHKIN CHKOUT CLRCHN CHRIN CHROUT LOAD GETIN

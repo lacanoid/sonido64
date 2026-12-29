@@ -550,6 +550,8 @@ KEY     = $EA31                 ; the KERNAL's IRQ: clock, keys, cursor
                                 ;   $028B-$028C, SHFLAG-LSTSHF $028D-$028E,
                                 ;   the cursor's character and colour; through
                                 ;   KEYLOG $028F (traced in c64disasm)
+CHRIN_DEV = $F157               ; (our name) CHRIN from a device other than 0
+CHROUT_DEV = $F1D5              ; (our name) CHROUT to one other than the screen
 IRQ_END = $EA81                 ; the end of an IRQ: registers back, RTI (our
                                 ; name)
                                 ; reads: the stack: Y, X, A

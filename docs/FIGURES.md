@@ -62,12 +62,12 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 54 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 55 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (377)
+## Tables (378)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
 | 1 | Apps: opened from Minibench | App, Opens, Version, Read | 5 | [README](README.md#apps-opened-from-minibench) |
-| 2 | Shells: where programs are started | Shell, What, Version, Read | 9 | [README](README.md#shells-where-programs-are-started) |
+| 2 | Shells: where programs are started | Shell, What, Version, Read | 10 | [README](README.md#shells-where-programs-are-started) |
 | 3 | Commands: run from a shell's command line | Command, Does, Version, Read | 45 | [README](README.md#commands-run-from-a-shells-command-line) |
 | 4 | The core: its parts | Part, What, Read | 5 | [README](README.md#the-core-its-parts) |
 | 5 | What KLING builds for itself | Part, In KLING, Shared now, Who else has one | 17 | [NEEDS](NEEDS.md#what-kling-builds-for-itself) |
@@ -407,9 +407,9 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 339 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
 | 340 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 341 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 342 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 63 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 342 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
 | 343 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
-| 344 | By program | Program, Routines, Zero page and low RAM | 49 | [ROM](ROM.md#by-program) |
+| 344 | By program | Program, Routines, Zero page and low RAM | 50 | [ROM](ROM.md#by-program) |
 | 345 | Memory (guesses, C64, at step 4's size) |  | 4 | [ALJABR64](ALJABR64.md#memory-guesses-c64-at-step-4s-size) |
 | 346 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
 | 347 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
@@ -421,25 +421,26 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 353 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
 | 354 | To decide | Question, Recommended | 4 | [CLAY64](CLAY64.md#to-decide) |
 | 355 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 356 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 357 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
-| 358 | The command | Form, Does | 7 | [PATCH64](PATCH64.md#the-command) |
-| 359 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
-| 360 | The first patch files | File, Changes | 8 | [PATCH64](PATCH64.md#the-first-patch-files) |
-| 361 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
-| 362 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 363 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 364 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
-| 365 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
-| 366 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
-| 367 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
-| 368 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
-| 369 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
-| 370 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
-| 371 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
-| 372 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
-| 373 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
-| 374 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
-| 375 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 376 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
-| 377 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |
+| 356 | Its third-party programs, and ours | There, What it is, Ours | 14 | [FROM-RUN64](FROM-RUN64.md#its-third-party-programs-and-ours) |
+| 357 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 358 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
+| 359 | The command | Form, Does | 7 | [PATCH64](PATCH64.md#the-command) |
+| 360 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
+| 361 | The first patch files | File, Changes | 8 | [PATCH64](PATCH64.md#the-first-patch-files) |
+| 362 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
+| 363 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
+| 364 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 365 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
+| 366 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
+| 367 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
+| 368 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
+| 369 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
+| 370 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
+| 371 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
+| 372 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
+| 373 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
+| 374 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
+| 375 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
+| 376 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
+| 377 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
+| 378 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

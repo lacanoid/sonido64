@@ -51,7 +51,8 @@ hardrst:
         sta __AUTOSTART64_RUN__-1,x
         dex
         bne :-
-        ldx #88                 ; the command line, from the stack page
+        ldx #88                 ; a C128 shell's command line, if it
+                                ;  left one there (docs/C128.md)
 :       lda $0160,x
         sta BUF,x
         dex

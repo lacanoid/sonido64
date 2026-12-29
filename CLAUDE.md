@@ -50,6 +50,7 @@ txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 common/                   shared: sys.inc and rom.inc, theme, font, ports, the launcher, ultapi.inc
 data/                     tables (sounds), fonts, help, examples
 boot/                     the C128 boot block, from its source (boot/README.md)
+vdc64/                    VDC64, 80 columns in C64 mode on a C128 (vdc64/README.md)
 tools/                    build and test tools (Python)
 reference/web-editor/     the web sound editor KLING grew out of
 ```

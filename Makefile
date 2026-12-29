@@ -225,7 +225,7 @@ docindex:
 	python3 tools/romuse.py common/rom.inc docs/ROM.md $(SYS_SRCS) \
 	    $(wildcard languages/*.asm languages/*/*.asm)
 
-SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard boot/autostart64.s src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
+SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard boot/autostart64.s vdc64/*.s vdc64/*.inc src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc $(SYS_SRCS)
 	@python3 tools/layouts.py --check cmds/orgellay.inc
@@ -819,6 +819,11 @@ $(PLAIN_D64): plain-force
 	+$(MAKE) PLAIN_SUB=1 BUILD=$(BUILD)/plain FEEDBACK=0 MP_VIS=0 UBENCH_DEFS="$(PLAIN_BENCH)" PLAIN_OUT=$@ $@
 endif
 U64_DISKS += $(PLAIN_D64)
+
+# VDC64 (vdc64/README.md): 80 columns in C64 mode on a C128
+$(BUILD)/vdc64.prg: $(wildcard vdc64/*.s vdc64/*.inc) common/sys.inc common/proginfo.inc cmds/cmds.cfg | $(BUILD)
+	$(AS) -I vdc64 -I common -g -o $(BUILD)/vdc64.o -l $(BUILD)/vdc64.lst vdc64/vdc64.s
+	$(LD) -C cmds/cmds.cfg -Ln $(BUILD)/vdc64.lbl -o $@ $(BUILD)/vdc64.o
 
 # The C128 disk, build/c128.d81 (disks/c128.disk; run64-c128.d81): C128
 # mode's programs, CLI128 first: run64's boot sector, as on the main disk,

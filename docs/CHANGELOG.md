@@ -6,6 +6,7 @@ By release, newest first. The README shows the last three as headlines, written 
 
 - **The diagnostics disk starts in CHECKLIST** (the user), with a list of its own, `HOME.CHK`: every diagnostic with a line on what it shows, R or a click runs it, and it comes back there; the TO TEST lists open from it too. **CHECKLIST 0.35** ([docs/CHECKLIST.md](CHECKLIST.md#the-home-list)): `HOME.CHK` first when no list is named, a list opened from a list, Q back to it; a text a program leaves on the screen waits for a key.
 - **Any program can be a disk's shell** (the user: "probably we should just store a shell name somewhere"): its name in the boot sector ([docs/PREFERENCES.md](PREFERENCES.md#the-disks-own-shell)), read by RUN64 and KICK64; PREFS shows DISK'S.
+- **VDC64** ([vdc64/](../vdc64/README.md); the user), from run64: the C128's screen editor in C64 mode, 80 columns there. Its source here, the program on the C128 disk.
 - **The C128 boot block has its source here** ([boot/](../boot/README.md); the user), from run64: the boot sector and autostart64, built with everything else. The same bytes as before, but for four calls that go through the KERNAL's jump table now.
 - **Fixed**: `make -j` could fail at random on the TO TEST lists (all four wrote one temporary file).
 - **MOUNT** (new, 0.01; the user: "we need a cli mount command"): a disk image in the Ultimate's drive A or B, by name, path or assign; alone, what the two drives are. On an sd2iec the image is opened in its drive. **Bench**: MOUNT A and MOUNT B in the file menu of an image on the Ultimate's drive.
