@@ -1,4 +1,4 @@
-* DESK: a calculator: EVAL does the sum. X = 2 * 7 keeps it as X
+* DESK: A CALCULATOR: EVAL DOES THE SUM. X = 2 * 7 KEEPS IT AS X
         OUTPUT = 'A SUM, OR X = A SUM; A . ALONE ENDS'
         OUTPUT = 'LAST IS THE LAST ANSWER'
 LOOP    S = TRIM(INPUT)                         :F(END)

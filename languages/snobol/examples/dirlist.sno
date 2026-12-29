@@ -1,4 +1,4 @@
-* DIRLIST: the directory read as a file, the blocks added up by type
+* DIRLIST: THE DIRECTORY READ AS A FILE, THE BLOCKS ADDED UP BY TYPE
         ENTRY = BREAK(',') . F ',' BREAK(',') . T ',' REM . N
         SUM = TABLE()
         OUTPUT = 'WHICH FILES? (*.SNO, RETURN: ALL)'

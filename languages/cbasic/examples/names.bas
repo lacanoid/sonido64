@@ -1,11 +1,11 @@
-10 REM SORTS NAMES: INPUT, STRING ARRAYS
-20 DIM N$(50)
-30 PRINT "NAMES, ONE BY ONE; RETURN ALONE: DONE"
-40 A$="":PRINT "NAME";N+1;:INPUT A$
-50 IF A$<>"" AND N<50 THEN N=N+1:N$(N)=A$:GOTO 40
-60 IF N<2 THEN 110
-70 FOR I=2 TO N:T$=N$(I):J=I-1
-80 IF J=0 THEN 100
-90 IF N$(J)>T$ THEN N$(J+1)=N$(J):J=J-1:GOTO 80
-100 N$(J+1)=T$:NEXT
-110 PRINT:FOR I=1 TO N:PRINT RIGHT$("  "+STR$(I),3);"  ";N$(I):NEXT
+10 rem sorts names: input, string arrays
+20 dim n$(50)
+30 print "names, one by one; return alone: done"
+40 a$="":print "name";n+1;:input a$
+50 if a$<>"" and n<50 then n=n+1:n$(n)=a$:goto 40
+60 if n<2 then 110
+70 for i=2 to n:t$=n$(i):j=i-1
+80 if j=0 then 100
+90 if n$(j)>t$ then n$(j+1)=n$(j):j=j-1:goto 80
+100 n$(j+1)=t$:next
+110 print:for i=1 to n:print right$("  "+str$(i),3);"  ";n$(i):next

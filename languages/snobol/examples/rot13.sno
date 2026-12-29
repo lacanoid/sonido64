@@ -1,4 +1,4 @@
-* ROT13: each letter 13 places on; the same again gives the text back
+* ROT13: EACH LETTER 13 PLACES ON; THE SAME AGAIN GIVES THE TEXT BACK
         A = &UCASE
         A LEN(13) . FRONT REM . BACK
         OUTPUT = 'LINES TO TURN, A . ALONE ENDS'

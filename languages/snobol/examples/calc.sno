@@ -1,9 +1,9 @@
-* CALC: sums with brackets. BAL takes a part whose brackets are in pairs
+* CALC: SUMS WITH BRACKETS. BAL TAKES A PART WHOSE BRACKETS ARE IN PAIRS
         PART = '(' BAL ')'
         TERM = ARBNO(NOTANY('+-()') | PART)
         FACTOR = ARBNO(NOTANY('*/()') | PART)
         DEFINE('VALUE(E)A,OP,B')                :(START)
-* the last + or - outside brackets parts the sum, else the last * or /
+* THE LAST + OR - OUTSIDE BRACKETS PARTS THE SUM, ELSE THE LAST * OR /
 VALUE   E POS(0) '(' BAL . E ')' RPOS(0)        :S(VALUE)
         E POS(0) BAL . A ANY('+-') . OP TERM . B RPOS(0)     :S(BOTH)
         E POS(0) BAL . A ANY('*/') . OP FACTOR . B RPOS(0)   :S(BOTH)

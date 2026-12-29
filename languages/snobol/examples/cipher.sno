@@ -1,9 +1,9 @@
-* CIPHER: a secret alphabet made from a word. A line that starts with -
-* is a secret one and is turned back
+* CIPHER: A SECRET ALPHABET MADE FROM A WORD. A LINE THAT STARTS WITH -
+* IS A SECRET ONE AND IS TURNED BACK
         OUTPUT = 'THE SECRET WORD?'
         W = INPUT &UCASE                        :F(END)
         REST = &UCASE
-* the word's letters, each once, then the alphabet's other ones
+* THE WORD'S LETTERS, EACH ONCE, THEN THE ALPHABET'S OTHER ONES
 NEXT    W LEN(1) . C =                          :F(READY)
         REST C =                                :F(NEXT)
         KEY = KEY C                             :(NEXT)

@@ -1,4 +1,4 @@
-* DATES: dates as 24.12.2026 or 24/12/26 in a line, turned to 2026-12-24
+* DATES: DATES AS 24.12.2026 OR 24/12/26 IN A LINE, TURNED TO 2026-12-24
         DIGIT  = ANY('0123456789')
         TWO    = DIGIT DIGIT | DIGIT
         SEP    = '.' | '/'

@@ -1,4 +1,4 @@
-* CAVE: a small adventure. GO NORTH (OR N), TAKE LAMP, DROP LAMP, LOOK
+* CAVE: A SMALL ADVENTURE. GO NORTH (OR N), TAKE LAMP, DROP LAMP, LOOK
         TEXT = TABLE(); WAY = TABLE(); AT = TABLE()
         TEXT<'FIELD'> = 'A FIELD. A HOLE LEADS DOWN.'
         TEXT<'HALL'> = 'A HALL OF STONE. YOU CAN GO NORTH AND UP.'
@@ -6,7 +6,7 @@
         WAY<'FIELD D'> = 'HALL'; WAY<'HALL U'> = 'FIELD'
         WAY<'HALL N'> = 'POOL'; WAY<'POOL S'> = 'HALL'
         AT<'LAMP'> = 'FIELD'; AT<'CROWN'> = 'POOL'
-* what can be typed
+* WHAT CAN BE TYPED
         THING = ('LAMP' | 'CROWN') . T ' '
         TAKES = POS(0) ('TAKE ' | 'GET ' | 'PICK UP ') THING
         DROPS = POS(0) ('DROP ' | 'LEAVE ') THING

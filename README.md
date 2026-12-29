@@ -123,6 +123,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- CBASIC's `NAMES` runs again
+- NETSPEED's first figures from the user's U64
+- docs/SCREENSHOTS.md
 - The diagnostics disk
 - CHECKLIST 0.34 finds its programs on other drives
 - docs/NEW-PROGRAM.md and `starter/`

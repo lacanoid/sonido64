@@ -1,4 +1,4 @@
-* MAIL: the mail addresses in a text file, each once, by a REGEX
+* MAIL: THE MAIL ADDRESSES IN A TEXT FILE, EACH ONCE, BY A REGEX
         ADDRESS = REGEX('\W[\W.-]*@\W+(\.\W+)+') . A
         SEEN = TABLE()
         OUTPUT = 'WHICH TEXT?'

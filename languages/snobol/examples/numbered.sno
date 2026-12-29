@@ -1,4 +1,4 @@
-* NUMBERED: a text file copied with numbers before its lines
+* NUMBERED: A TEXT FILE COPIED WITH NUMBERS BEFORE ITS LINES
         OUTPUT = 'WHICH TEXT?'
         INPUT(.IN, TRIM(INPUT))                 :F(NONE)
         OUTPUT = 'THE NEW FILE?'

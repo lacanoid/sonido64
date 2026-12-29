@@ -1,4 +1,4 @@
-* HELLO: a line typed, looked at
+* HELLO: A LINE TYPED, LOOKED AT
         OUTPUT = 'WHAT IS YOUR NAME?'
         NAME = TRIM(INPUT)                      :F(END)
         IDENT(NAME)                             :S(NOBODY)

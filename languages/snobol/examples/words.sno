@@ -1,4 +1,4 @@
-* WORDS: how often each word is in a text file
+* WORDS: HOW OFTEN EACH WORD IS IN A TEXT FILE
         LETTER = &UCASE &LCASE
         WORD   = BREAK(LETTER) SPAN(LETTER) . W
         COUNT  = TABLE()

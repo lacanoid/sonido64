@@ -1,8 +1,8 @@
-* PALIN: does a line read the same from both ends?
+* PALIN: DOES A LINE READ THE SAME FROM BOTH ENDS?
         OUTPUT = 'LINES TO TRY, A . ALONE ENDS'
 LOOP    LINE = INPUT                            :F(END)
         T = LINE
-* only the letters
+* ONLY THE LETTERS
 CLEAN   T NOTANY(&UCASE) =                      :S(CLEAN)
         IDENT(T)                                :S(LOOP)
         IDENT(T, REVERSE(T))                    :F(NO)

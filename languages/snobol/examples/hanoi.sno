@@ -1,4 +1,4 @@
-* HANOI: the tower moved from A to C, by a function that calls itself
+* HANOI: THE TOWER MOVED FROM A TO C, BY A FUNCTION THAT CALLS ITSELF
         DEFINE('MOVE(N,FROM,TO,BY)')            :(START)
 MOVE    EQ(N, 0)                                :S(RETURN)
         MOVE(N - 1, FROM, BY, TO)

@@ -38,7 +38,7 @@ run64 $(RELEASE): what can be made
 
   For developers
     make prebuilt     KLING's program copied to prebuilt/
-    make sizes        docs/SIZES.md made again
+    make sizes        docs/SIZES.md made again;  screenshots: docs/SCREENSHOTS.md's pictures, in VICE
     make docindex     docs/FIGURES.md, docs/ROM.md, the README's changelog;  diagrams, glyphs: pictures
     make syscheck     the ROM names checked
     make regextest    the regular expressions' tests
@@ -124,7 +124,7 @@ XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 # txed64, the text and BASIC editor (txed/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake netspeed netspeed-run nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs u64 u64cfg diagrams u64get u64watch vi128test
+.PHONY: netfake netspeed netspeed-run nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs screenshots u64 u64cfg diagrams u64get u64watch vi128test
 
 .PHONY: help config cli diag u64-d81 u64-run
 help:
@@ -206,6 +206,11 @@ diagrams:
 
 sizes: all
 	python3 tools/sizes.py
+
+# docs/SCREENSHOTS.md and its pictures, taken in VICE (tools/screenshots.py);
+# SHOTS="orgel drum": those alone
+screenshots: all lessons cli diag midi languages c128 cart
+	python3 -u tools/screenshots.py $(SHOTS)
 
 glyphs:
 	python3 tools/glyphs.py
@@ -750,7 +755,9 @@ $(BUILD)/c64.sym: data/names/c64.names tools/names.py common/rom.inc | $(BUILD)
 $(BUILD)/bench_%.prg: languages/benchmarks/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
 # CBASIC's programs: tokenized, so that BASIC runs the same file
+# (in small letters: petcat takes capitals as shifted ones, not as words)
 $(BUILD)/cbas_%.prg: languages/cbasic/examples/%.bas | $(BUILD)
+	@! grep -n '[A-Z]' $< || { echo "$<: capitals: write it in small letters"; false; }
 	$(PETCAT) -w2 -o $@ -- $<
 languages: $(LANG_D81)
 # make u64 uploads them too

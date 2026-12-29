@@ -1,4 +1,4 @@
-* CHAT: it listens, turns what you say round and asks. RETURN alone ends
+* CHAT: IT LISTENS, TURNS WHAT YOU SAY ROUND AND ASKS. RETURN ALONE ENDS
         TURN = TABLE()
         TURN<'I'> = 'YOU'; TURN<'ME'> = 'YOU'; TURN<'MY'> = 'YOUR'
         TURN<'AM'> = 'ARE'; TURN<'YOU'> = 'I'; TURN<'YOUR'> = 'MY'
@@ -11,7 +11,7 @@ LOOP    S = TRIM(INPUT)                         :F(BYE)
         S ANY('.!?') RPOS(0) =
         S = S ' '
         R =
-* word by word: I is YOU, MY is YOUR ...
+* WORD BY WORD: I IS YOU, MY IS YOUR ...
 WORDS   S BREAK(' ') . W ' ' =                  :F(ANSWER)
         W = DIFFER(TURN<W>) TURN<W>
         R = R W ' '                             :(WORDS)
@@ -22,7 +22,7 @@ ANSWER  R = TRIM(R)
         R 'YOU ' ('WANT' | 'NEED') . V ' ' REM . X      :S(WANT)
         R 'YOUR ' KIN . X                       :S(KIN)
         R 'BECAUSE'                             :S(CAUSE)
-* nothing known: the first of SAY, which then goes to its end
+* NOTHING KNOWN: THE FIRST OF SAY, WHICH THEN GOES TO ITS END
         SAY BREAK('/') . X '/' REM . Y = Y X '/'
         OUTPUT = X                              :(LOOP)
 ASK     OUTPUT = 'WHAT DO YOU THINK YOURSELF?'  :(LOOP)

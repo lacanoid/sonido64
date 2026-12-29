@@ -62,7 +62,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 54 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 55 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (376)
+## Tables (377)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -441,4 +441,5 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 373 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
 | 374 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
 | 375 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 376 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |
+| 376 | NETSPEED | Test, Milliseconds, Bytes a second | 7 | [WWW64](WWW64.md#netspeed) |
+| 377 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

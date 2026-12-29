@@ -11,6 +11,7 @@ Every page here, the most important first within each group and the groups in or
 ### Start here
 
 - [FEATURES.md](FEATURES.md): what is fancy here, the fanciest first.
+- [SCREENSHOTS.md](SCREENSHOTS.md): every program on its screen.
 - [ROADMAP.md](ROADMAP.md): what is queued, in order, and what is planned; how far each project has got.
 - [NEW-PROGRAM.md](NEW-PROGRAM.md): a new program for run64, for people and agents in a project of their own: the starter program, the rules, testing in VICE.
 - [APPS.md](APPS.md): how to write an app for run64, KLING the worked example; the way into everything below.

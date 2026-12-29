@@ -28,6 +28,6 @@ r64 regex uilab
 file help_regex.pet regex.md,s
 folder tools
 r64 read prefs
-prg cli info choose
+prg cli info choose screen
 include system.group
 folder
