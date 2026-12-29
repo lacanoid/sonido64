@@ -4,6 +4,7 @@ In `CLI.APP` (SYSTEM): a name, then what it runs.
 
 - `DIR`, `LIST` the directory (`$`)
 - `TYPE NAME` the file shown (`T`)
+- `MORE NAME` a screen at a time, back and forth ([PIP](PIP.MD))
 - `COPY A B` a copy ([PIP](PIP.MD))
 - `DELETE A`, `RENAME OLD NEW`
 - `CD DIR`, `MAKEDIR DIR`, `STATUS`

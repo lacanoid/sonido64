@@ -74,7 +74,7 @@ In a program file, `CLI.APP` (built: CLI), a line a command, each starting with 
 - The **name** is what is typed; a unique start is enough (`REN` for RENAME), as in VMS and AmigaDOS.
 - What follows is either an **internal command** (it starts with `$ @ # X ?`) or a **program**, by its file spec (below), with arguments.
 - `%` is everything typed after the name; `%1`, `%2` the first and second word of it. Without a `%` what was typed goes at the end. So `RENAME OLD NEW` becomes `@R:NEW=OLD`, the drive's order.
-- `%1[TEXT]` (CLI 0.19): the word, or TEXT when it was not typed. `HELP *:READ.R64 %1[HELP].MD`: `HELP PIP` reads `PIP.MD`, `HELP` alone `HELP.MD` ([CLI.md](CLI.md#help)).
+- `%1[TEXT]` (CLI 0.19): the word, or TEXT when it was not typed. `HELP *:PIP %1[HELP].MD /M`: `HELP PIP` reads `PIP.MD`, `HELP` alone `HELP.MD` ([CLI.md](CLI.md#help)).
 - `;` starts a comment.
 - **FORMAT, RELABEL and VALIDATE run DUP** (CLI 0.19): `FORMAT *:DUP NEW %`, `RELABEL *:DUP LABEL %`, `VALIDATE *:DUP VALIDATE %`; FORMAT and VALIDATE ask Y/N, `/F` does not ask ([DUP.md](DUP.md)). DELETE and RENAME stay the drive's own commands. DISKCOPY later, with DUP's disk copy.
 - **COPY runs pip** (decided 2026-12-11): the program keeps run64's name, PIP; COPY is only the name CLI's users type. Since CLI 0.18 `CLI.APP` has `COPY *:PIP %` (was `@C:%2=%1`, the drive's copy, one drive only): [PIP.md](PIP.md).
@@ -118,7 +118,7 @@ The full comparison, with more commands and notes on each system: [CMDSETS.md](C
 | the apps table again | UPDATEDB (program; Bench's F7) | | | | updatedb (locate's) | | |
 | edit a text | TXED64 | ED | ED | EDIT | vi | EDIT | EDIT |
 | leave | `X` | ENDCLI | | EXIT | exit | LOGOUT | |
-| help | `?`; CLI's `HELP NAME` (READ on `NAME.MD`) | | | HELP | man | HELP | HELP |
+| help | `?`; CLI's `HELP NAME` (`NAME.MD`, as MORE) | | | HELP | man | HELP | HELP |
 
 Argument order differs (CP/M's `REN NEW=OLD` is the drive's own, MS-DOS's `REN OLD NEW` is not); `%1` and `%2` take care of it. Options are another matter (`DIR /W`, `ls -l`): a set takes the few that map to something we have, and ignores the rest.
 

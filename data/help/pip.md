@@ -4,6 +4,7 @@ The file tool, on its own drive unless a name says `9:`.
 
 - `PIP NAME` the file printed
 - `/A` an ASCII file, `/N` line numbers, `/H` its bytes in hex
+- `MORE NAME` (`PIP NAME /M`) a screen at a time: SPACE on, B back, RETURN and K a line, G the start, SHIFT+G the end, `/` looks for a text, N the next, A ASCII, Q quits
 - `PIP A TO B`, `PIP B=A` a copy
 - `PIP 9:=A` A to drive 9, the same name
 - `PIP A B 9:`, `PIP 9:=A,B` each to drive 9

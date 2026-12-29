@@ -49,7 +49,21 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 - **A root file `BOOT64`, `UBENCH` or `CLI` that is not a starter stays**, and the last page says so (without that starter, no way back from another folder without an REU).
 - **A drive without folders** (`CD//` refused: a 1581, 1541): asked (again when the blocks free are too few), then everything in its directory, no home, no starters; start with `RUN64`.
 - **Room**: a new folder needs the blocks free, else it is removed again; over an old one the drive's `72,DISK FULL` tells.
-- **Limits**: a file over 26624 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
+- **Limits**: a file over 26112 bytes (DISKUTIL of `make u64`) is copied in parts, both files open, its sum checked at its end; 63488 at most (the build checks). The list 4351.
+
+### Updating
+
+(0.86; `cmds/instupd.inc`; the user: "installer should also display what version we are about to install and what version is installed in behave inteligently".) What is there is told by its `INSTALL.INF`.
+
+- **Page 2**, under the folder: `THERE:  RUN64 0.85, OLDER`, `THE SAME`, `NEWER`, or `NO FINISHED RUN64`. Only the list's first bytes are read, by its path, so the drive's own directory stays.
+- **INSTALL** reads the list whole and compares it with the disk's, line by line: a file with the same name, size and sum is not copied, when it is there. It asks:
+  - `UPDATE 0.85 TO 0.86: 40 FILES? (Y/N)`; the same release built again: `UPDATE 0.86: 3 FILES?`;
+  - `0.86 IS THERE. COPY IT AGAIN?` when no file differs: Y copies everything (a repair);
+  - `0.86 IS THERE: BACK TO 0.85?`;
+  - `IT IS THERE. REPLACE OUR FILES?`: the folder without a list; everything is copied.
+- `RUN64` and the starters are written always (home's name is in them): the last page counts `RUN64` too.
+- The list there is scratched before the first change and written again last. An update that was stopped leaves none: the next one copies everything.
+- **Not seen**: a file of ours the user changed (its line is the same): it stays. INSTALL again over the same release puts it back.
 
 ## Fast writing on the Ultimate
 
@@ -193,7 +207,7 @@ Programs look their files up by name, so **home holds every file a program names
 4. **Installing**: a progress bar, the file (`CALC.R64`, 12 of 88), STOP. Copies as pip 0.03 does (`docs/PIP.md`: buffered, LOAD with JiffyDOS; its routines moved to `common/` for it), the type kept (PRG, SEQ, USR), the folders made (`MD:`). STOP finishes no file half: the one being copied is scratched, and the screen says what is there and that INSTALL again completes it (an update, below).
 5. **Finished**: `INSTALLATION WAS SUCCESSFUL`, and how to start: `LOAD"RUN64",10` in that folder; on an error, the drive's message (`72,DISK FULL,00,00`), what was copied, TRY AGAIN.
 
-**Updating**: the installer writes **`INSTALL.INF`** in home, a SEQ, one line a file: the folder, name, type, blocks, version (the program's, else the release) and a 16-bit checksum, made by the build from the disk's files. Finding one at the destination, the destination screen says `UPDATE 0.83 TO 0.84`, and only the lines that differ are copied (the old checksum against the new: two small files read, no file compared byte by byte). A file the installer did not write is never touched; one it wrote that is no longer on the disk stays, listed.
+**Updating** ([as built](#updating)): the installer writes **`INSTALL.INF`** in home, a SEQ, one line a file: the folder, name, type, blocks, version (the program's, else the release) and a 16-bit checksum, made by the build from the disk's files. Finding one at the destination, the destination screen says `UPDATE 0.83 TO 0.84`, and only the lines that differ are copied (the old checksum against the new: two small files read, no file compared byte by byte). A file the installer did not write is never touched; one it wrote that is no longer on the disk stays, listed.
 
 **Kept, never written over** (written by the user or by the programs at run time): `MB64.CFG` and other `NAME.CFG`, `FEEDBACK` (FBLINE), `PALETTE.DAT`, `SPEED.RES` and `SPEEDTEST.*`, `INFO.TXT`, and the user's own documents (`.SN64`, `.CAL`, `.IN64`, `.CHK`, texts). Shipped files a user may change (`-APPS` by PREFS and UPDATEDB, `ALARMS.SN64`, `RELEASE.CHK` with the answers): changed since installed (checksum) means kept, and the finish screen names them (`KEPT: RELEASE.CHK, CHANGED`); a new `-APPS` is then made by PREFS SCAN.
 

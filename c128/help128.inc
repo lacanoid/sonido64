@@ -17,10 +17,42 @@ H_ROWS = 24                     ; text rows a screen; the 25th: the prompt
 KEY_ESC = $1B
 H_DEL   = $14                   ; INST/DEL
 
-; h_try: Y at the line's word, A its first letter. HELP (the whole word)
+; h_try: MORE NAME (0.86; the user: "like unix less"), or
+; HELP: Y at the line's word, A its first letter. HELP (the whole word)
 ; with a name or none: the page shown, carry set; else carry clear, A
 ; and Y as they were
-h_try:  cmp #'H'
+h_try:  ldx sh_drive            ; (the pages: from CLI128's drive)
+        stx h_drv
+        ldx #0
+        stx h_raw
+        cmp #'M'                ; MORE NAME: a text as it is, from the
+        bne @h                  ;  current drive
+        sty sv
+:       lda line,y
+        cmp h_mtxt,x
+        bne @back
+        iny
+        inx
+        cpx #h_mtxtn
+        bne :-
+        jsr skip_sp
+        lda line,y
+        beq @back               ; (no name: CLI.APP's says it)
+        lda drive
+        sta h_drv
+        inc h_raw
+        ldx #0
+:       lda line,y
+        beq :+
+        cmp #' '
+        beq :+
+        sta exp,x
+        iny
+        inx
+        cpx #16
+        bcc :-
+:       jmp @show
+@h:     cmp #'H'
         bne @no
         sty sv
         ldx #0
@@ -66,7 +98,7 @@ h_try:  cmp #'H'
         iny
         cpy #3
         bne :-
-        stx nlen
+@show:  stx nlen
         jsr h_show
         sec
         rts
@@ -78,7 +110,7 @@ h_open: lda nlen
         ldy #>exp
         jsr SETNAM
         lda #2
-        ldx sh_drive
+        ldx h_drv
         tay
         jsr SETLFS
         jsr OPEN
@@ -94,7 +126,7 @@ h_open: lda nlen
 @r:     rts
 
 ; h_show: the file exp (nlen) from sh_drive, a screen at a time
-h_show: lda sh_drive
+h_show: lda h_drv
         jsr there_a
         bcs @nd
         jsr h_open
@@ -147,7 +179,7 @@ h_show: lda sh_drive
         jsr CHROUT
         lda drive
         pha
-        lda sh_drive
+        lda h_drv
         sta drive
         lda #0
         jsr SETNAM
@@ -178,6 +210,8 @@ h_top:  lda #0                  ; (again from h_chk's DEL, the file reopened)
         sta h_pg
         jsr h_cls
 @c:     jsr h_get
+        ldx h_raw               ; (MORE: no marks)
+        bne @ch
         cmp #$C0                ; ` (asc2pet's code mark): dropped
         beq @c
         cmp #'*'                ; ** dropped, a * alone kept
@@ -389,12 +423,16 @@ h_defn = * - h_def
 h_md:   .byte ".MD"
 h_dir:  .byte "/HELP/:"        ; (from the current folder)
 h_dirn = * - h_dir
-h_none: .byte "?NO HELP PAGE ", 0
+h_none: .byte "?NOT THERE: ", 0
+h_mtxt: .byte "MORE "
+h_mtxtn = * - h_mtxt
 h_more: .byte $12, " ", $D3, $D0, $C1, $C3, $C5, ": MORE, ", $C4, $C5, $CC
         .byte ": BACK, ", $D1, ": QUIT ", $92, 0
                                 ; (" SPACE: more, DEL: back, Q: quit ")
 
         .segment "BSS"
+h_drv:  .res 1                  ; the drive read
+h_raw:  .res 1                  ; 1: MORE, not HELP
 h_un:   .res 1                  ; a byte given back (0: none)
 h_end:  .res 1                  ; the file's end seen
 h_sp:   .res 1                  ; the stack at the start

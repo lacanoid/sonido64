@@ -1,6 +1,6 @@
 # HELP
 
-`HELP NAME` or `NAME /?`: NAME's page. Q back to the shell, the back arrow to the page before.
+`HELP NAME` or `NAME /?`: NAME's page. SPACE on, B back, Q quits. `READ NAME.MD`: in a window, with links.
 
 - [CLI](CLI.MD): the command line
 - [COMMANDS](COMMANDS.MD): DIR, COPY, ...

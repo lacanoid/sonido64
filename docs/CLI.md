@@ -73,19 +73,19 @@ Built in CLI 0.17. Before each program CLI makes pip's mask from the line, `/A`-
 
 ## HELP
 
-**Built in CLI 0.19**: help pages in READ's Markdown, one a command, and CLI's defined `HELP` opens them.
+**Built in CLI 0.19**: help pages in READ's Markdown, one a command, and CLI's defined `HELP` shows them.
 
 - **The pages**: `NAME.MD` (the program's name with `.MD`), in the folder HELP on the main, CLI and C128 disks (`disks/help.group`): `HELP.MD` (the index), `CLI.MD`, `COMMANDS.MD` (the defined commands), `IMON.MD`, `PIP.MD`, `DUP.MD`, `DISKUTIL.MD`, `INFO.MD`, `CHOOSE.MD`, `UPDATEDB.MD`, `CLIP.MD`, `ASSIGN.MD`, `CEDIT.MD`, `READ.MD`, `VI128.MD`, `REGEX.MD`, `NETUTIL.MD`, `CLI128.MD`, `TASKS.MD`, linked to each other. Sources in `data/help/` (ASCII, `tools/asc2pet.py`). Not on the .d64 (no READ there).
-- **`HELP NAME`** is `CLI.APP`'s line `HELP *:READ.R64 %1[HELP].MD`: READ from CLI's drive on `NAME.MD`, beside it; `HELP` alone `HELP.MD`. `%1[TEXT]`: TEXT when there is no first word ([COMMANDS.md](COMMANDS.md#defined-commands)). Q in READ comes back to CLI; a page that is not there: READ's `NOT OPENED` on its status line. CLI's `?` is still the names.
+- **`HELP NAME`** is `CLI.APP`'s line `HELP *:PIP %1[HELP].MD /M` (0.86; READ before): the page in the terminal, keys as unix's less ([PIP.md](PIP.md#more)); `HELP` alone `HELP.MD`. `%1[TEXT]`: TEXT when there is no first word ([COMMANDS.md](COMMANDS.md#defined-commands)). `READ NAME.MD` opens it in a window, with its links. CLI's `?` is still the names.
 - **`NAME /?`**, the `/?` alone, is `HELP NAME` for any program (`PIP /?`, `DUP /?`, `COPY /?` gives pip's): CLI makes the line `HELP` and the program's name up to its `.` (`READ.R64 /?`: `HELP READ`), so no program needs code for it. In pip's and DUP's own loops (`PIP>`) it is not there.
-- **In C128 mode**: no READ there, so CLI128 does `HELP` itself: `HELP NAME` and `NAME /?` type `NAME.MD` a screen at a time, keys as in less (SPACE or RETURN on, DEL back a screen, Q or RUN/STOP quits), `HELP` alone `CLI128.MD`, its own page ([C128.md](C128.md#c128-mode-built)). The same pages, on the same disks.
-- **Room**: the `!` line's buffer lies after CLI's file end (segment `PREVX`); 0.26 moved its BSS and CLI.APP up a page ($2C00, $2E00) for `;`: 24 bytes free before the BSS.
+- **In C128 mode**: no READ there, so CLI128 does `HELP` itself: `HELP NAME` and `NAME /?` type `NAME.MD` a screen at a time, keys as in less (SPACE or RETURN on, DEL back a screen, Q or RUN/STOP quits; `MORE NAME` any text so), `HELP` alone `CLI128.MD`, its own page ([C128.md](C128.md#c128-mode-built)). The same pages, on the same disks.
+- **Room**: the `!` line's buffer lies after CLI's file end (segment `PREVX`); 0.26 moved its BSS and CLI.APP up a page ($2C00, $2E00) for `;`: 56 bytes free before the BSS.
 
 **Later** (the first design, 2026-12-13): `HELP` alone as a loop at `HELP>` (as DUP's and pip's, [DUP.md](DUP.md#its-prompt)) listing every command, CLI's own, the defined ones and the apps, each with a one-line `?` help from its REMX lines; `?` lines for every program in BIN and SYSTEM; programs that are not ours show "NO HELP".
 
 ## Pausing the output
 
-**SPACE pauses** a long output and the next key goes on; RUN/STOP stops it, paused or not, as pip does. Built in imon 0.12 and CLI 0.13 (`$`, TYPE) with `common/more.inc`: one call, `more`, where a text loop called the KERNAL's STOP (Z set: stop). A rule for every program that prints text to the console (a command, a BASIC program's listing through ours later): call `more` after each line. For reading a whole text at leisure, a reader with pages and scrolling is the GUI's way ([READ](READ.md)).
+**SPACE pauses** a long output and the next key goes on; RUN/STOP stops it, paused or not, as pip does. Built in imon 0.12 and CLI 0.13 (`$`, TYPE) with `common/more.inc`: one call, `more`, where a text loop called the KERNAL's STOP (Z set: stop). A rule for every program that prints text to the console (a command, a BASIC program's listing through ours later): call `more` after each line. For reading a whole text: `MORE NAME` ([PIP.md](PIP.md#more)), or [READ](READ.md) in a window.
 
 ## Typeahead (an idea, from kmon64)
 

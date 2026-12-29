@@ -1,6 +1,6 @@
 # pip, the file tool
 
-pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages' disks): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 5051 bytes, 20 blocks.
+pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages' disks): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 6913 bytes, 28 blocks (`/M` 1.8 KB of it).
 
 | Typed | Does |
 | --- | --- |
@@ -8,6 +8,7 @@ pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages' disks): the
 | `PIP NAME /A` | prints an ASCII file: the lower case set, ASCII to PETSCII |
 | `PIP NAME /N` | prints it with line numbers (0.07; CP/M's `[N]`), with `/A` too; a copy is not numbered |
 | `PIP NAME /H` | the bytes, as Supermon's `M`: `.:0801 0B 08 0A 00 9E 32 30 36 .....206`, 8 a line. A PRG's addresses start at its load address, any other file's at 0 |
+| `PIP NAME /M` | a screen at a time, back and forth: CLI's `MORE` ([below](#more)) |
 | `PIP DEST=SRC`, `PIP SRC [TO] DEST` | a copy (run64's order; AmigaDOS's, which CLI's `COPY` gives); `9:` before a name means drive 9; `9:` alone means the same name there |
 | `PIP A=B+C+D`, `PIP A=B,C,D`, `PIP B C D A` | B, C and D joined into A, in that order (CP/M and RT-11 write commas). A takes B's type; a PRG after a PRG loses its load address (two bytes), so PRGs join as one program; SEQ and USR join byte for byte. The sources on one drive |
 | `PIP 9:=A,B`, `PIP A B 9:` | several sources to a drive: each copied by itself (RT-11's `/X`) |
@@ -27,11 +28,31 @@ pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages' disks): the
 
 **From CLI**: `COPY A B` is `*:PIP A B` (CLI.APP). `DIR` stays the built-in `$`. A `/` and a letter after it (`DIR /B`, `DIR TEXTS/ /L`, `$/L`) makes CLI 0.18 run `*:PIP $8: ...` with its current drive (`dir_pip`, amon.inc; CLI is 135 bytes longer). pip itself uses the drive it was loaded from (the rule), so with CLI on another drive, copies need the drive written: `COPY 9:A 9:B`.
 
+## MORE
+
+(0.86; `cmds/pipmore.inc`; the user: "make a more cli command which works like unix less, for terminal. perhaps pip could handle this, with a user defined command", "perhaps help can become alias for pip as well".) `MORE NAME` is `CLI.APP`'s `*:PIP % /M`, `HELP NAME` `*:PIP %1[HELP].MD /M`.
+
+| Key | Does |
+| --- | --- |
+| SPACE, F, F5; B, DEL, F3 | a screen on; back |
+| RETURN, J, cursor down; K, cursor up | a line on; back |
+| D, U | half a screen on; back |
+| G, HOME, F1; SHIFT+G, CLR, F7 | the start; the end (reads the rest) |
+| `/` TEXT, N | looks for TEXT, whatever its case; the next one |
+| A | ASCII or PETSCII (`/A`: ASCII from the start) |
+| ? | the other keys |
+| Q, RUN/STOP, the left arrow | back to the shell |
+
+- The file is read as far as it was looked at and stays in the copy's buffer: back needs no drive. 38 KB at most, then `FULL` for `END`.
+- Words are wrapped, a character short of the screen's width (KSCREEN). The lower case set; C= + SHIFT changes it. With the capitals' set before, the text is cleared on leaving.
+- A `.MD` file without its marks: `` ` ``, `**` and a link's `(NAME.MD)` dropped, a `#` line reversed. Not there: looked for in home's `HELP`, else on pip's own drive.
+- **In C128 mode** CLI128 has `MORE` itself, with HELP's keys (on, back, quit), 40 or 80 columns.
+
 ## The copy's buffer
 
 A copy reads as much of the source as fits into memory, then writes it all, and again for what is left: a file that fits is one read and one write, so a copy on one drive moves the head between the two files once, and a copy across drives changes the bus between them once.
 
-- **Where**: from the page after the directory's table to $BFFF, BASIC's ROM switched out while pip copies (pip calls no BASIC; the KERNAL and the I/O stay in) and back when the command ends, however it ends. pip's code and variables end at $1D4B, the table starts at $1E00 (`cmds/pip.cfg`), so a single file has $1F00-$BFFF: **41.25 KB, 165 pages**. A wildcard copy's table is a page per 8 files, taken from the buffer. Nothing lives under BASIC's ROM between programs yet; when the core keeps its lists there ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)), pip's buffer stops at $9FFF.
+- **Where**: from the page after the directory's table to $BFFF, BASIC's ROM switched out while pip copies (pip calls no BASIC; the KERNAL and the I/O stay in) and back when the command ends, however it ends. pip's code and variables end at $2526, the table starts at $2600 (`cmds/pip.cfg`), so a single file has $2700-$BFFF: **38.25 KB, 153 pages**. A wildcard copy's table is a page per 8 files, taken from the buffer. Nothing lives under BASIC's ROM between programs yet; when the core keeps its lists there ([XDOS.md](XDOS.md#where-the-lists-would-live-and-why-under-basics-rom)), pip's buffer stops at $9FFF.
 - **Reading**: CHRIN, a buffer at a time; RUN/STOP looked at once a page. **With JiffyDOS** (its name in the KERNAL, found as `common/detect.inc` finds it) a file that fits (its blocks from the directory) is **LOADed** instead: there LOAD is 5 to 11 times faster than reading byte by byte ([SPEED.md](SPEED.md#loading-a-whole-file-load)). LOAD keeps a file's first two bytes as its load address, so pip reads those two itself (OPEN, two CHRINs, CLOSE) and LOADs the rest to the buffer + 2 (secondary address 0, any type: `NAME,S` loads a SEQ). That second open costs 1-2 s, which a stock KERNAL's LOAD (no faster than CHRIN) never pays back: so without JiffyDOS, no LOAD. Not LOADed: a file bigger than what is left of the buffer, one not closed (`*`), a copy with `/A`.
 - **One byte**: a CBM drive sends a block holding a single byte as four, `X 00 02 X` (the byte, the block's link, the byte; the DOS's empty file is such a block, a CR: dumped from the 1581 image). pip takes a one-block file read so as the one byte, and `/V` allows for it.
 - **Writing**: CHROUT from the buffer. SAVE would write the buffer's address as the first two bytes, and it is no faster than CHROUT (JiffyDOS too: 511 against 519 bytes a second on the U64's 1581). After each buffer the destination's error channel is read: a full disk ends the copy there.
@@ -61,7 +82,7 @@ From memory:
 | replace | `[W]` write over read-only | | `/F` |
 | ASCII, binary | `[U]` `[L]` case; `[O]` object | `/A` ASCII, `/I` image, `/B` binary | `/A`; else bytes as they are |
 | devices: `CON:`, `LST:`, `PRN:`, `NUL:` | `PIP LST:=F` prints, `PIP F=CON:` types into a file until ^Z | devices as volumes | not yet: `4:` the printer as DEST, the keyboard as SRC (an empty line ends it): cheap, worth it |
-| line numbers, tabs, form feeds, page eject | `[N]`, `[T]`, `[F]`, `[P]` | | `/N` when printing (0.07); the others not |
+| line numbers, tabs, form feeds, page eject | `[N]`, `[T]`, `[F]`, `[P]` | | `/N` when printing (0.07), pages by `/M`; the others not |
 | a part of a file | `[Q...^Z]` stop at, `[S...^Z]` start at a string | | not yet: worth it for pulling a part out of a text |
 | confirm each | `[C]` (CP/M 3) | `/Q` | `/Q` (0.06, 104 bytes) |
 | hex check, system files, user area, archive bit | `[H]`, `[R]`, `[G]`, `[A]` | `/Y` system files | none (no such things on a CBM disk) |

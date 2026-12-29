@@ -4,6 +4,8 @@ By release, newest first. The README shows the last three as headlines, written 
 
 ## 0.86 (in progress)
 
+- **MORE in CLI and CLI128**: a text a screen at a time, back and forth, with the keys of unix's less, `/` to look for a text (`PIP NAME /M`, [PIP.md](PIP.md#more)). **HELP** shows its pages this way too, in the terminal; `READ` opens them in a window.
+- **INSTALLER updates** ([INSTALL.md](INSTALL.md#updating)): it shows the release on the disk and the one in the folder (`RUN64 0.85, OLDER`), asks `UPDATE 0.85 TO 0.86: 40 FILES?` and copies only the files that changed or are gone; going back to an older one and copying the same again are asked too.
 - **PATCH64 0.03 lists the patches there are**, each with its description: `PATCH64 /L`, or `PATCH64` alone; `/G NAME "TEXT"` gives a patch yours ([PATCH64.md](PATCH64.md)).
 - **STATUS.PATCH**: `@` in BASIC shows the drive's status.
 - **`OLD_TOOLS`** (`make config`): U64PROBE and ULTSPEED, no longer needed, are left off the diagnostics disk unless asked for ([BUILD.md](BUILD.md)).

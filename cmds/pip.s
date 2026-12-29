@@ -9,6 +9,8 @@
 ;   PIP NAME /H         its bytes, 8 a line, as Supermon's M: the address
 ;                       (a PRG: from its load address; else the offset),
 ;                       the hex, the characters
+;   PIP NAME /M         a screen at a time, back and forth, as unix's less
+;                       (pipmore.inc; CLI.APP's MORE)
 ;   PIP DEST=SRC        a copy (run64's order), or PIP SRC DEST (COPY's,
 ;   PIP SRC [TO] DEST    AmigaDOS's); N: before a name, drive N (9:NAME);
 ;                       DEST a drive alone (9:): the same name; SRC with
@@ -78,12 +80,14 @@ FD_P = np
         .word $0801
 
         .segment "EXEHDR"
-        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L,/Q,/V"
+        prog_info "+PNCEIODATKLH #T", "FROM,TO,/A,/B,/F,/H,/L,/M,/Q,/V"
 
         .segment "CODE"
 
 start:  tsx
         stx sp_save
+        lda FA                  ; (its own: /M's help pages)
+        sta own
         cur_drive               ; CLI's current drive, else its own
         sta drive
         jsr jiffy               ; LOAD only when it is faster (fast)
@@ -145,8 +149,13 @@ do_line:
         inc nw
         bne @w
 @wd:    lda nw
+        bne :++
+        arg_test 'M'            ; MORE alone
         bne :+
         rts                     ; (Z set)
+:       ldx #t_nofile-t_msg
+        jsr msg
+        jmp done
 :       ldx w_at
         lda BUF,x
         cmp #'$'
@@ -156,6 +165,10 @@ do_line:
 :       arg_test 'H'
         beq :+
         jsr do_hex
+        jmp done
+:       arg_test 'M'
+        beq :+
+        jsr do_more
         jmp done
 :       ldx w_at                ; DEST=SRC...: "=" in the first word
 :       lda w_q
@@ -1947,6 +1960,7 @@ ob_tw:  lda #','
         .include "textout.inc"  ; out, msg, hex2, pr24
 
         .include "more.inc"     ; SPACE pauses
+        .include "pipmore.inc"  ; do_more: NAME /M
         .include "fakedir.inc"  ; fd_sep: a separator, its label
         .include "loadaddr.inc" ; la_name: the machine of a load address
 
@@ -2025,7 +2039,7 @@ tmp4:    .res 1
 drv:     .res 2                 ; names 0 and 1: drive, length, text
 ln:      .res 2
 nm:      .res 2 * NM
-obuf:    .res 24                ; a name as opened (NAME,P,W)
+obuf:    .res 40                ; a name as opened (NAME,P,W; /M: a path)
 obl:     .res 1
 xnm:     .res 17                ; the file written
 xln:     .res 1

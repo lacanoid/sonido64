@@ -76,9 +76,9 @@ PRG_ROW  = 13                   ; the progress bar's
 TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
-INF      = $4700                ; INSTALL.INF
-INF_END  = $5800
-FBUF     = $5800                ; the file
+INF      = $4900                ; INSTALL.INF
+INF_END  = $5A00
+FBUF     = $5A00                ; the file
 FBUF_END = $C000                ; (a longer one in parts: more)
 CHUNK    = 4                    ; pages read or written at a time
 
@@ -167,6 +167,7 @@ FS_NOAS = 1
         .include "instult.inc"
         .include "instsrc.inc"  ; the disk's image read by it
         .include "instpick.inc" ; and chosen
+        .include "instupd.inc"  ; the run64 there already: an update
 
 ; ---------------------------------------------------------------------------
 ; 1. Welcome
@@ -231,6 +232,7 @@ p_where1:                       ; (back from the choice: known)
         ldx #>t_wait
         jsr status
         jsr src_info
+        jsr dst_new             ; (and what is there)
         lda inf_ok
         beq @k
         lda dst
@@ -241,6 +243,7 @@ p_where1:                       ; (back from the choice: known)
         jmp @k
 @draw:  jsr draw_from
         jsr draw_drives
+        jsr dst_info
 @help:  jsr help
 @k:     jsr key
         cmp #KEY_DOWN
@@ -313,6 +316,7 @@ p_where1:                       ; (back from the choice: known)
 @top:   inc foc
         jmp @draw
 @fold:  jsr type_fold
+        jsr dst_new
         jmp @k
 @inst:  lda inf_ok              ; (why not: on the status line)
         bne :+
@@ -688,7 +692,7 @@ dest:   lda #<t_wait
         jsr ask
         bcs @no1
         inc flat
-        bne @room
+        bne @list
 @dir:   cmdt c_md               ; MD:SYS64 (63 when it is there)
         jsr command_f
         bcc @cd
@@ -701,11 +705,13 @@ dest:   lda #<t_wait
         jsr command_f
         bcs @bad1
         lda was
-        beq @room
-        lda #<t_qthere          ; there already: its files replaced?
-        ldx #>t_qthere
-        jsr ask
+        bne @list
+        jsr all                 ; (new: everything)
+        jmp @room
+@list:  jsr upd_ask             ; there already: an update?
         bcc @room
+        lda flat
+        bne @no1
         jmp @back
 @room:  jsr room                ; the blocks free
         bcc :+
@@ -788,22 +794,32 @@ p_copy: lda #<b_copy
         sta err
         jsr u_find              ; the Ultimate's own drive: fast
         jsr s_find              ; the disk's image there: fast too
+        jsr inf_name            ; the list there: gone until all is done
+        cmdt c_scr
+        jsr command_n
         jsr inf_first
 @l:     jsr inf_line            ; the next one: carry set: all done
         bcs @last
         jsr go_dir
         bcs @drv
-        lda l_type              ; a file of ours that was in home once
+        jsr upd_same            ; the same as there: not copied
+        bcs :+
+        jsr stopped
+        bcc @l
+        lda #2
+        bcs @fail
+:       lda l_type              ; a file of ours that was in home once
         cmp #'X'
         bne :+
         cmdt c_scr
         jsr command_n
         jmp @l
-:       jsr one
+:
+        jsr one
         bcc :+
         cmp #3                  ; (not by the Ultimate: over the bus)
         beq :-
-        bne @fail
+        bne @fail               ; (always)
 :
         inc count
         lda blk
@@ -1256,16 +1272,8 @@ sum_on: lda #0
 ; patch: RUN64 in FBUF (l_name): its field HOME: gets the folder, "/"
 patch:  lda flat
         bne @r
-        lda l_flen
+        jsr is_run64
         bne @r
-        ldx l_nlen
-        cpx #N_RUN64
-        bne @r
-:       lda l_name-1,x
-        cmp t_run64-1,x         ; (RUN64, the name)
-        bne @r
-        dex
-        bne :-
         jsr find_f              ; (not there: an older RUN64, as it is)
         bcc field
 @r:     rts
@@ -1323,15 +1331,7 @@ field:  ldy #5
 
 ; put_inf: INSTALL.INF as it was read, in home
 put_inf:
-        ldx #t_inf_n-1
-:       lda t_inf,x
-        sta l_name,x
-        dex
-        bpl :-
-        lda #t_inf_n
-        sta l_nlen
-        lda #'S'
-        sta l_type
+        jsr inf_name
         lda #<INF               ; to FBUF
         sta cp
         lda #>INF
@@ -1343,6 +1343,7 @@ put_inf:
         ldx #>(INF_END-INF)
         ldy #0
 :       lda (cp),y
+        and #$7F                ; (without the marks)
         sta (bp),y
         iny
         bne :-
@@ -1538,7 +1539,15 @@ p_done: lda #<b_done
         ldx #>b_done
         jsr page
         jsr picture
-        say 11, 5, t_d1
+        lda #11                 ; RUN64 0.86 IS INSTALLED: 23 FILES
+        ldx #5
+        jsr at
+        jsr put_label
+        lda #<t_d1
+        ldx #>t_d1
+        jsr puts
+        lda count
+        jsr put_files
         say 12, 5, t_took
         jsr tm_say
         jsr u_done
@@ -1642,15 +1651,7 @@ p_failed:
 inf_read:
         lda #0
         sta inf_ok
-        ldx #t_inf_n-1
-:       lda t_inf,x
-        sta l_name,x
-        dex
-        bpl :-
-        lda #t_inf_n
-        sta l_nlen
-        lda #'S'
-        sta l_type
+        jsr inf_name
         jsr src_on              ; (only the source's command channel)
         lda src
         jsr f_in
@@ -1690,6 +1691,12 @@ inf_read:
         lda #0
         tay
         sta (cp),y
+        jmp inf_head
+@no:    sec
+        rts
+; inf_head: need, files from the first line; ip at the second. Carry set:
+; not a list
+inf_head:
         jsr inf_start
 :       jsr inf_get             ; past the label
         beq @no
@@ -1715,6 +1722,18 @@ inf_start:
         lda #>INF
         sta ip+1
         rts
+; inf_name: l_name, l_type: INSTALL.INF
+inf_name:
+        ldx #t_inf_n-1
+:       lda t_inf,x
+        sta l_name,x
+        dex
+        bpl :-
+        lda #t_inf_n
+        sta l_nlen
+        lda #'S'
+        sta l_type
+        rts
 ; inf_first: the place at the first file's line
 inf_first:
         jsr inf_start
@@ -1731,7 +1750,7 @@ inf_get:
         inc ip
         bne :+
         inc ip+1
-:       cmp #0
+:       and #$7F                ; (bit 7: instupd.inc's mark)
         rts
 ; inf_num: num = the decimal number up to a "," or the line's end (eaten)
 inf_num:
@@ -1770,6 +1789,10 @@ inf_num:
 ; inf_line: the next file: l_fold (l_flen), l_name (l_nlen), l_type, blk,
 ; l_sum, l_keep. Carry set: no more
 inf_line:
+        ldy #0
+        lda (ip),y
+        and #$80
+        sta l_same
         ldx #0
 @f:     jsr inf_get
         beq @end
@@ -1913,7 +1936,7 @@ f_open: sta fcb+FC_DEV
         txa
         clc
         adc #4
-        sta fcb+FC_NLEN
+f_opn2: sta fcb+FC_NLEN         ; (cbuf as it is, A long, on FC_DEV)
         lda #<cbuf
         sta fcb+FC_NAME
         lda #>cbuf
@@ -2176,7 +2199,7 @@ is_quit:                        ; carry set: a key that quits
 
 ; ask: the question A/X on the status line: carry clear Y (or RETURN)
 ask:    jsr status_e
-        jsr mouse_back
+ask1:   jsr mouse_back          ; (the question is there)
 @k:     jsr key
         cmp #'Y'
         beq @y
@@ -2615,6 +2638,7 @@ put_need:                       ; 2130 BLOCKS, 111 FILES
         jmp puts
 put_label:                      ; INSTALL.INF's first field
         jsr inf_start
+put_lab1:
 :       jsr inf_get
         beq :+
         cmp #','
@@ -2743,7 +2767,7 @@ t_took:  .byte "TIME: ", 0
 t_blank: .byte "                       ", 0
 t_of:    .byte " OF ", 0
 t_stop:  .byte "HOLD RUN/STOP TO STOP", 0
-t_d1:    .byte "INSTALLATION WAS SUCCESSFUL.", 0
+t_d1:    .byte " IS INSTALLED: ", 0
 t_d2:    .byte "TO START RUN64, TYPE", 0
 t_load_b: .byte "LOAD", $22, "BOOT64", $22, ",", 0
 t_load_r: .byte "LOAD", $22, "RUN64", $22, ",", 0

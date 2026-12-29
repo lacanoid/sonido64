@@ -123,6 +123,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 ### 0.86 (in progress)
 
+- MORE in CLI and CLI128
+- INSTALLER updates
 - PATCH64 0.03 lists the patches there are
 - STATUS.PATCH: `@` in BASIC shows the drive's status
 - `OLD_TOOLS`:  U64PROBE and ULTSPEED, no longer needed, are left off the diagnostics disk unless asked for (BUILD.md)
