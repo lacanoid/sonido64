@@ -76,7 +76,8 @@ def start(path):
     else nothing (data/icons: a picture only)."""
     for _, t in lines.read(path):
         if t[:1] == b'^': return t.decode()
-    return f'^*://:{name(path)}.R64' if 'data/apps' in path else None
+    sub = 'DEMOS/' if name(path) == 'DEEPNOTE' else ''     # (APPS's folder when installed)
+    return f'^*://:{sub}{name(path)}.R64' if 'data/apps' in path else None
 
 def name(path): return os.path.basename(path).split('.')[0].upper()
 

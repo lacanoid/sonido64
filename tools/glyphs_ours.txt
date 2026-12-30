@@ -14,10 +14,10 @@
 # SET names the program (sn64 KLING, mb Minibench, klang, ckl CHECKLIST,
 # read READ, calc CALC, uilab UILAB); XX the code (hex) in its font.
 
-sn64-E0   src/main.s           "\$E0: triangle"
-sn64-E1   src/main.s           "\$E1: sawtooth"
-sn64-E2   src/main.s           "\$E2: pulse"
-sn64-E3   src/main.s           "\$E3: noise"
+sn64-E0   apps/kling/main.s           "\$E0: triangle"
+sn64-E1   apps/kling/main.s           "\$E1: sawtooth"
+sn64-E2   apps/kling/main.s           "\$E2: pulse"
+sn64-E3   apps/kling/main.s           "\$E3: noise"
 
 mb-E0     mb/mb64.s            "the icons: a document, a disk"  0
 mb-E1     mb/mb64.s            "the icons: a document, a disk"  8

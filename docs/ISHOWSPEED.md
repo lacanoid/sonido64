@@ -1,6 +1,6 @@
 # ISHOWSPEED: how fast is this disk?
 
-ISHOWSPEED (`cmds/ishowspeed.s`, version 0.19, on the diagnostics disk; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte, finding and patching a block in place) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md.
+ISHOWSPEED (`cmds/ishowspeed.s`, version 0.20, on the diagnostics disk; the user's name for it) is the measuring program [SPEED.md](SPEED.md)'s "To measure" asked for: it times what programs do with a drive (directories, opening, LOAD, SAVE, reading and writing byte by byte, finding and patching a block in place) and, for comparison, the REU and the CPU, and writes the figures to a file that comes back to us. `tools/speedread.py` turns the file into a table for SPEED.md.
 
 <img src="img/screens/ishowspeed.png" alt="ISHOWSPEED 0.14: a run in VICE with disk traps, the list scrolled down to FIND DIR, the scroll bar at the right" width="640">
 
@@ -16,7 +16,7 @@ The gui64 skin (chars14_mac, the title bar with the close box, buttons on row 1,
 - **Only what is not known yet is checked** (0.13; the user: "fix it so that it runs only the tests you don't know about. you can put it in the build, no need to bother with files"). At the start, and when the drive is switched, the program works out its setup: the drive's kind from what it says (`1541`, `1571`, `1581`, `SD2IEC`, `ULTIMATE` in its text; else none), JiffyDOS, an Ultimate (its command interface answers). The tests already measured for that setup start unchecked, their figure shown in grey (a time, or bytes a second); the others are checked. The figures are built in: `tools/speedknown.py` makes `build/speedknown.inc` from `tools/speedchart.py`'s numbers and its own table of the rest of [SPEED.md](SPEED.md)'s (VICE's 1541 and 1581 stock: all sixteen old tests; the U64's 1541, 1581 and sd2iec, stock and JiffyDOS: LOAD, SAVE, READ PRG, READ SEQ, WRITE SEQ). `SAVE @0:` is never checked by itself, as before. Every test known: `ALL KNOWN HERE` on the status line, none checked. A new measurement: into speedchart.py (or speedknown.py's `MORE`), then `make`.
 - **Row 22, the build**: the name of the disk the program was loaded from (`run64 YYMMDDHHMM`: the time the disk was made); row 23 where the results go.
 
-Keys: CRSR up and down (or the scroll bar, with the mouse), SPACE checks, **RETURN** (or R) runs the cursor's test alone, **A** runs the checked ones, **S** saves the results, **E** sends them to the Ultimate, **P** the next partition, Q / RUN/STOP / C= + Q / the close box quit (asking when the results are not saved). RUN/STOP during a run stops it.
+Keys: CRSR up and down (or the scroll bar, with the mouse), SPACE checks, **RETURN** (or R) runs the cursor's test alone, **A** runs the checked ones, **S** saves the results, **E** sends them to the Ultimate, **P** the next partition, **I**, **U**, **N** [a group](#the-tests), Q / RUN/STOP / C= + Q / the close box quit (asking when the results are not saved). RUN/STOP during a run stops it.
 
 ## The tests
 
@@ -45,6 +45,19 @@ In this order; each makes the files it needs and a run scratches them before and
 | REWRITE SEQ | the same change (`REWRITE!`) the usual way: the file read whole (CHRIN), the 8 bytes changed in memory, scratched, written whole again (CHROUT); then read back as PATCH's |
 | REU FETCH / STASH 64K | four 16 KB DMA transfers each way, bank 0; a stash puts back what was fetched just before, so the REU's contents (xdos64's) stay |
 | CPU COPY 16K | `lda abs,x / sta abs,x / inx / bne`, 16 KB |
+
+**Three groups of their own** (0.20; the user: "test the speed of disk vs image", "put the other speed tests we had in there too"), each run whole by its key:
+
+| Key | Test | What is timed |
+| --- | --- | --- |
+| **I** | LOAD FOLDER, LOAD IMAGE | BALLS (14 KB) by LOAD from the installed `//RUN64/APPS/`, then from `//RUN64/RUN64-MAIN.D81/` ([INSTALL.md](INSTALL.md#one-folder-with-images-in-it)): on the drive chosen, 10 for the Ultimate's; `E62`: not there |
+| | OPEN FOLDER, OPEN IMAGE | the same two only opened, a byte read: what finding it costs |
+| **U** | ULT WRITE, OPEN, READ, TO REU | 16 KB in the Ultimate's own file system, past the drive ([FILEAPI.md](FILEAPI.md#next)); the last by `LOAD_REU`, bank 0 put back after |
+| | ULT READ TURBO | the read at the turbo: wrong bytes (`BAD`) are what ULTSPEED saw |
+| **N** | NET CONNECT, THERE+BACK, 1 KB | the network, with `make netspeed` running on a computer, whose address is typed once ([WWW64.md](WWW64.md#netspeed)): the connect; a byte there and back, the mean of 16; 1 KB asked for, the mean of 8 |
+| | NET READ 256, 512, 880, TURBO; NET SEND | 16 KB in answers of so many bytes; sent, 512 a command |
+
+Every byte is checked. No Ultimate, or no turbo: `N/A`. U's are checked at the start on an Ultimate, I's on its own drive, N's never. `make nettest` runs U's and N's routines against a stand-in for the Ultimate.
 
 **The BARE rows** are there to find out why reading and writing byte by byte with JiffyDOS is so much slower than JiffyDOS's own figures ([SPEED.md](SPEED.md#jiffydos-byte-by-byte-why-so-slow)): READ SEQ against READ SEQ TOD tells whether CIA 2's timers running matter, TOD against BLANK the VIC (the pointer's sprite, badlines), BLANK against BARE the IRQ. On a stock drive all four read alike.
 

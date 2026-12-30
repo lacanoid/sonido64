@@ -25,7 +25,7 @@
 ; assigns (the core is to keep a fuller table later, docs/RESOURCES.md).
 ; ===========================================================================
 
-NAPPS    = 32                   ; programs
+NAPPS    = 38                   ; programs
 SPEC_LEN = 24                   ; a program's name ("//:NAME", 0) at most
 NDOCS    = 64                   ; document kinds
 DOC_LEN  = 8                    ; one: "." or "," and up to 6, then 0
@@ -381,7 +381,7 @@ app_addr:
         adc #>app_spec
         sta ptr+1
         rts
-        .assert SPEC_LEN = 24 && NAPPS <= 32, error, "app_addr: x 24, under 32"
+        .assert SPEC_LEN = 24 && NAPPS <= 42, error, "app_addr: x 6 in a byte"
 
 ; doc_addr: A = a document kind -> ptr = it (doc_txt + A x 8); X = 0
 doc_addr:
@@ -402,7 +402,9 @@ doc_addr:
         .assert DOC_LEN = 8, error, "doc_addr: x 8"
 
 ; spec_key: ptr = a program's name -> Y = where its key starts (after the
-; last ":")
+; last ":" or "/")
+        .pushseg
+        .segment "HICODE3"
 spec_key:
         ldy #0
         sty ap_t
@@ -410,11 +412,14 @@ spec_key:
         beq @e
         iny
         cmp #':'
+        beq @c
+        cmp #'/'                ; (LANGS/FORTRAN.R64)
         bne @l
-        sty ap_t
-        beq @l
+@c:     sty ap_t
+        bne @l                  ; (always)
 @e:     ldy ap_t
         rts
+        .popseg
 
 ; app_find: carry set when a program in the table has the key ap_key
 ; (ap_klen characters)

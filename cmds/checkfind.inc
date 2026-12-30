@@ -4,7 +4,8 @@
 ; programs on others: the list's line "RUN FROM: _ANY_" says where.
 ;   ANY       CHECKLIST's drive, home's, then drives 8 to 11
 ;   10        that drive
-;   10//DIR/  that folder of it (or disk image), and its ACCS, C, APPS, SYSTEM
+;   10//DIR/  that folder of it (or disk image), and its ACCS, C, APPS (its GAMES,
+;             DEMOS, LANGS too), SYSTEM
 ; ===========================================================================
         .segment "HICODE"
 
@@ -272,7 +273,7 @@ txt_from:    .byte "RUN FROM:"
 txt_from_len = * - txt_from
 txt_gp:      .byte "G-P"
 txt_run64:   .byte "//RUN64/"
-txt_dirs:    .byte ":ACCS/:C/:APPS/:SYSTEM/:"
+txt_dirs:    .byte ":ACCS/:C/:APPS/:APPS/GAMES/:APPS/DEMOS/:APPS/LANGS/:SYSTEM/:"
 txt_dirs_len = * - txt_dirs
 txt_look:    fcode "LOOKING FOR IT"
              .byte 0

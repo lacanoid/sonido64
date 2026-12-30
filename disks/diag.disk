@@ -19,10 +19,9 @@ file totest-lang1.pet lang1.chk,u
 file totest-lang2.pet lang2.chk,u
 file diagreadme.pet readme.txt,u
 file appsdiag.prg -apps
-# MEASURE: how fast, what is there
+# MEASURE: how fast (ISHOWSPEED has NETSPEED's and ULTSPEED's tests), what is there
 folder measure
 r64 ishowspeed
-prg netspeed
 r64 sysinfo
 # OLD_TOOLS (make config): those that have done their job (the user,
 # 2026-12-30: "selectable as a build option, particularly those we don't

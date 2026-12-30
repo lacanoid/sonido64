@@ -19,7 +19,7 @@
 ; at least one line; at the top of memory the yank ([ylo, TOP)) and under
 ; it the undo's old text ([ulo, ylo)). In insert mode the text has a gap
 ; at the cursor ([gap_lo, gap_hi)): typing fills it; ESC closes it.
-; Built for C128 mode only (c128/sys.inc, vi128/vi128.cfg: at $1C01).
+; Built for C128 mode only (c128/sys.inc, apps/vi128/vi128.cfg: at $1C01).
 ; ===========================================================================
 
         .include "sys.inc"      ; c128/sys.inc (-I c128)

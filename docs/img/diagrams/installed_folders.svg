@@ -17,7 +17,7 @@
 <polyline points="210.0,90.0 240.0,90.0 240.0,120.0 255.0,120.0" fill="none" stroke="#352879" stroke-width="1.4"/>
 <rect x="255.0" y="148.0" width="128.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
 <text x="319.0" y="168.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">APPS</text>
-<text x="393.0" y="169.0" font-size="12" text-anchor="start" fill="#444">APP:  KLING, BALLS ...</text>
+<text x="393.0" y="169.0" font-size="12" text-anchor="start" fill="#444">APP:  KLING, GAM: BALLS ...</text>
 <polyline points="210.0,90.0 240.0,90.0 240.0,164.0 255.0,164.0" fill="none" stroke="#352879" stroke-width="1.4"/>
 <rect x="255.0" y="192.0" width="128.0" height="32.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
 <text x="319.0" y="212.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">MUSIC, SOUNDS</text>
@@ -35,7 +35,7 @@
 <text x="319.0" y="344.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">SYSTEM</text>
 <text x="393.0" y="345.0" font-size="12" text-anchor="start" fill="#444">Bench, CLI, XDOS64, settings</text>
 <polyline points="210.0,90.0 240.0,90.0 240.0,340.0 255.0,340.0" fill="none" stroke="#352879" stroke-width="1.4"/>
-<text x="690.0" y="52.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">you type  BALLS</text>
+<text x="690.0" y="52.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">you type  KLING</text>
 <rect x="620.0" y="60.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
 <text x="665.0" y="80.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">C:</text>
 <text x="722.0" y="81.0" font-size="12" text-anchor="start" fill="#444">1</text>

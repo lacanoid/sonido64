@@ -49,7 +49,8 @@ folder tools
 r64 read
 # xdos64 too (2026-12-14, the user: "turn transition effects on in bench")
 folder system
-prg ubench xdos64 xdos64o
+# (XDOS64O, for old firmware: on the CLI disk alone, for room, 0.86)
+prg ubench xdos64
 file gm.in64 gm.in64,u
 file ui.sn64 ui.sn64,u
 if FEEDBACK

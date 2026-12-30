@@ -22,8 +22,12 @@ import speedchart                                          # noqa: E402
 TESTS = ['DIR FULL', 'DIR NONE', 'DIR ONE', 'OPEN FIRST', 'OPEN LAST',
          'SAVE', 'LOAD', 'READ PRG', 'WRITE SEQ', 'READ SEQ', 'WRITE USR',
          'READ USR', 'READ SEQ TOD', 'READ SEQ BLANK', 'READ SEQ BARE',
-         'WRITE SEQ BARE', 'SAVE @0:', 'FIND DIR', 'FIND OPEN', 'PATCH', 'REWRITE',
-         'REU FETCH', 'REU STASH', 'CPU COPY']
+         'WRITE SEQ BARE', 'SAVE @0:', 'LOAD FOLDER', 'LOAD IMAGE',
+         'OPEN FOLDER', 'OPEN IMAGE', 'FIND DIR', 'FIND OPEN', 'PATCH', 'REWRITE',
+         'REU FETCH', 'REU STASH', 'CPU COPY',
+         'ULT WRITE', 'ULT OPEN', 'ULT READ', 'ULT READ TURBO', 'ULT TO REU',
+         'NET CONNECT', 'NET THERE+BACK', 'NET 1 KB', 'NET READ 256',
+         'NET READ 512', 'NET READ 880', 'NET READ TURBO', 'NET SEND']
 
 # the drive's kind as ISHOWSPEED tells it (K_... in ishowspeed.s)
 KIND = {'1541': 1, '1571': 2, '1581': 3, 'sd2iec': 4, 'udos': 5}

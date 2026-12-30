@@ -7,6 +7,9 @@
 ; CLI, XDOS64 ...: a folder only, as SYS: is home) and home. CLI's find (imon/amon.inc)
 ; and hm_line with HM_FIND (home.inc) go through the places in turn.
 ;
+; A name with a folder, GAMES/BALLS (APPS has LANGS, DEMOS, GAMES), is in
+; APP: only: one look, no other place.
+;
 ; The includer gives: fd_buf (89 bytes: the command line as it was), fd_len
 ; (its name's length), fd_nm (where the bare name starts in it), fd_i (the
 ; place), fd_exp (32 bytes or more), FD_LDEV (a variable: the drive a name
@@ -20,7 +23,17 @@
 ; room for its path (fd_pl 0 again). Not there: INC fd_pl, the same X
 FD_SYS  = 3                     ; home's SYSTEM
 FD_HOME = 4                     ; the last place
-fd_at:  cpx #FD_SYS
+FD_APP  = 2                     ; APP:, the one for GAMES/BALLS
+fd_at:  ldy fd_len              ; a folder in the name?
+:       cpy fd_nm
+        beq :+
+        dey
+        lda fd_buf,y
+        cmp #'/'
+        bne :-
+        cpx #FD_APP
+        bne @no
+:       cpx #FD_SYS
         bcs @home
         ldy fd_hm_i,x           ; "C:", "ACC:", "APP:" (the folder's
         ldx #0                  ;  first three letters) and the name
@@ -47,13 +60,22 @@ fd_at:  cpx #FD_SYS
         ldx #<fd_exp
         ldy #>fd_exp
         jsr fd_as
-        bcc fd_ok
-        ldx fd_i                ; not assigned: the folder in home
+        bcs @nas
+        lda BUF                 ; (no path, the program's own drive: where
+        cmp #'/'                ;  it is looked for anyway; APP: on a disk)
+        beq @ok
+        lda k_dev
+        cmp FD_LDEV
+        beq @no
+@ok:    clc
+        rts
+@no:    jmp fd_no
+@nas:   ldx fd_i                ; not assigned: the folder in home
 @home:  lda fd_pl               ; (one only)
-        bne fd_no
+        bne @no
         lda HM_MARK
         cmp #HM_SET
-        bne fd_no
+        bne @no
         lda HM_DRV
         sta k_dev
         ldy fd_hm_i,x           ; (home: "" after the path)
@@ -81,6 +103,7 @@ fd_at:  cpx #FD_SYS
         iny
         cpy fd_len
         bcc :-
+        jsr fd_split
 ; fd_args: the name in BUF, X long: the rest of the line after it
 fd_args:
         stx k_len
@@ -100,6 +123,8 @@ fd_ns:  sec                     ; (fd_as's too: fd_pl kept, fd_at asks)
 fd_ok:  clc
         rts
 fd_pl:  .byte 0
+fd_nc:   .byte 0                 ; the name in BUF, its last "/"
+fd_sl:   .byte 0
 
 ; fd_as: A, X/Y a name NAME:REST: with an assign NAME:, in BUF as its
 ; drive takes it, k_dev the drive, the arguments after it; else carry set
@@ -129,7 +154,48 @@ fd_as:  jsr SETNAM
         bne :-
         tya
         tax
-        bne fd_args             ; (always)
+        jsr fd_split
+        jmp fd_args
+
+; fd_split: a folder in the name in BUF (X its end) goes before the ":",
+; "//RUN64/APPS/:GAMES/BALLS": "//RUN64/APPS/GAMES/:BALLS"; no path there (a
+; disk without folders): it is left out, "BALLS"
+fd_split:
+        txa
+        tay
+:       dey
+        bmi @r
+        lda BUF,y
+        cmp #':'
+        beq @r
+        cmp #'/'
+        bne :-
+        sty fd_sl               ; its last "/"
+:       dey
+        bmi @no
+        lda BUF,y
+        cmp #':'
+        bne :-
+        tya
+        beq @no
+:       lda BUF+1,y
+        sta BUF,y
+        iny
+        cpy fd_sl
+        bcc :-
+        lda #':'
+        sta BUF,y
+@r:     rts
+@no:    stx fd_nc
+        ldy fd_sl
+        ldx #0
+:       iny
+        cpy fd_nc
+        bcs @r
+        lda BUF,y
+        sta BUF,x
+        inx
+        bne :-
 
 fd_txt:
 fd_h0:  .byte "C/:"

@@ -299,10 +299,130 @@ start:
         jsr drv_back            ;  called: its slots stay empty; XDOS64S:
                                 ;  none kept, DRV_MAP says no slot is used)
         .endif
+        .if AS_ON && (XDOS_EMBED = 0)
+        jsr as_file             ; the assigns kept in the file ASSIGNS
+        .endif
         .if XD_FULL
         jsr cr_boot             ; a start that did not come back?
         .endif
 @r:     rts
+        .if AS_ON && (XDOS_EMBED = 0)
+; as_file: the assigns saved (ASSIGN /S, PREFS; common/asgedit.inc) after
+; PROG: and SYS: in the table, when there are none of the user's in it yet
+; (kept through a reset: those stay). The file: ASSIGNS, a PRG, in home's
+; SYSTEM or, with no home, beside the shell; not there: nothing
+AF_TAB  = $5700                 ; (free now: above the BSS, XD_HIGH's)
+AF_FILE = $5800
+as_file:
+        lda #FAS_GET
+        ldx #<AF_TAB
+        ldy #>AF_TAB
+        jsr af_ask
+        bcs @no                  ; (no REU)
+        ldx #AS_FIRST
+        jsr @len                ; (PROG:, SYS:)
+        beq @no
+        jsr @len
+        beq @no
+        lda AF_TAB,x
+        bne @no
+        stx af_x
+        lda k_shdev
+        ldy HM_MARK
+        cpy #HM_SET
+        bne :+
+        lda HM_DRV
+:       cmp #8
+        bcc @no
+        cmp #31
+        bcs @no
+        sta af_drv
+        bne @go                 ; (always)
+@no:    rts
+@go:        lda #af_n_e-af_n
+        ldx #<af_n
+        ldy #>af_n
+        jsr hm_name
+        jsr SETNAM
+        lda #1
+        ldx af_drv
+        ldy #0
+        sty AF_FILE
+        jsr SETLFS
+        lda MSGFLG              ; no SEARCHING, LOADING
+        pha
+        lda #0
+        sta MSGFLG
+        ldx #<AF_FILE
+        ldy #>AF_FILE
+        jsr LOAD
+        pla
+        sta MSGFLG
+        bcs @st
+        ldy #0
+        ldx af_x                ; the entries after SYS:
+@e:     lda AF_FILE,y
+        beq @put
+        and #AS_LMAX
+        cmp #AS_TXT+1
+        bcc @st                 ; (not our file)
+        sta cnt
+        txa
+        clc
+        adc cnt
+        cmp #AS_END
+        bcs @put                ; (what fits)
+:       lda AF_FILE,y
+        sta AF_TAB,x
+        inx
+        iny
+        dec cnt
+        bne :-
+        beq @e
+@put:   lda #0
+        sta AF_TAB,x
+        lda #FAS_PUT
+        ldx #<AF_TAB
+        ldy #>AF_TAB
+        jsr af_ask
+@st:    lda #0                  ; the drive's answer read: its LED off
+        jsr SETNAM
+        lda #15
+        ldx af_drv
+        tay
+        jsr SETLFS
+        jsr OPEN
+        bcs @c
+        ldx #15
+        jsr CHKIN
+        bcs @c
+:       jsr CHRIN
+        cmp #13
+        beq @c
+        jsr READST
+        beq :-
+@c:     jsr CLRCHN
+        lda #15
+        jmp CLOSE
+@len:   lda AF_TAB,x
+        and #AS_LMAX
+        beq @r
+        stx cnt
+        clc
+        adc cnt
+        tax                     ; (Z clear)
+@r:     rts
+af_ask: pha
+        lda #uf_f_assign
+        sta XFN
+        pla
+        jmp XSTUB
+af_n:   .byte "//:ASSIGNS"
+af_n_e:
+af_drv: .byte 0
+af_x:   .byte 0
+        .endif
+
         .if DN_ON
 dn_tr0: ror R6510
         ror R6510
@@ -1133,7 +1253,15 @@ pv:        .res 3
 ULT_XDOS = 1
 uci_ptr = $FB                   ; (the stub keeps $FB-$FC as they were)
         .include "ultapi.inc"
+        .if AS_ON && (XDOS_EMBED = 0)
+HM_NAMES = 1                    ; (as_file's: the file ASSIGNS)
+HM_OKCODE = 1
+HM_NAMECODE = 1
+HM_DEV  = af_drv
+HM_BUF  = $5600
+        .else
 HM_NOCODE = 1
+        .endif
         .include "home.inc"     ; (HOME's names)
 xs_a  = XCHG+15
 xs_x  = XCHG+16
@@ -1352,16 +1480,24 @@ tg_s:   .byte $80               ; the speed to put back; bit 7: not slow
 xl_load:
         lda #uf_xc_get
         jsr xl_call
-        bcc @r
+        bcc xl_r
+xl_disk:
         lda #0
         ldx #<MEM_TPA
         ldy #>MEM_TPA
         jsr LOAD
-        bcs @r
+        .if XDOS_EMBED
+        bcs xl_r
+        .else
+        bcs xl_f
+        .endif
         lda #uf_xc_put
         jsr xl_call             ; (X/Y kept, or EAL: the end again)
         clc
-@r:     rts
+xl_r:     rts
+        .if !XDOS_EMBED
+xl_f:     jmp xl_fail             ; (a language in home's APPS/LANGS? In the stub's page)
+        .endif
 ; xl_shell: the shell kept in the REU (rx_shell), for l_hook
 xl_shell:
         lda #uf_rx_shell
@@ -1373,6 +1509,16 @@ xl_call:
         .if XDOS_EMBED
 ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .else
+; xl_fail: xl_load's LOAD failed, A the error: once more when sh_path has
+; another place for the shell
+xl_fail:
+        pha
+        lda #uf_sh_path
+        jsr xl_call
+        pla
+        bcs @r
+        jmp xl_disk
+@r:     rts
         .segment "ULTLIB"
         .byte "XU", ULT_API
         .if XD_ULT
@@ -1416,11 +1562,70 @@ ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .else
         .word ult_nox
         .endif
+        .if XDOS_OLD || DEV_NMI
+        .word ult_nox           ; (XDOS64O, DEV: no room)
+        .else
+        .word sh_path
+        .endif
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
 ult_nox: lda #0
         sec
         rts
+
+        .if (XDOS_OLD || DEV_NMI) = 0
+; sh_path (uf_sh_path, from xl_fail): a load failed. Was it the launcher's
+; last try for the shell (k_shname itself is the name)? Then the KERNAL's
+; name becomes the shell's in home's APPS/LANGS (docs/INSTALL.md), made in BUF:
+; carry clear, load again. Carry set: another file, or no home on that drive
+sh_path:
+        lda FNADR
+        cmp #<k_shname
+        bne ult_nox
+        lda FNADR+1
+        cmp #>k_shname
+        bne ult_nox
+        lda HM_MARK
+        cmp #HM_SET
+        bne ult_nox
+        lda HM_DRV
+        cmp k_shdev
+        bne ult_nox
+        lda #'/'
+        sta BUF
+        sta BUF+1
+        ldx #0                  ; home's path ("RUN64/")
+@h:     cpx HM_LEN
+        bcs @a
+        lda HM_PATH,x
+        sta BUF+2,x
+        inx
+        bne @h
+@a:     ldy #0
+@b:     lda sp_apps,y
+        beq @c
+        sta BUF+2,x
+        inx
+        iny
+        bne @b
+@c:     ldy #0
+@n:     lda k_shname,y
+        sta BUF+2,x
+        inx
+        iny
+        cpy k_shlen
+        bcc @n
+        inx
+        inx
+        stx FNLEN
+        lda #<BUF
+        sta FNADR
+        lda #>BUF
+        sta FNADR+1
+        clc
+        rts
+sp_apps: .byte "APPS/LANGS/:", 0
+        .endif
         .if !XD_ULT
 ult_none:
         lda #MK_C64
@@ -1714,12 +1919,12 @@ tb_y:   .byte 0
         .endif
 
 ; ---------------------------------------------------------------------------
-; The sound driver (src/sound.s, as in KLING) and the UI
+; The sound driver (apps/kling/sound.s, as in KLING) and the UI
 ; table (data/tables/ui.s), under the KERNAL with the library: Minibench
 ; and other programs play their sounds with it (xcall "sfx_play").
 
 SND_CORE = 1
-SND_SMALL = 1                   ; (the interface's sounds: src/sound.s)
+SND_SMALL = 1                   ; (the interface's sounds: apps/kling/sound.s)
 SID     = $D400
 SIGVOL  = $D418
         .include "ui.s"                 ; fx_tab: the built-in table
@@ -3620,12 +3825,12 @@ as_lv   = *
 ; folders in asd_t (the user: "3 letters names are kind of neat and unix
 ; has them too"), any other name for the folder of that name (C:). Its
 ; name and "/" before what is made, as_x there, as_nm SYS:; carry set:
-; no home, a second place asked for, or no room
+; no home (but APP:), a second place asked for, or no room
         .segment "ASLIB3"
-asd_go: lda AS_TAB+AS_HOME
-        beq @no
-        lda as_pl
-        bne @no
+asd_go: lda as_pl               ; (the page's first: as_dir calls it there)
+        bne @no1
+        lda AS_TAB+AS_HOME
+        beq @disk
         ldx #0
 @t:     ldy #0                  ; X: an entry: the letters
         lda asd_t,x
@@ -3661,6 +3866,17 @@ asd_go: lda AS_TAB+AS_HOME
         bcs :-
         sty as_x
         bcc @sys
+@disk:  ldy #2                  ; no home: APP: is the disk run64 is from,
+:       lda asd_t,y             ;  SYS: (the user, 2026-12-30)
+        cmp as_nm,y
+        bne @no
+        dey
+        bpl :-
+        lda as_nm+3
+        cmp #':'
+        beq @sys
+@no1:   sec
+        rts
 @own:   iny                     ; (Y 0) its own name
         lda as_nm,y
         cmp #':'
@@ -4722,8 +4938,7 @@ dn_nmi: cld
         lda #$91
         jsr xs_dma
         pla
-        beq @dump
-        jmp dn_out
+        bne dn_out
         .endif
 @dump:
         .if DEV_NMI

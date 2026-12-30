@@ -3956,6 +3956,8 @@ sound_off:
         sta mnote
         rts
 
+HM_NOCODE = 1                   ; (HOME's names only)
+        .include "home.inc"
         .include "cardscore.inc"
 
 ; stk_open: the stack fname on drive: its header looked at, then loaded

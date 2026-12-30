@@ -6,9 +6,10 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 
 ## The rule
 
-- **A place has a short name**, three letters and `:`, to type and for programs to use: `APP:BALLS`, `MUS:BACH.MID`.
+- **A place has a short name**, three letters and `:`, to type and for programs to use: `GAM:BALLS`, `MUS:BACH.MID`.
 - **Its folder has a full name**, to look at: MUSIC.
 - **The short name is an assign.** When nothing is assigned, it is the folder in home (`//RUN64/`). `ASSIGN MUS: 8//SONGS/` moves the place, and every program that says `MUS:` follows.
+- **No `/` in a command's name** (the user: "/ in command names could cause problems", "forbidding / in command names is fine"): it begins an option ([SHELL.md](SHELL.md#arguments)). A folder in APPS gets a short name instead: `GAM:BALLS`. `GAMES/BALLS` is only for run64's own tables, Bench's and DESK's.
 - **`C:` is the exception**, one letter in both, as on the Amiga.
 - Any other name of 1-4 letters is the folder of that name in home, so `C128:` works too.
 
@@ -21,7 +22,7 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 | `SYS:` | home | a few files to look at, the folders, the disk images | built |
 | – | SYSTEM | what a start needs: Bench, CLI, XDOS64, the settings; found by name, no short name | built |
 | `C:` | C | commands: INFO, PIP, DUP ... | built |
-| `APP:` | APPS | programs: KLING, ORGEL, MIDIPLAY, READ, DISKUTIL, and the demos ("demos are just apps") | built |
+| `APP:` | APPS | programs: KLING, ORGEL, MIDIPLAY, READ, DISKUTIL; in folders in it LANGS, DEMOS, GAMES, each with a short name of its own (below). **Not installed: the disk the system started from** | built |
 | `ACC:` | ACCS | desk accessories, small ones beside the work: GETINFO, PREFS, SYSINFO, TASKS, KEYCAPS ... ([ACCESSORIES.md](ACCESSORIES.md): later over the program that runs) | built |
 | `MAN:` | HELP | help pages (the manual) | built |
 | `LIB:` | LIBS | parts for programs: patches; later symbol tables, libraries | built |
@@ -33,10 +34,12 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 | `DOC:` | DOCS | documents: texts, sheets, databases | TXED64, READ, CALC, XBASE | built; run64's own texts are in it too |
 | `MUS:` | MUSIC | songs | MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM | built |
 | `SND:` | SOUNDS | sounds and instruments | KLING, the sound programs | built |
-| `PIC:` | PICTURES | pictures | none yet | the name works; no folder made |
+| `PIC:` | PICTURES | pictures | none yet | [set at start](#assigns-set-at-start) when you have the folder |
+| `LAN:` | `APPS/LANGS` | the languages: `LAN:FORTRAN` | Bench, CLI | built: [set at start](#assigns-set-at-start) by `make u64-install` |
+| `GAM:`, `DEM:` | (`APPS/GAMES`, `APPS/DEMOS`, then yours) | games, demos (the user: "likely to be on user's disk already", "not necessarily in run64 folder") | Bench, CLI | built: [set at start](#assigns-set-at-start) |
 | `MOV:` | MOVIES | movies: the ASCII movies of the video project | its player, when it comes | the name works; no folder made |
 | `DAT:` | DATA | tables: bookmarks, contacts, events, the media library ([TABLES.md](TABLES.md)) | XBASE, COBOL | **proposed** |
-| `PRG:` | SOURCES | programs you write | the languages, CEDIT | **proposed** |
+| `PRG:` | SOURCES | programs you write; a folder a language with its examples | the languages, CEDIT | the folder built (`make u64-install`); `PRG:` **proposed** |
 
 **Behind the scenes**:
 
@@ -45,6 +48,14 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 | `ETC:` | SETTINGS | settings (the user: "etc: would be good for storing settings") | **proposed** |
 | `LOG:` | RESULTS | reports, FEEDBACK's records, crash dumps | **proposed** |
 | `TMP:` | TEMP | what may be deleted at any time | **proposed** |
+
+## Assigns set at start
+
+**Built** (0.86; the user: "installation can preconfigure needed assigns and they can be loaded when run64 starts"). The file `ASSIGNS`, in SYSTEM (on a disk: beside the shell), is loaded by XDOS64 when it makes its table; assigns already there, from before a reset, stay. It needs an REU, as all assigns do.
+
+- **Changed** in PREFS's page [ASSIGNS](PREFERENCES.md#the-assigns-page), or in CLI: `ASSIGN PIC: 10//PICS/ /S`; `ASSIGN /S` keeps them all as they are.
+- **What `make u64-install` presets**: `LAN:` the languages; `GAM:` run64's games, then your folder `GAMES` (or `GAME`); `DEM:` run64's demos, then `DEMOS` (`DEMO`); `PIC:` the folder `PICTURES`, `PICS`, `PICTURE` or `GFX`. Yours is looked for beside run64's folder and used when it is there. Elsewhere, or others: *Assigns set at start* in `make config`, `GAM: 9//GAMES/, PIC: 10//ART/`; the names left out there are set as above.
+- An upgrade leaves your `ASSIGNS` alone. INSTALLER and the main disk have `GAM:` and `DEM:` for run64's own.
 
 ## `ETC:`, the settings
 
@@ -59,7 +70,7 @@ Today they lie loose in home, some with a `-` before the name so that they are n
 | `MB64.CFG` | Bench's view | Bench |
 | `PALETTE.DAT` | the Ultimate's colours | PALETTE (the drive in use) |
 | `CARDS.SAV` | the lessons' scores | CARDS (the stack's drive) |
-| `ASSIGNS` | the assigns, kept | planned |
+| `ASSIGNS` | the assigns set at start | `ASSIGN /S`, PREFS |
 
 What it gives:
 
@@ -79,7 +90,7 @@ The user: "we could have such bookmarks in file chooser and bench, so one can ge
 - **A place is a row**: `MUS:  MUSIC  10`. RETURN or a click opens its folder; then the list is that folder's, as if walked to.
 - **What is listed**: the assigns there are, then the standard places whose folders exist. Your own assigns appear by themselves, so `ASSIGN GAM: 9//GAMES/` makes a bookmark.
 - **In the chooser, the program's own place comes first**: MIDIPLAY's is `MUS:`, KLING's `SND:`. `SAVE` starts there too, when the file has no folder yet.
-- **In Bench**, C= + P on a folder makes it a place (a name of three letters is asked); the same on a place clears it. This wants the file `ASSIGNS`, or it is lost with the power.
+- **In Bench**, C= + P on a folder makes it a place (a name of three letters is asked); the same on a place clears it. Saved in the file `ASSIGNS`.
 - **Without an REU** the list has the standard places in home only.
 
 Cost, estimated: 250-350 bytes each. CHOOSE has about 2.5 KB left below its limit ($3FFF), Bench some 600 bytes in two pieces. MIDIPLAY and the others with the chooser built in have it only through CHOOSE.
@@ -96,11 +107,11 @@ Cost, estimated: 250-350 bytes each. CHOOSE has about 2.5 KB left below its limi
 | 6 | `DOC:` for your documents alone, run64's own texts to HELP | **yes**, 0.87 |
 | 7 | One folder over yours (`HOME`, as on Unix), for a backup in one copy | no: folders beside each other are shorter to reach |
 | 8 | `PLACES` as a button beside the drives, or the places always at the head of the list | **the button** |
-| 9 | The old names `TOOL:`, `DEM:` | gone |
+| 9 | The old name `TOOL:` | gone |
 
 ## Who knows the short names today
 
-- **CLI**, for running a program: `APP:BALLS`, `ACC:PREFS.R64`. CLI, Bench and DESK also look through `C:`, `ACC:`, `APP:` for a bare name.
+- **CLI**, for running a program: `GAM:BALLS`, `ACC:PREFS.R64`. CLI, Bench and DESK also look through `C:`, `ACC:`, `APP:` for a bare name.
 - **The languages** with files through run64's file calls: FORTRAN's and COBOL's LOAD and SAVE.
 - **Not yet**: CLI's listing (`$MUS:`), PIP, the file chooser, Bench. That is the next step below; until then a place is a rule for where files are, more than a word to type.
 
@@ -108,7 +119,7 @@ Cost, estimated: 250-350 bytes each. CHOOSE has about 2.5 KB left below its limi
 
 1. **Built, 0.86**: the names above, their folders, the search for programs in `C:`, `ACC:`, `APP:`, then home ([INSTALL.md](INSTALL.md#programs-in-folders)).
 2. `$MUS:` in CLI and names in PIP.
-3. The file `ASSIGNS`, read at the start, so that a changed place stays changed.
+3. **Built, 0.86**: the file `ASSIGNS`, read at the start ([above](#assigns-set-at-start)).
 4. `ETC:`: one shared routine for "there, else in home"; then the programs of the table, one by one.
 5. The bookmarks above, in the chooser first, then in Bench.
 6. Places that point into disk images ([INSTALL.md](INSTALL.md#beside-the-images)).

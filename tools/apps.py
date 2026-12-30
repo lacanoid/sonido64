@@ -3,7 +3,7 @@
 lines (docs/RESOURCES.md, Apps as NAME.R64): what Minibench writes itself
 after reading the .R64 files (F7, SCAN), so a fresh disk needs no reading.
 
-    apps.py OUT.txt NAME.r64.txt:NAME.prg ... [NAME.app.txt ...]
+    apps.py OUT.txt ['=.EXT *://:NAME.R64' ...] NAME.r64.txt:NAME.prg ... [NAME.app.txt ...]
 
 OUT.txt: numbered lines for tools/lines.py (the resource file at $A000).
 App n (from 0) is lines 100 x (n + 1) on: its ^ line, resolved as
@@ -18,7 +18,8 @@ program is the file itself, ^*://:NAME.R64; its letters are prog_info's
 colon: its line 20, REMX +... #..., as Minibench's SCAN reads it. A
 NAME.app.txt (CLI's) names its program in its ^ line and has its letters
 in its own + ! # lines. A NAME.r64 alone (a built app, no .txt; the
-languages', languages/): everything from its REMX lines, as UPDATEDB
+languages', languages/; NAME.r64=OTHER.R64: its name on the disk, when
+another; NAME.r64@LANGS: in the folder LANGS of APPS): everything from its REMX lines, as UPDATEDB
 reads them. The other kinds (? = ;) are not kept: Minibench's
 table has no room for them. No override lines (=.MID *://:KLANG.R64,
 docs/RESOURCES.md): the first claimer is every kind's app until PREFS's
@@ -33,7 +34,9 @@ LET_LEN = 23                    # Minibench keeps this many characters
 def prg_lines(path):
     """A program's resource lines (REMX lines, tools/lines.py): (number,
     the text after REMX and its space); its other lines passed over."""
-    b = open(path, 'rb').read()
+    return prg_lines_of(open(path, 'rb').read())
+
+def prg_lines_of(b):
     load = b[0] | b[1] << 8
     out, i = [], 2
     while i + 4 <= len(b):
@@ -50,12 +53,14 @@ def prg_lines(path):
 
 def app(path):
     path, _, prg = path.partition(':')
+    path, _, own = path.partition('=')
+    path, _, sub = path.partition('@')      # NAME.r64@LANGS: in that folder of APPS
     spec, docs, lets = None, [], []
     base = os.path.basename(path)
     if base.endswith('.r64.txt'):
         spec = '^*://:' + base[:-len('.r64.txt')].upper() + '.R64'
     if base.lower().endswith('.r64'):      # a built app alone: all from its REMX lines
-        spec = '^*://:' + base.upper()
+        spec = '^*://:' + (sub + '/' if sub else '') + (own or base).upper()
         src = prg_lines(path)
     else:
         src = lines.read(path)
@@ -83,7 +88,10 @@ if __name__ == '__main__':
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     out = []
-    for n, path in enumerate(sys.argv[2:]):
+    args = sys.argv[2:]
+    while args[0].startswith('='):  # an override line first (docs/RESOURCES.md)
+        out.append(f'{len(out) + 1} {args.pop(0)}')
+    for n, path in enumerate(args):
         spec, let, docs = app(path)
         k = 100 * (n + 1)
         out.append(f'{k} {spec}')

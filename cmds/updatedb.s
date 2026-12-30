@@ -174,13 +174,15 @@ gone:   lda #<IMG
         jmp @n
 :       sty g_at
 :       lda (op),y              ; the name: after the last ":"
-        beq :+
+        beq @en
         iny
+        cmp #'/'                ; (or its folder in APPS: LANGS/)
+        beq @at
         cmp #':'
         bne :-
-        sty g_at
-        beq :-
-:       tya
+@at:    sty g_at
+        beq :-                  ; (always: the CMP's)
+@en:    tya
         sec
         sbc g_at
         sta g_n

@@ -144,10 +144,27 @@ Default order: 3, 2, then the tracker. MIDIPLAY has 9 bytes left, so it needs ro
 
 - **Images as folders**, through assigns (`APP:` → `RUN64-MAIN.D81`): an update is then one file sent. It works on your Ultimate already; decided by your speed test.
 - **Standard places** ([PLACES.md](PLACES.md)): the short names and folders are built; `ETC:` for settings is next.
-- **Assigns kept**: a file `ASSIGNS`, read at the start. `ASSIGN /S` writes it.
+- **Assigns kept**: built in 0.86 ([PLACES.md](PLACES.md#assigns-set-at-start)).
+- **`COMPILE` or `MAKE` in CLI** (decided by the user, 2026-12-30: "for languages we will make compile or make, which will run the correct compiler"): `COMPILE NAME.FOR` starts the compiler the ending belongs to, from `-APPS`. For the languages' design session.
 - **Shells**: a button in Bench that starts CLI or DESK, as typing the name does.
 - **Hidden files**: names that begin with `.`, shown with one toggle beside the drives.
 - **KICK64 remembers** the last four started, where the drive can be written.
+
+### The command line's parser, and a smaller imon
+
+The user, 2026-12-30: "reconsider the parser in light of what is known about imon and cli up to now", "we want to optimize imon for size". imon is 2105 bytes, CLI's parser some 1500.
+
+**What is wrong now**: the line is cut into words in six places (the defined commands, `%1`, batch files, `T` and `X`, a program's name, `args.inc`), each with its own idea of a word's end. Both bugs of this day came from that: `INFO/F`, and `RENAME "MY FILE" NEW`. A drive's number is read in three places, and the one-letter commands are a chain of comparisons.
+
+**Proposed**: one pass over the line first, then steps that only look at its result.
+
+1. **One word routine** for all: it knows quotes, options (`/F`) and paths, and says where the word starts and ends.
+2. **The line made regular once**: the prompt off, one space between words, a space before an option.
+3. **A table** of the one-letter commands (`$ @ # ? X`; CLI's `T ^ . !` more), a letter and an address each.
+4. **One number routine**, for `#9`, `9:NAME` and `CLI /D9`.
+5. imon and CLI from the same source, as now; the defined commands are a part that can be left out.
+
+Expected: about 30 bytes less in imon, 100 to 150 in CLI. imon gets small by leaving things out: the drive's kind after `#9` (140) and `NAME /?` (90) make it about 1850. Defined commands in it, without a built-in set, cost about 450 (whole names, `%`) to 800 (as CLI's).
 
 ## 12. Not worth it
 

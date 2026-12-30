@@ -124,14 +124,24 @@ class Disk:
         for n in self.place:
             if n not in {f[1] for f in self.files}:
                 fail(where, f'place: {n} is not on the disk')
+        marks = {}                    # INSTALLER's go_dir knows a folder by this sum
+        for d in {o[0] for o in out if o[0]}:
+            a = c = 0
+            for ch in reversed(d.encode()):
+                c, a = a >> 7, a << 1 & 0xFF
+                a += ch + c
+                c, a = a >> 8, a & 0xFF
+            if a == 0 or a in marks or len(d) > 10:
+                fail(where, f'{d}: INSTALLER cannot tell it from {marks.get(a, "home")}')
+            marks[a] = d
         order = [''] + [names[d].upper() for d in folders]
         order += [d for d in self.place.values() if d not in order]
         out.sort(key=lambda x: order.index(x[0]))
         text = f"RUN64 {self.vars.get('RELEASE', '')},{total},{len(out)}\r" + ''.join(
             l + '\r' for l in gone + [l for _, l in out])
         path = os.path.join(self.build, name.split(',')[0].lower())
-        if len(text) >= 0x1200:
-            fail(where, f'{path}: {len(text)} bytes: INSTALLER has room for 4607')
+        if len(text) >= 0x1300:
+            fail(where, f'{path}: {len(text)} bytes: INSTALLER has room for 4863')
         open(path, 'wb').write(text.encode('ascii'))
         self.args += ['-write', path, name]
 
@@ -282,4 +292,5 @@ def main():
     print(f'{image}: {free[-1].strip() if free else "?"}')
 
 
-main()
+if __name__ == '__main__':
+    main()

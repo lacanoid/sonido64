@@ -17,12 +17,12 @@ In a project of your own, begin with [NEW-PROGRAM.md](NEW-PROGRAM.md) and its st
 | an app with a list, fields and the C64's keys as a piano, in chars14_mac (since KLANG 0.05), the chooser in the same skin (0.06) | `cmds/klang.s` | a list with the scroll bar, fields decoded, the keyboard matrix read for key releases (port 1 masked), the instrument engine `common/instr.inc` shared with MIDIPLAY, saving over a file |
 | a document app in chars14_mac that edits text lines in place, with a pop-up menu | `cmds/checklist.s` | a text file read into lines (slots and a table), a line typed in place, the right button's pop-up (`popup.inc`), a status-line question, saving over a file with the write-protect message ([CHECKLIST.md](CHECKLIST.md)) |
 | a document viewer in chars14_mac that runs another app on its file | `cmds/read.s` | a long text read (the file API) into high memory (BASIC's ROM out), rows made once with word wrap, the scroll bar for 16-bit row counts, a search typed on the status line (`lineed.inc`), running another program with arguments through the launcher without being a shell (`LAUNCH_ONLY`) ([READ.md](READ.md)) |
-| an app with documents (open, save) in chars14_mac | KLING (`src/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
-| a text-mode app in the ROM font with a file chooser | txed64 (`txed/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
+| an app with documents (open, save) in chars14_mac | KLING (`apps/kling/`) | the font, a raster IRQ, lists, fields, the name prompt, the file chooser, disk errors, arguments |
+| a text-mode app in the ROM font with a file chooser | txed64 (`apps/txed64/`) | the chooser under BASIC's ROM, a scroll bar, a program that moves itself up in memory |
 | something that searches text with patterns | `common/regex.inc`, `cmds/regex.s` | the shared regular expression engine (compile once, match each line, a step limit) and its test app ([REGEX.md](REGEX.md)) |
 | a command for the shells, text only | `cmds/info.s`, `cmds/choose.s` | CHROUT output, arguments, no screen of its own |
 
-A program in `cmds/` is built by the Makefile's rule for commands: add it to `CMD_PRGS`, and a line to the disk's manifest, `disks/NAME.disk`, where it should show ([BUILD.md](BUILD.md)). It links with `cmds/cmds.cfg` (the code at $0801, up to 8 KB; the variables from $2801), or with `cmds/NAME.cfg` when it has one. A larger app gets its own folder and rules, as KLING (`src/`) and txed64 (`txed/`) have.
+A program in `cmds/` is built by the Makefile's rule for commands: add it to `CMD_PRGS`, and a line to the disk's manifest, `disks/NAME.disk`, where it should show ([BUILD.md](BUILD.md)). It links with `cmds/cmds.cfg` (the code at $0801, up to 8 KB; the variables from $2801), or with `cmds/NAME.cfg` when it has one. A larger app gets its own folder and rules, as KLING (`apps/kling/`) and txed64 (`apps/txed64/`) have.
 
 ## 2. The file's head
 
@@ -110,7 +110,7 @@ Work that must run 50 times a second (the sound driver) skips every sixth frame 
 ## 8. Files
 
 - **Names and types**: a document has an extension and a file type that say what it is (KLING: `.SN64`, USR; [DEVICES.md](DEVICES.md#files-and-drives), [FILES.md](FILES.md) for KLING's format, with a header that is checked on loading).
-- **The drive's answers**: read the error channel after every command and after a failed load (or the drive's light keeps flashing); show the drive's own text (`62,FILE NOT FOUND`) on the status line. KLING's `cmd_open`, `read_status`, `status_msg` (src/disk.inc).
+- **The drive's answers**: read the error channel after every command and after a failed load (or the drive's light keeps flashing); show the drive's own text (`62,FILE NOT FOUND`) on the status line. KLING's `cmd_open`, `read_status`, `status_msg` (apps/kling/disk.inc).
 - **Saving over a file**: scratch it, then write (`S0:NAME`), and say so if the scratch fails.
 - **Choosing a file**: `common/chooser.inc` ([GUI.md](GUI.md#choosing-a-file)). It needs four zero-page pointers (`ch_p`, `ch_q`, `ch_t`, `ch_c`: lend it yours and keep them around the call), `ch_t_title` ("DRIVE" ending at column 35; in chars14_mac a long run of spaces in it shows the title bar's stripes), the skin (`GLYPHS_FONT`, from glyphs.inc or font.inc included before: it draws in your font, no switch) and its own raster IRQ (it puts the CIA's back: start yours again after it). Options: `CH_VARS` (its variables at an address you lend), `CH_SEGS` (its code and variables in segments of their own), `CH_STAY` (the drive left in the file's directory, the answer the name alone). The answer: `ch_out`, `ch_olen`, `ch_drive`, the type letter in `ch_t1`. KLING's `choose_load` and txed64's `choose` are the two ways of calling it. **Or CHOOSE itself**, run through xdos64's swap (`common/chooseswap.inc`, `+W` in the letters): no chooser in your program (READ's O).
 - **Reading files** at any speed, through xdos64's files library or a small stub: `common/fcall.inc` ([FILEAPI.md](FILEAPI.md); CHOOSE, MIDIPLAY, READ use it).
@@ -122,7 +122,7 @@ Work that must run 50 times a second (the sound driver) skips every sixth frame 
 The interface's sounds are abstract, by meaning ([GUI.md](GUI.md#abstract-sounds)): a tick when the choice moves, a select, OK, an error. Two ways to play them:
 
 - **Through xdos64**, when it is loaded (Minibench): its driver and its table of abstract sounds.
-- **Built in**: `src/sound.s` in its small form, in the program's code (`SND_CORE`, `SND_SMALL`, `SND_IN_CODE`; `fx_tab` the program's own table of 12-byte rows, [SPEC.md](SPEC.md)), driven from the frame (`snd_frame`, the NTSC skip). BALLS and PUZZLE do this; their tables were made in KLING.
+- **Built in**: `apps/kling/sound.s` in its small form, in the program's code (`SND_CORE`, `SND_SMALL`, `SND_IN_CODE`; `fx_tab` the program's own table of 12-byte rows, [SPEC.md](SPEC.md)), driven from the frame (`snd_frame`, the NTSC skip). BALLS and PUZZLE do this; their tables were made in KLING.
 
 Stop every voice on quitting (`sys_quit` silences the SID; a driver of your own, or a second SID found at run time, in `quit_hook`).
 

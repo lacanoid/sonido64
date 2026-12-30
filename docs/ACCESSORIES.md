@@ -69,6 +69,18 @@ As `choose_swap` now, for any accessory: a command line (`//:NAME ARGS /X`), and
 - **For the sound apps**: one instrument picker, with a keyboard to try each sound, for MIDIPLAY, KLANG and ORGEL.
 - **Small tools**: a calculator, a table of the characters (into the clipboard), GET INFO, the clock, PUZZLE (which was one on the Mac).
 
+## MEMTOOL (design)
+
+The user, 2026-12-30: "another acc: memtool. memory monitor, like in supermon, etc, but with gui. screens of hex/text/mix. command line where you type address to go to", "support for reu browsing", "might use similar for disk sector editor as well". **Not built.**
+
+- **Three screens**: HEX (8 bytes a row), TEXT (40 characters a row), MIX (8 bytes and their characters). The cursor keys walk, F3 and F5 page, the wheel scrolls.
+- **The line at the bottom**: an address goes there: `C000`; `R:060000` the REU; `+100`, `-100` from here. Supermon's letters for the rest: `H` find, `T` copy, `F` fill, `S` save.
+- **In memory, for normal use** (the user: "for normal use, it is expected to be in memory. it can be of editor variety, in $C000-$C7ff"): resident at $C000-$C7FF, as CEDIT is in that area, and it shows the memory as it is. 2 KB for all: the viewer, the line, the mouse from the library. Not beside a program that uses $C000 itself (its letters say so).
+- **For debugging** (the user: "suspend a running program with suspend and then inspect those bytes, just present them to the user as real memory bytes"): the program suspended with CTRL + RESTORE is in the REU, its 64 KB; MEMTOOL shows them by the C64's own addresses, and what is changed there is there when the program goes on. The colour RAM and the registers are in its header.
+- **Changing bytes**: typed over, in hex or as text, kept only on RETURN. Not in xdos64's part of the REU without asking.
+- **RAM under the ROMs and the I/O**: a button, `ROM` / `RAM`.
+- **One viewer, two programs**: the screens, the cursor and the line are one include that asks for 256 bytes at a place. MEMTOOL gives it memory or the REU, DISKUTIL's sector editor ([BLOCK](DISKUTIL.md#planned-blocks-and-the-bam-on-the-whole-screen)) a disk's block.
+
 ## In order
 
 1. **The window**: `accessory.inc` and a small calculator, called from a program in chars14_mac; moving, opening, the three ways of closing. On the diagnostics disk.

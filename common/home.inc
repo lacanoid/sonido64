@@ -26,6 +26,8 @@
 ;                             not looked at. HM_FIND = 1 too: C:, ACC:...
 ;                             first (sh_there from launcher.inc, and what
 ;                             progfind.inc asks for)
+;   HM_STRIP = 1    (with HM_FIND) hm_line with no home there: a folder
+;                             in the name left out (GAMES/BALLS)
 ;   HM_NAMES = 1    hm_name   A, X/Y a name as SETNAM takes it, on drive
 ;                             HM_DEV (a variable): the same with the path
 ;                             before its ":" (at HM_BUF, default BUF), or
@@ -79,9 +81,17 @@ hm_line:
         sta FD_LDEV
         ldx HM_MARK
         cpx #HM_SET
+.ifdef HM_STRIP
+        bne @flat
+.else
         bne :+
+.endif
         cmp HM_DRV
+.ifdef HM_STRIP
+        bne @flat
+.else
         bne @r
+.endif
 :
 .ifndef HM_SURE
         lda BUF+2
@@ -125,6 +135,33 @@ hm_line:
         sta k_len
         sta COUNT
 @r:     rts
+.ifdef HM_STRIP                 ; (DESK) no home: its disk has no folders,
+@flat:  ldx k_len               ;  "//:GAMES/BALLS" is "//:BALLS"
+:       dex
+        cpx #3
+        bcc @r
+        lda BUF,x
+        cmp #'/'
+        bne :-
+        ldy #2
+:       inx
+        iny
+        lda BUF,x
+        sta BUF,y
+        beq :+
+        cpx #88
+        bcc :-
+:       ldx #0                  ; k_len: to a space or the end
+:       lda BUF,x
+        beq :+
+        cmp #' '
+        beq :+
+        inx
+        bne :-
+:       stx k_len
+        stx COUNT
+        rts
+.endif
         .include "progfind.inc"
 .ifdef HM_FINDHI3
         .popseg

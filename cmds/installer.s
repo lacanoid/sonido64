@@ -77,8 +77,8 @@ TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
 INF      = $4900                ; INSTALL.INF
-INF_END  = $5B00
-FBUF     = $5B00                ; the file
+INF_END  = $5C00
+FBUF     = $5C00                ; the file
 FBUF_END = $C000                ; (a longer one in parts: more)
 CHUNK    = 4                    ; pages read or written at a time
 
@@ -818,6 +818,7 @@ p_copy: lda #<b_copy
         sta nkept
         sta nstart
         sta cur                 ; the folder now: home
+        sta deep
         sta err
         jsr u_find              ; the Ultimate's own drive: fast
         jsr s_find              ; the disk's image there: fast too
@@ -901,41 +902,48 @@ mouse_back:
 ; home), under home. Carry set: the drive's error
 go_dir: lda flat
         bne @ok
-        lda l_flen
-        cmp cur
-        bne @go
-        tax
-        beq @ok
-:       lda l_fold-1,x
-        cmp curn-1,x
-        bne @go
+        ldx l_flen              ; the folder's mark: a sum (tools/mkdisk.py:
+        beq :++                 ;  no two alike, none 0); home's 0
+        lda #0
+:       asl a
+        adc l_fold-1,x
         dex
         bne :-
-@ok:    clc
-        rts
-@go:    jsr cd_home
-        bcs @r
-        lda l_flen
+        tax
+:       cpx cur
         beq @ok
-        ldx #0                  ; MD:NAME, CD:NAME
-:       lda l_fold,x
-        sta curn,x
-        inx
-        cpx l_flen
-        bcc :-
+        stx ss
+        jsr cd_home
+        bcs @r
+        lda ss
+        sta cur
+        beq @ok
+        lda #0
+        sta se
+@seg:   ldy se                  ; MD:NAME, CD:NAME, each of APPS/GAMES
+        sty ss
+:       lda l_fold,y
+        iny
+        cpy l_flen
+        beq @e
+        cmp #'/'
+        bne :-
+@e:     sty se                  ; (past it, and its "/")
         cmdt c_md
         jsr command_c
         bcc :+
         cmp #63                 ; (there already)
-        beq :+
-        sec
-        rts
+        bne @bad
 :       cmdt c_cd
         jsr command_c
         bcs @r
-        lda l_flen
-        sta cur
-        clc
+        inc deep
+        lda se
+        cmp l_flen
+        bcc @seg
+@ok:    clc
+        rts
+@bad:   sec
 @r:     rts
 
 ; sys_dir: the current directory: home's SYSTEM
@@ -955,10 +963,13 @@ cd_home:
         beq :+
         lda #0
         sta cur
-        cmdt c_up
-        jmp command
+@up:    cmdt c_up
+        jsr command
+        bcs @r2
+        dec deep
+        bne @up
 :       clc
-        rts
+@r2:    rts
 
 ; one: the line's file copied. Carry set: A = 0 the drive's error (stbuf),
 ; 1 not as the build made it, 2 stopped
@@ -1847,7 +1858,7 @@ inf_line:
         beq :+
         sta l_fold,x
         inx
-        cpx #FMAX
+        cpx #FMAX+1             ; ("APPS/DEMOS": 10, the longest)
         bcc @f
         bcs @end
 :       stx l_flen
@@ -2081,7 +2092,7 @@ st_back:
         rts
 
 ; command: the text A/X (0 at its end) to the destination's command
-; channel; command_f: and home's folder; command_c: and curn (l_flen);
+; channel; command_f: and home's folder; command_c: and l_fold's part, ss to se;
 ; command_n: and l_name. A, carry: as status_get
 command:
         jsr c_text
@@ -2110,12 +2121,14 @@ command_f:
         bcs c_send
 command_c:
         jsr c_text
-        ldy #0
-:       lda curn,y
+        ldy ss
+:       lda l_fold,y
+        cmp #'/'
+        beq c_send
         sta cbuf,x
         inx
         iny
-        cpy l_flen
+        cpy se
         bcc :-
         bcs c_send
 command_n:
@@ -2908,8 +2921,10 @@ l_type:  .res 1
 l_sum:   .res 2
 l_keep:  .res 1
 blk:     .res 1
-cur:     .res 1                 ; the folder now: its length (0: home),
-curn:    .res FMAX+1            ;  its name
+cur:     .res 1                 ; the folder now: its mark (go_dir; 0: home)
+deep:    .res 1                 ;  how many folders deep
+ss:      .res 1                 ; a part of it: from here (go_dir)
+se:      .res 1                 ;  to here
 sm:      .res 2
 fend:    .res 2                 ; the file's end in FBUF
 wn:      .res 2

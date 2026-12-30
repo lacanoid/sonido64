@@ -1,6 +1,6 @@
 # txed64, the text editor
 
-A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **txed64 0.45** (`txed/`, TXED64.R64 on the main .d81): what is built comes first; the rest of this page is what we have decided and not built yet. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
+A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **txed64 0.45** (`apps/txed64/`, TXED64.R64 on the main .d81): what is built comes first; the rest of this page is what we have decided and not built yet. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
 
 <img src="img/screens/txed64.png" alt="txed64 0.33: HELLO, a BASIC program, its long lines not wrapped" width="640">
 
@@ -199,7 +199,7 @@ The editor starts with the ROM font, upper or lower case as the screen is. Fonts
 
 ## Building and testing
 
-- The source in `txed/`, the program `txed64` (as `bench`), its version in `txed/version.inc`, on screen in the title bar; `common/` for what is shared.
+- The source in `apps/txed64/`, the program `txed64` (as `bench`), its version in `apps/txed64/version.inc`, on screen in the title bar; `common/` for what is shared.
 - The ROM font variants ([GUI.md](GUI.md), Fonts): their names files, and `common/text.inc` taking the highlight from the variant.
 - Tests: the tokenizer and the lister run on many lines in the 6502 interpreter (tokenize, spell out, compare: the line must come back unchanged, as LIST would show it); the editor itself in VICE with `tools/vicetest.py`.
 

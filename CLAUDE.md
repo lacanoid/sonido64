@@ -15,7 +15,7 @@ This repository began as Sonido64, a SID sound effect editor, and has grown into
 ## Rules
 
 - **ROM and system addresses by name only.** Programs include `common/sys.inc`, the subset of `common/rom.inc` they use; never a bare ROM or system address in the code. A new name goes into rom.inc first, then into sys.inc with the same name and value (`make` runs `tools/syscheck.py`). Names: as in pagetable.com's c64ref maps, else the 1994 C64 ROM map at zimmers.net, else our own, marked as such. Hardware registers (VIC, SID, CIA) are defined in the program that uses them.
-- **KLING's sound driver keeps its behaviour** (`docs/SPEC.md`): the same 12-byte rows, same per-frame steps, NTSC pitch scaling, AD/SR zeroing after 12 idle frames, `snd_frame` 50 times a second. `src/sound.s` built without `SND_SMALL` must stay byte-identical in what it does. The system's own sounds (xdos64, `SND_SMALL`) are ours to change: a smaller driver, the abstract sounds of `docs/GUI.md`.
+- **KLING's sound driver keeps its behaviour** (`docs/SPEC.md`): the same 12-byte rows, same per-frame steps, NTSC pitch scaling, AD/SR zeroing after 12 idle frames, `snd_frame` 50 times a second. `apps/kling/sound.s` built without `SND_SMALL` must stay byte-identical in what it does. The system's own sounds (xdos64, `SND_SMALL`) are ours to change: a smaller driver, the abstract sounds of `docs/GUI.md`.
 - **Disk**: use the drive the program was loaded from (`$BA`, 8 if lower). Read the error channel after every command, and after a failed load (so the drive LED stops flashing).
 - **Mouse**: a 1351 in port 1, proportional mode (the SID's POT registers); it must not break a joystick in port 1 when no mouse is there. In every program that has a pointer.
 - **Text**: the chars14_mac font (`data/fonts`, `docs/FONT.md`): black ink, a paper colour per cell; ASCII strings in the source become font codes with `fcode` (`common/font.inc`); colours by name from `common/theme.inc` (light and dark).
@@ -50,7 +50,7 @@ What you learn goes into the page it belongs to.
 - The user names features and checks every build on the real machine or in VICE. Each build: the disk (.d81 and .d64) and the programs that changed, sent as files; the version on screen goes up in every program that changed (its `version.inc` or `VERSION`), with the version table in `docs/README.md` kept to match.
 - "Should" is a requirement; "could" is a suggestion, to do or to weigh against its cost.
 - Ask before big changes of direction; small choices, make and mention.
-- A changelog entry for each change in `docs/CHANGELOG.md`, under its release and its component there (`### Languages`), newest first for its program; the README's last three releases are written from it (`make docindex`).
+- A changelog entry for each change in `docs/CHANGELOG.md`, under its release and its component there (`### Languages`), newest first for its program; the README's last three releases are written from it (`make docindex`). It holds the last three releases; at a new one the oldest moves to `docs/CHANGELOG-OLD.md`.
 - **The release number** lives in the file `RELEASE` (0.86): bumped by hand for each release pushed to the user for testing; it names the files sent to the Ultimate (`RELEASE-0.86-001.CHK`) and heads the TO TEST list (`@RELEASE@` in `data/examples/totest.chk.txt`).
 - Commit and push only when the user says so, each time.
 
@@ -58,25 +58,26 @@ What you learn goes into the page it belongs to.
 
 ```
 docs/                     the documentation; docs/README.md is its home page
-src/                      KLING, the sound effect editor (docs/SPEC.md, docs/FILES.md)
+apps/                     programs with a folder of their own:
+  apps/kling/             KLING, the sound effect editor (docs/SPEC.md, docs/FILES.md)
+  apps/txed64/            txed64, the text and BASIC editor (docs/EDITOR.md)
+  apps/vi128/             VI128, vi for C128 mode
+  apps/vdc64/             VDC64, 80 columns in C64 mode on a C128 (apps/vdc64/README.md)
 mb/                       Bench (UBENCH, once Minibench), the shell with a file list (docs/MINIBENCH.md, docs/RUNNING.md)
 imon/                     imon, the command-line shell, and CLI built from it (docs/CLI.md, docs/COMMANDS.md)
 xdos/                     xdos64, the core: the nucleus at $CF00, the library under the KERNAL, the REU (docs/XDOS.md)
 cmds/                     commands and apps: INFO, CHOOSE, PIP, PREFS, READ, INSTALLER, LANGUAGES, RUN64 (the boot program); sound: MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
-txed/                     txed64, the text and BASIC editor (docs/EDITOR.md)
 languages/                the programming languages, FORTRAN to MASM64 (docs/LANGUAGES.md, languages/README.md)
 clay/                     programs in CLAY64, our own language for writing the system (docs/CLAY64.md)
 lessons/                  the music lessons, stacks for CARDS (docs/LESSONS.md)
 cart/                     KICK64 and KICK128, the cartridges (docs/CARTRIDGE.md)
 c128/                     C128 mode (docs/C128.md)
-vi128/                    VI128, vi for C128 mode
 starter/                  a small program to begin with (docs/NEW-PROGRAM.md)
 disks/                    what goes on each disk (docs/BUILD.md)
 prebuilt/                 the ready KLING (`make prebuilt`)
 common/                   shared: sys.inc and rom.inc, theme, font, ports, the launcher, ultapi.inc
 data/                     tables (sounds), fonts, help, examples
 boot/                     the C128 boot block, from its source (boot/README.md)
-vdc64/                    VDC64, 80 columns in C64 mode on a C128 (vdc64/README.md)
 tools/                    build and test tools (Python)
 reference/web-editor/     the web sound editor KLING grew out of
 ```

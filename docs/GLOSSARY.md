@@ -27,7 +27,7 @@ The words these docs use for the system's parts, each with where it is explained
 | **glyph** | a symbol of the interface (arrow, check box) by function, for each font | [GLYPHS.md](GLYPHS.md) |
 | **header** | row 1: where we are; the navigation bar | [GUI.md](GUI.md#the-screen) |
 | **imon** | the small command-line shell | [CLI.md](CLI.md#imon) |
-| **sound driver** | `src/sound.s`, which plays every effect; a small build (`SND_SMALL`) in xdos64 | [SPEC.md](SPEC.md#2-the-sound-driver) |
+| **sound driver** | `apps/kling/sound.s`, which plays every effect; a small build (`SND_SMALL`) in xdos64 | [SPEC.md](SPEC.md#2-the-sound-driver) |
 | **KEEP** | the memory where a shell keeps its state while a program runs | [RUNNING.md](RUNNING.md#memory-the-shell-keeps) |
 | **launcher** | the small code that runs a program and brings the shell back | [SHELL.md](SHELL.md#the-launcher) |
 | **memory model** | where a program runs and what it may use | [MEMORY.md](MEMORY.md#memory-models-where-a-program-runs) |

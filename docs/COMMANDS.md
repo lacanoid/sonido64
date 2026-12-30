@@ -227,6 +227,7 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 - The definitions and the assigns are BASIC-format files (PRG, numbered lines), not tokenized. The shells and the core read only that form, not SEQ files, to keep their code small; text from elsewhere is converted in the editor.
 - AmigaDOS is the preferred command set.
 - Assign names are 1 to 4 letters.
+- **Commands for users are plain words** (the user, 2026-12-30: "commands in shell should be nice, no weird characters for user commands"): `RUN`, `COPY`; the signs (`^ $ @`) are short forms.
 - The spec is `8:` (not VMS's `8::`).
 - Batch files' state (CLI 0.20): in CLI's copy in the REU and at $DFA7-$DFFF (under the I/O) with a mark and a sum, not in the core; a batch goes on across a program without xdos64 too ([Batch files](#batch-files)).
 

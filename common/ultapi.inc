@@ -13,7 +13,7 @@
 ; The functions: A, X, Y in; carry and A out (see ult.inc).
 ; ===========================================================================
 
-ULT_API = 15                    ; up with every change below (7: the
+ULT_API = 16                    ; up with every change below (7: the
                                 ; exchange area after the built-in driver's
                                 ; header; dv_find, dv_chg; 8: sw_run;
                                 ; 9: fx_quit; 10: the crash record, cr_ask;
@@ -37,7 +37,7 @@ uf_nameat  = 8                  ; ult_name = entry A of the folder
 uf_fatmnt  = 9                  ; ult_name on the software IEC drive,
                                 ; mounted (firmware 3.15: GET_FATNAME)
 uf_opendir = 10                 ; the folder, opened for READ_DIR
-; the sound driver (KLING's, src/sound.s), API 2:
+; the sound driver (KLING's, apps/kling/sound.s), API 2:
 uf_sfx_init  = 11               ; silence; X = 0: the built-in UI table,
                                 ; else A/X its address (12-byte rows)
 uf_sfx_play  = 12               ; A = the effect
@@ -125,7 +125,10 @@ uf_f_assign = 39                ; A = FAS_GET, FAS_PUT (X/Y a page: the
                                 ; FE_AS: not assigned), FAS_NTH (the same,
                                 ; X the place: 0 the name's first; carry:
                                 ; no more of them)
-UF_N       = 40                 ; how many
+uf_sh_path = 40                 ; (xl_load's own) a failed load of the shell in
+                                ; KEEP: the KERNAL's name made its path in
+                                ; home's APPS/LANGS, carry clear; carry set: no
+UF_N       = 41                 ; how many
 FAS_RES    = 2
 FAS_GET    = 3                  ; (0 and 1 until xdos64 0.31: the table of
 FAS_PUT    = 4                  ;  32-byte entries; refused now)

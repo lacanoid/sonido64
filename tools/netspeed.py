@@ -93,7 +93,7 @@ def main():
             sys.exit('the Ultimate did not start it: %s' % e)
         s.settimeout(60)
     else:
-        print('NETSPEED: on the C64 type   %s\n(Ctrl+C ends this.)' % (o.address or my_address()), flush=True)
+        print('NETSPEED: on the C64: ISHOWSPEED, key N, and type   %s\n(Ctrl+C ends this.)' % (o.address or my_address()), flush=True)
     while True:
         try:
             c, a = s.accept()

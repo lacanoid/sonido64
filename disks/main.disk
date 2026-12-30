@@ -23,6 +23,8 @@ r64 languages
 r64 desk
 file desk0.prg -desk
 file icons.prg -icons
+# the assigns set at start (common/asgedit.inc)
+file assigns.prg assigns
 include texts.group
 include help.group
 file calc.pet calc.md,s
@@ -68,11 +70,13 @@ prg puzzle boxes lissajous balls
 r64 deepnote
 include system.group
 # what INSTALLER copies, and where (docs/INSTALL.md, Short names): these
-# folders on a big drive (docs/PLACES.md); the apps and demos in APPS, the
+# folders on a big drive (docs/PLACES.md); the apps in APPS, its DEMOS and GAMES, the
 # desk accessories in ACCS, the C128's shells in C128
 place apps installer.r64 kling.r64 midiplay.r64 klang.r64 orgel.r64 harmonix.r64
 place apps drum.r64 languages.r64 txed64.r64 read.r64 diskutil.r64 netutil.r64
-place apps alarmclock.r64 calc.r64 balls
+place apps alarmclock.r64 calc.r64
+place apps/games balls puzzle
+place apps/demos boxes lissajous deepnote.r64
 place accs fbline getinfo prefs.r64 sysinfo.r64 tasks.r64
 gone harmonic.r64
 # (0.86, the user: "move all files to subdirectories except disk images and
@@ -81,8 +85,8 @@ gone harmonic.r64
 # README, DESK, CARDS, a song; IMON (a shell) is loaded by its name alone.
 # FBLINE (test builds): common/feedback.inc looks in ACCS
 place system run64 xdos64 ubench bench mb64 cli choose cli.app gm.in64
-place system alarms.sn64 -apps -desk -icons
+place system alarms.sn64 -apps -desk -icons assigns
 place sounds ui.sn64
 place c128 cli128 prefs128 imon128
-install install.inf,s -apps!,-desk!,-icons!,alarms.sn64!,readme.txt,tour.mid,imon texts=docs help~ music sounds math=docs lessons=docs~ patches=libs~ bin=c~ tools=accs~ demos=apps~
+install install.inf,s -apps!,-desk!,-icons!,assigns!,alarms.sn64!,readme.txt,tour.mid,imon texts=docs help~ music sounds math=docs lessons=docs~ patches=libs~ bin=c~ tools=accs~ demos=apps/demos~
 folder

@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; scopedraw.inc - an oscilloscope's trace: 24 samples drawn as a line in a
-; sprite (24 x 21), as KLING has it since its scope (src/scope.inc);
+; sprite (24 x 21), as KLING has it since its scope (apps/kling/scope.inc);
 ; shared with KLANG's scopes (0.20, cmds/klang.s).
 ;
 ; scope_trace: the sprite at SCOPE_DATA cleared, then each of the 24

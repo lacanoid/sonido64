@@ -388,10 +388,9 @@ upd_same:
 @n:     clc
         rts
 
-; is_run64: Z: the line is home's RUN64
+; is_run64: Z: the line is RUN64 (in SYSTEM; the starter in home is made
+; apart: starters)
 is_run64:
-        lda l_flen
-        bne @r
         lda l_nlen
         cmp #N_RUN64
         bne @r

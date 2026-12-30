@@ -6,7 +6,9 @@
 ;
 ; CRSR up and down (or a click) choose, a letter the next name with it;
 ; RETURN (or S, a second click) starts the chosen one. It is looked for in:
-;   1. home (run64's folder on a big drive): NAME.R64 there, else in the
+;   1. home (run64's folder on a big drive): NAME.R64 there, else in its
+;      folder APPS (make u64-install; the drive then goes into its examples,
+;      SOURCES/NAME), else in the
 ;      disk image beside it, RUN64-LANG1.D81 or RUN64-LANG2.D81: gone into
 ;      with CD, as Bench does (the Ultimate's IEC drive, sd2iec)
 ;   2. drives 8-11, this program's own first: NAME.R64 in the directory they
@@ -183,6 +185,10 @@ go:     ldx #t_look-t_msg
         inc at_home
         jsr sh_there            ; put there as a file
         jeq run
+        jsr in_apps             ; in APPS: started from its examples' folder
+        jeq run
+        jsr mk_name
+        jsr cd_home
         lda #<t_cd              ; CD:RUN64-LANG1.D81
         sta cp
         lda #>t_cd
@@ -232,6 +238,62 @@ go:     ldx #t_look-t_msg
 :       sta SCREEN+STA_ROW*40+1+INS_NO
         rts
 
+; in_apps: "//RUN64/APPS/LANGS/:NAME.R64" in BUF: Z set when it is there, the
+; drive then in SOURCES/NAME (or as near as there is), so DIR and LOAD show
+; its examples
+in_apps:
+        ldy #0
+@p:     lda BUF,y               ; (NAME.R64, set aside)
+        sta nbuf,y
+        iny
+        cpy k_len
+        bcc @p
+        ldx #0
+        lda #'/'
+        sta BUF
+        sta BUF+1
+:       lda HM_PATH,x
+        sta BUF+2,x
+        inx
+        cpx HM_LEN
+        bcc :-
+        ldy #0
+:       lda t_apps,y
+        beq :+
+        sta BUF+2,x
+        inx
+        iny
+        bne :-
+:       ldy #0
+:       lda nbuf,y
+        sta BUF+2,x
+        inx
+        iny
+        cpy k_len
+        bcc :-
+        inx
+        inx
+        stx k_len
+        stx COUNT
+        lda #0
+        sta BUF,x
+        jsr sh_there
+        bne @r
+        lda #<t_src
+        ldx #>t_src
+        jsr cd_in
+        bcs @ok
+        ldx sel
+        lda l_file,x
+        clc
+        adc #<t_names
+        ldx #>t_names
+        bcc :+
+        inx
+:       jsr cd_in
+@ok:    lda #0
+@r:     rts
+
 ; try: NAME.R64 on drive A: Z set when it is there. A drive that does not
 ; answer is not opened
 try:    sta k_dev
@@ -280,45 +342,7 @@ disk_no:
         lda #'2'
 :       rts
 
-; cd_home: k_dev to home: CD//, then CD:FOLDER for each of the path. Carry
-; set: it would not
-cd_home:
-        ldx #3
-:       lda t_root,x
-        sta cbuf,x
-        dex
-        bpl :-
-        lda #0
-        sta cbuf+4
-        jsr command
-        bcs @r
-        ldy #0
-@seg:   cpy HM_LEN
-        bcs @ok
-        ldx #2
-:       lda t_cd,x
-        sta cbuf,x
-        dex
-        bpl :-
-        ldx #3
-@c:     cpy HM_LEN
-        bcs @e
-        lda HM_PATH,y
-        iny
-        cmp #'/'
-        beq @e
-        sta cbuf,x
-        inx
-        bne @c
-@e:     lda #0
-        sta cbuf,x
-        sty hm_y
-        jsr command
-        bcs @r
-        ldy hm_y
-        bne @seg
-@ok:    clc
-@r:     rts
+        .include "homecd.inc"        ; cd_home, cd_in
 
 ; command: cbuf (0 at its end) to k_dev's command channel, its answer read.
 ; Carry set: an error (20 on), or no drive
@@ -693,9 +717,10 @@ t_ins:   .byte "PUT THE DISK LANG1 IN A DRIVE", 0
 t_copy:  .byte "COPY RUN64-LANG1.D81 BESIDE RUN64", 0
         .assert * - t_msg <= 256, error, "putm: the texts in 256 bytes"
 
-t_root: .byte "CD//"
 t_cd:   .byte "CD:RUN64-LANG1.D81", 0
 t_r64:  .byte ".R64", 0
+t_apps: .byte "APPS/LANGS/:", 0
+t_src:  .byte "SOURCES", 0
 t_load: .byte "LOADING ", 0
 
 ; the languages: the name, the file's (.R64), what it is
@@ -735,6 +760,7 @@ mydrv:   .res 1                 ; the drive LANGUAGES came from
 sel:     .res 1                 ; the chosen one
 row:     .res 1
 dn:      .res 1
+nbuf:    .res 16                ; (in_apps)
 at_home: .res 1                 ; 1: home is there
 hm_y:    .res 1
 sh_t:    .res 1                 ; (there.inc)

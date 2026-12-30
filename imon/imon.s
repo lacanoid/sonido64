@@ -254,6 +254,14 @@ cmd_line:                       ; (NAME /?: HELP NAME, from tmpl_q)
 .ifdef BATCH
         jsr bt_cmd              ; . NAME, EXECUTE NAME: a batch file
 .endif
+.ifdef AMON
+        cmp #'^'                ; ^NAME ARGS (RUN): the program, never a
+        bne :+                  ;  command of the same name
+        iny
+        jsr skip_sp
+        jmp cmd_run
+:
+.endif
         cmp #'$'
         bne :+
 .ifdef AMON
@@ -385,7 +393,6 @@ skip_sp:
         bne :-
 :       rts
 
-; ---------------------------------------------------------------------------
 ; Running a program: the command line into BUF as "NAME ARGS", the name's
 ; length to the launcher and COUNT, then the launcher's l_run
 
@@ -417,14 +424,23 @@ cmd_run:
         sta BUF,x
         inx
         bne @q
-@plain: lda line,y              ; NAME: up to a space
+@plain: lda line,y              ; NAME: up to a space, or an option's "/"
+        cmp #'/'                ;  (INFO/F), but a path ("/" first) to a space
+        beq :+
+        lda #'/'
+        .byte $2C               ; (BIT: the next skipped)
+:       lda #' '
+        sta num
+@c:     lda line,y
         beq @named
         cmp #' '
+        beq @named
+        cmp num
         beq @named
         sta BUF,x
         inx
         iny
-        bne @plain
+        bne @c
 @named:
 .ifdef BATCH
         txa                     ; ("//:" not counted)
@@ -441,12 +457,21 @@ cmd_run:
         jmp loop
 :       stx k_len
         stx COUNT               ; the arguments start here
-:       lda line,y              ; the rest of the line as it is
+        lda line,y              ; NAME/F: the program gets NAME /F
+        cmp #'/'
+        bne :+
+        lda #' '
         sta BUF,x
+        inx
+:       lda line,y              ; the rest of the line as it is
+        cpx #LINE_MAX           ; (a full line and the space: cut)
+        bcc :+
+        lda #0
+:       sta BUF,x
         beq :+
         inx
         iny
-        bne :-
+        bne :--
 .ifdef AMON
 :
 .ifdef BATCH
@@ -674,6 +699,19 @@ help_q: ldy COUNT
 cmd_drive:
         jsr skip_sp
         sty num                 ; where the command starts
+.ifdef AMON
+        tya                     ; (its quotes out: DELETE "MY FILE")
+        tax
+:       lda line,y
+        iny
+        cmp #'"'
+        beq :-
+        sta line,x
+        inx
+        cmp #0
+        bne :-
+        ldy num
+.endif
         ldx #0                  ; its length: up to the $00
 :       lda line,y
         beq :+

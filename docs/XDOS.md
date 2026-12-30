@@ -44,7 +44,7 @@ A shell that finds `XD` and its own launcher's version uses the nucleus: READY i
 
 ## The Ultimate library
 
-The library's 40 functions (the list in `common/ultapi.inc`, `ULT_API` 15, `UF_N` 40): for an Ultimate's command interface (`common/ult.inc`) detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir; the sound driver's sfx_init, sfx_play, sfx_stop, sfx_frame, sfx_busy ([below](#the-sound-driver)); the REU's rx_mount, rx_put, rx_get, rx_shell, rx_part ([below](#the-reu)), the program cache's xc_get, xc_put, xc_stamp ([below](#programs-loaded-from-the-reu)); the effects' fx_get and fx_quit ([below](#effects)); dec16 and hex16 ([below](#numbers-as-text)); dv_find and dv_chg ([below](#device-drivers)); sw_run ([below](#swapping-a-program-out-to-the-reu)); cr_ask ([below](#the-crash-record)); the files' f_open .. f_close and f_dir ([FILEAPI.md](FILEAPI.md)); cb_ask ([below](#the-clipboard)); su_ask ([below](#suspending-a-program-ctrl--restore)); the assigns ([below](#assigns)).
+The library's 41 functions (the list in `common/ultapi.inc`, `ULT_API` 16, `UF_N` 41): for an Ultimate's command interface (`common/ult.inc`) detect, cmd, next, stop, drive, mount, cd, up, nameat, fatmnt, opendir; the sound driver's sfx_init, sfx_play, sfx_stop, sfx_frame, sfx_busy ([below](#the-sound-driver)); the REU's rx_mount, rx_put, rx_get, rx_shell, rx_part ([below](#the-reu)), the program cache's xc_get, xc_put, xc_stamp ([below](#programs-loaded-from-the-reu)); the effects' fx_get and fx_quit ([below](#effects)); dec16 and hex16 ([below](#numbers-as-text)); dv_find and dv_chg ([below](#device-drivers)); sw_run ([below](#swapping-a-program-out-to-the-reu)); cr_ask ([below](#the-crash-record)); the files' f_open .. f_close and f_dir ([FILEAPI.md](FILEAPI.md)); cb_ask ([below](#the-clipboard)); su_ask ([below](#suspending-a-program-ctrl--restore)); the assigns ([below](#assigns)).
 
 | Address | What |
 | --- | --- |
@@ -63,11 +63,11 @@ On a U64 whose turbo registers switch (`tb_find`, `common/turbo.inc`), xdos64 ru
 
 **The program's speed** (`tb_go`, after the launcher's LOAD and after a swap's `sw_run`): Bench and the program are loaded at 1 MHz, then `$D031` is set by the policy in `KEEP_PREFS` bits 0-1, the user's: "when disabled no turbo either in bench nor for programs. when auto then turbo in bench and in programs marked as turbo safe. when enabled turbo in all programs." OFF 0, ON 15, AUTO 15 for Bench (`KEEP_MARK` `P`) and for a program whose letters (`PI` after BASIC's end) have `H`, else 0 (not in 0.29 and 0.30: the search for CTRL + RESTORE's letter spoiled the pattern, so with AUTO every program ran at 1 MHz; 0.31). A shell's own TALK and LISTEN (imon's and CLI's DIR and drive check) do not go through the vectors: since imon 0.16 and CLI 0.23 they slow themselves (`bus_slow`, `$D031` kept, 0 written where it does not read `$FF`, put back after).
 
-About 330 bytes: the entries and `tg` in the stub's page (19 bytes left there), `tb_in`, `tb_go` and `xr_call` in the library. Tested in VICE with `tools/vicetest.py`'s `faketurbo` ([SYS.md](SYS.md#turbo-h-which-programs)).
+About 330 bytes: the entries and `tg` in the stub's page (4 bytes left there, with `xl_fail`: a shell not found is looked for in the installed `APPS`), `tb_in`, `tb_go` and `xr_call` in the library. Tested in VICE with `tools/vicetest.py`'s `faketurbo` ([SYS.md](SYS.md#turbo-h-which-programs)).
 
 ## The sound driver
 
-The core also carries KLING's sound driver (`src/sound.s`) and a built-in table, the 20 rows of `UI.SN64` (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes.
+The core also carries KLING's sound driver (`apps/kling/sound.s`) and a built-in table, the 20 rows of `UI.SN64` (`data/tables/ui.s`), named by what they mean ([GUI.md, Abstract sounds](GUI.md#abstract-sounds)). Both sit under the KERNAL with the library, 809 bytes.
 
 The driver is built small (`SND_SMALL`), 212 bytes less, as the interface's sounds need no more: no NTSC pitch scaling (there a note is 4 % sharp; the lengths stay right, as before), one table (no ideas table), chains on the same voice only, no record of each voice's effect number. A table's rows play as in KLING otherwise. KLING keeps the whole driver as it was (its build is the same byte for byte).
 
@@ -172,7 +172,7 @@ Interrupts stay off through a call but in the disk check's KERNAL calls (`dv_chg
 
 ### Who uses the REU
 
-Audited 2026-12-12 (every program in `cmds/`, `mb/`, `txed/`, `src/`, `xdos/`, `imon/`, `common/` that sets the REU's registers or calls `rx_put`), to tell whether the free space the EBR gives can be trusted. Addresses as bank:page.
+Audited 2026-12-12 (every program in `cmds/`, `mb/`, `apps/txed64/`, `apps/kling/`, `xdos/`, `imon/`, `common/` that sets the REU's registers or calls `rx_put`), to tell whether the free space the EBR gives can be trusted. Addresses as bank:page.
 
 | Program | Writes | Where in the REU | In the EBR? | Collides with |
 | --- | --- | --- | --- | --- |
@@ -262,7 +262,7 @@ xdos64 0.28 (API 14): CTRL + RESTORE puts the running program whole into the REU
 - **SULIB**: the suspend and resume code, 2,302 bytes in 9 pages (2 left) at `RX_SU` (XDOS's partition's page 45, after the clip), run at $F100 as RXLIB is. `su_ask` (function 38): `SUA_LIST`, `SUA_DROP`, `SUA_RESUME` (`common/ultapi.inc`'s `SUA_`, `SUE_`, `SUH_`).
 - **The frames**: the partition `SUSPEND`, by default banks 2 to the one below XDOS's (16 MB: `020000-FDFFFF`; 256 KB: banks 0-1; 128 KB: none). Its first bank holds the slots' headers (5 pages each: the header, the colour RAM), each later bank one frame's 64 KB; 16 slots at most. Kept across a reset.
 - **The REU's registers** ($DF02-$DF0A) are read by the resident part before its own DMAs and put back by the resume's tail. RESTORE's way on to the KERNAL's NMI (`dn_out`) writes the CPU port whole (`STA $01`, `PLA`, `RTI` below the stack): rotated back, as before, its bit 3 came back as 1 and the next RESTORE warm-started.
-- **Memory** (0.29, with the assigns): the library ends at $EF7B, the DEV build $F0FE (1 byte left), XDOS64O $EFFE (its DEV build $F0EF, 16 left); xdos64's BSS at $4500 ($4900 DEV).
+- **Memory** (0.29, with the assigns): the library ends at $EF7B, the DEV build $F0FE (1 byte left), XDOS64O $EFFE (its DEV build $F0EF, 16 left); xdos64's BSS at $4700 ($4B00 DEV; 0.32, for the file `ASSIGNS`).
 
 ### The crash dump (development builds only)
 

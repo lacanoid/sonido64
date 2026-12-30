@@ -3,139 +3,140 @@
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#9a9a9a" stroke-width="2"/></pattern></defs>
 <rect width="900" height="484" fill="#ffffff"/>
 <text x="20" y="18" font-size="14" font-weight="bold" fill="#111111">What the shells and the core are made of, in bytes, to one scale (hatched: BSS, not in the file)</text>
-<text x="20" y="42" font-weight="bold" fill="#111111">UBENCH</text><text x="90" y="42" fill="#444444">26689 bytes in the file, 8603 in BSS</text>
-<rect x="20.0" y="48" width="314.1" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="177.1" y="64.0" text-anchor="middle" fill="#111111">mb64.s 12890</text>
-<rect x="334.1" y="48" width="30.4" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
-<rect x="364.5" y="48" width="30.1" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
-<rect x="394.5" y="48" width="29.4" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<rect x="423.9" y="48" width="24.8" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
-<rect x="448.7" y="48" width="21.3" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="470.0" y="48" width="17.4" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="487.4" y="48" width="14.4" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
-<rect x="501.8" y="48" width="11.6" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="513.4" y="48" width="10.8" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="524.2" y="48" width="9.5" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="533.7" y="48" width="9.5" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
-<rect x="543.2" y="48" width="8.5" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
-<rect x="551.6" y="48" width="8.1" height="24" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
-<rect x="559.7" y="48" width="7.8" height="24" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="567.5" y="48" width="6.8" height="24" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
-<rect x="574.3" y="48" width="6.5" height="24" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="580.9" y="48" width="6.5" height="24" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
-<rect x="587.4" y="48" width="6.3" height="24" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
-<rect x="593.6" y="48" width="5.9" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<rect x="599.6" y="48" width="5.2" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<rect x="604.8" y="48" width="3.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="608.5" y="48" width="3.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="611.6" y="48" width="2.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="613.9" y="48" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="615.4" y="48" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="619.9" y="48" width="49.9" height="24" fill="#79706e" stroke="#ffffff" stroke-width="1"/>
-<text x="644.8" y="64.0" text-anchor="middle" fill="#111111">2048</text>
-<rect x="669.8" y="48" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="670.4" y="48" width="209.6" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="775.2" y="64.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8603</text>
-<text x="20" y="98" font-weight="bold" fill="#111111">BENCH</text><text x="90" y="98" fill="#444444">26095 bytes in the file, 8177 in BSS</text>
-<rect x="20.0" y="104" width="314.6" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="177.3" y="120.0" text-anchor="middle" fill="#111111">mb64.s 12909</text>
-<rect x="334.6" y="104" width="30.4" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
-<rect x="364.9" y="104" width="30.1" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
-<rect x="395.0" y="104" width="29.4" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<rect x="424.4" y="104" width="24.8" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
-<rect x="449.2" y="104" width="21.3" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="470.5" y="104" width="17.5" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="488.0" y="104" width="13.5" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
-<rect x="501.5" y="104" width="12.3" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="513.8" y="104" width="10.8" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="524.6" y="104" width="9.5" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="534.1" y="104" width="9.5" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
-<rect x="543.6" y="104" width="8.5" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
-<rect x="552.1" y="104" width="7.8" height="24" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="559.9" y="104" width="6.5" height="24" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="566.4" y="104" width="6.5" height="24" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
-<rect x="572.9" y="104" width="6.3" height="24" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
-<rect x="579.2" y="104" width="5.9" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<rect x="585.1" y="104" width="5.2" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<rect x="590.3" y="104" width="3.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="594.0" y="104" width="3.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="597.1" y="104" width="2.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="599.4" y="104" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="600.9" y="104" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="605.4" y="104" width="49.9" height="24" fill="#79706e" stroke="#ffffff" stroke-width="1"/>
-<text x="630.4" y="120.0" text-anchor="middle" fill="#111111">2048</text>
-<rect x="655.3" y="104" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="655.9" y="104" width="199.3" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="755.5" y="120.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8177</text>
-<text x="20" y="154" font-weight="bold" fill="#111111">MB64</text><text x="90" y="154" fill="#444444">22171 bytes in the file, 8177 in BSS</text>
-<rect x="20.0" y="160" width="311.4" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="175.7" y="176.0" text-anchor="middle" fill="#111111">mb64.s 12779</text>
-<rect x="331.4" y="160" width="30.4" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
-<rect x="361.8" y="160" width="30.1" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
-<rect x="391.8" y="160" width="24.0" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
-<rect x="415.8" y="160" width="21.3" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
-<rect x="437.1" y="160" width="15.5" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
-<rect x="452.6" y="160" width="10.8" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="463.4" y="160" width="9.8" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
-<rect x="473.2" y="160" width="9.5" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="482.7" y="160" width="9.5" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
-<rect x="492.1" y="160" width="8.5" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
-<rect x="500.6" y="160" width="7.8" height="24" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="508.4" y="160" width="6.6" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
-<rect x="514.9" y="160" width="6.5" height="24" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="521.5" y="160" width="6.3" height="24" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
-<rect x="527.7" y="160" width="5.9" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<rect x="533.7" y="160" width="5.7" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
-<rect x="539.4" y="160" width="5.2" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<rect x="544.6" y="160" width="3.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="548.3" y="160" width="3.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="551.4" y="160" width="2.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="553.7" y="160" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="555.2" y="160" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="559.7" y="160" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="560.3" y="160" width="199.3" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="659.9" y="176.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8177</text>
-<text x="20" y="210" font-weight="bold" fill="#111111">AMON</text><text x="90" y="210" fill="#444444">9211 bytes in the file, 401 in BSS</text>
-<rect x="20.0" y="216" width="72.0" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<text x="56.0" y="232.0" text-anchor="middle" fill="#111111">amon.inc</text>
-<rect x="92.0" y="216" width="68.3" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<text x="126.2" y="232.0" text-anchor="middle" fill="#111111">2803</text>
-<rect x="160.3" y="216" width="37.7" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="179.2" y="232.0" text-anchor="middle" fill="#111111">1547</text>
-<rect x="198.0" y="216" width="12.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="210.4" y="216" width="10.8" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="221.1" y="216" width="6.3" height="24" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
-<rect x="227.4" y="216" width="4.8" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="232.1" y="216" width="3.9" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<rect x="236.1" y="216" width="1.8" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="237.9" y="216" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="239.3" y="216" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="243.9" y="216" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="244.5" y="216" width="9.8" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="249.3" y="232.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
-<text x="20" y="266" font-weight="bold" fill="#111111">IMON</text><text x="90" y="266" fill="#444444">2064 bytes in the file, 103 in BSS</text>
-<rect x="20.0" y="272" width="31.1" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<rect x="51.1" y="272" width="10.8" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="61.9" y="272" width="1.8" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="63.7" y="272" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="65.2" y="272" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="69.7" y="272" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="70.3" y="272" width="2.5" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="20" y="322" font-weight="bold" fill="#111111">XDOS64</text><text x="90" y="322" fill="#444444">15270 bytes in the file, 79 in BSS</text>
-<rect x="20.0" y="328" width="288.4" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="164.2" y="344.0" text-anchor="middle" fill="#111111">xdos64.s 11836</text>
-<rect x="308.4" y="328" width="23.2" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="331.6" y="328" width="11.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="343.2" y="328" width="7.7" height="24" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
-<rect x="350.8" y="328" width="6.8" height="24" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
-<rect x="357.6" y="328" width="6.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="364.4" y="328" width="6.2" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<rect x="370.6" y="328" width="5.8" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="376.4" y="328" width="4.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="380.9" y="328" width="3.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="384.6" y="328" width="2.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="387.0" y="328" width="5.1" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="392.1" y="328" width="1.9" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="20" y="42" font-weight="bold" fill="#111111">UBENCH</text><text x="90" y="42" fill="#444444">26847 bytes in the file, 8897 in BSS</text>
+<rect x="20.0" y="48" width="311.0" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="175.5" y="64.0" text-anchor="middle" fill="#111111">mb64.s 12925</text>
+<rect x="331.0" y="48" width="30.0" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
+<rect x="361.0" y="48" width="29.8" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
+<rect x="390.7" y="48" width="29.0" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
+<rect x="419.7" y="48" width="24.5" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
+<rect x="444.2" y="48" width="21.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
+<rect x="465.3" y="48" width="17.2" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="482.4" y="48" width="14.2" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="496.6" y="48" width="10.8" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="507.4" y="48" width="10.7" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="518.1" y="48" width="9.4" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="527.4" y="48" width="9.3" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
+<rect x="536.8" y="48" width="9.2" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="546.0" y="48" width="8.4" height="24" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
+<rect x="554.4" y="48" width="8.0" height="24" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
+<rect x="562.4" y="48" width="7.7" height="24" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
+<rect x="570.1" y="48" width="6.7" height="24" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
+<rect x="576.8" y="48" width="6.4" height="24" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
+<rect x="583.2" y="48" width="6.4" height="24" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
+<rect x="589.7" y="48" width="5.9" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="595.5" y="48" width="5.7" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="601.2" y="48" width="3.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="604.8" y="48" width="3.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="607.9" y="48" width="2.3" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="610.2" y="48" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="611.6" y="48" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="616.1" y="48" width="49.3" height="24" fill="#79706e" stroke="#ffffff" stroke-width="1"/>
+<text x="640.7" y="64.0" text-anchor="middle" fill="#111111">2048</text>
+<rect x="665.4" y="48" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="665.9" y="48" width="214.1" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="773.0" y="64.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8897</text>
+<text x="20" y="98" font-weight="bold" fill="#111111">BENCH</text><text x="90" y="98" fill="#444444">26253 bytes in the file, 8471 in BSS</text>
+<rect x="20.0" y="104" width="311.4" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="175.7" y="120.0" text-anchor="middle" fill="#111111">mb64.s 12944</text>
+<rect x="331.4" y="104" width="30.0" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
+<rect x="361.4" y="104" width="29.8" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
+<rect x="391.2" y="104" width="29.0" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
+<rect x="420.2" y="104" width="24.5" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
+<rect x="444.7" y="104" width="21.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
+<rect x="465.7" y="104" width="17.3" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="483.0" y="104" width="13.4" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="496.4" y="104" width="11.4" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="507.8" y="104" width="10.7" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="518.5" y="104" width="9.4" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="527.9" y="104" width="9.3" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
+<rect x="537.2" y="104" width="9.2" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="546.4" y="104" width="8.4" height="24" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
+<rect x="554.8" y="104" width="7.7" height="24" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
+<rect x="562.5" y="104" width="6.4" height="24" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
+<rect x="569.0" y="104" width="6.4" height="24" fill="#bab0ac" stroke="#ffffff" stroke-width="1"/>
+<rect x="575.4" y="104" width="5.9" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="581.2" y="104" width="5.7" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="586.9" y="104" width="3.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="590.5" y="104" width="3.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="593.6" y="104" width="2.3" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="595.9" y="104" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="597.3" y="104" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="601.8" y="104" width="49.3" height="24" fill="#79706e" stroke="#ffffff" stroke-width="1"/>
+<text x="626.5" y="120.0" text-anchor="middle" fill="#111111">2048</text>
+<rect x="651.1" y="104" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="651.6" y="104" width="203.8" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="753.6" y="120.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8471</text>
+<text x="20" y="154" font-weight="bold" fill="#111111">MB64</text><text x="90" y="154" fill="#444444">22329 bytes in the file, 8471 in BSS</text>
+<rect x="20.0" y="160" width="308.3" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="174.2" y="176.0" text-anchor="middle" fill="#111111">mb64.s 12814</text>
+<rect x="328.3" y="160" width="30.0" height="24" fill="#f28e2b" stroke="#ffffff" stroke-width="1"/>
+<rect x="358.3" y="160" width="29.8" height="24" fill="#e15759" stroke="#ffffff" stroke-width="1"/>
+<rect x="388.1" y="160" width="23.7" height="24" fill="#59a14f" stroke="#ffffff" stroke-width="1"/>
+<rect x="411.8" y="160" width="21.0" height="24" fill="#d37295" stroke="#ffffff" stroke-width="1"/>
+<rect x="432.8" y="160" width="15.3" height="24" fill="#499894" stroke="#ffffff" stroke-width="1"/>
+<rect x="448.1" y="160" width="10.7" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="458.7" y="160" width="9.4" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="468.1" y="160" width="9.3" height="24" fill="#b07aa1" stroke="#ffffff" stroke-width="1"/>
+<rect x="477.4" y="160" width="9.2" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="486.6" y="160" width="9.0" height="24" fill="#a0cbe8" stroke="#ffffff" stroke-width="1"/>
+<rect x="495.6" y="160" width="8.4" height="24" fill="#8cd17d" stroke="#ffffff" stroke-width="1"/>
+<rect x="504.0" y="160" width="7.7" height="24" fill="#ffbe7d" stroke="#ffffff" stroke-width="1"/>
+<rect x="511.7" y="160" width="6.5" height="24" fill="#ff9da7" stroke="#ffffff" stroke-width="1"/>
+<rect x="518.2" y="160" width="6.4" height="24" fill="#d4a6c8" stroke="#ffffff" stroke-width="1"/>
+<rect x="524.6" y="160" width="5.9" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="530.5" y="160" width="5.7" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="536.1" y="160" width="5.6" height="24" fill="#76b7b2" stroke="#ffffff" stroke-width="1"/>
+<rect x="541.8" y="160" width="3.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="545.4" y="160" width="3.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="548.5" y="160" width="2.3" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="550.8" y="160" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="552.2" y="160" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="556.7" y="160" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="557.2" y="160" width="203.8" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="659.1" y="176.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8471</text>
+<text x="20" y="210" font-weight="bold" fill="#111111">AMON</text><text x="90" y="210" fill="#444444">9424 bytes in the file, 402 in BSS</text>
+<rect x="20.0" y="216" width="73.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<text x="56.6" y="232.0" text-anchor="middle" fill="#111111">amon.inc</text>
+<rect x="93.1" y="216" width="67.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<text x="126.9" y="232.0" text-anchor="middle" fill="#111111">2803</text>
+<rect x="160.6" y="216" width="38.9" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="180.0" y="232.0" text-anchor="middle" fill="#111111">1618</text>
+<rect x="199.5" y="216" width="12.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="212.0" y="216" width="10.6" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="222.7" y="216" width="9.2" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="231.9" y="216" width="4.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="236.6" y="216" width="1.9" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="238.5" y="216" width="1.8" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="240.3" y="216" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="241.7" y="216" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="246.2" y="216" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="246.7" y="216" width="9.7" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="251.6" y="232.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
+<text x="20" y="266" font-weight="bold" fill="#111111">IMON</text><text x="90" y="266" fill="#444444">2103 bytes in the file, 103 in BSS</text>
+<rect x="20.0" y="272" width="31.7" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<rect x="51.7" y="272" width="10.7" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="62.3" y="272" width="1.8" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="64.1" y="272" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="65.5" y="272" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="70.0" y="272" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="70.6" y="272" width="2.5" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="20" y="322" font-weight="bold" fill="#111111">XDOS64</text><text x="90" y="322" fill="#444444">15974 bytes in the file, 79 in BSS</text>
+<rect x="20.0" y="328" width="298.8" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="169.4" y="344.0" text-anchor="middle" fill="#111111">xdos64.s 12420</text>
+<rect x="318.8" y="328" width="22.9" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="341.7" y="328" width="11.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="353.2" y="328" width="7.6" height="24" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
+<rect x="360.7" y="328" width="6.7" height="24" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
+<rect x="367.4" y="328" width="6.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="374.1" y="328" width="6.1" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="380.2" y="328" width="5.8" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="386.0" y="328" width="4.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="390.4" y="328" width="3.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="394.0" y="328" width="2.9" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="396.9" y="328" width="2.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="399.3" y="328" width="5.0" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="404.3" y="328" width="1.9" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="362" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="372" fill="#222222">mb64.s</text>
 <rect x="102.8" y="362" width="12" height="12" fill="#f28e2b" stroke="#777777" stroke-width="0.5"/>
@@ -161,29 +162,29 @@
 <rect x="341.0" y="380" width="12" height="12" fill="#b07aa1" stroke="#777777" stroke-width="0.5"/>
 <text x="357.0" y="390" fill="#222222">text.inc</text>
 <rect x="437.0" y="380" width="12" height="12" fill="#9c755f" stroke="#777777" stroke-width="0.5"/>
-<text x="453.0" y="390" fill="#222222">feedback.inc</text>
+<text x="453.0" y="390" fill="#222222">progfind.inc</text>
 <rect x="559.4" y="380" width="12" height="12" fill="#8cd17d" stroke="#777777" stroke-width="0.5"/>
-<text x="575.4" y="390" fill="#222222">ult.inc</text>
-<rect x="648.8" y="380" width="12" height="12" fill="#86bcb6" stroke="#777777" stroke-width="0.5"/>
-<text x="664.8" y="390" fill="#222222">fdir.inc</text>
-<rect x="744.8" y="380" width="12" height="12" fill="#ffbe7d" stroke="#777777" stroke-width="0.5"/>
-<text x="760.8" y="390" fill="#222222">uci.inc</text>
+<text x="575.4" y="390" fill="#222222">feedback.inc</text>
+<rect x="681.8" y="380" width="12" height="12" fill="#86bcb6" stroke="#777777" stroke-width="0.5"/>
+<text x="697.8" y="390" fill="#222222">ult.inc</text>
+<rect x="771.2" y="380" width="12" height="12" fill="#ffbe7d" stroke="#777777" stroke-width="0.5"/>
+<text x="787.2" y="390" fill="#222222">fdir.inc</text>
 <rect x="20.0" y="398" width="12" height="12" fill="#b6992d" stroke="#777777" stroke-width="0.5"/>
-<text x="36.0" y="408" fill="#222222">app.inc</text>
+<text x="36.0" y="408" fill="#222222">uci.inc</text>
 <rect x="109.4" y="398" width="12" height="12" fill="#d4a6c8" stroke="#777777" stroke-width="0.5"/>
-<text x="125.4" y="408" fill="#222222">bootstub.inc</text>
-<rect x="231.8" y="398" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
-<text x="247.8" y="408" fill="#222222">progfind.inc</text>
-<rect x="354.2" y="398" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
-<text x="370.2" y="408" fill="#222222">fstub.inc</text>
-<rect x="456.8" y="398" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
-<text x="472.8" y="408" fill="#222222">home.inc</text>
-<rect x="552.8" y="398" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
-<text x="568.8" y="408" fill="#222222">turbo.inc</text>
-<rect x="655.4" y="398" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
-<text x="671.4" y="408" fill="#222222">parts.inc</text>
-<rect x="758.0" y="398" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
-<text x="774.0" y="408" fill="#222222">fcall.inc</text>
+<text x="125.4" y="408" fill="#222222">app.inc</text>
+<rect x="198.8" y="398" width="12" height="12" fill="#bab0ac" stroke="#777777" stroke-width="0.5"/>
+<text x="214.8" y="408" fill="#222222">bootstub.inc</text>
+<rect x="321.2" y="398" width="12" height="12" fill="#f1ce63" stroke="#777777" stroke-width="0.5"/>
+<text x="337.2" y="408" fill="#222222">fstub.inc</text>
+<rect x="423.8" y="398" width="12" height="12" fill="#a5c8a0" stroke="#777777" stroke-width="0.5"/>
+<text x="439.8" y="408" fill="#222222">home.inc</text>
+<rect x="519.8" y="398" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
+<text x="535.8" y="408" fill="#222222">turbo.inc</text>
+<rect x="622.4" y="398" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
+<text x="638.4" y="408" fill="#222222">parts.inc</text>
+<rect x="725.0" y="398" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
+<text x="741.0" y="408" fill="#222222">fcall.inc</text>
 <rect x="20.0" y="416" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="426" fill="#222222">there.inc</text>
 <rect x="122.6" y="416" width="12" height="12" fill="#c9a227" stroke="#777777" stroke-width="0.5"/>

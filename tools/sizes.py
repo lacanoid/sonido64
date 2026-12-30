@@ -303,7 +303,7 @@ def regions(p, sg):
     if p in ('imon', 'amon'):
         ce = max(end(k) for k in ('CODE', 'RODATA', 'EXEHDR'))
         b0, be = sg['BSS'][0], end('BSS')
-        hi = 0x2000 if p == 'imon' else 0x2C00
+        hi = 0x2000 if p == 'imon' else 0x2D00
         r = [(0x0801, ce, f'code and data {ce - 0x0801}', 'used'), (ce, b0, f'free {b0 - ce}', 'room'),
              (b0, be, f'BSS {be - b0}', 'bss'), (be, hi, f'free {hi - be}', 'free')]
         if p == 'amon':
@@ -500,7 +500,7 @@ GROUP = {'uci_detect': 'interface', 'uci_cmd': 'interface', 'uci_answer': 'inter
          'xs_swrun': 'the swap', 'sw_w': 'the swap',
          'fx_tab': 'the sounds\' table', 'xs_init': 'the API\'s entries', 'xs_play': 'the API\'s entries',
          'xs_stop': 'the API\'s entries', 'xs_frame': 'the API\'s entries'}
-SOUNDF = ('src/sound.s', 'data/tables/ui.s')
+SOUNDF = ('apps/kling/sound.s', 'data/tables/ui.s')
 
 lib0, libn = x['ULTLIB']
 rs = sorted((a, n, f, ln) for n, (a, f, ln) in SY.items()
@@ -547,7 +547,7 @@ def table(rows, first=None):
 libb = head + sum(r[1] for r in rows['lib'])
 w(f'What is in xdos64\'s library segment (ULTLIB, at $E000 under the KERNAL, {libn} bytes), from its labels and their source '
   f'files (the debug information): the Ultimate library ({libb} bytes, `common/ult.inc` and `common/uci.inc`), '
-  f'then the system sounds ({libn - libb} bytes, `src/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64\'s entries for them). '
+  f'then the system sounds ({libn - libb} bytes, `apps/kling/sound.s` built with `SND_SMALL`, `data/tables/ui.s` and xdos64\'s entries for them). '
   'Labels inside a routine (its loops, its little tables) count with it.')
 w('')
 w('The Ultimate library\'s routines (the header, `XU`, the version and the table, first):')

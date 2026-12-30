@@ -58,3 +58,4 @@ The programs' own rules (each has its sources, options and configs), the `-APPS`
 | `OLD_TOOLS` | the test tools no longer needed (U64PROBE, ULTSPEED) on the diagnostics disk too | 0 |
 | `XDOS_REU` | the REU's partitions ([XDOS.md](XDOS.md#partitions)) | XDOS the top two banks |
 | `U64_HOST`, `U64_DIR` | the Ultimate's address, and its folder for the disks | none, `/SD/RUN64` |
+| `U64_ASSIGNS` | the assigns `make u64-install` sets at start ([PLACES.md](PLACES.md#assigns-set-at-start)) | what it finds |

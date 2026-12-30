@@ -14,7 +14,7 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 | **Typeahead** | kmon's `K` and `'` | puts text in the keyboard buffer, `_` for RETURN |
 | **Base conversion, trigrams** | kmon's `#`, `$ + & %` | numbers between hex, decimal, octal, binary; trigrams |
 | **OLD**, **NEW**, F8 = SAVE | kmon's `O`, `N` | brings back a BASIC program after NEW; sets F8 (on the 128) to save it again |
-| **vdc64** | `vdc64/` (from Commodore's EDITOR 128 source) | the C128's 80-column screen editor in C64 mode, at $C000-$CFFF, with its escape codes and windows |
+| **vdc64** | `apps/vdc64/` (from Commodore's EDITOR 128 source) | the C128's 80-column screen editor in C64 mode, at $C000-$CFFF, with its escape codes and windows |
 | **patch64** | `tools/patch64.s` | copies the ROMs to RAM and patches them: colours, the device number, the start message, memory top |
 | **mtop** | `tools/mtop.s` | sets the top of BASIC's memory |
 | **sjload / VDOS** (`!`) | `tools/sjload.s`, `vdos.s` (public domain) | a fast loader, JiffyDOS-compatible, auto-running `:*` |
@@ -52,7 +52,7 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 | **svicc** | vi for the C64, can stay resident | VI128, on the C128 only |
 | **edt** | Commodore's clone of VMS EDT | not urgent: there is a vi |
 | **hare64** | a fast, simplified BASIC interpreter that mixes with ordinary BASIC | CBASIC compiles a whole program; nothing to mix in |
-| **rgb** | the C64's text screen mirrored to the VDC | none; near [vdc64/](../vdc64/README.md) |
+| **rgb** | the C64's text screen mirrored to the VDC | none; near [apps/vdc64/](../apps/vdc64/README.md) |
 | view bam | | DISKUTIL |
 | ramdos | the REU as a drive | planned: the RAM disk ([XDOS.md](XDOS.md)) |
 | crossref | where a BASIC program uses each variable and line | none |
@@ -66,7 +66,7 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 | **Trigrams** (kmon's `#`) | not now; kept in mind for assigns and devices | an experiment: a byte names three letters, for names before `:` in file names (assigns, devices). DEC's RADIX-50 (the PDP-11, RT-11's file names) is the nearest known relative but packs differently: three characters of a 40-character set (A-Z, 0-9, space, `$`, `.`, one more) in a 16-bit word (40 × 40 × 40 = 64000), any three; one byte has only 256 values, so a byte trigram is a list of 256 chosen ones (or a small alphabet: 6 × 6 × 6 = 216); a name before `:` (`SYS:`, `MUS:`) kept in 1 byte instead of 3. It pays where many such names sit in scarce memory (KEEP, the nucleus) and they can live with 256 of them; the table to turn them back into letters costs more than it saves for a handful of assigns |
 | **OLD and NEW** | redo as commands (`OLD` is BASIC's LNKPRG after the first link is put back; [INTERNALS.md](INTERNALS.md) has our LNKPRG) | brings a program back after a reset or a NEW; txed64 and the shells already do half of it |
 | **uname** | already in INFO and the capabilities; add the $FFFE byte to name other machines | – |
-| **vdc64** | its source is here ([vdc64/](../vdc64/README.md), 0.86), on the C128 disk; next, for the C128 plan ([C128.md](C128.md)): 80 columns in C64 mode for txed64 (its text width `tw` is ready) and the shells | the 128's own editor, already adapted to $C000; it would take the EDITOR area ([MEMORY.md](MEMORY.md)) |
+| **vdc64** | its source is here ([apps/vdc64/](../apps/vdc64/README.md), 0.86), on the C128 disk; next, for the C128 plan ([C128.md](C128.md)): 80 columns in C64 mode for txed64 (its text width `tw` is ready) and the shells | the 128's own editor, already adapted to $C000; it would take the EDITOR area ([MEMORY.md](MEMORY.md)) |
 | **sjload** | bring as a choice for machines without JiffyDOS; it would need a place outside $CB00 (ours: the CORE) | a plain 1541 is very slow; but it is drive code (`D` in the letters) |
 | **patch64**, **mtop** | our own: [PATCH64.md](PATCH64.md) (0.84) | patch files instead of fixed patches; beside xdos64 only with an REU, as both need the RAM under the KERNAL |
 | **itools** | take ideas: `xy.s`'s 16-bit macros for `common/`; `imenu`'s menus from tables as a model for the button bar ([NEEDS.md](NEEDS.md), 10); `idump` for CLI's disassembler | a shared library of macros is what NEEDS.md asks for |

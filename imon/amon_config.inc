@@ -21,7 +21,7 @@ SHELL_ID = 'A'
 .ifdef C128
 INFO_BUF = $3A00                ; (CLI128: after its BSS, c128/cli.cfg)
 .else
-INFO_BUF = $2E00
+INFO_BUF = $2F00
 .endif
 
 ; "!" runs the previous command line again (docs/SHELL.md); the line is

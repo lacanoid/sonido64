@@ -7,7 +7,7 @@ The programming languages in a list, each started from where it is.
 - `RETURN` or `S`, or a second click: start it
 - `Q` or RUN/STOP quit
 
-It looks in run64's folder on a big drive, in the disk images `RUN64-LANG1.D81` and `RUN64-LANG2.D81` there, then on drives 8 to 11.
+It looks in run64's folder and `APPS/LANGS` on a big drive, in the disk images `RUN64-LANG1.D81` and `RUN64-LANG2.D81` there, then on drives 8 to 11.
 
 - LANG1: FORTRAN, COBOL, XBASE, CBASIC
 - LANG2: APL, ALJABR, FORTH, SNOBOL, PROLOG, MASM64

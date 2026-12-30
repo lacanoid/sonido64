@@ -27,7 +27,7 @@ run64 $(RELEASE): what can be made
   Ultimate 64 (its address: make config, or U64_HOST=192.168.x.y in front)
     make release      pull, clean, build, upload, then wait for reports
     make u64          every disk built and uploaded;  make u64-d81: the main one
-    make u64-install  run64 installed there: the files in folders, no INSTALLER
+    make u64-install  all of run64 installed there: languages, songs, lessons too
     make u64-run      the main disk uploaded, mounted and run
     make u64get       fetch your reports once;  make u64watch: as they come
     make netspeed     the computer's half of NETSPEED, the network test
@@ -76,10 +76,10 @@ PRG     = $(BUILD)/kling.prg
 # the .d64 dropped (2026-12-14, the user: "drop the .d64 alltogether"):
 # the 1541 disk was full; everything is on the .d81s
 D81     = $(BUILD)/sonido64.d81
-CFG     = src/kling.cfg
-SRCS    = src/main.s src/sound.s src/sound_env.s
-OBJS    = $(SRCS:src/%.s=$(BUILD)/%.o)
-INCS    = $(wildcard src/*.inc common/*.inc)
+CFG     = apps/kling/kling.cfg
+SRCS    = apps/kling/main.s apps/kling/sound.s apps/kling/sound_env.s
+OBJS    = $(SRCS:apps/kling/%.s=$(BUILD)/%.o)
+INCS    = $(wildcard apps/kling/*.inc common/*.inc)
 FONTS   = data/fonts/chars14_mac.bin
 
 MB_PRG  = $(BUILD)/bench.prg
@@ -125,7 +125,7 @@ CMD_PRGS = $(BUILD)/choose.prg $(BUILD)/info.prg $(BUILD)/alarmclock.prg $(BUILD
 XD_PRG = $(BUILD)/xdos64.prg
 XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 
-# txed64, the text and BASIC editor (txed/)
+# txed64, the text and BASIC editor (apps/txed64/)
 TX_PRG = $(BUILD)/txed64.prg
 
 .PHONY: netfake netspeed netspeed-run nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs screenshots u64 u64cfg diagrams u64get u64watch vi128test
@@ -152,15 +152,16 @@ netspeed-run: $(BUILD)/netspeed.prg
 	@python3 tools/netspeed.py --run $(BUILD)/netspeed.prg
 	@sleep 5
 	@$(MAKE) --no-print-directory u64get
-nettest: $(BUILD)/netspeed.prg $(BUILD)/mount.prg
+nettest: $(BUILD)/netspeed.prg $(BUILD)/ishowspeed.prg $(BUILD)/mount.prg
 	python3 tools/netspeed_test.py
+	python3 tools/ishowspeed_test.py
 	python3 tools/mount_test.py
 
 # VI128's patterns against Python's re, each of the three sizes (docs/VI128.md)
 vi128test:
 	for v in 0 1 2; do \
-	  $(AS) -I c128 -I vi128 -I common -D C128=1 -D VI_RX=$$v -g -o $(BUILD)/vit$$v.o vi128/vi128.s && \
-	  $(LD) -C vi128/vi128.cfg -Ln $(BUILD)/vit$$v.lbl -o $(BUILD)/vit$$v.prg $(BUILD)/vit$$v.o && \
+	  $(AS) -I c128 -I apps/vi128 -I common -D C128=1 -D VI_RX=$$v -g -o $(BUILD)/vit$$v.o apps/vi128/vi128.s && \
+	  $(LD) -C apps/vi128/vi128.cfg -Ln $(BUILD)/vit$$v.lbl -o $(BUILD)/vit$$v.prg $(BUILD)/vit$$v.o && \
 	  python3 tools/vi128_test.py $(BUILD)/vit$$v.prg $(BUILD)/vit$$v.lbl $$v || exit 1; done
 
 # common/sys.inc must agree with common/rom.inc (and say what is unused)
@@ -174,12 +175,6 @@ vi128test:
 
 u64-d81: $(D81)
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $(D81))" $(D81)
-
-# run64 installed there without INSTALLER: the files into U64_DIR's folders,
-# the starters above it (tools/u64tree.py)
-u64-install: $(D81) $(BUILD)/home64.prg
-	$(U64_NEEDS_HOST)
-	C1541="$(C1541)" python3 tools/u64tree.py --build $(BUILD) --ftp-dir $(U64_DIR)
 
 u64-run: $(D81)
 	python3 tools/u64run.py $(D81)
@@ -235,7 +230,7 @@ docindex:
 	python3 tools/romuse.py common/rom.inc docs/ROM.md $(SYS_SRCS) \
 	    $(wildcard languages/*.asm languages/*/*.asm)
 
-SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard boot/autostart64.s vdc64/*.s vdc64/*.inc src/*.s src/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s txed/*.s cart/*.s common/*.inc))
+SYS_SRCS = $(filter-out common/rom.inc common/sys.inc, $(wildcard boot/autostart64.s apps/vdc64/*.s apps/vdc64/*.inc apps/kling/*.s apps/kling/*.inc mb/*.s mb/*.inc imon/*.s imon/*.inc cmds/*.s cmds/*.inc xdos/*.s apps/txed64/*.s cart/*.s common/*.inc))
 syscheck:
 	@python3 tools/syscheck.py common/rom.inc common/sys.inc $(SYS_SRCS)
 	@python3 tools/layouts.py --check cmds/orgellay.inc
@@ -244,8 +239,8 @@ syscheck:
 $(BUILD):
 	mkdir -p $@
 
-$(BUILD)/%.o: src/%.s $(INCS) $(FONTS) | $(BUILD)
-	$(AS) -I src -I common -I $(BUILD) --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
+$(BUILD)/%.o: apps/kling/%.s $(INCS) $(FONTS) | $(BUILD)
+	$(AS) -I apps/kling -I common -I $(BUILD) --bin-include-dir data/fonts -g -o $@ -l $(BUILD)/$*.lst $<
 
 # the built-in table, rows and names, from data/tables/game.s: the
 # effects without the ones with a digit in the name (except chain targets);
@@ -387,10 +382,10 @@ VI128_PRG = $(BUILD)/vi128.prg
 # VI128_SEARCH: its patterns: 0 text only, 1 a small matcher, 2 REGEX's engine
 VI128_SEARCH ?= 1
 VI_INC := $(shell python3 tools/setdef.py $(BUILD)/viset.inc VI_RX "$(VI128_SEARCH)")
-$(BUILD)/vi128.o: vi128/vi128.s vi128/match.inc common/regex.inc vi128/version.inc c128/sys.inc common/proginfo.inc $(VI_INC) | $(BUILD)
-	$(AS) -I c128 -I vi128 -I common -D C128=1 -D VI_RX=$(VI128_SEARCH) -g -o $@ -l $(BUILD)/vi128.lst $<
-$(VI128_PRG): $(BUILD)/vi128.o vi128/vi128.cfg
-	$(LD) -C vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
+$(BUILD)/vi128.o: apps/vi128/vi128.s apps/vi128/match.inc common/regex.inc apps/vi128/version.inc c128/sys.inc common/proginfo.inc $(VI_INC) | $(BUILD)
+	$(AS) -I c128 -I apps/vi128 -I common -D C128=1 -D VI_RX=$(VI128_SEARCH) -g -o $@ -l $(BUILD)/vi128.lst $<
+$(VI128_PRG): $(BUILD)/vi128.o apps/vi128/vi128.cfg
+	$(LD) -C apps/vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
 # CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)
 CLI128_PRG = $(BUILD)/cli128.prg
 $(BUILD)/cli128.o: imon/imon.s $(UM_INCS) c128/sys.inc c128/help128.inc c128/go64.inc $(BUILD)/autostart64.128 $(BUILD)/amon_info.inc | $(BUILD)
@@ -438,11 +433,11 @@ $(AM_PRG): $(BUILD)/amon.o imon/amon.cfg
 	$(LD) -C imon/amon.cfg -m $(BUILD)/amon.map -Ln $(BUILD)/amon.lbl -o $@ $(BUILD)/amon.o
 
 # txed64: the editor (copies itself to $8400; the text is BASIC's program)
-$(BUILD)/txed64.o: txed/txed64.s txed/version.inc $(wildcard common/*.inc) $(TITLE_INC) | $(BUILD)
-	$(AS) -I txed -I common -I $(BUILD) $(TITLE_DEF) -g -o $@ -l $(BUILD)/txed64.lst $<
+$(BUILD)/txed64.o: apps/txed64/txed64.s apps/txed64/version.inc $(wildcard common/*.inc) $(TITLE_INC) | $(BUILD)
+	$(AS) -I apps/txed64 -I common -I $(BUILD) $(TITLE_DEF) -g -o $@ -l $(BUILD)/txed64.lst $<
 
-$(TX_PRG): $(BUILD)/txed64.o txed/txed64.cfg
-	$(LD) -C txed/txed64.cfg -m $(BUILD)/txed64.map -Ln $(BUILD)/txed64.lbl -o $@ $<
+$(TX_PRG): $(BUILD)/txed64.o apps/txed64/txed64.cfg
+	$(LD) -C apps/txed64/txed64.cfg -m $(BUILD)/txed64.map -Ln $(BUILD)/txed64.lbl -o $@ $<
 
 # xdos64: the core, for a start (the nucleus at $CF00)
 # XDOS_REU: the REU's default partitions (docs/XDOS.md, The REU), e.g.
@@ -452,8 +447,8 @@ XDOS_REU ?=
 XDOS_REU_INC := $(shell python3 tools/setdef.py $(BUILD)/xdosreu.inc XDOS_REU "$(XDOS_REU)")
 XDOS_REU_INC += $(shell python3 tools/reutab.py $(BUILD)/xdosreutab.inc "$(XDOS_REU)")
 
-$(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin | $(BUILD)
-	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) -g -o $@ -l $(BUILD)/xdos64.lst $<
+$(BUILD)/xdos64.o: xdos/xdos64.s $(wildcard common/*.inc) apps/kling/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin | $(BUILD)
+	$(AS) -I xdos -I common -I apps/kling -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) -g -o $@ -l $(BUILD)/xdos64.lst $<
 
 # fxpart.bin: xdos64's effects part (ZOOM, TV, FADE: common/fx.inc), kept
 # in the REU as the block FX: linked at $1000 and $2000, made relocatable
@@ -467,28 +462,28 @@ $(BUILD)/fxpart.bin: $(BUILD)/fxpart.o xdos/fxpart.cfg tools/fxreloc.py
 	python3 tools/fxreloc.py $(BUILD)/fxpart1.bin $(BUILD)/fxpart2.bin $@
 
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4900) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4B00) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
 # its other builds (docs/XDOS.md, Builds): XDOS64O, old firmware (the
 # library whole); XDOS64S, a plain C64 (no Ultimate library, turbo,
 # effects, files, crash record)
 XD_OPT_xdos64o = -D XDOS_OLD=1
 XD_OPT_xdos64s = -D XDOS_SMALL=1
-$(BUILD)/xdos64o.o $(BUILD)/xdos64s.o: $(BUILD)/%.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin $(DEV_INC) | $(BUILD)
-	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) $(XD_OPT_$*) -g -o $@ -l $(BUILD)/$*.lst $<
+$(BUILD)/xdos64o.o $(BUILD)/xdos64s.o: $(BUILD)/%.o: xdos/xdos64.s $(wildcard common/*.inc) apps/kling/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin $(DEV_INC) | $(BUILD)
+	$(AS) -I xdos -I common -I apps/kling -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) $(XD_OPT_$*) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg: $(BUILD)/%.prg: $(BUILD)/%.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4900) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4B00) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
 
 # xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there
 $(BUILD)/xdosemb.o: xdos/xdos64.s $(wildcard common/*.inc) $(XDOS_REU_INC) | $(BUILD)
-	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) -D XDOS_EMBED=1 -g -o $@ -l $(BUILD)/xdosemb.lst $<
+	$(AS) -I xdos -I common -I apps/kling -I data/tables -I $(BUILD) -D XDOS_EMBED=1 -g -o $@ -l $(BUILD)/xdosemb.lst $<
 
 $(BUILD)/xdosemb.bin: $(BUILD)/xdosemb.o xdos/xdosemb.cfg
 	$(LD) -C xdos/xdosemb.cfg -m $(BUILD)/xdosemb.map -Ln $(BUILD)/xdosemb.lbl -o $@ $<
 
 $(BUILD)/%.o: cmds/%.s $(wildcard common/*.inc) $(wildcard cmds/*.inc) $(TITLE_INC) | $(BUILD)
-	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts --bin-include-dir $(BUILD) $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
+	$(AS) -I cmds -I common -I apps/kling -I $(BUILD) --bin-include-dir data/fonts --bin-include-dir $(BUILD) $(TITLE_DEF) $(UTC_DEF) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/checklist.o $(BUILD)/ishowspeed.o $(BUILD)/fbline.o $(BUILD)/run64.o $(BUILD)/u64probe.o $(BUILD)/ultspeed.o $(BUILD)/netspeed.o: $(BUILD)/release.inc
 # the build's date, for RUN64's line (the user, 2026-12-13: "put also a
 # build date in run64 booter"): rewritten only when the day changes
@@ -519,6 +514,10 @@ $(BUILD)/palette.o: $(FONTS)
 $(BUILD)/calc.o: $(FONTS)
 $(BUILD)/regex.o: $(FONTS)
 $(BUILD)/netutil.o: $(FONTS)
+# the assigns set at start (tools/assigns.py): the file ASSIGNS, SYSTEM's
+$(BUILD)/assigns.prg: tools/assigns.py Makefile | $(BUILD)
+	python3 tools/assigns.py $@ "GAM: SYS:APPS/GAMES/, DEM: SYS:APPS/DEMOS/"
+
 $(BUILD)/alias.o: $(BUILD)/amon_info.inc    # (CLI's own commands)
 # DISK UTILITY (docs/DISKUTIL.md): DEV=1 builds its PROBE (drvprobe.inc),
 # DU_PROFILE=0 leaves PROFILE out
@@ -530,15 +529,15 @@ $(BUILD)/diskutil.o: $(FONTS) $(BUILD)/release.inc $(DEV_INC) $(DUP_INC)
 NETFAKE_PRG = $(BUILD)/netutilfake.prg
 netfake: $(NETFAKE_PRG)
 $(BUILD)/netutilfake.o: cmds/netutil.s $(wildcard cmds/netutil*.inc) $(wildcard common/*.inc) $(BUILD)/netutil.r64.inc $(FONTS) | $(BUILD)
-	$(AS) -I cmds -I common -I src -I $(BUILD) --bin-include-dir data/fonts -D NET_FAKE=1 -g -o $@ -l $(BUILD)/netutilfake.lst $<
+	$(AS) -I cmds -I common -I apps/kling -I $(BUILD) --bin-include-dir data/fonts -D NET_FAKE=1 -g -o $@ -l $(BUILD)/netutilfake.lst $<
 $(NETFAKE_PRG): $(BUILD)/netutilfake.o cmds/netutil.cfg
 	$(LD) -C cmds/netutil.cfg -m $(BUILD)/netutilfake.map -Ln $(BUILD)/netutilfake.lbl -o $@ $<
 
-$(BUILD)/balls.o: src/sound.s $(FONTS) cmds/balls_tab.inc cmds/balls_spr.inc   # (its sound driver, its font; tools/balls_tab.py)
-$(BUILD)/puzzle.o: src/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
+$(BUILD)/balls.o: apps/kling/sound.s $(FONTS) cmds/balls_tab.inc cmds/balls_spr.inc   # (its sound driver, its font; tools/balls_tab.py)
+$(BUILD)/puzzle.o: apps/kling/sound.s $(FONTS) data/fonts/tiles_mc.bin cmds/puzzle_tab.inc   # (tools/mcfont.py, tools/puzzle_tab.py)
 $(BUILD)/raster.o: $(FONTS)
 $(BUILD)/deepnote.o: $(FONTS) cmds/deepnote_tab.inc   # (tools/deepnote_tab.py)
-$(BUILD)/alarmclock.o: src/sound.s
+$(BUILD)/alarmclock.o: apps/kling/sound.s
 
 $(CMD_PRGS): $(BUILD)/%.prg: $(BUILD)/%.o $(wildcard cmds/*.cfg)
 	$(LD) -C $(or $(wildcard cmds/$*.cfg),cmds/cmds.cfg) $(LDX_$*) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
@@ -833,9 +832,9 @@ $(PLAIN_D64): plain-force
 endif
 U64_DISKS += $(PLAIN_D64)
 
-# VDC64 (vdc64/README.md): 80 columns in C64 mode on a C128
-$(BUILD)/vdc64.prg: $(wildcard vdc64/*.s vdc64/*.inc) common/sys.inc common/proginfo.inc cmds/cmds.cfg | $(BUILD)
-	$(AS) -I vdc64 -I common -g -o $(BUILD)/vdc64.o -l $(BUILD)/vdc64.lst vdc64/vdc64.s
+# VDC64 (apps/vdc64/README.md): 80 columns in C64 mode on a C128
+$(BUILD)/vdc64.prg: $(wildcard apps/vdc64/*.s apps/vdc64/*.inc) common/sys.inc common/proginfo.inc cmds/cmds.cfg | $(BUILD)
+	$(AS) -I apps/vdc64 -I common -g -o $(BUILD)/vdc64.o -l $(BUILD)/vdc64.lst apps/vdc64/vdc64.s
 	$(LD) -C cmds/cmds.cfg -Ln $(BUILD)/vdc64.lbl -o $@ $(BUILD)/vdc64.o
 
 # The C128 disk, build/c128.d81 (disks/c128.disk; run64-c128.d81): C128
@@ -876,15 +875,28 @@ u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFG)
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --gone "$(foreach d,$(U64_DISKS),$(basename $(shell python3 tools/u64name.py $(d))).cfg)" $(U64_CFG)
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
 LANG_TOOLS = data/apps/read.r64.txt:$(BUILD)/read.prg data/amon/amon.app.txt
+# every program of every disk but the diagnostics', for run64 installed by
+# make u64-install (tools/u64tree.py): the main disk's, then the others'
+APPSALL_PRG = $(BUILD)/appsall.prg
+$(APPSALL_PRG): Makefile tools/apps.py $(APPS_PRG) $(LANG1_R64) $(LANG2_R64) data/apps/checklist.r64.txt $(BUILD)/checklist.prg
+	python3 tools/apps.py $(BUILD)/appsall.txt "=.BAS *://:LANGS/CBASIC.R64" $(foreach a,$(filter-out $(DIAG_ONLY),$(R64S)),data/apps/$(a).r64.txt:$(BUILD)/$(a).prg) data/apps/checklist.r64.txt:$(BUILD)/checklist.prg $(LANG1_R64:%=%@LANGS) $(patsubst %masm.r64@LANGS,%masm.r64@LANGS=MASM64.R64,$(LANG2_R64:%=%@LANGS)) data/amon/amon.app.txt
+	python3 tools/lines.py $(BUILD)/appsall.txt $@
 $(BUILD)/appslang1.prg: $(LANG1_R64)
 $(BUILD)/appslang2.prg: $(LANG2_R64)
 $(BUILD)/appslang%.prg: Makefile data/apps/read.r64.txt $(BUILD)/read.prg data/amon/amon.app.txt tools/apps.py tools/lines.py | $(BUILD)
-	python3 tools/apps.py $(BUILD)/appslang$*.txt $(LANG$*_R64) $(LANG_TOOLS)
+	python3 tools/apps.py $(BUILD)/appslang$*.txt $(LANG$*_R64:%masm.r64=%masm.r64=MASM64.R64) $(LANG_TOOLS)
 	python3 tools/lines.py $(BUILD)/appslang$*.txt $@
 $(BUILD)/lang1.d81: $(call DISK_NEEDS,lang1)
 	$(call DISK_MAKE,lang1)
 $(BUILD)/lang2.d81: $(call DISK_NEEDS,lang2)
 	$(call DISK_MAKE,lang2)
+
+# run64 installed there without INSTALLER: every disk's files but the
+# diagnostics' into U64_DIR's folders, the starters above it (tools/u64tree.py;
+# docs/INSTALL.md, Installed by make)
+u64-install: $(D81) $(CLI_D81) $(LANG_D81) $(MIDI_D81) $(LESSONS_D81) $(C128_D81) $(APPSALL_PRG) $(BUILD)/home64.prg
+	$(U64_NEEDS_HOST)
+	C1541="$(C1541)" python3 tools/u64tree.py --build $(BUILD) --ftp-dir $(U64_DIR) --assigns "$(U64_ASSIGNS)" $(DISK_VARS)
 
 prebuilt: $(PRG)
 	mkdir -p prebuilt

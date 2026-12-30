@@ -34,13 +34,13 @@ This machine
 
 How fast?
 ---------
-[ ] The disks
+[ ] The disks: A. A folder or a disk
+    image on 10: I. The Ultimate's
+    files: U. Its network: N, first
+    make netspeed on the computer
     ^ISHOWSPEED
-[ ] The Ultimate's own files
+[ ] The files, the older test
     ^ULTSPEED
-[ ] The network; on the computer first
-    make netspeed
-    ^NETSPEED
 
 The disk
 --------

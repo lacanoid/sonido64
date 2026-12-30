@@ -58,7 +58,7 @@ Its home today is **the root of the drive it booted from**: a .d81 has no folder
 (0.86; the user: "really, we should keep this in one folder".) The folder is `RUN64`, which is `/SD/RUN64` when the drive's partition 1 is the card: where `make u64` puts the disk images. (Until 0.86 it was `SYS64`, kept apart; that one can be deleted.)
 
 - A folder with files but no `INSTALL.INF`, such as one with only the images, is asked about: `THAT FOLDER IS THERE. INTO IT?`. The images stay.
-- **The languages are not copied.** **LANGUAGES** (`cmds/languages.s`, 0.01) lists the ten; RETURN starts one, looked for in this order: home, `NAME.R64`; the image beside it, `RUN64-LANG1.D81` or `RUN64-LANG2.D81` (gone into with `CD:`); drives 8 to 11. Not found: it says which file to copy, or which disk to put in a drive. INSTALLER's last page names it.
+- **INSTALLER does not copy the languages** ([`make u64-install`](#installed-by-make) does). **LANGUAGES** (`cmds/languages.s`, 0.01) lists the ten; RETURN starts one, looked for in this order: home, `NAME.R64`; `APPS/LANGS`, the drive then in `SOURCES/NAME`; the image beside it, `RUN64-LANG1.D81` or `RUN64-LANG2.D81` (gone into with `CD:`); drives 8 to 11. Not found: it says which file to copy, or which disk to put in a drive. INSTALLER's last page names it.
 - A language ends in the shell that ran LANGUAGES.
 
 ### Updating
@@ -115,9 +115,29 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 
 ## Installed by make
 
-`make u64-install` (`tools/u64tree.py`; the user, 2026-12-29: "make could probably upload finished installation faster than running install") writes the finished install over the network: each file of `INSTALL.INF` in its folder, the starters above it (RUN64's in the folder). The same as INSTALLER's result: your settings (`K`) and files of your own names stay, moved files are deleted, `INSTALL.INF` goes last. Not for a drive on the serial bus. **Not yet run on an Ultimate**, only against an FTP server on the Mac.
+`make u64-install` (`tools/u64tree.py`; the user, 2026-12-29: "make could probably upload finished installation faster than running install") writes the finished install over the network. **Everything on the disks but the diagnostics'** (the user, 2026-12-30: "including languages and examples and set them up so they just run"), some 500 files, 4 MB:
 
-**What goes in files, what in images**: files for what is started or changed often (programs, help, songs, sounds, settings); images for sets that are only read and replaced whole (languages, MIDI songs, lessons, C128, diagnostics). The main image stays too, for INSTALLER and to start from.
+| From | To |
+| --- | --- |
+| the main disk | its folders, by `INSTALL.INF`, as INSTALLER does; the starters above |
+| the languages | `APPS/LANGS` (the user); LANGUAGES, their list, in `APPS`; C128 mode's in `C128`; the manuals in `HELP` (`HELP FORTRAN`) |
+| their examples | `SOURCES/FORTRAN`, `SOURCES/COBOL` ...; `SOURCES/BENCHMARKS` |
+| the MIDI disk | `MUSIC/BACH`, `FOLK`, `ROMANTIC`, `ELECTRO`, `MULANG` |
+| the lessons | `LESSONS`; CARDS goes there by itself; CHECKLIST in `APPS` |
+| the CLI and C128 disks | what the others do not have: PLANETS, RASTER (`APPS/DEMOS`), VI128, VDC64, texts |
+| made here | `SYSTEM/ASSIGNS`, the [assigns set at start](PLACES.md#assigns-set-at-start) |
+
+- **`-APPS` has them all**: RETURN on a `.FOR` in Bench runs it in FORTRAN, `.BAS` in CBASIC. A table of yours gets the programs it lacks; what you chose stays.
+- **LANGUAGES** starts one with the drive in its examples' folder.
+- **A program run from a language** (`RUN"NAME"`) comes back to it: a shell is looked for in `APPS/LANGS` too, after the root and the current folder (xdos64's `sh_path`), with or without an REU. Not in test builds (`DEV`), which have no room for it: there BASIC's READY.
+- **RUN64 in the folder** (a starter, not SYSTEM's RUN64) starts run64 from there, from the Ultimate's menu too.
+- **The next time** only the files that changed go (`SYSTEM/UPLOADED.INF`); an example you changed stays until a release changes it too. `tools/u64tree.py --all`: every file.
+- Your settings (`K`) and files of your own names stay (a program that moved is corrected in your `-APPS`, `-DESK` and `-ICONS`), moved files are deleted, `INSTALL.INF` goes last. A disk's new folder must be named in `SETS` there: else it stops and says so.
+- Not for a drive on the serial bus.
+
+Tried against an FTP server on the Mac and in VICE. **To see on the Ultimate**: whether its drive stays in the folder when a program is loaded by a path (VICE's does not, and then the example is `FILE NOT FOUND`).
+
+**What goes in files, what in images**: files for everything `make u64-install` puts there; images for what is put in a drive (a real one, a C128's boot), for INSTALLER, and for the diagnostics. Which is faster on the Ultimate, ISHOWSPEED's key I says ([ISHOWSPEED.md](ISHOWSPEED.md#the-tests)).
 
 ## Programs in folders
 
@@ -127,13 +147,13 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 2. `C:`, `ACC:`, then `APP:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder in home (`C`, `ACCS`, `APPS`)
 3. home's `SYSTEM`, then home
 
-`8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).
+`8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. **What is typed is a short name**, `GAM:BALLS`. A name with a folder, `GAMES/BALLS`, is for the tables of Bench and DESK (in CLI the `/` begins an option): it is looked for in `APP:` alone, so more folders in APPS cost no more looking (the user: "do not add looking into too many places", "somethin like app:games/balls"). On a disk without folders the folder is left out, and `APP:` is the disk the system started from. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).
 
 Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimate. VICE goes to the folder of a path it is given, even when the file is not there.
 
 **Bench and the others, built** (0.86: Bench 0.84, GETINFO, READ, UPDATEDB, PREFS; `common/progfind.inc`): `C:`, `ACC:`, `APP:`, then home, by the same rule.
 
-- `-APPS` keeps its format, `^*://:NAME.R64`: a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all five (one twice: the first counts).
+- `-APPS` keeps its format, `^*://:NAME.R64` (`^*://:LANGS/FORTRAN.R64` for one in a folder of APPS): a program's place is looked for when it is started, so the folders can change without a new SCAN. SCAN and UPDATEDB read the apps of all five, and of LANGS, DEMOS and GAMES in APPS (one twice: the first counts).
 - An assign goes before the folder: with `C:` set elsewhere, what is only in the folder C is not found.
 - VICE's CMD drive stays in the folder a program was loaded from, so there (not in 0.85's Bench either) a document may not be found, and without an REU Bench does not come back. To see on the Ultimate.
 
@@ -146,7 +166,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 | Name | Folder | Has | On the disk |
 | --- | --- | --- | --- |
 | `C:` | C | the commands: INFO, PIP, DUP ... | BIN |
-| `APP:` | APPS | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, TXED64, READ, DISKUTIL, NETUTIL, LANGUAGES, INSTALLER, CALC, ALARMCLOCK; the demos (the user: "demos are just apps") | loose, TOOLS, DEMOS |
+| `APP:` | APPS | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, TXED64, READ, DISKUTIL, NETUTIL, LANGUAGES, INSTALLER, CALC, ALARMCLOCK, CHECKLIST; in folders in it **LANGS** (the languages), **DEMOS** (BOXES, LISSAJOUS, DEEPNOTE ...), **GAMES** (BALLS, PUZZLE) | loose, TOOLS, DEMOS |
 | `ACC:` | ACCS | desk accessories: GETINFO, PREFS, SYSINFO, TASKS, KEYCAPS, PALETTE; in test builds FBLINE | TOOLS, loose |
 | `DOC:` | DOCS | the texts, CALC's sheets, the lessons' list | TEXTS, MATH, LESSONS |
 | `MAN:` | HELP | the help pages | HELP |
@@ -155,7 +175,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 | `LIB:` | LIBS | the patches | PATCHES |
 | `C128:` | C128 | CLI128, IMON128, PREFS128 | loose |
 
-**`SYSTEM`** (0.86; the user: "move all files to subdirectories except disk images and those important ones that really need to stay"): what programs load by its name: RUN64 itself, UBENCH, BENCH, MB64, CLI, XDOS64, CHOOSE, CLI.APP, `GM.IN64`, `ALARMS.SN64`, `-APPS`, `-DESK`, `-ICONS`, `INSTALL.INF`, and Bench's settings, `MB64.CFG`. `hm_name` and `hm_pre` (`common/home.inc`) put `SYSTEM/` into such a name; it is a folder, not an assign (`SYS:` is home).
+**`SYSTEM`** (0.86; the user: "move all files to subdirectories except disk images and those important ones that really need to stay"): what programs load by its name: RUN64 itself, UBENCH, BENCH, MB64, CLI, XDOS64, CHOOSE, CLI.APP, `GM.IN64`, `ALARMS.SN64`, `-APPS`, `-DESK`, `-ICONS`, `ASSIGNS`, `INSTALL.INF`, and Bench's settings, `MB64.CFG`. `hm_name` and `hm_pre` (`common/home.inc`) put `SYSTEM/` into such a name; it is a folder, not an assign (`SYS:` is home).
 
 **Loose in home**, so it is quick to read and nice to look around in: README.TXT, DESK, CARDS, a song (TOUR.MID), RUN64 (a starter: from the Ultimate's menu, or `LOAD"RUN64",10` in the folder), IMON (found by its name alone), the disk images and `run64.cfg`.
 
@@ -163,6 +183,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 - **Over an older run64** the files that moved are scratched in home. The old folders (TEXTS, MATH, TOOLS ...) stay, as they may hold files of yours: delete them by hand.
 - **The settings** (`-APPS`, `-DESK`, `-ICONS`, `ALARMS.SN64`, `MB64.CFG`) move to SYSTEM with `make u64-install`. INSTALLER cannot move a file: it puts new ones there and leaves yours in home, unused.
 - **An install from before 0.86's release** (APP, DOC, LIB, TOOL, MAN, MUS, SND, DEMOS): `make u64-install` renames its folders and takes our demos out of DEMOS; INSTALLER makes the new ones beside them.
+- **INSTALLER over an install from before APPS had folders** (0.86's test builds) leaves the old copies in APPS, and your `-DESK` naming them; `make u64-install` does both.
 - **Without an REU** there are no assigns: programs still look in the folders, but a typed `MUS:` is not known.
 
 **Not built**: a file chooser that starts in `MUS:` or `SND:`; `GM.IN64` and `UI.SN64` through `LIB:`.
@@ -187,7 +208,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 - **Writing** goes to the folder, never into an image: else an upgrade would lose it.
 - **Little to install** (the user: "build options already specify the directory and install should probably offer this as default, along with correct image for fast install. and it might not be needed to install much, really."): the build puts `U64_DIR`'s folder (`/SD/RUN64`: `RUN64` on the drive's partition 1) and the main image's name (`tools/u64name.py`) into INSTALLER, which offers them when they are there. Then it copies the few files of the start, some 100 blocks, and writes `ASSIGNS`: seconds, not two minutes.
 
-**Speed decides** (the user: "important consideration here is speed"). To measure first, on the U64, in ISHOWSPEED: the same file by LOAD from the folder and through the image, a small one (mostly the opening) and a big one, and the directory of each. If the image is slower at opening, the places are asked in the order that finds most at the first try (each miss is an opening too), and what runs often comes from the REU's cache as now.
+**Speed decides** (the user: "important consideration here is speed"). To measure first, on the U64, in ISHOWSPEED (built: key I, [ISHOWSPEED.md](ISHOWSPEED.md#the-tests)): the same file by LOAD from the folder and through the image, a small one (mostly the opening) and a big one, and the directory of each. If the image is slower at opening, the places are asked in the order that finds most at the first try (each miss is an opening too), and what runs often comes from the REU's cache as now.
 
 **What it needs**, in this order:
 

@@ -180,9 +180,11 @@ define: sty wst
         beq @no
         dex
         bpl :-
-:       lda line,y              ; the word's end
-        beq :+
+:       lda line,y              ; the word's end: a space, or an option's
+        beq :+                  ;  "/" (DIR/L; a path, "/" first: own)
         cmp #' '
+        beq :+
+        cmp #'/'
         beq :+
         iny
         bne :-
@@ -348,26 +350,43 @@ put_word:
         ldy ast
         lda wn
         sta cnt
+        lda #0
+        sta wq
 @w:     lda cnt
         beq @copy
-:       lda line,y              ; past a word
-        beq @r
-        cmp #' '
+:       jsr w_ch                ; past a word
         beq :+
         iny
         bne :-
 :       jsr skip_sp
         dec cnt
         jmp @w
-@copy:  lda line,y
-        beq @r
-        cmp #' '
+@copy:  jsr w_ch
         beq @r
         jsr put
         iny
         bne @copy
 @r:     ldy sv
         rts
+
+; w_ch: A the line's character at Y; Z set at a word's end: the line's, or
+; a space not in quotes ("MY FILE" is one word; wq: in quotes)
+w_ch:   lda line,y
+        beq @r
+        cmp #'"'
+        bne :+
+        lda wq
+        eor #$80
+        sta wq
+        lda #'"'                ; (Z clear)
+        rts
+:       cmp #' '
+        bne @r
+        lda wq
+        php
+        lda #' '
+        plp
+@r:     rts
 
 ; list_names: the defined commands' names, on a line
 list_names:
@@ -768,8 +787,9 @@ cmd_type:
 tq_help:
         lda BUF+1,y
         cmp #'?'
-        bne @r
-        iny
+        beq :+
+@r:     rts
+:       iny
         iny
         jsr ag_sp
         bne @r
@@ -787,7 +807,12 @@ tq_help:
         beq :+
         sta line,x
         inx
-        iny
+        cmp #'/'                ; (GAM:BALLS, APPS/READ: from after its
+        beq @re                 ;  last ":" or "/")
+        cmp #':'
+        bne @k
+@re:    ldx #hl_n
+@k:     iny
         cpy k_len
         bcc :-
 :       lda #0
@@ -795,7 +820,6 @@ tq_help:
         tay
         lda line
         jmp cmd_line
-@r:     rts
 
 ; tq_b: a byte of the file (Z set when 0); at its end, or an error,
 ; from tmpl_q's depth to tq_none, or the drive's status
@@ -838,8 +862,9 @@ tq_nodrv:
 tmpl_q: ldy COUNT
         jsr ag_sp
         cmp #'/'
-        beq tq_help
-        cmp #'?'
+        bne :+
+        jmp tq_help
+:       cmp #'?'
         bne @r
         iny
         jsr ag_sp
@@ -918,7 +943,7 @@ ARGS_MASK_AT = ARG_MASK         ; the switches, left for the program
 
         .include "amon_info.inc" ; the built-in set (data/amon/amon.app.txt)
 
-own:    .byte "$@#?"            ; CLI's own commands: never looked up
+own:    .byte "$@#?/"           ; CLI's own commands: never looked up
 ownlen = * - own
 hl_txt: .byte "HELP "           ; NAME /? (tq_help)
 hl_n = * - hl_txt
@@ -941,6 +966,7 @@ mtpos:  .res 1
 tpos:   .res 1
 used:   .res 1                  ; a % in the definition
 wn:     .res 1
+wq:     .res 1                  ; w_ch: $80 in quotes
 cnt:    .res 1
 xb:     .res 1                  ; exp's place before a %N
 sv:     .res 1

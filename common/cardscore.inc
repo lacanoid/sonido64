@@ -54,7 +54,9 @@ sv_k     = sv_v+16
 dk_sp    = sv_v+17
 dk_tb    = sv_v+18
 ls_e     = sv_v+19              ; (ls_read) how much of CRD
-sv_end_v = sv_v+20
+hm_y     = sv_v+20             ; (homecd.inc)
+ls_hm    = sv_v+21             ; 1: LESSONS was tried
+sv_end_v = sv_v+22
         .assert SV_MAX <= 2*LS_ROWS && SV_MAX*3 < 128, error, "cardscore: too many lessons"
         .assert sv_end_v <= $CC00, error, "cardscore: past $CBFF"
 LS_ROWS  = 21                   ; the page's rows, 2-22
@@ -105,6 +107,8 @@ ls_start:                       ; CARDS alone: HOME.CRD; not here: the page
         ldx #4
         jsr ls_crd
         bcc ls_r
+        jsr ls_home             ; an installed run64: its folder LESSONS
+        bcc ls_start
         lda #0                  ; (the stack is still the one before)
         sta fname
 k_list: lda ls_on               ; (there already: back to the card)
@@ -120,6 +124,48 @@ k_list: lda ls_on               ; (there already: back to the card)
         sta ls_on
         jmp ls_draw
 ls_r:   rts
+
+; ls_home: the drive's directory to home's LESSONS (docs/INSTALL.md). Carry
+; set: no home on it, no such folder, or there already
+ls_home:
+        lda HM_MARK
+        cmp #HM_SET
+        bne @no
+        lda drive
+        cmp HM_DRV
+        bne @no
+        lda ls_hm               ; (once)
+        bne @no
+        inc ls_hm
+        jsr cd_home
+        bcs @no
+        lda #<txt_les
+        ldx #>txt_les
+        jmp cd_in
+@no:    sec
+        rts
+        .pushseg
+        .segment "CODE"         ; (HICODE is full)
+command:
+        ldx #$FF
+:       inx
+        lda cbuf,x
+        bne :-
+        txa
+        ldx #<cbuf
+        ldy #>cbuf
+        jsr SETNAM
+        jsr cmd_open
+        bcs :+
+        jsr read_status
+        php
+        jsr cmd_close
+        plp
+:       rts
+        .popseg
+        .include "homecd.inc"
+txt_les: .byte "LESSONS", 0
+cbuf    = stbuf                 ; (the answer comes over the command)
 
 ; ls_get: the names and the scores read, when the drive is another one
 ls_get: lda drive

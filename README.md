@@ -125,6 +125,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **The system**
 
+- Assigns set at start
+- A shell is found in the installed `APPS/LANGS` too
 - The grow spills onto the border
 - Fixed: BASIC programs ended in ERROR 16 (out of memory) from a CLI that had put its own nucleus in the REU (started from BASIC, no xdos64)
 - The turbo check waits for the new speed
@@ -137,6 +139,11 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Bench, CLI and DESK**
 
+- PREFS: a page ASSIGNS
+- Fixed: CLI and CLI128: `RENAME "MY FILE" NEW`, `DELETE "MY FILE"`, `CD` with quotes: a name with spaces was cut at the space, or its quotes sent to the drive
+- CLI, CLI128 and imon: `INFO/F`
+- CLI: `RUN NAME ARGS`
+- Bench knows 38 programs
 - Any program can be a disk's shell
 - Fixed: Bench's bottom line wrote `FILESXDOS` for a long count of files: `FILES` is left out when no space is left after it
 - Bench reads a new disk's directory once
@@ -154,7 +161,10 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Installing and starting**
 
-- ALARM CLOCK, CALC and BALLS are in `APPS`
+- `APPS` has folders: `LANGS`, `DEMOS`, `GAMES`
+- `LAN:`, `GAM:`, `DEM:` and `PIC:` are set by the install
+- `make u64-install` installs everything
+- ALARM CLOCK and CALC are in `APPS`
 - Few files loose in the install folder
 - One `.cfg` for the Ultimate
 - One folder:  INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` (INSTALL.md)
@@ -192,6 +202,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Languages**
 
+- Fixed: `.ASM` files did not open from Bench on the second languages' disk (its table named `MASM.R64`
 - LANGUAGES:  the ten languages in a list
 - Made programs are apps
 - Fixed: in the C128 languages the clock and RUN/STOP could stand still from the start
@@ -251,6 +262,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Commands and tools**
 
+- ISHOWSPEED 0.20: an installed folder against a disk image
 - SYSINFO 0.15: a RUN64 tab
 - Fixed: PREFS started without a shell showed garbage in the settings it had no values for
 - MOUNT:  a disk image in the Ultimate's drive A or B, by name, path or assign
@@ -260,6 +272,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - PATCH64 0.03 lists the patches there are
 - STATUS.PATCH: `@` in BASIC shows the drive's status
 - ALARM CLOCK 0.34: four more faces
+- Fixed: UPDATEDB called the languages in `APPS/LANGS` gone
 - CHECKLIST 0.34 finds its programs on other drives
 - Fixed: CHECKLIST and DEEPNOTE did not say that they use $C000 (for the feedback line), so SCREEN did not step aside
 - ULTSPEED (DEV builds) moved to the CLI disk, for room
@@ -280,12 +293,14 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 **The C128**
 
 - C64 programs from C128 mode
-- VDC64: (vdc64/
+- VDC64: (apps/vdc64/
 - The C128 boot block has its source here
 - VI128 0.04: patterns in `/` and `:s`
 
 **Disks, building and documentation**
 
+- The changelog of 0.83 and before
+- `apps/` in the repository
 - EVOLUTION.md
 - PROPOSALS.md
 - Four more diagrams

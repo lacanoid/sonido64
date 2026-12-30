@@ -167,10 +167,10 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 
 | Program | Code | Name | What it is | Replaces | Picture | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| KLING | $E0 | `CH_WAVES` + 0 | triangle wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E0.png) | src/main.s:1342 |
-| KLING | $E1 | `CH_WAVES` + 1 | sawtooth wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E1.png) | src/main.s:1343 |
-| KLING | $E2 | `CH_WAVES` + 2 | pulse wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E2.png) | src/main.s:1344 |
-| KLING | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | src/main.s:1345 |
+| KLING | $E0 | `CH_WAVES` + 0 | triangle wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E0.png) | apps/kling/main.s:1342 |
+| KLING | $E1 | `CH_WAVES` + 1 | sawtooth wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E1.png) | apps/kling/main.s:1343 |
+| KLING | $E2 | `CH_WAVES` + 2 | pulse wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E2.png) | apps/kling/main.s:1344 |
+| KLING | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | apps/kling/main.s:1345 |
 | Minibench | $E0 | `CH_DOC` | a document (a file that is not a program) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E0.png) | mb/mb64.s:4374 |
 | Minibench | $E1 | `CH_DISK` | a disk, a disk image | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E1.png) | mb/mb64.s:4374 |
 | Minibench | $E2, $E3 | `CH_DISCLOSE`, `CH_DISCLOSE_ON` | a fake folder's triangle, closed and open | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:4374 |

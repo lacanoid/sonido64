@@ -24,7 +24,7 @@
 ; The sounds: ALARMS.SN64 (data/tables/alarms.s), read from the drive
 ; ALARM CLOCK came from when the alarm tab is first shown: the rows no
 ; other row chains to are its sounds. Without it, a beep of our own. They
-; play with the sound driver's small form (src/sound.s, SND_SMALL, as
+; play with the sound driver's small form (apps/kling/sound.s, SND_SMALL, as
 ; xdos64 and BALLS), stepped once a frame from the main loop; the timer
 ; rings with the same sound.
 ;
@@ -1980,7 +1980,7 @@ snd_tick:
         rts
 :       jmp snd_frame
 
-; the driver (src/sound.s, its small form) and what it needs
+; the driver (apps/kling/sound.s, its small form) and what it needs
 SND_CORE = 1
 SND_SMALL = 1
 SND_IN_CODE = 1

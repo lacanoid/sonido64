@@ -314,6 +314,7 @@ dir_read:
         lda #0
         sta nfiles
         sta fd_i
+        sta f_sub
         lda #'*'
         sta fd_buf
         lda #0
@@ -328,8 +329,37 @@ dir_read:
 @pl:    ldx fd_i                ; C:, ACC:, APP:, SYSTEM, home last: what is in more
         cpx #FD_SYS             ; (no apps in SYSTEM)
         beq @nx
-        jsr fd_at               ;  than one is taken from the first, as
-        bcs @nx                 ;  when it is run (progfind.inc)
+        jsr @dir                ;  than one is taken from the first, as
+@nx:    inc fd_i                ;  when it is run (progfind.inc)
+        lda fd_i
+        cmp #FD_HOME+1
+        bcc @pl
+        lda #FD_APP             ; then APP:'s folders, LANGS, DEMOS, GAMES
+        sta fd_i
+@sub:   ldy #0
+        ldx f_sub
+:       lda t_sub,x
+        sta fd_buf,y
+        inx
+        iny
+        cpy #SUB_N
+        bcc :-
+        stx f_sub
+        lda #'*'
+        sta fd_buf,y
+        iny
+        sty fd_len
+        lda #0
+        sta fd_buf,y
+        sta fd_pl
+        ldx #FD_APP
+        jsr @dir
+        lda f_sub
+        cmp #3*SUB_N
+        bcc @sub
+@r:     rts
+@dir:   jsr fd_at
+        bcs @r
         ldx k_len
 :       lda BUF-1,x             ; "$" before it
         sta BUF,x
@@ -342,12 +372,7 @@ dir_read:
         tya
         ldx #<BUF
         ldy #>BUF
-        jsr dr_one
-@nx:    inc fd_i
-        lda fd_i
-        cmp #FD_HOME+1
-        bcc @pl
-        rts
+        jmp dr_one
 @flat:  lda #FD_HOME
         sta fd_i
         lda drive
@@ -367,16 +392,28 @@ dr_one: jsr open2_0
 ; open2: the file fi opened as 2 for reading, where it was found, its
 ; address read; carry set when it is not there; open2_0: as named (SETNAM's
 ; A/X/Y), on k_dev
-open2:  ldy #0
+open2:  ldx #0
+        ldy fi                  ; (its folder in APP: first)
+        lda f_sb,y
+        beq :++
+        tay
+:       lda t_sub-SUB_N,y
+        sta fd_buf,x
+        iny
+        inx
+        cpx #SUB_N
+        bcc :-
+:       ldy #0
 :       lda (ptr),y
-        sta fd_buf,y
+        sta fd_buf,x
+        inx
         iny
         cpy f_n
         bne :-
         lda #0
-        sta fd_buf,y
+        sta fd_buf,x
         sta fd_nm
-        sty fd_len
+        stx fd_len
         ldx fi
         lda f_pl,x
         sta fd_i
@@ -509,6 +546,8 @@ dir_file:
         ldx nfiles              ; found in a place before: that one
         lda fd_i
         sta f_pl,x
+        lda f_sub               ; (0; else past its folder's name in t_sub)
+        sta f_sb,x
         lda ptr
         sta lp
         lda ptr+1
@@ -622,6 +661,21 @@ app:    jsr stop_chk
         jsr read_status
         jmp tell_end            ; (the program's: told)
 
+; put_spec: "^*://:" and the program fi's folder in APP:, if it is in one
+put_spec:
+        ldx #t_spec-t_put
+        ldy #T_SPEC_N
+        jsr put_n
+        ldx fi
+        lda f_sb,x
+        beq :+
+        clc
+        adc #t_sub-t_put-SUB_N
+        tax
+        ldy #SUB_N
+        jmp put_n
+:       rts
+
 ; app_spec: its SYS line: an app; its lines from 100 x (n + 1), the
 ; first ^*://:NAME.R64
 app_spec:
@@ -637,9 +691,7 @@ app_spec:
         sta ln_base+1
         sta ln+1
         jsr ln_start
-        ldx #t_spec-t_put
-        ldy #T_SPEC_N
-        jsr put_n
+        jsr put_spec
         ldy #0                  ; (ptr: its name still, from app)
 :       lda (ptr),y
         jsr put
@@ -851,9 +903,7 @@ ic_line:
         bne @t
         inc ic_on
         jsr ln_start
-        ldx #t_spec-t_put
-        ldy #T_SPEC_N
-        jsr put_n
+        jsr put_spec
         lda fi                  ; (ptr: its name)
         jsr name_addr
         ldy #0
@@ -1142,6 +1192,8 @@ t_stub:   .byte $99, $22, "RUN64 RESOURCE", $22, ":", $80  ; PRINT ... :END
 T_STUB_N = * - t_stub
 t_spec:   .byte "^*://:"
 T_SPEC_N = * - t_spec
+t_sub:    .byte "LANGS/DEMOS/GAMES/"    ; APPS's folders (docs/INSTALL.md)
+SUB_N     = 6
 t_scr:    .byte "S"             ; S//:-APPS, then //:-APPS,P,W
 t_apps_f: .byte "//:-APPS"
 T_SCR_N = * - t_scr
@@ -1165,6 +1217,8 @@ ic_old:   .res 1                ; bit 7: the old -ICONS's
 nicons:   .res 1
 .endif
 f_pl:     .res MAX_FILES        ; each file's place (progfind.inc's)
+f_sb:     .res MAX_FILES        ; its folder in APP: (0: none)
+f_sub:    .res 1                ; the one read now
 fd_buf:   .res 89               ; (progfind.inc)
 fd_exp:   .res 40
 fd_len:   .res 1

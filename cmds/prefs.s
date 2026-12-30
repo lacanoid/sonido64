@@ -7,6 +7,7 @@
 ;   PREFS /APPS     on the APPS page
 ;   PREFS /SCAN     on the APPS page, its SCAN started at once (Bench's F7)
 ;   PREFS /TYPES    on the TYPES page
+;   PREFS /G        on the ASSIGNS page
 ;
 ; The 8 bytes of KEEP_TINY that hold them (common/prefs.inc: KEEP_MARK to
 ; KEEP_PREFS) are read into a working copy, shown a setting a row, and
@@ -28,7 +29,7 @@
 ; the tape buffer (KEEP stays, as through a reset), RUN64 then the shell
 ; (and the core) as KEEP says.
 ;
-; Three pages, a tab each on the tab bar (P, A, T): PREFS, the settings
+; Four pages, a tab each on the tab bar (P, A, T, G): PREFS, the settings
 ; above; APPS: the apps table, -APPS on PREFS's drive, a line an app (its
 ; name, its letters, the documents it opens), scrolled with the cursor
 ; keys; SCAN (S) makes it again from every NAME.R64 there as UPDATEDB does
@@ -40,6 +41,12 @@
 ; before; SAVE (S) writes -APPS with an override line a kind whose default
 ; is not its first claimer (=.MID *://:KLANG.R64, before the apps' lines),
 ; which Minibench goes by (mb/apps.inc, ap_ovr) and SCAN keeps.
+;
+; ASSIGNS (G; the user, 2026-12-30: "it should be possible to set them in
+; prefs"): the assigns but PROG: and SYS:, a row a place; RETURN (a click)
+; changes the row's, N a new one, - or DEL takes it out, all at once in
+; xdos64's table (common/asgedit.inc, ASSIGN's own); SAVE (S) keeps them in
+; the file ASSIGNS, read at each start. Needs xdos64 and an REU.
 ;
 ; In the ROM font, light or dark (theme.inc), as KEYS and CLOCK.
 ; ===========================================================================
@@ -81,8 +88,9 @@ LIST_COL = 1                    ;  bar in column 39
 SB_COL   = 39
 COL_WORDS = 11                  ; a line: the name, then from here the
 COL_MAX  = 38                   ;  words, to here (cmds/appscan.inc)
-LINES    = $4000                ; the list's lines, 40 bytes each
-MAX_LINES = 200
+ASG_TAB  = $4B00                ; ASSIGNS: xdos64's table (asgedit.inc)
+LINES    = $4D00                ; the list's lines, 40 bytes each
+MAX_LINES = 120
 IMG      = $6000                ; -APPS, read or made here
 NEW      = $8000                ;  the apps' lines, read or kept
 NEW_PAGES = $17
@@ -195,12 +203,16 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         beq @apps
         cmp #'T'
         beq @types
+        cmp #'G'
+        beq @asg
         cmp #'S'
         bne @draw
         jsr k_pg1               ; /SCAN
         jsr k_scan
         jmp loop
 @types: jsr k_pg2
+        jmp loop
+@asg:   jsr k_pg3
         jmp loop
 @apps:  jsr k_pg1
         jmp loop
@@ -251,22 +263,25 @@ key:    ldy page                ; (the page's keys and the common ones)
 
 keys:   .byte $11, $91, $1D, ' ', $0D, '+', $9D, '-', 'U', 'S', 'R'
 K_COMMON = * - keys             ; (every page)
-        .byte 'Q', $03, 'P', 'A', 'T'
+        .byte 'Q', $03, 'P', 'A', 'T', 'G'
 K_LIST = * - keys               ; (the APPS and TYPES pages: the list)
         .byte $11, $91, $1D, $87, $9D, $86, $13
         .byte 'S'               ; (APPS: SCAN)
 K_TYPES = * - keys              ; (TYPES; its S found first)
         .byte 'S', $0D, ' ', '+', '-'
+K_ASG = * - keys                ; (ASSIGNS, all of TYPES's again)
+        .byte 'S', $0D, ' ', '+', '-', $14, 'N'
 nkeys = * - keys
 acts:   .word k_down-1, k_up-1, k_on-1, k_ret-1, k_ret-1, k_on-1, k_back-1, k_back-1
         .word k_use-1, k_save-1, k_reboot-1
-        .word k_quit-1, k_quit-1, k_pg0-1, k_pg1-1, k_pg2-1
+        .word k_quit-1, k_quit-1, k_pg0-1, k_pg1-1, k_pg2-1, k_pg3-1
         .word k_ldn-1, k_lup-1, k_pdn-1, k_pdn-1, k_pup-1, k_pup-1, k_home-1
         .word k_scan-1
         .word k_tsave-1, k_tnx-1, k_tnx-1, k_tnx-1, k_tpv-1
+        .word k_gsave-1, k_gch-1, k_gch-1, k_gch-1, k_gdel-1, k_gdel-1, k_gnew-1
         .assert (* - acts) = 2 * nkeys, error, "keys, acts"
-k_lo:   .byte 0, K_COMMON, K_COMMON
-k_hi:   .byte K_LIST-1, K_TYPES-1, nkeys-1
+k_lo:   .byte 0, K_COMMON, K_COMMON, K_COMMON
+k_hi:   .byte K_LIST-1, K_TYPES-1, K_ASG-1, nkeys-1
 
 k_quit: sec
         rts
@@ -673,7 +688,7 @@ draw_screen:
         lda #<txt_tabs
         ldy #>txt_tabs
         jsr puts
-        ldx #2
+        ldx #3
 @tb:    lda tab_e,x
         sta tmp_n
         lda #COL_BTN
@@ -956,7 +971,7 @@ m_btn:  lda in_p1
         rts
 :       cmp #TAB_ROW
         bne :+++
-        ldx #2                  ; a tab: its key
+        ldx #3                  ; a tab: its key
 :       lda mc_col
         cmp tab_l,x
         bcc :+
@@ -1076,24 +1091,26 @@ txt_hint2: .byte "USE: UNTIL POWER-OFF  SAVE: ON THE DISK", 0
 txt_btns:  .byte " USE   SAVE   QUIT               REBOOT ", 0
 txt_abtn:  .byte " SCAN         QUIT ", 0
 txt_tbtn:  .byte " SAVE         QUIT ", 0  ; (the same cells as APPS's)
-btns_lo:   .byte <txt_btns, <txt_abtn, <txt_tbtn
-btns_hi:   .byte >txt_btns, >txt_abtn, >txt_tbtn
-txt_tabs:  .byte "      PREFS       APPS       TYPES", 0
-tab_l:  .byte 4, 15, 26         ; the tabs' cells: the first, after the last
-tab_e:  .byte 14, 25, 36
-tab_k:  .byte 'P', 'A', 'T'
+txt_gbtn:  .byte " SAVE   NEW   QUIT ", 0
+btns_lo:   .byte <txt_btns, <txt_abtn, <txt_tbtn, <txt_gbtn
+btns_hi:   .byte >txt_btns, >txt_abtn, >txt_tbtn, >txt_gbtn
+txt_tabs:  .byte "    PREFS    APPS     TYPES    ASSIGNS", 0
+tab_l:  .byte 2, 11, 20, 29         ; the tabs' cells: the first, after the last
+tab_e:  .byte 10, 19, 28, 38
+tab_k:  .byte 'P', 'A', 'T', 'G'
 txt_ahead: .byte "APP        LETTERS AND DOCUMENTS", 0
 txt_thead: .byte "TYPE    OPENS IN     / ALSO", 0
-hd_lo:  .byte <txt_ahead, <txt_thead
-hd_hi:  .byte >txt_ahead, >txt_thead
+txt_ghead: .byte "NAME  WHERE", 0
+hd_lo:  .byte <txt_ahead, <txt_thead, <txt_ghead
+hd_hi:  .byte >txt_ahead, >txt_thead, >txt_ghead
 ; the buttons' cells (a space of the button's colour each side; paper
 ; between): the first, the last, the key (the user: "CAN HAVE MORE PADDING
 ; INSIDE BUTTONS": 0.01 had none)
-btn_l:  .byte 0, 6, 13, 32, 0, 13          ; (the APPS page's: 4 on)
-btn_r:  .byte 4, 11, 18, 39, 5, 18
-btn_k:  .byte 'U', 'S', 'Q', 'R', 'S', 'Q'
-nb_lo:  .byte 0, 4, 4
-nb_hi:  .byte 3, 5, 5
+btn_l:  .byte 0, 6, 13, 32, 0, 13, 0, 7, 13 ; (the APPS page's: 4 on; ASSIGNS': 6)
+btn_r:  .byte 4, 11, 18, 39, 5, 18, 5, 11, 18
+btn_k:  .byte 'U', 'S', 'Q', 'R', 'S', 'Q', 'S', 'N', 'Q'
+nb_lo:  .byte 0, 4, 4, 6
+nb_hi:  .byte 3, 5, 5, 8
 
 msgs:     .byte 0
 msg_saving: .byte "SAVING ON DRIVE #...", 0
@@ -1113,6 +1130,9 @@ msg_apps: .byte "& APPS, DRIVE #", 0
 msg_noap: .byte "NO -APPS ON DRIVE #", 0
 msg_ask:  .byte "SAVE CHANGES?  YES  NO  CANCEL", 0
 msg_thnt: .byte "RETURN: ANOTHER APP  SAVE: IN -APPS", 0
+msg_ghnt: .byte "RETURN: CHANGE  -: OUT  SAVE: KEPT", 0
+msg_gsav: .byte "SAVED", 0
+msg_glng: .byte "TOO LONG HERE: USE ASSIGN", 0
         .assert * - msgs2 < 256, error, "msgs2: one page"
 
 row_lo: .repeat 25, i
@@ -1136,6 +1156,8 @@ k_pg0:  lda #0
 k_pg1:  lda #1
         bne :+
 k_pg2:  lda #2
+        bne :+
+k_pg3:  lda #3
 :       sta page
         ldx #$FF                ; (no row chosen)
         stx lsel
@@ -1272,7 +1294,7 @@ sb_click:
         beq @sb
         ldx page
         cpx #2
-        bne @no
+        bcc @no
         clc
         adc top
         cmp nlines
@@ -1328,23 +1350,23 @@ k_ldn:  lda #1
         bne scr_dn
 k_pdn:  lda #LIST_H-1
 scr_dn: ldx page
-        cpx #2
-        beq sel_dn
+        cpx #2                  ; (TYPES, ASSIGNS)
+        bcs sel_dn
         clc
         adc top
         bcc scr_to
 k_home: lda #0
         ldx page
         cpx #2
-        beq sel_to
-        bne scr_to
+        bcs sel_to
+        bcc scr_to
 k_lup:  lda #1
         bne scr_up
 k_pup:  lda #LIST_H-1
 scr_up: sta tval
         ldx page
         cpx #2
-        beq sel_up
+        bcs sel_up
         lda top
         sec
         sbc tval
@@ -1506,7 +1528,11 @@ k_scan: tsx
 ; apps_load: -APPS read from PREFS's drive (//:-APPS) to IMG, shown (as
 ; the page shown wants); not there: said so (S scans)
 apps_load:
-        jsr list_clear
+        lda page
+        cmp #3
+        bne :+
+        jmp ga_load
+:       jsr list_clear
         jsr img_load            ; (cmds/appscan.inc)
         bcs @no
         lda page
@@ -1527,6 +1553,300 @@ apps_load:
 @no:    jsr draw_list
         lda #msg_noap-msgs2
 @say:   jmp status2
+
+; ---------------------------------------------------------------------------
+; the ASSIGNS page
+
+; ga_load: xdos64's table as rows; the chosen row kept, or the first
+ga_load:
+        jsr list_clear
+        jsr asg_get
+        bcs ga_err
+        jsr asg_list
+        lda #msg_ghnt-msgs2
+ga_say: pha
+        lda lsel
+        cmp nlines
+        bcc :+
+        lda #0
+        cmp nlines
+        bcc :+
+        lda #$FF                ; (none)
+:       jsr sel_to
+        pla
+        jsr status2
+        clc
+        rts
+; ga_err: X asgedit's text, or $FF the drive's answer, told
+ga_err: txa
+        pha
+        jsr draw_list
+        pla
+        ldy #<asg_t
+        ldx #>asg_t
+        cmp #$FF
+        bne :+
+        lda #0
+        ldy #<asg_ans
+        ldx #>asg_ans
+:       jsr st_from
+        clc
+        rts
+
+; ga_out: asg_list's characters into the line being made; X, Y kept
+ga_out: stx ga_x
+        cmp #$0D
+        bne :+
+        jsr crlf
+        jmp :++
+:       jsr out
+:       ldx ga_x
+        rts
+
+; k_gsave: S, SAVE
+k_gsave:
+        lda #'/'
+        sta BUF
+        lda #'S'
+        sta BUF+1
+        lda #0
+        sta BUF+2
+        tay
+        lda drv                 ; (home's drive while it is written)
+        pha
+        jsr asg_line
+        pla
+        sta drv
+        bcs ga_err
+        lda #msg_gsav-msgs2
+        bne ga_say              ; (always)
+
+; k_gnew: N: NAME: TARGET typed, as ASSIGN's
+k_gnew: lda #0
+        sta en
+        ldx #ga_new-ga_pr
+        jsr ga_in
+        bcs ga_back
+        ldy #$FF
+:       iny
+        lda ed,y
+        sta BUF,y
+        bne :-
+        tay
+        lda en
+        beq ga_back
+        jsr asg_line
+        bcs ga_err
+        jmp ga_load
+ga_back: jmp ga_load            ; (as it was)
+
+ga_no:  clc
+        rts
+ga_long:
+        lda #msg_glng-msgs2
+        jmp say2
+
+; k_gdel: - or DEL: the chosen place out; k_gch: RETURN: its target typed
+; anew. A name's places are set again one by one, this one changed
+k_gdel: lda #0
+        sta en
+        beq ga_do
+k_gch:  lda #$FF
+        sta en
+ga_do:  lda lsel
+        cmp nlines
+        bcs ga_no
+        sta ga_i
+@up:    lda ga_i                ; the name's row: up from a "+"
+        jsr line_addr
+        ldy #COL_MAX-1          ; (a row cut off here cannot be set again)
+        lda (cp),y
+        cmp #' '
+        bne ga_long
+        ldy #0
+        lda (cp),y
+        cmp #'+'
+        bne :+
+        dec ga_i
+        bpl @up
+:       lda ga_i
+        sta ga_0
+:       lda (cp),y              ; its name, ":" too
+        sta ga_nm,y
+        iny
+        cmp #':'
+        bne :-
+        sty ga_n
+        lda #0
+        sta ga_nm,y
+        lda en
+        beq @set                ; (out)
+        lda lsel                ; the target there now, to change
+        jsr ga_tgt
+        ldx #0
+:       lda (cp),y
+        sta ed,x
+        cmp #' '
+        beq :+                  ; (in a target no space but one after the
+        stx en                  ;  drive: the last letter's place)
+:       inx
+        iny
+        cpy #COL_MAX
+        bcc :--
+        inc en
+        ldx #ga_nm-ga_pr
+        jsr ga_in
+        bcs ga_back
+@set:   lda #0
+        sta ga_c
+        lda ga_0
+        sta ga_i
+@l:     ldx #0                  ; BUF: the name, a space
+:       lda ga_nm,x
+        sta BUF,x
+        inx
+        cpx ga_n
+        bne :-
+        lda #' '
+        sta BUF,x
+        inx
+        lda ga_i
+        cmp lsel
+        beq @its
+        jsr ga_tgt
+:       lda (cp),y
+        sta BUF,x
+        inx
+        iny
+        cpy #COL_MAX
+        bcc :-
+        bcs @add
+@its:   lda en
+        beq @nx
+        ldy #0
+:       lda ed,y
+        beq @add
+        sta BUF,x
+        inx
+        iny
+        bne :-
+@add:   lda ga_c                ; after the first place: /A
+        beq :+
+        lda #' '
+        sta BUF,x
+        lda #'/'
+        sta BUF+1,x
+        lda #'A'
+        sta BUF+2,x
+        inx
+        inx
+        inx
+:       jsr ga_set
+        bcs @err
+        inc ga_c
+@nx:    inc ga_i                ; its next place
+        lda ga_i
+        cmp nlines
+        bcs @end
+        jsr line_addr
+        ldy #0
+        lda (cp),y
+        cmp #'+'
+        beq @l
+@end:   lda ga_c
+        bne :+
+        ldx ga_n                ; none left: cleared
+        jsr ga_set
+        bcs @err
+:       jmp ga_load
+@err:   jmp ga_err
+; ga_set: BUF to X, as ASSIGN's line
+ga_set: lda #0
+        sta BUF,x
+        tay
+        jmp asg_line
+
+; ga_tgt: cp + Y: row A's target, from its first letter; X kept
+ga_tgt: stx ga_x
+        jsr line_addr
+        ldx ga_x
+        ldy #5
+:       iny
+        lda (cp),y
+        cmp #' '
+        beq :-
+        rts
+
+; ga_in: the text at ga_pr + X on the status line, then ed (en long)
+; changed: letters, DEL; RETURN: carry clear, ed with a 0 after it;
+; RUN/STOP, <-: carry set
+ED_MAX  = 32
+ga_in:  stx ga_p
+@draw:  ldx #STA_ROW
+        ldy #0
+        lda #COL_SEL
+        jsr fill_row
+        ldx ga_p
+        ldy #1
+:       lda ga_pr,x
+        jsr scr_rev
+        sta (dp),y
+        inx
+        iny
+        lda ga_pr,x
+        bne :-
+        iny
+        ldx #0
+:       cpx en
+        beq :+
+        lda ed,x
+        jsr scr_rev
+        sta (dp),y
+        iny
+        inx
+        bne :-
+:       lda #' '                ; the cursor: a cell not reversed
+        sta (dp),y
+@k:     jsr GETIN
+        beq @k
+        ldx en
+        cmp #$0D
+        beq @ok
+        cmp #$03
+        beq @no
+        cmp #$5F
+        beq @no
+        cmp #$14
+        bne :+
+        txa
+        beq @k
+        dec en
+        jmp @draw
+:       cmp #' '
+        bcc @k
+        cmp #$5F
+        bcs @k
+        cpx #ED_MAX
+        bcs @k
+        sta ed,x
+        inc en
+        jmp @draw
+@ok:    lda #0
+        sta ed,x
+        clc
+        rts
+@no:    lda #0                  ; (not taken as QUIT)
+        sta NDX
+        sec
+        rts
+ga_pr:                          ; (its texts: ga_new; ga_nm, the name)
+ga_new: .byte "NEW", 0
+ga_nm:  .res 6, 0
+
+ASG_OUT = ga_out
+ASG_OWN = 1
+ASG_DEV = drv
+        .include "asgedit.inc"
 
 ; apps_show: the table at IMG as lines: each ^ line an app's name (after
 ; its last ":", to a "."), then the words of its other REMX lines (its
@@ -2143,6 +2463,14 @@ sb_e:    .res 1                 ;  after its last
 acc:     .res 2                 ; (muldiv)
 cur:     .res 40                ; the line being made (out)
 tp:      .res 2                 ; (cmds/appscan.inc)
+ed:      .res ED_MAX+1           ; ASSIGNS: the text typed,
+en:      .res 1                 ;  its length
+ga_p:    .res 1                 ;  what is before it
+ga_x:    .res 1
+ga_i:    .res 1                 ;  a row; the name's first
+ga_0:    .res 1
+ga_c:    .res 1                 ;  the places set
+ga_n:    .res 1                 ;  the name's length
 scan_sp: .res 1                 ; the stack at SCAN (RUN/STOP: back there)
 pv:      .res 8                 ; the working copy (KEEP_MARK ...)
 pv_sv:   .res 8                 ;  as last saved (or at the start)

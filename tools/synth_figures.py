@@ -7,7 +7,7 @@ No dependencies. The curves are computed by the rules of the code, not
 drawn by hand: the SID's envelope (its rate periods and the exponential
 steps of the decay), the instrument engine of common/instr.inc (the pulse
 sweep, the vibrato triangle, the glide, the wave table, the cutoff sweep,
-the hard restart, the voice allocation), KLING's driver (src/sound.s:
+the hard restart, the voice allocation), KLING's driver (apps/kling/sound.s:
 a slide a frame, the loop) and the note table (tools/notes_tab.py). The
 instruments are GM.IN64's (data/instruments/gm.s), read from the source.
 """

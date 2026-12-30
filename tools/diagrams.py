@@ -1031,14 +1031,14 @@ def installed_folders():
     d.text(115, 142, 'README, DESK, a few more,', 'middle', 12, color='#555')
     d.text(115, 158, 'run64.cfg, the disk images', 'middle', 12, color='#555')
     rows = [('C', 'C:  commands: INFO, PIP ...', 'sel'), ('ACCS', 'ACC:  PREFS, SYSINFO ...', 'sel'),
-            ('APPS', 'APP:  KLING, BALLS ...', 'sel'),
+            ('APPS', 'APP:  KLING, GAM: BALLS ...', 'sel'),
             ('MUSIC, SOUNDS', 'MUS: SND:  songs, sounds', 'free'), ('DOCS, HELP', 'DOC: MAN:  texts, help', 'free'), ('LIBS', 'LIB:  names and parts', 'free'), ('SYSTEM', 'Bench, CLI, XDOS64, settings', 'sel')]
     for i, (n, t, f) in enumerate(rows):
         y = 60 + i * 44
         d.box(255, y, 128, 32, n, f)
         d.text(393, y + 21, t, 'start', 12, color='#444')
         d.line([(210, 90), (240, 90), (240, y + 16), (255, y + 16)], arrow=False)
-    d.text(690, 52, 'you type  BALLS', 'middle', 13, True)
+    d.text(690, 52, 'you type  KLING', 'middle', 13, True)
     for i, (n, t) in enumerate([('C:', '1'), ('ACC:', '2'), ('APP:', '3: found'), ('SYSTEM', '4'), ('home', '5')]):
         y = 60 + i * 44
         d.box(620, y, 90, 32, n, 'ok' if i == 2 else 'box')

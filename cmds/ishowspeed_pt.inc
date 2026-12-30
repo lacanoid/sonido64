@@ -284,9 +284,9 @@ pt_chk: jsr pt_moved
         lda #NTESTS-1
         sta ck_n
         ldx #NTESTS-1
-@l:     lda #1
-        cpx #T_REPL
-        bne :+
+@l:     jsr x_off
+        lda #1
+        bcc :+
         lda #0
 :       sta chk,x
         dex

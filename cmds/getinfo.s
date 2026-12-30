@@ -1073,7 +1073,7 @@ opener: lda nap
         rts
 
 ; spec_name: A/Y a spec ("*://:READ.R64") -> ptr its name (after its last
-; ":")
+; ":" or "/")
 spec_name:
         sta ptr
         sty ptr+1
@@ -1085,10 +1085,11 @@ spec_name:
         beq :+
         iny
         cmp #':'
+        beq @c
+        cmp #'/'                ; (LANGS/FORTRAN.R64)
         bne :-
-        sty gi_t
-        beq :-
-        bne :-
+@c:     sty gi_t
+        bne :-                  ; (always)
 :       lda gi_t
         clc
         adc ptr

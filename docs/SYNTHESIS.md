@@ -2,7 +2,7 @@
 
 How run64 makes sound, from the chip up: the SID as a synthesizer, the frame that everything above it runs on, the two sound layers (KLING's effects and the instrument engine of MIDIPLAY and KLANG), an instrument's 16 bytes as a synth patch with recipes, voices and polyphony, and pitch. Written for people who know synthesizers; the bytes and the code are named so the page can be checked against them. The formats themselves are in [SPEC.md](SPEC.md) (effects) and [SOUND.md](SOUND.md) (instruments, libraries); the players in [MIDI.md](MIDI.md) and [KLANG.md](KLANG.md).
 
-The figures are computed, not drawn: `tools/synth_figures.py` runs the rules of the code (`common/instr.inc`, `src/sound.s`) and of the chip's envelope on GM.IN64's real instruments (`data/instruments/gm.s`) and writes them to `docs/img/synth/`.
+The figures are computed, not drawn: `tools/synth_figures.py` runs the rules of the code (`common/instr.inc`, `apps/kling/sound.s`) and of the chip's envelope on GM.IN64's real instruments (`data/instruments/gm.s`) and writes them to `docs/img/synth/`.
 
 ## 1. The SID, for synth people
 
@@ -97,7 +97,7 @@ run64 has two ways of making sounds on the same chip, for two jobs.
 
 ```mermaid
 flowchart TB
-    subgraph FX [sound effects: src/sound.s]
+    subgraph FX [sound effects: apps/kling/sound.s]
         T["a table of 12-byte rows (.SN64)"] --> P["sfx_play: a row on a voice"]
         P --> D["snd_frame: a slide a frame, the length, the loop, the chain"]
     end

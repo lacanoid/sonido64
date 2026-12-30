@@ -79,9 +79,13 @@ Started without them in KEEP (no shell ran it), it starts from the colours as it
 
 ### The APPS page
 
-Three pages, a tab each on the tab bar ([GUI.md](GUI.md#the-tab-bar-row-23-a-programs-views)): **PREFS** (P), the settings above, **APPS** (A) and **TYPES** (T). APPS is the apps table, `-APPS` on PREFS's drive ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)), a line an app: its name, its letters ([SYS.md](SYS.md#the-letters)), the documents it opens; the cursor keys scroll it (up, down a line; left, right, F3, F5 a page; HOME the top), the scroll bar in column 39. **SCAN** (S) makes it again as `UPDATEDB` does (`cmds/appscan.inc`, shared): every `NAME.R64` of the drive's current directory read, each app shown as it is read, `-APPS` written (`13 APPS, -APPS SAVED`); RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`). SCAN keeps `-APPS`'s override lines whose app is still there and claims the kind.
+Four pages, a tab each on the tab bar ([GUI.md](GUI.md#the-tab-bar-row-23-a-programs-views)): **PREFS** (P), the settings above, **APPS** (A), **TYPES** (T) and [**ASSIGNS**](#the-assigns-page) (G). APPS is the apps table, `-APPS` on PREFS's drive ([RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)), a line an app: its name, its letters ([SYS.md](SYS.md#the-letters)), the documents it opens; the cursor keys scroll it (up, down a line; left, right, F3, F5 a page; HOME the top), the scroll bar in column 39. **SCAN** (S) makes it again as `UPDATEDB` does (`cmds/appscan.inc`, shared): every `NAME.R64` of the drive's current directory read, each app shown as it is read, `-APPS` written (`13 APPS, -APPS SAVED`); RUN/STOP stops it before anything is written (`STOPPED, -APPS KEPT`). SCAN keeps `-APPS`'s override lines whose app is still there and claims the kind.
 
 - `PREFS /APPS` opens on the APPS page, `PREFS /TYPES` on the TYPES page; `PREFS /SCAN` on the APPS page with SCAN started at once ([SHELL.md](SHELL.md#arguments)). Back in Bench (run from it), the new `-APPS` is read.
+
+### The ASSIGNS page
+
+(0.86; the user: "it should be possible to set them in prefs, for example".) **ASSIGNS** (G, or `PREFS /G`): the assigns, a line each, as `ASSIGN` lists them ([PLACES.md](PLACES.md)). RETURN or a click changes one, **N** a new one (`PIC: 10//PICS/`), **-** or DEL takes it out; **SAVE** (S) writes them to the file `ASSIGNS`, read at every start. They work at once, saved or not. Without an REU the page says there are none.
 
 ### The TYPES page
 

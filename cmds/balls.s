@@ -63,7 +63,7 @@
 ; balls sorted by x (insertion sort on the last step's order), each tried
 ; only with those after it less than a ball's size further right.
 ;
-; Sounds: the sound driver in its small form (src/sound.s, SND_SMALL, as
+; Sounds: the sound driver in its small form (apps/kling/sound.s, SND_SMALL, as
 ; in xdos64) built in, with BALLS' own table (sfx_tab): a hard bounce off a
 ; wall or another ball, a kick, a new ball, a click for the other buttons;
 ; stepped in the frame's IRQ (fr_irq), so at their speed however long a
@@ -1842,7 +1842,7 @@ snd_tick:
 :       jmp snd_frame
 
 
-; the driver (src/sound.s) and what it needs: the SID, the table, its state
+; the driver (apps/kling/sound.s) and what it needs: the SID, the table, its state
 SND_CORE = 1
 SND_SMALL = 1
 SND_IN_CODE = 1

@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; vdc64.s - VDC64: the C128's screen editor in C64 mode, 80 columns on the
-; VDC (vdc64/README.md). Loaded and RUN on a C128 in C64 mode, it puts
+; VDC (apps/vdc64/README.md). Loaded and RUN on a C128 in C64 mode, it puts
 ; itself at $C000-$CF10; programs that print through the KERNAL then show
 ; on 80 columns. SYS 49152 again after STOP+RESTORE.
 ;
@@ -9,8 +9,8 @@
 ; ===========================================================================
 
         .setcpu "6502"
-        .include "../common/sys.inc"
-        .include "../common/proginfo.inc"
+        .include "../../common/sys.inc"
+        .include "../../common/proginfo.inc"
         .include "names.inc"
 
         .segment "LOADADDR"

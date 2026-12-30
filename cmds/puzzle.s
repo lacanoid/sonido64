@@ -53,7 +53,7 @@
 ; the split never shows. A picture is unpacked (its runs) into pic_chr
 ; and pic_col, 32 x 20 cells, from which the tiles are drawn.
 ;
-; Sounds: the sound driver in its small form (src/sound.s, SND_SMALL, as
+; Sounds: the sound driver in its small form (apps/kling/sound.s, SND_SMALL, as
 ; in xdos64) built in, with PUZZLE's own table (sfx_tab): a slide, a move
 ; refused, the shuffle, a picture changed, SOLVE, and the fanfare (two
 ; voices, each a chain of notes).
@@ -1778,7 +1778,7 @@ snd_tick:
 :       jmp snd_frame
 
 
-; the driver (src/sound.s) and what it needs: the SID, the table, its state
+; the driver (apps/kling/sound.s) and what it needs: the SID, the table, its state
 SND_CORE = 1
 SND_SMALL = 1
 SND_IN_CODE = 1

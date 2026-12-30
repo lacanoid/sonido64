@@ -4721,4 +4721,4 @@ dvd2:      .res 1
 pc_t:      .res 1               ; (ports.inc)
 pc_w:      .res 1
         .segment "CODE"
-        .assert __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= POOL, lderror, "the variables (cleared by the page) run into POOL"
+        .assert __BSS_RUN__ + __BSS_SIZE__ <= POOL, lderror, "the variables run into POOL" ; (cleared by the page: into POOL too, empty at the start)

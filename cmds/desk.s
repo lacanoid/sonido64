@@ -2874,6 +2874,7 @@ APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent
         .include "launcher.inc"
 
 HM_LINE  = 1
+HM_STRIP = 1                    ; (GAMES/BALLS on a disk: BALLS)
 HM_FIND  = 1                    ; programs in C:, ACC:, APP: too
 HM_NAMES = 1
 HM_DEV   = drive

@@ -28,6 +28,8 @@
 ;
 ; Keys: CRSR up/down a test (the scroll bar with the mouse), SPACE checks it, RETURN or R runs the cursor's
 ; test alone, A runs the checked ones; 8 9 0 1 the drive (8 9 10 11);
+; I run64's folder against its disk image, U the Ultimate's file access, N
+; its network (0.20, ishowspeed_x.inc: ULTSPEED and NETSPEED were these);
 ; P the drive's next partition (0.17: its RAMDISK; ishowspeed_pt.inc);
 ; S saves the results; Q, RUN/STOP, C= + Q or the close box quit (asking
 ; when the results are not saved). RUN/STOP stops a run.
@@ -43,7 +45,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.19"
+.define IS_VERSION "0.20"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -92,8 +94,8 @@ DRV_MAX = 38                    ; the drive's text, at most
 MSG_TIME = 150                  ; frames a message stays
 MSG_LONG = 250                  ;  an error
 
-TB      = $5000                ; the test buffer: 16 KB
-TB_END  = $9000
+TB      = $5700                ; the test buffer: 16 KB
+TB_END  = $9700
 TB_PAGES = 64
 COPY_SRC = $0800                ; the CPU copy's source (16 KB, read only)
 TEST_N   = $4000 + 2              ; the PRG's bytes: its address too
@@ -120,14 +122,31 @@ T_RSEQB  = 13                   ;  that, sprites off and the screen blank
 T_RSEQX  = 14                   ;  that, and no IRQ at all: BARE
 T_WSEQX  = 15                   ; WRITE SEQ the same way, BARE
 T_REPL   = 16
-T_FDIR   = 17                   ; SPEEDTEST.SEQ's first block: the directory
-T_FOPEN  = 18                   ;  the same: OPEN, then M-R ($18/$19)
-T_PATCH  = 19                   ; 8 bytes patched in place (U1, B-P, U2)
-T_REWR   = 20                   ;  the same by rewriting the whole file
-T_REUF   = 21
-T_REUS   = 22
-T_CPU    = 23
-NTESTS   = 24
+T_LFOLD  = 17                   ; BALLS loaded from run64's folder,
+T_LIMG   = 18                   ;  and through the disk image beside it
+T_OFOLD  = 19                   ;  the same opened, a byte read
+T_OIMG   = 20
+T_FDIR   = 21                   ; SPEEDTEST.SEQ's first block: the directory
+T_FOPEN  = 22                   ;  the same: OPEN, then M-R ($18/$19)
+T_PATCH  = 23                   ; 8 bytes patched in place (U1, B-P, U2)
+T_REWR   = 24                   ;  the same by rewriting the whole file
+T_REUF   = 25
+T_REUS   = 26
+T_CPU    = 27
+T_UWR    = 28                   ; the Ultimate's own file access (ishowspeed_x.inc)
+T_UOP    = 29
+T_URD    = 30
+T_URT    = 31
+T_URE    = 32
+T_NCON   = 33
+T_NECHO  = 34
+T_NSCR   = 35
+T_N256   = 36
+T_N512   = 37
+T_N880   = 38
+T_NTUR   = 39
+T_NSEND  = 40
+NTESTS   = 41
 VIS      = 16                   ; the tests shown at once (rows 5-20)
 SB_COL   = 39                   ; the scroll bar (rows 5-20)
 SB_TRACK = VIS-2
@@ -282,12 +301,13 @@ do_key: ldx #NKEYS-1
 
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, ' ', KEY_RETURN, 'R', 'A'
         .byte 'S', 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte '8', '9', '0', '1', 'E', 'P'
+        .byte '8', '9', '0', '1', 'E', 'P', 'I', 'U', 'N'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_check-1, k_run-1, k_run-1
         .word k_all-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
         .word k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_send-1, k_part-1
+        .word k_img-1, k_ult-1, k_net-1
 
 k_down: ldx cur
         inx
@@ -723,7 +743,7 @@ quit:   jmp sys_quit
         .segment "HICODE"       ;  the font: CODE is full (the quit's TV)
         .include "prefs.inc"
         .popseg
-APP_QUITFX = $5000              ; the TV off on quitting: 6 pages lent (past HIGH)
+APP_QUITFX = $5700              ; the TV off on quitting: 6 pages lent (past HIGH)
         .include "app.inc"
 
 ; ---------------------------------------------------------------------------
@@ -780,7 +800,10 @@ t_stop: lda bmode
 ; ---------------------------------------------------------------------------
 ; A run: the tests in rmask, in their order
 
-run:    lda #0                  ; does it write?
+run:    jsr x_ask               ; the network: which computer?
+        bcc :+
+        jmp status_back
+:       lda #0                  ; does it write?
         sta need
         ldx #NTESTS-1
 :       lda rmask,x
@@ -881,7 +904,8 @@ run:    lda #0                  ; does it write?
 @end:   lda wrote               ; the test files gone again
         beq :+
         jsr scratch
-:       jsr pt_back             ; the drive's own partition again
+:       jsr x_end               ; the Ultimate's file, the network
+        jsr pt_back             ; the drive's own partition again
         jsr cmd_close
         jsr irq_on
         lda #0
@@ -1647,6 +1671,8 @@ load_buf:
         ldx #<TB
         ldy #>TB
         jsr LOAD
+        stx ld_end              ; (t_lfold: how much)
+        sty ld_end+1
         php
         jsr t_stop
         plp
@@ -3593,7 +3619,7 @@ bar:         .byte " {RRUN  {AALL  {SSAVE  ~ES{EEND  {QQUIT  ~88 ~99 ~010 ~111",
 drv_keys:    .byte "8901"
 txt_head:    fcode "TEST            TIME S  BYTES/S NOTE"
              .byte 0
-txt_help:    fcode "SPACE CHECKS  RETURN RUNS ONE  A ALL"
+txt_help:    fcode "RETURN ONE  I IMAGE  U ULT  N NETWORK"
              .byte 0
 txt_reading: fcode "ASKING THE DRIVES"
              .byte 0
@@ -3737,23 +3763,46 @@ tn_b1:  .byte "READ SEQ TOD", 0
 tn_b2:  .byte "READ SEQ BLANK", 0
 tn_b3:  .byte "READ SEQ BARE", 0
 tn_b4:  .byte "WRITE SEQ BARE", 0
+tn_x0:  .byte "ULT WRITE", 0
+tn_x1:  .byte "ULT OPEN", 0
+tn_x2:  .byte "ULT READ", 0
+tn_x3:  .byte "ULT READ TURBO", 0
+tn_x4:  .byte "ULT TO REU", 0
+tn_x5:  .byte "NET CONNECT", 0
+tn_x6:  .byte "NET THERE+BACK", 0
+tn_x7:  .byte "NET 1 KB", 0
+tn_x8:  .byte "NET READ 256", 0
+tn_x9:  .byte "NET READ 512", 0
+tn_x10:  .byte "NET READ 880", 0
+tn_x11:  .byte "NET READ TURBO", 0
+tn_x12:  .byte "NET SEND", 0
+tn_i1:  .byte "LOAD FOLDER", 0
+tn_i2:  .byte "LOAD IMAGE", 0
+tn_i3:  .byte "OPEN FOLDER", 0
+tn_i4:  .byte "OPEN IMAGE", 0
 tn_lo:  .byte <tn_0, <tn_1, <tn_2, <tn_3, <tn_4, <tn_5, <tn_6, <tn_7
         .byte <tn_8, <tn_9, <tn_10, <tn_11, <tn_b1, <tn_b2, <tn_b3, <tn_b4
-        .byte <tn_12, <tn_f1, <tn_f2, <tn_f3, <tn_f4, <tn_13, <tn_14, <tn_15
+        .byte <tn_12, <tn_i1, <tn_i2, <tn_i3, <tn_i4, <tn_f1, <tn_f2, <tn_f3, <tn_f4, <tn_13, <tn_14, <tn_15
+        .byte <tn_x0, <tn_x1, <tn_x2, <tn_x3, <tn_x4, <tn_x5, <tn_x6, <tn_x7, <tn_x8, <tn_x9, <tn_x10, <tn_x11, <tn_x12
 tn_hi:  .byte >tn_0, >tn_1, >tn_2, >tn_3, >tn_4, >tn_5, >tn_6, >tn_7
         .byte >tn_8, >tn_9, >tn_10, >tn_11, >tn_b1, >tn_b2, >tn_b3, >tn_b4
-        .byte >tn_12, >tn_f1, >tn_f2, >tn_f3, >tn_f4, >tn_13, >tn_14, >tn_15
+        .byte >tn_12, >tn_i1, >tn_i2, >tn_i3, >tn_i4, >tn_f1, >tn_f2, >tn_f3, >tn_f4, >tn_13, >tn_14, >tn_15
+        .byte >tn_x0, >tn_x1, >tn_x2, >tn_x3, >tn_x4, >tn_x5, >tn_x6, >tn_x7, >tn_x8, >tn_x9, >tn_x10, >tn_x11, >tn_x12
 t_need: .byte 0, 0, 0, 0, 0
         .byte N_WRITE, N_PRG, N_PRG, N_WRITE, N_SEQ, N_WRITE, N_USR
         .byte N_SEQ, N_SEQ, N_SEQ, N_WRITE
-        .byte N_PRG, N_SEQ, N_SEQ, N_SEQ, N_SEQ, 0, 0, 0
+        .byte N_PRG, 0, 0, 0, 0, N_SEQ, N_SEQ, N_SEQ, N_SEQ, 0, 0, 0
+        .res 13, 0
         .assert * - t_need = NTESTS, error, "t_need"
 t_acts: .word t_dfull-1, t_dnone-1, t_done-1, t_ofirst-1, t_olast-1
         .word t_save-1, t_load-1, t_rprg-1, t_wseq-1, t_rseq-1
         .word t_wusr-1, t_rusr-1
         .word t_rseqt-1, t_rseqb-1, t_rseqx-1, t_wseqx-1, t_repl-1
+        .word t_lfold-1, t_limg-1, t_ofold-1, t_oimg-1
         .word t_fdir-1, t_fopen-1, t_patch-1, t_rewr-1
         .word t_reuf-1, t_reus-1, t_cpu-1
+        .word t_uwr-1, t_uop-1, t_urd-1, t_urt-1, t_ure-1, t_ncon-1, t_necho-1
+        .word t_nscr-1, t_n256-1, t_n512-1, t_n880-1, t_ntur-1, t_nsend-1
 
 
 clk_pal:  .byte <985248, >985248, ^985248          ; PAL's cycles a second
@@ -4366,8 +4415,8 @@ set_checks:
         ldx #NTESTS-1
 @t:     jsr known_of
         bne @kn
-        cpx #T_REPL
-        beq @kn
+        jsr x_off
+        bcs @kn
         inc ck_n
         lda #1
         .byte $2C
@@ -4625,6 +4674,7 @@ NKIND = 5
 ; SEND: a file into the Ultimate's file system (the library built in)
 uci_ptr = wp_
         .include "usave.inc"
+        .include "ishowspeed_x.inc"     ; image, the Ultimate's files, the network
 
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
@@ -5460,4 +5510,4 @@ dvd2:      .res 1
 pc_t:      .res 1               ; (ports.inc)
 pc_w:      .res 1
         .segment "CODE"
-        .assert __BSS_RUN__ >= TB_END && __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= $9D00, lderror, "the variables (cleared by the page): past TB, below $9D00"
+        .assert __BSS_RUN__ >= TB_END && __BSS_RUN__ + (>__BSS_SIZE__+1)*256 <= $9F00, lderror, "the variables (cleared by the page): past TB, below $9F00 (Bench's place)"

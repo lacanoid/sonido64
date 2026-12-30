@@ -3,7 +3,7 @@
 <img src="img/screens/kling.png" alt="KLING 0.55: the effects list, the fields, the voices and the buttons" width="640">
 <img src="img/screens/kling_ideas.png" alt="KLING 0.55: the ideas page, SHORT" width="640">
 
-KLING (0.59, `src/`; called Sonido64 until 0.54) is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
+KLING (0.59, `apps/kling/`; called Sonido64 until 0.54) is a sound effect editor that runs on the Commodore 64. It edits a table of SID sound effects in the format of its sound driver, plays them on the real SID through that same driver, and loads and saves the table on disk.
 
 It grew out of a web-based editor (`reference/web-editor/`). That editor plays effects through a software model of the SID; KLING plays them on the chip itself, so what you hear is exactly what a game using the driver will play.
 
@@ -43,7 +43,7 @@ Voice 3, noise, start pitch $1800, slide -$0300 per frame, 4 frames, attack 0 de
 
 ## 2. The sound driver
 
-The driver is in `src/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `sfx_load`, `snd_frame`, `sid_pitch`, and the table `fx_tab`). KLING plays effects with this driver, and its behaviour stays as it is, so an effect sounds the same in the editor and in a game that uses the driver.
+The driver is in `apps/kling/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `sfx_load`, `snd_frame`, `sid_pitch`, and the table `fx_tab`). KLING plays effects with this driver, and its behaviour stays as it is, so an effect sounds the same in the editor and in a game that uses the driver.
 
 **Per-voice state** (3 bytes each, one per voice): effect id, waveform, current pitch (16 bits), start pitch (for the loop), slide (16 bits), frames left, AD, SR, pulse width, loop byte, loop counter, next effect, start flag, idle counter.
 
@@ -73,7 +73,7 @@ The driver is in `src/sound.s` (routines `sound_init`, `sfx_play`, `sfx_stop`, `
 
 **Size:** about 300 bytes of code, plus 14 bytes of state per voice.
 
-**What the driver needs from the program around it** (`src/sound_env.inc`):
+**What the driver needs from the program around it** (`apps/kling/sound_env.inc`):
 
 - `SID = $D400`, `SIGVOL = $D418`.
 - `ntsc`: 1 byte, 1 on an NTSC machine.
@@ -104,7 +104,7 @@ For KLING the table is not fixed: `fx_tab` is the table being edited, and it can
   - Loop period 0-127 frames, and the re-gate switch.
   - Next effect: none, or any effect by name.
 - Bottom: the 12 raw bytes of the row, a help line and a status line (PAL/NTSC, free memory, the disk drive).
-- The scope of voice 3 while an effect plays (`src/scope.inc`, OSC3 scaled by ENV3), its trace drawn by `common/scopedraw.inc`, shared with KLANG's and MIDIPLAY's scopes.
+- The scope of voice 3 while an effect plays (`apps/kling/scope.inc`, OSC3 scaled by ENV3), its trace drawn by `common/scopedraw.inc`, shared with KLANG's and MIDIPLAY's scopes.
 
 ### Available sounds
 
@@ -143,7 +143,7 @@ A 1351 mouse in port 1, in proportional mode: the SID's POT registers ($D419 X, 
 - Click a field to choose it, then drag left/right with the button held to change its value: small steps near the start of the drag, bigger the further you move.
 - Click a waveform name to switch it on or off.
 - Clickable buttons on screen: Play, Stop, Compare, Chain, store/recall slot A-D, Vary, Load, Save, Ideas.
-- Left button plays (on the effect or the Play button). The right button opens a pop-up menu at the pointer (V0.49, `src/menu.inc` with `common/popup.inc`; before: it stopped all voices): on an effect (chosen, not played) PLAY, COMPARE, COPY, PASTE, COPY TO..., RENAME..., REVERT, VARY, IDEAS; on an idea PLAY, USE, ADD, DELETE, MORE, KIND, CLEAR, EFFECTS; on a field (chosen) DEFAULT, AS LOADED, RANDOM, COPY, PASTE; elsewhere LOAD..., SAVE..., EXPORT..., IDEAS, CHAIN, STOP, QUIT. COPY keeps the effect's 12 bytes; PASTE on the list puts all of them into the chosen effect, on a field only that field. DEFAULT is a plain beep (any voice, triangle, $1C00, 25 frames, sustain 15 release 4, pulse 8); RANDOM any value the field allows (a slide within $200, not the next). SHIFT+RETURN opens the chosen effect's menu under it. REVERT, COPY (to a number), EXPORT and RENAME left the button rows for it; their keys are as before.
+- Left button plays (on the effect or the Play button). The right button opens a pop-up menu at the pointer (V0.49, `apps/kling/menu.inc` with `common/popup.inc`; before: it stopped all voices): on an effect (chosen, not played) PLAY, COMPARE, COPY, PASTE, COPY TO..., RENAME..., REVERT, VARY, IDEAS; on an idea PLAY, USE, ADD, DELETE, MORE, KIND, CLEAR, EFFECTS; on a field (chosen) DEFAULT, AS LOADED, RANDOM, COPY, PASTE; elsewhere LOAD..., SAVE..., EXPORT..., IDEAS, CHAIN, STOP, QUIT. COPY keeps the effect's 12 bytes; PASTE on the list puts all of them into the chosen effect, on a field only that field. DEFAULT is a plain beep (any voice, triangle, $1C00, 25 frames, sustain 15 release 4, pulse 8); RANDOM any value the field allows (a slide within $200, not the next). SHIFT+RETURN opens the chosen effect's menu under it. REVERT, COPY (to a number), EXPORT and RENAME left the button rows for it; their keys are as before.
 - The wheel (0.59): over a field a small step, up more; over the list the effect before or after. For its room the ideas page keeps 50 made ideas, not 64.
 - Keyboard and joystick keep working beside the mouse. The editor starts without a mouse and notices one when it moves.
 

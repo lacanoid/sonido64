@@ -90,7 +90,7 @@ def picture(n, r):
 
 
 def page():
-    dates = dict(re.findall(r'^## ([\d.]+) \((\d{4}-\d\d-\d\d)\)', open(os.path.join(TOP, 'docs/CHANGELOG.md')).read(), re.M))
+    dates = dict(re.findall(r'^## ([\d.]+) \((\d{4}-\d\d-\d\d)\)', ''.join(open(os.path.join(TOP, f'docs/CHANGELOG{x}.md')).read() for x in ('', '-OLD')), re.M))
     out = ['# How run64 grew, in pictures', '',
            'The newest on top. Every program as it is today: [SCREENSHOTS.md](SCREENSHOTS.md); all that changed, in words: '
            '[CHANGELOG.md](CHANGELOG.md).', '',
