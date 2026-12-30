@@ -173,18 +173,8 @@ at:     ldy #1
 ; Back: Y, A the command to do (Y = 0 when the line was changed); carry
 ; set when the word was the start of more than one (told)
 define: sty wst
-        cmp #'"'                ; a quoted name, or one of CLI's own
-        beq @no
-        ldx #ownlen-1
-:       cmp own,x
-        beq @no
-        dex
-        bpl :-
-:       lda line,y              ; the word's end: a space, or an option's
-        beq :+                  ;  "/" (DIR/L; a path, "/" first: own)
-        cmp #' '
-        beq :+
-        cmp #'/'
+        jsr w_first             ; its end: a space, an option (DIR/L)
+:       jsr w_ch
         beq :+
         iny
         bne :-
@@ -250,26 +240,15 @@ define: sty wst
         bne :+
         iny
         bne :-
-:       ldx #0                  ; the definition, to tmpl
-:       lda (p),y
-        sta tmpl,x
-        beq :+
-        iny
-        inx
-        cpx #LINE_MAX
-        bcc :-
-        lda #0
-        sta tmpl,x
-:       ldx #0                  ; X: in exp
-        ldy #0                  ; Y: in tmpl
-        sty used
-@t:     lda tmpl,y
+:       ldx #0                  ; X: in exp, Y: in the definition
+        stx used
+@t:     lda (p),y
         beq @tend
         cmp #'%'
         bne @ch
         inc used
         iny
-        lda tmpl,y
+        lda (p),y
         sec
         sbc #'1'
         cmp #9
@@ -278,20 +257,20 @@ define: sty wst
         iny
         stx xb
         jsr put_word
-        lda tmpl,y              ; %1[TEXT]: TEXT when the word is not
+        lda (p),y              ; %1[TEXT]: TEXT when the word is not
         cmp #'['                ;  there (HELP: %1[HELP].MD)
         bne @t
         cpx xb
         bne @sk
 @df:    iny
-        lda tmpl,y
+        lda (p),y
         beq @t
         cmp #']'
         beq @de
         jsr put
         jmp @df
 @sk:    iny
-        lda tmpl,y
+        lda (p),y
         beq @t
         cmp #']'
         bne @sk
@@ -336,11 +315,12 @@ put:    cpx #LINE_MAX
 put_args:
         sty sv
         ldy ast
-:       lda line,y
+put_rest:                       ; (from Y)
+        lda line,y
         beq :+
         jsr put
         iny
-        bne :-
+        bne put_rest
 :       ldy sv
         rts
 
@@ -350,8 +330,7 @@ put_word:
         ldy ast
         lda wn
         sta cnt
-        lda #0
-        sta wq
+        jsr w_arg
 @w:     lda cnt
         beq @copy
 :       jsr w_ch                ; past a word
@@ -368,25 +347,6 @@ put_word:
         bne @copy
 @r:     ldy sv
         rts
-
-; w_ch: A the line's character at Y; Z set at a word's end: the line's, or
-; a space not in quotes ("MY FILE" is one word; wq: in quotes)
-w_ch:   lda line,y
-        beq @r
-        cmp #'"'
-        bne :+
-        lda wq
-        eor #$80
-        sta wq
-        lda #'"'                ; (Z clear)
-        rts
-:       cmp #' '
-        bne @r
-        lda wq
-        php
-        lda #' '
-        plp
-@r:     rts
 
 ; list_names: the defined commands' names, on a line
 list_names:
@@ -468,41 +428,20 @@ spec:
         iny
         iny
 @r:     rts
-@num:   sty sv
-        lda #0
-        sta num
-:       lda line,y
-        sec
-        sbc #'0'
-        cmp #10
-        bcs :+
-        sta cnt                 ; num = num * 10 + digit
-        lda num
-        asl a
-        asl a
-        adc num
-        asl a
-        adc cnt
-        sta num
-        iny
-        bne :-
-:       cpy sv                  ; digits, then ":", a drive 8-30
-        beq @back
+@num:   sty num+1
+        jsr number              ; a drive, 8-30, then ":"
+        bcs @back
         lda line,y
         cmp #':'
         bne @back
         lda num
-        cmp #8
-        bcc @back
-        cmp #31
-        bcs @back
         sta ldev
 .ifdef BATCH
         sta sp_n                ; (that drive: find looks nowhere else)
 .endif
         iny
         rts
-@back:  ldy sv
+@back:  ldy num+1
         rts
 
 .ifdef BATCH
@@ -617,7 +556,7 @@ FD_LDEV = ldev
         .include "progfind.inc"
 .endif
 
-; dir_pip: Y at "$": with a switch after it (/B, /L: "/", a letter, then
+; dir_pip: Y past "$": with a switch there (/B, /L: "/", a letter, then
 ; no letter; not //DIR/) the line becomes "*:PIP $8: ...", pip's
 ; listing from CLI's drive of the current one (docs/PIP.md; the user: "let
 ; the built in stay for dir, use it if give a switch"): carry set, Y = 0.
@@ -664,20 +603,8 @@ dir_pip:
         lda #' '
         jsr put
         ldy sv                  ; then what followed the "$"
-        iny
-:       lda line,y
-        beq :+
-        jsr put
-        iny
-        bne :-
-:       sta exp,x
-        tax                     ; (0) the line it makes is the line
-:       lda exp,x
-        sta line,x
-        beq :+
-        inx
-        bne :-
-:       ldy #0
+        jsr put_rest
+        jsr to_line             ; the line it makes is the line
         sec
         rts
 @no:    ldy sv
@@ -686,14 +613,13 @@ dir_pip:
 dp_txt: .byte "*:PIP $"
 dp_n = * - dp_txt
 
-; dir_name: Y at "$": the directory's name in exp ("$", "$:PATTERN", or
+; dir_name: Y past "$": the directory's name in exp ("$", "$:PATTERN", or
 ; "$" and the rest when it has a ":", as "$//DIR/:*"), nlen its length
 dir_name:
+        jsr unquote             ; (DIR "MY*")
         lda #'$'
         sta exp
         ldx #1
-        iny
-        jsr skip_sp
         lda line,y
         beq @e
         sty sv                  ; a ":" in it?
@@ -707,40 +633,34 @@ dir_name:
         sta exp,x
         inx
 @copy:  ldy sv
-:       lda line,y
-        beq @e
-        jsr put
-        iny
-        bne :-
+        jsr put_rest
 @e:     stx nlen
+        rts
+
+; unquote: the line from Y without its quotes; Y kept
+unquote:
+        sty num
+        tya
+        tax
+:       lda line,y
+        iny
+        cmp #'"'
+        beq :-
+        sta line,x
+        inx
+        cmp #0
+        bne :-
+        ldy num
         rts
 
 ; cmd_type: "T NAME": the file shown as it is (PETSCII text)
 cmd_type:
-        jsr skip_sp
-        sty sv
-        ldx #0                  ; the name's length
-:       lda line,y
-        beq :+
-        iny
-        inx
-        bne :-
-:       txa
+        jsr rest_name
         bne :+
         lda #<txt_noname
         ldy #>txt_noname
         jmp puts
-:       pha
-        lda sv
-        clc
-        adc #<line
-        tax
-        lda #>line
-        adc #0
-        tay
-        pla
-        jsr SETNAM
-        jsr there
+:        jsr there
         bcs @nodrv
         lda #2
         ldx drive
@@ -793,8 +713,6 @@ tq_help:
         iny
         jsr ag_sp
         bne @r
-        pla                     ; (not run: the line HELP NAME instead)
-        pla
         ldx #hl_n-1
 :       lda hl_txt,x
         sta line,x
@@ -822,21 +740,20 @@ tq_help:
         jmp cmd_line
 
 ; tq_b: a byte of the file (Z set when 0); at its end, or an error,
-; from tmpl_q's depth to tq_none, or the drive's status
+; to tq_none, or the drive's status
 tq_b:   jsr CHRIN
         ldy STATUS
         bne :+
         cmp #0
         rts
-:       ldx sv
-        txs
-        tya
+:       tya
         and #$BF
         beq tq_none
         jsr tq_end              ; not there, or the drive failed: its
         lda #0                  ;  status
         jsr SETNAM
-        jmp open15
+        jsr open15
+        jmp loop
 tq_none:
         jsr tq_end
         lda #<txt_notmpl
@@ -849,7 +766,8 @@ tq_nodrv:
         jsr tq_end
         lda #<txt_nodrv
         ldy #>txt_nodrv
-        jmp puts
+        jsr puts
+        jmp loop
 
 ; tmpl_q: "NAME ?", the ? alone (quoted, "?" is an argument as any
 ; other): the program's template, its line REMX ??TEMPLATE (line 11,
@@ -868,14 +786,9 @@ tmpl_q: ldy COUNT
         bne @r
         iny
         jsr ag_sp
-        bne @r
-        pla                     ; (not run: back to the loop)
-        pla
-        jsr tq_show
-        jmp loop
+        beq :+                  ; (not run: back to the loop)
 @r:     rts
-tq_show:
-        lda ldev                ; NAME, or NAME.R64 when NAME is not there
+:       lda ldev                ; NAME, or NAME.R64 when NAME is not there
         sta k_dev
 .ifdef BATCH
         jsr find
@@ -898,8 +811,6 @@ tq_show:
         ldx #2
         jsr CHKIN
         bcs tq_nodrv
-        tsx
-        stx sv
         jsr tq_b                ; the load address
         jsr tq_b
 @line:  jsr tq_b                ; the link (its high byte 0: the end)
@@ -934,7 +845,8 @@ tq_put: jsr puts                ; (NO TEMPLATE)
 tq_more:
         lda #<txt_more          ; its help page: NAME /?
         ldy #>txt_more
-        jmp puts
+        jsr puts
+        jmp loop
 
 tq_mark: .byte TOK_REM, "X ??"  ; a template line's first 5 bytes
 
@@ -943,8 +855,6 @@ ARGS_MASK_AT = ARG_MASK         ; the switches, left for the program
 
         .include "amon_info.inc" ; the built-in set (data/amon/amon.app.txt)
 
-own:    .byte "$@#?/"           ; CLI's own commands: never looked up
-ownlen = * - own
 hl_txt: .byte "HELP "           ; NAME /? (tq_help)
 hl_n = * - hl_txt
 
@@ -966,7 +876,6 @@ mtpos:  .res 1
 tpos:   .res 1
 used:   .res 1                  ; a % in the definition
 wn:     .res 1
-wq:     .res 1                  ; w_ch: $80 in quotes
 cnt:    .res 1
 xb:     .res 1                  ; exp's place before a %N
 sv:     .res 1
@@ -1093,41 +1002,12 @@ BK_LINE = MEM_BATKEEP + BS_N    ; the last program's line, 32 bytes, a 0
 P_IORAM = $34                   ; R6510: all RAM (the RAM under the I/O)
 k_batch = k_state+1             ; (KEEP, CLI's) a batch ran the program
 
-; bt_cmd: ". NAME ARGS" or "EXECUTE NAME ARGS" (Y, A at it): the batch
-; started, back to the loop; else back as it was
-bt_cmd: sty sv
-        cmp #'.'
-        beq @dot
-        ldx #0
-:       lda line,y
-        cmp txt_exec,x
-        bne @no
-        iny
-        inx
-        cpx #7
-        bne :-
-        lda line,y
-        beq @go
-        cmp #' '
-        beq @go
-@no:    ldy sv
-        lda line,y
-        rts
-@dot:   iny
-@go:    pla                     ; (back to the loop after it)
-        pla
-        jsr skip_sp
-        ldx #0                  ; NAME ARGS to bs_line
-:       lda line,y
-        sta bs_line,x
-        beq :+
-        iny
-        inx
-        cpx #BL_MAX
-        bcc :-
-        lda #0
-        sta bs_line,x
-:       lda #<txt_noname
+; bt_cmd: ". NAME ARGS" (EXECUTE is defined so): the batch started
+bt_cmd: jsr bs_copy
+        lda #<txt_rest
+        ldy #>txt_rest
+        bcs @msg
+        lda #<txt_noname
         ldy #>txt_noname
         ldx bs_line
         beq @msg
@@ -1136,8 +1016,23 @@ bt_cmd: sty sv
         bcc @r
         lda #<txt_nobat
         ldy #>txt_nobat
-@msg:   jsr puts
-@r:     jmp loop
+@msg:   jmp puts
+@r:     rts
+
+; bs_copy: the rest of the line, from Y, to bs_line, X its length; carry
+; set when it is too long
+bs_copy:
+        ldx #0
+:       lda line,y
+        sta bs_line,x
+        beq :+
+        iny
+        inx
+        cpx #BL_MAX+1
+        bcc :-
+        rts
+:       clc
+        rts
 
 ; bt_startup: at CLI's first start, STARTUP.BAT from its drive, if there;
 ; not with C= held
@@ -1457,18 +1352,13 @@ bt_left:
 ; carry set when the rest is too long (told)
 BS_CMDS = $80
 split:  sty num
-        lda #0
-        sta cnt                 ; bit 7: in quotes
-@s:     lda line,y
+        jsr w_arg
+@s:     jsr w_ch
+        cmp #0
         beq @r
-        cmp #'"'
-        bne :+
-        lda cnt
-        eor #$80
-        sta cnt
-:       cmp #';'
+        cmp #';'
         bne @n
-        bit cnt
+        bit wq                  ; (in quotes)
         bmi @n
         cpy num
         beq @f
@@ -1480,20 +1370,15 @@ split:  sty num
 @f:     sty cnt
         iny
         jsr skip_sp
-        ldx #0
-:       lda line,y
-        sta bs_line,x
-        beq :+
-        iny
-        inx
-        cpx #BL_MAX+1
-        bcc :-
+        jsr bs_copy
+        bcc :+
         lda #<txt_rest
         ldy #>txt_rest
         jsr puts
         sec
         rts
-:       sta bs_flag
+:       lda #0
+        sta bs_flag
         sta cerr
         txa
         beq :+                  ; (a ; at the end: nothing more)
@@ -1660,13 +1545,12 @@ bt_back:
 @off:   sta bs_dev
 @r:     rts
 
-txt_exec:  .byte "EXECUTE"
 txt_st:    .byte "STARTUP", 0
 bat_ext:   .byte ".BAT ", 0
 txt_bterr: .byte "-- ERROR IN ", 0
 txt_btbrk: .byte "-- BREAK IN ", 0
 txt_left:  .byte "-- NOT RUN: ", 0
-txt_rest:  .byte "?TOO LONG AFTER ;", KEY_RETURN, 0
+txt_rest:  .byte "?LINE TOO LONG", KEY_RETURN, 0
 txt_lost:  .byte "-- BATCH LOST", KEY_RETURN, 0
 txt_nobat: .byte "?NO BATCH FILE", KEY_RETURN, 0
 

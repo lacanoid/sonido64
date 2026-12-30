@@ -14,10 +14,11 @@ A small command-line shell (`imon/`; in BIN on the disk, `build/sonido64.d81`; t
 | `"NAME" ARGS` | the same, for a name with spaces or one that is also a command |
 | `$` | the directory |
 | `@` / `@CMD` | the drive's status / send CMD to the drive (`@CD:GAMES`, `@I`) |
-| `#N` | the current drive is N (8-30); imon (0.14) also says its kind, `DRIVE 9: 1541` (`1571`, `OTHER`; `?NO DRIVE`), from two bytes of the drive's ROM read with `M-R` ($E5C5, where a 1541 and a 1571 keep "54" or "71"), as the built-in driver tells them; CLI has not the room |
-| `NAME /?` | imon (0.14): the program's page, `NAME.MD`, in READ (CLI's `HELP NAME` shows it in the terminal): the line rewritten as `READ.R64 NAME.MD` and run, from the current drive; CLI's `NAME ?` (the template) is its own. The two cost imon 252 bytes (1756 to 2008), built only without `AMON`: CLI is unchanged |
+| `#N` | the current drive is N (8-30) |
 | `X` | back to BASIC |
 | `?` | a short help, one line: `HELP: COMMAND OR $ @ # X ?` (also shown at the start) |
+
+imon is kept small: 1865 bytes in 0.19 (2105 before). It gave up the drive's kind after `#9` and `NAME /?` in READ, which CLI and INFO have.
 
 imon has no `!` (CLI's, below): it would cost about 110 bytes, and without xdos64 nothing outlasts a program but KEEP (full) and LAUNCH, so the line would be lost at every program. The screen editor's way (the cursor up to an old line, RETURN) is imon's.
 
@@ -56,6 +57,17 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | `!` | the previous command line again, shown first (`8> !`, then `DIR A*` and what it does); spaces around it are allowed. Any other line becomes the previous one (not `!`, not an empty line; as typed, before a defined command makes its line). With nothing kept: `?NO PREVIOUS COMMAND` |
 
 ![A line typed in CLI, from RETURN to the next prompt](img/diagrams/cli_command.svg)
+
+### How a line is read
+
+One idea of a word for all of it (0.26, imon 0.19; the user: "reconsider the parser"), in `imon/imon.s`:
+
+- **`w_ch`** gives a character and says whether the word ends there: at a space or the line's end; a command's name also at an option's `/`. Nothing in quotes ends it, and a word that begins with `/` is a path. The program's name, the defined commands, `%1`, batch files and `;` all ask it.
+- **`number`** reads every drive number: `#9`, `9:NAME`, `9>`, `CLI /D9`.
+- **`exec`** has the one-letter commands in a table, a character and a routine each. A command leaves with `RTS`, or `JMP LOOP` from any depth.
+- What follows a program's name goes to it as typed: spaces and quotes stay.
+
+`make clitest` types some 160 lines in CLI and imon in VICE and compares each answer (`tools/clitest.py`), every program in `C:` with an option among them.
 
 ### Several commands on a line
 

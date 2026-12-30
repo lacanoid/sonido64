@@ -128,7 +128,7 @@ XD_PRGS = $(XD_PRG) $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg
 # txed64, the text and BASIC editor (apps/txed64/)
 TX_PRG = $(BUILD)/txed64.prg
 
-.PHONY: netfake netspeed netspeed-run nettest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs screenshots u64 u64cfg diagrams u64get u64watch vi128test
+.PHONY: netfake netspeed netspeed-run nettest clitest regextest kick64 kick128 cart c128 docindex all d81 midi lessons languages release plain  prebuilt run run-ntsc run-mb clean syscheck sizes glyphs screenshots u64 u64cfg diagrams u64get u64watch vi128test
 
 .PHONY: help config cli diag u64-d81 u64-run u64-install
 help:
@@ -152,6 +152,13 @@ netspeed-run: $(BUILD)/netspeed.prg
 	@python3 tools/netspeed.py --run $(BUILD)/netspeed.prg
 	@sleep 5
 	@$(MAKE) --no-print-directory u64get
+# the command line's parser, in VICE (tools/clitest.py): two at a time
+CT = python3 tools/clitest.py "$(X64)"
+clitest: all
+	$(CT) cli $(BUILD)/cli.prg 1/2 & p=$$!; $(CT) cli $(BUILD)/cli.prg 2/2; r=$$?; wait $$p && exit $$r
+	$(CT) c $(BUILD)/cli.prg 1/2 & p=$$!; $(CT) c $(BUILD)/cli.prg 2/2; r=$$?; wait $$p && exit $$r
+	$(CT) imon $(BUILD)/imon.prg & p=$$!; $(CT) cli128 $(BUILD)/cli128.prg; r=$$?; wait $$p && exit $$r
+
 nettest: $(BUILD)/netspeed.prg $(BUILD)/ishowspeed.prg $(BUILD)/mount.prg
 	python3 tools/netspeed_test.py
 	python3 tools/ishowspeed_test.py

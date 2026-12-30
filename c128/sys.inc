@@ -45,6 +45,7 @@ SAVE    = $FFD8
 SETTIM  = $FFDB                 ; set the clock
 RDTIM   = $FFDE                 ; read the clock
 STOP    = $FFE1                 ; RUN/STOP pressed?
+DFLTN   = $99                   ; the input device (0 the keyboard)
 GETIN   = $FFE4                 ; a key from the buffer
 CLALL   = $FFE7                 ; forget all files (a CLOSE to a
 UDTIM   = $FFEA                 ; the clock and the STOP key

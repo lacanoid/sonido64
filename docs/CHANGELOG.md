@@ -24,6 +24,8 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 - **PREFS: a page ASSIGNS** (the user), key G: the assigns shown, changed, new, taken out, and saved for every start ([docs/PREFERENCES.md](PREFERENCES.md#the-assigns-page)).
 - **Fixed**: CLI and CLI128: `RENAME "MY FILE" NEW`, `DELETE "MY FILE"`, `CD` with quotes: a name with spaces was cut at the space, or its quotes sent to the drive.
+- **A new parser in CLI, CLI128 and imon** ([docs/CLI.md](CLI.md#how-a-line-is-read)): one routine says what a word is, one reads the drive numbers, a table has the one-letter commands. CLI is 250 bytes smaller, imon 240 (1865). imon gave up the drive's kind after `#9` and `NAME /?`. `EXECUTE` is a defined command (`EXEC` is enough); `make clitest` tests it all.
+- **Fixed**: `TYPE` in CLI lost letters (since 0.64): its look for a key read the file. `TYPE "MY FILE"` and `DIR "A*"` take quotes; a batch file's arguments that are too long are told, not cut.
 - **CLI, CLI128 and imon: `INFO/F`**, an option without a space before it (the user). A command's name has no `/`; a file that has one runs in quotes.
 - **CLI: `RUN NAME ARGS`** (the user), short `^NAME`: a program by its name or path, never a command. Games, demos and languages by their short names: `GAM:BALLS`. `NAME /?` finds the help page of a name with a drive or folder too.
 - **Bench knows 38 programs** (32 before): all the languages and the apps together.

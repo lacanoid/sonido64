@@ -8,9 +8,7 @@
 ;                 command below)
 ;   $             the directory
 ;   @ [CMD]       send CMD to the drive, show its status
-;   #N            the current drive is N (8-30); imon says its kind
-;                 (DRIVE 9: 1541, from its DOS's ROM: M-R $E5C5)
-;   NAME /?       (imon) READ.R64 NAME.MD: the help page, as CLI's HELP
+;   #N            the current drive is N (8-30)
 ;   X             back to BASIC
 ;   ?             a short help: one line
 ;
@@ -188,9 +186,11 @@ start:  tsx                     ; X returns to BASIC from here
         jmp loop
 
 ; ---------------------------------------------------------------------------
-; The loop: a prompt, a line, a command
+; The loop: a prompt, a line, a command. JMP LOOP from any depth is the way
+; out of a command: the stack starts anew here
 
-loop:
+loop:   ldx sp_save
+        txs
 .ifdef BATCH
         jsr bt_step             ; a batch running: its next line, shown
         bcs :+
@@ -251,66 +251,41 @@ cmd_line:                       ; (NAME /?: HELP NAME, from tmpl_q)
         jmp loop
 :
 .endif
-.ifdef BATCH
-        jsr bt_cmd              ; . NAME, EXECUTE NAME: a batch file
-.endif
-.ifdef AMON
-        cmp #'^'                ; ^NAME ARGS (RUN): the program, never a
-        bne :+                  ;  command of the same name
-        iny
-        jsr skip_sp
-        jmp cmd_run
-:
-.endif
-        cmp #'$'
-        bne :+
-.ifdef AMON
-        jsr dir_pip             ; with a switch: pip's listing
-        bcc @dsw
-        jmp cmd_run
-@dsw:
-.endif
-        jsr cmd_dir
+        jsr exec
         jmp loop
-:       cmp #'@'
-        bne :+
-        iny
-        jsr cmd_drive
-        jmp loop
-:       cmp #'#'
-        bne :+
-        iny
-        jsr cmd_unit
-        jmp loop
-:       cmp #'?'
-        bne :+
+
+; exec: A the command's first character, at Y: one of ours (cm_ch), its
+; routine with Y at what follows it (past the spaces) and A the character
+; there; T and X only as a word alone. Anything else is a program
+exec:   ldx #CM_N-1
+@f:     cmp cm_ch,x
+        beq @is
+        dex
+        bpl @f
+@run:   jmp cmd_run
+@is:    cpx #CM_WORDS
+        bcs @go
+        lda line+1,y
+        beq @go
+        cmp #' '
+        bne @run
+@go:    iny
+        lda cm_hi,x
+        pha
+        lda cm_lo,x
+        pha
+        jmp skip_sp             ; (its RTS goes to the routine)
+
+; cmd_help: "?": the help line (CLI: then the defined commands' names)
+cmd_help:
         lda #<txt_help
         ldy #>txt_help
+.ifdef AMON
         jsr puts
-.ifdef AMON
-        jsr list_names
+        jmp list_names
+.else
+        jmp puts
 .endif
-        jmp loop
-:
-.ifdef AMON
-        cmp #'T'
-        bne :++
-        lda line+1,y
-        beq :+
-        cmp #' '
-        bne :++
-:       iny
-        jsr cmd_type
-        jmp loop
-:       lda line,y
-.endif
-        cmp #'X'
-        bne :+
-        lda line+1,y
-        beq cmd_exit
-        cmp #' '
-        beq cmd_exit
-:       jmp cmd_run
 
 cmd_exit:
         jsr prefs_colours       ; the system's colours (KEEP's, if there)
@@ -368,21 +343,43 @@ again:  sty num
 skip_prompt:
         ldy #0
         jsr skip_sp
-        tya
-        tax
-:       lda line,x
-        cmp #'0'
-        bcc :+
-        cmp #'9'+1
-        bcs :+
-        inx
-        bne :-
-:       cmp #'>'
+        sty num+1
+        jsr number
+        lda line,y
+        cmp #'>'
         bne :+
-        inx
-        txa
-        tay
-:       rts
+        iny
+        rts
+:       ldy num+1
+        rts
+
+; number: the decimal number at Y in the line: num, Y past it; carry set
+; when it is no drive's (8-30), or none at all
+number: lda #0
+@l:     sta num
+        lda line,y
+        sec
+        sbc #'0'
+        cmp #10
+        bcs @e
+        iny
+        sta digit
+        lda num
+        cmp #4                  ; (40 and more: $FF, and stays so)
+        bcs @big
+        asl a
+        asl a
+        adc num
+        asl a
+        adc digit
+        bcc @l
+@big:   lda #$FF
+        bne @l
+@e:     lda num
+        sec
+        sbc #8
+        cmp #31-8
+        rts
 
 ; skip_sp: Y past any spaces in the line
 skip_sp:
@@ -392,6 +389,38 @@ skip_sp:
         iny
         bne :-
 :       rts
+
+; The one idea of a word, for all that cuts up the line. w_first at a
+; command word, w_arg at an argument, then w_ch once for each character:
+; A the character at Y, Z set at the word's end: the line's end, a space,
+; and for a command word an option's "/" (INFO/F). In quotes nothing ends
+; it ("MY FILE", "A/B"), and a word that begins with "/" is a path.
+; wq: bit 7 in quotes, bit 6 a "/" is part of the word
+w_first:
+        lda line,y
+        cmp #'/'
+        beq w_arg
+        lda #0
+        .byte $2C               ; (BIT: the next skipped)
+w_arg:  lda #$40
+        sta wq
+        rts
+w_ch:   lda line,y
+        cmp #'"'
+        bne :+
+        lda wq
+        eor #$80
+        sta wq
+        lda #'"'
+:       bit wq
+        bmi :+
+        cmp #' '
+        beq @r
+        bvs :+
+        cmp #'/'
+        beq @r
+:       cmp #0
+@r:     rts
 
 ; Running a program: the command line into BUF as "NAME ARGS", the name's
 ; length to the launcher and COUNT, then the launcher's l_run
@@ -412,34 +441,14 @@ cmd_run:
         ldx #3
 :
 .endif
-        lda line,y
-        cmp #'"'
-        bne @plain
-        iny
-@q:     lda line,y              ; "NAME": up to the closing quote
+        jsr w_first             ; NAME, or "NAME"
+@c:     jsr w_ch
         beq @named
         iny
         cmp #'"'
-        beq @named
+        beq @c
         sta BUF,x
         inx
-        bne @q
-@plain: lda line,y              ; NAME: up to a space, or an option's "/"
-        cmp #'/'                ;  (INFO/F), but a path ("/" first) to a space
-        beq :+
-        lda #'/'
-        .byte $2C               ; (BIT: the next skipped)
-:       lda #' '
-        sta num
-@c:     lda line,y
-        beq @named
-        cmp #' '
-        beq @named
-        cmp num
-        beq @named
-        sta BUF,x
-        inx
-        iny
         bne @c
 @named:
 .ifdef BATCH
@@ -489,8 +498,7 @@ cmd_run:
         sta k_state
         lda ldev
 .else
-:       jsr help_q              ; NAME /?: READ.R64 NAME.MD instead
-        lda drive
+:       lda drive
 .endif
         sta k_dev
 .ifdef BATCH
@@ -558,178 +566,18 @@ report: lda ended
 
 ; cmd_unit: "#N": the current drive
 cmd_unit:
-        lda #0
-        sta num
-:       lda line,y
-        sec
-        sbc #'0'
-        cmp #10
+        jsr number
         bcs :+
-        pha                     ; num = num * 10 + digit
         lda num
-        cmp #26                 ; (past 255: kept at 255, refused)
-        bcc @m
-        pla
-        lda #$FF
-        sta num
-        iny
-        bne :-
-@m:     asl
-        asl
-        adc num
-        asl
-        sta num
-        pla
-        adc num
-        sta num
-        iny
-        bne :-
-:       lda num
-        cmp #8
-        bcc @bad
-        cmp #31
-        bcs @bad
         sta drive
-.ifndef AMON
-        jmp unit_kind           ; (imon: DRIVE 9: 1541)
-.else
         rts
-.endif
-@bad:   lda #<txt_unit
+:       lda #<txt_unit
         ldy #>txt_unit
         jmp puts
 
-.ifndef AMON
-; unit_kind: "DRIVE 9: 1541": the two bytes at $E5C5 in its DOS's ROM, as
-; xdos64's built-in driver asks them (dv_chg): "54" a 1541, "57" a 1570 or
-; 1571; anything else (a 1581, sd2iec, the Ultimate's IEC drive): OTHER
-unit_kind:
-        jsr there
-        bcs @no
-        lda #<txt_dkind
-        ldy #>txt_dkind
-        jsr puts
-        ldx drive
-        lda #0
-        jsr LINPRT
-        lda #':'
-        jsr CHROUT
-        lda #' '
-        jsr CHROUT
-        lda #NMR
-        ldx #<mr_kind
-        ldy #>mr_kind
-        jsr SETNAM
-        lda #15
-        ldx drive
-        tay
-        jsr SETLFS
-        jsr OPEN
-        ldx #15
-        jsr CHKIN
-        jsr CHRIN
-        sta num
-        jsr CHRIN
-        sta num+1
-        jsr CLRCHN
-        lda #15
-        jsr CLOSE
-        lda num                 ; "5" and "4" or "7": 15n1
-        cmp #'5'
-        bne @oth
-        lda num+1
-        cmp #'4'
-        beq :+
-        cmp #'7'
-        bne @oth
-:       sta txt_15n1+2
-        lda #<txt_15n1
-        ldy #>txt_15n1
-        jmp puts
-@oth:   lda #<txt_other
-        ldy #>txt_other
-        jmp puts
-@no:    lda #<txt_nodrv
-        ldy #>txt_nodrv
-        jmp puts
-
-; help_q: the arguments "/?" alone: the line becomes READ.R64 NAME.MD
-; (NAME up to a "."), run instead, as CLI's HELP does
-help_q: ldy COUNT
-:       lda BUF,y
-        iny
-        cmp #' '
-        beq :-
-        cmp #'/'
-        bne @r
-        lda BUF,y
-        cmp #'?'
-        bne @r
-        lda BUF+1,y
-        bne @r
-        ldx #$FF                ; READ.R64, a space
-:       inx
-        lda txt_read,x
-        sta line,x
-        bne :-
-        ldy #0                  ; the name, to a "."
-:       lda BUF,y
-        cmp #'.'
-        beq :+
-        sta line,x
-        inx
-        iny
-        cpy k_len
-        bcc :-
-:       ldy #$FF                ; ".MD" and its 0
-:       iny
-        lda txt_md,y
-        sta line,x
-        inx
-        cmp #0
-        bne :-
-        pla                     ; (run instead: the new line)
-        pla
-        ldy #0
-        jmp cmd_run
-@r:     rts
-.endif
-
 ; cmd_drive: "@ CMD": send the command (if any), show the status
 cmd_drive:
-        jsr skip_sp
-        sty num                 ; where the command starts
-.ifdef AMON
-        tya                     ; (its quotes out: DELETE "MY FILE")
-        tax
-:       lda line,y
-        iny
-        cmp #'"'
-        beq :-
-        sta line,x
-        inx
-        cmp #0
-        bne :-
-        ldy num
-.endif
-        ldx #0                  ; its length: up to the $00
-:       lda line,y
-        beq :+
-        iny
-        inx
-        bne :-
-:       txa
-        pha
-        lda num
-        clc
-        adc #<line
-        tax
-        lda #>line
-        adc #0
-        tay
-        pla
-        jsr SETNAM
-        jmp open15
+        jsr rest_name           ; (on into open15)
 
 open15: jsr there
         bcs @fail
@@ -778,6 +626,34 @@ open15: jsr there
 @end:   jsr CLRCHN
         lda #15
         jmp CLOSE
+
+; rest_name: the rest of the line, from Y, as a file name (SETNAM), CLI
+; without its quotes (DELETE "MY FILE"); Z set when it is empty
+rest_name:
+.ifdef AMON
+        jsr unquote
+.endif
+        sty num
+:       lda line,y
+        beq :+
+        iny
+        bne :-
+:       tya
+        sec
+        sbc num
+        pha
+        lda num
+        clc
+        adc #<line
+        tax
+        lda #>line
+        adc #0
+        tay
+        pla
+        pha
+        jsr SETNAM
+        pla
+        rts
 
 ; there: carry set when the current drive does not answer (the KERNAL
 ; would wait for it for ever when talked to)
@@ -834,7 +710,10 @@ bus_fast:
 ; LISTEN.
 cmd_dir:
 .ifdef AMON
-        jsr dir_name            ; "$", or "$:PATTERN"
+        jsr dir_pip             ; with a switch: pip's listing
+        bcc :+
+        jmp cmd_run
+:       jsr dir_name            ; "$", or "$:PATTERN"
 .endif
         lda #0
         sta STATUS
@@ -954,15 +833,37 @@ txt_help:
 .elseif .defined(AMON)
         .byte "HELP: COMMAND OR $ @ # T ! X ?", KEY_RETURN, 0
 .else
-        .byte "NAME ARGS, NAME /?, $, @CMD, #N, X, ?", KEY_RETURN, 0
-txt_dkind:  .byte "DRIVE ", 0
-txt_other:  .byte "OTHER", KEY_RETURN, 0
-txt_read:   .byte "READ.R64 ", 0
-txt_md:     .byte ".MD", 0
-txt_15n1:   .byte "15X1", KEY_RETURN, 0
-mr_kind:    .byte "M-R", $C5, $E5, 2
-NMR = * - mr_kind
+        .byte "NAME ARGS, $, @CMD, #N, X, ?", KEY_RETURN, 0
 .endif
+; Our own commands (exec): the character, its routine. The first
+; CM_WORDS are letters, commands only as a word alone
+.macro cm_table what
+        .byte what(cmd_exit-1)
+.ifdef AMON
+        .byte what(cmd_type-1)
+.endif
+        .byte what(cmd_dir-1), what(cmd_drive-1), what(cmd_unit-1)
+        .byte what(cmd_help-1)
+.ifdef AMON
+        .byte what(cmd_run-1)
+.endif
+.ifdef BATCH
+        .byte what(bt_cmd-1)
+.endif
+.endmacro
+.ifdef AMON
+cm_ch:  .byte "XT$@#?^"
+CM_WORDS = 2
+.else
+cm_ch:  .byte "X$@#?"
+CM_WORDS = 1
+.endif
+.ifdef BATCH
+        .byte "."
+.endif
+CM_N = * - cm_ch
+cm_lo:  cm_table .lobyte
+cm_hi:  cm_table .hibyte
 txt_ready:  .byte "-- END", KEY_RETURN, 0
 txt_err:    .byte "-- ERROR ", 0
 txt_noload: .byte "-- NOT LOADED: ", 0
@@ -976,6 +877,9 @@ txt_noprev: .byte "?NO PREVIOUS", KEY_RETURN, 0
 .endif
 
         .segment "CODE"
+.ifdef AMON
+MORE_FILE = 1                   ; (T: from a file)
+.endif
         .include "more.inc"
 .if .defined(AMON) .and .defined(C128)
         .include "go64.inc"
@@ -991,10 +895,14 @@ ended:    .res 1
 bus_v:    .res 1                ; (bus_slow: the speed found)
 .endif
 num:      .res 2
+digit:    .res 1                ; (number)
+wq:       .res 1                ; (w_ch: in quotes, a path)
 line:     .res LINE_MAX+1
 .ifdef AMON
 exp:      .res LINE_MAX+1       ; the line a defined command makes
-tmpl:     .res LINE_MAX+1       ; its definition
+.ifdef C128
+tmpl:     .res LINE_MAX+1       ; (help128.inc)
+.endif
 .endif
 .ifdef HIST                     ; the previous line, for "!": CLI's is in
         .segment "DATA"         ;  its file, so kept with it in the REU

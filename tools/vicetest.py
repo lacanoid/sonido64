@@ -321,7 +321,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
         n = 0
         for _ in range(200):
             wait(0.15)
-            n = n + 1 if mem(0xC6, 1)[0] == 0 and mem(0xCC, 1)[0] == 0 else 0
+            # (the keys waiting, the cursor on: NDX, BLNSW; a C128's NDX, BLNON at $D0, $0A27)
+            kb, bl = (0xD0, 0x0A27) if x64.endswith('x128') else (0xC6, 0xCC)
+            n = n + 1 if mem(kb, 1)[0] == 0 and mem(bl, 1)[0] == 0 else 0
             if n == 3: break
         else: print('NOT IDLE')
     elif op == 'regs':

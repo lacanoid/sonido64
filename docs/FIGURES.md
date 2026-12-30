@@ -226,7 +226,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 145 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
 | 146 | Memory the shell keeps | Where, What | 4 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 147 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
-| 148 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
+| 148 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
 | 149 | CLI | CLI's own, more than imon's, What | 11 | [CLI](CLI.md#cli) |
 | 150 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 151 | Commands | Command, What | 23 | [CLI](CLI.md#commands) |

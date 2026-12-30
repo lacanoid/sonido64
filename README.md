@@ -141,6 +141,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 - PREFS: a page ASSIGNS
 - Fixed: CLI and CLI128: `RENAME "MY FILE" NEW`, `DELETE "MY FILE"`, `CD` with quotes: a name with spaces was cut at the space, or its quotes sent to the drive
+- A new parser in CLI, CLI128 and imon
+- Fixed: `TYPE` in CLI lost letters (since 0.64): its look for a key read the file
 - CLI, CLI128 and imon: `INFO/F`
 - CLI: `RUN NAME ARGS`
 - Bench knows 38 programs

@@ -13,8 +13,8 @@ Bytes in the file (with the 2-byte load address); blocks on a 1541 (254 bytes ea
 | BENCH | 21160 | 84 | Minibench, the Ultimate library from xdos64 |
 | MB64 | 17236 | 68 | Minibench in the ROM font, the library from xdos64 |
 | KLING | 23469 | 93 | the effect editor |
-| IMON | 2105 | 9 | the command-line shell |
-| AMON | 9281 | 37 | CLI: imon with defined commands, and xdos64's REU part |
+| IMON | 1865 | 8 | the command-line shell |
+| AMON | 9031 | 36 | CLI: imon with defined commands, and xdos64's REU part |
 | CHOOSE | 6173 | 25 | the file chooser command |
 | INFO | 8063 | 32 | the system report |
 | ALARMCLOCK | 11287 | 45 | ALARM CLOCK: a clock, an alarm, a stopwatch and a timer |
@@ -78,12 +78,13 @@ By file (bytes in the program file):
 | common/there.inc | 59 | 59 | 59 | 59 | 59 |  |
 | LAUNCH (the launcher, copied away) | 186 | 186 | 186 | 186 | 186 | 208 |
 | the font | 2048 | 2048 |  |  |  |  |
-| other | 23 | 23 | 23 | 24 | 24 |  |
-| imon/amon.inc |  |  |  | 3040 |  |  |
+| other | 23 | 23 | 23 |  | 24 |  |
 | xdosemb.bin |  |  |  | 2803 |  |  |
-| imon/imon.s |  |  |  | 1618 | 1317 |  |
-| build/amon_info.inc |  |  |  | 521 |  |  |
+| imon/amon.inc |  |  |  | 2792 |  |  |
+| imon/imon.s |  |  |  | 1582 | 1077 |  |
+| build/amon_info.inc |  |  |  | 539 |  |  |
 | common/args.inc |  |  |  | 195 |  |  |
+| common/more.inc |  |  |  | 40 |  |  |
 | xdos/xdos64.s |  |  |  |  |  | 12420 |
 | common/clip.inc |  |  |  |  |  | 951 |
 | apps/kling/sound.s |  |  |  |  |  | 476 |
@@ -91,8 +92,8 @@ By file (bytes in the program file):
 | data/tables/ui.s |  |  |  |  |  | 240 |
 | common/machine.inc |  |  |  |  |  | 185 |
 | common/decimal.inc |  |  |  |  |  | 100 |
-| **in the file** | 26847 | 26253 | 22329 | 9424 | 2103 | 15974 |
-| BSS | 8897 | 8471 | 8471 | 402 | 103 | 79 |
+| **in the file** | 26847 | 26253 | 22329 | 9174 | 1863 | 15974 |
+| BSS | 8897 | 8471 | 8471 | 314 | 105 | 79 |
 
 ## Minibench's build options
 

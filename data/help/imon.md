@@ -4,10 +4,10 @@ The small shell: what [CLI](CLI.MD) does without the defined commands.
 
 - `NAME ARGS` the program run, with its arguments
 - `"NAME" ARGS` for a name with spaces
-- `NAME /?` its help page, `NAME.MD`, in READ (as CLI's `HELP NAME`)
+- `NAME/F` as `NAME /F`
 - `$` the directory
 - `@` the drive's status, `@CMD` a command
-- `#9` drive 9 is the current one, and its kind (`DRIVE 9: 1541`)
+- `#9` drive 9 is the current one
 - `X` back to BASIC
 - `?` the help line
 
