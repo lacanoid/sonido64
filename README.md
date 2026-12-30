@@ -154,6 +154,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Installing and starting**
 
+- ALARM CLOCK, CALC and BALLS are in `APPS`
 - Few files loose in the install folder
 - One `.cfg` for the Ultimate
 - One folder:  INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` (INSTALL.md)

@@ -7,7 +7,7 @@
 ; C= + B or C= + @, or a click on the @ in the title bar's top right
 ; corner, loads
 ; FBLINE (cmds/fbline.s, one copy on the disk for all programs) from the
-; drive the program came from, at FB_MOD-$CBFF (EDITOR): what is there is
+; drive the program came from (the folder ACCS, else the current one), at FB_MOD-$CBFF (EDITOR): what is there is
 ; kept in the RAM under the I/O meanwhile (FB_KEEP.., swapped with
 ; interrupts off, twice about 70 ms) and put back. A program with this
 ; file carries `#E` in its letters (it writes EDITOR): SCREEN parks for it
@@ -62,7 +62,6 @@ FB_KEEP  = $D000                ; what was there, meanwhile (FB_KEEP +
                                 ;  load left its code there for good
 FB_RAM   = $34                  ; (R6510: all RAM, for the swap)
 FB_ROW   = SCREEN + 24*40       ; the status line
-FB_CROW  = $D800 + 24*40        ;  its colours
 FB_LF    = 13
 
 ; X = the drive, from the parameters: not app_drv, which in a program with
@@ -110,7 +109,7 @@ fb_key: cmp #FB_KEY
         cmp #FB_COL
         bne @no
         pla
-        jmp @go
+        bcs @go                 ; (always: the cmp)
 @no:    pla
 .endif
         cmp #0
@@ -137,18 +136,24 @@ fb_op2: sta fb_par+2
         sta mk_on               ;  turns them on again)
 .endif
         jsr fb_swap             ; EDITOR kept
-        lda #6                  ; LOAD"FBLINE",drive,1
-        ldx #<fb_t_mod
+        lda #fb_t_mod_n         ; LOAD"/ACCS/:FBLINE",drive,1: installed in
+        ldx #<fb_t_mod          ;  a folder (a plain disk skips to the ":")
         ldy #>fb_t_mod
-        jsr SETNAM
+@load:  jsr SETNAM
         fb_ldx                  ; (its drive)
         lda #FB_LF
         ldy #1
         jsr SETLFS
         lda #0
         jsr LOAD
-        bcs @nomod
-        lda #<fb_par
+        bcc @there
+        lda #6                  ; not there: the name alone, once
+        cmp FNLEN
+        beq @nomod
+        ldx #<fb_t_name
+        ldy #>fb_t_name
+        bne @load               ; (always)
+@there: lda #<fb_par
         ldx #>fb_par
         jsr FB_MOD              ; typed, the record made, sent or saved
         jmp @put
@@ -173,10 +178,6 @@ fb_op2: sta fb_par+2
         ldx #39                 ; the status line kept at FB_MOD (free
 :       lda FB_ROW,x            ;  meanwhile), the message
         sta FB_MOD,x
-        lda FB_CROW,x
-        sta FB_MOD+40,x
-        lda #COL_EDIT
-        sta FB_CROW,x
         lda #FB_SPACE
         cpx #fb_t_nomod_n
         bcs :+
@@ -196,8 +197,6 @@ fb_op2: sta fb_par+2
 :       ldx #39                 ; the status line back
 :       lda FB_MOD,x
         sta FB_ROW,x
-        lda FB_MOD+40,x
-        sta FB_CROW,x
         dex
         bpl :-
 .ifdef FB_TEXT
@@ -248,7 +247,9 @@ fb_t_nomod: .repeat .strlen("NO FBLINE"), i     ; (as screen codes, $80 +)
               .byte (.strat("NO FBLINE", i) & $3F) | $80
             .endrepeat
 fb_t_nomod_n = * - fb_t_nomod
-fb_t_mod:   .byte "FBLINE"
+fb_t_mod:   .byte "/ACCS/:"
+fb_t_name:  .byte "FBLINE"
+fb_t_mod_n = * - fb_t_mod
 fb_t_id:    .byte FB_ID, 0
 fb_par:     .word fb_t_id       ; FBLINE's parameters: the program, the
             .byte 0             ;  drive (fb_open sets it), the field's

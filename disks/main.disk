@@ -72,16 +72,17 @@ include system.group
 # desk accessories in ACCS, the C128's shells in C128
 place apps installer.r64 kling.r64 midiplay.r64 klang.r64 orgel.r64 harmonix.r64
 place apps drum.r64 languages.r64 txed64.r64 read.r64 diskutil.r64 netutil.r64
-place accs getinfo prefs.r64 sysinfo.r64 tasks.r64
+place apps alarmclock.r64 calc.r64 balls
+place accs fbline getinfo prefs.r64 sysinfo.r64 tasks.r64
 gone harmonic.r64
 # (0.86, the user: "move all files to subdirectories except disk images and
 # those important ones that really need to stay"; "leave ... readme, desk, few
 # nice things"): SYSTEM what programs load by name (common/home.inc); loose
-# README, DESK, CARDS, a song, a demo; IMON (a shell) and FBLINE (test builds)
-# are loaded by their name alone
+# README, DESK, CARDS, a song; IMON (a shell) is loaded by its name alone.
+# FBLINE (test builds): common/feedback.inc looks in ACCS
 place system run64 xdos64 ubench bench mb64 cli choose cli.app gm.in64
 place system alarms.sn64 -apps -desk -icons
 place sounds ui.sn64
 place c128 cli128 prefs128 imon128
-install install.inf,s -apps!,-desk!,-icons!,alarms.sn64!,readme.txt,tour.mid,balls,imon texts=docs help~ music sounds math=docs lessons=docs~ patches=libs~ bin=c~ tools=accs~ demos=apps~
+install install.inf,s -apps!,-desk!,-icons!,alarms.sn64!,readme.txt,tour.mid,imon texts=docs help~ music sounds math=docs lessons=docs~ patches=libs~ bin=c~ tools=accs~ demos=apps~
 folder

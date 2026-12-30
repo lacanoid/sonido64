@@ -22,7 +22,7 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 | – | SYSTEM | what a start needs: Bench, CLI, XDOS64, the settings; found by name, no short name | built |
 | `C:` | C | commands: INFO, PIP, DUP ... | built |
 | `APP:` | APPS | programs: KLING, ORGEL, MIDIPLAY, READ, DISKUTIL, and the demos ("demos are just apps") | built |
-| `ACC:` | ACCS | desk accessories, small ones beside the work: GETINFO, PREFS, SYSINFO, TASKS, CALC, ALARMCLOCK ... ([ACCESSORIES.md](ACCESSORIES.md): later over the program that runs) | built |
+| `ACC:` | ACCS | desk accessories, small ones beside the work: GETINFO, PREFS, SYSINFO, TASKS, KEYCAPS ... ([ACCESSORIES.md](ACCESSORIES.md): later over the program that runs) | built |
 | `MAN:` | HELP | help pages (the manual) | built |
 | `LIB:` | LIBS | parts for programs: patches; later symbol tables, libraries | built |
 
@@ -100,7 +100,7 @@ Cost, estimated: 250-350 bytes each. CHOOSE has about 2.5 KB left below its limi
 
 ## Who knows the short names today
 
-- **CLI**, for running a program: `APP:BALLS`, `ACC:CALC.R64`. CLI, Bench and DESK also look through `C:`, `ACC:`, `APP:` for a bare name.
+- **CLI**, for running a program: `APP:BALLS`, `ACC:PREFS.R64`. CLI, Bench and DESK also look through `C:`, `ACC:`, `APP:` for a bare name.
 - **The languages** with files through run64's file calls: FORTRAN's and COBOL's LOAD and SAVE.
 - **Not yet**: CLI's listing (`$MUS:`), PIP, the file chooser, Bench. That is the next step below; until then a place is a rule for where files are, more than a word to type.
 

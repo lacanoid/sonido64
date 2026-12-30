@@ -13,7 +13,7 @@
 <polyline points="210.0,90.0 240.0,90.0 240.0,76.0 255.0,76.0" fill="none" stroke="#352879" stroke-width="1.4"/>
 <rect x="255.0" y="104.0" width="128.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
 <text x="319.0" y="124.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">ACCS</text>
-<text x="393.0" y="125.0" font-size="12" text-anchor="start" fill="#444">ACC:  PREFS, CALC ...</text>
+<text x="393.0" y="125.0" font-size="12" text-anchor="start" fill="#444">ACC:  PREFS, SYSINFO ...</text>
 <polyline points="210.0,90.0 240.0,90.0 240.0,120.0 255.0,120.0" fill="none" stroke="#352879" stroke-width="1.4"/>
 <rect x="255.0" y="148.0" width="128.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
 <text x="319.0" y="168.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">APPS</text>

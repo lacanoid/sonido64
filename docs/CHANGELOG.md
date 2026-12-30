@@ -35,7 +35,8 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Installing and starting
 
-- **Few files loose in the install folder** (the user): what programs load by name is in `SYSTEM`, with the settings; README, DESK, CARDS, a song and a demo stay to look at, beside the folders and the disk images. `make u64-install` moves your settings along ([INSTALL.md](INSTALL.md#the-folders)).
+- **ALARM CLOCK, CALC and BALLS are in `APPS`** (the user), the feedback line's FBLINE (test builds) in `ACCS`: programs look for it there, then beside themselves.
+- **Few files loose in the install folder** (the user): what programs load by name is in `SYSTEM`, with the settings; README, DESK, CARDS and a song stay to look at, beside the folders and the disk images. `make u64-install` moves your settings along ([INSTALL.md](INSTALL.md#the-folders)).
 - **One `.cfg` for the Ultimate**, `run64.cfg` (the user), instead of one a disk: REU, 8 SIDs (24 voices), mouse, command interface; the menu applies it when RUN64 is run in its folder. RUN64 starts from there too now ([DEVICES.md](DEVICES.md#the-u64s-cfg)).
 - **One folder** (the user): INSTALLER puts run64 into `RUN64`, beside the disk images, instead of `SYS64` ([INSTALL.md](INSTALL.md#beside-the-images)).
 - **INSTALLER finds the image of the disk it was started from** (the user) on its second page, and says so: `FAST:` and its path; the source list offers it too, and RETURN on the Ultimate's own drive there opens its folder.

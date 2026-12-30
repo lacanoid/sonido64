@@ -1030,7 +1030,7 @@ def installed_folders():
     d.box(20, 60, 190, 60, ['RUN64', 'the home folder'], 'note')
     d.text(115, 142, 'README, DESK, a few more,', 'middle', 12, color='#555')
     d.text(115, 158, 'run64.cfg, the disk images', 'middle', 12, color='#555')
-    rows = [('C', 'C:  commands: INFO, PIP ...', 'sel'), ('ACCS', 'ACC:  PREFS, CALC ...', 'sel'),
+    rows = [('C', 'C:  commands: INFO, PIP ...', 'sel'), ('ACCS', 'ACC:  PREFS, SYSINFO ...', 'sel'),
             ('APPS', 'APP:  KLING, BALLS ...', 'sel'),
             ('MUSIC, SOUNDS', 'MUS: SND:  songs, sounds', 'free'), ('DOCS, HELP', 'DOC: MAN:  texts, help', 'free'), ('LIBS', 'LIB:  names and parts', 'free'), ('SYSTEM', 'Bench, CLI, XDOS64, settings', 'sel')]
     for i, (n, t, f) in enumerate(rows):

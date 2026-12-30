@@ -146,8 +146,8 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 | Name | Folder | Has | On the disk |
 | --- | --- | --- | --- |
 | `C:` | C | the commands: INFO, PIP, DUP ... | BIN |
-| `APP:` | APPS | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, TXED64, READ, DISKUTIL, NETUTIL, LANGUAGES, INSTALLER; the demos (the user: "demos are just apps") | loose, TOOLS, DEMOS |
-| `ACC:` | ACCS | desk accessories: GETINFO, PREFS, SYSINFO, TASKS, CALC, ALARMCLOCK, KEYCAPS, PALETTE | TOOLS, loose |
+| `APP:` | APPS | KLING, MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM, TXED64, READ, DISKUTIL, NETUTIL, LANGUAGES, INSTALLER, CALC, ALARMCLOCK; the demos (the user: "demos are just apps") | loose, TOOLS, DEMOS |
+| `ACC:` | ACCS | desk accessories: GETINFO, PREFS, SYSINFO, TASKS, KEYCAPS, PALETTE; in test builds FBLINE | TOOLS, loose |
 | `DOC:` | DOCS | the texts, CALC's sheets, the lessons' list | TEXTS, MATH, LESSONS |
 | `MAN:` | HELP | the help pages | HELP |
 | `MUS:` | MUSIC | songs | MUSIC |
@@ -157,7 +157,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 
 **`SYSTEM`** (0.86; the user: "move all files to subdirectories except disk images and those important ones that really need to stay"): what programs load by its name: RUN64 itself, UBENCH, BENCH, MB64, CLI, XDOS64, CHOOSE, CLI.APP, `GM.IN64`, `ALARMS.SN64`, `-APPS`, `-DESK`, `-ICONS`, `INSTALL.INF`, and Bench's settings, `MB64.CFG`. `hm_name` and `hm_pre` (`common/home.inc`) put `SYSTEM/` into such a name; it is a folder, not an assign (`SYS:` is home).
 
-**Loose in home**, so it is quick to read and nice to look around in: README.TXT, DESK, CARDS, a song (TOUR.MID), a demo (BALLS), RUN64 (a starter: from the Ultimate's menu, or `LOAD"RUN64",10` in the folder), IMON and in test builds FBLINE (found by their name alone), the disk images and `run64.cfg`.
+**Loose in home**, so it is quick to read and nice to look around in: README.TXT, DESK, CARDS, a song (TOUR.MID), RUN64 (a starter: from the Ultimate's menu, or `LOAD"RUN64",10` in the folder), IMON (found by its name alone), the disk images and `run64.cfg`.
 
 - **The disks keep their look**; the manifest's `install` line (`bin=c~`) and its `place` lines say where a file goes ([BUILD.md](BUILD.md)).
 - **Over an older run64** the files that moved are scratched in home. The old folders (TEXTS, MATH, TOOLS ...) stay, as they may hold files of yours: delete them by hand.

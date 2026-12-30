@@ -6,7 +6,7 @@ A development aid (2026-12-12; the user: "build feedback/bug reporting into the 
 
 - **C= + B** or **C= + @** (GETIN's $BF and $A4, used by no app's main loop: CHECKLIST takes $A4 as `_` only while typing), or **a click on the `@`** in the title bar's top right corner (column 39, in the key colour; `CH_FEEDBACK`, [GLYPHS.md](GLYPHS.md)): the five lowest rows (20-24) become a field to type in, `@` and the text, `FBLINE 0.02 RETURN SENDS STOP CANCELS` while it is empty.
 - Up to 198 characters (space to `_`, PETSCII $20-$5F), running on over the five rows; edited at the cursor as any line ([GUI.md](GUI.md#typing-text), `common/lineed.inc`): DEL, INST, CRSR left/right, CRSR up/down a row, HOME, CLR (INST, CLR and CRSR up/down since FBLINE 0.02); a click does not move the cursor (FBLINE does not know the app's pointer). **RETURN sends**; **RUN/STOP** cancels, and so does RETURN on an empty field or one of only spaces: nothing is sent.
-- Then `SENT` (to the Ultimate), `SAVED` (on the drive), `NOT SAVED:` and the drive's words, or `NO FBLINE` (FBLINE not on the drive), on the status line for 2 seconds or until a key; then the rows are back as they were.
+- Then `SENT` (to the Ultimate), `SAVED` (on the drive), `NOT SAVED:` and the drive's words, or `NO FBLINE` (FBLINE not in `ACCS` in the current folder, nor in that folder itself: a program started in another folder does not find it), on the status line for 2 seconds or until a key; then the rows are back as they were.
 - The app's interrupt goes on meanwhile (music in KLING, MIDIPLAY, KLANG: its IRQ calls SCNKEY, the line reads GETIN); the app itself waits.
 
 ## One-click records
