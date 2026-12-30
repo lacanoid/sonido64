@@ -140,12 +140,12 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - Any program can be a disk's shell
 - Fixed: Bench's bottom line wrote `FILESXDOS` for a long count of files: `FILES` is left out when no space is left after it
 - Bench reads a new disk's directory once
-- Bench finds programs in `C:` and `TOOL:` too
+- Bench finds programs in `C:`, `ACC:` and `APP:` too
 - The file chooser shows sizes
 - CLI: `NAME ?` ends with `MORE WITH /?`
 - MORE in CLI and CLI128
 - Several commands on a line
-- CLI finds programs in `C:` and `TOOL:`
+- CLI finds programs in `C:`, `ACC:` and `APP:`
 - ALIAS:  CLI's defined commands from the shell: shown, set (`ALIAS LS $%`), taken out, merged from another file, a whole set loaded or saved
 - From the feedback
 - DESK and CARDS as the shell at start

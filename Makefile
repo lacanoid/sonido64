@@ -467,7 +467,7 @@ $(BUILD)/fxpart.bin: $(BUILD)/fxpart.o xdos/fxpart.cfg tools/fxreloc.py
 	python3 tools/fxreloc.py $(BUILD)/fxpart1.bin $(BUILD)/fxpart2.bin $@
 
 $(XD_PRG): $(BUILD)/xdos64.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4800) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4900) -m $(BUILD)/xdos64.map -Ln $(BUILD)/xdos64.lbl -o $@ $<
 
 # its other builds (docs/XDOS.md, Builds): XDOS64O, old firmware (the
 # library whole); XDOS64S, a plain C64 (no Ultimate library, turbo,
@@ -477,7 +477,7 @@ XD_OPT_xdos64s = -D XDOS_SMALL=1
 $(BUILD)/xdos64o.o $(BUILD)/xdos64s.o: $(BUILD)/%.o: xdos/xdos64.s $(wildcard common/*.inc) src/sound.s data/tables/ui.s $(XDOS_REU_INC) $(BUILD)/fxpart.bin $(DEV_INC) | $(BUILD)
 	$(AS) -I xdos -I common -I src -I data/tables -I $(BUILD) --bin-include-dir $(BUILD) $(XD_OPT_$*) -g -o $@ -l $(BUILD)/$*.lst $<
 $(BUILD)/xdos64o.prg $(BUILD)/xdos64s.prg: $(BUILD)/%.prg: $(BUILD)/%.o xdos/xdos64.cfg $(DEV_INC)
-	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4800) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
+	$(LD) -C xdos/xdos64.cfg $(if $(filter 1,$(DEV)),-D XD_HIGH=0x4900) -m $(BUILD)/$*.map -Ln $(BUILD)/$*.lbl -o $@ $<
 
 # xdosemb.bin: xdos64's REU part alone (XDOS_EMBED), run at $4000; CLI
 # carries it and puts it when xdos64 is not there

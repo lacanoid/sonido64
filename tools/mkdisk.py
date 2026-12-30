@@ -129,8 +129,8 @@ class Disk:
         text = f"RUN64 {self.vars.get('RELEASE', '')},{total},{len(out)}\r" + ''.join(
             l + '\r' for l in gone + [l for _, l in out])
         path = os.path.join(self.build, name.split(',')[0].lower())
-        if len(text) >= 0x1100:
-            fail(where, f'{path}: {len(text)} bytes: INSTALLER has room for 4351')
+        if len(text) >= 0x1200:
+            fail(where, f'{path}: {len(text)} bytes: INSTALLER has room for 4607')
         open(path, 'wb').write(text.encode('ascii'))
         self.args += ['-write', path, name]
 

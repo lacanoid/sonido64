@@ -1025,28 +1025,28 @@ def language_parts():
 
 @diagram
 def installed_folders():
-    d = D(820, 430)
+    d = D(820, 386)
     d.text(20, 24, 'An installed run64, and where a typed name is looked for', 'start', 15, True)
     d.box(20, 60, 190, 60, ['RUN64', 'the home folder'], 'note')
     d.text(115, 142, 'BOOT64, UBENCH, CLI,', 'middle', 12, color='#555')
     d.text(115, 158, 'XDOS64, the disk images', 'middle', 12, color='#555')
-    rows = [('C', 'commands: INFO, PIP, DUP ...', 'sel'), ('TOOL', 'tools for the system', 'sel'),
-            ('APPS', 'KLING, MIDIPLAY, READ ...', 'sel'), ('DEMOS', 'BALLS, LISSAJOUS ...', 'sel'),
-            ('MUS, SND', 'songs, sounds', 'free'), ('DOCS, MAN', 'texts, help', 'free'), ('LIBS', 'names and parts', 'free')]
+    rows = [('C', 'C:  commands: INFO, PIP ...', 'sel'), ('ACCS', 'ACC:  PREFS, CALC ...', 'sel'),
+            ('APPS', 'APP:  KLING, BALLS ...', 'sel'),
+            ('MUSIC, SOUNDS', 'MUS: SND:  songs, sounds', 'free'), ('DOCS, HELP', 'DOC: MAN:  texts, help', 'free'), ('LIBS', 'LIB:  names and parts', 'free')]
     for i, (n, t, f) in enumerate(rows):
         y = 60 + i * 44
-        d.box(270, y, 100, 32, n, f)
-        d.text(382, y + 21, t, 'start', 12, color='#444')
-        d.line([(210, 90), (240, 90), (240, y + 16), (270, y + 16)], arrow=False)
+        d.box(255, y, 128, 32, n, f)
+        d.text(393, y + 21, t, 'start', 12, color='#444')
+        d.line([(210, 90), (240, 90), (240, y + 16), (255, y + 16)], arrow=False)
     d.text(690, 52, 'you type  BALLS', 'middle', 13, True)
-    for i, (n, t) in enumerate([('C:', '1'), ('TOOL:', '2'), ('APPS', '3'), ('DEMOS', '4: found'), ('home', '5')]):
+    for i, (n, t) in enumerate([('C:', '1'), ('ACC:', '2'), ('APP:', '3: found'), ('home', '4')]):
         y = 60 + i * 44
-        d.box(620, y, 90, 32, n, 'ok' if i == 3 else 'box')
+        d.box(620, y, 90, 32, n, 'ok' if i == 2 else 'box')
         d.text(722, y + 21, t, 'start', 12, color='#444')
         if i:
             d.arrow(665, y - 12, 665, y)
-    d.text(410, 392, 'C: and TOOL: are assigns: point them at another folder, or drive, and the search follows.', 'middle', 12)
-    d.text(410, 414, 'cyan: looked through for programs', 'middle', 12, color='#555')
+    d.text(410, 348, 'The short names are assigns: point one at another folder, or drive, and the search follows.', 'middle', 12)
+    d.text(410, 370, 'cyan: looked through for programs', 'middle', 12, color='#555')
     return d
 
 

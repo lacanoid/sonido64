@@ -52,7 +52,7 @@ The other systems, in the versions most people knew:
 | run a program | `NAME` | NAME | NAME | RUN NAME (or R) | NAME | name | RUN NAME |
 | run a command file | `. NAME`, EXECUTE (CLI) | EXECUTE | SUBMIT | @FILE | NAME (.BAT) | sh file | @FILE |
 | the start-up commands | `STARTUP.BAT` (CLI) | S:Startup-Sequence | PROFILE.SUB (3) | STARTS.COM | AUTOEXEC.BAT | .profile | LOGIN.COM |
-| where commands are looked for | `C:`, `TOOL:` (CLI) | PATH | – | – | PATH | PATH= | SET COMMAND |
+| where commands are looked for | `C:`, `ACC:`, `APP:` (CLI) | PATH | – | – | PATH | PATH= | SET COMMAND |
 | define a command | `ALIAS NAME WHAT` ([COMMANDS.md](COMMANDS.md#alias)) | ALIAS | – | – | DOSKEY (macros) | alias | NAME :== "..." (a symbol) |
 | run in the background | – | RUN | – | FRUN | – | name & | SPAWN/NOWAIT |
 | a new shell | – | NEWSHELL, NEWCLI | – | – | COMMAND | sh | SPAWN |

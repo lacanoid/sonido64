@@ -1935,7 +1935,7 @@ run_q:  stx as_cli              ; (1: CLI, not the icon chosen)
         bne :+
         cmp BUF+1
         bne :+
-        lda dev                 ; //:NAME: in C:, TOOL: or home
+        lda dev                 ; //:NAME: in C:, ACC: ... or home
         jsr hm_line
 :       jsr fx_open
         jsr sys_back
@@ -2874,7 +2874,7 @@ APP_QUITFX = $7000              ; the TV off on quitting: 6 pages lent
         .include "launcher.inc"
 
 HM_LINE  = 1
-HM_FIND  = 1                    ; programs in C: and TOOL: too
+HM_FIND  = 1                    ; programs in C:, ACC:, APP: too
 HM_NAMES = 1
 HM_DEV   = drive
 FD_LDEV  = fd_dev

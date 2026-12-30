@@ -263,7 +263,8 @@ RX_SU    = RX_CLIP + CB_PAGES   ;  SULIB, the suspend's code (SU_PAGES:
 SU_PAGES = 9                    ;  docs/SUSPEND.md), run at RXW too
 RX_AS    = RX_SU + SU_PAGES     ; the assigns' table (a page; API 15)
 RX_ASC   = RX_AS + 1            ;  and their code (ASLIB, a page),
-RX_RES   = RX_ASC + 1           ; the REU's pages for them, XDOS's first
+RX_ASF   = RX_ASC + 1           ;  and home's folders' names (ASLIB3, a page),
+RX_RES   = RX_ASF + 1           ; the REU's pages for them, XDOS's first
 
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect
 ; runs, IRQs on, and returns; the screen at $0400, the colour RAM)

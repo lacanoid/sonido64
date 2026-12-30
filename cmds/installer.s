@@ -77,8 +77,8 @@ TM_ROW   = PRG_ROW+6            ; the time so far
 FMAX     = 10                   ; the folder's name (HM_MAX with its "/")
 
 INF      = $4900                ; INSTALL.INF
-INF_END  = $5A00
-FBUF     = $5A00                ; the file
+INF_END  = $5B00
+FBUF     = $5B00                ; the file
 FBUF_END = $C000                ; (a longer one in parts: more)
 CHUNK    = 4                    ; pages read or written at a time
 

@@ -120,9 +120,9 @@ MSG_LONG = 250                  ;  an error
 ; the rows: MAXR of them, three tables (each row's start, low and high,
 ; and its flags) from R_BASE; the text from TXT to TXT_END
 MAXR     = $0600                ; (a multiple of 256)
-R_BASE   = $5500                ; ($5300 before 0.14: C: and TOOL:; $5200 before 0.13: home's HELP; $5100 before 0.07: CRSR right; $4F00 before 0.05, the swap's chooser;
+R_BASE   = $5600                ; ($5500 before the short names of folders, $5300 before 0.14: C:, ACC: ...; $5200 before 0.13: home's HELP; $5100 before 0.07: CRSR right; $4F00 before 0.05, the swap's chooser;
                                 ;  $4E00 before 0.03, the wheel)
-TXT      = R_BASE + 3*MAXR      ; $6700: 25.2 KB of text
+TXT      = R_BASE + 3*MAXR      ; $6800: 25 KB of text
 TXT_END  = $CBFF                ; (the CR after the text at most here)
 
 ; a row's flags
@@ -1385,7 +1385,7 @@ cs_try: lda #0                  ; (CHOOSE has its own pointer)
 @r:     rts
 HM_LINE = 1
 HM_SURE = 1
-HM_FIND = 1                     ; (0.86: programs in C: and TOOL: too)
+HM_FIND = 1                     ; (0.86: programs in C:, ACC:, APP: too)
 FD_THERE = 1
 FD_XDHERE = 1
 FD_LDEV = fd_dev
@@ -2922,7 +2922,7 @@ hm_help:
         dex
         dey
         bne :-
-        ldy #hp_n               ; "MAN/:", the path, "//" before it
+        ldy #hp_n               ; "HELP/:", the path, "//" before it
 :       lda hp_dir-1,y
         sta fname-1,x
         dex
@@ -2942,7 +2942,7 @@ hm_help:
         inc hp_try
         clc
         rts
-hp_dir: .byte "MAN/:"
+hp_dir: .byte "HELP/:"
 hp_n = * - hp_dir
         .popseg
 

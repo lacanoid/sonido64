@@ -696,7 +696,7 @@ pg_open:
         lda HM_MARK
         cmp #HM_SET
         bne @own
-        ldx #0                  ; //RUN64/MAN/:NAME.MD
+        ldx #0                  ; //RUN64/HELP/:NAME.MD
         lda #'/'
         sta obuf
         sta obuf+1
@@ -756,7 +756,7 @@ HM_NOCODE = 1
         .include "home.inc"
 
         .segment "RODATA"
-pg_hdir: .byte "MAN/:"
+pg_hdir: .byte "HELP/:"
 PG_HDIR = * - pg_hdir
 pg_kt:  .byte " F", $87                 ; F5
         .byte "B", $14, $86             ; DEL, F3

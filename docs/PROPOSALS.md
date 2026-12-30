@@ -142,7 +142,8 @@ Default order: 3, 2, then the tracker. MIDIPLAY has 9 bytes left, so it needs ro
 
 ## 11. The system
 
-- **Images as folders**, through assigns (`APPS:` → `RUN64-MAIN.D81`): an update is then one file sent. It works on your Ultimate already; decided by your speed test.
+- **Images as folders**, through assigns (`APP:` → `RUN64-MAIN.D81`): an update is then one file sent. It works on your Ultimate already; decided by your speed test.
+- **Standard places** ([PLACES.md](PLACES.md)): the short names and folders are built; `ETC:` for settings is next.
 - **Assigns kept**: a file `ASSIGNS`, read at the start. `ASSIGN /S` writes it.
 - **Shells**: a button in Bench that starts CLI or DESK, as typing the name does.
 - **Hidden files**: names that begin with `.`, shown with one toggle beside the drives.

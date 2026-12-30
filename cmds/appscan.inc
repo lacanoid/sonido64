@@ -4,7 +4,7 @@
 ; PREFS's SCAN (cmds/prefs.s, its APPS page); docs/RESOURCES.md, Minibench's
 ; apps table
 ;
-; dir_read: the directory ("$"; run64 in a folder: C:, TOOL: and home,
+; dir_read: the directory ("$"; run64 in a folder: C:, ACC: ... and home,
 ; progfind.inc) read, its NAME.R64 files (PRG) kept
 ; (nfiles); then the drive's answer with read_status. as_build: each read
 ; to BASIC's end: its SYS line (an app), line 20 (REMX +... !... #...: its
@@ -325,7 +325,7 @@ dir_read:
         sta fd_dev
         jsr hm_ok
         bcs @flat
-@pl:    ldx fd_i                ; C:, TOOL:, APPS, DEMOS, home last: what is in more
+@pl:    ldx fd_i                ; C:, ACC:, APP:, home last: what is in more
         jsr fd_at               ;  than one is taken from the first, as
         bcs @nx                 ;  when it is run (progfind.inc)
         ldx k_len
@@ -1127,7 +1127,7 @@ HM_DEV   = drive
         .include "home.inc"     ; (run64 in a folder: -APPS there)
 FD_XDHERE = 1
 FD_LDEV  = fd_dev
-        .include "progfind.inc" ; (0.86: its apps in C:, TOOL: and there)
+        .include "progfind.inc" ; (0.86: its apps in C:, ACC: ... and there)
 
         .segment "CODE"         ; (written: the name after it)
 

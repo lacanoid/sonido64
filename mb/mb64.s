@@ -959,7 +959,7 @@ op_end: lda op_opt              ; the kind's run switch (.FOR/R): " /R"
         sta BUF,y
         jsr busy_on
         lda k_dev               ; the program's place before its name: C:,
-        jsr hm_line             ;  TOOL: or home (common/home.inc)
+        jsr hm_line             ;  ACC: ... or home (common/home.inc)
         jmp run_go
         .if MB_BOOT
         .pushseg
@@ -1599,7 +1599,7 @@ nav_name:
         .pushseg
         .segment "HICODE"
 HM_LINE  = 1
-HM_FIND  = 1                    ; (0.86: C: and TOOL: too)
+HM_FIND  = 1                    ; (0.86: C:, ACC:, APP: too)
 HM_NAMES = 1
 HM_DEV   = mb_drive
 HM_NAMECODE = 1

@@ -2233,7 +2233,7 @@ LAUNCH_ONLY = 1
         .include "launcher.inc"
         .segment "CODE"
 HM_LINE  = 1
-HM_FIND  = 1                    ; (0.86: programs in C: and TOOL: too)
+HM_FIND  = 1                    ; (0.86: programs in C:, ACC:, APP: too)
 FD_THERE = 1
 FD_XDHERE = 1
 FD_LDEV  = fd_dev

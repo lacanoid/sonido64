@@ -262,7 +262,7 @@ xdos64 0.28 (API 14): CTRL + RESTORE puts the running program whole into the REU
 - **SULIB**: the suspend and resume code, 2,302 bytes in 9 pages (2 left) at `RX_SU` (XDOS's partition's page 45, after the clip), run at $F100 as RXLIB is. `su_ask` (function 38): `SUA_LIST`, `SUA_DROP`, `SUA_RESUME` (`common/ultapi.inc`'s `SUA_`, `SUE_`, `SUH_`).
 - **The frames**: the partition `SUSPEND`, by default banks 2 to the one below XDOS's (16 MB: `020000-FDFFFF`; 256 KB: banks 0-1; 128 KB: none). Its first bank holds the slots' headers (5 pages each: the header, the colour RAM), each later bank one frame's 64 KB; 16 slots at most. Kept across a reset.
 - **The REU's registers** ($DF02-$DF0A) are read by the resident part before its own DMAs and put back by the resume's tail. RESTORE's way on to the KERNAL's NMI (`dn_out`) writes the CPU port whole (`STA $01`, `PLA`, `RTI` below the stack): rotated back, as before, its bit 3 came back as 1 and the next RESTORE warm-started.
-- **Memory** (0.29, with the assigns): the library ends at $EF7B, the DEV build $F0FE (1 byte left), XDOS64O $EFFE (its DEV build $F0EF, 16 left); xdos64's BSS at $4400 ($4800 DEV).
+- **Memory** (0.29, with the assigns): the library ends at $EF7B, the DEV build $F0FE (1 byte left), XDOS64O $EFFE (its DEV build $F0EF, 16 left); xdos64's BSS at $4500 ($4900 DEV).
 
 ### The crash dump (development builds only)
 

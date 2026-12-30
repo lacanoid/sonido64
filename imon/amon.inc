@@ -473,13 +473,13 @@ spec:
 .ifdef BATCH
 ; find: the program in BUF (k_len, COUNT) on k_dev, or where it is: NAME
 ; in the current folder (home, for "*:NAME"), unless NAME.BAT is there,
-; then in C:, TOOL:, APPS, DEMOS and home, each NAME then NAME.R64 (docs/INSTALL.md, Programs in folders).
+; then in C:, ACC:, APP: and home, each NAME then NAME.R64 (docs/INSTALL.md, Programs in folders).
 ; Found: BUF, k_len, COUNT and k_dev say where. Nowhere: all as it was.
-; C: and TOOL: are assigns, else the folders C and TOOL in home; with
+; These are assigns, else the folders C, ACCS, APPS in home; with
 ; neither an assign nor home (a system on a disk) nothing more is asked of
 ; the drive than sh_r64 does. "8:NAME" or a path: there alone. X:NAME with
 ; an assign X: is there
-FD_N    = FD_HOME+1             ; the places: C:, TOOL:, APPS, DEMOS, home
+FD_N    = FD_HOME+1             ; the places: C:, ACC:, APP:, home
 find:   ldx #88
 :       lda BUF,x
         sta fd_buf,x

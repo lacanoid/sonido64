@@ -12,6 +12,8 @@
  Anot└────────────────────────┘her.
 ```
 
+**Their place** (0.86): the folder ACCS, `ACC:` ([PLACES.md](PLACES.md); the user, 2026-12-30: "ACC: is really for getinfo, prefs, and such"). In it now, as ordinary full-screen programs: GETINFO, PREFS, SYSINFO, TASKS, CALC, ALARMCLOCK, KEYCAPS, PALETTE: the candidates for a window over the program.
+
 ## What is there already
 
 | Piece | State |

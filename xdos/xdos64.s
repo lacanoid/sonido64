@@ -3342,10 +3342,8 @@ as_fo0: ldx #<as_res             ; (f_open's: FA after it the drive)
 as_ask0: ldx #<as_ask
         stx as_j+1
         pha
-        lda #$91                ; REU -> C64
-        ldx #>ASW
         ldy #RX_ASC
-        jsr as_pdma
+        jsr as_pg
         pla
 as_j:   jmp ASW
 ; as_fin: as_res's end (ASLIB has no room): the drive, the name's start
@@ -3387,37 +3385,23 @@ as_fin: ldy #AS_DEV             ; the drive: its own, the program's or
         lda #>AS_BUF
         sta FNADR+1
         rts
-; as_dir: the name as_nm is no assign: with home, the folder of that name in
-; it (the user: MUS:, DOCS: ...): "NAME/" before what is made, and on with
-; SYS: (0.32). Without home, or for a second place: FE_AS
-as_dir: lda AS_TAB+AS_HOME
-        beq @no
-        lda as_pl
-        bne @no
+; as_dir: the name as_nm is no assign: with home, the folder it means there
+; (ASLIB3, a page brought over ASLIB, and ASLIB back), then on with SYS:
+; (0.32). Without home, or for a second place: FE_AS
+as_dir: ldy #RX_ASF
+        jsr as_pg
+        jsr ASW
+        php
+        ldy #RX_ASC
+        jsr as_pg
+        plp
+        bcs :+
         ldx as_x
-        tay                     ; (0)
-:       iny
-        lda as_nm,y
-        cmp #':'
-        bne :-
-        lda #'/'
-        bne :++
-:       lda as_nm,y
-:       dex
-        beq @no
-        sta AS_BUF,x
-        dey
-        bpl :--
-        ldy #3
-:       lda as_dsys,y
-        sta as_nm,y
-        dey
-        bpl :-
         jmp as_lv
-@no:    lda #FE_AS
-        sec
-        rts
-as_dsys: .byte "SYS:"
+:       jmp as_bad
+as_pg:  lda #$91                ; REU -> C64
+        ldx #>ASW
+        bne as_pdma
 ; as_pdma: XDOS's page Y (RX_AS, RX_ASC) to or from the C64's page X, A
 ; the command; carry clear
 as_pdma: stx rx_c64
@@ -3631,6 +3615,79 @@ as_lv   = *
         jmp as_bad
 @df:    jmp as_dir
         .assert * - ASW <= 256, error, "ASLIB: more than a page"
+
+; ASLIB3: home's folder for the name as_nm: three letters stand for the
+; folders in asd_t (the user: "3 letters names are kind of neat and unix
+; has them too"), any other name for the folder of that name (C:). Its
+; name and "/" before what is made, as_x there, as_nm SYS:; carry set:
+; no home, a second place asked for, or no room
+        .segment "ASLIB3"
+asd_go: lda AS_TAB+AS_HOME
+        beq @no
+        lda as_pl
+        bne @no
+        ldx #0
+@t:     ldy #0                  ; X: an entry: the letters
+        lda asd_t,x
+        beq @own
+@c:     lda asd_t,x
+        cmp as_nm,y
+        bne @sk
+        inx
+        iny
+        cpy #3
+        bne @c
+        lda as_nm,y
+        cmp #':'
+        beq @is
+@sk:    lda asd_t,x             ; the next one
+        inx
+        cmp #'/'
+        bne @sk
+        beq @t
+@is:    stx @st+1               ; its folder: from X to the "/"
+        dex
+:       inx
+        lda asd_t,x
+        cmp #'/'
+        bne :-
+        ldy as_x
+:       lda asd_t,x             ; from its end down
+        dey
+        beq @no
+        sta AS_BUF,y
+        dex
+@st:    cpx #0                  ; (changed)
+        bcs :-
+        sty as_x
+        bcc @sys
+@own:   iny                     ; (Y 0) its own name
+        lda as_nm,y
+        cmp #':'
+        bne @own
+        ldx as_x
+        lda #'/'
+        bne :++
+:       lda as_nm,y
+:       dex
+        beq @no
+        sta AS_BUF,x
+        dey
+        bpl :--
+        stx as_x
+@sys:   ldy #3
+:       lda asd_sys,y
+        sta as_nm,y
+        dey
+        bpl :-
+        clc
+        rts
+@no:    sec
+        rts
+asd_sys: .byte "SYS:"
+asd_t:  .byte "APPAPPS/ACCACCS/DOCDOCS/LIBLIBS/"
+        .byte "MUSMUSIC/SNDSOUNDS/MANHELP/PICPICTURES/MOVMOVIES/", 0
+        .assert * - ASW <= 256, error, "ASLIB3: more than a page"
         .segment "RXLIB"
         .endif
 
@@ -3874,6 +3931,13 @@ as_mount:
         ldx #>FX_TMP
         ldy #RX_ASC
         jsr as_pdma
+        ldx #<__ASLIB3_LOAD__   ; the folders' page
+        ldy #>__ASLIB3_LOAD__
+        jsr @img
+        lda #$90
+        ldx #>FX_TMP
+        ldy #RX_ASF
+        jsr as_pdma
         lda #$91                ; the table, as it is
         ldx #>AS_OLD
         ldy #RX_AS
@@ -4011,7 +4075,7 @@ as_mount:
         rts
 AS_OLD  = FX_TMP + $100
         .assert HM_MAX+2+AS_TXT+4 <= AS_LMAX, error, "SYS:: home's path"
-        .import __ASLIB_LOAD__, __ASLIB2_LOAD__
+        .import __ASLIB_LOAD__, __ASLIB2_LOAD__, __ASLIB3_LOAD__
 ; the table's start: the header ("AS", its version), and the given ones:
 ; PROG (the program's drive) and SYS (the system's)
 as_def: .byte "AS", AS_VER

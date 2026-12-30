@@ -10,7 +10,9 @@ INSTALLER's (docs/INSTALL.md):
   * a file is NAME.prg, .seq or .usr there, as the Ultimate's drive names it;
   * a file marked K (the user's settings) stays when it is there already;
   * one marked X (loose in home in an earlier release) is deleted;
-  * APP, DOC, LIB and DEM, as 0.86 first had them, get their names of now;
+  * APP, DOC, LIB, TOOL, MAN, MUS and SND, as 0.86 first had them, get their names of now;
+  * a program of ours in another folder than its own now is deleted there (the
+    first one found would be started); DEMOS too, when nothing else is in it;
   * the list, INSTALL.INF, goes last: without it the install is not finished.
 Any other file there is left alone. --out DIR writes the same tree into a
 folder on this machine instead (to look at, to test).
@@ -18,7 +20,9 @@ folder on this machine instead (to look at, to test).
 import argparse, ftplib, io, os, subprocess, sys, tempfile
 
 EXT = {'P': 'prg', 'S': 'seq', 'U': 'usr'}
-OLD = (('APP', 'APPS'), ('DOC', 'DOCS'), ('LIB', 'LIBS'), ('DEM', 'DEMOS'))
+OLD = (('APP', 'APPS'), ('DOC', 'DOCS'), ('LIB', 'LIBS'), ('TOOL', 'ACCS'), ('MAN', 'HELP'), ('MUS', 'MUSIC'),
+       ('SND', 'SOUNDS'))
+PROGRAMS = ('C', 'ACCS', 'APPS')      # where a program is looked for, in turn
 STARTERS = (('BOOT64', 'RUN64'), ('UBENCH', 'UBENCH'), ('CLI', 'CLI'))
 
 
@@ -115,6 +119,21 @@ def to_ftp(host, password, folder, files, gone, starts):
                 if n:
                     f.delete(n)
                     dead += 1
+        there, ours = names(f), {n.upper(): d for d, n, _, _ in files if d in PROGRAMS}
+        for old in PROGRAMS + ('DEM', 'DEMOS'):
+            if old not in there:
+                continue
+            f.cwd(there[old])
+            inside = names(f)
+            for n in [n for n in inside if ours.get(n, old) != old]:
+                f.delete(inside.pop(n))
+                dead += 1
+            f.cwd(home)
+            if not inside and old not in PROGRAMS:
+                try:
+                    f.rmd(there[old])
+                except ftplib.Error as e:
+                    print(f'{old}: empty, not deleted ({e})')
         for i, (d, n, data, keep) in enumerate(files, 1):
             if d != now:
                 f.cwd(home)

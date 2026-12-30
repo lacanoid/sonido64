@@ -22,7 +22,7 @@
 ;                             BUF starting "//:" gets the path (k_len and
 ;                             COUNT, the same before, with it; keep.inc);
 ;                             HM_SURE: it does start so, and is short:
-;                             not looked at. HM_FIND = 1 too: C: and TOOL:
+;                             not looked at. HM_FIND = 1 too: C:, ACC:...
 ;                             first (sh_there from launcher.inc, and what
 ;                             progfind.inc asks for)
 ;   HM_NAMES = 1    hm_name   A, X/Y a name as SETNAM takes it, on drive
@@ -68,7 +68,7 @@ hm_ok:  cmp HM_DRV
         .segment "HICODE3"
 .endif
 ; hm_line: A = the program's drive, the command line in BUF starting "//:":
-; where the program is (0.86): in C: or TOOL: (progfind.inc), else home's
+; where the program is (0.86): in C:, ACC:, APP: (progfind.inc), else home's
 ; path before it. On another drive than home's, or with no home and no
 ; assign, as it was, and the drive is asked nothing
 hm_line:
@@ -94,7 +94,7 @@ hm_line:
         sta fd_len
         lda #3
         sta fd_nm
-        ldx #0                  ; C:, TOOL:, APPS, DEMOS
+        ldx #0                  ; C:, ACC:, APP:
         stx fd_pl
 @p:     stx fd_i
         jsr fd_at

@@ -125,7 +125,7 @@ Built: the launcher, KEEP, arguments ([SHELL.md](SHELL.md), [RUNNING.md](RUNNING
 | File specs `DEVICE:PATH` (`8://BIN/:INFO`) | designed | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | Command sets: AmigaDOS first; CP/M, MS-DOS, Unix, VMS, RT-11 | designed | [COMMANDS.md](COMMANDS.md#command-sets) |
 | Small command programs for the sets: TYPE, COPY | idea (ASSIGN built, 0.83; MOUNT, ALIAS, 0.86) | [CLI.md](CLI.md#commands) |
-| Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE | idea (search paths for programs, `C:` and `TOOL:`, built, 0.86) | [XDOS.md](XDOS.md#builds) |
+| Assigns for every program: an xdos64 build hooking the KERNAL's OPEN, LOAD and SAVE | idea (search paths for programs, `C:`, `ACC:` and `APP:`, built, 0.86) | [XDOS.md](XDOS.md#builds) |
 | Resources: icons, sprites and characters written as text | icons built ([DESK.md](DESK.md)), the others designed | [RESOURCES.md](RESOURCES.md) |
 | Exit codes beyond how a program ended | open | [SHELL.md](SHELL.md#arguments) |
 | RUN64's fast loader when there is no JiffyDOS | designed | [RUN64.md](RUN64.md) |

@@ -469,7 +469,7 @@ cmd_run:
 .endif
         sta k_dev
 .ifdef BATCH
-        jsr find                ; here, else in C:, TOOL:, home
+        jsr find                ; here, else in C:, ACC:, APP:, home
 .endif
         lda sh_drive            ; the program comes back to imon
         jsr sh_self
