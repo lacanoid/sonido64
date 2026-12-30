@@ -93,6 +93,11 @@ def nobody(kw):
     out = []
     c, u = machine(host='192.168.1.99')
     for t in ('t_ncon', 't_necho'): r = call(c, t); out.append(('no such computer: error 84, asked again: ' + t, r[0] == ERR and r[2] == 84 and u[L['n_len']] == 0, r))
+    said = bytes(u[L['n_txt'] + i] for i in range(20)).split(b'\0')[0]
+    out.append(('its words kept, to be told', said == b'84,UNRESOLVED HOST' and bytes(u[L['errbuf'] + i] for i in range(u[L['errlen']])) == said, said))
+    for i in range(64): u[L['rmask'] + i if i < 40 else L['rmask']] = 1
+    call(c, 't_ncon'); left = [u[L['rmask'] + i] for i in range(40)]
+    out.append(('the other network tests left out', 0 in left and left[0] == 1, left))
     c, u = machine(ult=0)
     for t, _ in FILE + NET: r = call(c, t); out.append(('no Ultimate: N/A: ' + t, r[0] == NA, r))
     c, u = machine(reu=0); r = call(c, 't_ure'); out.append(('no REU', r[0] == NOREU, r))

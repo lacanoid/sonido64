@@ -147,6 +147,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Commands and tools
 
+- **Fixed in ISHOWSPEED** (the user): the cursor after the computer's address was an `A` that could not be erased, and keys typed quickly were lost. It says that `make netspeed` must be running; with no connection it tells the Ultimate's own words and leaves the other network tests out.
 - **ISHOWSPEED 0.20: an installed folder against a disk image** (key I), **the Ultimate's own files** (U) and **its network** (N) (the user: "put the other speed tests we had in there too"): ULTSPEED's and NETSPEED's tests are in it ([ISHOWSPEED.md](ISHOWSPEED.md#the-tests)); NETSPEED is off the diagnostics disk.
 - **SYSINFO 0.15: a RUN64 tab** (the user): installed or from a disk, the drive and folder, the release, the assigns, CLI's commands ([SYSINFO.md](SYSINFO.md)).
 - **Fixed**: PREFS started without a shell showed garbage in the settings it had no values for.

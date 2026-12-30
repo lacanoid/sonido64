@@ -264,6 +264,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Commands and tools**
 
+- Fixed in ISHOWSPEED
 - ISHOWSPEED 0.20: an installed folder against a disk image
 - SYSINFO 0.15: a RUN64 tab
 - Fixed: PREFS started without a shell showed garbage in the settings it had no values for

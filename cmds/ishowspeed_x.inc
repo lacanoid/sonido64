@@ -440,6 +440,9 @@ x_ask:  lda n_len
         rts
 @ask:   lda is_ult              ; (no Ultimate: they say N/A)
         beq @have
+        jsr n_hint
+        lda #0                  ; (once: what is typed quickly is kept)
+        sta NDX
 @show:  lda #<txt_addr
         ldy #>txt_addr
         jsr msg_cp
@@ -453,7 +456,7 @@ x_ask:  lda n_len
         iny
         inx
         bne :-
-:       lda #$E4                ; (the cursor: an underline)
+:       lda #$9F                ; (the cursor: an underline)
         sta msg_txt,y
         lda #0
         sta msg_txt+1,y
@@ -461,8 +464,6 @@ x_ask:  lda n_len
         lda #COL_EDIT
         sta msg_col
         jsr msg_draw
-        lda #0
-        sta NDX
 @key:   jsr tick
         bcs @no
         jsr GETIN
@@ -491,12 +492,62 @@ x_ask:  lda n_len
         beq @no
         lda #0
         sta n_host,x
+        jsr draw_build          ; (the hint's row as it was)
         clc
         rts
 @no:    lda #0
         sta n_len
+        jsr draw_build
         sec
         rts
+
+; n_hint: what the computer has to run, on the build's row
+n_hint: jsr ln_clr
+        lda #<txt_hint
+        ldy #>txt_hint
+        jsr ln_str
+        ldx #BUILD_ROW
+        jmp ln_row
+
+; n_dead: no connection: the Ultimate's own words kept (n_txt) and told at
+; the end (errbuf, unless there is an earlier error), the other network
+; tests of this run left out, the address asked again next time
+n_dead: jsr x_err
+        ldx #0
+        stx n_len
+        lda uci_sn
+        bne @c
+:       lda txt_noans,x         ; (it said nothing)
+        sta uci_st,x
+        beq @c
+        inx
+        inc uci_sn
+        bne :-
+@c:     ldx #0
+:       cpx uci_sn
+        beq :+
+        lda uci_st,x
+        sta n_txt,x
+        inx
+        cpx #UCI_ST
+        bcc :-
+:       lda #0
+        sta n_txt,x
+        lda errlen
+        bne :++
+        stx errlen
+:       dex
+        bmi :+
+        lda n_txt,x
+        sta errbuf,x
+        jmp :-
+:       ldx #NTESTS-1
+        lda #0
+:       sta rmask,x
+        dex
+        cpx #T_NCON
+        bcs :-
+        jmp n_hint
 
 ; n_cmd: network command A, its bytes in nc from 2, Y the length; carry
 ; set unless it is quiet or "00"
@@ -567,9 +618,7 @@ n_need: lda is_ult
         jsr n_open
         bcs @e
 :       rts
-@e:     lda #0                  ; (the address asked again next time)
-        sta n_len
-        jsr x_err
+@e:     jsr n_dead
         jmp @x
 @na:    lda #RS_NA
         sta t_st
@@ -586,9 +635,7 @@ t_ncon: jsr x_ult
         jsr take_cyc
         plp
         bcc :+
-        lda #0
-        sta n_len
-        jmp x_err
+        jmp n_dead
 :       rts
 
 ; t_necho: N_ECHO bytes there and back, one after another
@@ -941,6 +988,8 @@ x_reuc:  .dword 0, TB_PAGES*256
 txt_addr: fcode "COMPUTER'S ADDRESS: "
 txt_addr_n = * - txt_addr
          .byte 0
+txt_hint: .byte "IT MUST BE RUNNING: MAKE NETSPEED", 0
+txt_noans: .byte "NO ANSWER", 0
         fname nm_fold, "//RUN64/APPS/GAMES/:BALLS"
         fname nm_img, "//RUN64/RUN64-MAIN.D81/:BALLS"
 
@@ -955,6 +1004,7 @@ n_on:    .res 1                 ; 1: connected
 n_sock:  .res 1
 n_len:   .res 1                 ; the address's length, 0 not typed
 n_host:  .res X_HOST+1
+n_txt:   .res UCI_ST+1          ; why there was no connection
 n_rnd:   .res 1
 n_idle:  .res 1
 n_last:  .res 1

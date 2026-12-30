@@ -2728,7 +2728,17 @@ test_line:
         lda res_xl,x
         ldy #0
         jsr fmt_u16
-        jmp ln_nb
+        jsr ln_nb
+        ldx wr_i                ; the network: the Ultimate's words too
+        cpx #T_NCON
+        bcc @lr
+        lda #' '
+        jsr ln_chr
+        jsr ln_chr
+        lda #<n_txt
+        ldy #>n_txt
+        jmp ln_str
+@lr:    rts
 :       tax
         lda st_lo,x
         ldy st_hi,x

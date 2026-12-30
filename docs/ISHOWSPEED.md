@@ -57,6 +57,8 @@ In this order; each makes the files it needs and a run scratches them before and
 | **N** | NET CONNECT, THERE+BACK, 1 KB | the network, with `make netspeed` running on a computer, whose address is typed once ([WWW64.md](WWW64.md#netspeed)): the connect; a byte there and back, the mean of 16; 1 KB asked for, the mean of 8 |
 | | NET READ 256, 512, 880, TURBO; NET SEND | 16 KB in answers of so many bytes; sent, 512 a command |
 
+No connection: the Ultimate's own words on the status line and in the results, and the other N tests are left out.
+
 Every byte is checked. No Ultimate, or no turbo: `N/A`. U's are checked at the start on an Ultimate, I's on its own drive, N's never. `make nettest` runs U's and N's routines against a stand-in for the Ultimate.
 
 **The BARE rows** are there to find out why reading and writing byte by byte with JiffyDOS is so much slower than JiffyDOS's own figures ([SPEED.md](SPEED.md#jiffydos-byte-by-byte-why-so-slow)): READ SEQ against READ SEQ TOD tells whether CIA 2's timers running matter, TOD against BLANK the VIC (the pointer's sprite, badlines), BLANK against BARE the IRQ. On a stock drive all four read alike.

@@ -16,7 +16,7 @@
 | 8 | [Debugging, the same in all](#8-debugging-the-same-in-all) | interpreters first | no |
 | 9 | [Panels](#9-panels): screens as a list of controls | **go on**: PREFS next | built: one page |
 | 10 | [Sound](#10-sound): one engine, one voice board | HARMONIX's sound as a kind of instrument | first shared piece built |
-| 11 | [The system](#11-the-system): images as folders, assigns kept | after your speed test | no |
+| 11 | [The system](#11-the-system): images as folders, assigns kept | yes: measured as fast as folders | no |
 | 12 | [A `SHELL` command](#12-not-worth-it) | **no** | built, and not needed |
 
 ## What was measured
@@ -142,7 +142,7 @@ Default order: 3, 2, then the tracker. MIDIPLAY has 9 bytes left, so it needs ro
 
 ## 11. The system
 
-- **Images as folders**, through assigns (`APP:` → `RUN64-MAIN.D81`): an update is then one file sent. It works on your Ultimate already; decided by your speed test.
+- **Images as folders**, through assigns (`APP:` → `RUN64-MAIN.D81`): an update is then one file sent. It works on your Ultimate already, and is as fast as a folder (measured 2026-12-30: [INSTALL.md](INSTALL.md#one-folder-with-images-in-it)).
 - **Standard places** ([PLACES.md](PLACES.md)): the short names and folders are built; `ETC:` for settings is next.
 - **Assigns kept**: built in 0.86 ([PLACES.md](PLACES.md#assigns-set-at-start)).
 - **`COMPILE` or `MAKE` in CLI** (decided by the user, 2026-12-30: "for languages we will make compile or make, which will run the correct compiler"): `COMPILE NAME.FOR` starts the compiler the ending belongs to, from `-APPS`. For the languages' design session.

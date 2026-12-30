@@ -208,6 +208,8 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 - **Writing** goes to the folder, never into an image: else an upgrade would lose it.
 - **Little to install** (the user: "build options already specify the directory and install should probably offer this as default, along with correct image for fast install. and it might not be needed to install much, really."): the build puts `U64_DIR`'s folder (`/SD/RUN64`: `RUN64` on the drive's partition 1) and the main image's name (`tools/u64name.py`) into INSTALLER, which offers them when they are there. Then it copies the few files of the start, some 100 blocks, and writes `ASSIGNS`: seconds, not two minutes.
 
+**Measured** on the user's U64 (2026-12-30, drive 10, JiffyDOS, ISHOWSPEED's I, two runs): BALLS (14 KB) by LOAD from the folder 1.69 s, out of the image 1.68 s (8.3 and 8.4 KB/s); only opened, 0.16 and 0.14 s. **The image is as fast as the folder.** Not measured: the directory of each, a big image's last files.
+
 **Speed decides** (the user: "important consideration here is speed"). To measure first, on the U64, in ISHOWSPEED (built: key I, [ISHOWSPEED.md](ISHOWSPEED.md#the-tests)): the same file by LOAD from the folder and through the image, a small one (mostly the opening) and a big one, and the directory of each. If the image is slower at opening, the places are asked in the order that finds most at the first try (each miss is an opening too), and what runs often comes from the REU's cache as now.
 
 **What it needs**, in this order:
