@@ -35,7 +35,7 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 | `MUS:` | MUSIC | songs | MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM | built |
 | `SND:` | SOUNDS | sounds and instruments | KLING, the sound programs | built |
 | `PIC:` | PICTURES | pictures | none yet | [set at start](#assigns-set-at-start) when you have the folder |
-| `LAN:` | `APPS/LANGS` | the languages: `LAN:FORTRAN` | Bench, CLI | built: [set at start](#assigns-set-at-start) by `make u64-install` |
+| `LNG:` | `APPS/LANGS` | the languages: `LNG:FORTRAN` | Bench, CLI | built: [set at start](#assigns-set-at-start) by `make u64-install` |
 | `GAM:`, `DEM:` | (`APPS/GAMES`, `APPS/DEMOS`, then yours) | games, demos (the user: "likely to be on user's disk already", "not necessarily in run64 folder") | Bench, CLI | built: [set at start](#assigns-set-at-start) |
 | `MOV:` | MOVIES | movies: the ASCII movies of the video project | its player, when it comes | the name works; no folder made |
 | `DAT:` | DATA | tables: bookmarks, contacts, events, the media library ([TABLES.md](TABLES.md)) | XBASE, COBOL | **proposed** |
@@ -54,7 +54,7 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 **Built** (0.86; the user: "installation can preconfigure needed assigns and they can be loaded when run64 starts"). The file `ASSIGNS`, in SYSTEM (on a disk: beside the shell), is loaded by XDOS64 when it makes its table; assigns already there, from before a reset, stay. It needs an REU, as all assigns do.
 
 - **Changed** in PREFS's page [ASSIGNS](PREFERENCES.md#the-assigns-page), or in CLI: `ASSIGN PIC: 10//PICS/ /S`; `ASSIGN /S` keeps them all as they are.
-- **What `make u64-install` presets**: `LAN:` the languages; `GAM:` run64's games, then your folder `GAMES` (or `GAME`); `DEM:` run64's demos, then `DEMOS` (`DEMO`); `PIC:` the folder `PICTURES`, `PICS`, `PICTURE` or `GFX`. Yours is looked for beside run64's folder and used when it is there. Elsewhere, or others: *Assigns set at start* in `make config`, `GAM: 9//GAMES/, PIC: 10//ART/`; the names left out there are set as above.
+- **What `make u64-install` presets**: `LNG:` the languages; `GAM:` run64's games, then your folder `GAMES` (or `GAME`); `DEM:` run64's demos, then `DEMOS` (`DEMO`); `PIC:` the folder `PICTURES`, `PICS`, `PICTURE` or `GFX`. Yours is looked for beside run64's folder and used when it is there. Elsewhere, or others: *Assigns set at start* in `make config`, `GAM: 9//GAMES/, PIC: 10//ART/`; the names left out there are set as above.
 - An upgrade leaves your `ASSIGNS` alone. INSTALLER and the main disk have `GAM:` and `DEM:` for run64's own.
 
 ## `ETC:`, the settings

@@ -47,7 +47,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 ### Installing and starting
 
 - **`APPS` has folders: `LANGS`, `DEMOS`, `GAMES`** (the user); LANGUAGES is beside them. An older test install is put in order by `make u64-install`, your DESK and Bench table corrected ([INSTALL.md](INSTALL.md#the-folders)).
-- **`LAN:`, `GAM:`, `DEM:` and `PIC:` are set by the install** (the user): run64's languages, games and demos, then your own folders beside run64's, or what `make config` says.
+- **`LNG:`, `GAM:`, `DEM:` and `PIC:` are set by the install** (the user): run64's languages, games and demos, then your own folders beside run64's, or what `make config` says.
 - **`make u64-install` installs everything** (the user): the languages with their examples and manuals, the MIDI songs, the lessons, C128 mode's programs; all but the diagnostics. Bench opens each example with its language, LANGUAGES and CARDS find theirs. The next time only what changed is sent ([INSTALL.md](INSTALL.md#installed-by-make)).
 - **ALARM CLOCK and CALC are in `APPS`** (the user), the feedback line's FBLINE (test builds) in `ACCS`: programs look for it there, then beside themselves.
 - **Few files loose in the install folder** (the user): what programs load by name is in `SYSTEM`, with the settings; README, DESK, CARDS and a song stay to look at, beside the folders and the disk images. `make u64-install` moves your settings along ([INSTALL.md](INSTALL.md#the-folders)).

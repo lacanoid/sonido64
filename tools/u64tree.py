@@ -56,7 +56,7 @@ SETS = (
 )
 PLACE = {'CHECKLIST.R64': 'APPS', 'C64.SYM': 'SOURCES/MASM64', 'VI128': 'C128'}
 # yours beside run64's folder, for the assigns set at start: run64's own first
-NEAR = (('LAN', 'SYS:APPS/LANGS/', ()), ('GAM', 'SYS:APPS/GAMES/', ('GAMES', 'GAME')), ('DEM', 'SYS:APPS/DEMOS/', ('DEMOS', 'DEMO')),
+NEAR = (('LNG', 'SYS:APPS/LANGS/', ()), ('GAM', 'SYS:APPS/GAMES/', ('GAMES', 'GAME')), ('DEM', 'SYS:APPS/DEMOS/', ('DEMOS', 'DEMO')),
         ('PIC', None, ('PICTURES', 'PICS', 'PICTURE', 'GFX')))
 LIST = 'UPLOADED.INF.seq'             # SYSTEM's: FOLDER/NAME,SUM a line
 
@@ -311,6 +311,13 @@ def to_ftp(host, password, folder, files, gone, starts, every, given):
             print(f'\r{i} of {len(files)}: {(d + "/" if d else "") + n:<28}', end='', flush=True)
             if keep and n.upper() in there:
                 kept += 1
+                if n == 'ASSIGNS.prg':      # (LNG: was LAN: before 0.86's release)
+                    b = []
+                    f.retrbinary('RETR ' + there[n.upper()], b.append)
+                    b = b''.join(b)
+                    c = b.replace(b'LAN:SYS:APPS/LANGS/', b'LNG:SYS:APPS/LANGS/')
+                    if c != b:
+                        f.storbinary('STOR ' + there[n.upper()], io.BytesIO(c))
                 if n in ('-APPS.prg', '-DESK.prg', '-ICONS.prg'):
                     b = []
                     f.retrbinary('RETR ' + there[n.upper()], b.append)

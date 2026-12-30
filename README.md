@@ -164,7 +164,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 **Installing and starting**
 
 - `APPS` has folders: `LANGS`, `DEMOS`, `GAMES`
-- `LAN:`, `GAM:`, `DEM:` and `PIC:` are set by the install
+- `LNG:`, `GAM:`, `DEM:` and `PIC:` are set by the install
 - `make u64-install` installs everything
 - ALARM CLOCK and CALC are in `APPS`
 - Few files loose in the install folder
