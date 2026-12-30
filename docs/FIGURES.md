@@ -75,7 +75,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 67 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 68 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (395)
+## Tables (398)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -202,275 +202,278 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 121 | Fast writing on the Ultimate | Step | 6 | [INSTALL](INSTALL.md#fast-writing-on-the-ultimate) |
 | 122 | The folders | Name, Folder, Has, On the disk | 9 | [INSTALL](INSTALL.md#the-folders) |
 | 123 | Answered on the U64 (DRVPROBE 0.01, 2026-12-19: PROBE-0.81-001) | Asked, Answer | 5 | [INSTALL](INSTALL.md#answered-on-the-u64-drvprobe-001-2026-12-19-probe-081-001) |
-| 124 | The places | Place, Folder, Has, State | 6 | [PLACES](PLACES.md#the-places) |
-| 125 | The places | Place, Folder, Has, Opened by, State | 6 | [PLACES](PLACES.md#the-places) |
+| 124 | The places | Place, Folder, Has, State | 7 | [PLACES](PLACES.md#the-places) |
+| 125 | The places | Place, Folder, Has, Opened by, State | 7 | [PLACES](PLACES.md#the-places) |
 | 126 | The places | Place, Folder, Has, State | 3 | [PLACES](PLACES.md#the-places) |
 | 127 | `ETC:`, the settings | File, Whose, Written by | 8 | [PLACES](PLACES.md#etc-the-settings) |
 | 128 | To decide | Question, Default | 9 | [PLACES](PLACES.md#to-decide) |
-| 129 | The tests | Test, What is timed | 21 | [ISHOWSPEED](ISHOWSPEED.md#the-tests) |
-| 130 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
-| 131 | The tabs | Tab (C= +), Does | 6 | [NETUTIL](NETUTIL.md#the-tabs) |
-| 132 | The format | Word, Entry, Then, Does | 10 | [RASTER](RASTER.md#the-format) |
-| 133 | Use | Key, What it does | 17 | [MINIBENCH](MINIBENCH.md#use) |
-| 134 | The disks' folders | Where, sonido64.d81, plain.d64 | 13 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
-| 135 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
-| 136 | Using it |  | 13 | [DESK](DESK.md#using-it) |
-| 137 | Icons |  | 7 | [DESK](DESK.md#icons) |
-| 138 | Our shells | Shell, What, Status | 6 | [SHELL](SHELL.md#our-shells) |
-| 139 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |
-| 140 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
-| 141 | Memory the shell keeps | Where, What | 4 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
-| 142 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
-| 143 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
-| 144 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
-| 145 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
-| 146 | Commands | Command, What | 23 | [CLI](CLI.md#commands) |
-| 147 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
-| 148 | Built-in commands: letters, a guideline | kmon64, Does, Ours now | 14 | [COMMANDS](COMMANDS.md#built-in-commands-letters-a-guideline) |
-| 149 | Defined commands | Written, The word typed, Put in as | 5 | [COMMANDS](COMMANDS.md#defined-commands) |
-| 150 | ALIAS | Typed, Does | 7 | [COMMANDS](COMMANDS.md#alias) |
-| 151 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 14 | [COMMANDS](COMMANDS.md#command-sets) |
-| 152 | File specs and assigns | Device, Meaning, Path | 5 | [COMMANDS](COMMANDS.md#file-specs-and-assigns) |
-| 153 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
-| 154 | KICK64, the boot cartridge (built) | Key | 11 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
-| 155 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
-| 156 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
-| 157 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 158 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
-| 159 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 160 | pip, the file tool | Typed, Does | 17 | [PIP](PIP.md#pip-the-file-tool) |
-| 161 | MORE | Key, Does | 8 | [PIP](PIP.md#more) |
-| 162 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
-| 163 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
-| 164 | What it does | Typed, Does, Writes | 18 | [DUP](DUP.md#what-it-does) |
-| 165 | The key | Pressed, What happens | 6 | [SUSPEND](SUSPEND.md#the-key) |
-| 166 | The key | The program, The key | 4 | [SUSPEND](SUSPEND.md#the-key) |
-| 167 | The frame | Part, Taken how, Put back, Not kept, and why | 13 | [SUSPEND](SUSPEND.md#the-frame) |
-| 168 | Refused | Condition, Seen by, Why | 8 | [SUSPEND](SUSPEND.md#refused) |
-| 169 | Where the frames live | REU, SUSPEND, Frames | 6 | [SUSPEND](SUSPEND.md#where-the-frames-live) |
-| 170 | Costs (estimates) | Where, Bytes, Left after | 8 | [SUSPEND](SUSPEND.md#costs-estimates) |
-| 171 | The builds | Build, Suspend | 4 | [SUSPEND](SUSPEND.md#the-builds) |
-| 172 | Testing | What, VICE (`x64sc`, REU 512 KB and 16 MB), Only the U64 | 5 | [SUSPEND](SUSPEND.md#testing) |
-| 173 | Where it lives | Store, Size, Speed (1 KB), Survives, Machines | 3 | [CLIPBOARD](CLIPBOARD.md#where-it-lives) |
-| 174 | Measured: a small file on the drives | 1541, 1581 | 6 | [CLIPBOARD](CLIPBOARD.md#measured-a-small-file-on-the-drives) |
-| 175 | The format | Offset, What | 6 | [CLIPBOARD](CLIPBOARD.md#the-format) |
-| 176 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
-| 177 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc), Release | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
-| 178 | Using it | Key or command, What | 12 | [CEDIT](CEDIT.md#using-it) |
-| 179 | Memory and hooks | Where, What | 6 | [CEDIT](CEDIT.md#memory-and-hooks) |
-| 180 | What there is (bytes, measured) | Part, CEDIT, FORTRAN's (`languages/comp.asm`) | 5 | [EDITORS](EDITORS.md#what-there-is-bytes-measured) |
-| 181 | The plan |  | 3 | [EDITORS](EDITORS.md#the-plan) |
-| 182 | The plan | Hook, BASIC, A language | 7 | [EDITORS](EDITORS.md#the-plan) |
-| 183 | Steps | Step, What, Gives | 5 | [EDITORS](EDITORS.md#steps) |
-| 184 | The syntax | Pattern, Matches | 12 | [REGEX](REGEX.md#the-syntax) |
-| 185 | The app | Key, Does | 9 | [REGEX](REGEX.md#the-app) |
-| 186 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |
-| 187 | Directories and drives | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#directories-and-drives) |
-| 188 | Programs and the shell | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#programs-and-the-shell) |
-| 189 | The system | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 7 | [CMDSETS](CMDSETS.md#the-system) |
-| 190 | The screen | Row, What | 5 | [GUI](GUI.md#the-screen) |
-| 191 | Colours | Name, Light, Dark, Meaning | 13 | [GUI](GUI.md#colours) |
-| 192 | Fonts | Variant, Characters, Highlight, Status | 3 | [GUI](GUI.md#fonts) |
-| 193 | Keys used everywhere | Key, Meaning | 9 | [GUI](GUI.md#keys-used-everywhere) |
-| 194 | C= + key: the program-wide commands | Keys, Command | 12 | [GUI](GUI.md#c--key-the-program-wide-commands) |
-| 195 | Typing text | Key, In a text field | 7 | [GUI](GUI.md#typing-text) |
-| 196 | Choosing a file | Byte, What, ROM skin, chars14_mac skin | 8 | [GUI](GUI.md#choosing-a-file) |
-| 197 | Abstract sounds | Sound, Row, It means, Minibench plays it | 17 | [GUI](GUI.md#abstract-sounds) |
-| 198 | Transitions (2026-12-12) | Effect, Open, Close, Bytes | 7 | [GUI](GUI.md#transitions-2026-12-12) |
-| 199 | What is there already | Piece, State | 5 | [ACCESSORIES](ACCESSORIES.md#what-is-there-already) |
-| 200 | Opening and closing | When, What it looks like | 4 | [ACCESSORIES](ACCESSORIES.md#opening-and-closing) |
-| 201 | To decide | Question, Proposed | 3 | [ACCESSORIES](ACCESSORIES.md#to-decide) |
-| 202 | Capabilities | Byte, Bits | 7 | [SYS](SYS.md#capabilities) |
-| 203 | Capabilities | Bits, Says | 6 | [SYS](SYS.md#capabilities) |
-| 204 | Capabilities | Bit, Machine, Told by | 7 | [SYS](SYS.md#capabilities) |
-| 205 | Capabilities | Byte, Kind, Bits | 6 | [SYS](SYS.md#capabilities) |
-| 206 | Memory taken (RES_MEM) | Bit, Letter, Area, Held by | 8 | [SYS](SYS.md#memory-taken-res_mem) |
-| 207 | Drive capabilities | Kind, Told by | 7 | [SYS](SYS.md#drive-capabilities) |
-| 208 | The letters | Letter, Bit | 19 | [SYS](SYS.md#the-letters) |
-| 209 | The letters | Letter, Needs | 12 | [SYS](SYS.md#the-letters) |
-| 210 | The letters | Letter, Area | 10 | [SYS](SYS.md#the-letters) |
-| 211 | The letters | Program, +` capabilities, #` writes | 10 | [SYS](SYS.md#the-letters) |
-| 212 | The background screen (planned) | Bits, Says | 3 | [SYS](SYS.md#the-background-screen-planned) |
-| 213 | Turbo (H): which programs | Program, H, Why | 22 | [SYS](SYS.md#turbo-h-which-programs) |
-| 214 | Memory | Where, Who | 15 | [MEMORY](MEMORY.md#memory) |
-| 215 | Free zero page | Block, Bytes, Labels, Free when, Who of ours uses it | 12 | [MEMORY](MEMORY.md#free-zero-page) |
-| 216 | The zero page we deal with | Address, Label, What, Free, Ours | 45 | [MEMORY](MEMORY.md#the-zero-page-we-deal-with) |
-| 217 | Named areas | Name, Where, Size, What | 11 | [MEMORY](MEMORY.md#named-areas) |
-| 218 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
-| 219 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
-| 220 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
-| 221 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
-| 222 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
-| 223 | Memory | Area, Where, What xdos64 puts there | 3 | [XDOS](XDOS.md#memory) |
-| 224 | The nucleus ($CF00) | Address, What | 9 | [XDOS](XDOS.md#the-nucleus-cf00) |
-| 225 | The Ultimate library | Address, What | 3 | [XDOS](XDOS.md#the-ultimate-library) |
-| 226 | The sound driver | Function, Does | 5 | [XDOS](XDOS.md#the-sound-driver) |
-| 227 | The EBR | Offset, What | 6 | [XDOS](XDOS.md#the-ebr) |
-| 228 | The EBR | Function, Does | 6 | [XDOS](XDOS.md#the-ebr) |
-| 229 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 12 | [XDOS](XDOS.md#who-uses-the-reu) |
-| 230 | Who uses the REU | Fixed area, Where, Counted when | 1 | [XDOS](XDOS.md#who-uses-the-reu) |
-| 231 | The crash record | Offset, What (`CR_` in `common/ultapi.inc`) | 6 | [XDOS](XDOS.md#the-crash-record) |
-| 232 | Effects | Parameter (exchange area), What | 7 | [XDOS](XDOS.md#effects) |
-| 233 | Device drivers | Byte, Where, Bit n | 3 | [XDOS](XDOS.md#device-drivers) |
-| 234 | Device drivers | Offset, What | 3 | [XDOS](XDOS.md#device-drivers) |
-| 235 | Builds | Build, For, Left out, Size | 4 | [XDOS](XDOS.md#builds) |
-| 236 | Layout | Codes, What | 7 | [FONT](FONT.md#layout) |
-| 237 | Interface pieces ($00-$3F) | Code, Name, Piece | 11 | [FONT](FONT.md#interface-pieces-00-3f) |
-| 238 | Fonts for more languages | Half, Languages | 5 | [FONT](FONT.md#fonts-for-more-languages) |
-| 239 | Characters in common | Characters, PETSCII graphics, PETSCII text, chars14_mac (gui64) | 14 | [GLYPHS](GLYPHS.md#characters-in-common) |
-| 240 | What is available everywhere | Name, Function, PETSCII, gui64 | 16 | [GLYPHS](GLYPHS.md#what-is-available-everywhere) |
-| 241 | Arrows and keys | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 10 | [GLYPHS](GLYPHS.md#arrows-and-keys) |
-| 242 | Controls | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 12 | [GLYPHS](GLYPHS.md#controls) |
-| 243 | Scroll bars | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#scroll-bars) |
-| 244 | Lines, frames, windows | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 12 | [GLYPHS](GLYPHS.md#lines-frames-windows) |
-| 245 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 6 | [GLYPHS](GLYPHS.md#fills) |
-| 246 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 16 | [GLYPHS](GLYPHS.md#objects-and-text) |
-| 247 | Our own glyphs | Program, Code, Name, What it is, Replaces, Picture, Source | 39 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
-| 248 | Our own glyphs | Program, Its font, Free | 7 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
-| 249 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
-| 250 | Where | Memory, What | 10 | [CONSOLE](CONSOLE.md#where) |
-| 251 | SCREEN MOUSE | Memory, What | 3 | [CONSOLE](CONSOLE.md#screen-mouse) |
-| 252 | Mouse events through the keyboard | Code, Event | 4 | [CONSOLE](CONSOLE.md#mouse-events-through-the-keyboard) |
-| 253 | The line format: REMX | Byte, What | 4 | [RESOURCES](RESOURCES.md#the-line-format-remx) |
-| 254 | What is kept as resources | Resource, What, Where it is described | 8 | [RESOURCES](RESOURCES.md#what-is-kept-as-resources) |
-| 255 | Program files (.APP) | First character, The line, Example | 11 | [RESOURCES](RESOURCES.md#program-files-app) |
-| 256 | Finding a resource by its number | Lines, A group (example) | 4 | [RESOURCES](RESOURCES.md#finding-a-resource-by-its-number) |
-| 257 | Binary data as text: base32 | Data, Bytes, Base32 | 4 | [RESOURCES](RESOURCES.md#binary-data-as-text-base32) |
-| 258 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |
-| 259 | The system's preferences: a few bytes, in the boot sector | Byte, run64's name, What, On our disks now | 5 | [PREFERENCES](PREFERENCES.md#the-systems-preferences-a-few-bytes-in-the-boot-sector) |
-| 260 | The map | KEEP, Name (sys.inc), What | 8 | [PREFERENCES](PREFERENCES.md#the-map) |
-| 261 | Kept together with the capabilities, in memory | The system's preferences, The capabilities ([SYS.md](SYS.md#capabilities)) | 3 | [PREFERENCES](PREFERENCES.md#kept-together-with-the-capabilities-in-memory) |
-| 262 | The shape | Call, Function, What | 5 | [FILEAPI](FILEAPI.md#the-shape) |
-| 263 | As built (0.82): step 3 | Field, What | 7 | [FILEAPI](FILEAPI.md#as-built-082-step-3) |
-| 264 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 10 | [LANGUAGES](LANGUAGES.md#languages) |
-| 265 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
-| 266 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
-| 267 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
-| 268 | Memory | FORTH, C64, C128 mode | 4 | [LANGUAGES](LANGUAGES.md#memory) |
-| 269 | Our own extras | Extra, FORTRAN, COBOL, APL | 37 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
-| 270 | Against their standards | FORTRAN 66 / IV, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 271 | Against their standards | COBOL-74, ours, notes | 16 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 272 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
-| 273 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
-| 274 | Compared with the IBM 1401's | IBM 1401 (1959), ours (C64) | 6 | [LANGUAGES](LANGUAGES.md#compared-with-the-ibm-1401s) |
-| 275 | Benchmarks | C64, MASM64, CLAY64, FORTH, FORTRAN, CBASIC, SNOBOL, APL, COBOL, BASIC V2 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 276 | Benchmarks | C128 mode, FORTH128, FORTRAN128, SNOBOL128, APL128, COBOL128, BASIC 7 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 277 | The user interface: as the other languages | At `OK, Does | 10 | [FORTH](FORTH.md#the-user-interface-as-the-other-languages) |
-| 278 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
-| 279 | In order | Step, What, Size | 7 | [FORTH](FORTH.md#in-order) |
-| 280 | Compiled files: INCLUDE once, then LOAD (designed, for after 0.86) | Checked, Because | 4 | [FORTH](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086) |
-| 281 | Display lists: RASTER.FTH (designed, for after 0.86) | Word, Does | 9 | [FORTH](FORTH.md#display-lists-rasterfth-designed-for-after-086) |
-| 282 | Display lists: RASTER.FTH (designed, for after 0.86) | Way, What puts the screen back | 3 | [FORTH](FORTH.md#display-lists-rasterfth-designed-for-after-086) |
-| 283 | Decisions (the user, 2026-12-19: "yes, take forth recommendations.") | Question, Decided | 11 | [FORTH](FORTH.md#decisions-the-user-2026-12-19-yes-take-forth-recommendations) |
-| 284 | The screen | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 18 | [BASICWORDS](BASICWORDS.md#the-screen) |
-| 285 | Keys, sound, time | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 10 | [BASICWORDS](BASICWORDS.md#keys-sound-time) |
-| 286 | Memory and the machine | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 4 | [BASICWORDS](BASICWORDS.md#memory-and-the-machine) |
-| 287 | 1. dBase II and III | Kind, Commands | 10 | [XBASE](XBASE.md#1-dbase-ii-and-iii) |
-| 288 | The files | dBase II `.DBF, dBase III `.DBF | 6 | [XBASE](XBASE.md#the-files) |
-| 289 | The files | dBase II (CP/M), dBase III | 5 | [XBASE](XBASE.md#the-files) |
-| 290 | What is worth it | run64 xBase, why | 7 | [XBASE](XBASE.md#what-is-worth-it) |
-| 291 | One reader and writer, in the runtime | Call, Does | 7 | [XBASE](XBASE.md#one-reader-and-writer-in-the-runtime) |
-| 292 | Bench and the other programs | From, How | 4 | [XBASE](XBASE.md#bench-and-the-other-programs) |
-| 293 | In order | Step, What, Size | 5 | [XBASE](XBASE.md#in-order) |
-| 294 | Open questions | Question, Recommended | 5 | [XBASE](XBASE.md#open-questions) |
-| 295 | Files: INPUT and OUTPUT | Call, Does | 5 | [SNOBOL](SNOBOL.md#files-input-and-output) |
-| 296 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 12 | [SNOBOL](SNOBOL.md#decisions-the-user-2026-12-19-take-both) |
-| 297 | In order | Step, What, Size | 5 | [SNOBOL](SNOBOL.md#in-order) |
-| 298 | To decide | Proposed | 4 | [PANELS](PANELS.md#to-decide) |
-| 299 | How it works | C64 (as built, step 1) | 3 | [PROLOG](PROLOG.md#how-it-works) |
-| 300 | Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended) | Question, Decided | 9 | [PROLOG](PROLOG.md#decisions-the-user-2026-12-28-then-start-on-prolog-step-1-the-choices-as-recommended) |
-| 301 | In order | Step, What, Size | 4 | [PROLOG](PROLOG.md#in-order) |
-| 302 | The flavour | Turbo Assembler, ca65, MASM64 | 11 | [ASSEMBLER](ASSEMBLER.md#the-flavour) |
-| 303 | Steps | Step, What | 4 | [ASSEMBLER](ASSEMBLER.md#steps) |
-| 304 | Decided (the user, 2026-12-27) |  | 4 | [ASSEMBLER](ASSEMBLER.md#decided-the-user-2026-12-27) |
-| 305 | Tables of names |  | 4 | [NAMES](NAMES.md#tables-of-names) |
-| 306 | The format, version 1 | Bytes | 6 | [NAMES](NAMES.md#the-format-version-1) |
-| 307 | The format, version 1 | Kind | 8 | [NAMES](NAMES.md#the-format-version-1) |
-| 308 | How | Memory, What | 5 | [FORTRAN](FORTRAN.md#how) |
-| 309 | How | 1000 times `S = S + X*1.5 - X/3, Jiffies (PAL, VICE) | 2 | [FORTRAN](FORTRAN.md#how) |
-| 310 | Still to do | Step, What | 2 | [FORTRAN](FORTRAN.md#still-to-do) |
-| 311 | Tried: the speed | BASIC, as designed, with the two below, times as fast | 8 | [CBASIC](CBASIC.md#tried-the-speed) |
-| 312 | Tried: the speed | BASIC, CBASIC, times as fast | 3 | [CBASIC](CBASIC.md#tried-the-speed) |
-| 313 | Directives | Directive, Here | 7 | [CBASIC](CBASIC.md#directives) |
-| 314 | The BASIC ROM | For, Routines, In rom.inc | 5 | [CBASIC](CBASIC.md#the-basic-rom) |
-| 315 | Our own extras | Now, with POKE and PEEK, Proposed | 6 | [CBASIC](CBASIC.md#our-own-extras) |
-| 316 | Steps | Step, What, Shown by | 7 | [CBASIC](CBASIC.md#steps) |
-| 317 | To decide | Question, Proposed | 3 | [CBASIC](CBASIC.md#to-decide) |
-| 318 | Waiting for a decision | Question, Proposal, Where | 11 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
-| 319 | Chosen while building, to confirm | Choice, Made, Where | 4 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
-| 320 | Where partitions live | Drive, Partitions, Directories, Names, Free blocks | 4 | [PARTITIONS](PARTITIONS.md#where-partitions-live) |
-| 321 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
-| 322 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | Way, Bytes, Cycles, Time | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
-| 323 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | In memory, the same 98 entries, Bytes | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
-| 324 | The format: the listing as LOAD"$" gives it | Byte, Bit, Name, What, Set by | 8 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
-| 325 | The format: the listing as LOAD"$" gives it | Where, Free bits, Cost | 5 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
-| 326 | The module: `common/dirlist.inc` | Routine, What, Bytes (estimate) | 8 | [DIRLIST](DIRLIST.md#the-module-commondirlistinc) |
-| 327 | The list view: `common/listview.inc` | Input, Does | 10 | [DIRLIST](DIRLIST.md#the-list-view-commonlistviewinc) |
-| 328 | Each program on it | Program, Uses, Room for `DL_BUF, Gains, Bytes | 7 | [DIRLIST](DIRLIST.md#each-program-on-it) |
-| 329 | The order of work | Step, What, Risk | 5 | [DIRLIST](DIRLIST.md#the-order-of-work) |
-| 330 | BUILD: the Makefile and the disks' manifests | Manifest, Image, On the Ultimate | 3 | [BUILD](BUILD.md#build-the-makefile-and-the-disks-manifests) |
-| 331 | Options | Option, What, Standard | 11 | [BUILD](BUILD.md#options) |
-| 332 | The budget: a frame | PAL, NTSC | 4 | [SPEED](SPEED.md#the-budget-a-frame) |
-| 333 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
-| 334 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
-| 335 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 9 | [SPEED](SPEED.md#loading-a-whole-file-load) |
-| 336 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
-| 337 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
-| 338 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
-| 339 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
-| 340 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
-| 341 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
-| 342 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
-| 343 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
-| 344 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
-| 345 | It is probably not a crash | What you see, What it is, What to do | 5 | [VICE](VICE.md#it-is-probably-not-a-crash) |
-| 346 | Fast or exact drives | Options, For | 2 | [VICE](VICE.md#fast-or-exact-drives) |
-| 347 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 348 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 42 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
-| 349 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
-| 350 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 351 | Modules | Routine, Bytes, For, What it does | 38 | [SIZES](SIZES.md#modules) |
-| 352 | Modules | Routine, Bytes, For, What it does | 85 | [SIZES](SIZES.md#modules) |
-| 353 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
-| 354 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
-| 355 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
-| 356 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 357 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 358 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 359 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
-| 360 | By program | Program, Routines, Zero page and low RAM | 52 | [ROM](ROM.md#by-program) |
-| 361 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
-| 362 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
-| 363 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
-| 364 | What goes wrong in assembler | An example, What would have stopped it | 6 | [CLAY64](CLAY64.md#what-goes-wrong-in-assembler) |
-| 365 | Libraries (proposed, not built) | Library, Who has it now, who would use it | 3 | [CLAY64](CLAY64.md#libraries-proposed-not-built) |
-| 366 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
-| 367 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
-| 368 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
-| 369 | Decided | Question | 4 | [CLAY64](CLAY64.md#decided) |
-| 370 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 371 | Its third-party programs, and ours | There, What it is, Ours | 14 | [FROM-RUN64](FROM-RUN64.md#its-third-party-programs-and-ours) |
-| 372 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 373 | Read before you need it | When you, Read | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#read-before-you-need-it) |
-| 374 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
-| 375 | The command | Form, Does | 8 | [PATCH64](PATCH64.md#the-command) |
-| 376 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
-| 377 | The first patch files | File, Changes | 9 | [PATCH64](PATCH64.md#the-first-patch-files) |
-| 378 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
-| 379 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 380 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 381 | It does not answer | What you see, What it is, What to do | 4 | [U64](U64.md#it-does-not-answer) |
-| 382 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
-| 383 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
-| 384 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
-| 385 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
-| 386 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
-| 387 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
-| 388 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
-| 389 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
-| 390 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
-| 391 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
-| 392 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
-| 393 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 394 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
-| 395 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |
+| 129 | The idea | Table, Fields, Written by | 7 | [TABLES](TABLES.md#the-idea) |
+| 130 | Bookmarks first | Language, Now, Proposed | 4 | [TABLES](TABLES.md#bookmarks-first) |
+| 131 | To decide | Question, Default | 6 | [TABLES](TABLES.md#to-decide) |
+| 132 | The tests | Test, What is timed | 21 | [ISHOWSPEED](ISHOWSPEED.md#the-tests) |
+| 133 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
+| 134 | The tabs | Tab (C= +), Does | 6 | [NETUTIL](NETUTIL.md#the-tabs) |
+| 135 | The format | Word, Entry, Then, Does | 10 | [RASTER](RASTER.md#the-format) |
+| 136 | Use | Key, What it does | 17 | [MINIBENCH](MINIBENCH.md#use) |
+| 137 | The disks' folders | Where, sonido64.d81, plain.d64 | 13 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
+| 138 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
+| 139 | Using it |  | 13 | [DESK](DESK.md#using-it) |
+| 140 | Icons |  | 7 | [DESK](DESK.md#icons) |
+| 141 | Our shells | Shell, What, Status | 6 | [SHELL](SHELL.md#our-shells) |
+| 142 | The launcher | Bytes, What | 8 | [SHELL](SHELL.md#the-launcher) |
+| 143 | What a program gives back: `common/app.inc` | Entry, Does | 3 | [SHELL](SHELL.md#what-a-program-gives-back-commonappinc) |
+| 144 | Memory the shell keeps | Where, What | 4 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
+| 145 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
+| 146 | imon | Command, What | 8 | [CLI](CLI.md#imon) |
+| 147 | CLI | CLI's own, more than imon's, What | 9 | [CLI](CLI.md#cli) |
+| 148 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
+| 149 | Commands | Command, What | 23 | [CLI](CLI.md#commands) |
+| 150 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
+| 151 | Built-in commands: letters, a guideline | kmon64, Does, Ours now | 14 | [COMMANDS](COMMANDS.md#built-in-commands-letters-a-guideline) |
+| 152 | Defined commands | Written, The word typed, Put in as | 5 | [COMMANDS](COMMANDS.md#defined-commands) |
+| 153 | ALIAS | Typed, Does | 7 | [COMMANDS](COMMANDS.md#alias) |
+| 154 | Command sets | Does, How, in imon, AmigaDOS, CP/M, MS-DOS, Unix, VMS, RT-11 | 14 | [COMMANDS](COMMANDS.md#command-sets) |
+| 155 | File specs and assigns | Device, Meaning, Path | 5 | [COMMANDS](COMMANDS.md#file-specs-and-assigns) |
+| 156 | KICK64, the boot cartridge (built) | KERNAL / BASIC step, KICK64 | 8 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 157 | KICK64, the boot cartridge (built) | Key | 11 | [CARTRIDGE](CARTRIDGE.md#kick64-the-boot-cartridge-built) |
+| 158 | KICK128, KICK64 as a C128 function ROM (built) | Key (C128 mode) | 6 | [CARTRIDGE](CARTRIDGE.md#kick128-kick64-as-a-c128-function-rom-built) |
+| 159 | What the Ultimate emulates | Type (.crt number), Size, window, Writable, U64, U2+, For us | 5 | [CARTRIDGE](CARTRIDGE.md#what-the-ultimate-emulates) |
+| 160 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 161 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
+| 162 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
+| 163 | pip, the file tool | Typed, Does | 17 | [PIP](PIP.md#pip-the-file-tool) |
+| 164 | MORE | Key, Does | 8 | [PIP](PIP.md#more) |
+| 165 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
+| 166 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |
+| 167 | What it does | Typed, Does, Writes | 18 | [DUP](DUP.md#what-it-does) |
+| 168 | The key | Pressed, What happens | 6 | [SUSPEND](SUSPEND.md#the-key) |
+| 169 | The key | The program, The key | 4 | [SUSPEND](SUSPEND.md#the-key) |
+| 170 | The frame | Part, Taken how, Put back, Not kept, and why | 13 | [SUSPEND](SUSPEND.md#the-frame) |
+| 171 | Refused | Condition, Seen by, Why | 8 | [SUSPEND](SUSPEND.md#refused) |
+| 172 | Where the frames live | REU, SUSPEND, Frames | 6 | [SUSPEND](SUSPEND.md#where-the-frames-live) |
+| 173 | Costs (estimates) | Where, Bytes, Left after | 8 | [SUSPEND](SUSPEND.md#costs-estimates) |
+| 174 | The builds | Build, Suspend | 4 | [SUSPEND](SUSPEND.md#the-builds) |
+| 175 | Testing | What, VICE (`x64sc`, REU 512 KB and 16 MB), Only the U64 | 5 | [SUSPEND](SUSPEND.md#testing) |
+| 176 | Where it lives | Store, Size, Speed (1 KB), Survives, Machines | 3 | [CLIPBOARD](CLIPBOARD.md#where-it-lives) |
+| 177 | Measured: a small file on the drives | 1541, 1581 | 6 | [CLIPBOARD](CLIPBOARD.md#measured-a-small-file-on-the-drives) |
+| 178 | The format | Offset, What | 6 | [CLIPBOARD](CLIPBOARD.md#the-format) |
+| 179 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
+| 180 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc), Release | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
+| 181 | Using it | Key or command, What | 12 | [CEDIT](CEDIT.md#using-it) |
+| 182 | Memory and hooks | Where, What | 6 | [CEDIT](CEDIT.md#memory-and-hooks) |
+| 183 | What there is (bytes, measured) | Part, CEDIT, FORTRAN's (`languages/comp.asm`) | 5 | [EDITORS](EDITORS.md#what-there-is-bytes-measured) |
+| 184 | The plan |  | 3 | [EDITORS](EDITORS.md#the-plan) |
+| 185 | The plan | Hook, BASIC, A language | 7 | [EDITORS](EDITORS.md#the-plan) |
+| 186 | Steps | Step, What, Gives | 5 | [EDITORS](EDITORS.md#steps) |
+| 187 | The syntax | Pattern, Matches | 12 | [REGEX](REGEX.md#the-syntax) |
+| 188 | The app | Key, Does | 9 | [REGEX](REGEX.md#the-app) |
+| 189 | Files | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#files) |
+| 190 | Directories and drives | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#directories-and-drives) |
+| 191 | Programs and the shell | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 12 | [CMDSETS](CMDSETS.md#programs-and-the-shell) |
+| 192 | The system | Does, C64 (drive, imon), AmigaDOS, CP/M, RT-11, MS-DOS, Unix, VMS | 7 | [CMDSETS](CMDSETS.md#the-system) |
+| 193 | The screen | Row, What | 5 | [GUI](GUI.md#the-screen) |
+| 194 | Colours | Name, Light, Dark, Meaning | 13 | [GUI](GUI.md#colours) |
+| 195 | Fonts | Variant, Characters, Highlight, Status | 3 | [GUI](GUI.md#fonts) |
+| 196 | Keys used everywhere | Key, Meaning | 9 | [GUI](GUI.md#keys-used-everywhere) |
+| 197 | C= + key: the program-wide commands | Keys, Command | 12 | [GUI](GUI.md#c--key-the-program-wide-commands) |
+| 198 | Typing text | Key, In a text field | 7 | [GUI](GUI.md#typing-text) |
+| 199 | Choosing a file | Byte, What, ROM skin, chars14_mac skin | 8 | [GUI](GUI.md#choosing-a-file) |
+| 200 | Abstract sounds | Sound, Row, It means, Minibench plays it | 17 | [GUI](GUI.md#abstract-sounds) |
+| 201 | Transitions (2026-12-12) | Effect, Open, Close, Bytes | 7 | [GUI](GUI.md#transitions-2026-12-12) |
+| 202 | What is there already | Piece, State | 5 | [ACCESSORIES](ACCESSORIES.md#what-is-there-already) |
+| 203 | Opening and closing | When, What it looks like | 4 | [ACCESSORIES](ACCESSORIES.md#opening-and-closing) |
+| 204 | To decide | Question, Proposed | 3 | [ACCESSORIES](ACCESSORIES.md#to-decide) |
+| 205 | Capabilities | Byte, Bits | 7 | [SYS](SYS.md#capabilities) |
+| 206 | Capabilities | Bits, Says | 6 | [SYS](SYS.md#capabilities) |
+| 207 | Capabilities | Bit, Machine, Told by | 7 | [SYS](SYS.md#capabilities) |
+| 208 | Capabilities | Byte, Kind, Bits | 6 | [SYS](SYS.md#capabilities) |
+| 209 | Memory taken (RES_MEM) | Bit, Letter, Area, Held by | 8 | [SYS](SYS.md#memory-taken-res_mem) |
+| 210 | Drive capabilities | Kind, Told by | 7 | [SYS](SYS.md#drive-capabilities) |
+| 211 | The letters | Letter, Bit | 19 | [SYS](SYS.md#the-letters) |
+| 212 | The letters | Letter, Needs | 12 | [SYS](SYS.md#the-letters) |
+| 213 | The letters | Letter, Area | 10 | [SYS](SYS.md#the-letters) |
+| 214 | The letters | Program, +` capabilities, #` writes | 10 | [SYS](SYS.md#the-letters) |
+| 215 | The background screen (planned) | Bits, Says | 3 | [SYS](SYS.md#the-background-screen-planned) |
+| 216 | Turbo (H): which programs | Program, H, Why | 22 | [SYS](SYS.md#turbo-h-which-programs) |
+| 217 | Memory | Where, Who | 15 | [MEMORY](MEMORY.md#memory) |
+| 218 | Free zero page | Block, Bytes, Labels, Free when, Who of ours uses it | 12 | [MEMORY](MEMORY.md#free-zero-page) |
+| 219 | The zero page we deal with | Address, Label, What, Free, Ours | 45 | [MEMORY](MEMORY.md#the-zero-page-we-deal-with) |
+| 220 | Named areas | Name, Where, Size, What | 11 | [MEMORY](MEMORY.md#named-areas) |
+| 221 | Three kinds of programs | Kind, The core (xdos64), Its letters, Examples | 3 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
+| 222 | Three kinds of programs | Service, Now, Where it would live | 12 | [MEMORY](MEMORY.md#three-kinds-of-programs) |
+| 223 | Memory models: where a program runs | Model, Where, Starts with, Stays?, Examples | 5 | [MEMORY](MEMORY.md#memory-models-where-a-program-runs) |
+| 224 | Files and drives | Type, What, Extension | 3 | [DEVICES](DEVICES.md#files-and-drives) |
+| 225 | Files and drives | Extension, CBM type, What, Opened with | 5 | [DEVICES](DEVICES.md#files-and-drives) |
+| 226 | Memory | Area, Where, What xdos64 puts there | 3 | [XDOS](XDOS.md#memory) |
+| 227 | The nucleus ($CF00) | Address, What | 9 | [XDOS](XDOS.md#the-nucleus-cf00) |
+| 228 | The Ultimate library | Address, What | 3 | [XDOS](XDOS.md#the-ultimate-library) |
+| 229 | The sound driver | Function, Does | 5 | [XDOS](XDOS.md#the-sound-driver) |
+| 230 | The EBR | Offset, What | 6 | [XDOS](XDOS.md#the-ebr) |
+| 231 | The EBR | Function, Does | 6 | [XDOS](XDOS.md#the-ebr) |
+| 232 | Who uses the REU | Program, Writes, Where in the REU, In the EBR?, Collides with | 12 | [XDOS](XDOS.md#who-uses-the-reu) |
+| 233 | Who uses the REU | Fixed area, Where, Counted when | 1 | [XDOS](XDOS.md#who-uses-the-reu) |
+| 234 | The crash record | Offset, What (`CR_` in `common/ultapi.inc`) | 6 | [XDOS](XDOS.md#the-crash-record) |
+| 235 | Effects | Parameter (exchange area), What | 7 | [XDOS](XDOS.md#effects) |
+| 236 | Device drivers | Byte, Where, Bit n | 3 | [XDOS](XDOS.md#device-drivers) |
+| 237 | Device drivers | Offset, What | 3 | [XDOS](XDOS.md#device-drivers) |
+| 238 | Builds | Build, For, Left out, Size | 4 | [XDOS](XDOS.md#builds) |
+| 239 | Layout | Codes, What | 7 | [FONT](FONT.md#layout) |
+| 240 | Interface pieces ($00-$3F) | Code, Name, Piece | 11 | [FONT](FONT.md#interface-pieces-00-3f) |
+| 241 | Fonts for more languages | Half, Languages | 5 | [FONT](FONT.md#fonts-for-more-languages) |
+| 242 | Characters in common | Characters, PETSCII graphics, PETSCII text, chars14_mac (gui64) | 14 | [GLYPHS](GLYPHS.md#characters-in-common) |
+| 243 | What is available everywhere | Name, Function, PETSCII, gui64 | 16 | [GLYPHS](GLYPHS.md#what-is-available-everywhere) |
+| 244 | Arrows and keys | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 10 | [GLYPHS](GLYPHS.md#arrows-and-keys) |
+| 245 | Controls | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 12 | [GLYPHS](GLYPHS.md#controls) |
+| 246 | Scroll bars | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#scroll-bars) |
+| 247 | Lines, frames, windows | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 12 | [GLYPHS](GLYPHS.md#lines-frames-windows) |
+| 248 | Fills | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 6 | [GLYPHS](GLYPHS.md#fills) |
+| 249 | Objects and text | Name, Function, ASCII, PETSCII graphics, PETSCII text, chars14_mac, MouseText, IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 16 | [GLYPHS](GLYPHS.md#objects-and-text) |
+| 250 | Our own glyphs | Program, Code, Name, What it is, Replaces, Picture, Source | 39 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
+| 251 | Our own glyphs | Program, Its font, Free | 7 | [GLYPHS](GLYPHS.md#our-own-glyphs) |
+| 252 | The sets' layouts | Codes, PETSCII (screen codes), IBM PC (CP437), Atari ST, Latin-1 (Amiga) | 4 | [GLYPHS](GLYPHS.md#the-sets-layouts) |
+| 253 | Where | Memory, What | 10 | [CONSOLE](CONSOLE.md#where) |
+| 254 | SCREEN MOUSE | Memory, What | 3 | [CONSOLE](CONSOLE.md#screen-mouse) |
+| 255 | Mouse events through the keyboard | Code, Event | 4 | [CONSOLE](CONSOLE.md#mouse-events-through-the-keyboard) |
+| 256 | The line format: REMX | Byte, What | 4 | [RESOURCES](RESOURCES.md#the-line-format-remx) |
+| 257 | What is kept as resources | Resource, What, Where it is described | 8 | [RESOURCES](RESOURCES.md#what-is-kept-as-resources) |
+| 258 | Program files (.APP) | First character, The line, Example | 11 | [RESOURCES](RESOURCES.md#program-files-app) |
+| 259 | Finding a resource by its number | Lines, A group (example) | 4 | [RESOURCES](RESOURCES.md#finding-a-resource-by-its-number) |
+| 260 | Binary data as text: base32 | Data, Bytes, Base32 | 4 | [RESOURCES](RESOURCES.md#binary-data-as-text-base32) |
+| 261 | Two kinds, two places | Kind, What, Kept in | 2 | [PREFERENCES](PREFERENCES.md#two-kinds-two-places) |
+| 262 | The system's preferences: a few bytes, in the boot sector | Byte, run64's name, What, On our disks now | 5 | [PREFERENCES](PREFERENCES.md#the-systems-preferences-a-few-bytes-in-the-boot-sector) |
+| 263 | The map | KEEP, Name (sys.inc), What | 8 | [PREFERENCES](PREFERENCES.md#the-map) |
+| 264 | Kept together with the capabilities, in memory | The system's preferences, The capabilities ([SYS.md](SYS.md#capabilities)) | 3 | [PREFERENCES](PREFERENCES.md#kept-together-with-the-capabilities-in-memory) |
+| 265 | The shape | Call, Function, What | 5 | [FILEAPI](FILEAPI.md#the-shape) |
+| 266 | As built (0.82): step 3 | Field, What | 7 | [FILEAPI](FILEAPI.md#as-built-082-step-3) |
+| 267 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 10 | [LANGUAGES](LANGUAGES.md#languages) |
+| 268 | Memory | FORTRAN, C64, C128 | 4 | [LANGUAGES](LANGUAGES.md#memory) |
+| 269 | Memory | COBOL, C64, C128 | 3 | [LANGUAGES](LANGUAGES.md#memory) |
+| 270 | Memory | APL, C64, C128 | 5 | [LANGUAGES](LANGUAGES.md#memory) |
+| 271 | Memory | FORTH, C64, C128 mode | 4 | [LANGUAGES](LANGUAGES.md#memory) |
+| 272 | Our own extras | Extra, FORTRAN, COBOL, APL | 37 | [LANGUAGES](LANGUAGES.md#our-own-extras) |
+| 273 | Against their standards | FORTRAN 66 / IV, ours, notes | 13 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 274 | Against their standards | COBOL-74, ours, notes | 16 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 275 | Against their standards | APL\360 / ISO, ours, notes | 9 | [LANGUAGES](LANGUAGES.md#against-their-standards) |
+| 276 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
+| 277 | Compared with the IBM 1401's | IBM 1401 (1959), ours (C64) | 6 | [LANGUAGES](LANGUAGES.md#compared-with-the-ibm-1401s) |
+| 278 | Benchmarks | C64, MASM64, CLAY64, FORTH, FORTRAN, CBASIC, SNOBOL, APL, COBOL, BASIC V2 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 279 | Benchmarks | C128 mode, FORTH128, FORTRAN128, SNOBOL128, APL128, COBOL128, BASIC 7 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 280 | The user interface: as the other languages | At `OK, Does | 10 | [FORTH](FORTH.md#the-user-interface-as-the-other-languages) |
+| 281 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
+| 282 | In order | Step, What, Size | 7 | [FORTH](FORTH.md#in-order) |
+| 283 | Compiled files: INCLUDE once, then LOAD (designed, for after 0.86) | Checked, Because | 4 | [FORTH](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086) |
+| 284 | Display lists: RASTER.FTH (designed, for after 0.86) | Word, Does | 9 | [FORTH](FORTH.md#display-lists-rasterfth-designed-for-after-086) |
+| 285 | Display lists: RASTER.FTH (designed, for after 0.86) | Way, What puts the screen back | 3 | [FORTH](FORTH.md#display-lists-rasterfth-designed-for-after-086) |
+| 286 | Decisions (the user, 2026-12-19: "yes, take forth recommendations.") | Question, Decided | 11 | [FORTH](FORTH.md#decisions-the-user-2026-12-19-yes-take-forth-recommendations) |
+| 287 | The screen | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 18 | [BASICWORDS](BASICWORDS.md#the-screen) |
+| 288 | Keys, sound, time | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 10 | [BASICWORDS](BASICWORDS.md#keys-sound-time) |
+| 289 | Memory and the machine | Sinclair, What, C64 BASIC V2, FORTRAN, COBOL, APL, FORTH | 4 | [BASICWORDS](BASICWORDS.md#memory-and-the-machine) |
+| 290 | 1. dBase II and III | Kind, Commands | 10 | [XBASE](XBASE.md#1-dbase-ii-and-iii) |
+| 291 | The files | dBase II `.DBF, dBase III `.DBF | 6 | [XBASE](XBASE.md#the-files) |
+| 292 | The files | dBase II (CP/M), dBase III | 5 | [XBASE](XBASE.md#the-files) |
+| 293 | What is worth it | run64 xBase, why | 7 | [XBASE](XBASE.md#what-is-worth-it) |
+| 294 | One reader and writer, in the runtime | Call, Does | 7 | [XBASE](XBASE.md#one-reader-and-writer-in-the-runtime) |
+| 295 | Bench and the other programs | From, How | 4 | [XBASE](XBASE.md#bench-and-the-other-programs) |
+| 296 | In order | Step, What, Size | 5 | [XBASE](XBASE.md#in-order) |
+| 297 | Open questions | Question, Recommended | 5 | [XBASE](XBASE.md#open-questions) |
+| 298 | Files: INPUT and OUTPUT | Call, Does | 5 | [SNOBOL](SNOBOL.md#files-input-and-output) |
+| 299 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 12 | [SNOBOL](SNOBOL.md#decisions-the-user-2026-12-19-take-both) |
+| 300 | In order | Step, What, Size | 5 | [SNOBOL](SNOBOL.md#in-order) |
+| 301 | To decide | Proposed | 4 | [PANELS](PANELS.md#to-decide) |
+| 302 | How it works | C64 (as built, step 1) | 3 | [PROLOG](PROLOG.md#how-it-works) |
+| 303 | Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended) | Question, Decided | 9 | [PROLOG](PROLOG.md#decisions-the-user-2026-12-28-then-start-on-prolog-step-1-the-choices-as-recommended) |
+| 304 | In order | Step, What, Size | 4 | [PROLOG](PROLOG.md#in-order) |
+| 305 | The flavour | Turbo Assembler, ca65, MASM64 | 11 | [ASSEMBLER](ASSEMBLER.md#the-flavour) |
+| 306 | Steps | Step, What | 4 | [ASSEMBLER](ASSEMBLER.md#steps) |
+| 307 | Decided (the user, 2026-12-27) |  | 4 | [ASSEMBLER](ASSEMBLER.md#decided-the-user-2026-12-27) |
+| 308 | Tables of names |  | 4 | [NAMES](NAMES.md#tables-of-names) |
+| 309 | The format, version 1 | Bytes | 6 | [NAMES](NAMES.md#the-format-version-1) |
+| 310 | The format, version 1 | Kind | 8 | [NAMES](NAMES.md#the-format-version-1) |
+| 311 | How | Memory, What | 5 | [FORTRAN](FORTRAN.md#how) |
+| 312 | How | 1000 times `S = S + X*1.5 - X/3, Jiffies (PAL, VICE) | 2 | [FORTRAN](FORTRAN.md#how) |
+| 313 | Still to do | Step, What | 2 | [FORTRAN](FORTRAN.md#still-to-do) |
+| 314 | Tried: the speed | BASIC, as designed, with the two below, times as fast | 8 | [CBASIC](CBASIC.md#tried-the-speed) |
+| 315 | Tried: the speed | BASIC, CBASIC, times as fast | 3 | [CBASIC](CBASIC.md#tried-the-speed) |
+| 316 | Directives | Directive, Here | 7 | [CBASIC](CBASIC.md#directives) |
+| 317 | The BASIC ROM | For, Routines, In rom.inc | 5 | [CBASIC](CBASIC.md#the-basic-rom) |
+| 318 | Our own extras | Now, with POKE and PEEK, Proposed | 6 | [CBASIC](CBASIC.md#our-own-extras) |
+| 319 | Steps | Step, What, Shown by | 7 | [CBASIC](CBASIC.md#steps) |
+| 320 | To decide | Question, Proposed | 3 | [CBASIC](CBASIC.md#to-decide) |
+| 321 | Waiting for a decision | Question, Proposal, Where | 11 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
+| 322 | Chosen while building, to confirm | Choice, Made, Where | 4 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |
+| 323 | Where partitions live | Drive, Partitions, Directories, Names, Free blocks | 4 | [PARTITIONS](PARTITIONS.md#where-partitions-live) |
+| 324 | Who reads a directory today | Program, Reads, Kept in memory, State per entry, where, UI, Code | 10 | [DIRLIST](DIRLIST.md#who-reads-a-directory-today) |
+| 325 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | Way, Bytes, Cycles, Time | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
+| 326 | Measured (VICE 3.8, PAL, virtual-device traps, 2026-12-18) | In memory, the same 98 entries, Bytes | 4 | [DIRLIST](DIRLIST.md#measured-vice-38-pal-virtual-device-traps-2026-12-18) |
+| 327 | The format: the listing as LOAD"$" gives it | Byte, Bit, Name, What, Set by | 8 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
+| 328 | The format: the listing as LOAD"$" gives it | Where, Free bits, Cost | 5 | [DIRLIST](DIRLIST.md#the-format-the-listing-as-load-gives-it) |
+| 329 | The module: `common/dirlist.inc` | Routine, What, Bytes (estimate) | 8 | [DIRLIST](DIRLIST.md#the-module-commondirlistinc) |
+| 330 | The list view: `common/listview.inc` | Input, Does | 10 | [DIRLIST](DIRLIST.md#the-list-view-commonlistviewinc) |
+| 331 | Each program on it | Program, Uses, Room for `DL_BUF, Gains, Bytes | 7 | [DIRLIST](DIRLIST.md#each-program-on-it) |
+| 332 | The order of work | Step, What, Risk | 5 | [DIRLIST](DIRLIST.md#the-order-of-work) |
+| 333 | BUILD: the Makefile and the disks' manifests | Manifest, Image, On the Ultimate | 3 | [BUILD](BUILD.md#build-the-makefile-and-the-disks-manifests) |
+| 334 | Options | Option, What, Standard | 11 | [BUILD](BUILD.md#options) |
+| 335 | The budget: a frame | PAL, NTSC | 4 | [SPEED](SPEED.md#the-budget-a-frame) |
+| 336 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
+| 337 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
+| 338 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 9 | [SPEED](SPEED.md#loading-a-whole-file-load) |
+| 339 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
+| 340 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
+| 341 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
+| 342 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
+| 343 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
+| 344 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
+| 345 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
+| 346 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
+| 347 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
+| 348 | It is probably not a crash | What you see, What it is, What to do | 5 | [VICE](VICE.md#it-is-probably-not-a-crash) |
+| 349 | Fast or exact drives | Options, For | 2 | [VICE](VICE.md#fast-or-exact-drives) |
+| 350 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
+| 351 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 42 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 352 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
+| 353 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
+| 354 | Modules | Routine, Bytes, For, What it does | 38 | [SIZES](SIZES.md#modules) |
+| 355 | Modules | Routine, Bytes, For, What it does | 85 | [SIZES](SIZES.md#modules) |
+| 356 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
+| 357 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
+| 358 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
+| 359 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 360 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 361 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 362 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
+| 363 | By program | Program, Routines, Zero page and low RAM | 52 | [ROM](ROM.md#by-program) |
+| 364 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
+| 365 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
+| 366 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
+| 367 | What goes wrong in assembler | An example, What would have stopped it | 6 | [CLAY64](CLAY64.md#what-goes-wrong-in-assembler) |
+| 368 | Libraries (proposed, not built) | Library, Who has it now, who would use it | 3 | [CLAY64](CLAY64.md#libraries-proposed-not-built) |
+| 369 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
+| 370 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
+| 371 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
+| 372 | Decided | Question | 4 | [CLAY64](CLAY64.md#decided) |
+| 373 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 374 | Its third-party programs, and ours | There, What it is, Ours | 14 | [FROM-RUN64](FROM-RUN64.md#its-third-party-programs-and-ours) |
+| 375 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 376 | Read before you need it | When you, Read | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#read-before-you-need-it) |
+| 377 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
+| 378 | The command | Form, Does | 8 | [PATCH64](PATCH64.md#the-command) |
+| 379 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
+| 380 | The first patch files | File, Changes | 9 | [PATCH64](PATCH64.md#the-first-patch-files) |
+| 381 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
+| 382 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
+| 383 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 384 | It does not answer | What you see, What it is, What to do | 4 | [U64](U64.md#it-does-not-answer) |
+| 385 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
+| 386 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
+| 387 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
+| 388 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
+| 389 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
+| 390 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
+| 391 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
+| 392 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
+| 393 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
+| 394 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
+| 395 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
+| 396 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
+| 397 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
+| 398 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

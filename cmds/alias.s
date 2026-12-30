@@ -897,6 +897,13 @@ mk_p:   ldx #0
         inx
         iny
         bne :-
+:       ldy #0                  ; (its folder SYSTEM)
+:       lda n_sys,y
+        beq :+
+        sta nb,x
+        inx
+        iny
+        bne :-
 :       lda #':'
         bne @c
 @n:     tya                     ; no home: a command wants its ":"
@@ -1047,6 +1054,7 @@ sw_l:   .byte <(sw_del-1), <(sw_mrg-1), <(sw_lod-1), <(sw_sav-1)
 sw_h:   .byte >(sw_del-1), >(sw_mrg-1), >(sw_lod-1), >(sw_sav-1)
 n_txt:
 n_app:  .byte "CLI.APP", 0
+n_sys:  .byte "SYSTEM/", 0
 n_new:  .byte "CLI.NEW", 0
 n_ren:  .byte "CLI.APP=CLI.NEW", 0
 t_ext:  .byte ".APP"

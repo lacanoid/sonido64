@@ -30,6 +30,7 @@ start:  .assert start = 2061, error, "the SYS address is wrong"
 ho_nlen: .byte 0                ; the file's name (INSTALLER: byte 17 of the
 ho_name: .res 12, 0             ;  file, its load address with it)
 HM_FIELD = 1
+HM_PBUF = BUF
         .include "home.inc"
 
 LAUNCH_ONLY = 1
@@ -81,9 +82,7 @@ go:     cld
         ldy py
         cpy hm_flen
         bcc @d
-        lda ho_nlen             ; the file there?
-        ldx #<ho_name
-        ldy #>ho_name
+        jsr name                ; the file there?
         jsr SETNAM
         lda #LF
         ldx drive
@@ -112,13 +111,12 @@ go:     cld
         sta k_old+1
         lda IERROR
         sta k_old
-:       ldx ho_nlen             ; the name, no arguments
-        stx k_len
-        stx COUNT
-:       lda ho_name,x           ; (the 0 after it too)
+:       jsr name                ; the name, no arguments
+        sta k_len
+        sta COUNT
+        tax
+        lda #0
         sta BUF,x
-        dex
-        bpl :-
         lda drive
         sta k_dev
         ldx #$FA                ; a fresh stack for BASIC
@@ -162,6 +160,22 @@ go:     cld
         iny
         cmp #13
         bne :-
+        rts
+
+; name: A, X/Y (BUF) the file's name with home's path: RUN64 is
+; "//RUN64/SYSTEM/:RUN64"
+name:   ldx #0
+        jsr hm_pre
+        ldy #0
+:       lda ho_name,y
+        sta BUF,x
+        inx
+        iny
+        cpy ho_nlen
+        bne :-
+        txa
+        ldx #<BUF
+        ldy #>BUF
         rts
 
 ; send: X bytes of cd to the drive, its answer (answer)

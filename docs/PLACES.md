@@ -18,7 +18,8 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 
 | Place | Folder | Has | State |
 | --- | --- | --- | --- |
-| `SYS:` | home | what a start needs: RUN64, Bench, CLI, XDOS64 | built |
+| `SYS:` | home | a few files to look at, the folders, the disk images | built |
+| – | SYSTEM | what a start needs: Bench, CLI, XDOS64, the settings; found by name, no short name | built |
 | `C:` | C | commands: INFO, PIP, DUP ... | built |
 | `APP:` | APPS | programs: KLING, ORGEL, MIDIPLAY, READ, DISKUTIL, and the demos ("demos are just apps") | built |
 | `ACC:` | ACCS | desk accessories, small ones beside the work: GETINFO, PREFS, SYSINFO, TASKS, CALC, ALARMCLOCK ... ([ACCESSORIES.md](ACCESSORIES.md): later over the program that runs) | built |
@@ -34,6 +35,7 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 | `SND:` | SOUNDS | sounds and instruments | KLING, the sound programs | built |
 | `PIC:` | PICTURES | pictures | none yet | the name works; no folder made |
 | `MOV:` | MOVIES | movies: the ASCII movies of the video project | its player, when it comes | the name works; no folder made |
+| `DAT:` | DATA | tables: bookmarks, contacts, events, the media library ([TABLES.md](TABLES.md)) | XBASE, COBOL | **proposed** |
 | `PRG:` | SOURCES | programs you write | the languages, CEDIT | **proposed** |
 
 **Behind the scenes**:

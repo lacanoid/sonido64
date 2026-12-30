@@ -864,21 +864,16 @@ all: $(PLAIN_D64) $(C128_D81)
 # /flash/carts, where the Ultimate's cartridge list looks
 U64_DIR ?= /SD/RUN64
 U64_CRT_DIR ?= /flash/carts
-# each disk's .cfg beside it, the same name (run64-main.cfg; the user,
-# 2026-12-18: "add a .cfg file for the u64 used to start run64 disks"):
-# the Ultimate's Run Disk applies it (firmware 3.15 and later): the REU,
-# the mouse's wheel, the turbo registers, the command interface; one table
-# in tools/u64cfg.py, docs/DEVICES.md (The U64's .cfg)
-U64_CFG_DIR = $(BUILD)/u64cfg
-U64_CFG = $(U64_CFG_DIR)/$(basename $(shell python3 tools/u64name.py $(1))).cfg
-U64_CFGS = $(foreach d,$(filter-out $(C128_D81),$(U64_DISKS)),$(call U64_CFG,$(d)))   # (none for the C128 disk: the U64 is a C64)
-$(U64_CFG_DIR)/%.cfg: tools/u64cfg.py | $(BUILD)
-	mkdir -p $(U64_CFG_DIR)
-	python3 tools/u64cfg.py $* $@
-u64cfg: $(U64_CFGS)
-u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFGS)
+# one .cfg for all of run64, run64.cfg (tools/u64cfg.py; docs/DEVICES.md,
+# The U64's .cfg): the REU, 8 SIDs, the mouse's wheel, the command interface;
+# the ones beside each disk, before 0.86 was, are deleted there
+U64_CFG = $(BUILD)/run64.cfg
+$(U64_CFG): tools/u64cfg.py | $(BUILD)
+	python3 tools/u64cfg.py $@
+u64cfg: $(U64_CFG)
+u64: $(U64_DISKS) $(KICK64_CRT) $(U64_CFG)
 	for d in $(U64_DISKS) $(KICK64_CRT); do C1541="$(C1541)" python3 tools/u64run.py --ftp-only $$(case $$d in (*lessons*) echo --keep cards.sav;; esac) --ftp-dir $(U64_DIR) --ftp-name "$$(python3 tools/u64name.py $$d)" $$d || exit 1; done
-	for c in $(U64_CFGS); do python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) $$c || exit 1; done
+	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_DIR) --gone "$(foreach d,$(U64_DISKS),$(basename $(shell python3 tools/u64name.py $(d))).cfg)" $(U64_CFG)
 	python3 tools/u64run.py --ftp-only --ftp-dir $(U64_CRT_DIR) $(KICK64_CRT)
 LANG_TOOLS = data/apps/read.r64.txt:$(BUILD)/read.prg data/amon/amon.app.txt
 $(BUILD)/appslang1.prg: $(LANG1_R64)

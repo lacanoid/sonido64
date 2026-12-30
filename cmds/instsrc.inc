@@ -628,6 +628,8 @@ s_why:  .res 1
 f_path: .res U_PMAX+1           ; the mounted disk's image
 f_len:  .res 1                  ; 0: not found
 f_src:  .res 1                  ; the drive it was looked for
+        .pushseg
+        .segment "BSS"          ; (the room is there)
 qh:     .res 2                  ; the folders to look in: the next, the end
 qt:     .res 2
 s_i:    .res 1
@@ -642,4 +644,5 @@ s_pos:  .res 2                  ; the place the file is at ($FFFF: not known)
 s_k:    .res 2
 s_y:    .res 1
 s_full: .res 1
+        .popseg
         .popseg

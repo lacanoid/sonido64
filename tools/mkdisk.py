@@ -86,7 +86,8 @@ class Disk:
         """INSTALL.INF: "RUN64 0.83,BLOCKS,FILES", then a line a file, those in
         home first: FOLDER,NAME,TYPE,BLOCKS,SUM[,K]. SUM: INSTALLER's, each
         byte added to twice the sum (and its bit 15), 16 bits, in hex; K:
-        kept when it is there already (the user may have changed it).
+        kept when it is there already (the user may have changed it; not
+        scratched where it was before, either).
         TYPE X: not a file, a name scratched in home (not in FILES).
         FOLDER=NAME: another name on the big drive (bin=c). Programs named
         NAME.R64 are in home, but for those in PROGRAMS' folders."""
@@ -109,7 +110,7 @@ class Disk:
                 s = (s * 2 + (s >> 15 & 1) + b) & 0xFFFF
             if n in stay or d.lower() not in folders or n.endswith('.R64') and d.lower() not in PROGRAMS:
                 d = ''
-            if d.lower() in moved and d or n in self.place:
+            if (d.lower() in moved and d or n in self.place) and not stay.get(n):
                 gone.append(f',{n},X')
             if d:
                 d = names[d.lower()].upper()

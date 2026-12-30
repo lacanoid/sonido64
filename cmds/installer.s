@@ -822,6 +822,10 @@ p_copy: lda #<b_copy
         jsr u_find              ; the Ultimate's own drive: fast
         jsr s_find              ; the disk's image there: fast too
         jsr inf_name            ; the list there: gone until all is done
+        cmdt c_scr              ;  (in home, before 0.86 was; in SYSTEM)
+        jsr command_n
+        jsr sys_dir
+        bcs @drv
         cmdt c_scr
         jsr command_n
         jsr inf_first
@@ -862,7 +866,7 @@ p_copy: lda #<b_copy
 @drv:   lda #0
         sta err
 @bad:   jmp @end
-@last:  jsr cd_home
+@last:  jsr sys_dir
         bcs @drv
         jsr put_inf             ; the list itself, then the starters
         bcs @drv
@@ -933,6 +937,16 @@ go_dir: lda flat
         sta cur
         clc
 @r:     rts
+
+; sys_dir: the current directory: home's SYSTEM
+sys_dir:
+        ldx #6
+        stx l_flen
+:       lda t_sys-1,x
+        sta l_fold-1,x
+        dex
+        bne :-
+        jmp go_dir
 
 cd_home:
         lda flat
@@ -1387,17 +1401,22 @@ put_inf:
         jmp f_out
         .assert <INF = 0 && <FBUF = 0, error, "put_inf: pages"
 
-; starters: BOOT64, UBENCH, CLI at the root (cmds/home64.s), each over one
+; starters: RUN64 in home, BOOT64, UBENCH, CLI at the root (cmds/home64.s), each over one
 ; of ours or where there is none; another's file stays (nstart: how many)
 starters:
-        cmdt c_root
-        jsr command
-        bcc :+
-        rts
-:       lda #0
+        lda #0
         sta sn
         sta foreign
+        jsr cd_home
+        bcc @l
+        rts
 @l:     lda sn
+        cmp #1
+        bne :+
+        cmdt c_root
+        jsr command
+        bcs @r1
+:       lda sn
         asl a
         asl a
         asl a
@@ -1419,7 +1438,7 @@ starters:
         lda dst                 ; one there: ours?
         jsr f_in
         bcc :+
-        rts
+@r1:    rts
 :
         lda fend+1              ; (3 pages at most, with the field)
         cmp #>(FBUF+$300)
@@ -1458,7 +1477,7 @@ starters:
         inc nstart
 @next:  inc sn
         lda sn
-        cmp #3
+        cmp #4
         bcs :+
         jmp @l
 :       clc
@@ -2733,13 +2752,17 @@ HO_SIZE = * - ho_img
 HO_NLEN = 17                    ; the name's length, the name (12)
         .assert HO_SIZE <= $300, error, "starters: the image, 3 pages at most"
         .res $300 - HO_SIZE, 0  ; (copied by pages)
-st_names: .byte 6, "BOOT64", 0
+st_names: .byte 5, "RUN64", 0, 0
+          .byte 6, "BOOT64", 0
           .byte 6, "UBENCH", 0
           .byte 3, "CLI", 0, 0, 0, 0
 st_runs:  .byte 5, "RUN64", 0, 0
+          .byte 5, "RUN64", 0, 0
           .byte 6, "UBENCH", 0
           .byte 3, "CLI", 0, 0, 0, 0
 t_home:   .byte "HOME:"
+c_sys:  .byte "CD:"
+t_sys:  .byte "SYSTEM", 0
 
 c_root: .byte "CD//", 0
 c_md:   .byte "MD:", 0

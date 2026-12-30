@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="386" viewBox="0 0 820 386" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="430" viewBox="0 0 820 430" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
-<rect width="820" height="386" fill="#ffffff"/>
+<rect width="820" height="430" fill="#ffffff"/>
 <text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">An installed run64, and where a typed name is looked for</text>
 <rect x="20.0" y="60.0" width="190.0" height="60.0" rx="4" fill="#fffbe0" stroke="#352879" stroke-width="1.2"/>
 <text x="115.0" y="86.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">RUN64</text>
 <text x="115.0" y="103.0" font-size="13" text-anchor="middle" fill="#444">the home folder</text>
-<text x="115.0" y="142.0" font-size="12" text-anchor="middle" fill="#555">BOOT64, UBENCH, CLI,</text>
-<text x="115.0" y="158.0" font-size="12" text-anchor="middle" fill="#555">XDOS64, the disk images</text>
+<text x="115.0" y="142.0" font-size="12" text-anchor="middle" fill="#555">README, DESK, a few more,</text>
+<text x="115.0" y="158.0" font-size="12" text-anchor="middle" fill="#555">run64.cfg, the disk images</text>
 <rect x="255.0" y="60.0" width="128.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
 <text x="319.0" y="80.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">C</text>
 <text x="393.0" y="81.0" font-size="12" text-anchor="start" fill="#444">C:  commands: INFO, PIP ...</text>
@@ -31,6 +31,10 @@
 <text x="319.0" y="300.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">LIBS</text>
 <text x="393.0" y="301.0" font-size="12" text-anchor="start" fill="#444">LIB:  names and parts</text>
 <polyline points="210.0,90.0 240.0,90.0 240.0,296.0 255.0,296.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<rect x="255.0" y="324.0" width="128.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="319.0" y="344.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">SYSTEM</text>
+<text x="393.0" y="345.0" font-size="12" text-anchor="start" fill="#444">Bench, CLI, XDOS64, settings</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,340.0 255.0,340.0" fill="none" stroke="#352879" stroke-width="1.4"/>
 <text x="690.0" y="52.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">you type  BALLS</text>
 <rect x="620.0" y="60.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
 <text x="665.0" y="80.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">C:</text>
@@ -44,9 +48,13 @@
 <text x="722.0" y="169.0" font-size="12" text-anchor="start" fill="#444">3: found</text>
 <polyline points="665.0,136.0 665.0,148.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
 <rect x="620.0" y="192.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
-<text x="665.0" y="212.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">home</text>
+<text x="665.0" y="212.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">SYSTEM</text>
 <text x="722.0" y="213.0" font-size="12" text-anchor="start" fill="#444">4</text>
 <polyline points="665.0,180.0 665.0,192.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
-<text x="410.0" y="348.0" font-size="12" text-anchor="middle" fill="#352879">The short names are assigns: point one at another folder, or drive, and the search follows.</text>
-<text x="410.0" y="370.0" font-size="12" text-anchor="middle" fill="#555">cyan: looked through for programs</text>
+<rect x="620.0" y="236.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="665.0" y="256.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">home</text>
+<text x="722.0" y="257.0" font-size="12" text-anchor="start" fill="#444">5</text>
+<polyline points="665.0,224.0 665.0,236.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="410.0" y="392.0" font-size="12" text-anchor="middle" fill="#352879">The short names are assigns: point one at another folder, or drive, and the search follows.</text>
+<text x="410.0" y="414.0" font-size="12" text-anchor="middle" fill="#555">cyan: looked through for programs</text>
 </svg>

@@ -1838,7 +1838,11 @@ close_file:
 ; set_name: SETNAM with "0:" (unless the name has a colon: a path), the
 ; name, and ",U" on the second try
 .if MP_HOME
-        .include "home.inc"     ; (hm_ok)
+HM_PBUF = cmdbuf
+        .pushseg
+        .segment "HICODE"
+        .include "home.inc"     ; (hm_ok, hm_pre)
+        .popseg
 hm_f:   .byte 0                 ; 1: load_lib's second try, home's
 .endif
 set_name:
@@ -1857,18 +1861,8 @@ set_name:
 .if MP_HOME
         lda hm_f
         beq @own
-        lda #'/'                ; GM.IN64 in run64's folder: //RUN64/:
-        sta cmdbuf
-        sta cmdbuf+1
-:       lda HM_PATH,y
-        sta cmdbuf,x
-        inx
-        iny
-        cpy HM_LEN
-        bne :-
-        lda #':'
-        sta cmdbuf,x
-        inx
+        ldx #0                  ; GM.IN64 in run64's folder:
+        jsr hm_pre              ;  //RUN64/SYSTEM/:
         ldy #0
         beq @name
 @own:
@@ -6788,8 +6782,8 @@ txt_many:   .byte "OVER 16 TRACKS", 0
 txt_type2:  .byte "TYPE 2 OR SMPTE: NOT PLAYED", 0
 txt_libok:  .byte "SOUNDS LOADED", 0
 txt_trackn: .byte "TRACK ", 0
-txt_nolib:  .byte "NO GM.IN64: BUILT-IN SOUNDS", 0
-txt_libbad: .byte "NOT A LIBRARY: BUILT-IN SOUNDS", 0
+txt_nolib:  .byte "NO GM.IN64: BUILT-IN", 0
+txt_libbad: .byte "NOT A LIBRARY: BUILT-IN", 0
         .popseg
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive

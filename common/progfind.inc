@@ -3,7 +3,8 @@
 ; the user: "cli and bench can use assigns to find bin and tools, no?"):
 ; its name in C:, ACC:, APP: and home. These are assigns (xdos64 with an
 ; REU), each with one place or more (ASSIGN C: ... /A: fd_pl counts them),
-; else the folders C, ACCS and APPS in home. CLI's find (imon/amon.inc)
+; else the folders C, ACCS and APPS in home. Then home's SYSTEM (UBENCH,
+; CLI, XDOS64 ...: a folder only, as SYS: is home) and home. CLI's find (imon/amon.inc)
 ; and hm_line with HM_FIND (home.inc) go through the places in turn.
 ;
 ; The includer gives: fd_buf (89 bytes: the command line as it was), fd_len
@@ -15,10 +16,11 @@
 ; ===========================================================================
 
 ; fd_at: BUF, k_len, COUNT, k_dev for the name in the place X (0 C:,
-; 1 ACC:, 2 APP:, 3 home), the place's fd_pl'th; carry set: no such place, or no
+; 1 ACC:, 2 APP:, 3 SYSTEM, 4 home), the place's fd_pl'th; carry set: no such place, or no
 ; room for its path (fd_pl 0 again). Not there: INC fd_pl, the same X
-FD_HOME = 3                     ; the last place
-fd_at:  cpx #FD_HOME
+FD_SYS  = 3                     ; home's SYSTEM
+FD_HOME = 4                     ; the last place
+fd_at:  cpx #FD_SYS
         bcs @home
         ldy fd_hm_i,x           ; "C:", "ACC:", "APP:" (the folder's
         ldx #0                  ;  first three letters) and the name
@@ -133,7 +135,8 @@ fd_txt:
 fd_h0:  .byte "C/:"
 fd_h1:  .byte "ACCS/:"
 fd_h2:  .byte "APPS/:"
-fd_hm_i: .byte fd_h0-fd_txt, fd_h1-fd_txt, fd_h2-fd_txt, 2 ; (home: the ":" of "C/:")
+fd_h3:  .byte "SYSTEM/:"
+fd_hm_i: .byte fd_h0-fd_txt, fd_h1-fd_txt, fd_h2-fd_txt, fd_h3-fd_txt, 2 ; (home: the ":" of "C/:")
 
 .ifdef FD_THERE
 SH_LF   = 14

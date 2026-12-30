@@ -100,9 +100,9 @@ An entry names the program it is about with a run line, `    ^NAME ARGS` under i
 | --- | --- |
 | `_ANY_`, or no such line | CHECKLIST's own drive, the drive run64 is installed on, then 8 to 11, the first that has it |
 | `_10_` | that drive |
-| `_10//RUN64/_` | that folder, or disk image (`10//RUN64/RUN64-LANG1.D81/`), and `ACCS`, `C`, `APPS` in it |
+| `_10//RUN64/_` | that folder, or disk image (`10//RUN64/RUN64-LANG1.D81/`), and `ACCS`, `C`, `APPS`, `SYSTEM` in it |
 
-On a drive with folders (it answers `G-P`) run64's folder is looked at too: home, else `//RUN64/`, with its `ACCS`, `C` and `APPS`. NAME, then NAME.R64, at each place. Nowhere: `NOT FOUND: ITS DISK IN? SEE RUN FROM`, and nothing has changed.
+On a drive with folders (it answers `G-P`) run64's folder is looked at too: home, else `//RUN64/`, with its `ACCS`, `C`, `APPS` and `SYSTEM`. NAME, then NAME.R64, at each place. Nowhere: `NOT FOUND: ITS DISK IN? SEE RUN FROM`, and nothing has changed.
 
 What is kept while the program runs: in KEEP, the cursor's entry and the first row shown (`k_state`, 2 bytes); the list's name, drive and type in BASIC's input buffer past the command line (`BUF+$40`, 22 bytes with a sum), since KEEP has no room for a name. A program that uses BUF itself (BASIC's INPUT) may overwrite it: then CHECKLIST opens its home list and says `BACK; THE LIST'S NAME WAS LOST`. Not in the file (no `#AT` line): reading the place from KEEP needs no save when nothing changed.
 

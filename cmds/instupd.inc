@@ -43,7 +43,9 @@ dst_info:
         lda dst
         ldx #LF_DST
         jsr ch_open
-        cmdt t_root             ; "//RUN64/:INSTALL.INF,S,R"
+        ldy #0                  ; "//RUN64/SYSTEM/:INSTALL.INF,S,R", else
+@try:   sty inf_y                ;  as before: "//RUN64/:INSTALL.INF,S,R"
+        cmdt t_root
         jsr c_text
         ldy #0
 :       lda fold,y
@@ -52,18 +54,25 @@ dst_info:
         iny
         cpy flen
         bcc :-
-        ldy #0
+        ldy inf_y
 :       lda t_linf,y
+        beq :+
         sta cbuf,x
         inx
         iny
-        cpy #t_linf_n
-        bcc :-
-        txa
+        bne :-
+:       txa
         ldx dst
         stx fcb+FC_DEV
         jsr f_opn2
-        bcs :+
+        bcc :+
+        ldy inf_y
+        bne :++
+        jsr f_close
+        jsr status_get
+        ldy #t_linf2-t_linf
+        bne @try
+:
         lda #<FBUF
         sta bp
         lda #>FBUF
@@ -139,9 +148,22 @@ upd_ask:
         lda #0
         sta old
         sta FBUF
-        jsr inf_name
+        sta inf_y                ; in SYSTEM, else in home (before 0.86 was)
+        lda flat
+        bne :+
+        cmdt c_sys
+        jsr command
+        bcs :+
+        inc inf_y
+:       jsr inf_name
         lda dst
         jsr f_in
+        php
+        lda inf_y
+        beq :+
+        cmdt c_up
+        jsr command
+:       plp
         bcs @none
         lda fend                ; its end: a 0
         sta bp
@@ -382,8 +404,13 @@ is_run64:
 @r:     rts
 
 t_root:  .byte "//", 0
-t_linf:  .byte "/:INSTALL.INF,S,R"
-t_linf_n = * - t_linf
+        .pushseg
+        .segment "RODATA"
+t_linf:  .byte "/SYSTEM/:INSTALL.INF,S,R", 0
+t_linf2: .byte "/:INSTALL.INF,S,R", 0
+        .segment "BSS"
+inf_y:   .res 1
+        .popseg
 t_there: .byte "THERE:  ", 0
 t_nothing: .byte "NO FINISHED RUN64", 0
 t_olds:  .word t_o0, t_o1, t_o2

@@ -47,6 +47,7 @@ Every page here, the most important first within each group and the groups in or
 - [DISKUTIL.md](DISKUTIL.md): DISK UTILITY, the GUI disk app on DUP's routines (steps 1-3 built).
 - [INSTALL.md](INSTALL.md): INSTALLER, run64 copied to a big drive and running from a folder there.
 - [PLACES.md](PLACES.md): standard places: `APP:`, `ACC:`, `MUS:` ... and their folders; what is proposed next (`ETC:`, settings).
+- [TABLES.md](TABLES.md): proposed for 0.87: bookmarks, contacts, events and a media library as tables, for every language.
 - [ISHOWSPEED.md](ISHOWSPEED.md): ISHOWSPEED, how fast is the disk.
 - [PALETTE.md](PALETTE.md): PALETTE, the Ultimate 64's colours.
 - [NETUTIL.md](NETUTIL.md): NETUTIL, a network utility through the Ultimate.

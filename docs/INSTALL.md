@@ -115,7 +115,7 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 
 ## Installed by make
 
-`make u64-install` (`tools/u64tree.py`; the user, 2026-12-29: "make could probably upload finished installation faster than running install") writes the finished install over the network: each file of `INSTALL.INF` in its folder, the starters above it. The same as INSTALLER's result: your settings (`K`) and files of your own names stay, moved files are deleted, `INSTALL.INF` goes last. Not for a drive on the serial bus. **Not yet run on an Ultimate**, only against an FTP server on the Mac.
+`make u64-install` (`tools/u64tree.py`; the user, 2026-12-29: "make could probably upload finished installation faster than running install") writes the finished install over the network: each file of `INSTALL.INF` in its folder, the starters above it (RUN64's in the folder). The same as INSTALLER's result: your settings (`K`) and files of your own names stay, moved files are deleted, `INSTALL.INF` goes last. Not for a drive on the serial bus. **Not yet run on an Ultimate**, only against an FTP server on the Mac.
 
 **What goes in files, what in images**: files for what is started or changed often (programs, help, songs, sounds, settings); images for sets that are only read and replaced whole (languages, MIDI songs, lessons, C128, diagnostics). The main image stays too, for INSTALLER and to start from.
 
@@ -125,7 +125,7 @@ Anything wrong: that file again and the rest over the bus. Under the time and on
 
 1. the current folder (`*:NAME`: home); a `NAME.BAT` there comes before the rest
 2. `C:`, `ACC:`, then `APP:`: the assign, each of its places ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)), else the folder in home (`C`, `ACCS`, `APPS`)
-3. home
+3. home's `SYSTEM`, then home
 
 `8:NAME` and a typed path are looked for there alone; `X:NAME` through the assign X. With no assign and no home (a system on a disk) the drive is asked nothing more than before. A program found on another drive works on CLI's current one when it uses `common/curdrv.inc` ([SHELL.md](SHELL.md#the-current-drive-and-directory)).
 
@@ -155,10 +155,13 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 | `LIB:` | LIBS | the patches | PATCHES |
 | `C128:` | C128 | CLI128, IMON128, PREFS128 | loose |
 
-**Loose in home**: what is started from there by its name (RUN64, UBENCH, BENCH, XDOS64, the shells CLI, IMON, DESK and CARDS, CHOOSE), what programs load by name (CLI.APP, FBLINE, `GM.IN64`, `ALARMS.SN64`), DESK's TOUR, the user's settings, and the disk images.
+**`SYSTEM`** (0.86; the user: "move all files to subdirectories except disk images and those important ones that really need to stay"): what programs load by its name: RUN64 itself, UBENCH, BENCH, MB64, CLI, XDOS64, CHOOSE, CLI.APP, `GM.IN64`, `ALARMS.SN64`, `-APPS`, `-DESK`, `-ICONS`, `INSTALL.INF`, and Bench's settings, `MB64.CFG`. `hm_name` and `hm_pre` (`common/home.inc`) put `SYSTEM/` into such a name; it is a folder, not an assign (`SYS:` is home).
+
+**Loose in home**, so it is quick to read and nice to look around in: README.TXT, DESK, CARDS, a song (TOUR.MID), a demo (BALLS), RUN64 (a starter: from the Ultimate's menu, or `LOAD"RUN64",10` in the folder), IMON and in test builds FBLINE (found by their name alone), the disk images and `run64.cfg`.
 
 - **The disks keep their look**; the manifest's `install` line (`bin=c~`) and its `place` lines say where a file goes ([BUILD.md](BUILD.md)).
 - **Over an older run64** the files that moved are scratched in home. The old folders (TEXTS, MATH, TOOLS ...) stay, as they may hold files of yours: delete them by hand.
+- **The settings** (`-APPS`, `-DESK`, `-ICONS`, `ALARMS.SN64`, `MB64.CFG`) move to SYSTEM with `make u64-install`. INSTALLER cannot move a file: it puts new ones there and leaves yours in home, unused.
 - **An install from before 0.86's release** (APP, DOC, LIB, TOOL, MAN, MUS, SND, DEMOS): `make u64-install` renames its folders and takes our demos out of DEMOS; INSTALLER makes the new ones beside them.
 - **Without an REU** there are no assigns: programs still look in the folders, but a typed `MUS:` is not known.
 
@@ -170,7 +173,8 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 
 ```
 //RUN64/                  home: what is written, and what is yours
-  RUN64  UBENCH  XDOS64   the few files a start needs
+  README.TXT  DESK  ...   a few to look at
+  SYSTEM/                 what a start needs, the settings
   ASSIGNS                 what is taken from where
   MB64.CFG  FEEDBACK ...
   RUN64-MAIN.D81  RUN64-CLI.D81  RUN64-LANG1.D81 ...

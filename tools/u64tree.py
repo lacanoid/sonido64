@@ -9,6 +9,7 @@ INSTALLER's (docs/INSTALL.md):
 
   * a file is NAME.prg, .seq or .usr there, as the Ultimate's drive names it;
   * a file marked K (the user's settings) stays when it is there already;
+  * the settings loose in home in an earlier release move to SYSTEM;
   * one marked X (loose in home in an earlier release) is deleted;
   * APP, DOC, LIB, TOOL, MAN, MUS and SND, as 0.86 first had them, get their names of now;
   * a program of ours in another folder than its own now is deleted there (the
@@ -22,8 +23,9 @@ import argparse, ftplib, io, os, subprocess, sys, tempfile
 EXT = {'P': 'prg', 'S': 'seq', 'U': 'usr'}
 OLD = (('APP', 'APPS'), ('DOC', 'DOCS'), ('LIB', 'LIBS'), ('TOOL', 'ACCS'), ('MAN', 'HELP'), ('MUS', 'MUSIC'),
        ('SND', 'SOUNDS'))
-PROGRAMS = ('C', 'ACCS', 'APPS')      # where a program is looked for, in turn
-STARTERS = (('BOOT64', 'RUN64'), ('UBENCH', 'UBENCH'), ('CLI', 'CLI'))
+PROGRAMS = ('C', 'ACCS', 'APPS', 'SYSTEM')      # where a program is looked for, in turn
+STARTERS = (('BOOT64', 'RUN64'), ('UBENCH', 'UBENCH'), ('CLI', 'CLI'))   # each runs SYSTEM's
+MINE = ('MB64.CFG.seq',)              # the system's settings made there, SYSTEM's too
 
 
 def set_home(b, home):
@@ -69,8 +71,10 @@ def tree(build, c1541, home):
             if t != s or not data:
                 sys.exit(f'{image}: {n} does not match install.inf: make all first')
             files.append((d, n, set_home(data, home) if n == 'RUN64.prg' else data, k))
-    files.append(('', 'INSTALL.INF.seq', inf, False))
     img = open(os.path.join(build, 'home64.prg'), 'rb').read()
+    files.append(('', 'RUN64.prg', starter(img, home, 'RUN64'), False))
+    files.append(('SYSTEM', 'INSTALL.INF.seq', inf, False))
+    gone.remove('RUN64')
     return files, gone, [(f'{n}.prg', starter(img, home, r)) for n, r in STARTERS]
 
 
@@ -104,9 +108,20 @@ def to_ftp(host, password, folder, files, gone, starts):
         for part in [p for p in folder.split('/') if p]:
             enter(f, part)
         home, now, there, kept, dead = f.pwd(), '', names(f), 0, 0
-        for old in ('INSTALL.INF.SEQ',):    # gone until all is done
-            if old in there:
-                f.delete(there[old])
+        if 'INSTALL.INF.SEQ' in there:      # gone until all is done
+            f.delete(there['INSTALL.INF.SEQ'])
+        enter(f, 'SYSTEM')
+        inside = names(f)
+        if 'INSTALL.INF.SEQ' in inside:
+            f.delete(inside['INSTALL.INF.SEQ'])
+        f.cwd(home)
+        # the user's settings, loose in home in an earlier release: along
+        for n in [n for d, n, _, keep in files if keep and d == 'SYSTEM'] + list(MINE):
+            if n.upper() in there and n.upper() not in inside:
+                try:
+                    f.rename(there.pop(n.upper()), 'SYSTEM/' + n)
+                except ftplib.Error as e:
+                    print(f'{n}: not moved to SYSTEM ({e})')
         for old, new in OLD:                # (what is in them comes along)
             if old in there and new not in there:
                 try:

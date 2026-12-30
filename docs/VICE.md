@@ -81,6 +81,7 @@ perl -e 'alarm 70; exec @ARGV' python3 -u tools/vicetest.py \
 - **A file with 0 blocks or a `*` after the run**: VICE ended before the exact drive wrote its track. Wait a few seconds after a save, or let the test read the directory before it ends. Not the program's fault.
 - `attach` while an exact 1581 is on has hung the next LOAD: start with the disk in, or use traps.
 - The virtual drive with no disk in it says OK, then `?FILE NOT FOUND`.
+- **A big drive by traps (`-trapdevice10`) can answer a name that is not there with another file**: after a `LOAD` by path (`//RUN64/SYSTEM/:CLI.APP`), `LOAD"APP:HELLO.BAT",10` loads that folder's file instead of `FILE NOT FOUND`, from plain BASIC too (2026-12-30). CLI without an REU then seems to run CLI.APP as a batch file: not our bug.
 - The Mac's folder as a drive takes `CD:NAME` and `DIR/NAME`, but not `//:NAME`, `CD//` or images, and ignores `//DIR/` before a name. **Opening a file by its path changes its current folder.**
 - With an absent drive OPEN may succeed and CHKIN hang: look at the status in between.
 - Never `c1541 -validate`: our disks have partitions. There are several `c1541`: use the one beside `x64sc`.

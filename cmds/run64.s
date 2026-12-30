@@ -116,7 +116,10 @@ t_hello: .byte $93, "RUN64 ", RUN64_RELEASE, ", ", RUN64_DATE, 13, 0
 .endif
 
 HM_FIELD = 1
+HM_NAMES = 1
+HM_DEV = drive
         .include "home.inc"     ; (home's field: INSTALLER fills it)
+RB_HOME = 1                     ; (the core and the shell in home's SYSTEM)
         .include "caps.inc"
         .include "detect.inc"
         .include "runboot.inc"  ; (RUN64's work, shared with KICK64)

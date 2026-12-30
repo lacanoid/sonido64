@@ -25,16 +25,33 @@ load_info:
         lda #0
         sta info
 .ifdef BATCH
-        lda #.strlen(INFO_FILE)+3 ; (in home's folder, when it has one;
-        ldx #<info_home         ;  else as it was: the name alone)
-        ldy #>info_home
-        jsr hm_name
-        cpx #<info_home
-        bne :+
-        lda #.strlen(INFO_FILE)
+        lda sh_drive            ; in home's SYSTEM, when there is a home
+        jsr hm_ok               ;  (fd_at's place), else the name alone
+        bcs @own
+        ldx #.strlen(INFO_FILE)
+        stx fd_len
+:       lda info_name,x
+        sta fd_buf,x
+        dex
+        bpl :-
+        inx
+        stx fd_nm
+        stx fd_pl
+        stx fd_buf+.strlen(INFO_FILE)
+        lda k_dev               ; (kept)
+        pha
+        ldx #FD_SYS
+        jsr fd_at
+        pla
+        sta k_dev
+        lda k_len
+        ldx #<BUF
+        ldy #>BUF
+        bne @nm
+@own:   lda #.strlen(INFO_FILE)
         ldx #<info_name
         ldy #>info_name
-:       jsr SETNAM
+@nm:    jsr SETNAM
         lda sh_drive
         ldx #<INFO_BUF
         ldy #>INFO_BUF
@@ -377,7 +394,6 @@ list_names:
 .ifdef BATCH
 ; Home: run64 in a folder of a big drive (docs/INSTALL.md): "*:NAME" there
 HM_LINE  = 1
-HM_NAMES = 1
 HM_DEV   = sh_drive
         .include "home.inc"
 ; hm_kept: HOME kept in CLI's file (so in the REU with it), and back when
@@ -473,13 +489,13 @@ spec:
 .ifdef BATCH
 ; find: the program in BUF (k_len, COUNT) on k_dev, or where it is: NAME
 ; in the current folder (home, for "*:NAME"), unless NAME.BAT is there,
-; then in C:, ACC:, APP: and home, each NAME then NAME.R64 (docs/INSTALL.md, Programs in folders).
+; then in C:, ACC:, APP:, SYSTEM and home, each NAME then NAME.R64 (docs/INSTALL.md, Programs in folders).
 ; Found: BUF, k_len, COUNT and k_dev say where. Nowhere: all as it was.
 ; These are assigns, else the folders C, ACCS, APPS in home; with
 ; neither an assign nor home (a system on a disk) nothing more is asked of
 ; the drive than sh_r64 does. "8:NAME" or a path: there alone. X:NAME with
 ; an assign X: is there
-FD_N    = FD_HOME+1             ; the places: C:, ACC:, APP:, home
+FD_N    = FD_HOME+1             ; the places: C:, ACC:, APP:, SYSTEM, home
 find:   ldx #88
 :       lda BUF,x
         sta fd_buf,x
@@ -907,7 +923,6 @@ ownlen = * - own
 hl_txt: .byte "HELP "           ; NAME /? (tq_help)
 hl_n = * - hl_txt
 
-info_home: .byte "//:"
 info_name: .byte INFO_FILE
 txt_ambig:   .byte "?WHICH ONE", KEY_RETURN, 0
 txt_noname:  .byte "?FILE NAME", KEY_RETURN, 0

@@ -2983,7 +2983,7 @@ ll_load:
         sta lp+1
         lda #>LIB_END
         sta lim
-        jsr read_file
+        jsr rd_lib
         bcs @none
         jsr lib_check
         bcs @bad
@@ -3014,6 +3014,27 @@ ll_load:
         lda #<stbuf
         ldy #>stbuf
         jmp msg_e
+
+; rd_lib: the library read, from run64's folder when it is not here
+rd_lib: jsr read_file
+        bcc @r
+        cmp #1                  ; (too long)
+        beq @r
+        lda drive
+        jsr hm_ok
+        lda #0
+        bcs @r
+        ldx nlen                ; (what cmdbuf has room for)
+        cpx #12
+        bcs @r
+        inc hm_f
+        jsr read_file
+        dec hm_f                ; (A, carry kept)
+@r:     rts
+HM_PBUF = cmdbuf
+HM_PREHI = 1
+        .include "home.inc"
+hm_f:   .byte 0                 ; 1: name_at's path is run64's SYSTEM
 
 ; lib_check: LIB holds a library (as far as lp): the pointers set, its
 ; end (lib_endp), carry clear; else carry set
@@ -3561,7 +3582,12 @@ name_at:
         bne :-
         ldy #0                  ; (a colon: as it is)
         beq @name
-:       lda #'0'
+:       lda hm_f                ; (run64's folder: //RUN64/SYSTEM/:)
+        beq @own
+        jsr hm_pre
+        ldy #0
+        beq @name
+@own:   lda #'0'
         sta cmdbuf,x
         inx
         lda #':'
@@ -3999,7 +4025,7 @@ llen:      .res 1
 nbuf:      .res NAME_MAX        ; (read_file's name)
 nlen:      .res 1
 lim:       .res 1
-cmdbuf:    .res NAME_MAX+8
+cmdbuf:    .res NAME_MAX+8+10
 try_usr:   .res 1
 wmode:     .res 1               ; 1: set_name for writing
 stbuf:     .res 40

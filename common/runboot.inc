@@ -148,13 +148,33 @@ rb_go:  lda #'S'                ; KEEP's launcher part: valid, fresh
         dex
         bpl :-
         ldy #6
+.ifdef RB_HOME
+        lda drive               ; (in run64's folder: its SYSTEM)
+        jsr hm_ok
+        bcs :+
+        lda #9
+        ldx #<rb_core
+        ldy #>rb_core
+        jsr hm_name
+        tay
+:
+.endif
         lda #<l_hook
         sta IERROR
         lda #>l_hook
         sta IERROR+1
         bne @run
 .endif
-@shell: ldy k_shlen             ; the shell, READY not hooked: as if
+@shell:
+.ifdef RB_HOME
+        lda rb_in
+        beq :+
+        jsr rb_hm
+        tay
+        bne @run
+:
+.endif
+        ldy k_shlen             ; the shell, READY not hooked: as if
         dey                     ;  loaded and RUN from BASIC
 :       lda k_shname,y
         sta BUF,y
@@ -243,10 +263,23 @@ rb_pname:
 ; name comes there after), or A = $FF: no drive ("NO DRIVE 8" said)
 RB_LF = 14                      ; (the file; 15 the error channel)
 rb_open:
+.ifdef RB_HOME
+        lda #0                  ; run64 in a folder: in its SYSTEM first
+        sta rb_in
+        lda drive
+        jsr hm_ok
+        bcs :+
+        jsr rb_hm
+        jsr rb_op
+        bcs :+
+        inc rb_in               ; (carry clear)
+        rts
+:
+.endif
         lda k_shlen
         ldx #<k_shname
         ldy #>k_shname
-        jsr SETNAM
+rb_op:  jsr SETNAM
         lda #RB_LF
         ldx drive
         ldy #0
@@ -295,6 +328,25 @@ rb_open:
         sec
         lda #$FF
 rb_rts: rts
+
+.ifdef RB_HOME
+; rb_hm: A, X/Y, in BUF: the shell's name in home's SYSTEM
+rb_hm:  ldx k_shlen
+:       lda k_shname-1,x
+        sta rb_b+2,x
+        dex
+        bne :-
+        lda k_shlen
+        clc
+        adc #3
+        ldx #<rb_b
+        ldy #>rb_b
+        jmp hm_name
+rb_in:  .byte 0                 ; 1: the shell is there
+rb_core: .byte "//:XDOS64"
+rb_b:   .byte "//:"
+        .res K_NAME
+.endif
 
 ; rb_num: the drive's number, in decimal
 rb_num: lda drive

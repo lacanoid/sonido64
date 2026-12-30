@@ -13,7 +13,8 @@
 ;            ("RUN64/", "C64/RUN64/"): HM_MAX bytes
 ; Set by RUN64 and the root's starters (cmds/home64.s) from the field in
 ; their files (hm_field), which INSTALLER fills; so "//:NAME" on that
-; drive, the system's own file, becomes "//RUN64/:NAME".
+; drive, the system's own file, becomes "//RUN64/SYSTEM/:NAME" (its folder
+; there; the folders C, APPS, HELP ... are beside it, in home).
 ;
 ; What the includer asks for (no zero page; not on a C128: no HOME there):
 ;   (always)        hm_ok     A = a drive: carry clear when home is on it
@@ -29,6 +30,8 @@
 ;                             HM_DEV (a variable): the same with the path
 ;                             before its ":" (at HM_BUF, default BUF), or
 ;                             as it was
+;   HM_PBUF  = a buffer  hm_pre: "//RUN64/SYSTEM/:" put there from X on (X
+;                             its end; Y lost): for names made by hand
 ;   HM_FIELD = 1    hm_field  the file's field ("HOME:", the length, the
 ;                             path); hm_set: A = the drive: HOME from it
 ;                             (length 0: none)
@@ -68,8 +71,8 @@ hm_ok:  cmp HM_DRV
         .segment "HICODE3"
 .endif
 ; hm_line: A = the program's drive, the command line in BUF starting "//:":
-; where the program is (0.86): in C:, ACC:, APP: (progfind.inc), else home's
-; path before it. On another drive than home's, or with no home and no
+; where the program is (0.86): in C:, ACC:, APP:, SYSTEM (progfind.inc), else
+; home's path before it. On another drive than home's, or with no home and no
 ; assign, as it was, and the drive is asked nothing
 hm_line:
         sta k_dev
@@ -94,7 +97,7 @@ hm_line:
         sta fd_len
         lda #3
         sta fd_nm
-        ldx #0                  ; C:, ACC:, APP:
+        ldx #0                  ; C:, ACC:, APP:, SYSTEM
         stx fd_pl
 @p:     stx fd_i
         jsr fd_at
@@ -184,13 +187,20 @@ hm_name:
         iny
         cmp #':'
         bne @s
-        sty hm_y                ; the path, then the ":"
+        sty hm_y                ; the path, SYSTEM/, then the ":"
         ldy #0
 :       lda HM_PATH,y
         sta HM_BUF,x
         inx
         iny
         cpy HM_LEN
+        bne :-
+        ldy #0
+:       lda hm_sys,y
+        sta HM_BUF,x
+        inx
+        iny
+        cpy #7
         bne :-
         ldy hm_y
         lda #':'
@@ -208,11 +218,43 @@ hm_name:
         rts
 hm_r:   lda $FFFF,y
         rts
+hm_sys: .byte "SYSTEM/"
 hm_n:   .byte 0
 hm_y:   .byte 0
 .ifdef HM_NAMECODE
         .popseg
 .endif
+.endif
+
+.ifdef HM_PBUF
+        .pushseg
+.ifdef HM_PREHI                 ; (its segment: MIDIPLAY; ORGEL)
+        .segment "HICODE"
+.else
+        .segment "CODE"
+.endif
+hm_pre: lda #'/'
+        sta HM_PBUF,x
+        inx
+        sta HM_PBUF,x
+        inx
+        ldy #0
+:       lda HM_PATH,y
+        sta HM_PBUF,x
+        inx
+        iny
+        cpy HM_LEN
+        bne :-
+        ldy #0
+:       lda hm_psys,y
+        sta HM_PBUF,x
+        inx
+        iny
+        cpy #8
+        bne :-
+        rts
+        .popseg
+hm_psys: .byte "SYSTEM/:"
 .endif
 
 .ifdef HM_FIELD

@@ -5075,7 +5075,15 @@ ll_load:                        ; A: 0 read, 1 not a library, 2 the drive's
         sta lp
         lda #>LIB
         sta lp+1
-        jmp read_file
+        jsr read_file           ; not here: in run64's folder
+        bcc @r
+        bne @r                  ; (too long)
+        lda nlen                ; (what cmdbuf has room for)
+        cmp #12
+        bcs :+
+        jmp rd_home
+:       lda #0
+@r:     rts
 @all:        jsr lib_check
         bcs @nl
         lda #$40
@@ -5095,6 +5103,25 @@ ll_load:                        ; A: 0 read, 1 not a library, 2 the drive's
         lda #2
         rts
 
+        .pushseg
+        .segment "MIDCODE"
+rd_home:                        ; the file in run64's SYSTEM, if there is one
+        lda dr
+        jsr hm_ok
+        lda #0
+        bcs :+
+        inc hm_f
+        jsr read_file
+        php
+        dec hm_f
+        plp
+:       rts
+        .segment "MIDCODE2"
+HM_PBUF = cmdbuf
+        .include "home.inc"
+        .segment "CODE"
+hm_f:   .byte 0                 ; 1: name_at's path is run64's SYSTEM
+        .popseg
 .endif
 ; load_org: the setups oname: what plays, the eight, the library they name
 load_org:
@@ -5574,7 +5601,16 @@ name_at:
         bne :-
         ldy #0                  ; (a colon: as it is)
         beq @name
-:       lda #'0'
+:
+.ifndef HARMONIX
+        lda hm_f                ; (run64's folder: //RUN64/SYSTEM/:)
+        beq @own
+        jsr hm_pre
+        ldy #0
+        beq @name
+@own:
+.endif
+        lda #'0'
         sta cmdbuf,x
         inx
         lda #':'
@@ -6191,7 +6227,7 @@ txt_saved:  .byte "SAVED", 0
 txt_saveas: .byte "SAVE AS ", 0
 txt_orgbad: .byte "NOT ", APP_NAME, "'S SETUPS", 0
 txt_libok:  .byte "SOUNDS LOADED", 0
-txt_libbad: .byte "NOT A LIBRARY: BUILT-IN SOUNDS", 0
+txt_libbad: .byte "NOT A LIBRARY", 0
 txt_nolib:  .byte ": BUILT-IN", 0
 txt_nodrive: .byte "NO DRIVE"
 txt_nodrive_len = * - txt_nodrive
@@ -6610,7 +6646,7 @@ chan:      .res 1
 d1:        .res 1
         instr_vars
 ; the picture's
-cmdbuf:    .res NAME_MAX+8
+cmdbuf:    .res NAME_MAX+8+10
 stbuf:     .res 52
 litn:      .res KB_NOTES*2      ; the pianos' keys lit; bit 7: held
 h_on:      .res KB_NOTES*2      ;  (as the status line has them)

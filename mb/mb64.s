@@ -531,6 +531,7 @@ xd_auto:
         lda mb_drive
         sta k_dev
         cli
+        jsr hm_line             ; (run64 in a folder: its SYSTEM)
         jsr sh_r64              ; there? (one OPEN and a byte)
         lda sh_t
         beq :+
@@ -544,7 +545,7 @@ xd_auto:
         txs
         jsr sh_arm
         jmp (sh_lrun)
-xd_name: .byte "XDOS64"
+xd_name: .byte "//:XDOS64"
 xd_n = * - xd_name
 
 ; xd_here: Z set when xdos64 is loaded (its signature)

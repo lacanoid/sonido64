@@ -187,7 +187,7 @@ def keep_file(old, image, name, c1541):
     return new if same else None
 
 
-def ftp_put(host, image, password, folder, name=None, keep=None):
+def ftp_put(host, image, password, folder, name=None, keep=None, gone=''):
     """The image to FOLDER on the Ultimate (its FTP server), replacing one
     of the same name. The folder's case need not match (/sd finds /SD)."""
     name = name or os.path.basename(image)
@@ -221,6 +221,11 @@ def ftp_put(host, image, password, folder, name=None, keep=None):
                     sys.exit(f'{host}: {name} not copied, its {keep} could not be read ({e})')
             with open(kept or image, 'rb') as fh:
                 f.storbinary(f'STOR {name}', fh)
+        there = {n.strip('/').split('/')[-1].lower(): n for n in f.nlst()} if gone else {}
+        for n in gone.lower().split():
+            if n in there:
+                f.delete(there[n].strip('/').split('/')[-1])
+                print(f'{host}: {n} deleted')
         print(f'{host}: {name} copied to {f.pwd()}' + (f', {keep} kept' if kept else ''))
 
 
@@ -252,6 +257,7 @@ def main():
                     help='where the image is copied to stay (default /SD)')
     ap.add_argument('--ftp-name', help='the name on the Ultimate (else the file\'s own)')
     ap.add_argument('--keep', help='with --ftp-only: this SEQ file of the disk there is kept (CARDS.SAV)')
+    ap.add_argument('--gone', default='', help='with --ftp-only: these files there are deleted (names, spaces between)')
     ap.add_argument('--no-ftp', action='store_true', help='do not copy the image by FTP')
     ap.add_argument('--ftp-only', action='store_true',
                     help='only copy the image by FTP; the C64 is not touched')
@@ -260,7 +266,7 @@ def main():
         sys.exit('no host: -H HOST or U64_HOST=...')
     if a.ftp_only:
         try:
-            ftp_put(a.host, a.image, a.password, a.ftp_dir, a.ftp_name, a.keep)
+            ftp_put(a.host, a.image, a.password, a.ftp_dir, a.ftp_name, a.keep, a.gone)
         except (ftplib.Error, OSError) as e:
             sys.exit(f'{a.host}: FTP copy to {a.ftp_dir} failed ({e})')
         return
