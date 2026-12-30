@@ -48,7 +48,7 @@ In this order; each makes the files it needs and a run scratches them before and
 
 **The BARE rows** are there to find out why reading and writing byte by byte with JiffyDOS is so much slower than JiffyDOS's own figures ([SPEED.md](SPEED.md#jiffydos-byte-by-byte-why-so-slow)): READ SEQ against READ SEQ TOD tells whether CIA 2's timers running matter, TOD against BLANK the VIC (the pointer's sprite, badlines), BLANK against BARE the IRQ. On a stock drive all four read alike.
 
-**Timing**: CIA 2's timers A (counting cycles) and B (counting A's underflows) chained into a 32-bit cycle counter (CIA 2's timers are free unless RS-232 is in use; their NMIs are turned off and their control registers given back on quitting). Cycles become seconds with PAL's 985248 Hz or NTSC's 1022727 Hz. During a test the KERNAL's own IRQ runs (CIA 1's timer: the keyboard, the clock), with the screen on, as in normal use; byte tests are timed from OPEN to CLOSE. Not tested: drive U (the Ultimate's file system through `mb/ufs.inc`) is left for later.
+**Timing**: CIA 2's timers A (counting cycles) and B (counting A's underflows) chained into a 32-bit cycle counter (CIA 2's timers are free unless RS-232 is in use; their NMIs are turned off and their control registers given back on quitting). Cycles become seconds with PAL's 985248 Hz or NTSC's 1022727 Hz. During a test the KERNAL's own IRQ runs (CIA 1's timer: the keyboard, the clock), with the screen on, as in normal use; byte tests are timed from OPEN to CLOSE.
 
 ## The results: SPEED.RES
 

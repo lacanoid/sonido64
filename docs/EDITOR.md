@@ -1,6 +1,6 @@
 # txed64, the text editor
 
-A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **txed64 0.45** (`txed/`, TXED64.R64 on the .d81 and the .d64): what is built comes first; the rest of this page is what we have decided and not built yet. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
+A screen editor for the C64 for text files and BASIC programs, working the way text editors do in 2026: a cursor that goes anywhere, typing that inserts, RETURN that splits a line, selections, cut and paste, find, undo. **txed64 0.45** (`txed/`, TXED64.R64 on the main .d81): what is built comes first; the rest of this page is what we have decided and not built yet. The look and the keys follow [GUI.md](GUI.md) (user interface abstractions), files and memory [SYS.md](SYS.md) (system abstractions).
 
 <img src="img/screens/txed64.png" alt="txed64 0.33: HELLO, a BASIC program, its long lines not wrapped" width="640">
 
@@ -188,7 +188,7 @@ Later (see [SYS.md](SYS.md)): the RAM under the ROMs and I/O, an REU, and the cl
 
 **EDIT.** Minibench offers EDIT (a button and a key) on SEQ, USR and PRG files.
 
-**Opening a text** (RETURN) is READ's: on the .d81 `READ.R64` claims `.TXT .MD ,S ,U` ([READ.md](READ.md)), txed64 only `.CFG .BAT .CMD .BAS`; E in Minibench, and EDIT (E) in READ, still open a text in txed64 (`//:TXED64.R64 "NAME",T`). On the .d64, which has no READ, RETURN on a text opens txed64 as before (Minibench's built-in rule).
+**Opening a text** (RETURN) is READ's: on the .d81 `READ.R64` claims `.TXT .MD ,S ,U` ([READ.md](READ.md)), txed64 only `.CFG .BAT .CMD .BAS`; E in Minibench, and EDIT (E) in READ, still open a text in txed64 (`//:TXED64.R64 "NAME",T`). The plain .d64 has neither.
 
 - **TPA build**: EDIT runs `txed64` with the file's name as its argument ([SHELL.md](SHELL.md), Arguments), from the current drive and directory (or Minibench's own, where txed64 is); the editor loads the file and opens it: a PRG as BASIC text (tokenized), a SEQ or USR file as text. Without an argument it starts with an empty text. Quitting (C= + Q, asking to save first) returns to Minibench, which shows the file just edited.
 - **Resident build**: Minibench and the text both live at $0801, so the editor, resident at $C000, loads the file itself. Running `TXED64R` from Minibench installs it at $C000 and ends, back to Minibench, which then finds the editor's signature at $C000. EDIT gives the machine back as for running a program and starts the editor at $C000 with the file's name (the same command line in BUF); the editor loads it into the TPA (over Minibench). Quitting ends through BASIC, so the launcher loads Minibench again. C= + R works as without Minibench: the editor's own $0300 hook brings it back.

@@ -8,7 +8,7 @@ The user (2026-12-21): "a new ORGEL app for interactive playing - turns your c64
 
 - **Every SID found**, as DEEPNOTE finds them (1 to 8 on an Ultimate 64: 3 to 24 voices, [DEEPNOTE.md](DEEPNOTE.md#finding-the-sids)); each manual given SIDs of its own, or all of them shared. On the U64 the SIDs' left and right placement used for stereo: the lower manual left, the upper right, or a sound spread across both.
 - **Clean notes**: `common/instr.inc`'s hard restart and voice allocation, the filter set per SID, KLANG's layers and chains; **UNISON**, one toggle: a held note on a voice of each SID, detuned a little, for a fat sound.
-- **Low delay**: the keyboard read four times a frame on CIA 1's timer (as MIDIPLAY writes its gates at eighths of a frame, [MIDI.md](MIDI.md#timing-027)), so a key sounds within 5 ms, not 20.
+- **Low delay**: the keyboard read four times a frame on CIA 1's timer (as MIDIPLAY writes its gates at quarters of a frame, [MIDI.md](MIDI.md#timing-027)), so a key sounds within 5 ms, not 20.
 - **Expression**: sustain on **SHIFT LOCK** (so no layout uses SHIFT); the 1351 mouse or paddles as a pitch bend and a modulation wheel (the SID's POT lines); volume per manual.
 - **Sounds**: KLANG's libraries (`.IN64`), an instrument per manual; organ sounds built as KLANG's layers (a voice per footage: 16', 8', 4', 2 2/3'), with drawbar-like levels and a vibrato.
 
@@ -59,7 +59,7 @@ ORGEL  ORGAN ==========================o
  4 SIDS  12 VOICES            PAL 64U
 ```
 
-- **Tabs** (row 1): PLAY (the keys and what is held), ARP, SEQ (the steps), SOUND (each manual's instrument, SIDs, octave, volume). On every tab the keyboard plays.
+- **Tabs** (row 1): PLAY (the keys and what is held), ARP, SEQ (the steps), DRUMS (the rhythms), SOUND (each manual's instrument, SIDs, octave, volume). On every tab the keyboard plays.
 - **SOUND's list** (0.02; 0.03: a close box at its top left, back as CTRL): a bank of 16, its letters above it, as [MIDIPLAY's](MIDI.md): `K11` is sound 11 of bank K. + and - (the wheel, over the list) the next sound, SHIFT + + and - or a click on a letter another bank, the same place in it. The two rows of keys are one lower on this page.
 - **The chord held is named** (`common/chordname.inc`, shared with LESSONS: [LESSONS.md](LESSONS.md#the-musical-objects)), with the notes.
 - **Setups**: the layout, the manuals' sounds, the arpeggiator, the sequencer's patterns, saved together as one file (`.ORG64`), ten kept on number keys with C= held (C= + 1 ... C= + 0).
@@ -69,16 +69,16 @@ ORGEL  ORGAN ==========================o
 | Need | From | State |
 | --- | --- | --- |
 | instruments, voices, hard restart, layers, chains | `instr.inc`, KLANG's libraries | built |
-| every SID found | DEEPNOTE (up to 8), `sidfind.inc` (2) | built; `sidfind.inc` to find them all, and `instr.inc`'s tables made longer for 24 voices (KLANG's "More SIDs" note) |
-| the key matrix read, the keys and the piano drawn | KLANG (0.31), KEYCAPS | built; to be made one shared module, read on the timer |
+| every SID found | `sidfind.inc` (up to 8) | built (24 voices) |
+| the key matrix read, the keys and the piano drawn | KLANG (0.31), KEYCAPS | built: `common/piano.inc` |
 | exact timing | MIDIPLAY | built |
 | the screen, tabs, toggles, the mouse | GUI.md, `frame.inc` | built |
-| **new**: the layouts' tables and `tools/layouts.py` | | 0.5 KB |
-| **new**: the chord recognizer (shared with LESSONS) | | 0.8 KB |
-| **new**: the arpeggiator | | 0.6 KB |
-| **new**: the step sequencer and its grid (shared with LESSONS's GRID and the drum app) | | 1.5 KB |
+| **new**: the layouts' tables and `tools/layouts.py` | | built |
+| **new**: the chord recognizer (shared with LESSONS) | | built (`common/chordname.inc`) |
+| **new**: the arpeggiator | | built |
+| **new**: the step sequencer and its grid (shared with LESSONS's GRID and the drum app) | | built (`cmds/orgelseq.inc`) |
 
-About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, three voices: ORGAN then shares the three).
+A plain C64 runs it (one SID, three voices: ORGAN then shares the three).
 
 ## In order
 
@@ -92,7 +92,7 @@ About 16-20 KB with one instrument library, so a plain C64 runs it (one SID, thr
 
 ## Step 1 as built
 
-`cmds/orgel.s`, `cmds/orgel.cfg`; `ORGEL.R64`, 94 blocks (23.6 KB; with step 2 below). The pianos: `common/piano.inc` (KLANG's drawing, two keyboards, the letters on the keys; KLANG and CARDS keep their own yet). The engine: `common/instr.inc` with `INSTR_LIVE` and `INSTR_CHIPS = 8` (its header; without them every program assembles as before).
+`cmds/orgel.s`, `cmds/orgel.cfg`; `ORGEL.R64`, 94 blocks at this step (141 now). The pianos: `common/piano.inc` (KLANG's drawing, two keyboards, the letters on the keys; KLANG and CARDS keep their own yet). The engine: `common/instr.inc` with `INSTR_LIVE` and `INSTR_CHIPS = 8` (its header; without them every program assembles as before).
 
 | Memory | |
 | --- | --- |

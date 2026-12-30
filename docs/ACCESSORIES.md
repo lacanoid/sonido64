@@ -1,6 +1,6 @@
 # Accessories: small programs over a program
 
-**Proposed, nothing built** (2026-12-30). The user: small apps "which a main app would load to perform some function, often temporary", kept in the REU to start quickly, the main program suspended; each "would start over a screenshot, possibly in a smaller movable window", and close "in a more appropriate way". The classic Mac's desk accessories, with an answer for the program that called.
+**Proposed, nothing built** (2026-12-29). The user: small apps "which a main app would load to perform some function, often temporary", kept in the REU to start quickly, the main program suspended; each "would start over a screenshot, possibly in a smaller movable window", and close "in a more appropriate way". The classic Mac's desk accessories, with an answer for the program that called.
 
 ```
  X READ  V0.14 ====== NOTES.TXT ===

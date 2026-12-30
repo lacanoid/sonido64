@@ -67,7 +67,7 @@ The symbols nearly every set has in some form, and what to use for each in our t
 | `CH_RETURN` | the RETURN key | — (`<-`, or ← ![](img/glyphs/pg-1F.png) $1F) | — |
 | `CH_POUND` | £ | £ ![](img/glyphs/pg-1C.png) $1C | — |
 
-Everything else in the tables above is in some sets only, so a program needing it brings its own (gui64) or uses a stand-in (PETSCII).
+Everything else in the tables below is in some sets only, so a program needing it brings its own (gui64) or uses a stand-in (PETSCII).
 
 ## Arrows and keys
 
@@ -94,7 +94,7 @@ Everything else in the tables above is in some sets only, so a program needing i
 | `CH_CHECK_INV` | check mark, inverse | — | — | — | — | 🮱 $45 | — | — | — |
 | `CH_RADIO` | radio button, off | `( )` | ○ ![](img/glyphs/pg-57.png) $57 | — | ○ ![](img/glyphs/c14-38.png) $38 | — | ○ $09 | — | ° $B0 |
 | `CH_RADIO_ON` | radio button, on | `(*)` | ● ![](img/glyphs/pg-51.png) $51 | — | ● ![](img/glyphs/c14-39.png) $39 | ◆ $5B | ◙ $0A, • $07 | — | · $B7 |
-| `CH_CLOSE` | close box | `*` | ╳ ![](img/glyphs/pg-56.png) $56 (mb64) | — | ☐ ![](img/glyphs/c14-34.png) $34 | — | — | 🮽 $05, the close box | × $D7 |
+| `CH_CLOSE` | close box | `*` | `*` $2A | `*` $2A | ☐ ![](img/glyphs/c14-34.png) $34 | — | — | 🮽 $05, the close box | × $D7 |
 | `CH_DISCLOSE`, `CH_DISCLOSE_ON` | disclosure triangle, closed ▸ / open ▾ (a group's items hidden / shown below it: Minibench's fake folders, 0.64) | `>` `v` | — (`+` `-`, as tree views) | — (`+` `-`) | — (Minibench draws them into $E2, $E3; for them, `>` $BE and `CH_DOWN` $06) | — | ► $10, ▼ $1F | — | — |
 | `CH_ZOOM` | zoom box (a window in a box) | — | — | — | 🗔 ![](img/glyphs/c14-0E.png) $0E | — | — | 🮾 $06, 🮿 $07: GEM's other window pieces (size, full) | — |
 | `CH_GROW` | grow box (bottom right) | — | — | — | ⧉ ![](img/glyphs/c14-2B.png) $2B | — | — | — | — |
@@ -167,41 +167,41 @@ Each program loads chars14_mac (`data/fonts/chars14_mac.bin`) with its own chara
 
 | Program | Code | Name | What it is | Replaces | Picture | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| KLING | $E0 | `CH_WAVES` + 0 | triangle wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E0.png) | src/main.s:1268 |
-| KLING | $E1 | `CH_WAVES` + 1 | sawtooth wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E1.png) | src/main.s:1269 |
-| KLING | $E2 | `CH_WAVES` + 2 | pulse wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E2.png) | src/main.s:1270 |
-| KLING | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | src/main.s:1271 |
-| Minibench | $E0 | `CH_DOC` | a document (a file that is not a program) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E0.png) | mb/mb64.s:3371 |
-| Minibench | $E1 | `CH_DISK` | a disk, a disk image | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E1.png) | mb/mb64.s:3372 |
-| Minibench | $E2, $E3 | `CH_DISCLOSE`, `CH_DISCLOSE_ON` | a fake folder's triangle, closed and open | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:3373 |
-| KLANG | $E0 | `CH_HALF_INK_R` | the right half ink (a piano's black key, while a file loads; else the extended colour mode's) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E0.png) | cmds/klang.s:3987 |
-| KLANG | $E1 | `CH_HALF_INK_L` | the left half ink (not used since 0.31) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E1.png) | cmds/klang.s:3988 |
-| KLANG | $E2 | `CH_LAYERS` | a sound with layers: two sheets | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E2.png) | cmds/klang.s:3989 |
-| KLANG | $E3 | `CH_CHAIN` | a sound with a chain: an arrow on | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E3.png) | cmds/klang.s:3990 |
-| CHECKLIST | $9F | `CH_LARR` | ← the ROM's back arrow (PETSCII $5F), reversed | `_` ![](img/glyphs/c14-9F.png) | ![](img/glyphs/ckl-9F.png) | cmds/checklist.s:4107 |
-| CHECKLIST | $E4 | `CH_RUNS` | the run sign: a triangle | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/ckl-E4.png) | cmds/checklist.s:4109 |
-| CHECKLIST | $E5 | `CH_BLANK` | chars14_mac's `_` (its $9F), moved here: a blank's underscore | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/c14-9F.png) | cmds/checklist.s:4110 |
-| READ | $9F | `CH_LARR` | ← the ROM's back arrow, reversed (as CHECKLIST's) | `_` ![](img/glyphs/c14-9F.png) | ![](img/glyphs/read-9F.png) | cmds/read.s:3198 |
-| READ | $E4 | `CH_BULLETG` | a bullet (Markdown lists) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/read-E4.png) | cmds/read.s:3200 |
-| READ | $E5 | `CH_BLANK` | chars14_mac's `_`, moved here (as CHECKLIST's) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/c14-9F.png) | cmds/read.s:3201 |
-| CALC | $E0 | `G_BACK` | ← the back arrow (the DEL key) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E0.png) | cmds/calc.s:1750 |
-| CALC | $E1 | `G_SQRT` | √ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E1.png) | cmds/calc.s:1751 |
-| CALC | $E2 | `G_SIGMA` | Σ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E2.png) | cmds/calc.s:1752 |
-| CALC | $E3 | `G_PI` | π | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E3.png) | cmds/calc.s:1753 |
-| CALC | $E4 | `G_SQ` | superscript 2 (x²) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E4.png) | cmds/calc.s:1754 |
-| CALC | $E5 | `G_SWAP` | ⇄ the exchange arrows (x⇄y) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E5.png) | cmds/calc.s:1755 |
-| CALC | $E6 | `G_SUPX` | superscript x (yˣ) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E6.png) | cmds/calc.s:1756 |
-| CALC | $E7 | `G_DELTA` | Δ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E7.png) | cmds/calc.s:1757 |
-| CALC | $E8 | `G_RET` | ↵ RETURN | the thin rounded corner ╭ ![](img/glyphs/c14-E8.png) (`CH_ROUND_TL`) | ![](img/glyphs/calc-E8.png) | cmds/calc.s:1762 |
-| CALC | $E9 | `G_DOWN` | ↓ arrow down | ╮ ![](img/glyphs/c14-E9.png) (`CH_ROUND_TR`) | ![](img/glyphs/calc-E9.png) | cmds/calc.s:1763 |
-| CALC | $EA | `G_UP` | ↑ arrow up | ╰ ![](img/glyphs/c14-EA.png) (`CH_ROUND_BL`) | ![](img/glyphs/calc-EA.png) | cmds/calc.s:1764 |
-| CALC | $EC | `G_INV` | superscript −1 (x⁻¹) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EC.png) | cmds/calc.s:1758 |
-| CALC | $ED | `G_LE` | ≤ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-ED.png) | cmds/calc.s:1759 |
-| CALC | $EE | `G_NE` | ≠ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EE.png) | cmds/calc.s:1760 |
-| CALC | $EF | `G_XBAR` | x̄ (x bar, the mean) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EF.png) | cmds/calc.s:1761 |
-| CALC | $40-$56 (top), $60-$76 (bottom) | (put_big) | X's large characters, two rows high: `0123456789ABCDEF-ROUNIG` | the letters and digits with a line along the top ($40-$7F, not used in CALC) | ![](img/glyphs/calc-40.png) ![](img/glyphs/calc-41.png) ![](img/glyphs/calc-42.png) ![](img/glyphs/calc-43.png) ![](img/glyphs/calc-44.png) ![](img/glyphs/calc-45.png) ![](img/glyphs/calc-46.png) ![](img/glyphs/calc-47.png) ![](img/glyphs/calc-48.png) ![](img/glyphs/calc-49.png) ![](img/glyphs/calc-4A.png) ![](img/glyphs/calc-4B.png) ![](img/glyphs/calc-4C.png) ![](img/glyphs/calc-4D.png) ![](img/glyphs/calc-4E.png) ![](img/glyphs/calc-4F.png) ![](img/glyphs/calc-50.png) ![](img/glyphs/calc-51.png) ![](img/glyphs/calc-52.png) ![](img/glyphs/calc-53.png) ![](img/glyphs/calc-54.png) ![](img/glyphs/calc-55.png) ![](img/glyphs/calc-56.png)<br>![](img/glyphs/calc-60.png) ![](img/glyphs/calc-61.png) ![](img/glyphs/calc-62.png) ![](img/glyphs/calc-63.png) ![](img/glyphs/calc-64.png) ![](img/glyphs/calc-65.png) ![](img/glyphs/calc-66.png) ![](img/glyphs/calc-67.png) ![](img/glyphs/calc-68.png) ![](img/glyphs/calc-69.png) ![](img/glyphs/calc-6A.png) ![](img/glyphs/calc-6B.png) ![](img/glyphs/calc-6C.png) ![](img/glyphs/calc-6D.png) ![](img/glyphs/calc-6E.png) ![](img/glyphs/calc-6F.png) ![](img/glyphs/calc-70.png) ![](img/glyphs/calc-71.png) ![](img/glyphs/calc-72.png) ![](img/glyphs/calc-73.png) ![](img/glyphs/calc-74.png) ![](img/glyphs/calc-75.png) ![](img/glyphs/calc-76.png) | cmds/calc.s:774 (make_glyphs), 1742 (big_set) |
-| UILAB | $E0 | `LK_HEART` | a heart (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E0.png) | cmds/uilab_x.inc:716 |
-| UILAB | $E1 | `LK_NOPE` | a cross (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E1.png) | cmds/uilab_x.inc:717 |
+| KLING | $E0 | `CH_WAVES` + 0 | triangle wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E0.png) | src/main.s:1342 |
+| KLING | $E1 | `CH_WAVES` + 1 | sawtooth wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E1.png) | src/main.s:1343 |
+| KLING | $E2 | `CH_WAVES` + 2 | pulse wave | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E2.png) | src/main.s:1344 |
+| KLING | $E3 | `CH_WAVES` + 3 | noise | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/sn64-E3.png) | src/main.s:1345 |
+| Minibench | $E0 | `CH_DOC` | a document (a file that is not a program) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E0.png) | mb/mb64.s:4374 |
+| Minibench | $E1 | `CH_DISK` | a disk, a disk image | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E1.png) | mb/mb64.s:4374 |
+| Minibench | $E2, $E3 | `CH_DISCLOSE`, `CH_DISCLOSE_ON` | a fake folder's triangle, closed and open | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/mb-E2.png) ![](img/glyphs/mb-E3.png) | mb/mb64.s:4374 |
+| KLANG | $E0 | `CH_HALF_INK_R` | the right half ink (a piano's black key, while a file loads; else the extended colour mode's) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E0.png) | cmds/klang.s:3966 |
+| KLANG | $E1 | `CH_HALF_INK_L` | the left half ink (not used since 0.31) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E1.png) | cmds/klang.s:3966 |
+| KLANG | $E2 | `CH_LAYERS` | a sound with layers: two sheets | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E2.png) | cmds/klang.s:3968 |
+| KLANG | $E3 | `CH_CHAIN` | a sound with a chain: an arrow on | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/klang-E3.png) | cmds/klang.s:3968 |
+| CHECKLIST | $9F | `CH_LARR` | ← the ROM's back arrow (PETSCII $5F), reversed | `_` ![](img/glyphs/c14-9F.png) | ![](img/glyphs/ckl-9F.png) | cmds/checklist.s:4558 |
+| CHECKLIST | $E4 | `CH_RUNS` | the run sign: a triangle | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/ckl-E4.png) | cmds/checklist.s:4560 |
+| CHECKLIST | $E5 | `CH_BLANK` | chars14_mac's `_` (its $9F), moved here: a blank's underscore | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/c14-9F.png) | cmds/checklist.s:4561 |
+| READ | $9F | `CH_LARR` | ← the ROM's back arrow, reversed (as CHECKLIST's) | `_` ![](img/glyphs/c14-9F.png) | ![](img/glyphs/read-9F.png) | cmds/read.s:3571 |
+| READ | $E4 | `CH_BULLETG` | a bullet (Markdown lists) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/read-E4.png) | cmds/read.s:3573 |
+| READ | $E5 | `CH_BLANK` | chars14_mac's `_`, moved here (as CHECKLIST's) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/c14-9F.png) | cmds/read.s:3574 |
+| CALC | $E0 | `G_BACK` | ← the back arrow (the DEL key) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E0.png) | cmds/calc.s:2126 |
+| CALC | $E1 | `G_SQRT` | √ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E1.png) | cmds/calc.s:2126 |
+| CALC | $E2 | `G_SIGMA` | Σ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E2.png) | cmds/calc.s:2126 |
+| CALC | $E3 | `G_PI` | π | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E3.png) | cmds/calc.s:2126 |
+| CALC | $E4 | `G_SQ` | superscript 2 (x²) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E4.png) | cmds/calc.s:2126 |
+| CALC | $E5 | `G_SWAP` | ⇄ the exchange arrows (x⇄y) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E5.png) | cmds/calc.s:2126 |
+| CALC | $E6 | `G_SUPX` | superscript x (yˣ) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E6.png) | cmds/calc.s:2126 |
+| CALC | $E7 | `G_DELTA` | Δ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-E7.png) | cmds/calc.s:2126 |
+| CALC | $E8 | `G_RET` | ↵ RETURN | the thin rounded corner ╭ ![](img/glyphs/c14-E8.png) (`CH_ROUND_TL`) | ![](img/glyphs/calc-E8.png) | cmds/calc.s:2126 |
+| CALC | $E9 | `G_DOWN` | ↓ arrow down | ╮ ![](img/glyphs/c14-E9.png) (`CH_ROUND_TR`) | ![](img/glyphs/calc-E9.png) | cmds/calc.s:2126 |
+| CALC | $EA | `G_UP` | ↑ arrow up | ╰ ![](img/glyphs/c14-EA.png) (`CH_ROUND_BL`) | ![](img/glyphs/calc-EA.png) | cmds/calc.s:2126 |
+| CALC | $EC | `G_INV` | superscript −1 (x⁻¹) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EC.png) | cmds/calc.s:2126 |
+| CALC | $ED | `G_LE` | ≤ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-ED.png) | cmds/calc.s:2126 |
+| CALC | $EE | `G_NE` | ≠ | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EE.png) | cmds/calc.s:2126 |
+| CALC | $EF | `G_XBAR` | x̄ (x bar, the mean) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/calc-EF.png) | cmds/calc.s:2126 |
+| CALC | $40-$56 (top), $60-$76 (bottom) | (put_big) | X's large characters, two rows high: `0123456789ABCDEF-ROUNIG` | the letters and digits with a line along the top ($40-$7F, not used in CALC) | ![](img/glyphs/calc-40.png) ![](img/glyphs/calc-41.png) ![](img/glyphs/calc-42.png) ![](img/glyphs/calc-43.png) ![](img/glyphs/calc-44.png) ![](img/glyphs/calc-45.png) ![](img/glyphs/calc-46.png) ![](img/glyphs/calc-47.png) ![](img/glyphs/calc-48.png) ![](img/glyphs/calc-49.png) ![](img/glyphs/calc-4A.png) ![](img/glyphs/calc-4B.png) ![](img/glyphs/calc-4C.png) ![](img/glyphs/calc-4D.png) ![](img/glyphs/calc-4E.png) ![](img/glyphs/calc-4F.png) ![](img/glyphs/calc-50.png) ![](img/glyphs/calc-51.png) ![](img/glyphs/calc-52.png) ![](img/glyphs/calc-53.png) ![](img/glyphs/calc-54.png) ![](img/glyphs/calc-55.png) ![](img/glyphs/calc-56.png)<br>![](img/glyphs/calc-60.png) ![](img/glyphs/calc-61.png) ![](img/glyphs/calc-62.png) ![](img/glyphs/calc-63.png) ![](img/glyphs/calc-64.png) ![](img/glyphs/calc-65.png) ![](img/glyphs/calc-66.png) ![](img/glyphs/calc-67.png) ![](img/glyphs/calc-68.png) ![](img/glyphs/calc-69.png) ![](img/glyphs/calc-6A.png) ![](img/glyphs/calc-6B.png) ![](img/glyphs/calc-6C.png) ![](img/glyphs/calc-6D.png) ![](img/glyphs/calc-6E.png) ![](img/glyphs/calc-6F.png) ![](img/glyphs/calc-70.png) ![](img/glyphs/calc-71.png) ![](img/glyphs/calc-72.png) ![](img/glyphs/calc-73.png) ![](img/glyphs/calc-74.png) ![](img/glyphs/calc-75.png) ![](img/glyphs/calc-76.png) | cmds/calc.s:1108 (make_glyphs), 2119 (big_set) |
+| UILAB | $E0 | `LK_HEART` | a heart (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E0.png) | cmds/uilab_x.inc:973 |
+| UILAB | $E1 | `LK_NOPE` | a cross (the like buttons) | spare (a repeated A ![](img/glyphs/c14-E0.png)) | ![](img/glyphs/uilab-E1.png) | cmds/uilab_x.inc:973 |
 | DEEPNOTE | $E0 | `CH_PLAY` | ▶, the PLAY toggle stopped (0.11) | spare | | cmds/deepnote.s |
 | ORGEL, HARMONIX | $9C | `PLAY_T` ($5C in a button's text) | ▶, DEEPNOTE's, on the buttons that play | the reversed `\` | | cmds/orgel.s |
 | DEEPNOTE | $E1 | `CH_STOP` | ■, the PLAY toggle playing | spare | | cmds/deepnote.s |

@@ -64,13 +64,13 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 
 | Drive | Stock KERNAL | JiffyDOS | |
 | --- | --- | --- | --- |
-| 1541 | about 400 bytes a second (a 40-block program: about 25 s). **388-399 bytes a second**: 16 KB (65 blocks) in 41-42 s | 5-10 times faster | known; measured (VICE 3.8, true drive, stock ROMs, 2026-12-12) |
+| 1541 | about 400 bytes a second (a 40-block program: about 25 s). **388-399 bytes a second**: 16 KB (65 blocks) in 41-42 s | 8 times faster: **3013** | measured (VICE 3.8, true drive, stock ROMs; JiffyDOS on the U64, 2026-12-12) |
 | 1571 (in a C64) | about the same as the 1541 | the same speedup | known |
-| 1581 | about the same as the 1541 on a C64 (its burst mode needs a C128): **494 bytes a second**, a quarter faster (16 KB in 33 s) | the same speedup | measured (VICE 3.8, true drive, stock ROMs, 2026-12-12); JiffyDOS believed |
-| sd2iec | about the same as the 1541 (the bus limits it) | the same speedup; also its own fast loaders | believed |
+| 1581 | about the same as the 1541 on a C64 (its burst mode needs a C128): **494 bytes a second**, a quarter faster (16 KB in 33 s) | 13 times faster: **6418** | measured (VICE 3.8, true drive, stock ROMs; JiffyDOS on the U64, 2026-12-12) |
+| sd2iec | **499** (the bus limits it) | **8241**; also its own fast loaders | measured (the U64, 2026-12-12) |
 | VICE's host-folder drive (a folder of the host as drive 8, IEC-level: `-fs8 DIR -device8 1 -iecdevice8`) | **LOAD 725, CHRIN 741, SAVE 871, CHROUT 905 bytes a second**: faster than a true drive, still the bus's speed (the KERNAL's serial routines); pattern directories (`$:NAME`) answer 62 | | measured (VICE 3.8, ISHOWSPEED 0.11, stock ROMs, 2026-12-12) |
 | the Ultimate's emulated 1541 (drives 8, 9) | as a 1541 | as a 1541 | believed |
-| the Ultimate's software IEC drive (10 on the user's machine) | as on the bus | to measure | to measure |
+| the Ultimate's software IEC drive (10 on the user's machine) | as on the bus | LOAD 35 blocks a second (about 8900 bytes), SAVE 11.7 (about 3000) | measured (the U64, 1 MHz, 2026-12-19, [INSTALL.md](INSTALL.md#answered-on-the-u64-drvprobe-001-2026-12-19-probe-081-001)) |
 | the Ultimate's DMA load (from its menu, or its command interface) | the whole file at once: instant | | known |
 | the Ultimate's file system through its command interface (Bench's drive U until 0.78; the file API's next source, [FILEAPI.md](FILEAPI.md#next)) | no serial bus: bytes read from a register, fast | | about 37,000 at 1 MHz (ULTSPEED on the user's U64) |
 
@@ -166,7 +166,7 @@ VICE runs the same programs in three ways for disks, each its own speed. ISHOWSP
 | REL files (all CBM drives) | position to a record with the `P` command: fast | known |
 | sd2iec: `P` on any file | supported (an sd2iec extension) | believed |
 | changing bytes inside a file (not seeking: patching a block) | `U1`, `B-P`, `U2` on its block: see [Patching in place](#patching-in-place) | measured (VICE) |
-| the Ultimate: drive U (its file system) | seeking through the command interface | to measure |
+| the Ultimate's file system | seeking through the command interface (`FILE_SEEK`; INSTALLER reads an image's blocks with it, [INSTALL.md](INSTALL.md#fast-reading-on-the-ultimate)) | built; its time to measure |
 
 **So**: a format we design is read from its start, or loaded whole; an index at the start of a file (where things are) is worth it only if it can be used without reading what comes before.
 
@@ -241,4 +241,4 @@ Changing a few bytes at a file's start without copying the file: **yes, on a dri
 
 The measuring program is **[ISHOWSPEED](ISHOWSPEED.md)** (the diagnostics disk). It runs only the tests not yet measured for the setup it finds (the drive's kind, JiffyDOS, an Ultimate): the known figures are built in from this page's numbers (`tools/speedknown.py`, from `tools/speedchart.py`); a new measurement goes into speedchart.py and the next build stops asking for it. Its results go to `SPEED.RES` (or are SENT to the Ultimate); `tools/speedread.py` makes the table to paste here.
 
-Still to measure: the BARE rows with JiffyDOS on the U64 ([above](#jiffydos-byte-by-byte-why-so-slow)); the U64's drive 10 by partition, its SD and its **RAMDISK** (ISHOWSPEED 0.17's **P**); the PATCH blanks above; NTSC; the Ultimate's file system through its command interface.
+Still to measure: the BARE rows with JiffyDOS on the U64 ([above](#jiffydos-byte-by-byte-why-so-slow)); the U64's drive 10 by partition, its SD and its **RAMDISK** (ISHOWSPEED 0.17's **P**); the PATCH blanks above; NTSC.

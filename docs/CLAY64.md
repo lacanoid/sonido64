@@ -143,14 +143,14 @@ The six benchmarks of the languages (`clay/benchmarks/`; [the table](LANGUAGES.m
 | Step | What | Decides |
 | --- | --- | --- |
 | **1, the trial** | the compiler for plain and `cold`, no `hot`: about 2,000 lines of Python. Two pieces that exist, written again: a hot one (SNOBOL's names and hash), a cold one (a program with menus and files: PREFS or ALARM CLOCK's settings) | **go on if** the cold piece is under 0.7 of today's size and the plain one under 1.25; else stop, and keep the tests from junk and the budgets for assembler |
-| 2 | `hot`, records, `far`, the squeezer; a new program in it from the start | **PROLOG** ([PROLOG.md](PROLOG.md)): 12-14 KB, new, mostly plain and cold |
+| 2 | `hot`, records, `far`, the squeezer; a new program in it from the start | **PROLOG** ([PROLOG.md](PROLOG.md)): its step 1 is written in it |
 | 3 | cold parts of what is too full: Bench, the main disk's programs, as they are changed | room |
 
-## To decide
+## Decided
 
-| Question | Recommended |
+| Question | |
 | --- | --- |
-| Try it at all | **yes, the trial**; it costs little and answers the size question |
-| Before PROLOG or after | **the trial before**: PROLOG is the best first program for it; a no costs PROLOG nothing |
-| Oscar64's C beside it in the trial | **yes**, if the download is all right |
+| Try it at all | **yes, the trial**: done, [what came out](#the-trial) |
+| Before PROLOG or after | **the trial before** (done) |
+| Oscar64's C beside it in the trial | still open: **yes**, if the download is all right |
 | The name | **CLAY64** |

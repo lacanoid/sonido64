@@ -44,9 +44,9 @@ Each one a module of the shell, with its own size in [SIZES.md](SIZES.md); a car
 | 6, built | **ARPEGGIO** | a chord broken in time; implied harmony | the chord of lesson 5 rolled, slow to the SID's shimmer | which chord |
 | 7, built | **MOTIF** | a short idea, repeated, moved, answered; contour | record up to 8 notes; moved, turned over, backwards, slower; the SHAPE of a line | which shape; what was done to it; play it back |
 | 8, built | **CADENCE** | V to I; plagal, deceptive, half; a song's form | one phrase, four endings; a song's parts as blocks | which ending |
-| 9 | **KEYS** | the chords of a key (I ii iii IV V vi vii°), common progressions (I-V-vi-IV, ii-V-I, the blues) | a progression on the staff, its names and numerals; play along | name the next chord |
+| 9, in FUNCTIONS and LOOPS | **KEYS** | the chords of a key (I ii iii IV V vi vii°), common progressions (I-V-vi-IV, ii-V-I, the blues) | a progression on the staff, its names and numerals; play along | name the next chord |
 
-**Later stacks**: borrowed chords and secondary dominants; polyrhythm and triplets; counterpoint on three voices; ornaments (vibrato, slides, bends); the filter as orchestration; reading two staves at once; songs to play along with ORGEL.
+**Later stacks**, not built yet: ornaments (vibrato, slides, bends); reading two staves at once; songs to play along with ORGEL. The rest of this list (borrowed chords, polyrhythm, counterpoint, the filter) is built: [CURRICULUM.md](CURRICULUM.md).
 
 ## The game
 
@@ -72,7 +72,7 @@ Notes through `common/instr.inc` with the stack's own few instruments (a plain t
 | the screen, tabs, buttons, the status line, the mouse, the theme | GUI.md, `frame.inc` | built |
 | exact timing, the compact form | MIDIPLAY | built |
 | abstract sounds | xdos64's `sfx_play`, KLING's tables | built |
-| music as text | MML | designed: step 1 (`tools/mml.py`) is what `stack.py` needs |
+| music as text | MML | built as far as `stack.py` needs it (`tools/mml.py`) |
 | an editor for stack text on the C64, the file API | the languages' `comp.asm`, `rt.asm`, `fstub.inc` | built |
 | a raster split | SCREEN's, the bitmap's | built |
 
@@ -95,10 +95,10 @@ The shell with its objects about 12 KB, the bitmap 9 KB and a stack 4-12 KB, abo
 | Step | What |
 | --- | --- |
 | 1, built | **the small shell**: stacks, cards, backgrounds, TEXT, BUTTON, the scripts, `tools/stack.py`; PIANO and the phrase player; a first stack (PITCH) ([as built](#step-1-as-built)) |
-| 2 | the bitmap band and STAFF on it, pictures; CHORD and the recognizer; the stacks NOTES, INTERVALS, CHORDS |
-| 3 | ASK, stars, points, the saves; PRACTICE |
-| 4 | GRID; RHYTHM, SCALES, ARPEGGIO, KEYS |
-| 5 | MOTIF and CADENCE (the recorder); challenges and badges; stacks edited on the C64 |
+| 2, built but the bitmap band and pictures | the staff (`common/staff.inc`, in sprites); CHORD and the recognizer; the stacks NOTES, INTERVALS, CHORDS |
+| 3, built but PRACTICE as an object | ASK, stars, points, the saves; PRACTICE |
+| 4, built but GRID | GRID; RHYTHM, SCALES, ARPEGGIO, KEYS (in FUNCTIONS and LOOPS) |
+| 5, the first half built | MOTIF and CADENCE (the recorder); not yet: challenges and badges, stacks edited on the C64 |
 
 ## Step 1 as built
 

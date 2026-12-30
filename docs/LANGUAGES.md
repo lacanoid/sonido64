@@ -59,6 +59,14 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
+### What is in a language
+
+![What each language's file holds: code that stands in five or more of them, and its own](img/diagrams/language_parts.svg)
+
+Counted from the build: runs of eight or more equal instructions. 6.5 to 7.9 KB of most languages is the same runtime and editor.
+
+![Starting COBOL: 79 seconds from a stock 1541, 5 with JiffyDOS, 0.4 from the REU](img/diagrams/language_load.svg)
+
 ## Our own extras
 
 The same set in each, spelt as the language spells things:
@@ -240,6 +248,8 @@ CBASIC against BASIC V2, in its examples too ([CBASIC.md](CBASIC.md)):
 ![CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks](img/speeds_cbasic.svg)
 
 ## To discuss: a design session
+
+**Proposals with measurements and prototypes: [PROPOSALS.md](PROPOSALS.md).**
 
 After MASM64 and SNOBOL, perhaps:
 

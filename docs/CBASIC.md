@@ -181,6 +181,6 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 
 | Question | Proposed |
 | --- | --- |
-| The made file's name | built: the one given to `MAKE` (an older file is replaced, as FORTRAN does); from CLI the second argument, else `NAME.CMP` (Blitz!'s `C/NAME` would look like a folder) |
+| The made file's name | **built**: the one given to `MAKE` (an older file is replaced, as FORTRAN does); from CLI the second argument, else `NAME.CMP` (Blitz!'s `C/NAME` would look like a folder) |
 | `NAME.CMP` is there already | ask, as COPY's `/Q`; `/F` writes over it |
 | Stop at the first error, or list them all | `RUN`: the first, as BASIC; `MAKE`: all |

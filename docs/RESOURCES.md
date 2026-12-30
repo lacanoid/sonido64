@@ -47,7 +47,7 @@ So the line number is an identifier in a resource file, a BASIC line's number in
 | --- | --- | --- |
 | `NAME.R64` | an app made for run64: the program with its resource lines inside, as REMX lines (title, what it opens, needs) | below |
 | `NAME.APP` | a program file: what a program is, where, what it opens and needs; CLI's holds its commands (built: `CLI.APP`) | below |
-| `ASSIGNS` | device names and paths (`SYS:`, `C:`) | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
+| `ASSIGNS` (planned) | device names and paths (`SYS:`, `C:`); today a table in the REU, set by ASSIGN | [COMMANDS.md](COMMANDS.md#file-specs-and-assigns) |
 | `-APPS` | which program opens which documents: Minibench's apps table, made from the apps' (`.R64`) lines | [below](#minibenchs-apps-table--apps), [MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table) |
 | icons | a program's own icon, for DESK: lines 4352 ($1100) and 4353; `-ICONS` (all of a disk's), `-DESK` (the desk) | [DESK.md](DESK.md#icons) |
 | panels (proposed) | a page of controls, one a line | [PANELS.md](PANELS.md) |
@@ -76,7 +76,7 @@ A **program file**, `NAME.APP`, tells how to run a program, as Windows's `.PIF` 
 10 ; CLI.APP: CLI'S PROGRAM FILE
 100 ?CLI, THE SHELL: AMIGADOS'S COMMANDS
 110 ^*:CLI
-120 +PNEIODTK #TKL
+120 +PNCEIODAXTKLH #TKLCNHR
 1000 DIR      $%
 1010 TYPE     T %
 ```

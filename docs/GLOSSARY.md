@@ -20,7 +20,7 @@ The words these docs use for the system's parts, each with where it is explained
 | **core** | what stays resident between programs: xdos64 | [XDOS.md](XDOS.md) |
 | **CORE, NUCLEUS, UNDERKERNAL** | named memory areas the core uses | [MEMORY.md](MEMORY.md#named-areas) |
 | **defined command** | a command of CLI's made from a line of CLI.APP | [COMMANDS.md](COMMANDS.md#defined-commands) |
-| **drive U** | the Ultimate's own file system (SD card, USB), in Minibench | [MINIBENCH.md](MINIBENCH.md#directories) |
+| **drive U** | the Ultimate's own file system (SD card, USB), in Minibench until 0.78; now its software IEC drive shows it | [MINIBENCH.md](MINIBENCH.md#directories) |
 | **EBR** | the expansion boot record: the REU's last page, its partitions and blocks | [XDOS.md](XDOS.md#the-ebr) |
 | **effect** | a sound: rows of 12 bytes played by the sound driver | [SPEC.md](SPEC.md#1-the-effect-format-12-bytes-per-row) |
 | **full screen** | C= + F: the program's own view alone | [GUI.md](GUI.md#c--key-the-program-wide-commands) |

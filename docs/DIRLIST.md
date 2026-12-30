@@ -6,7 +6,7 @@
 
 | Program | Reads | Kept in memory | State per entry, where | UI | Code |
 | --- | --- | --- | --- | --- | --- |
-| Bench (`mb/mb64.s`, 3 builds) | `"$"` OPEN 2 / CHRIN (`read_dir`, `getb`, `parse_line`); drive U by the UCI (`mb/ufs.inc`) | parallel arrays, 144 entries: `f_blk_lo/hi`, `f_len`, `f_type` ×3, `f_flag`, `f_names` (26 each): 33 B an entry, 4752 B, **twice** (`fd_all`, the whole list kept for fake folders, HIBSS) | the cursor `sel`/`top` (per drive `d_sel`/`d_top`, per level `nav_s`); `f_ind` (each row's folder, 144 B); open folders `fd_opn` (16 bits per drive); the view `vshort`/`vflip`; icons and `APP` worked out at each draw | CRSR, F3/F5, HOME, RETURN, E, M, B and SHIFT+RETURN (boot), P/DEL/← back, 8 9 0 1 U, `.`/A view, SPACE + - triangles; mouse: click, double click, triangle, right button menu, scroll bar, wheel (3 lines) | about 2.4 KB: `read_dir` 215, `parse_line` 239, `fd_*` 470 + `fd_sep` 106, `v_*` 370, `draw_list` 415, `sb_*` 500 |
+| Bench (`mb/mb64.s`, 3 builds) | `"$"` OPEN 2 / CHRIN (`read_dir`, `getb`, `parse_line`) | parallel arrays, 144 entries: `f_blk_lo/hi`, `f_len`, `f_type` ×3, `f_flag`, `f_names` (26 each): 33 B an entry, 4752 B, **twice** (`fd_all`, the whole list kept for fake folders, HIBSS) | the cursor `sel`/`top` (per drive `d_sel`/`d_top`, per level `nav_s`); `f_ind` (each row's folder, 144 B); open folders `fd_opn` (16 bits per drive); the view `vshort`/`vflip`; icons and `APP` worked out at each draw | CRSR, F3/F5, HOME, RETURN, E, M, B and SHIFT+RETURN (boot), P/DEL/← back, 8 9 0 1, `.`/A view, SPACE + - triangles; mouse: click, double click, triangle, right button menu, scroll bar, wheel (3 lines) | about 2.4 KB: `read_dir` 215, `parse_line` 239, `fd_*` 470 + `fd_sep` 106, `v_*` 370, `draw_list` 415, `sb_*` 500 |
 | `common/chooser.inc`: CHOOSE, READ, CHECKLIST (OPEN), KLANG, MIDIPLAY, txed64, KLING (LOAD) | `"$"` OPEN 2 / CHRIN (`ch_read`, `ch_parse`) | arrays, `CH_MAX` 144 (MIDIPLAY 128): `ch_elen` (bit 7 a fake folder), `ch_t1..3`, `ch_names` (16): 20 B an entry, no blocks; variables 3.0-3.3 KB | `ch_sel`, `ch_top` only; a fake folder is **read again** from the drive | as Bench's keys minus E M B A . SPACE; mouse, scroll bar, wheel (`PORTS_WHEEL`), OK/CANCEL clickable | about 3.4 KB in each of the 7 (CHOOSE: $0E11-$1B71) |
 | PIP `$` (`cmds/pip.s`) | TALK / ACPTR (`dir_read`) | one 32-byte record an entry at TAB (blocks, type, flags: `*`, $80 separator; label length; name 16) | none (printed once) | text, fake folders as Bench's, `FOLDER/` | about 0.6 KB |
 | DUP (`cmds/dup.s`) | the directory's **blocks** (U1) into ENT | the DOS's own 32-byte entries, in place | **flags in the entries' link bytes** (`R_FL`: `F_USED F_SEP F_MARK`; the real links kept aside in `lnk_t`/`lnk_s`) | text verbs (SORT, MOVE, FOLDER) | (edits the disk: stays its own) |
@@ -16,6 +16,8 @@
 | ISHOWSPEED DIR FULL | `"$"` CHRIN, timed | counts only | - | - | - |
 | KICK64 | `"$"` CHRIN | its menu's names | - | click to run | (cartridge) |
 | SYSINFO, INFO | none (no directory) | | | | |
+
+Since this survey ORGEL, HARMONIX, DRUM and CARDS carry the chooser too, and Bench's drive U is gone (0.78).
 
 Nobody sorts in memory (DUP sorts on the disk); nobody has type-to-find; Bench is the only one with the blocks, icons, triangles, views and a menu; the chooser the only one with a skin and a result path.
 
@@ -66,7 +68,7 @@ The places weighed:
 | --- | --- | --- |
 | **the link bytes** (chosen) | 16 | an index (2 B an entry, needed anyway for n-th and sorting); relink before a SAVE for LIST; a line with both bytes 0 must never be walked by its link (nobody does) |
 | the blocks word's top bits | 1-2 | CMD HD and the Ultimate send up to 65535 (files of 8 MB+, BLOCKS FREE `$FFFF`); every read masks; LIST shows wrong sizes |
-| the text's padding spaces | 0-10, per drive | sd2iec, the Ultimate, drive U and a packed listing lay them out differently |
+| the text's padding spaces | 0-10, per drive | sd2iec, the Ultimate and a packed listing lay them out differently |
 | a byte after the line's 0 | 8 | no longer the format: LIST and relink break, and LOAD cannot leave the room |
 | arrays beside the lines (today) | any | a byte an entry each: kept only for the index |
 
@@ -78,7 +80,7 @@ The state goes with the listing: kept in the REU per place, a listing brings bac
 
 | Routine | What | Bytes (estimate) |
 | --- | --- | ---: |
-| `dl_read` | drive, name (`$`, `$:PAT`, `$=P` from `pt_dname`) → the listing at `DL_BUF`: **LOAD** when the drive's largest listing fits (1541/1571: 144 entries, 4.6 KB; 1581: 296, 9.5 KB), else **TALK/ACPTR** into the same format with a cap (`DL_MAX`, 255): sd2iec, CMD, the Ultimate, the host folder; then the index, the kinds, the separators and folder numbers; drive U (`ufs.inc`) writes lines in the same format (blocks 0, the extension as the type) | 450 (`fakedir.inc` in it) |
+| `dl_read` | drive, name (`$`, `$:PAT`, `$=P` from `pt_dname`) → the listing at `DL_BUF`: **LOAD** when the drive's largest listing fits (1541/1571: 144 entries, 4.6 KB; 1581: 296, 9.5 KB), else **TALK/ACPTR** into the same format with a cap (`DL_MAX`, 255): sd2iec, CMD, the Ultimate, the host folder; then the index, the kinds, the separators and folder numbers | 450 (`fakedir.inc` in it) |
 | `dl_nth`, `dl_next`, `dl_prev` | entry n → the line (the index); the next or previous not hidden | 60 |
 | `dl_name`, `dl_type`, `dl_blocks` | the quoted name (its start and length), the type's letters, the number | 80 |
 | `dl_mask` | a mask: kinds (bits of `DL_KIND`) and extensions (`.MID .IN64`); folders, images and partitions always shown; `.` toggles it off | 120 |
@@ -100,7 +102,7 @@ One view, in the program's skin (chooser.inc's `GLYPHS_FONT`), for Bench and eve
 | DEL, ←, the back button | the level above (the navigation bar, as Bench's) |
 | SPACE, `+`, `-`, a click on the triangle | a folder row closed or opened (`dl_fold`) |
 | `.` | the mask off and on (Bench: the whole list) |
-| 8 9 0 1 (U) | the drives |
+| 8 9 0 1 | the drives |
 | the wheel | the list scrolls 3 rows, the cursor stays |
 | the right button, SHIFT+RETURN | the pop-up menu for the row ([GUI.md](GUI.md#controls)); in a chooser OPEN, GET INFO |
 | type-to-find | a letter typed moves to the next name starting with it; more letters within a second narrow it (not in Bench, whose letters are commands: below) |
@@ -130,7 +132,7 @@ In all about **3 KB of code less** across the disk, and one place to fix. The re
 | 2 | `listview.inc` with CHOOSE | CHOOSE's memory below $4000 (READ swaps it in) |
 | 3 | the chooser programs, roomiest first: txed64, CHECKLIST, KLING, READ, KLANG; MIDIPLAY last, or on CHOOSE's swap only | KLANG and MIDIPLAY are full; `chooser.inc` stays until the last is moved |
 | 4 | UPDATEDB and PREFS SCAN | low |
-| 5 | Bench (with its partitions: `read_dir`, `mbparts.inc`, `persist.inc`, `nav_*`) | the largest: views, the short list, drive U, the kept place (`MB64.STATE` and `MB64.CFG` grow a version) |
+| 5 | Bench (with its partitions: `read_dir`, `mbparts.inc`, `persist.inc`, `nav_*`) | the largest: views, the short list, the kept place (`MB64.STATE` and `MB64.CFG` grow a version) |
 
 ## Decided (the user, 2026-12-18)
 

@@ -1,6 +1,6 @@
 # xBase: a language with a dot prompt
 
-**Built: XBASE 0.02**, a simple version (release 0.85; the user: "make a simple version of xbase as well"): [As built](#as-built-001). The rest of this page is the design it came from.
+**Built: XBASE 0.02**, a simple version (release 0.85; the user: "make a simple version of xbase as well"): [As built](#as-built-001), [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). The rest of this page is the design it came from; where the two differ, As built is right.
 
 The user (2026-12-19): "dbase language is a fun idea too, but do the preliminary design only for now". Below: what dBase II and III were, then run64's xBase: a small dBase III on the C64 (and the C128 in 40 or 80 columns), its tables in `.DBF` files shared with COBOL's `.DBF` support (built, release 0.80: [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080); the languages: [LANGUAGES.md](LANGUAGES.md)).
 
@@ -105,25 +105,13 @@ About 1.2 KB, the REU's window 0.3 KB more. COBOL's `.DBF` step (built) has `dbf
 - **EDIT** and **APPEND**: a form of all the fields, one a line (or the `.FMT` file's `@ ... GET`s); PGUP/PGDN (F1/F2 (?)) to the record before and after.
 - **`@ r,c SAY ... GET ...`, `READ`**: the GETs are COBOL's `ACCEPT ... AT` fields: the same field editor, and dBase's PICTURE maps onto COBOL's PIC (`"999"`, `"XXXXX"`, `"!"` for capitals, `"99/99/99"`). So **one form module for both** (the field editor and a list of fields with their places and pictures, RETURN and CRSR up/down between them), in the runtime, from COBOL's SCREEN SECTION (built, [cobol/README.md](../languages/cobol/README.md#forms-020)).
 
-### Interpreted, by tokenised lines
+### Interpreted
 
-As COBOL ([cobol/README.md](../languages/cobol/README.md#how-it-works)): a line is **tokenised** once, then run from its tokens.
+As built: read from the text each time, without tokens ([README](../languages/xbase/README.md#how-it-works)). Designed were lines tokenised once, as COBOL's, and expressions as postfix code: a way to faster loops, if they are missed. `&name` (later): the line read again with the text in.
 
-- A command word becomes a byte (dBase takes the first 4 letters: `DISP`, `REPL`, so the table matches 4); field names become field numbers when a table is open (else looked up at run time), variable names a slot, numbers BCD ready, text literals counted.
-- An expression becomes a little postfix code (operands, operators, function numbers): evaluated on a stack without parsing again.
-- In a `.XB64`, `DO NAME` tokenises the file once, linking each `IF` to its `ELSE`/`ENDIF`, each `DO WHILE` to its `ENDDO` and each `CASE` to the next (errors with the line before anything runs: `12 ?ENDDO WITHOUT DO WHILE`). At the dot prompt a line is tokenised and run at once.
-- `&name` (later): the line tokenised again with the text in.
+### Memory
 
-### Memory (guesses)
-
-| C64 | |
-| --- | --- |
-| the runtime (`rt.asm`: the editor's keys, files, the extras) and the interpreter, `dbf.inc`, BROWSE, the forms | $0801-$5800 (20 KB) |
-| the `.XB64`'s tokens, the variables (256 at most), the record buffers | $5800-$6800 (4 KB) |
-| the table and its index (or the REU's window) | $6800-$B100 (18.5 KB) |
-| the tables (tokens, functions, messages) | $B100-$BFE3, as COBOL |
-
-C128 mode: the same build with `C128` ([LANGUAGES.md](LANGUAGES.md#memory)), 5 KB less for the table, the screen it was started on (40 or 80 columns). No room is taken in xdos64 or in the shared areas.
+As built, XBASE ends at $63BA and 18,209 bytes are for the table and the programs. No room is taken in xdos64 or in the shared areas. C128 mode (not built): about 5 KB less for the table, 40 or 80 columns.
 
 ### The extras
 
@@ -238,8 +226,8 @@ Other than designed:
 
 | Question | Recommended |
 | --- | --- |
-| The name | **XBASE** (`XBASE.R64`, XBASE128; "RUN64 XBASE"): dBASE is a trademark; or DOT, after its prompt |
-| The program files' extension | **`.XB64`** (the user, 2026-12-26: ".prg is not a good extension for xbase programs"; it is the C64's word for a program); dBase's own is `.PRG`: rename one that comes from a PC |
+| The name | built as **XBASE** (`XBASE.R64`, "RUN64 XBASE"): dBASE is a trademark |
+| The program files' extension | built: **`.XB64`** (the user, 2026-12-26: ".prg is not a good extension for xbase programs"; it is the C64's word for a program); dBase's own is `.PRG`: rename one that comes from a PC |
 | Indexes: `.NDX` or our own | our own `.IX64` (above); `.NDX` only if a user brings indexes from a PC, which nobody does |
-| Text in `.DBF` files: ASCII or PETSCII | ASCII, converted at the screen: the files then open on a PC as they are |
+| Text in `.DBF` files: ASCII or PETSCII | built: ASCII, converted at the screen: the files then open on a PC as they are |
 | Tables bigger than memory without an REU | refused in steps 2-4 (`?TABLE TOO BIG (REU)`); streaming in step 5 |

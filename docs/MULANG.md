@@ -2,7 +2,7 @@
 
 **Step 1 built** (`tools/mulang.py`: `.MU` to `.MID`, on the PC; five tunes in `data/mulang`, on the MIDI disk). The user, 2026-12-28, of **[Tunecraft](https://github.com/zocky/tunecraft/blob/main/tunecraft.md)**, a music language by their friend zocky: "this could be a nice starting point for MML (maybe we should call it mulang, sort of like golang)"; "Write the design". Files `NAME.MU`.
 
-Its core, how notes and time are written, is **Tunecraft's**; the page there is its description, this one says what we take, what we add, and how it runs on a C64. The sounds, drums and the player are [MML.md](MML.md)'s, sections 4 (from Compiled) and 5. **zocky agreed** (the user, 2026-12-28; the repository names no licence). Named on the start screen and in the manual: `AFTER TUNECRAFT BY ZOCKY` on the start screen and in the manual.
+Its core, how notes and time are written, is **Tunecraft's**; the page there is its description, this one says what we take, what we add, and how it runs on a C64. The sounds, drums and the player are [MML.md](MML.md)'s, sections 4 (from Compiled) and 5. **zocky agreed** (the user, 2026-12-28; the repository names no licence). To be named on the start screen and in the manual: `AFTER TUNECRAFT BY ZOCKY`.
 
 ## The idea
 

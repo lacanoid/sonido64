@@ -270,15 +270,16 @@ co2:    JSR getargs
         JSR keyhelp
         LDA FNLEN
         BEQ mready
-        TSX
-        STX CSP
         LDA RUNF                ; NAME alone: loaded; /R: its QUAD-LX run too
         EOR #1
         STA LXOFF
-        JSR wsload
+        JSR coload
         LDA #0
         STA LXOFF
         JMP mready
+coload: TSX                     ; (an error comes back from here: the mark below its
+        STX CSP                 ;  return, or APL ended in BASIC when the file was not there)
+        JMP wsload
 warm:   JSR sys_init
         JSR basout
         JSR fontinit

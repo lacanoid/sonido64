@@ -48,7 +48,7 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` CLI, `C` CHECKLIST, `D` DESK) and that shell's own state (Minibench: the chosen file and the first row) |
 | 1 + 1 + 12 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name without `//:` ($011A-$0127; Minibench keeps its fake folder in the name's last 2 bytes) |
 | 1 + 1 + 12 | the shell that started this one, if one did ($0128-$0135) |
-| 9 | **the tiny preferences**, `KEEP_TINY` ($0136-$013E): a mark, the default drive, a byte of 2-bit fields, the colours (border, background, text, pointer: nybbles), the preference byte (turbo, activity, the core, sounds, dark, 80 columns, port 2); 3 bytes kept for more. The map: [PREFERENCES.md](PREFERENCES.md#the-map) |
+| 9 | **the tiny preferences**, `KEEP_TINY` ($0136-$013E): a mark, the default drive, a byte of 2-bit fields, the colours (border, background, text, pointer: nybbles), the preference byte (turbo, activity, the core, sounds, dark, 80 columns, port 2), the kinds of drives 8-11 (`KEEP_DRIVES`, 2 bytes), one byte almost spare. The map: [PREFERENCES.md](PREFERENCES.md#the-map) |
 
 A shell's name longer than 12 is refused when it is built (an `.assert` on `SHELL_FILE`); CHECKLIST, the one longer than that (`CHECKLIST.R64`, 13), is kept as `CHECKLIST.R*`. At its start (`sh_start`) a shell fills the tiny preferences when KEEP has none (`prefs_fill`: the colours as it finds them), and sets the key repeat from them.
 

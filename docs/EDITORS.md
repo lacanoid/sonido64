@@ -12,7 +12,7 @@
 | files: names, LOAD, SAVE, the drive's answer, the progress block | 700 | 1,350 |
 | DIR | – | 250 |
 
-So each language carries about 4 KB that does what CEDIT does in 2.5, and every fix is made twice (APL: three times).
+So each language carries about 4 KB that does what CEDIT does in 2.5 (6.1-6.3 KB with its tables, texts and the mouse, by the 0.86 builds), and every fix is made twice (APL: three times).
 
 Built in 0.86:
 

@@ -45,33 +45,26 @@ Known differences, told by an error: the order of sums (Turbo Assembler goes fro
 - **`MAKE "NAME"`** writes a PRG: at `$0801` with a `SYS` line before it, if the source has no `*=`; else as the source says.
 - **`SYM`** lists the labels, `SYM LOOP` one. **`LIST 1000`** and the rest as in FORTRAN.
 - **All errors** in one go, each with its line, up to 10: assembling needs no order of repair.
-- **ROM names known from the start**: `CHROUT`, `GETIN`, `SETLFS` and the rest of `common/sys.inc` as a table in the program. A source's own name wins.
+- **ROM names known from the start**: `CHROUT`, `GETIN`, `SETLFS` and the rest, from the file `C64.SYM` ([step 2](#as-built-step-2)). A source's own name wins.
 
 ## Memory
 
-| | |
-| --- | --- |
-| MASM64, the editor and the assembler | $0801-$3xxx, about 11 KB |
-| the source | up to $9FFF, about 24 KB: some 1500 lines |
-| the labels | under the BASIC ROM, 8 KB: about 600 of up to 12 letters |
-| free for the program | $C000-$CBFF; with an REU the source waits there, and all from the editor's end up |
+As built: MASM64 $0801-$535E, 19.0 KB for the source and a program after it, the names under the BASIC ROM ([README](../languages/masm/README.md#how-it-works)). With an REU (step 3) the source is to wait there, and all from the editor's end up is free.
 
-A program assembled over MASM64 or its source is refused by `RUN` ("IT LIES OVER MASM64: MAKE IT"), not by `MAKE`, which writes the bytes to the disk as they come.
+A program that would lie over MASM64 or its source is refused by `RUN`, not by `MAKE`.
 
 ## The monitor
 
-run64 has none now: the first run64's kmon64 was one (from Supermon64), and its `idump` a disassembler ([FROM-RUN64.md](FROM-RUN64.md)). For a programmer: memory (`M`), registers (`R`), disassemble (`D`), assemble a line (`A`), step (`Z`). It is built with the assembler, in step 1: one table of instructions serves the last three and the assembler. `BRK` in a program stops there, with the registers and the line.
+Memory (`M`), registers (`R`), disassemble (`D`), assemble a line (`A`), step (`Z`), go on (`G`). One table of instructions serves it and the assembler. `BRK` in a program stops there, with the registers and the line.
 
 ## Steps
 
 | Step | What |
 | --- | --- |
-| 1 | the monitor (`M R D A Z`, `BRK` stops in it); the instructions, labels, `*=`, `=`, `.BYTE .WORD .TEXT`, sums; `RUN`, errors with their lines. Test: the KERNAL-free parts of our own programs, the bytes compared with ca65's |
-| 2 | `MAKE`, local labels, `.INCLUDE`, the ROM names, `SYM`; examples: a raster bar, a sprite, a tune player, a CLI command with its resource lines |
+| 1 (built) | the monitor (`M R D A Z`, `BRK` stops in it); the instructions, labels, `*=`, `=`, `.BYTE .WORD .TEXT`, sums; `RUN`, errors with their lines. Test: the KERNAL-free parts of our own programs, the bytes compared with ca65's |
+| 2 (built) | `MAKE`, local labels, `.INCLUDE`, the ROM names, `SYM`; examples: a raster bar, a sprite, a tune player, a CLI command with its resource lines |
 | 3 | the source in the REU |
 | 4 | perhaps: macros, `.IF`, the C128 |
-
-**Size of the work**: about that of FORTH's first version; the editor is there, and CBASIC's two passes are the model.
 
 ## Decided (the user, 2026-12-27)
 

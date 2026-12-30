@@ -67,7 +67,7 @@ CH_BLOCK   = $A0                ; a reversed space: the cell all colour
 IRQ_LINE   = 251                ; below the text (PAL and NTSC)
                                 ; (the SID's registers: instr.inc)
 
-LIB      = $7800                ; the instrument library, up to LIB_END (0.27: $7800, 10 KB, GM.IN64 6280 bytes; 0.22: $7000, 12 KB; 0.21: $6B00, 13.25 KB)
+LIB      = $7800                ; the instrument library, up to LIB_END (0.27: $7800, 10 KB, GM.IN64 5965 bytes; 0.22: $7000, 12 KB; 0.21: $6B00, 13.25 KB)
 LIB_END  = $A000                ;  (13.5 KB; 14.25 before the scopes, 14.75
                                 ;  before the line editor, 15.5 before the
                                 ;  feedback line)

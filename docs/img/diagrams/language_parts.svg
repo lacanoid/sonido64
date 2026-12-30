@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="450" viewBox="0 0 820 450" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="820" height="450" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">What a language&#x27;s program file holds, in bytes (0.86)</text>
+<text x="110.0" y="65.0" font-size="13" text-anchor="end" fill="#352879">APL</text>
+<rect x="120.0" y="50.0" width="139.0" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="259.0" y="50.0" width="460.4" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="189.5" y="64.5" font-size="11" text-anchor="middle" fill="#352879">7879</text>
+<text x="489.2" y="64.5" font-size="11" text-anchor="middle" fill="#352879">26089</text>
+<text x="727.4" y="65.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">33968</text>
+<text x="110.0" y="95.0" font-size="13" text-anchor="end" fill="#352879">ALJABR64</text>
+<rect x="120.0" y="80.0" width="45.1" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="165.1" y="80.0" width="552.8" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="142.6" y="94.5" font-size="11" text-anchor="middle" fill="#352879">2558</text>
+<text x="441.5" y="94.5" font-size="11" text-anchor="middle" fill="#352879">31324</text>
+<text x="725.9" y="95.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">33882</text>
+<text x="110.0" y="125.0" font-size="13" text-anchor="end" fill="#352879">COBOL</text>
+<rect x="120.0" y="110.0" width="117.2" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="237.2" y="110.0" width="416.1" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="178.6" y="124.5" font-size="11" text-anchor="middle" fill="#352879">6643</text>
+<text x="445.3" y="124.5" font-size="11" text-anchor="middle" fill="#352879">23581</text>
+<text x="661.4" y="125.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">30224</text>
+<text x="110.0" y="155.0" font-size="13" text-anchor="end" fill="#352879">FORTRAN</text>
+<rect x="120.0" y="140.0" width="123.2" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="243.2" y="140.0" width="365.5" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="181.6" y="154.5" font-size="11" text-anchor="middle" fill="#352879">6984</text>
+<text x="426.0" y="154.5" font-size="11" text-anchor="middle" fill="#352879">20709</text>
+<text x="616.7" y="155.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">27693</text>
+<text x="110.0" y="185.0" font-size="13" text-anchor="end" fill="#352879">FORTH</text>
+<rect x="120.0" y="170.0" width="115.3" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="235.3" y="170.0" width="361.6" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="177.7" y="184.5" font-size="11" text-anchor="middle" fill="#352879">6536</text>
+<text x="416.2" y="184.5" font-size="11" text-anchor="middle" fill="#352879">20492</text>
+<text x="605.0" y="185.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">27028</text>
+<text x="110.0" y="215.0" font-size="13" text-anchor="end" fill="#352879">SNOBOL</text>
+<rect x="120.0" y="200.0" width="126.5" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="246.5" y="200.0" width="349.5" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="183.2" y="214.5" font-size="11" text-anchor="middle" fill="#352879">7166</text>
+<text x="421.2" y="214.5" font-size="11" text-anchor="middle" fill="#352879">19805</text>
+<text x="604.0" y="215.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">26971</text>
+<text x="110.0" y="245.0" font-size="13" text-anchor="end" fill="#352879">CBASIC</text>
+<rect x="120.0" y="230.0" width="130.3" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="250.3" y="230.0" width="336.4" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="185.1" y="244.5" font-size="11" text-anchor="middle" fill="#352879">7383</text>
+<text x="418.5" y="244.5" font-size="11" text-anchor="middle" fill="#352879">19062</text>
+<text x="594.7" y="245.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">26445</text>
+<text x="110.0" y="275.0" font-size="13" text-anchor="end" fill="#352879">XBASE</text>
+<rect x="120.0" y="260.0" width="68.4" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="188.4" y="260.0" width="345.9" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="154.2" y="274.5" font-size="11" text-anchor="middle" fill="#352879">3878</text>
+<text x="361.4" y="274.5" font-size="11" text-anchor="middle" fill="#352879">19603</text>
+<text x="542.4" y="275.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">23481</text>
+<text x="110.0" y="305.0" font-size="13" text-anchor="end" fill="#352879">PROLOG</text>
+<rect x="120.0" y="290.0" width="122.4" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="242.4" y="290.0" width="270.4" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="181.2" y="304.5" font-size="11" text-anchor="middle" fill="#352879">6935</text>
+<text x="377.6" y="304.5" font-size="11" text-anchor="middle" fill="#352879">15324</text>
+<text x="520.8" y="305.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">22259</text>
+<text x="110.0" y="335.0" font-size="13" text-anchor="end" fill="#352879">MASM64</text>
+<rect x="120.0" y="320.0" width="123.6" height="20.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<rect x="243.6" y="320.0" width="216.8" height="20.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="181.8" y="334.5" font-size="11" text-anchor="middle" fill="#352879">7006</text>
+<text x="352.1" y="334.5" font-size="11" text-anchor="middle" fill="#352879">12287</text>
+<text x="468.5" y="335.0" font-size="12" text-anchor="start" fill="#352879" font-weight="bold">19293</text>
+<rect x="120.0" y="362.0" width="16.0" height="14.0" rx="0" fill="#ffe9c7" stroke="#352879" stroke-width="1.2"/>
+<text x="142.0" y="374.0" font-size="12" text-anchor="start" fill="#352879">in five or more of them: the editor, files, sounds, the mouse</text>
+<rect x="120.0" y="384.0" width="16.0" height="14.0" rx="0" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="142.0" y="396.0" font-size="12" text-anchor="start" fill="#352879">the language&#x27;s own</text>
+</svg>

@@ -16,7 +16,7 @@ Where the disks and the folders come from, in a drawing: [BUILD.md](BUILD.md).
 - **A program that uses the tape buffer** takes HOME with it: Bench (its place in the REU) and CLI (its copy there) put it back. Without an REU such a program never came back.
 - **TURBO's stub** was at the same bytes: with HOME it goes to BUF's end; a command line longer than 70 characters then runs at 1 MHz.
 
-**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); bare names only while the folder is home (but help pages, READ 0.13, and patches: home's MAN and LIB are looked in). **KICK64** (0.07) finds the starter BOOT64 on any drive and offers it ([CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive)).
+**Limits**: the path is at most 10 characters and its `/`, no `.` in a folder's name; no partition in it (Bench on partition 2: `//` is that one's root); no way back without an REU for BENCH, IMON and CHECKLIST as the shell (no starter); bare names only while the folder is home (but help pages, READ 0.13, and patches: home's MAN and LIBS are looked in). **KICK64** (0.07) finds the starter BOOT64 on any drive and offers it ([CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive)).
 
 **Seen in VICE 3.10** with a CMD native partition (a D2M image, drive 10), with and without an REU. VICE changes the current folder when a file is opened by a path, so a document in another folder than home could not be opened there by the program started from home; whether the Ultimate does the same is the first thing to try on it.
 
@@ -137,6 +137,8 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
 - An assign goes before the folder: with `C:` set elsewhere, what is only in the folder C is not found.
 - VICE's CMD drive stays in the folder a program was loaded from, so there (not in 0.85's Bench either) a document may not be found, and without an REU Bench does not come back. To see on the Ultimate.
 
+![An installed run64: its folders, and the order a typed name is looked for in them](img/diagrams/installed_folders.svg)
+
 ### The folders
 
 **Built** (0.86; the user, 2026-12-29: "use the short names, move the files into folders"; APPS, DOCS, LIBS "like amiga" and DEMOS were APP, DOC, LIB and DEM at first). One rule for a name such as `MUS:` ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)): the assign MUS when there is one, else **the folder MUS in home**. An assign may point into a disk image, so folders and images mix.
@@ -175,7 +177,7 @@ Seen in VICE on a CMD partition, with and without an REU; not yet on the Ultimat
   ASSIGNS                 what is taken from where
   MB64.CFG  FEEDBACK ...
   RUN64-MAIN.D81  RUN64-CLI.D81  RUN64-LANG1.D81 ...
-  C/  TOOL/  APP/ ...     folders, for what is started often
+  C/  TOOL/  APPS/ ...    folders, for what is started often
 ```
 
 - **It works on the Ultimate's drive**: a path goes through an image with no `CD` ([COMMANDS.md](COMMANDS.md#file-specs-and-assigns)), and `make u64` puts the images in such a folder already. sd2iec has to change into an image first, so there it stays with folders.

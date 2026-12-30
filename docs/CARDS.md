@@ -70,7 +70,7 @@ The user: "we need to make them a bit like a game, where a user can come back ag
 - **Points**: a question right the first time 50, up to 50 more for the time it took (5 s free, all gone after some 85 s), and 10 for each right one in a row before it (50 at most); right after a miss 10. In the title row while playing.
 - **Stars**: all right the first time three, two thirds two, a third one. **The title** by all best scores together: LISTENER, SINGER (512), PLAYER, MUSICIAN, COMPOSER, MAESTRO (12288).
 - **The last card** has the score, the best and the stars on row 2 (keep it free); from there back to the first card a new run begins.
-- **CARDS.SAV** (SEQ, on the stack's drive), written when the last card is reached with a better score, or the first time: `CSV`, 1, the count, three zeros, then 16 bytes a stack: its name (12), the best (2), the stars, the runs. 40 stacks. A disk that cannot be written: `SCORE NOT KEPT:` and why. `make u64` keeps the file when it puts a new lessons disk on the U64.
+- **CARDS.SAV** (SEQ, on the stack's drive), written when the last card is reached with a better score, or the first time: `CSV`, 1, the count, three zeros, then 16 bytes a stack: its name (12), the best (2), the stars, the runs. 42 stacks at most. A disk that cannot be written: `SCORE NOT KEPT:` and why. `make u64` keeps the file when it puts a new lessons disk on the U64.
 - **The page** (F5; C= + O the file chooser): every `.CRD` of the drive but HOME, stars and best score; the first one not done yet is chosen.
 - **As the shell at start**: PREFS, SHELL AT START, CARDS: a disk that opens in its lessons (it opens HOME.CRD).
 - **HOME.CRD** is a stack like any other (`lessons/home.txt`): a card for each part of the course, a button a lesson.

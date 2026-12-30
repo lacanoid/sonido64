@@ -326,7 +326,7 @@ $(UM_PRG): $(BUILD)/imon.o $(UM_CFG)
 # DEV=1: the development builds of RUN64 and KICK64, with the crash dump
 # (docs/XDOS.md, The crash dump; common/crashdump.inc): RUN64 saves it as
 # DUMP-REL-NNN, KICK64 takes it before the reset's work from a second
-# bank (cart/kick64d.s; the .crt 16 KB), xdos64 at RESTORE; 0 (the
+# bank (cart/kick64d.s; the .crt 24 KB), xdos64 at RESTORE; 0 (the
 # default): none of it. What goes to the user's own Ultimate (make u64,
 # make release) is DEV=1 unless DEV is given (2026-12-18, the user: "fix
 # the makefile so you get crash reports"): RUN64 then sends the dump to
@@ -345,7 +345,7 @@ $(BUILD)/kick64d.o: cart/kick64d.s common/crashdump.inc common/ultapi.inc common
 $(BUILD)/kick64d.bin: $(BUILD)/kick64d.o cart/kick64d.cfg
 	$(LD) -C cart/kick64d.cfg -m $(BUILD)/kick64d.map -Ln $(BUILD)/kick64d.lbl -o $@ $<
 
-# KICK64, the boot cartridge (docs/CARTRIDGE.md): 8 KB at $8000, a Magic
+# KICK64, the boot cartridge (docs/CARTRIDGE.md): two banks of 8 KB at $8000, a Magic
 # Desk (.crt type 19) that switches itself off; tools/crt.py writes the .crt
 kick64 cart: $(KICK64_CRT)
 $(BUILD)/kick64.o: cart/kick64.s $(wildcard cart/*.inc common/*.inc) $(BUILD)/release.inc $(BUILD)/builddate.inc | $(BUILD)

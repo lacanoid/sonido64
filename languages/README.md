@@ -55,9 +55,9 @@ These are also built for the 128's own mode, from the same sources: `python3 bui
 
 The user: "FORTRAN128, yes, second bank". FORTRAN128 0.23 had 7111 bytes for the source (above the compiler) and 14136 for a compiled program (below it).
 
-- **What moved**: the compiler and its tables to the top ($8100-$BEE9), and the source down to where the programs go ($30EE). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; comp.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
+- **What moved**: the compiler and its tables to the top, and the source down to where the programs go (the addresses now: [LANGUAGES.md](../docs/LANGUAGES.md#memory)). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; comp.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
 - **Why this**: the editor, LOAD, SAVE and the KERNAL's file calls see the source in bank 0 as always (comp.asm's editor is COBOL's too), and the compiled program runs as fast as before; the source is read once per compile, in order. The source always in bank 1 (47 KB to type) would need far lines in the editor; a program's data in bank 1, far arrays: both later steps if programs grow.
-- **Room**: the source 20497 bytes (7111), a program's code and data 20498 whatever the source's size (14136). The code 373 bytes bigger (75 blocks). The C64's FORTRAN.R64 is unchanged, byte for byte, and so are COBOL's and APL's builds.
+- **Room** in 0.29: the source 17615 bytes, a program's code and data 17616 whatever the source's size (0.24: 20497 and 20498; the language has grown since).
 - **Checked** in VICE x128 PAL (40 and 80 columns): the examples, and a 13.7 KB source compiled to 17 KB of code and run; the source back byte for byte after RUN/STOP + RESTORE and `RUN "NAME"`.
 
 ## The editor
@@ -199,8 +199,8 @@ for example `62,FILE NOT FOUND,00,00` or `NO DRIVE 9`.
 The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
 `common/app.inc`, `proginfo.inc` and `more.inc`. `tests_run64.py` checks each of them.
 
-- **The file's head** follows `prog_info`: `10 SYS2168`, `20 REMX +PNCEIODAJKLTH #TB`,
-  `21 REMX ?RUN64 FORTRAN, A TOY FORTRAN COMPILER`, `22 REMX .FOR`, then BASIC's end,
+- **The file's head** follows `prog_info`: `10 SYS2168`, `20 REMX +PNCEIODAJKLTH #TEBI`,
+  `21 REMX ?RUN64 FORTRAN, A TOY FORTRAN COMPILER`, `22 REMX .FOR/R`, then BASIC's end,
   `PI`, the letters, and the code. It loads at $0801 and is named `FORTRAN.R64`.
 - **Start and end** use a port of `app.inc`. `sys_init` keeps the SYS's stack pointer,
   $02-$2A, the VIC-II registers, COLOR, MODE, CINV and R6510. `BYE` is `sys_quit`:

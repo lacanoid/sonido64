@@ -222,6 +222,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - XBASE, dates and days
 - XBASE, four more examples
 - XBASE: `BROWSE` and forms
+- APL stays when the file named on the line is not there
 - APL is faster
 - APL128 keeps functions' texts in bank 1
 - APL 0.24: loops by recursion up to 1.5 times as fast
@@ -283,6 +284,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 **Disks, building and documentation**
 
 - EVOLUTION.md
+- PROPOSALS.md
+- Four more diagrams
 - The documentation checked against the programs
 - Written down, not built: PANELS.md, describing a program's screen as a list of controls in CLAY64
 - Notes for agents

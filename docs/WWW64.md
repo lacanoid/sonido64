@@ -115,7 +115,7 @@ The Ultimate's command interface, target 3 ([its documentation](https://1541u-do
 
 - **Unpacking**: LZSA1 gives about 26.8 KB a second at 1 MHz, ZX02 16-18 ([cc65's table](https://cc65.github.io/doc/decompression.html), other data than ours): 26 ms or more for this screen. That is **longer than sending it unpacked** (19 ms). LZSA1 begins to win only when the network gives less than about 11 KB a second, and then by some 50 ms.
 - The long wait is the web site and the proxy (an estimate: 0.5-3 s), not these milliseconds.
-- **Where it could help**: pictures, pages saved on disk (a 1541 loads 400 bytes a second), more screens in memory without an REU. LZSA1 is then the first choice: the fastest in that table, 202 bytes. NETSPEED's figures decide.
+- **Where it could help**: pictures, pages saved on disk (a 1541 loads 400 bytes a second), more screens in memory without an REU. LZSA1 is then the first choice: the fastest in that table, 202 bytes. [NETSPEED](#netspeed) measured 41,031 bytes a second at 1 MHz.
 
 ## Characters
 
@@ -306,7 +306,7 @@ Small ones taken here unless the user objects: the name WWW64, 38 columns beside
 | Stateless, or a session | **a light session**: cookies and laid-out pages at the proxy, the place at the C64 |
 | The display: bitmap or text mode | **bitmap**; seen at 1 MHz in step 1 before going on |
 | Colours: run64's by meaning, or the page's | **by meaning**; the page's own an option in step 5 |
-| Compression | **none at first**, a flag kept; decided by NETSPEED |
+| Compression | **none at first**, a flag kept; NETSPEED measured the network fast enough ([below](#netspeed)) |
 | Pages inside the home (the router, a NAS) | **refused**; single addresses allowed in the proxy's settings |
 | Bookmarks: the C64's disk or the proxy | **the C64's disk**, as text |
 | Which search engine | the user to say; one line in the proxy's settings |

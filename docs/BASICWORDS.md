@@ -1,6 +1,6 @@
 # BASIC's screen, key and sound words in our languages
 
-Sinclair BASIC (the ZX Spectrum's) has words for the screen, the keys and sound that CBM BASIC V2 leaves to PEEK and POKE. Below, each one: what it does, how a C64 does it in BASIC V2, and our four languages. Ours are the common extras of [LANGUAGES.md](LANGUAGES.md#our-own-extras) and FORTH's words ([FORTH.md](FORTH.md#our-words)). Rows are text columns 0-39 and rows 0-24; "—" means not there yet.
+Sinclair BASIC (the ZX Spectrum's) has words for the screen, the keys and sound that CBM BASIC V2 leaves to PEEK and POKE. Below, each one: what it does, how a C64 does it in BASIC V2, and four of our languages: FORTRAN, COBOL, APL and FORTH. Ours are the common extras of [LANGUAGES.md](LANGUAGES.md#our-own-extras) and FORTH's words ([FORTH.md](FORTH.md#our-words)). Rows are text columns 0-39 and rows 0-24; "—" means not there yet.
 
 ## The screen
 

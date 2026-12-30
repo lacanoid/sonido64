@@ -1,6 +1,6 @@
 # DISK UTILITY, the disk app (a design)
 
-**State: a design (2026-12-19); step 1 built (DUP 0.05: `common/dupcore.inc` and the undo copy); steps 2 and 3 built (DISKUTIL 0.02, [below](#built-diskutil-002)).** Where the design and the built app differ, the built section is right. It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
+**State: a design (2026-12-19); step 1 built (DUP 0.05: `common/dupcore.inc` and the undo copy); steps 2 and 3 built (0.02, [below](#built-diskutil-002); now 0.05).** Where the design and the built app differ, the built section is right. It replaces the roadmap's "partition tool, a RAM disk" idea. It is [DUP](DUP.md)'s engine with a window around it, laid out like the Mac's Disk Utility: a list of drives on the left, the chosen disk on the right, and a few named actions. DUP stays the small command.
 
 ## What it is for
 
@@ -10,7 +10,7 @@
 
 ## Where it runs
 
-An app, `DISKUTIL.R64`, in TOOLS on the main disk and on the CLI disk. It is not on `plain.d64`: that disk has 42 blocks free and keeps only the essentials. It is an **aware** program ([MEMORY.md](MEMORY.md#three-kinds-of-programs)): it runs without xdos64 and does more with it.
+An app, `DISKUTIL.R64`, in TOOLS on the main disk and on the CLI disk. It is not on `plain.d64`: that disk has 27 blocks free and keeps only the essentials. It is an **aware** program ([MEMORY.md](MEMORY.md#three-kinds-of-programs)): it runs without xdos64 and does more with it.
 
 | Machine | What works |
 | --- | --- |
@@ -159,7 +159,7 @@ The window lists the chosen drive's partitions: number, name, type, size where t
 - **FIRST AID**: DUP CHECK, and files not closed, blocks in no file, blocks used but free in the BAM, notes for a boot block, GEOS and REL. The only repair is **VALIDATE** (lit when it would help), asked, with what it breaks; a C128 boot block it frees is marked used again.
 - **PROFILE**: 19 commands and features, YES, NO or `?`. Asked at once: those that only read (`U1`, `B-P`, `M-R`, `T-RA`, `G-P`, `$=T`). By the drive's kind: the rest, `N0:` and `V` only so (never tried). MORE, asked, tries `R:` `C:` `S:` `MD` `CD` `RD` on a small file and folder it makes and removes, then `UI`. SAVE writes `PROFILE.TXT` on the drive DISK UTILITY came from. What a drive turns out not to have is refused with the reason; a drive that answers `U1` is read by its blocks. `cmds/diskutil_prof.inc`; `make DU_PROFILE=0` leaves it out. It uses drive_id.inc and parts.inc; drvprobe.inc's checks print as they go, so not those.
 - **PROBE** (DEV build, X or the menu): as before, now an overlay in the REU, which it needs.
-- **Sizes**: 29.8 KB, 118 blocks (PROFILE 3.0 KB of it); DEV 37.2 KB. `cmds/diskutil.cfg`: code to $1FFF, font $2000, code and texts $2800-$5807, an **overlay** $6000-$8471 (the directory window, FIRST AID, PROFILE) where the undo copy goes too: kept in the REU as `DU.OVL` and brought back after each copy; the entries $8900, the disk's blocks $B200-$BFFF (BASIC's ROM out), variables $C000-$CB13. No room in the REU for the overlay: no undo copies, so as without an REU.
+- **Sizes**: 30.8 KB, 125 blocks (PROFILE 3.0 KB of it); the DEV build about 7 KB more. `cmds/diskutil.cfg`: code to $1FFF, font $2000, code and texts $2800-$5A71, an **overlay** $6000-$88A0 (the directory window, FIRST AID, PROFILE) where the undo copy goes too: kept in the REU as `DU.OVL` and brought back after each copy; the entries $8900, the disk's blocks $B200-$BFFF (BASIC's ROM out), variables $C000-$CB1C. No room in the REU for the overlay: no undo copies, so as without an REU.
 - **Not yet**: DISK COPY, PARTITIONS and MOUNT, the U and REU rows, scratching one unclosed file from FIRST AID, tooltips.
 
 ### BOOTBLOCK

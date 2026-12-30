@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="430" viewBox="0 0 820 430" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="820" height="430" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">An installed run64, and where a typed name is looked for</text>
+<rect x="20.0" y="60.0" width="190.0" height="60.0" rx="4" fill="#fffbe0" stroke="#352879" stroke-width="1.2"/>
+<text x="115.0" y="86.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">RUN64</text>
+<text x="115.0" y="103.0" font-size="13" text-anchor="middle" fill="#444">the home folder</text>
+<text x="115.0" y="142.0" font-size="12" text-anchor="middle" fill="#555">BOOT64, UBENCH, CLI,</text>
+<text x="115.0" y="158.0" font-size="12" text-anchor="middle" fill="#555">XDOS64, the disk images</text>
+<rect x="270.0" y="60.0" width="100.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="80.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">C</text>
+<text x="382.0" y="81.0" font-size="12" text-anchor="start" fill="#444">commands: INFO, PIP, DUP ...</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,76.0 270.0,76.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<rect x="270.0" y="104.0" width="100.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="124.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">TOOL</text>
+<text x="382.0" y="125.0" font-size="12" text-anchor="start" fill="#444">tools for the system</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,120.0 270.0,120.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<rect x="270.0" y="148.0" width="100.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="168.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">APPS</text>
+<text x="382.0" y="169.0" font-size="12" text-anchor="start" fill="#444">KLING, MIDIPLAY, READ ...</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,164.0 270.0,164.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<rect x="270.0" y="192.0" width="100.0" height="32.0" rx="4" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="212.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">DEMOS</text>
+<text x="382.0" y="213.0" font-size="12" text-anchor="start" fill="#444">BALLS, LISSAJOUS ...</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,208.0 270.0,208.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<rect x="270.0" y="236.0" width="100.0" height="32.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="256.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">MUS, SND</text>
+<text x="382.0" y="257.0" font-size="12" text-anchor="start" fill="#444">songs, sounds</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,252.0 270.0,252.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<rect x="270.0" y="280.0" width="100.0" height="32.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="300.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">DOCS, MAN</text>
+<text x="382.0" y="301.0" font-size="12" text-anchor="start" fill="#444">texts, help</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,296.0 270.0,296.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<rect x="270.0" y="324.0" width="100.0" height="32.0" rx="4" fill="#ffffff" stroke="#352879" stroke-width="1.2"/>
+<text x="320.0" y="344.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">LIBS</text>
+<text x="382.0" y="345.0" font-size="12" text-anchor="start" fill="#444">names and parts</text>
+<polyline points="210.0,90.0 240.0,90.0 240.0,340.0 270.0,340.0" fill="none" stroke="#352879" stroke-width="1.4"/>
+<text x="690.0" y="52.0" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">you type  BALLS</text>
+<rect x="620.0" y="60.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="665.0" y="80.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">C:</text>
+<text x="722.0" y="81.0" font-size="12" text-anchor="start" fill="#444">1</text>
+<rect x="620.0" y="104.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="665.0" y="124.5" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">TOOL:</text>
+<text x="722.0" y="125.0" font-size="12" text-anchor="start" fill="#444">2</text>
+<polyline points="665.0,92.0 665.0,104.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="620.0" y="148.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="665.0" y="168.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">APPS</text>
+<text x="722.0" y="169.0" font-size="12" text-anchor="start" fill="#444">3</text>
+<polyline points="665.0,136.0 665.0,148.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="620.0" y="192.0" width="90.0" height="32.0" rx="4" fill="#dff3df" stroke="#352879" stroke-width="1.2"/>
+<text x="665.0" y="212.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">DEMOS</text>
+<text x="722.0" y="213.0" font-size="12" text-anchor="start" fill="#444">4: found</text>
+<polyline points="665.0,180.0 665.0,192.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<rect x="620.0" y="236.0" width="90.0" height="32.0" rx="4" fill="#eeecfb" stroke="#352879" stroke-width="1.2"/>
+<text x="665.0" y="256.6" font-size="13" text-anchor="middle" fill="#352879" font-weight="bold">home</text>
+<text x="722.0" y="257.0" font-size="12" text-anchor="start" fill="#444">5</text>
+<polyline points="665.0,224.0 665.0,236.0" fill="none" stroke="#352879" stroke-width="1.4" marker-end="url(#a)"/>
+<text x="410.0" y="392.0" font-size="12" text-anchor="middle" fill="#352879">C: and TOOL: are assigns: point them at another folder, or drive, and the search follows.</text>
+<text x="410.0" y="414.0" font-size="12" text-anchor="middle" fill="#555">cyan: looked through for programs</text>
+</svg>

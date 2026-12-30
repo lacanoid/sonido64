@@ -1,6 +1,8 @@
-# ALJABR64: symbolic math, interactive (designed, decided; step 3, the worksheet and integrate built: 0.05)
+# ALJABR64: symbolic math, interactive
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
+
+**Built** (0.05): steps 1 to 3, and of step 4 the worksheet and `integrate`; how it works and its map: [languages/aljabr/README.md](../languages/aljabr/README.md). **Not built**: the 2D printer, step 5, the C128's ALJABR128, and what is marked so below.
 
 **The name**: *al-jabr*, "restoring", from al-Khwarizmi's 9th-century book on solving equations (moving a subtracted term to the other side); the word *algebra* comes from it.
 
@@ -33,7 +35,7 @@ The last line is "can't do that": the expression comes back as it was, still tru
 
 ## The user interface: as the other languages
 
-Two prompts, as FORTH's: **`>`**, where lines are evaluated, and **`EDIT`**, comp.asm's numbered lines ([languages/README.md](../languages/README.md#the-editor)) for a `.ALJ` file of definitions and rules. `EDIT`, `LIST`, `RUN` (F1: every line evaluated in order), `LOAD "NAME"` (F5), `SAVE` (F8, the file worked on remembered), `DIR` (F2), `DRIVE 9`, `HELP` (F7), `RUN "NAME"`, `BYE` (`EXIT`, `QUIT`); `USE "TRIG"` evaluates a file straight from the disk (FORTH's `INCLUDE`). Errors in their style, RUN/STOP + RESTORE back to `>` with the definitions kept, RUN/STOP at the prompt silences the SID. Bench: `.ALJ/R` on line 22 ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table)).
+Two screens: [the worksheet](#as-built-003), where it starts and where files are opened and saved, and the **`>`** prompt (F3), where lines are evaluated; `list`, `sheet`, `help`, `bye` (`exit`, `quit`) there. The editor with numbered lines first designed was not built: the worksheet is in its place. `use "TRIG"` evaluates a file straight from the disk (FORTH's `INCLUDE`). Errors in their style, RUN/STOP + RESTORE back to `>` with the definitions kept, RUN/STOP at the prompt silences the SID. Bench: `.ALJ/R` on line 22 ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table)).
 
 ## The core and the library
 
@@ -42,7 +44,7 @@ Two prompts, as FORTH's: **`>`**, where lines are evaluated, and **`EDIT`**, com
 - **Values**: 16 bits. Bit 0 set: a small integer, -16384..16383, overflowing into a bignum. Else a pointer to a 4-byte cell (cells 4-byte aligned): bit 1 clear a pair (car, cdr), set an atom cell (a kind byte, then a symbol's entry, a bignum's length and digits' address, a fraction's (num . den) pair). One allocator, one GC.
 - **Expressions** are lists, n-ary and flattened: `x^2+2*x+1` is `(+ (^ x 2) (* 2 x) 1)`; `a-b` is `(+ a (* -1 b))`, `a/b` is `(* a (^ b -1))`; the printer turns them back. `[a,b]` is a list, `x=2` an equation.
 - **The canonical form** (the core, never rules): numbers folded, `+ *` flattened and their terms sorted in one fixed order, like terms collected (`x+x` → `2*x`, `x*x^2` → `x^3`), `0` and `1` dropped, `sqrt(12)` → `2*sqrt(3)`. Commutativity and associativity are then nobody's rules, so no rule can loop on them. A result is marked done and not visited again. **As built** (0.02): the done marks are a second bitmap beside the mark bits (a cdr has no spare bit: pairs and atoms use both low bits), cleared each line; a sum's terms by their factors (base, then the higher power first), numbers last; a product's factors by base, then exponent.
-- **The language**: `f(x) := ...` defines, `x := 3` assigns, `if ... then ... else`, lists with `first rest map`, recursion; enough to write `solve` and `factor` in.
+- **The language**: `f(x) := ...` defines, `x := 3` assigns, `if ... then ... else`, lists with `first rest map`, recursion. Not built: `if ... then ... else`, `first`, `rest`, `map` (rules with conditions, `join` and `coeffs` instead).
 
 ### diff, solve, factor (as built, 0.03)
 
@@ -103,7 +105,7 @@ A **copying** collector (Cheney's) is simpler and compacts, but keeps half the h
     ------
       3
 
-`display 1` turns it on; 1D stays the default, being valid input.
+`display 1` would turn it on; 1D stays the default, being valid input.
 
 ## The worksheet: a GUI (decided: the start screen)
 
@@ -135,16 +137,11 @@ The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebr
 - **Later, a part of one**: CRSR left and right pick a term inside the highlighted expression, framed in the 2D layout; a command then acts on that term and the result is the whole expression with it replaced.
 - **Plots** (step 5): PLOT on the highlighted expression splits the screen, the bitmap over the list ([CONSOLE.md](CONSOLE.md#the-bitmap)).
 
-## Memory (guesses, C64, at step 4's size)
+## Memory
 
-| | |
-| --- | --- |
-| the runtime (rt.asm), the core, comp.asm's editor | $0801-$4C00 (about 17 KB) |
-| symbols and names, the byte heap (bignums' digits) | $4C00-$5800 (3 KB) |
-| the cells | $5800-$B000 (22 KB: 5,600 cells; the library about 1,500 of them) |
-| the source in the editor, the mark bitmap | $B000-$BF00 ($BFF0-$BFFF the shell's) |
+The map as built: [languages/aljabr/README.md](../languages/aljabr/README.md#how-it-works): 2,112 cells, 1,043 of them free with the library.
 
-The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alone. **The library built in**: the build runs `LIB.ALJ` through the simulator and saves the heap into the PRG, so ALJABR64 starts at once; the text is on the disk too. **C128 mode** (later): the same build at $1C01; then the cells in bank 1 (about 15,000), the core in bank 0 reaching them through the MMU (each access a bank switch: to measure). **The REU** (later): history and big results kept by name ([XDOS.md](XDOS.md#the-reu)), seldom-used rule sets (integrate's table) brought in when first called, and the compacting copy above.
+**The library built in**: the build runs `LIB.ALJ` through the simulator and saves the heap into the PRG, so ALJABR64 starts at once; the text is on the disk too. **C128 mode** (later): the same build at $1C01; then the cells in bank 1 (about 15,000), the core in bank 0 reaching them through the MMU (each access a bank switch: to measure). **The REU** (later): history and big results kept by name ([XDOS.md](XDOS.md#the-reu)), seldom-used rule sets (integrate's table) brought in when first called, and the compacting copy above.
 
 ### Room (0.03)
 
@@ -159,7 +156,7 @@ The zero page in $02-$8F (BASIC's ROM out), KEEP, $0300 and $C000-$CFFF left alo
 | Question | Decided |
 | --- | --- |
 | The program and its files | `ALJABR.R64` (`ALJABR128`), "RUN64 ALJABR64" on screen; files **`.ALJ`** |
-| Infix only, or Lisp's s-expressions visible too | **infix only**, the library too; `tree(e)` shows the internal list for the curious |
+| Infix only, or Lisp's s-expressions visible too | **infix only**, the library too; `tree(e)` shows the internal list for the curious (not built) |
 | Floats | **exact only first**; `approx()` on the FAC in step 5 |
 | The rule syntax | **`rule L -> R if C`**, pattern variables `?a` (alternatives: `a_`, or names declared as patterns) |
 | Rules on `+ * ^` | in **named sets**, applied when asked; rules on functions always on |
@@ -193,6 +190,6 @@ FORTH's step 2 came in at twice its guess, ALJABR64's at three times (the matche
 
 On the disk's ALJABR folder as `.ALJ`:
 
-- **Small**: **FRACTIONS** (a table of 1/n sums: the harmonic numbers exact, `1+1/2+1/3+1/4` is `25/12`); **PASCAL** (built: `expand((x+1)^n)`, n to 12); **DERIV** (built: derivatives as seven rules); **ALGEBRA** (built: the canonical form, the library, a set of the user's); **CALCULUS**, **SOLVE** (with `trace on` at its end), **FACTOR** (built, 0.03); **AREA** (integrals and series, built, 0.04); **FACTORIAL** (100!, all 158 digits; `ifactor(2^32+1)` finds 641).
+- **Small**: **FRACTIONS** (a table of 1/n sums: the harmonic numbers exact, `1+1/2+1/3+1/4` is `25/12`); **PASCAL** (built: `expand((x+1)^n)`, n to 12); **DERIV** (built: derivatives as seven rules); **ALGEBRA** (built: the canonical form, the library, a set of the user's); **CALCULUS**, **SOLVE** (with `trace on` at its end), **FACTOR** (built, 0.03); **AREA** (integrals and series, built, 0.04); **FACTORIAL** (100!, all 158 digits; `factor(2^32+1)` finds 641).
 - **Medium**: **DRILL** (a derivatives quiz: a random polynomial, the answer typed, checked by `simplify(answer-diff(p,x))` being 0); **QUADRATIC** (`solve` with `trace on`: each rule shown as it fires, completing the square to the formula); **TAYLOR** (`taylor(exp(x),x,0,8)`, exact coefficients down to 1/40320, then `sin` and `cos`); **NEWTON** (Newton's method on `x^2-2` in exact fractions: 3/2, 17/12, 577/408, 665857/470832, the digits doubling).
 - **Elaborate**: **PLOT** (a function and its derivative drawn together on the bitmap, step 5); **RULES** (a small algebra of the user's own: the rules for a new function written and tested at the prompt); **SERIES** (sums in closed form: `sum(k^2,k,1,n)` by solving for a polynomial's coefficients).

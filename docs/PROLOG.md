@@ -1,6 +1,6 @@
 # PROLOG: a language that finds the answers
 
-**Step 1 is built** (0.01, 2026-12-28; C64; 22 KB, 22 KB free), written in [CLAY64](CLAY64.md): [README](../languages/prolog/README.md), [manual](../languages/prolog/manual.md); steps 2 to 4 are a design. **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The sizes and speeds are guesses.
+**Step 1 is built** (0.01, 2026-12-28; C64; 22 KB, 22 KB free), written in [CLAY64](CLAY64.md): [README](../languages/prolog/README.md), [manual](../languages/prolog/manual.md); steps 2 to 4 are a design. **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The speeds below are guesses, but for those measured in the README.
 
 ## What it brings
 
@@ -81,17 +81,17 @@ song(N, From, [From|Rest]) :- N > 1, next(From, L), member(To, L),
 - **The collector**: mark and slide, keeping the order (going back cuts the heap at a height, so nothing may change places). SNOBOL's takes 1.0-1.5 s for 14 KB; its marking and sliding could be shared.
 - **The library** (`append`, `member` ...) written in Prolog, compiled into the PRG at build time as ALJABR64's is; the hot ones (`length`, `member`, `between`) in 6502.
 
-| C64 (guesses; SNOBOL's came out half as big again as guessed) | |
+| C64 (as built, step 1) | |
 | --- | --- |
-| the runtime and the editor (comp.asm's) | $0801-$2900 (8.4 KB) |
-| Prolog: reader, writer, matching, control, the built-ins, the collector, the library | $2900-$5F00 (12-14 KB) |
-| the source, its code and the atoms up; the heap; the stacks down | $5F00-$BF00 (some 24 KB) |
+| the runtime, the editor (comp.asm's) and Prolog | $0801-$5EF4 |
+| its variables | to $6891 |
+| the source, its code and the atoms up; the heap; the stacks down | $6891-$BF00 (22,127 bytes) |
 
 That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the source in bank 1. **An REU**: big tables of facts, fetched by their first argument (later).
 
 ## Speed (guesses)
 
-**200-400 calls a second** at 1 MHz: a family question at once; four countries under a second; six queens (all in Prolog) half a minute, eight minutes and more; an adventure's turn not felt. At the U64's 48 or 64 MHz all of it at once. The benchmarks: TEXT and MULT fit badly; a new one, QUEENS, which each language can do its own way.
+**200-400 calls a second** at 1 MHz (measured in step 1: 496 calls in about 2 seconds, [README](../languages/prolog/README.md#how-it-works)): a family question at once; four countries under a second; six queens (all in Prolog) half a minute, eight minutes and more; an adventure's turn not felt. At the U64's 48 or 64 MHz all of it at once. The benchmarks: TEXT and MULT fit badly; a new one, QUEENS, which each language can do its own way.
 
 ## Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended)
 
@@ -113,7 +113,7 @@ That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the 
 | --- | --- | --- |
 | **1** (built) | the reader and writer, facts, rules, matching, going back, `!`, arithmetic, lists, `;` for more answers, `write`; the editor, LOAD, SAVE, errors, RUN/STOP; the collector; FAMILY, MAP | 9-10 KB |
 | **2** | `; -> \+`, `assert retract`, `findall`, the terms' words, the library, the screen, keys and sound; QUEENS, SONG, an adventure (CAVE's rooms as facts) | 2-3 KB |
-| **3** | grammar rules `-->`, `trace`, files, `sort setof bagof`, `.PL/R` from Bench; ADVISOR (which SID sound for what: a small expert) | 1-2 KB |
+| **3** | grammar rules `-->`, `trace`, files, `sort setof bagof` (`.PL/R` from Bench: built in step 1); ADVISOR (which SID sound for what: a small expert) | 1-2 KB |
 | **4** | `.DBF` rows as facts, `catch`, the C128, the REU; a stack of CARDS asking it | |
 
 **Tested** as the others: `tests.py` on the simulator against a small Prolog in Python written for it (random programs: the same answers in the same order), the collector forced at every call, then VICE.

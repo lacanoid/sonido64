@@ -29,7 +29,7 @@ The first [run64](https://github.com/lacanoid/run64) (2019-2022, version 0.9) wa
 
 - **The argument convention** (`NAME ARGS` in BASIC's input buffer, quoted names, `/A` options): ours, from kmon64 and pip ([SHELL.md](SHELL.md#arguments)). pip runs from our shells.
 - **imon and CLI** are kmon64's successors: smaller, with the launcher and coming back that kmon's `loader.s` started ([SHELL.md](SHELL.md), [RUNNING.md](RUNNING.md)). imon has `$ @ # T X` (its `#N` changes the drive; kmon's `#` converted trigrams).
-- **pip**, done again (the old one cannot copy files): [PIP.md](PIP.md), PIP 0.06; CLI's COPY runs it.
+- **pip**, done again (the old one cannot copy files): [PIP.md](PIP.md), PIP 0.09; CLI's COPY runs it.
 - **Batch files and a startup file**: CLI 0.20 ([COMMANDS.md](COMMANDS.md#batch-files)); unlike kmon's, a batch goes on after a program.
 - **The boot loader** (`boot/`, 128boot64): here with its source since 0.86 ([boot/](../boot/README.md)), on our disks; a C128 boots RUN64 ([RUN64.md](RUN64.md)); on any disk by DISKUTIL's BOOTBLOCK ([DISKUTIL.md](DISKUTIL.md#bootblock)).
 - **kmon64's `B` (boot)**: Minibench 0.62 (B, SHIFT + RETURN, `!B`: [MINIBENCH.md](MINIBENCH.md#booting-a-program)).

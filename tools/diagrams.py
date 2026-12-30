@@ -996,6 +996,101 @@ def disks_what():
     return d
 
 
+@diagram
+def language_parts():
+    # bytes: a program's instructions that stand, 8 or more in a row, in five or more of the languages
+    rows = [('COBOL', 30224, 6643), ('APL', 33968, 7879), ('ALJABR64', 33882, 2558), ('FORTRAN', 27693, 6984),
+            ('FORTH', 27028, 6536), ('SNOBOL', 26971, 7166), ('CBASIC', 26445, 7383), ('XBASE', 23481, 3878),
+            ('PROLOG', 22259, 6935), ('MASM64', 19293, 7006)]
+    rows.sort(key=lambda r: -r[1])
+    d = D(820, 90 + len(rows) * 30 + 60)
+    d.text(20, 24, "What a language's program file holds, in bytes (0.86)", 'start', 15, True)
+    y = 50
+    for n, all_, sh in rows:
+        d.text(110, y + 15, n, 'end', 13)
+        w = lambda v: v * 600 / 34000
+        d.rect(120, y, w(sh), 20, 'res', rx=0)
+        d.rect(120 + w(sh), y, w(all_ - sh), 20, 'box', rx=0)
+        d.text(120 + w(sh) / 2, y + 14.5, f'{sh}', 'middle', 11)
+        d.text(120 + w(sh) + w(all_ - sh) / 2, y + 14.5, f'{all_ - sh}', 'middle', 11)
+        d.text(128 + w(all_), y + 15, f'{all_}', 'start', 12, True)
+        y += 30
+    y += 12
+    d.rect(120, y, 16, 14, 'res', rx=0)
+    d.text(142, y + 12, 'in five or more of them: the editor, files, sounds, the mouse', 'start', 12)
+    d.rect(120, y + 22, 16, 14, 'box', rx=0)
+    d.text(142, y + 34, "the language's own", 'start', 12)
+    return d
+
+
+@diagram
+def installed_folders():
+    d = D(820, 430)
+    d.text(20, 24, 'An installed run64, and where a typed name is looked for', 'start', 15, True)
+    d.box(20, 60, 190, 60, ['RUN64', 'the home folder'], 'note')
+    d.text(115, 142, 'BOOT64, UBENCH, CLI,', 'middle', 12, color='#555')
+    d.text(115, 158, 'XDOS64, the disk images', 'middle', 12, color='#555')
+    rows = [('C', 'commands: INFO, PIP, DUP ...', 'sel'), ('TOOL', 'tools for the system', 'sel'),
+            ('APPS', 'KLING, MIDIPLAY, READ ...', 'sel'), ('DEMOS', 'BALLS, LISSAJOUS ...', 'sel'),
+            ('MUS, SND', 'songs, sounds', 'free'), ('DOCS, MAN', 'texts, help', 'free'), ('LIBS', 'names and parts', 'free')]
+    for i, (n, t, f) in enumerate(rows):
+        y = 60 + i * 44
+        d.box(270, y, 100, 32, n, f)
+        d.text(382, y + 21, t, 'start', 12, color='#444')
+        d.line([(210, 90), (240, 90), (240, y + 16), (270, y + 16)], arrow=False)
+    d.text(690, 52, 'you type  BALLS', 'middle', 13, True)
+    for i, (n, t) in enumerate([('C:', '1'), ('TOOL:', '2'), ('APPS', '3'), ('DEMOS', '4: found'), ('home', '5')]):
+        y = 60 + i * 44
+        d.box(620, y, 90, 32, n, 'ok' if i == 3 else 'box')
+        d.text(722, y + 21, t, 'start', 12, color='#444')
+        if i:
+            d.arrow(665, y - 12, 665, y)
+    d.text(410, 392, 'C: and TOOL: are assigns: point them at another folder, or drive, and the search follows.', 'middle', 12)
+    d.text(410, 414, 'cyan: looked through for programs', 'middle', 12, color='#555')
+    return d
+
+
+@diagram
+def language_load():
+    # COBOL, 30.7 KB: bytes a second by ISHOWSPEED (docs/SPEED.md); the REU with its checksum
+    rows = [('1541, stock', 79, ''), ('1581, stock', 62, ''), ('1541, JiffyDOS', 10.2, ''),
+            ('1581, JiffyDOS', 4.8, ''), ('sd2iec, JiffyDOS', 3.7, ''), ('the REU', 0.4, 'the second time (xdos64 keeps it)')]
+    d = D(820, 280)
+    d.text(20, 24, 'Starting a language: COBOL (30 KB), seconds until it is loaded', 'start', 15, True)
+    y = 50
+    for n, v, t in rows:
+        d.text(150, y + 15, n, 'end', 13)
+        w = max(v * 500 / 80, 2)
+        d.rect(160, y, w, 20, 'sel' if n == 'the REU' else 'bar', rx=0)
+        d.text(168 + w, y + 15, f'{v:g}' + (f'   {t}' if t else ''), 'start', 12)
+        y += 32
+    d.text(410, y + 22, "computed: from the drives' measured LOAD speeds, and the REU's checksum (13 cycles a byte)", 'middle', 12, color='#555')
+    return d
+
+
+@diagram
+def sound_engines():
+    d = D(820, 400)
+    d.text(20, 24, 'The sound programs, and the code that plays', 'start', 15, True)
+    apps = [('MIDIPLAY', 'songs'), ('KLANG', 'instruments'), ('ORGEL', 'an organ'), ('HARMONIX', 'drawbars'),
+            ('DRUM', 'drums'), ('KLING', 'effects')]
+    for i, (n, t) in enumerate(apps):
+        d.box(20 + i * 132, 56, 118, 54, [n, t], 'tpa')
+    d.box(20, 160, 514, 60, ['instr.inc: one engine', 'instruments, envelopes, filters, voices'], 'res')
+    d.box(548, 160, 118, 60, ['its own', 'drumsnd.inc'], 'box')
+    d.box(680, 160, 118, 60, ['its own', 'sound.s'], 'box')
+    d.box(20, 262, 646, 44, ['sidfind.inc: which SIDs there are, up to eight'], 'res')
+    d.box(680, 262, 118, 44, ['the SID at $D400'], 'free', size=11)
+    for i in range(6):
+        x = 79 + i * 132
+        d.arrow(x, 110, x, 160)
+        d.arrow(x, 220, x, 262)
+    d.text(410, 340, "KLING's rows are the web editor's, kept the same on purpose (docs/SPEC.md).", 'middle', 12)
+    d.text(410, 362, "xdos64's own sounds (clicks, warnings) use KLING's driver, a smaller build of it.", 'middle', 12)
+    d.text(410, 386, 'orange: shared \u00b7 violet: one program only', 'middle', 12, color='#555')
+    return d
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name, f in ALL.items():

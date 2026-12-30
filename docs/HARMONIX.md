@@ -83,7 +83,7 @@ Fourteen examples in MUSIC (`tools/harmonix_sets.py`), each with a song and thre
 | SIGNAL | blips and rests, five against four |
 | TIDES | slow notes under blooming chords |
 | PULSAR | one note and what the filter makes of it |
-| COMET | seven eights in G |
+| COMET | seven eighths in G |
 | BALKAN | seven eighths, 2+2+3, a wedding in A minor |
 | ARABIC | a caravan in E, between two half steps |
 | GIGUE | twelve eighths to the bar, in D minor |

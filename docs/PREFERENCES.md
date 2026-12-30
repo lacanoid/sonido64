@@ -38,7 +38,7 @@ KEEP ($0110-$013E, [SHELL.md](SHELL.md#the-launcher)) is the one place every pro
 | --- | --- | --- |
 | $0136 | (`KEEP_TINY`) | bit 0 `KT_XTRIED` (XDOS64 tried at a start, its nucleus not found since; not saved); the rest kept for more (0) |
 | $0137 | `KEEP_MARK` | `P` when the bytes after it are there: set by the shell that filled them (or RUN64, or the boot sector's copy); a shell that finds no `SH` in KEEP clears it |
-| $0138-$0139 | | kept for more (0; saved) |
+| $0138-$0139 | `KEEP_DRIVES` | the kinds of drives 8-11, a nybble each ([SYS.md](SYS.md#capabilities); saved) |
 | $013A | `KEEP_DRIVE` | the default drive, 8 + the low nybble (8-23); bit 4 the effects off (`KD_NOFX`: Bench's grow and TV); bit 5 KICK64 not back at every reset (`KD_NOSTAY`: its STAY off, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)); bit 6 KICK64 staying (`KD_KICK`: its state, never saved, [SYS.md](SYS.md)); bit 7 `KD_SHELL4`: the shell to start is CARDS or the disk's own |
 | $013B | `KEEP_PREFS2` | four fields of 2 bits: 0-1 the shell to start (0 Bench, 1 imon, 2 CLI, 3 DESK; 4 CARDS, 5 the disk's own: `KEEP_DRIVE`'s bit 7 and 0, 1 here), 2-3 the mouse's speed (0 normal, 1 fast, 2 faster, 3 slow), 4-5 the double-click time (0 normal, 1 long, 2 longer, 3 short), 6-7 key repeat (0 the cursors and space: the KERNAL's, 1 all keys, 2 none) |
 | $013C | `KEEP_COLS` | the border (high nybble), the background (low) |

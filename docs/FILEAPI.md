@@ -78,7 +78,7 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 - **`f_assign`**: A = `FAS_GET` / `FAS_PUT` (X/Y a page in plain RAM: the program edits the table, the core keeps no logic for it), `FAS_RES` (the name SETNAM and SETLFS set made the assign's at `AS_BUF`, for a program that opens with the KERNAL). Carry, A = 0: none (no REU, XDOS64S, an older xdos64).
 - **The code is in the REU**: ASLIB, a page, brought into the window by RXLIB's `as_fo0` and `as_ask0`; 13 bytes in the library under the KERNAL. An `f_open` with an REU costs one RXLIB call more (about 10 ms).
 - **The stub** (`fs_as`, 58 bytes): a name with an assign answers `FE_AS`; left out with `FS_DIR` (directory readers open `$` names only) or `FS_NOAS`.
-- **ASSIGN** (`cmds/assign.s`, 0.01; in BIN; CLI.APP's `ASSIGN *:ASSIGN %`): `ASSIGN` lists, `ASSIGN M: 10//MUSIC/` sets, `ASSIGN M:` clears ([CLI.md](CLI.md#commands)).
+- **ASSIGN** (`cmds/assign.s`, 0.03; in BIN; CLI.APP's `ASSIGN *:ASSIGN %`): `ASSIGN` lists, `ASSIGN M: 10//MUSIC/` sets, `ASSIGN M:` clears ([CLI.md](CLI.md#commands)).
 - **Who gains them**: FORTRAN's and COBOL's LOAD and SAVE (`LOAD "M:HELLO"`, `LOAD "SYS:DICE"`; FORTRAN adds `.FOR` only below 13 characters, the assign counted). **Not yet**: txed64 (it opens with the KERNAL's OPEN; it needs `FAS_RES` and room), CLI's `$`. CLI's typed program names since 0.86.
 - **To test on a real drive**: the path (VICE's host folder ignores `//MUSIC/`).
 

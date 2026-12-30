@@ -61,7 +61,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
   - )LOAD runs the lines, then `⎕LX`.
   - )MAKE saves $0801 up to the workspace's top with a program header. The made program starts at `autorun`, runs `⎕LX`, and gives the ROM font back.
 - **run64**:
-  - The header and letters come from `prog_info`, with resource lines `?RUN64 APL…` and `.APL`.
+  - The header and letters come from `prog_info`, with resource lines `?RUN64 APL…` and `.APL/R`.
   - It follows sys_init/sys_quit, keeps the zero page $02-$8F, and leaves KEEP, $0300, the launcher area and $CC00-$CFFF alone.
   - Arguments come as `NAME`, `"NAME",T /Dn`.
   - The drive's own error text is shown, and a file is scratched before it is saved.

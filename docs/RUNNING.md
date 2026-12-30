@@ -12,7 +12,8 @@ A C64 has no operating system to return to: a program that ends goes back to BAS
 | --- | --- |
 | $0300-$0301 | IERROR: points into the launcher while a program runs |
 | $0110-$013E | KEEP: the shells' data ([SHELL.md](SHELL.md)) |
-| $0334-$03FB | the launcher: 8 unused bytes and the tape buffer ($033C-$03FB) |
+| $0334-$03ED | the launcher: 8 unused bytes and the tape buffer (from $033C) |
+| $03EE-$03FB | HOME: run64's folder, when it is installed in one ([INSTALL.md](INSTALL.md#home-as-built-084)) |
 
 Everything else belongs to the program. The tape buffer is free on a machine with no tape in use, and most programs leave it alone; a program that uses the tape, or keeps its own data there, cannot return.
 
@@ -35,12 +36,12 @@ A file that is not at $0801 with a BASIC line (code meant for `LOAD"NAME",8,1` a
 When the program ends through BASIC, BASIC goes to READY through $0300, and so into the launcher's hook (`l_hook`):
 
 1. It puts the old $0300 back, and keeps X: $80 for READY, a BASIC error number otherwise ($F0 + the KERNAL's error number when the program could not be loaded: $F4 file not found, $F5 no device).
-2. If RUN/STOP is held, it stays in BASIC: `READY.` as usual. (Minibench can be started again with `RUN` if it is still in memory, or loaded again.)
-3. It waits until no key is held (at most about a second), then empties the keyboard buffer (NDX, $C6). Otherwise the keys that ended the program, C= + Q in KLING for example, would be typed into BASIC's `READY.` line.
-4. It brings Minibench back. With xdos64 and an REU, the nucleus's launcher first asks xdos64 for the copy Minibench keeps in the REU (`rx_shell`, [XDOS.md](XDOS.md#the-reu)): a few milliseconds, no disk. Otherwise it loads it: `SHELL_FILE` (`//:BENCH`, `//:UBENCH` or `//:MB64` by the build, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, `BENCH` from the current directory.
+2. It waits until no key is held (at most about a second), then empties the keyboard buffer (NDX, $C6). Otherwise the keys that ended the program, C= + Q in KLING for example, would be typed into BASIC's `READY.` line.
+3. If RUN/STOP is still held then, it stays in BASIC: `READY.` as usual. (Minibench can be started again with `RUN` if it is still in memory, or loaded again.)
+4. It brings Minibench back. With xdos64 and an REU, the nucleus's launcher first asks xdos64 for the copy Minibench keeps in the REU (`rx_shell`, [XDOS.md](XDOS.md#the-reu)): a few milliseconds, no disk. Otherwise it loads it: `SHELL_FILE` (`//:BENCH`, `//:UBENCH` or `//:MB64` by the build, from the root directory on sd2iec and CMD drives; a 1541 ignores `//:`), and if that fails, the name alone from the current directory. With HOME, `//:` is run64's folder.
+5. It RUNs Minibench the same way. Minibench finds its own mark in KEEP and an ending to report, reads what was kept, reads the directory and shows the list as it was, with how the program ended on the status line when it was an error.
 
 With xdos64 and an REU the program itself (step 4 of starting) comes from the REU when it was loaded before: the nucleus's launcher asks the program cache first ([XDOS.md](XDOS.md#programs-loaded-from-the-reu)). Loading by a name with a path does not change the drive's current directory.
-5. It RUNs Minibench the same way. Minibench finds its own mark in KEEP and an ending to report, reads what was kept, reads the directory and shows the list as it was, with how the program ended on the status line when it was an error.
 
 If neither name loads (the disk was changed, the drive is off), the machine stays at `READY.`
 

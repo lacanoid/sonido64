@@ -13,7 +13,7 @@ Questions put to the user, with a proposal on the table:
 | Fonts for more languages, for every program (the user, 2026-12-28) | a base and 1 KB halves (Central and Western first), one table for all; how a text says which half it uses | [FONT.md](FONT.md#fonts-for-more-languages) |
 | Skins at run time | skins are chosen when a program is built (the chooser's: KLING, KLANG); a table read at run time only for a chooser or dialog shared by several programs (in the REU or the core), prototyped in UILAB | [GUI.md](GUI.md#choosing-a-file) |
 | The menus' click rule | three modes in UILAB (HYBRID, HOLD as the classic Mac, CLICK as Windows), the user to choose; HYBRID the default until then | [GUI.md](GUI.md#controls) |
-| Pop-up menus and select controls (`common/popup.inc`): which apps take them first (KLING's fields, KLANG, MIDIPLAY), and whether they move into the core | the core could read a run-time skin (`PU_SKIN`); without a mouse, a joystick in port 2 as keys opens one with SHIFT+RETURN only | [GUI.md](GUI.md#controls) |
+| Pop-up menus and select controls (`common/popup.inc`): which apps take them next (KLING's fields, KLANG, MIDIPLAY; KLING's menu and Minibench have them), and whether they move into the core | the core could read a run-time skin (`PU_SKIN`); without a mouse, a joystick in port 2 as keys opens one with SHIFT+RETURN only | [GUI.md](GUI.md#controls) |
 | Resources inside the program file (`NAME.R64`): defaults in them, overridden by `NAME.CFG` beside the app | later | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | RETURN on a `.APP` without a `^` line (and not itself a program) | Minibench runs `NAME` from the same drive when it is there (0.48), else `NAME.APP NAMES NO PROGRAM`: chosen, to confirm | [RESOURCES.md](RESOURCES.md#program-files-app) |
 | Chained instruments (`.IN64` v4): are two steps enough; a step that loops back (a timbre that alternates); the sounds in GM.IN64 | to be heard on the real machine | [SOUND.md](SOUND.md#chains-as-built-2026-12-12) |
@@ -33,7 +33,7 @@ Small choices made along the way, easy to change:
 
 ## The core (xdos64)
 
-- **More of run64 on a cartridge**: KICK64 (8 KB, boots a disk) is built; a bank-switched one (EasyFlash: every app, the instruments, settings in the flash, no disk) is a study, with its questions for the user. ([CARTRIDGE.md](CARTRIDGE.md))
+- **More of run64 on a cartridge**: KICK64 (16 KB, boots a disk) is built; a bank-switched one (EasyFlash: every app, the instruments, settings in the flash, no disk) is a study, with its questions for the user. ([CARTRIDGE.md](CARTRIDGE.md))
 - The file chooser's mask (a program's types and extensions) and hidden files. ([GUI.md](GUI.md#choosing-a-file))
 - The core is above all the REU's manager; without an REU, a resident loader for the shells. The file chooser in two sizes, the big one in the REU: first among the services. ([MEMORY.md](MEMORY.md#three-kinds-of-programs), [GUI.md](GUI.md#choosing-a-file))
 - Three kinds of programs (native, aware, unaware) and which services the core gives: proposed; which come first, and whether the sound apps become native. ([MEMORY.md](MEMORY.md#three-kinds-of-programs))

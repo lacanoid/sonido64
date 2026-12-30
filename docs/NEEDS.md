@@ -6,7 +6,7 @@
 
 ## What KLING builds for itself
 
-KLING is about 20 KB. Most of it is the editor: the effects, their fields, the ideas and variations, the scope. About a third is things every app needs, written in KLING first and shared with the others only in part:
+KLING is about 23 KB. Most of it is the editor: the effects, their fields, the ideas and variations, the scope. About a third is things every app needs, written in KLING first and shared with the others only in part:
 
 | Part | In KLING | Shared now | Who else has one |
 | --- | --- | --- | --- |
@@ -17,15 +17,15 @@ KLING is about 20 KB. Most of it is the editor: the effects, their fields, the i
 | A list with a scroll bar | the effect list: arrows only | no | Minibench and txed64 (scroll bars, 2026-12-11), UILAB, the chooser |
 | Typing a name | the status-line prompt (load, save, export, rename, copy, "save changes?") | the editing keys: `lineed.inc` (2026-12-12, [GUI.md](GUI.md#typing-text)); the prompt itself no ([GUI.md](GUI.md#typing-a-name) describes it) | txed64 (`ask_name`), CHECKLIST, the feedback line: the same keys |
 | Choosing a file | the chooser, built in since 0.30 | `chooser.inc`; CHOOSE run through xdos64's swap (`chooseswap.inc`) | txed64, CHOOSE, READ |
-| Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | reading files: the file API (`fcall.inc`, [FILEAPI.md](FILEAPI.md)), not in KLING yet | Minibench, txed64, ALARM CLOCK, INFO, each its own; on the file API: CHOOSE, KLANG, MIDIPLAY, READ, MB64, txed64 |
+| Disk: the error channel, names, saving over a file | `disk.inc`: `cmd_open`, `read_status`, `set_name`, `scratch`, `open_write` | reading files: the file API (`fcall.inc`, [FILEAPI.md](FILEAPI.md)), not in KLING yet | Minibench, txed64, ALARM CLOCK, INFO, each its own; on the file API: CHOOSE, DISKUTIL, DRUM, KLANG, MIDIPLAY, Minibench, ORGEL, READ, txed64 |
 | The arguments (`KLING "NAME",U`) | `take_args` | the convention ([SHELL.md](SHELL.md#arguments)) | txed64, CHOOSE, INFO |
 | Quitting: the machine given back | `sys_init`, `quit` | `common/app.inc` (2026-12-11) | MIDIPLAY (0.08), KLANG (0.04), txed64 (its own, through READY) |
 | The machine: PAL/NTSC, the SID | `detect_system`, `detect_sid` | `detect.inc` (xdos64, INFO); the capability bytes when xdos64 is loaded | BALLS, PUZZLE (PAL/NTSC for the sound) |
 | The sound driver | the whole driver (`sound.s`) | `sound.s` in its small form: xdos64, BALLS, PUZZLE | Minibench through xdos64 |
 | Colours, light and dark | `theme.inc` | yes | every program |
 | Glyphs (close box, arrows, the scroll bar) | its own font's codes | `glyphs.inc` | every program |
-| Searching text with patterns | – | `regex.inc` ([REGEX.md](REGEX.md)) | VI128 (its own search), txed64 (find, to come), the shells' wildcards: to use it |
-| Menus and dialog frames | its menu (`menu.inc`), the right button's pop-ups | `popup.inc`, `frame.inc` ([GUI.md](GUI.md#controls)) | ALARM CLOCK, CHECKLIST, DISKUTIL, NETUTIL, PALETTE, TASKS, UILAB |
+| Searching text with patterns | – | `regex.inc` ([REGEX.md](REGEX.md)) | VI128 (its own search, or this one: [VI128.md](VI128.md#patterns)), txed64 (find, to come), the shells' wildcards: to use it |
+| Menus and dialog frames | its menu (`menu.inc`), the right button's pop-ups | `popup.inc`, `frame.inc` ([GUI.md](GUI.md#controls)) | Minibench, ALARM CLOCK, CHECKLIST, DISKUTIL, NETUTIL, PALETTE, TASKS, UILAB |
 | Copy and paste | COPY and PASTE of an effect | `clip.inc` ([CLIPBOARD.md](CLIPBOARD.md), 0.81) | the typed fields (`lineed.inc`), CHECKLIST, INFO, SYSINFO, REGEX, NETUTIL |
 
 The rows marked "no" are what every new app writes again. KEYCAPS and PUZZLE each took their frame loop, mouse handling and button bar from LISSAJOUS by copying.

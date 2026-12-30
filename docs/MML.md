@@ -174,7 +174,7 @@ Instruments need no escape: `@...` and `@{...}` become MIDIPLAY's program change
 
 | From | How |
 | --- | --- |
-| **the app** (name open, below) | the editor and player: the MML at the left, 40 columns (txed64's keys); PLAY from the cursor or the start, STOP, the note being played lit in the text; a track a row at the right (its instrument, its note), MIDIPLAY's piano keyboard and staff; the C64's keys as a piano (KLANG's) typing notes at the cursor (step entry, the length L); OPEN, SAVE `.MML`, MIDI (saves `.MID`), LIB, QUIT; an error puts the cursor on its place. [GUI.md](GUI.md): the toggles (LOOP, SOLO a track) one lit button, SHIFT+RETURN the pop-up |
+| **the app** (dropped: [MULANG](MULANG.md)'s) | the editor and player: the MML at the left, 40 columns (txed64's keys); PLAY from the cursor or the start, STOP, the note being played lit in the text; a track a row at the right (its instrument, its note), MIDIPLAY's piano keyboard and staff; the C64's keys as a piano (KLANG's) typing notes at the cursor (step entry, the length L); OPEN, SAVE `.MML`, MIDI (saves `.MID`), LIB, QUIT; an error puts the cursor on its place. [GUI.md](GUI.md): the toggles (LOOP, SOLO a track) one lit button, SHIFT+RETURN the pop-up |
 | **MIDIPLAY** | opens `.MML` as `.MID` (the compiler an overlay at $C000, where its chooser goes) |
 | **BASIC** | `SYS` to `MML64` once; then `PLAY "..."` (a wedge on IGONE) in the background; `PLAY STOP`, `PLAY WAIT`; `PLAY(0)`: still playing? `!G` and `!7` strings |
 | **the languages** | FORTRAN `CALL PLAY('T100 CDE')`, COBOL `CALL "PLAY" USING T`, APL `⎕PLAY 'CDE'`; `PLAY('')` stops; `MML64` loaded at the first call (they leave $C000 alone) |
@@ -184,9 +184,9 @@ Instruments need no escape: `@...` and `@{...}` become MIDIPLAY's program change
 
 | Step | What | Size |
 | --- | --- | --- |
-| **1** | `tools/mml.py` and this grammar: `.MML` → `.MID` at build time; the example tunes on the MIDI disk, played by MIDIPLAY as it is. The language settled on the PC, where trying is cheap | host only |
+| **1**, in part | `tools/mml.py` and this grammar (built: what the lessons' phrases need; not `V` `U` `@{}` `@n` `*`, macros, `#` lines, drum steps, `.MID`): `.MML` → `.MID` at build time; the example tunes on the MIDI disk, played by MIDIPLAY as it is. The language settled on the PC, where trying is cheap | host only |
 | 2 | the 6502 compiler; MIDIPLAY opens `.MML` (overlay; its escapes); Bench claims `.MML` for it, E edits in txed64 | 2.4 KB overlay, 0.4 KB in MIDIPLAY |
-| 3 | the app: edit, hear, see, errors in place, `.MID` out | 20-24 KB |
+| 3, dropped: MULANG's | the app: edit, hear, see, errors in place, `.MID` out | 20-24 KB |
 | 4 | `MML64`: the BASIC wedge, the languages' `PLAY`, the program API | 3 KB |
 | 5 | `!G` and `!7`; the effects (`*n`, `@*n`, the voice lent); EDIT in KLANG and KLING; 24 voices (with MIDIPLAY's 8 SIDs) | 0.8 KB in the compiler; 30 bytes in instr.inc |
 
@@ -235,7 +235,7 @@ B: @*"COWBELL" O5 L8 R1R1 [ C E G >C< ]4
 
 The user (2026-12-19): "for MML, it would be nice if it would support kling sounds and klang instruments well." The two differ ([SOUND.md](SOUND.md#an-effect-and-an-instrument)): an instrument has no pitch or length of its own, a note gives both; an effect has its own (a start pitch, a slide, 1-255 frames, a loop, a chain, a voice). So instruments are played by notes, as MIDIPLAY plays them; effects as themselves or, transposed, as notes.
 
-**The tune's library.** The compiler gathers every sound a tune uses into a library of its own, in `.IN64` form: the instruments chosen, those their layers and chains name, the variations made by per-track changes, those defined in the text; numbered from 0, with their wave rows, layer and chain entries, names, one bank (program i → instrument i) and the kit. Its effects likewise: an `.SN64` table of the rows used. So MIDIPLAY needs nothing new for instruments: it plays a `.MML` with the tune's library in LIB as a file's own (0.25, [MIDI.md](MIDI.md#what-it-does)), chosen by its program changes; GM.IN64's 6280 bytes are not needed in memory (10 sounds: about 0.7 KB with the kit); and SAVE writes it beside the tune (`TUNE.IN64`, `TUNE.SN64`), for KLANG and KLING to open and for MIDIPLAY beside `TUNE.MID`. At most 128 sounds a tune (`?TOO MANY SOUNDS`).
+**The tune's library.** The compiler gathers every sound a tune uses into a library of its own, in `.IN64` form: the instruments chosen, those their layers and chains name, the variations made by per-track changes, those defined in the text; numbered from 0, with their wave rows, layer and chain entries, names, one bank (program i → instrument i) and the kit. Its effects likewise: an `.SN64` table of the rows used. So MIDIPLAY needs nothing new for instruments: it plays a `.MML` with the tune's library in LIB as a file's own (0.25, [MIDI.md](MIDI.md#what-it-does)), chosen by its program changes; GM.IN64's 5965 bytes are not needed in memory (10 sounds: about 0.7 KB with the kit); and SAVE writes it beside the tune (`TUNE.IN64`, `TUNE.SN64`), for KLANG and KLING to open and for MIDIPLAY beside `TUNE.MID`. At most 128 sounds a tune (`?TOO MANY SOUNDS`).
 
 ### KLANG's instruments
 
@@ -253,7 +253,7 @@ The user (2026-12-19): "for MML, it would be nice if it would support kling soun
 
 **A change is a variation**, made by the compiler: the instrument copied, the fields changed, the copy given a number in the tune's library (the same changes twice: one copy). The player plays it as any instrument (the engine reads one through a pointer, `v_ipl`/`v_iph`): no code for it. What a change cannot do is move during a note; the sweeps, vibrato, the wave table and chains do that.
 
-**Defined in the text**, so a tune and its sounds are one file (to the closing brace, over lines; `FROM` an instrument to start from, else a plain triangle; the name, 12 letters, is its name in `TUNE.IN64`):
+**Defined in the text**, so a tune and its sounds are one file (to the closing brace, over lines; `FROM` an instrument to start from, else a plain triangle; the name, 16 letters at most, is its name in `TUNE.IN64`):
 
 ```
 #INST "BLIP" FROM @#80 {AD=00 SR=A4 PULSE=12% P.SWEEP=+3 WAVES=N+24 P+0 STOP}
@@ -310,7 +310,6 @@ They compile to the kit's notes (no note offs: channel 10 lets go at once), the 
 
 | Question | Recommended |
 | --- | --- |
-| The app's name | **KLONG**, beside KLING and KLANG (files `.MML`); or TUNE |
 | Octaves: scientific (O4 middle C, as MIDIPLAY's `C-4`) or GW-BASIC's numbers | scientific; `!G` shifts GW's |
 | Old strings: marked (`!G`, `!7`) or guessed | marked: `$`, `T`, `V`, `Q` mean different things, a guess would be wrong quietly |
 | Step 1 on the PC (`tools/mml.py`) before any 6502 code | yes: the grammar tried on real tunes first, the disk gets tunes at once |

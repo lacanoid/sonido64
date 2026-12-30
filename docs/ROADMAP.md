@@ -66,7 +66,7 @@ Designed, partly built or ideas:
 | **APL and COBOL faster** | built: COBOL 0.26, APL 0.24 ([Benchmarks](LANGUAGES.md#benchmarks)) | |
 | **COBOL's big numbers**, packed decimal up to 36 digits; small ones stay binary (the user's idea) | built, COBOL 0.26 ([languages/cobol/README.md](../languages/cobol/README.md#big-numbers-026)) | |
 | **One editor for BASIC, the languages, txed64** | designed ([EDITORS.md](EDITORS.md)); step 1 built: the pages shared, CEDIT's parts swapped in | step 2: CEDIT's hooks and its table of commands |
-| **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.03, eight examples ([ORGEL.md](ORGEL.md)): PIANO, ORGAN, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer, a drum machine | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
+| **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.03, fourteen examples ([ORGEL.md](ORGEL.md)): PIANO, ORGAN, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer, a drum machine | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
 | **PATCH64**, the ROMs in RAM, patched | 0.03 ([PATCH64.md](PATCH64.md)): `.PATCH` files, genpatch, plain patched BASIC | step 3: NOTAPE, NORS232, KEYS, STAY |
 | the C128 (VDC, 80 columns) | ideas ([C128.md](C128.md)) | |
 
@@ -78,11 +78,11 @@ Designed, partly built or ideas:
 | --- | --- | --- | --- |
 | **plain**, `build/plain.d64` | a stock C64 with a 1541 (an REU, a 1351, a joystick if there) | .d64, C128 boot block | RUN64; KLING, MIDIPLAY, KLANG; MUSIC: TOUR, NOCTURNE, CHAIN; SOUNDS: GAME, ARCADE, DRUMS, SCIFI; DEMOS: BOXES, LISSAJOUS, BALLS, DEEPNOTE, KEYCAPS; SYSTEM: UBENCH, XDOS64S, GM.IN64, UI.SN64 |
 | **main**, `build/sonido64.d81` | the U64, VICE, a C128 in C64 mode | .d81 | the system and its apps ([INSTALL.md](INSTALL.md)); the languages, lessons, MIDI files and diagnostics have disks of their own |
-| **C128**, `build/c128.d81` | a C128 in its own mode | .d81, C128 boot block | CLI128 (the boot runs it in C128 mode), PREFS128, IMON128, VI128, VDC64, FORTRAN128, COBOL128, APL128, FORTH128, SNOBOL128, CLI.APP, README.TXT; HELP: CLI128's pages and the languages' manuals; the languages' sources and benchmarks; HELLO, OOPS |
+| **C128**, `build/c128.d81` | a C128 in its own mode | .d81, C128 boot block | CLI128 (the boot runs it in C128 mode), PREFS128, IMON128, VI128, VDC64, CLI, INFO, FORTRAN128, COBOL128, APL128, FORTH128, SNOBOL128, CLI.APP, README.TXT; HELP: CLI128's pages and the languages' manuals; the languages' sources and benchmarks; HELLO, OOPS |
 
-**The plain disk is built small**: its programs again in `build/plain` with `FEEDBACK=0` (no feedback line) and Bench as UBENCH with `MB_SMALL` (no TURBO, effects, SCAN or E; 68 blocks). Its boot sector: TURBO OFF, the core not loaded (XDOS64S is run from Bench when wanted). Left off: READ and the texts, TXED64, ALARM CLOCK, CALC, CHECKLIST, the shells and BIN, ISHOWSPEED, SYSINFO, NETUTIL, PALETTE, REGEX, PREFS, UILAB, PLANETS, PUZZLE, GETINFO (Bench's GET INFO answers file not found), the tests, the C128 programs. Seen in VICE 3.10 (2026-12-18) on a true 1541 (PAL and NTSC) and the C128 disk on a true 1581.
+**The plain disk is built small**: its programs again in `build/plain` with `FEEDBACK=0` (no feedback line) and Bench as UBENCH with `MB_SMALL` (no TURBO, effects, SCAN or E; 71 blocks). Its boot sector: TURBO OFF, the core not loaded (XDOS64S is run from Bench when wanted). Left off: READ and the texts, TXED64, ALARM CLOCK, CALC, CHECKLIST, the shells and BIN, ISHOWSPEED, SYSINFO, NETUTIL, PALETTE, REGEX, PREFS, UILAB, PLANETS, PUZZLE, GETINFO (Bench's GET INFO answers file not found), the tests, the C128 programs. Seen in VICE 3.10 (2026-12-18) on a true 1541 (PAL and NTSC) and the C128 disk on a true 1581.
 
-MB64 (ROM font, 64 blocks) would be smaller still, but RUN64 starts only UBENCH, BENCH, CLI or IMON: a name in the boot sector's preferences would let it.
+MB64 (ROM font, 68 blocks) would be a little smaller; the boot sector can name it as the disk's own shell since 0.86 ([PREFERENCES.md](PREFERENCES.md#the-smallest-ones-in-keep)).
 
 ## The core (xdos64)
 
@@ -112,7 +112,7 @@ Built: finding it (`common/detect.inc`), the EBR, partitions, named blocks, Mini
 | Reusing the pages of replaced blocks; deleting a block | open | now only a new EBR frees them |
 | **Installed as images**: one folder with the .d81 files, assigns choosing what is used; an upgrade is new images | designed, its first step built | [INSTALL.md](INSTALL.md#one-folder-with-images-in-it) |
 | **Accessories**: small programs in a movable window over the program that called them | **designed** | [ACCESSORIES.md](ACCESSORIES.md) |
-| **Suspending a program to the REU** (CTRL + RESTORE, TASKS) | **partly**: steps 1-2 and part of 3 in xdos64 0.28, TASKS 0.01 | [SUSPEND.md](SUSPEND.md#in-order) |
+| **Suspending a program to the REU** (CTRL + RESTORE, TASKS) | **partly**: steps 1-2 and part of 3 in xdos64 0.28, TASKS 0.02 | [SUSPEND.md](SUSPEND.md#in-order) |
 | **Bigger programs for the languages**: the source in the REU while RUN and MAKE run; the editor and compiler out while a program runs; the source kept far always; big data in the REU; one map shared with the cache, the clipboard, DU.UNDO and suspend | step 1 done in COBOL 0.22 (0.83); FORTRAN's needs its layout changed; step 3 designed, the user decides ([cobol/README.md](../languages/cobol/README.md#keeping-the-source-far-always-step-3-a-design-the-user-decides)) | [LANGUAGES.md](LANGUAGES.md) |
 | The RAM disk, the REU's partitions in DISK UTILITY | designed | [DISKUTIL.md](DISKUTIL.md), [XDOS.md](XDOS.md) |
 

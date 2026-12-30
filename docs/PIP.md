@@ -1,6 +1,6 @@
 # pip, the file tool
 
-pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main, CLI and languages' disks): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 6913 bytes, 28 blocks (`/M` 1.8 KB of it).
+pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main and CLI disks, in SYSTEM on the languages' disks): the first run64's pip done again ([FROM-RUN64.md](FROM-RUN64.md)), with its name, its `/A` and its `DEST=SRC`. It works on files; [DUP](DUP.md) works on the disk. 6912 bytes, 28 blocks (`/M` 1.8 KB of it).
 
 | Typed | Does |
 | --- | --- |

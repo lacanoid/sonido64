@@ -137,7 +137,7 @@ Under the I/O the RAM is read and written with $01 = $34 (or $30) and the interr
 
 ### Finding the SIDs
 
-One search, `sid_find` in `common/sidfind.inc` (the user, 2026-12-25: "consider common SID detection routines; now each program ... seems to detect a different number so SIDs. deepnote seems to work to detect them fine"): $D400, then each $20 of $D420-$D7E0 and $DE00-$DEE0 (not $D600 on a C128, its VDC) that is no mirror of one found and answers as a 6581 or an 8580; at most 8. It gives `nsid`, `sid_lo`, `sid_hi`, `sid_os`. At 1 MHz (a U64's turbo off meanwhile), the timed read outside the VIC's bad lines. Used by DEEPNOTE, MIDIPLAY and KLANG (they show how many there are, and play the first two), INFO, SYSINFO, KICK64 (without $DE00, its own cartridge's place). Before, all but DEEPNOTE tried $D420, $D500 and $DE00 only. VICE answers only with its sound on.
+One search, `sid_find` in `common/sidfind.inc` (the user, 2026-12-25: "consider common SID detection routines; now each program ... seems to detect a different number so SIDs. deepnote seems to work to detect them fine"): $D400, then each $20 of $D420-$D7E0 and $DE00-$DEE0 (not $D600 on a C128, its VDC) that is no mirror of one found and answers as a 6581 or an 8580; at most 8. It gives `nsid`, `sid_lo`, `sid_hi`, `sid_os`. At 1 MHz (a U64's turbo off meanwhile), the timed read outside the VIC's bad lines. Used by DEEPNOTE and MIDIPLAY (they play every one), KLANG (it shows how many there are, and plays the first two), INFO, SYSINFO, KICK64 (without $DE00, its own cartridge's place). Before, all but DEEPNOTE tried $D420, $D500 and $DE00 only. VICE answers only with its sound on.
 
 ### Drive capabilities
 
@@ -278,7 +278,8 @@ With it set the GUI does the rest: the RASTER driver's two lists ([RASTER.md](RA
 | XDOS64 | yes | its tests time by the raster; what it leaves resident runs from the IRQ |
 | KLING | yes (0.52) | `detect_sid` tells a 6581 from an 8580 by reading voice 3 four NOPs (12 cycles) after a write: since 0.52 at 1 MHz, `$D031` set to 0 for it and put back |
 | MIDIPLAY, KLANG, ORGEL, CARDS | yes (the last three from 0.85) | the SIDs by `sidfind.inc` ([above](#finding-the-sids)), right at any speed. The music plays from the raster IRQ; the keys read until two readings agree |
-| CALC, REGEX, PALETTE, NETUTIL, GETINFO, UPDATEDB, ASSIGN, CLIP | yes (from 0.85) | text, the frame, files through the KERNAL; NETUTIL waits by the jiffy clock |
+| CALC, REGEX, PALETTE, NETUTIL, GETINFO, UPDATEDB, ASSIGN, CLIP, PREFS, DESK, DISKUTIL, PIP, DUP, ALIAS, TASKS, LANGUAGES, INSTALLER, CEDIT | yes (the first eight from 0.85) | text, the frame, files through the KERNAL; NETUTIL waits by the jiffy clock |
+| HARMONIX, DRUM, DEEPNOTE | yes | as ORGEL: the SIDs by `sidfind.inc`; the music from the frame |
 | BOOT, PATCH64 | **no** | they hand the machine to other software |
 | INFO, SYSINFO | yes (0.85) | `video.inc` counts the lines by the raster itself; `machine.inc`'s loops in a frame are the speed, meant to differ: so they show the speed programs run at |
 | UILAB | **no** | the screen drag's split (`cmds/uidrag.inc`): stores timed by NOPs (`DG_PAD` cycles) after a raster line, to land in the border |
@@ -306,7 +307,7 @@ How programs are started by a shell, come back to it, and what they must keep an
 
 The user, 2026-12-13: "devise a way program can use to know if they were started from CLI or GUI." The launcher already says who ran a program: KEEP's `k_id` is the running shell's `SHELL_ID` (`common/launcher.inc`), and READY's hook (IERROR, `sh_hooked`) is in place while a shell waits for it. So, with no new byte in KEEP (it is full to `KEEP_TINY`):
 
-- **Bit 7 of `SHELL_ID` set: a GUI shell.** Minibench becomes `'M' | $80`; imon `'U'` and CLI `'A'` stay as they are (CLI). A new shell picks its letter and its bit.
+- **Bit 7 of `SHELL_ID` set: a GUI shell.** Minibench becomes `'M' | $80`; imon `'U'`, CLI `'A'` and CHECKLIST `'C'` stay as they are; DESK `'D'` gets the bit too. A new shell picks its letter and its bit.
 - **`sys_how`** in `common/app.inc` (about 15 bytes) gives A = 0 not from a shell (RUN from BASIC, RUN64, a reset: no hook, or `k_sig` not `"SH"`, or `k_id` 0), 1 a CLI, 2 a GUI; N set for a GUI.
 - **What a program does with it:** from a GUI, it may open its own screen at once, show errors in a box and wait for a key or click before going back; from a CLI, print and return (no screen of its own unless it is a full-screen program), and errors as one line, so the shell's screen stays readable. From BASIC: as from a CLI.
 

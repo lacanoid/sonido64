@@ -1,5 +1,5 @@
 ; ===========================================================================
-; harmonic - an additive organ: drawbars on every SID (docs/HARMONIX.md)
+; harmonix - an additive organ: drawbars on every SID (docs/HARMONIX.md)
 ;
 ;   HARMONIX ["]NAME["] [/Dn]    the setups NAME (a .HAR64 file) on drive n
 ;

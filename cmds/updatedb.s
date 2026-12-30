@@ -1,5 +1,5 @@
 ; ===========================================================================
-; updatedb - Minibench's SCAN (F7) from the shell: the apps table, -APPS,
+; updatedb - PREFS's SCAN (Bench's until 0.78) from the shell: the apps table, -APPS,
 ; made again from every app (NAME.R64) on a drive (docs/SHELL.md,
 ; Commands; docs/RESOURCES.md, Minibench's apps table)
 ;

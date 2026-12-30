@@ -25,7 +25,7 @@ FULL and BITMAP both live in EDITOR, so one at a time (`?SCREEN OFF FIRST`), and
 | $FE00-$FEBE, $FF40-$FFEF (under the KERNAL) | the guard: its start part (191 bytes; with the bitmap a copy in EDITOR instead) and its parked part (176) |
 | $F200-$FCFF (under the KERNAL) | SCREEN's pages kept while parked (EDITOR's too with a part; $F300-$FDFF until 0.04) |
 | EDITOR, $C000-$C5EF, $C780-$C79A | FULL: raster.inc (two lists), its IRQ, the drag, FLD, the PETSCII codes: 1520 bytes, 27 of raster.inc's variables |
-| EDITOR, $C000-$C7FB | the bitmap part, the PETSCII codes, both layouts: 2044 bytes (the guard's copy in it) |
+| EDITOR, $C000-$C7F1 | the bitmap part, the PETSCII codes, both layouts: 2034 bytes (the guard's copy in it) |
 | HIGH: $E000-$FF3F, $D800-$DBE7, $DC00 | the bitmap (under the KERNAL), its colours, the pointer's picture (under I/O): VIC bank 3 |
 | LOW: $2000-$3F3F, $0C00-$0FE7, $0801-$0804 | the bitmap, its colours (sprite 7's pointer at $0FFF, its picture at $02C0 as in text), the mark: VIC bank 0; TXTTAB $4001 |
 | $D000-$D3E7 | (both) a copy of the text the bitmap shows (under I/O) |
@@ -99,7 +99,7 @@ CHECKLIST, MIDIPLAY, READ, txed64 write EDITOR and DRIVERS; with SCREEN there RE
 - **Park** (`#E`): its part off (FULL's list, the bitmap), its vectors as found, the pointer off, its pages (and EDITOR's with a part) under the KERNAL at $F200-$FCFF, `SC_SIG` cleared (programs see no SCREEN), and an 18-byte stub in IGONE. The slots stay marked in `DRV_MAP`: they are SCREEN's, coming back.
 - **Back**: at the next program start without `#E` (the shell coming back), or BASIC's direct mode, the stub brings the pages back and hooks SCREEN again; a program with `#E` started meanwhile (READ's EDIT: txed64) keeps it parked. Pages not found intact: SCREEN stays off, IGONE as found.
 - **Why not "detect being overwritten"**: the code that would notice is the code overwritten, and an IRQ into it crashes before any check. The guard's own code is under the KERNAL (programs with `#E` leave UNDERKERNAL alone; xdos64's REU window there is put back after each call), checked by its marks before use.
-- **FBLINE**, loaded by a program's C= + B into $C100-$CBFF: every program with the feedback line carries `#E`, so SCREEN is parked while it runs; what was there is kept in the RAM under the I/O ($D000-$DAFF, `common/feedback.inc`). Bench too (0.76, `#TKLRE`): its own IRQ never chains SCREEN's, so SCREEN parks while Bench runs and comes back for each program it runs. SCREEN's own letters are `#H`.
+- **FBLINE**, loaded by a program's C= + B into $C100-$CBFF: every program with the feedback line carries `#E`, so SCREEN is parked while it runs; what was there is kept in the RAM under the I/O ($D000-$DAFF, `common/feedback.inc`). Bench too (0.76, `#TKLREI`): its own IRQ never chains SCREEN's, so SCREEN parks while Bench runs and comes back for each program it runs. SCREEN's own letters are `#H`.
 
 ## What a program must do to keep SCREEN
 

@@ -1,6 +1,6 @@
 # SNOBOL: a language for text, with patterns
 
-**Steps 1 to 4 built** (0.01, [languages/snobol](../languages/snobol/README.md)). The rest is a design: [As built](#as-built) says where they differ. **RUN64 SNOBOL** (`SNOBOL.R64`; C128 mode: `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
+**Steps 1 to 4 built** (0.01, SNOBOL128 too; [languages/snobol](../languages/snobol/README.md), its [manual](../languages/snobol/manual.md)). Not built: real numbers, tables in the REU. Where the design below differs, [As built](#as-built) is right. **RUN64 SNOBOL** (`SNOBOL.R64`; C128 mode: `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -86,14 +86,16 @@ END
 - **Keywords**: `&ANCHOR` (match at the start only), `&TRIM` (trailing blanks off what `INPUT` reads), `&STLIMIT &STCOUNT` (statements), `&ALPHABET &UCASE &LCASE`, `&MAXLNGTH`, and ours, `&MATCHLIMIT` (the matcher's steps, below).
 - **Source form**: a label in column 1, a statement after a blank; `*` in column 1 a comment; `+` in column 1 continues the line before; `;` between statements on one line.
 
-**Left out at first**: `CODE` and `EVAL` (a program made at run time: step 4, cheap here since statements are compiled at `RUN` anyway), real numbers (step 4, on the BASIC ROM's FAC as CALC and FORTH's plan, each routine listed in [ROM.md](ROM.md)), `DATA` (record types: step 4), `OPSYN`, `APPLY`, `LOAD`'s external functions, `NRETURN`, `TRACE`, the full keyword set (`&FULLSCAN` is always on, below), the binary `?` match operator, `SETEXIT`.
+**Added in step 4**: `CODE` and `EVAL` (a program made at run time), `DATA` (record types), `&ARG`.
+
+**Left out**: real numbers (later, on the BASIC ROM's FAC as CALC and FORTH's plan, each routine listed in [ROM.md](ROM.md)), `OPSYN`, `APPLY`, `LOAD`'s external functions, `NRETURN`, `TRACE`, the full keyword set (`&FULLSCAN` is always on, below), the binary `?` match operator, `SETEXIT`.
 
 ## The user interface: as the other languages
 
 - **The editor** is comp.asm's ([languages/README.md](../languages/README.md#the-editor)): a numbered line is stored, `LIST`, `RENUM`, `NEW`, `RUN` (F1), `LOAD`/`SAVE` (F5, F8; `.SNO` added, the file worked on remembered), `DIR` (F2), `DRIVE 9`, `HELP` (F7), `RUN "NAME"`, `BYE` (`EXIT`, `QUIT`). After the number and one blank comes column 1: `30 LOOP L = IN :F(END)` has the label `LOOP`, `30  L = IN` none. A line without a number runs at once as a statement (a calculator, a test of a pattern); the editor's commands are taken first only when the line is that command alone.
 - **Errors**, BASIC-style with the line: `?UNDEFINED LABEL NEXT IN 70`, `?ILLEGAL TYPE IN 40` (an integer where a pattern goes is turned into its string; a table added to a number is not), `?NO SUCH FUNCTION`, `?OUT OF MEMORY`, `?MATCH TOO LONG IN 120`, `?STATEMENT LIMIT` (`&STLIMIT`). An error ends the run and goes to READY with the variables kept, so `OUTPUT = N` shows how far it got.
 - **RUN/STOP + RESTORE**: rt.asm's NMI, as the others: the screen, the SID, the IRQ put back, files closed, READY, the source and variables kept. RUN/STOP alone stops a run between statements and in long matches (the matcher tests it every 256 steps).
-- **Bench**: `22 REMX .SNO/R`: RETURN loads and runs, OPEN loads ([LANGUAGES.md](LANGUAGES.md#as-shells)). `SNOBOL NAME /R /Dn` as the others' arguments. A program that only filters files could later be run from CLI with its file names: `SNOBOL WORDS STORY.TXT` puts `STORY.TXT` in `&ARG` (ours).
+- **Bench**: `22 REMX .SNO/R`: RETURN loads and runs, OPEN loads ([LANGUAGES.md](LANGUAGES.md#as-shells)). `SNOBOL NAME /R /Dn` as the others' arguments. A program that only filters files is run from CLI with its file names: `SNOBOL WORDS STORY.TXT` puts `STORY.TXT` in `&ARG` (ours).
 
 ## Files: INPUT and OUTPUT
 
@@ -128,9 +130,9 @@ Through the file API (`f_open`, `f_read` a 256-byte block at a time, `f_write`, 
 ### The regex bridge
 
 - `REGEX('[0-9]+')` calls `rx_compile` once and keeps its program (at most 224 bytes) in the pattern node; a bad regex is an error at that statement, with the place (`?REGEX: UNCLOSED ( AT 7 IN 30`).
-- **Matching**: the program copied into `rx_prog` (cheap: 224 bytes at most), the subject from the cursor given to `rx_exec`, tried at the cursor only; the cursor moves to the match's end. regex.inc needs one small addition for that: a flag to try `rx_start` alone instead of each start on (a few bytes; its tests extended).
+- **Matching**: the program copied into `rx_prog` (cheap: 224 bytes at most), the subject from the cursor given to `rx_exec`, tried at the cursor only; the cursor moves to the match's end. (regex.inc's flag `RX_ONCE`: that start alone.)
 - **Atomic**: a regex gives one way (its first, as Python's would) and is not retried for other lengths when the rest of the pattern fails; the regex's own `*?` and `{n,m}` choose inside it. `rx_limit` takes the steps left of `&MATCHLIMIT`.
-- **Limits**: `rx_exec` sees at most 254 bytes from the cursor (lines of text are shorter); groups are not given back at first (`REGEX(P) . X` takes the whole match; groups into an array: step 4).
+- **Limits**: `rx_exec` sees at most 254 bytes from the cursor (lines of text are shorter); `REGEX(P) . X` takes the whole match, `REGEX(P, .G)` puts the groups into an array.
 - **Shared as an include**: `common/regex.inc` as REGEX's app includes it (`RX_ZP` 2 bytes of zero page): 2306 bytes of code, 584 of variables.
 
 ### The heap and its collector
@@ -139,18 +141,9 @@ Through the file API (`f_open`, `f_read` a 256-byte block at a time, `f_write`, 
 - **Compacting mark-sweep** (recommended): mark from the roots (the variables, the descriptors on the evaluation stack, the choice stack, the open files' names), then slide every live object down (forwarding addresses in the header's word), then fix every pointer. No free lists, no fragmentation, allocation is a pointer moved up. A guess: 0.3-0.6 s for a full 20 KB heap at 1 MHz; a word count of a long text collects now and then, not each line.
 - **ALJABR64's collector** (built, step 1: [aljabr/README.md](../languages/aljabr/README.md)) is its own: 4-byte cells marked by pointer reversal, a byte heap slid together, no sweep. SNOBOL's objects vary in size, so its collector is written for them; what could be shared is the byte heap's compaction.
 
-## Memory (guesses)
+## Memory
 
-| C64 | |
-| --- | --- |
-| the runtime (rt.asm's start, end, NMI, files), the editor and arguments (comp.asm's, as FORTH borrows them) | $0801-$1800 (about 4 KB) |
-| the interpreter: the compiler of statements, the evaluator, functions, the matcher, the collector | $1800-$3E00 (8-10 KB) |
-| regex.inc (step 3) | $3E00-$4800 (2.9 KB with its variables) |
-| the heap: compiled statements, then strings, patterns, tables | $4800-$9000 (18 KB) |
-| the stacks (evaluation, choices), the hash table, four files' buffers and FCBs | $9000-$9800 (2 KB) |
-| the source | $9800-$BF00 (9983 bytes, as FORTH 0.02; a fixed split at first) |
-
-BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the interpreter's pointers; KEEP, $0300, the launcher and $C000-$CFFF left alone ([MEMORY.md](MEMORY.md)). **C128 mode** (built, [SNOBOL128](../languages/snobol/README.md#snobol128)): the same build at $1C01; the source in bank 1 while `RUN` runs. **With an REU**: big tables or a whole file held there (later).
+The map as built: [languages/snobol/README.md](../languages/snobol/README.md#how-it-works); there is no fixed split. BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the interpreter's pointers; KEEP, $0300, the launcher and $C000-$CFFF left alone ([MEMORY.md](MEMORY.md)). **C128 mode** (built, [SNOBOL128](../languages/snobol/README.md#snobol128)): the same build at $1C01; the source in bank 1 while `RUN` runs. **With an REU**: big tables or a whole file held there (later).
 
 ## Speed at 1 MHz (estimates)
 
@@ -164,7 +157,7 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
 | --- | --- |
 | The name | **SNOBOL** (`SNOBOL.R64`, "RUN64 SNOBOL"), files `.SNO`: no clash on our disks |
 | Integers: 16, 24 or 32 bits | **24 bits**: big enough for file sizes, a 4-byte descriptor |
-| Real numbers | not at first; step 4 on the BASIC ROM's FAC |
+| Real numbers | later, on the BASIC ROM's FAC |
 | Statements: interpreted from the text, or compiled at `RUN` | **compiled at `RUN`** into postfix code: loops run fast, errors of form found before the run starts |
 | The collector | **compacting mark-sweep**, one heap |
 | Backtracking: unbounded as SNOBOL4, or bounded | **bounded**: `&MATCHLIMIT` steps and a 256-entry stack, each with its own message; never a hang |
@@ -173,11 +166,11 @@ BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the 
 | Labels in the editor: column 1 after the number and a blank, or a label guessed | **column 1** as SNOBOL's: the file is plain SNOBOL text |
 | `.SNO` files: with the editor's numbers, or without | **without** (SNOBOL's own form, readable on a PC); LOAD numbers them 10, 20, ... |
 | Names: case folded, or as typed | **folded**, shown in capitals; strings keep case |
-| `CODE`/`EVAL`, `DATA` | step 4 |
+| `CODE`/`EVAL`, `DATA` | step 4 (built) |
 
 ## As built
 
-- **Memory**: no fixed split. The source ($80EB up), its code and the heap grow up, the variables down from $BF00: 15,892 bytes for all of it. SNOBOL itself is 18 KB with regex.inc (guessed: 8-10), the editor and runtime 8.5 KB.
+- **Memory**: no fixed split. The source ($80EE up), its code and the heap grow up, the variables down from $BF00: 15,889 bytes for all of it. SNOBOL itself is 18 KB with regex.inc (guessed: 8-10), the editor and runtime 8.5 KB.
 - **Step 2** took 2.2 KB, step 3 3.2 KB: regex.inc 2.0 KB of code (its single bytes in the zero page) and 0.5 KB of variables, `REGEX` and the directory 0.9 KB, less what was shortened elsewhere.
 - **`REGEX`**: regex.inc unchanged; its one-start flag (`RX_ONCE`) was there already, for VI128. It sees the whole subject up to 254 characters, so `^` and `\b` know what is before the cursor; of a longer one the 254 from one before the cursor on. The message is `?REGEX: ) MISSING AT 7`.
 - **Functions**: their frames are in the heap, so recursion goes as deep as there is memory. `NRETURN` is not built. `TIME()` (jiffies) is ours.

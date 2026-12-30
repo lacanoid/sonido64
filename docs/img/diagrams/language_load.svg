@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="280" viewBox="0 0 820 280" font-family="ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace" xml:space="preserve">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker><marker id="as" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="context-stroke"/></marker></defs>
+<rect width="820" height="280" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="15" text-anchor="start" fill="#352879" font-weight="bold">Starting a language: COBOL (30 KB), seconds until it is loaded</text>
+<text x="150.0" y="65.0" font-size="13" text-anchor="end" fill="#352879">1541, stock</text>
+<rect x="160.0" y="50.0" width="493.8" height="20.0" rx="0" fill="#c9c2ef" stroke="#352879" stroke-width="1.2"/>
+<text x="661.8" y="65.0" font-size="12" text-anchor="start" fill="#352879">79</text>
+<text x="150.0" y="97.0" font-size="13" text-anchor="end" fill="#352879">1581, stock</text>
+<rect x="160.0" y="82.0" width="387.5" height="20.0" rx="0" fill="#c9c2ef" stroke="#352879" stroke-width="1.2"/>
+<text x="555.5" y="97.0" font-size="12" text-anchor="start" fill="#352879">62</text>
+<text x="150.0" y="129.0" font-size="13" text-anchor="end" fill="#352879">1541, JiffyDOS</text>
+<rect x="160.0" y="114.0" width="63.8" height="20.0" rx="0" fill="#c9c2ef" stroke="#352879" stroke-width="1.2"/>
+<text x="231.8" y="129.0" font-size="12" text-anchor="start" fill="#352879">10.2</text>
+<text x="150.0" y="161.0" font-size="13" text-anchor="end" fill="#352879">1581, JiffyDOS</text>
+<rect x="160.0" y="146.0" width="30.0" height="20.0" rx="0" fill="#c9c2ef" stroke="#352879" stroke-width="1.2"/>
+<text x="198.0" y="161.0" font-size="12" text-anchor="start" fill="#352879">4.8</text>
+<text x="150.0" y="193.0" font-size="13" text-anchor="end" fill="#352879">sd2iec, JiffyDOS</text>
+<rect x="160.0" y="178.0" width="23.1" height="20.0" rx="0" fill="#c9c2ef" stroke="#352879" stroke-width="1.2"/>
+<text x="191.1" y="193.0" font-size="12" text-anchor="start" fill="#352879">3.7</text>
+<text x="150.0" y="225.0" font-size="13" text-anchor="end" fill="#352879">the REU</text>
+<rect x="160.0" y="210.0" width="2.5" height="20.0" rx="0" fill="#cff4f6" stroke="#352879" stroke-width="1.2"/>
+<text x="170.5" y="225.0" font-size="12" text-anchor="start" fill="#352879">0.4   the second time (xdos64 keeps it)</text>
+<text x="410.0" y="264.0" font-size="12" text-anchor="middle" fill="#555">computed: from the drives&#x27; measured LOAD speeds, and the REU&#x27;s checksum (13 cycles a byte)</text>
+</svg>

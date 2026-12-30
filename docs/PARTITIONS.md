@@ -1,6 +1,6 @@
 # Partitions and big drives
 
-A design note (2026-12-18; the user: "we will need better partition support, in a nice user friendly way (so that they look kind of like directories, i guess). big disk drive support is still a bit confusing to the user"). The code: `common/parts.inc` (the DOS side, shared: Bench now, the installer later), Bench's hooks in `mb/mbparts.inc`.
+A design note (2026-12-18; the user: "we will need better partition support, in a nice user friendly way (so that they look kind of like directories, i guess). big disk drive support is still a bit confusing to the user"). The code: `common/parts.inc` (the DOS side, shared by Bench, ISHOWSPEED and DISK UTILITY), Bench's hooks in `mb/mbparts.inc`.
 
 ## Where partitions live
 
@@ -21,7 +21,7 @@ The firmware's software IEC drive (GideonZ/1541ultimate, `software/io/iec`, "com
 - **Kept**: the partition per drive while Bench runs, and in the place kept (`MB64.STATE`, `MB64.CFG`); back from a program without them, the drive's own current partition (`G-P`).
 - **Names alike**: names of 16 characters that are the same are marked `(1)`, `(2)` ... after the name; the drive opens the first of them only (use the Ultimate's menu for the others).
 - **Free**: 65535 blocks shows as `16 MB+ FREE` (the most the bus can say; VICE's host folder says it too); the partition list shows `PARTITIONS:`.
-- **The cost** (ubench, 0.75): about 1 KB. Most of it in **HICODE3**, a new part run at $4900-$4CFF ($4FFF since 0.84) (free RAM between the menu's buffer, MN_RAM $4600-$48FF, and the BSS; its image the file's last part, copied after HICODE and HICODE2, whose images lie under it); `cd_cmd` in MAIN, `st_free` in HICODE2. All three builds keep everything (mb64 too); the room left: [SIZES.md](SIZES.md).
+- **The cost** (ubench, 0.75): about 1 KB. Most of it in **HICODE3**, a new part run at $4900-$4FFF (free RAM between the menu's buffer, MN_RAM $4600-$48FF, and the BSS; its image the file's last part, copied after HICODE and HICODE2, whose images lie under it); `cd_cmd` in MAIN, `st_free` in HICODE2. All three builds keep everything (mb64 too); the room left: [SIZES.md](SIZES.md).
 - Help: `DRIVES.TXT` on the disk.
 
 ## ISHOWSPEED

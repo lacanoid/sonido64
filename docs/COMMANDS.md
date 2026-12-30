@@ -40,7 +40,7 @@ CLI adds `T` (TYPE), `!`, `.` (a batch file) and the switches ([CLI.md](CLI.md#c
 | `R`, `^` | run | a program's name |
 | `X` | exit | `X` |
 | `.` | a batch file | `.` (CLI, [below](#batch-files)) |
-| `K`, `'` | typeahead | designed ([SHELL.md](CLI.md#typeahead-an-idea-from-kmon64)) |
+| `K`, `'` | typeahead | designed ([CLI.md](CLI.md#typeahead-an-idea-from-kmon64)) |
 | `N`, `O` | NEW, OLD | redone as memory operations (2026-12-13, [MEMORY.md](MEMORY.md#new-and-old-a-clean-tpa-and-back)); OLD's other meaning, Dartmouth BASIC's "load a program and edit it", becomes `LOAD NAME` |
 | `B` | boot | CLI's defined command `BOOT` (`B` is enough; [CLI.md](CLI.md#commands)) |
 | `M`, `I`, `H`, `>`, `G`, `J` | memory: dump, ASCII, hunt, alter, go, JSR (Supermon) | – |
@@ -133,7 +133,7 @@ The full comparison, with more commands and notes on each system: [CMDSETS.md](C
 | change drive | `#N` | CD DF1: | B: | B: | | SET DEFAULT | |
 | name a device | ASSIGN | ASSIGN | | SUBST | ln -s | DEFINE | ASSIGN |
 | the system | INFO | INFO, VERSION | STAT | VER, MEM | uname | SHOW SYSTEM | SHOW |
-| the apps table again | UPDATEDB (program; Bench's F7) | | | | updatedb (locate's) | | |
+| the apps table again | UPDATEDB (program; PREFS's SCAN) | | | | updatedb (locate's) | | |
 | edit a text | TXED64 | ED | ED | EDIT | vi | EDIT | EDIT |
 | leave | `X` | ENDCLI | | EXIT | exit | LOGOUT | |
 | help | `?`; CLI's `HELP NAME` (`NAME.MD`, as MORE) | | | HELP | man | HELP | HELP |
@@ -188,7 +188,7 @@ A file spec names a file anywhere: a device, `:`, and a path as that device take
 
 ## A bigger shell, CLI
 
-Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([SHELL.md](CLI.md#cli)). imon stays small. What does not fit it may go into CLI, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: CLI 0.11's `!` runs the previous command line again ([SHELL.md](CLI.md#cli)); more lines, kept in the REU, could follow.
+Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8:` before a program's name ([CLI.md](CLI.md#cli)). imon stays small. What does not fit it may go into CLI, a bigger build of the same shell: the requirement checks (a program's letters against the machine's, [SYS.md](SYS.md#capabilities)), history, wildcards, output redirection through the core. History has begun: CLI 0.11's `!` runs the previous command line again ([CLI.md](CLI.md#cli)); more lines, kept in the REU, could follow.
 
 ## Batch files
 
@@ -232,8 +232,6 @@ Built: CLI 0.01 has the defined commands, TYPE, directory patterns and `*:` / `8
 
 ## To settle
 
-- Where the core keeps the definitions and the assigns: the REU, or the RAM under BASIC or the KERNAL.
+- Where the core keeps the definitions (the assigns are in the REU): the REU, or the RAM under BASIC or the KERNAL.
 - The hooking build: which KERNAL calls it catches (OPEN, LOAD, SAVE; the drive commands sent on channel 15 too?), and how a search path is tried (each place, until the drive does not answer `62, FILE NOT FOUND`).
-- How a set is chosen: copied to `COMMANDS`, or named by a setting.
-- Which commands become internal (TYPE, ASSIGN) and which stay programs.
 - Whether `0:`, a CBM drive number, may follow the device (`8:0:NAME`).

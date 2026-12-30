@@ -60,7 +60,7 @@ A note costs 2 bytes where the file has 3 or 4: `90 3C 64` after a delta of 96 b
 
 So files written with a status byte on every event fit up to about 45 KB, those with running status up to about 30 KB. A longer one: "OVER 16 KB, 63 WITH A REU" (MIDIPLAY stops reading there and plays nothing). How long reading takes: below.
 
-**Next**: a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), notes that found no voice waiting in a reserve (as Cynthcart does), a position to start from, files longer than the buffer (the REU, or the RAM under the KERNAL).
+**Next**: a channel's pan choosing the SID (CC 10, the U64's stereo), the sustain pedal (CC 64), notes that found no voice waiting in a reserve (as Cynthcart does).
 
 ## The track list: mute, solo, another sound
 
@@ -159,7 +159,7 @@ The look of the options dialog's numbers ([GUI.md](GUI.md#shared-code-and-buildi
 
 **MP_VIS** (0.30, a build option: the Makefile's `MP_VIS`, 1 by default): 0 builds MIDIPLAY with no visualizers and no staff (no GFX button, G does nothing, the bar of how far its 38 columns), 725 bytes of code less. The plain disk gets that one; the .d81s the full one.
 
-**The overlay** (0.30): with MP_VIS the visualizers, the staff and the panel of sounds (with the chord and the seeking 2.3 KB) run at $C200-$CB28, over the chooser's variables, which are dead while they run. The file carries them past the tables (over the variables and MBUF, empty at the start: the file ends near $5BD7); the start puts them at $C200 (`ov_put`, run where it is loaded); while the chooser runs they wait under the I/O at $D000 (`ov_save`, `ov_back`: FBLINE's keep, not in use then), 16 bytes at a time with the interrupts off. Room left there: 120 bytes (to `dname`, $CBA1).
+**The overlay** (0.30): with MP_VIS the visualizers, the staff and the panel of sounds (with the chord and the seeking 2.3 KB) run at $C200-$CB66, over the chooser's variables, which are dead while they run. The file carries them past the tables (over the variables and MBUF, empty at the start: the file ends near $6830); the start puts them at $C200 (`ov_put`, run where it is loaded); while the chooser runs they wait under the I/O at $D000 (`ov_save`, `ov_back`: FBLINE's keep, not in use then), 16 bytes at a time with the interrupts off.
 
 ## The staff
 
@@ -272,7 +272,7 @@ MIDIPLAY keeps no file, only its compact events: **16 KB** of them in MBUF, or *
 
 Left out of the disk as too long before: Brandenburg 1's first movement (64,731 bytes, about 31 KB of events), Brandenburg 2 whole (77,560), Brandenburg 5's last movement (54,566, about 25 KB).
 
-Checked in VICE (one SID): every file loads from Bench's folders and plays with no message but OUT OF VOICES, which the pieces with chords or more than three parts give on one SID (MENUET, SOLDIERSJOY, HALLING, SWEDANCE, RPGTITLE, AIR, CONCERTO1042, ANITRA, TROLDTOG, TROLDHAUGEN: up to 11 notes at once). On a real 1581 or 1541 the bus's time comes first (about 100 s for AMERICAN's 49 KB at 491 bytes a second, [above](#loading-and-the-cache-010)). The second SID answers in VICE only with a sound device running (a WAV file will do).
+Checked in VICE (one SID): every file loads from Bench's folders and plays with no message but OUT OF VOICES, which the pieces with chords or more than three parts give on one SID (SOLDIERSJOY, HALLING, SWEDANCE, RPGTITLE, CONCERTO1042, ANITRA, TROLDTOG, TROLDHAUGEN: up to 11 notes at once). On a real 1581 or 1541 the bus's time comes first (about 100 s for AMERICAN's 49 KB at 491 bytes a second, [above](#loading-and-the-cache-010)). The second SID answers in VICE only with a sound device running (a WAV file will do).
 
 ## On an Ultimate 64
 

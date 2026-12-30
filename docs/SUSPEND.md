@@ -112,8 +112,8 @@ They live in a partition of their own, **`SUSPEND`**, not in XDOS's: XDOS's two 
 | 256 KB | banks 0-1 (MIDIPLAY's bank-0 cache is then off, as with any partition there) | 1 |
 | 512 KB | banks 2-5 (0-1 stay for MIDIPLAY and the dump's bank pair) | 3 |
 | 1 MB | banks 2-13 | 11 |
-| 2 MB | banks 2-29 | 27 |
-| 16 MB | banks 2-253 | 247 |
+| 2 MB | banks 2-29 | 16 (the most; banks for 27) |
+| 16 MB | banks 2-253 | 16 (banks for 247) |
 
 - **Across a reset**: kept. The EBR's table finds the partition, and the slots are in it. A fresh xdos64 keeps them, unlike `sw_run`'s frames, which it drops. Resume patches the core (step 2). The drives may have been reset meanwhile, which TASKS says for a frame older than the boot.
 - **Across a power-off**: no, the REU forgets. Nothing is written to disk. Saving a frame as a file (261 blocks) is a could, left out.
@@ -137,8 +137,8 @@ They live in a partition of their own, **`SUSPEND`**, not in XDOS's: XDOS's two 
 | Where | Bytes | Left after |
 | --- | ---: | --- |
 | the nucleus | 5 (`DN_TR` in every build, not only DEV) | 2 |
-| the library, resident (as built: the trampoline's path, the core's PC refused, the REU's registers kept, SULIB in and out, `su_ask`, `su_arm`) | about 190 | XDOS64 to $EF6E (DEV $F0F1: 14 left), XDOS64O $EFF1 |
-| SULIB, in the REU (CTRL, the refusals, the probes, the I/O, the header, the machine for Bench, resume, the tail, list, drop, arm) | 2,065 as built (9 pages, `RX_SU`) | fetched only by these: no other call's window grows |
+| the library, resident (as built: the trampoline's path, the core's PC refused, the REU's registers kept, SULIB in and out, `su_ask`, `su_arm`) | about 190 | XDOS64 to $EF7B, XDOS64O $EFFE; must end below $F100 |
+| SULIB, in the REU (CTRL, the refusals, the probes, the I/O, the header, the machine for Bench, resume, the tail, list, drop, arm) | 2,302 now (9 pages, `RX_SU`) | fetched only by these: no other call's window grows |
 | RXLIB | about 40 (SULIB's dispatch, the new default partition) | about 60 |
 | the core's image in XDOS's partition | 0 bytes, 22 pages of REU | |
 | the exchange area | 0 | 0 |

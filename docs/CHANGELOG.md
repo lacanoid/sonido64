@@ -103,6 +103,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 - **XBASE, dates and days**: `DUE + 14`, `DATE() - DUE`.
 - **XBASE, four more examples**: SETLIST (a band's songs, the set's time), WORDS (learning words, the least known first), BUDGET (by kind in bars, by month), LOANS (who has what, how many days late), each with its table.
 - **XBASE: `BROWSE` and forms** (the user): the table on the whole screen, a record a row, changed in place; `@ row,col SAY ... GET ...` with `PICTURE` and `RANGE`, filled in with `READ`. A value that does not fit says why. Example ADDRESS. There is less room for a table: 18,872 bytes (was 22,935).
+- **APL stays when the file named on the line is not there** (`APL NOSUCH`): it ended in BASIC with `?SYNTAX ERROR IN 10`.
 - **APL is faster** (the user): whole numbers have quick ways of their own through `|`, `×`, `⌊A÷B` and the comparisons, and `⍳N` and `∊` make a byte a number. SIEVE 3553 to 178 jiffies, MULT 1012 to 153 (both now faster than BASIC), FILL a third less. Fixed: comparing very large numbers of opposite signs gave the wrong answer.
 - **APL128 keeps functions' texts in bank 1** (the user: "more memory on c128"): 48 KB for them and the values together; there were about 250 bytes, so LIFE and LIFESND did not run. They do again.
 - **APL 0.24: loops by recursion up to 1.5 times as fast**: a function that calls itself last keeps its tokens.
@@ -164,7 +165,9 @@ By release, newest first; within a release by component (`### The system`, `### 
 ### Disks, building and documentation
 
 - **[EVOLUTION.md](EVOLUTION.md)** (the user): how the programs looked, from the first day to now, with dates and a comment each. Old pictures are kept in `docs/img/old/`; `make screenshots` keeps one before it takes a new one in a later release.
-- **The documentation checked against the programs**: about 60 pages corrected (versions, sizes, keys, addresses, what is built and what is not).
+- **[PROPOSALS.md](PROPOSALS.md)**: designs for 0.87, languages above all, with what was measured and a default for each question.
+- **Four more diagrams**: what is in a language and how long one takes to load ([LANGUAGES.md](LANGUAGES.md#what-is-in-a-language)), the installed folders ([INSTALL.md](INSTALL.md#programs-in-folders)), the sound programs' engines ([SOUND.md](SOUND.md#the-sound-layer)).
+- **The documentation checked against the programs**, twice: about 60 pages corrected each time (versions, sizes, keys, addresses, what is built and what is not).
 - Written down, not built: [PANELS.md](PANELS.md), describing a program's screen as a list of controls in CLAY64 (the user's idea).
 - **Notes for agents**: what we learned about the Ultimate 64 ([U64.md](U64.md)), and what to read before which work ([NEW-PROGRAM.md](NEW-PROGRAM.md#read-before-you-need-it), CLAUDE.md).
 - **Four more diagrams**: from an assign to the file ([FILEAPI.md](FILEAPI.md#names-and-assigns)), how the languages run a program ([LANGUAGES.md](LANGUAGES.md)), suspending ([SUSPEND.md](SUSPEND.md)), the disks ([BUILD.md](BUILD.md)).

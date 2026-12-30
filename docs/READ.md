@@ -9,7 +9,7 @@ READ 0.14 (`cmds/read.s`, `READ.R64`) shows a text file a screen at a time, as `
 
 - From **Minibench**: RETURN on a text: `.TXT` and `.MD` files, and any SEQ or USR file whose extension no other app claims (READ.R64's resource lines, [RESOURCES.md](RESOURCES.md#minibenchs-apps-table--apps)). E in Minibench still opens the file in txed64; in READ, EDIT does.
 - From a shell: `READ ["]NAME["] [,S|,U|,P] [/Dn]` ([SHELL.md](SHELL.md#arguments)); without a name, the file chooser first (cancelled: back to the shell).
-- On the .d81 (in TOOLS on the MIDI disk), not the .d64 (no room): on the .d64 the texts open in txed64 as before (Minibench's built-in rule for SEQ and USR files; its `-APPS` is made without READ). `READ.MD` (in HELP on the .d81 and the CLI disk; [CLI.md](CLI.md#help)) is a short Markdown help for READ, with links to try; `HELP READ` in CLI opens it.
+- On the .d81 (in TOOLS on the MIDI disk), not the plain .d64 (no room: it has no program for texts). `READ.MD` (in HELP on the .d81 and the CLI disk; [CLI.md](CLI.md#help)) is a short Markdown help for READ, with links to try; `HELP READ` in CLI opens it.
 
 ## The screen
 
@@ -35,7 +35,7 @@ Long lines wrap at a word (a space); a word longer than the row is cut where the
 | E | EDIT: txed64 on this file |
 | Q, RUN/STOP, C= + Q | back to the shell |
 
-The mouse (a 1351 in port 1): the buttons, the close box, the scroll bar (arrows a row, the track a page, both repeating while held; the thumb dragged), a click on a link opens it. There is no wheel. A joystick in port 2 gives the cursor keys and RETURN.
+The mouse (a 1351 in port 1): the buttons, the close box, the scroll bar (arrows a row, the track a page, both repeating while held; the thumb dragged), a click on a link opens it. The wheel scrolls. A joystick in port 2 gives the cursor keys and RETURN.
 
 ## Markdown, a small part of it
 
@@ -72,8 +72,8 @@ E or EDIT runs txed64 on the same file, the way a shell runs a program with argu
 | --- | --- |
 | $0801-$1FFF | the code (the main loop, keys, links, the screen, the rows, the mouse) and the launcher's copy |
 | $2000-$27BF | chars14_mac (its $9F the ROM's ←, $E4 a bullet, $E5 the `_`), the pointer's sprite at $27C0 |
-| $2800-$44DA | more code (the scroll bar, files, the file chooser, the line editor, the feedback line, the wheel, `chooseswap.inc`) and the texts |
-| $44DB-$54FC | the variables (the chooser's too) |
+| $2800-$44DD | more code (the scroll bar, files, the file chooser, the line editor, the feedback line, the wheel, `chooseswap.inc`) and the texts |
+| $44DE-$54FF | the variables (the chooser's too) |
 | $5500-$66FF | the rows (R_BASE): each row's start (low, high) and flags, 1536 rows |
 | $6700-$CBFF | the text (25.2 KB), BASIC's ROM switched out while READ runs (letters `#TBEI`), a CR after it |
 | $22-$29, $57-$5C | zero page: BASIC's temporaries (lent to the chooser), its floating point scratch |
