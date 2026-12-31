@@ -2,7 +2,7 @@
 
 **run64**, a small system for the Commodore 64, the next generation of [run64](https://github.com/lacanoid/run64). The aim is a collection of nice, interoperable, user-friendly **sound apps** (KLING, MIDIPLAY, KLANG and more); the system (the core xdos64, the shells Minibench, imon and CLI, the commands, the boot cartridges) grows as their by-product ([NEEDS.md](NEEDS.md)). Back to the [project page](../README.md) (download, building, KLING's keys, the changelog).
 
-**Latest release: 0.85** (2026-12-27); 0.86 is being made. What is new: the [changelog](CHANGELOG.md), by release; what to try on the machine: the [TO TEST list](../data/examples/totest.chk.txt). Every program with its version: [the programs](#the-programs), below.
+**Latest release: 0.86** (2026-12-31). What is new: the [changelog](CHANGELOG.md), by release; what to try on the machine: the [TO TEST list](../data/examples/totest.chk.txt). Every program with its version: [the programs](#the-programs), below.
 
 ## The documents
 

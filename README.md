@@ -121,7 +121,7 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-### 0.86 (in progress)
+### 0.86 (2026-12-31)
 
 **The system**
 

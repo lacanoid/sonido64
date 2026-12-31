@@ -6,7 +6,7 @@ What is being worked on and what comes next. Open questions: [UNSETTLED.md](UNSE
 
 ## The programs
 
-**0.86: every program improved** (**done**, 2026-12-27). Each release improves something in every program. Left as they were: CLI128 and the test programs. The rest of 0.86: what its testing on the U64 shows.
+**0.86: every program improved** (**done**, released 2026-12-31, tested on the U64). Each release improves something in every program. Next, 0.87: to be chosen from [PROPOSALS.md](PROPOSALS.md).
 
 **Sound drivers: to reconsider** (**open**, 2026-12-19). There are several: KLING's effect driver (`apps/kling/sound.s`, also xdos64's small build, Bench's sounds), KLANG's and MIDIPLAY's instrument engine (`common/instr.inc`, every SID), the languages' SOUND, NOTE and PLAY (`languages/rt.asm`, the first SID), and programs' own (DEEPNOTE, BALLS, ALARM CLOCK, KEYCAPS, PUZZLE), each finding SIDs, sharing voices and silencing them its own way. To think through: one driver in xdos64 for all (effects and instruments, voices lent between them, every SID), MML on top of it, what a plain C64 keeps.
 

@@ -4,7 +4,7 @@ The last three releases. **Older ones, 0.83 and before: [CHANGELOG-OLD.md](CHANG
 
 By release, newest first; within a release by component (`### The system`, `### Languages` ...), the newest first for each program there. The README shows the last three as headlines, written from here by `make docindex` (`tools/changelog.py`).
 
-## 0.86 (in progress)
+## 0.86 (2026-12-31)
 
 ### The system
 

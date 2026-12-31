@@ -4,7 +4,7 @@ The newest on top. Every program as it is today: [SCREENSHOTS.md](SCREENSHOTS.md
 
 <!-- made by tools/oldshots.py from img/evolution.txt: write there -->
 
-## 0.86 (in progress, December 2026)
+## 0.86 (2026-12-31)
 
 One folder to install, ten languages, and more sound.
 
