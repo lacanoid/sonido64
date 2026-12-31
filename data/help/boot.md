@@ -7,6 +7,11 @@ A program or a whole disk started on a freshly reset machine, as Bench's B: for 
 - `BOOT` the disk in drive 8; `BOOT 9:` or `BOOT /D9` the one in drive 9
 - `BOOT NAME /D9` or `BOOT 9:NAME` from drive 9
 - `BOOT M:NAME` by an assign (ASSIGN)
+- `BOOT /F` run64 itself, all of it loaded again: for when something odd stays after a reset, or after an update
+
+## /F, a fresh start
+
+run64 keeps its shells, programs just used, the assigns and the clipboard in the REU, and they last through a reset. `/F` drops these. **Lost**: the clipboard, and assigns not saved (`ASSIGN /S` saves them). **Kept**: suspended programs, and all that other programs have in the REU. With no REU it is a plain start. `/F` can follow a name too: `BOOT GAME /F`.
 
 NAME is looked up first: when it is not there, nothing is reset.
 

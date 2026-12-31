@@ -180,6 +180,8 @@ On a stock 1541 (400 bytes a second) the same is nearly 2 minutes against about 
 4. **`-APPS` kept** with Bench. 0.4 s.
 5. **KICK64 starts it without the disk**: RUN64 kept as well, nothing read but the directory, about 1 s from the reset. It cannot see an update then, so it is a choice in its menu, not what it does by itself.
 
+**Built (0.86): `BOOT /F`** in CLI (BOOT 0.03) starts run64 again with nothing kept: the EBR's layout byte cleared, so the core makes its blocks and the assigns anew; partitions and suspended programs stay. The ways below are still proposed.
+
 **Starting fresh**, the REU's contents dropped (the user: "there should be some kind of option to drop reu on reboot"). The first page of the REU's table marked as not ours is enough: XDOS64 then makes a new one, and all is empty. Four ways to it, the first the one to show:
 
 | | |

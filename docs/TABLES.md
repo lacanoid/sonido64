@@ -71,6 +71,17 @@ They stay where they are: a few bytes in memory and small texts, read at a start
 
 **Two writers**: a program reads the table, changes it and writes it whole, as a new file first. With one program running at a time that is enough; a suspended program must read it again.
 
+## To revisit: relative files
+
+The user, 2026-12-31: "could we use commodore relative files to store DBF files better?" **Open, to be looked at again.** What is known so far:
+
+- **They fit**: records of one length, 254 bytes at most, which is XBASE's planned limit too ([XBASE.md](XBASE.md)).
+- **For**: record n read without the rest; one record written, not the whole file; tables as big as the disk, without an REU.
+- **Against**: a PC does not open them; PIP does not copy them yet; going through all records is slower than in memory (not measured).
+- **There already**: COBOL's relative files (`languages/rel.inc`, [its README](../languages/cobol/README.md#relative-files-026)), with the remedy for the 1541's fault.
+- **A first idea**: `.DBF` stays the usual format (bookmarks too: about 3 KB); XBASE's `USE` opens either kind, `COPY TO` makes one from the other; the fields' names in the first records.
+- **To check first**: do the Ultimate's drive 10 and the sd2iec take relative files? COBOL's example `STOCK`, run on each.
+
 ## To decide
 
 | | Question | Default |

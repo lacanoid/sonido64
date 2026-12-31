@@ -9,6 +9,10 @@
 ;                     disk's first program loaded and run
 ;   BOOT              the disk in drive 8 (Bench's SHIFT + B); BOOT 9: or
 ;                     BOOT /D9 the one in drive 9
+;   BOOT /F           run64 itself, from where it runs, all of it loaded
+;                     again: what the core keeps in the REU (the shells, the
+;                     programs, the assigns, the clipboard) is dropped, and
+;                     nothing else there; /F after a name or drive too
 ;
 ; NAME is looked for on the current drive (CLI's; else the one BOOT came
 ; from), on drive n, as 9:NAME, or by an assign, M:NAME; //PATH/:NAME and patterns as the drive
@@ -20,6 +24,10 @@
         .include "keep.inc"
         .include "proginfo.inc"
         .include "cartstub.inc"
+.ifndef MOUNT
+HM_NOCODE = 1
+        .include "home.inc"     ; (HM_ alone)
+.endif
 ULT_XDOS = 0                    ; (the library built in: CLI alone has none)
 ULT_OLDFW = 0
 ULT_LOWDRV = 1
@@ -31,8 +39,9 @@ ULT_LOWDRV = 1
 ULT_WANT = 1
 AN_D = 3
 .else
-.define ARGS_TEMPLATE "NAME,/D/N"
+.define ARGS_TEMPLATE "NAME,/D/N,/F"
 AN_D = 1
+AN_F = 2
 .endif
 
 KEY_RETURN = $0D
@@ -40,6 +49,14 @@ KEY_UP  = $91                   ; (the stub)
 U64_TURBO = $D031
 NAMEW   = 64
 N_SIG   = $CF00                 ; the nucleus: "XD"
+REU_CMD = $DF01                 ; the REU's registers
+REU_C64 = $DF02
+REU_REU = $DF04
+REU_LEN = $DF07
+REU_CTL = $DF0A
+EBR_N   = 8                     ; the EBR's bytes looked at (docs/XDOS.md,
+EBR_RES = 7                     ;  The EBR); this one: the layout of what the
+                                ;  core keeps
 
         .segment "ZEROPAGE"
 ptr:    .res 2                  ; (uci.inc)
@@ -104,6 +121,9 @@ start:  lda FA                  ; the drive: CLI's current one, else BOOT's
         jmp drives
 .else
         ldx arg_given           ; BOOT: the disk in drive 8; /D9: in 9
+        cpx #1<<AN_F
+        beq again
+        cpx #0
         bne @chk
         lda #8
         sta drive
@@ -111,6 +131,43 @@ start:  lda FA                  ; the drive: CLI's current one, else BOOT's
         bcs @br
         jmp disk
 @br:    rts
+
+; again: BOOT /F alone: RUN64 in home, or the disk the system is from
+again:  lda HM_MARK
+        cmp #HM_SET
+        bne @disk
+        lda HM_DRV
+        sta drive
+        lda #'/'
+        sta nm
+        sta nm+1
+        ldx #0
+:       lda HM_PATH,x
+        sta nm+2,x
+        inx
+        cpx HM_LEN
+        bcc :-
+        ldy #0
+:       lda t_run,y
+        sta nm+2,x
+        inx
+        iny
+        cpy #RUN_N
+        bcc :-
+        inx
+        inx
+        stx nl
+        jmp named2
+@disk:  lda #8
+        ldx k_sig
+        cpx #'S'
+        bne :+
+        lda k_shdev
+:       sta drive
+        jsr drv_ok
+        bcs @r
+        jmp disk
+@r:     rts
 .endif
 
 named:  ldx arg_at              ; the name; "9:" before it the drive
@@ -127,7 +184,7 @@ named:  ldx arg_at              ; the name; "9:" before it the drive
         bcc :-
 :       sty nl
         jsr assign
-        jsr drv_ok
+named2: jsr drv_ok
         bcs @r
         lda nl                  ; "9:" alone: its disk
         bne :+
@@ -388,6 +445,8 @@ go:     jsr uci_detect          ; 1 MHz, as after a reset
         jsr keys_up
         sei
         lda #0
+        jsr fresh
+        lda #0
         sta k_sig               ; no shell, no core: nothing of ours
         sta N_SIG
         tax
@@ -408,6 +467,50 @@ go:     jsr uci_detect          ; 1 MHz, as after a reset
 :       lda drive
         sta BS_DEV
         jmp (RESETV)
+
+; fresh: /F: the EBR (the REU's last page: a smaller REU repeats its banks,
+; so bank $FF is its last) with no layout: xdos64 makes its blocks and the
+; assigns anew at its start. The partitions' table, the partitions and the
+; suspended programs in theirs stay. No REU, or not ours: nothing
+fresh:  lda arg_given
+        and #1<<AN_F
+        beq @r
+        lda #$55                ; an REU's registers keep what is written
+        sta REU_C64
+        cmp REU_C64
+        bne @r
+        lda #$AA
+        sta REU_C64
+        cmp REU_C64
+        bne @r
+        lda #$91                ; REU -> C64
+        jsr @dma
+        ldx #3
+:       lda ebr,x
+        cmp t_ebr,x
+        bne @r
+        dex
+        bpl :-
+        lda #0
+        sta ebr+EBR_RES
+        lda #$90                ; C64 -> REU
+@dma:   pha
+        ldx #0
+        stx REU_CTL
+        stx REU_REU
+        stx REU_LEN+1
+        dex
+        stx REU_REU+1
+        stx REU_REU+2
+        lda #<ebr
+        sta REU_C64
+        lda #>ebr
+        sta REU_C64+1
+        lda #EBR_N
+        sta REU_LEN
+        pla
+        sta REU_CMD
+@r:     rts
 
 ; go_drv: the drive's number in the stub's LOAD":*",8,1 (two digits: what
 ; follows one place on)
@@ -853,6 +956,9 @@ t_sz:   .word 683               ; (mb64.s's im_sz)
         .byte 39
 SZ_N = * - t_sz
 .ifndef MOUNT
+t_run:  .byte ":RUN64"
+RUN_N = * - t_run
+t_ebr:  .byte "XEBR"
 BS_TURBO = 0
 BS_ANYDRV = 1
         .include "bootstub.inc"
@@ -863,6 +969,9 @@ BS_ANYDRV = 1
 bad:    .res 1                  ; an error was told
 .endif
 drive:  .res 1
+.ifndef MOUNT
+ebr:    .res EBR_N
+.endif
 nl:     .res 1                  ; the name, its length
 nm:     .res NAMEW+1
 fl:     .res 1                  ;  (without its path)

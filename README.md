@@ -274,6 +274,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - SYSINFO 0.15: a RUN64 tab
 - Fixed: PREFS started without a shell showed garbage in the settings it had no values for
 - MOUNT:  a disk image in the Ultimate's drive A or B, by name, path or assign
+- `BOOT /F`: run64 started fresh
 - BOOT 0.03 takes assigns
 - DISKUTIL 0.05: BOOTBLOCK
 - Fixed: `PATCH64 /L` lists the patches of home's folder on a CMD drive too

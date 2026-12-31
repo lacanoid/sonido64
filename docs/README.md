@@ -210,7 +210,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`MOUNT [NAME] [/A] [/B]`](CLI.md#commands) | a disk image in the Ultimate's drive A or B; alone, what the drives are | 0.01 | [CLI.md](CLI.md#commands) |
 | [`ALIAS [NAME [WHAT]]`](COMMANDS.md#alias) | CLI's defined commands: shows, sets, takes out, merges a file of them, loads and saves a set | 0.01 | [COMMANDS.md](COMMANDS.md#alias) |
 | [`ASSIGN [NAME: [TARGET]]`](FILEAPI.md) | names for drives and folders (`M:` = `10://MUSIC/`; `PROG:`, `SYS:` given), for others' folders, or several places: lists, sets, clears; xdos64 and an REU | 0.03 | [FILEAPI.md](FILEAPI.md) |
-| [`BOOT [NAME] [/Dn]`](CLI.md#commands) | a program or a disk image booted on a freshly reset machine, as Bench's B; alone: the disk in drive 8; `BOOT 9:` in 9 | 0.03 | [MINIBENCH.md](MINIBENCH.md#booting-a-program) |
+| [`BOOT [NAME] [/Dn] [/F]`](CLI.md#commands) | a program or a disk image booted on a freshly reset machine, as Bench's B; alone: the disk in drive 8; `BOOT 9:` in 9; `BOOT /F`: run64 again, nothing kept in the REU | 0.03 | [MINIBENCH.md](MINIBENCH.md#booting-a-program) |
 | [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/L` lists them; `/G` makes one | 0.03 | [PATCH64.md](PATCH64.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.03 | [CLIPBOARD.md](CLIPBOARD.md) |
 | [`LANGUAGES`](INSTALL.md#beside-the-images) | the programming languages in a list, each started from home, from the image beside it, or from a disk | 0.01 | [LANGUAGES.md](LANGUAGES.md) |
