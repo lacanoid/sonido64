@@ -14,6 +14,8 @@
 
 So each language carries about 4 KB that does what CEDIT does in 2.5 (6.1-6.3 KB with its tables, texts and the mouse, by the 0.86 builds), and every fix is made twice (APL: three times).
 
+**The keys**, the same in every client: C= + F1, F3, F5, F7 the pages; C= + CRSR DOWN, RIGHT the bottom row, the line's end; **C= + HOME** (the user, 2026-12-31: "for CEDIT and future language editor") back to where the input in hand began, after the prompt. The core notes that row when it begins to wait, and moves it with the screen. Built in CEDIT 0.03 ([CEDIT.md](CEDIT.md#using-it)).
+
 Built in 0.86:
 
 - **`common/edpage.inc`**: the pages (C= + F1, F3, F5, F7) for CEDIT, `comp.asm` and APL: one source for both assemblers, 140 bytes. What a line is, the editor around it says (`ed_first`, `ed_next`, `ed_prev`, `ed_top`, `ed_bot`, `ed_show`).

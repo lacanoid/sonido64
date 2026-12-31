@@ -46,7 +46,7 @@
         .include "proginfo.inc"
         .include "curdrv.inc"   ; cur_drive
 
-.define PIP_VERSION "0.09"
+.define PIP_VERSION "0.10"
 
 .import __TABLE_RUN__
 TAB      = __TABLE_RUN__        ; the directory read: 32 bytes an entry,
@@ -100,6 +100,7 @@ start:  tsx
 
 ULT_XDOS = 1
         .include "ultapi.inc"   ; xcall: the assigns (sp_as)
+        .include "asname.inc"
         .include "args.inc"     ; args_mask, args_word, arg_test
 
 ; ---------------------------------------------------------------------------
@@ -477,12 +478,9 @@ sp_find:
 ; drive takes, drv,tgt that drive. Else (or without xdos64) carry set.
 ; Asked for as NAME:REST*, the "*" left out again: of NAME: alone the core
 ; gives the path without its ":"
-sp_as:  lda XSIG
-        cmp #'X'
-        bne @no
-        lda XSIG+1
-        cmp #'U'
-        bne @no
+sp_as:  ldy tgt
+        lda drv,y
+        sta tmp3
         ldy sl
         lda (np),y              ; (what follows in BUF: put back)
         sta tmp2
@@ -492,24 +490,15 @@ sp_as:  lda XSIG
         tya
         ldx np
         ldy np+1
-        jsr SETNAM
-        ldy tgt
-        ldx drv,y
-        lda #1                  ; (channel 15's names are left alone)
-        ldy #0
-        jsr SETLFS
-        lda #FAS_NTH
-        ldx #0
-        xcall "f_assign"
-        php
+        as_ask tmp3, #0, @nf
+        clc
+        .byte $24               ; (BIT zp: the SEC skipped)
+@nf:    sec
         ldy sl
         lda tmp2
         sta (np),y
-        plp
         bcs @no
-        lda FNADR+1             ; (as it was: not an assign's form)
-        cmp #>AS_BUF
-        bne @no
+        lda FNADR+1
         sta np+1
         lda FNADR
         sta np

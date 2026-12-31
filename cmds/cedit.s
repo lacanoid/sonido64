@@ -5,7 +5,8 @@
 ;   CRSR UP on the top row, CRSR DOWN on the bottom row: the line before
 ;   or after the ones on the screen is listed there, the screen scrolling
 ;   (past the last line: an empty row); C= + CRSR DOWN: the bottom row;
-;   C= + CRSR RIGHT: the end of the logical line
+;   C= + CRSR RIGHT: the end of the logical line; C= + HOME: back to
+;   where this input began
 ;   LOAD"NAME"  the name and drive kept; a SEQ or USR file is read as text
 ;   SAVE        over the file kept (it asks); LOAD alone loads it again
 ;   MERGE"NAME" a PRG's lines put in by number; a text file's appended
@@ -30,7 +31,7 @@
         .include "proginfo.inc"
         .include "screen.inc"
 
-.define CEDIT_VERSION "0.02"
+.define CEDIT_VERSION "0.03"
         .import __OVSCR_LOAD__, __OVFILE_LOAD__, __OVTOOL_LOAD__
 OV_KEEP = MEM_UNDERIO           ; the parts' place, OV_SZ each
 OV_SZ   = 512
@@ -226,6 +227,8 @@ REMLEN: .res 1                  ; the file kept: its name's length,
 REMDEV: .res 1                  ;  drive,
 REMTYPE: .res 1                 ;  type (a text's: S or U)
 REM:    .res NAMEMAX            ;  and name
+INROW:  .res 1                  ; where the input in hand began
+INCOL:  .res 1
 bss_end:
         .assert <omain <> $FF && <ocrnch <> $FF && <oqplop <> $FF && <ogone <> $FF, error, "JMP () at a page's end"
 WORK    = BUF                   ; the name in hand: "S:" NAME ",S,W", at
@@ -298,7 +301,9 @@ main:   lda MFLAG
         beq :+
         jmp mstep
 :       lda DFLTN               ; (the keyboard's)
-        bne @old
+        beq :+
+        jmp (omain)
+:       jsr mark                ; where this input begins
 @ml:    lda NDX                 ; wait, the cursor blinking
         sta BLNSW
         sta AUTODN
@@ -334,15 +339,24 @@ main:   lda MFLAG
         bcs @c
         sbc #$88                ; (C clear: $89)
         jmp page
-@c:     cmp #$9D                ; C= + CRSR RIGHT (the C= table's $9D)
+@c:     cmp #$93                ; C= + HOME (the C= table's CLR)
+        beq @home
+        cmp #$9D                ; C= + CRSR RIGHT (the C= table's $9D)
         beq lnend
         cmp #$91                ; C= + CRSR DOWN ($91): the bottom row
         bne @k
-        ldx #24
+@bot:   ldx #24
         ldy #0
-        clc
+@plot:  clc
         jmp PLOT
-@k:     ldx TBLX
+@home:  ldx INROW               ; (off the screen: the bottom row)
+        ldy INCOL
+        cpx #25
+        bcc @plot
+        bcs @bot
+@k:     cmp #$93
+        beq clr
+        ldx TBLX
         ldy #0
         cmp #$91                ; CRSR UP on the top row
         beq @up
@@ -354,11 +368,30 @@ main:   lda MFLAG
         cpx ROW
         bne @prt
         jmp scroll
-@prt:   jmp CHROUT
+@prt:   jmp chr
 @ret:   lda #0                  ; the line read from its start
         sta PNTR
 @pass:  cli
-@old:   jmp (omain)
+        jmp (omain)
+
+; mark: the input begins at the cursor (clr: after CLR, at the top)
+clr:    jsr CHROUT
+mark:   ldx TBLX
+        stx INROW
+        ldx PNTR
+        stx INCOL
+        rts
+; chr: CHROUT; INROW follows the screen when it scrolls (the KERNAL counts
+; LXSP down a row then, and halves it at each new line: so from 0). A, X
+; lost
+chr:    ldx #0
+        stx LXSP
+        jsr CHROUT
+        clc
+        lda LXSP
+        adc INROW
+        sta INROW
+        rts
 
 ; lnend: the cursor after the last non-blank of its logical line (its
 ; last column if full)
@@ -391,7 +424,7 @@ prline: ldy #2
         jsr LINPRT
         ldy #3                  ; (QTSW 0 here; CHROUT turns it at a quote)
         lda #' '
-@p1:    jsr CHROUT
+@p1:    jsr chr
 @p2:    iny
         lda (P),y
         beq @end
@@ -416,7 +449,7 @@ prline: ldy #2
         lda RESLST,y
         pha
         and #$7F
-        jsr CHROUT
+        jsr chr
         pla
         bpl @k3
         ldy SX
@@ -686,7 +719,8 @@ scroll: ldx #OV_SCR
         jmp o_scroll
 page:   ldx #OV_SCR             ; (A: C= + F's number)
         jsr ovl
-        jmp edpage
+        jsr edpage
+        jmp mark                ; (the input's old place is gone)
 tload:  ldx #OV_FILE
         jsr ovl
         jmp o_tload
@@ -984,7 +1018,7 @@ o_scroll: lda PNTR
 @bk:    dex                     ; up from the bottom
         bpl @s1
 @s0:    lda TYP                 ; none: the key as it is
-        jmp CHROUT
+        jmp chr
 @s2:    lda ROW
         beq @s3
         inc NUM                 ; after it: NUM + 1 or more
@@ -1004,7 +1038,7 @@ o_scroll: lda PNTR
         bne @pr
 @dn:    bcs @s0
         lda #13
-        jsr CHROUT
+        jsr chr
         lda #0
 @pr:    sta AUTODN
         ldx TBLX
@@ -1012,7 +1046,13 @@ o_scroll: lda PNTR
         clc
         jsr PLOT
         jsr prline
-        ldx ROW                 ; the cursor to the row it was on
+        ldx ROW
+        bne :+
+        sec                     ; the input's row came down with the rest,
+        lda INROW               ;  by one or two rows
+        adc TBLX
+        sta INROW
+:                               ; the cursor to the row it was on
         ldy COL
         clc
         jmp PLOT

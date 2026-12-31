@@ -229,7 +229,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 148 | Memory the shell keeps | Where, What | 4 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 149 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 150 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
-| 151 | CLI | CLI's own, more than imon's, What | 13 | [CLI](CLI.md#cli) |
+| 151 | CLI | CLI's own, more than imon's, What | 14 | [CLI](CLI.md#cli) |
 | 152 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 153 | Commands | Command, What | 23 | [CLI](CLI.md#commands) |
 | 154 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
@@ -263,7 +263,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 182 | The format | Offset, What | 6 | [CLIPBOARD](CLIPBOARD.md#the-format) |
 | 183 | The format | Type, What, Its text | 5 | [CLIPBOARD](CLIPBOARD.md#the-format) |
 | 184 | Which programs, in order | #, Program, Copies, Pastes, Cost (beyond clip.inc), Release | 9 | [CLIPBOARD](CLIPBOARD.md#which-programs-in-order) |
-| 185 | Using it | Key or command, What | 12 | [CEDIT](CEDIT.md#using-it) |
+| 185 | Using it | Key or command, What | 13 | [CEDIT](CEDIT.md#using-it) |
 | 186 | Memory and hooks | Where, What | 6 | [CEDIT](CEDIT.md#memory-and-hooks) |
 | 187 | What there is (bytes, measured) | Part, CEDIT, FORTRAN's (`languages/comp.asm`) | 5 | [EDITORS](EDITORS.md#what-there-is-bytes-measured) |
 | 188 | The plan |  | 3 | [EDITORS](EDITORS.md#the-plan) |

@@ -12,5 +12,5 @@
 ; The source is BOOT's (cmds/boot.s), without the reset.
 ; ===========================================================================
 MOUNT = 1
-.define MOUNT_VERSION "0.01"
+.define MOUNT_VERSION "0.02"
         .include "../cmds/boot.s"

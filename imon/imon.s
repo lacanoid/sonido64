@@ -615,7 +615,7 @@ cmd_drive:
         jsr as_cd               ; CD NAME: (a short name): done there
         bcs :+
         rts
-:
+:       jsr as_cmd              ; DELETE GAM:OLD: the line as the drive takes it
 .endif
         jsr rest_name           ; (on into open15)
 

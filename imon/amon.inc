@@ -605,7 +605,10 @@ as_rest:
         beq @s1
         cmp #':'
         bne :+
-@s1:    lda #'*'
+@s1:    lsr as_f                ; (as_cmd: a folder's whole contents? never)
+        bcc @s2
+        jmp as_bad
+@s2:    lda #'*'
         jsr put
 :       sty as_e
         lda drive
@@ -646,6 +649,139 @@ as_rest:
         clc
         rts
 
+; as_cmd: Y at a drive command S:, R:, MD:, RD: (DELETE, RENAME, MAKEDIR)
+; whose name has a path, a short name's or its own: the line as drives take
+; it, "S:GAM:OLD" "S//RUN64/APPS/GAMES/:OLD", on the short name's drive
+; (as_rest). R:NEW=OLD: the path before both; NEW may say the same place
+; again (RENAME GAM:A GAM:B), no other. A place without a name (DELETE
+; GAM:) is refused. Any other line: as it was. Y at the command after
+as_cmd: lda line,y
+        ldx #as_cn
+:       cmp as_cl-1,x
+        beq @is
+        dex
+        bne :-
+        rts
+@is:    jsr unquote
+        sty as_b
+@l:     lda line,y              ; letters, then ":"
+        iny
+        cmp #':'
+        beq @p
+        cmp #'A'
+        bcs @l
+@q:     ldy as_b
+        rts
+@bad:   jmp as_bad
+@p:     sty as_p
+        sty as_o
+        sty as_x
+@e:     lda line,y              ; "NEW=": OLD after it
+        beq @w
+        iny
+        cmp #'='
+        bne @e
+        sty as_o
+@w:     ldy as_p                ; NEW's own place, to as_x
+@w1:    cpy as_o
+        bcs @w2
+        lda line,y
+        iny
+        jsr as_sep
+        bne @w1
+        sty as_x
+        beq @w1
+@w2:    ldx as_p                ; none: nothing to compare or take out
+        cpx as_x
+        beq @go
+        ldy as_o                ; the same as OLD's?
+:       lda line,x
+        cmp line,y
+        bne @bad
+        iny
+        inx
+        cpx as_x
+        bne :-
+:       lda line,y              ; (and no folder more in OLD's)
+        beq :+
+        iny
+        jsr as_sep
+        bne :-
+        beq @bad
+:       ldy as_p                ; taken out
+:       lda line,x
+        sta line,y
+        beq :+
+        inx
+        iny
+        bne :-
+:       lda as_o
+        clc
+        adc as_p
+        sec
+        sbc as_x
+        sta as_o
+@go:    lda #1
+        sta as_f
+        ldy as_o
+        jsr as_rest
+        lsr as_f
+        ldy as_o                ; a path: to its ":"
+        lda line,y
+        cmp #'/'
+        bne @q2
+:       iny
+        lda line,y
+        beq @q2
+        cmp #':'
+        bne :-
+        iny
+        sty as_x
+        ldx #0
+        ldy as_b                ; the command, without its ":"
+        lda as_p
+        sbc #1                  ; (C set)
+        jsr as_cp
+        ldy as_o
+        cpy as_p
+        beq :+
+        lda as_x                ; the path before NEW too
+        jsr as_cp
+        ldy as_p
+        lda as_o
+        jsr as_cp
+:       lda #0
+        sta sv
+        jsr put_rest            ; (from as_o)
+        cpx #LINE_MAX
+        bcs as_bad              ; (never a part of a name)
+        jmp to_line
+@q2:    ldy as_b
+        rts
+; as_bad: ?FILE NAME, and the next line
+as_bad: lda #0
+        sta as_f
+        lda #<txt_noname
+        ldy #>txt_noname
+        jsr puts
+        jmp loop
+as_cl:  .byte "SRM"
+as_cn   = * - as_cl
+
+; as_sep: Z set: A is ":" or "/"
+as_sep: cmp #':'
+        beq :+
+        cmp #'/'
+:       rts
+; as_cp: the line from Y to before A, to exp
+as_cp:  sta as_e
+:       cpy as_e
+        bcs :+
+        lda line,y
+        jsr put
+        iny
+        bne :-
+:       rts
 ; as_cd: CD, the drive command "CD:NAME/NAME": into the folder, a step at a
 ; time (CD//, CD:FOLDER, CD and the left arrow for "..": every drive with
 ; folders takes these), quiet but for an error, then the drive's status. A
@@ -1239,6 +1375,11 @@ nlen:   .res 1
 as_drv: .res 1                  ; as_rest: the drive to go back to (0: none)
 quiet:  .res 1                  ; bit 7: open15 shows errors only
 as_e:   .res 1
+as_f:   .res 1                  ; (as_cmd: 1: NAME: alone is an error)
+as_b:   .res 1                  ; (as_cmd: the command, the name, OLD, a
+as_p:   .res 1                  ;  path's end)
+as_o:   .res 1
+as_x:   .res 1
 cerr:   .res 1                  ; a command's error ("?", the drive's 20-69)
 cfirst: .res 1                  ; (open15: its first character)
 pn:     .res CW_N               ; (as_cd: where it started)

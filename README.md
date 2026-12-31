@@ -121,6 +121,23 @@ In VICE: Settings, Control port 1: Mouse (1351), then grab the mouse (Alt+Q / Cm
 
 The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
+### 0.87 (in progress)
+
+**The system**
+
+- One piece for short names
+
+**Bench, CLI and DESK**
+
+- CLI 0.27: `DELETE GAM:OLD`, `RENAME GAM:OLD NEW`, `MAKEDIR GAM:MINE`
+- CLI: `ENDSHELL` is gone
+
+**Commands and tools**
+
+- CEDIT 0.03: C= + HOME goes back to what you were typing
+- txed64 0.46: short names
+- The README on the disk
+
 ### 0.86 (2026-12-31)
 
 **The system**
@@ -443,70 +460,3 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - UILAB is on the CLI disk now
 - `make clean` keeps `build/results`
 - TO TEST: FORTH's, ALJABR's and XBASE's items are on the languages disk's list, where the programs are, no longer on the main disk's
-
-### 0.84 (2026-12-25)
-
-**The system**
-
-- More programs start from the REU
-- One SID search for every program
-
-**Bench, CLI and DESK**
-
-- The file chooser says DRIVE once
-- Bench 0.82 boots whole disks
-- Bench opens once after a program
-- Bench 0.82, RUN64's core dump asked
-
-**Installing and starting**
-
-- INSTALLER's look
-- `make u64` builds again
-- INSTALLER 0.01: run64 in a folder of a big drive
-- KICK64 0.07 finds run64 on a big drive
-
-**Sound programs**
-
-- ORGEL's SLIDE
-- ORGEL's other keyboards
-- ORGEL's step sequencer
-- ORGEL 0.01: the C64 as a live instrument
-- ORGEL designed
-- MIDIPLAY 0.35: PLAY as in DEEPNOTE, REWIND, full-screen GFX, sounds beside the tracks
-- The MIDI disk: HOMEMADE gone, DEEPNOTE on it
-- KLANG 0.32: the mouse wheel
-- KLANG 0.31: every voice plays
-- KLANG 0.31: the piano redrawn
-
-**Lessons**
-
-- CARDS 0.01, music lessons
-- The lessons' shell is CARDS, its stacks `.CRD`; ORGEL settled
-- LESSONS redesigned as a game of card stacks
-- LESSONS designed
-
-**Languages**
-
-- DIR in the languages shows the language's own files
-- APL 0.22: symbols lined up with the C64's own
-- ALJABR64 starts on a worksheet
-- ALJABR64 0.03
-- ALJABR64 0.02, step 2
-- ALJABR64 0.01, step 1
-- FORTH 0.06 (C64 and C128): CAVE, a bigger demo
-- FORTH 0.05: (docs/FORTH.md): MAKE leaves out the parts of the runtime a program does not use (HELLO 2004 bytes, 8 blocks)
-
-**Commands and tools**
-
-- DISK UTILITY 0.02
-- BOOT, a command
-- PATCH64 0.01: (docs/PATCH64.md
-- PATCH64 designed
-
-**Demos**
-
-- DEEPNOTE 0.12: to the score
-
-**Disks, building and documentation**
-
-- GUI guideline

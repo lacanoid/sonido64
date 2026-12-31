@@ -1,40 +1,31 @@
-Minibench disk
-==============
+run64
+=====
 
-This disk holds the programs of the
-run64 project, and some files to
-try them with:
+A small system for the Commodore 64:
+programs for music and sound, tools,
+games, and languages on disks of
+their own.
 
-BENCH      Minibench, the shell
-MB64     Minibench in the ROM font
-KLING     the SID sound effect editor
-IMON      a small command-line shell
-CHOOSE    choose a file, print its path
-HELLO     prints its arguments (BASIC)
-OOPS      ends with an error (BASIC)
+To begin
+--------
+On a disk: LOAD"*",8 and RUN.
+In a folder of a big drive:
+LOAD"RUN64",10 and RUN.
+Bench comes up, a list of files:
+RETURN or a double click opens one.
+In Bench: D the desk with icons,
+C the command line (HELP: its pages).
 
-GAME.SN64      a KLING table: 23
-               effects for a game
-PRELUDE.MID    J. S. Bach: the Prelude
-               in C, BWV 846 (MIDI)
-INVENT4.MID    Invention 4, BWV 775
-               (Mutopia)
-KUNST13R.MID   Art of Fugue: Contra-
-               punctus 13 rectus
-KUNST13I.MID   ... and inversus
-               (both on the 1581 disk
-               only)
-README.TXT     this text: a user file
-               (USR) for the editor
+To try
+------
+KLING      sound effects
+ORGEL      play the keyboard
+HARMONIX   a synthesizer
+MIDIPLAY   plays .MID files
+DRUM       a drum machine
+BALLS      blow up a balloon
 
-KLING loads GAME with L: it adds
-the .SN64 itself.
-
-The manual is in MANUAL.TXT and the
-other .TXT files. This file is here
-to try the editor, TXED64, on: lower
-and upper case, punctuation (!?.,;:),
-digits 0123456789, and lines of many
-lengths.
+README.TXT is a text (USR): it can be
+changed in the editor, TXED64.
 
 github.com/lacanoid/sonido64

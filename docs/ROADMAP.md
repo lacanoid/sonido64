@@ -6,7 +6,15 @@ What is being worked on and what comes next. Open questions: [UNSETTLED.md](UNSE
 
 ## The programs
 
-**0.86: every program improved** (**done**, released 2026-12-31, tested on the U64). Each release improves something in every program. Next, 0.87: to be chosen from [PROPOSALS.md](PROPOSALS.md).
+**0.86: every program improved** (**done**, released 2026-12-31, tested on the U64). Each release improves something in every program.
+
+**0.87, in work** (the user, 2026-12-31). Its three subjects:
+
+- **The sound engine made anew**: one engine for the sound programs, instead of the several below. Another agent (KINO64's) is working on it; its result decides [PROPOSALS.md, 10](PROPOSALS.md#10-sound), and with it the tracker.
+- **The editor**: one for BASIC and the languages ([EDITORS.md](EDITORS.md)). First piece: C= + HOME, built in CEDIT. To decide: [PROPOSALS.md, 1](PROPOSALS.md#1-the-editor-shared-as-source-not-resident).
+- **Short names everywhere** ([PLACES.md](PLACES.md)): DELETE, RENAME, MAKEDIR and txed64 built; left: the chooser, Bench.
+
+The rest: from [PROPOSALS.md](PROPOSALS.md).
 
 **Sound drivers: to reconsider** (**open**, 2026-12-19). There are several: KLING's effect driver (`apps/kling/sound.s`, also xdos64's small build, Bench's sounds), KLANG's and MIDIPLAY's instrument engine (`common/instr.inc`, every SID), the languages' SOUND, NOTE and PLAY (`languages/rt.asm`, the first SID), and programs' own (DEEPNOTE, BALLS, ALARM CLOCK, KEYCAPS, PUZZLE), each finding SIDs, sharing voices and silencing them its own way. To think through: one driver in xdos64 for all (effects and instruments, voices lent between them, every SID), MML on top of it, what a plain C64 keeps.
 
@@ -25,9 +33,9 @@ Built programs, with what comes next (versions as of release 0.86):
 | **xdos64**, the core | done, 0.32 ([XDOS.md](XDOS.md)); builds XDOS64, XDOS64O (older firmware), XDOS64S (a plain C64) ([Builds](XDOS.md#builds)) | slimming the nucleus; typeahead ([SHELL.md](SHELL.md)) |
 | **Minibench** | done, 0.84 ([MINIBENCH.md](MINIBENCH.md)) | fewer builds |
 | **imon** | done, 0.19 ([CLI.md](CLI.md#imon)) | kmon64's `K` (typeahead), done better; kept in the REU as Minibench is |
-| **CLI** | done, 0.26 ([COMMANDS.md](COMMANDS.md#a-bigger-shell-cli)) | the requirement checks; assigns in `$` |
+| **CLI** | done, 0.27 ([COMMANDS.md](COMMANDS.md#a-bigger-shell-cli)) | the requirement checks; assigns in `$` |
 | **KLING** | done, 0.59 ([SPEC.md](SPEC.md)) | the C= + key commands of GUI.md; help on screen; shaping the abstract sounds (`UI.SN64`) |
-| **txed64** | partly, 0.45 ([EDITOR.md](EDITOR.md)) | selections, cut and paste, undo, find, RENUMBER; the resident build |
+| **txed64** | partly, 0.46 ([EDITOR.md](EDITOR.md)) | selections, cut and paste, undo, find, RENUMBER; the resident build |
 | **CHOOSE** | done, 0.32 ([GUI.md](GUI.md#choosing-a-file)) | more callers through the swap (txed64's OPEN, MIDIPLAY's, KLANG's), dropping their own choosers |
 | **ALARM CLOCK** | done, 0.34 ([CLI.md](CLI.md#commands)) | idea: the alarm kept running in the background |
 | **RASTER** | done, 0.07 ([RASTER.md](RASTER.md)) | a stable raster (to the cycle); other programs' raster effects |
@@ -45,7 +53,7 @@ Built programs, with what comes next (versions as of release 0.86):
 | **READ** | done, 0.14 ([READ.md](READ.md)) | txed64 taking a line number, so EDIT opens at the row read; texts longer than memory |
 | **DISK UTILITY** | partly, 0.05 ([DISKUTIL.md](DISKUTIL.md#built-diskutil-002)): the directory window, UNDO, VALIDATE, PROFILE, BOOTBLOCK | DISK COPY; the partitions and MOUNT, and the RAM disk, with the file API |
 | **SCREEN**, the console driver | done, 0.08 ([CONSOLE.md](CONSOLE.md)) | Bench on it; plain SCREEN as MOUSE; FBLINE in the other programs; bitmap with FULL |
-| **PIP**, **DUP** | done, 0.09, 0.08 ([PIP.md](PIP.md), [DUP.md](DUP.md)) | PIP: REL files, real directories' paths, CP/M's and RT-11's devices ([PIP.md](PIP.md#beside-cpm-and-rt-11)); DUP: EDIT, the disk copy, Bench's MOVE into a fake folder (by DUP, run as Bench runs PREFS) |
+| **PIP**, **DUP** | done, 0.10, 0.08 ([PIP.md](PIP.md), [DUP.md](DUP.md)) | PIP: REL files, real directories' paths, CP/M's and RT-11's devices ([PIP.md](PIP.md#beside-cpm-and-rt-11)); DUP: EDIT, the disk copy, Bench's MOVE into a fake folder (by DUP, run as Bench runs PREFS) |
 | the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE, CBASIC, SNOBOL, PROLOG, MASM64 | done ([LANGUAGES.md](LANGUAGES.md)); ALJABR64 0.05 (steps 1-3, the worksheet and `integrate` of step 4), PROLOG 0.01 (step 1) | PROLOG: steps 2 to 4 ([PROLOG.md](PROLOG.md)); XBASE: INDEX ([XBASE.md](XBASE.md#as-built-001)); ALJABR64: 2D (step 4), plots and the C128 (step 5) ([ALJABR64.md](ALJABR64.md)); FORTH ([FORTH.md](FORTH.md)) |
 | **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | step 1 built, CARDS 0.03 ([CARDS.md](CARDS.md)): the shell, PIANO, STAFF, practice cards, the phrase player, points, stars and `CARDS.SAV`, the lessons page; all 40 lessons, the course complete ([CURRICULUM.md](CURRICULUM.md)) | step 2: the bitmap band, pictures; step 3: several players ([LESSONS.md](LESSONS.md#in-order)) |
 | **INSTALLER**, run64 in a folder of a big drive | Easy install and the update by differences built, 0.03, and home ([INSTALL.md](INSTALL.md#home-as-built-084)) | Custom install |

@@ -114,13 +114,15 @@ Cost, estimated: 250-350 bytes each. CHOOSE has about 2.5 KB left below its limi
 - **A folder after a short name** (0.86, in the core): `LOAD "SYS:HELP/PIP.MD"` in a language, `BOOT APP:GAMES/BALLS`.
 - **CLI's own commands and PIP** (0.86): `CD DEM:`, `DIR MUS:BACH/`, `TYPE SYS:README.TXT`, `COPY MUS:TOUR.MID GAM:`. Of a name with several places the first is meant. `CD` goes there a folder at a time, and that drive is then the current one.
 - **CLI**, for running a program: `GAM:BALLS`, `ACC:PREFS.R64`. CLI, Bench and DESK also look through `C:`, `ACC:`, `APP:` for a bare name.
+- **CLI's DELETE, RENAME, MAKEDIR; txed64** (0.87): `DELETE GAM:OLD`, `RENAME GAM:OLD NEW`, `TXED64 DOC:NOTES`. A place alone is refused where it would mean everything in it.
+- **One piece asks the core for all of them**: `common/asname.inc` (0.87).
 - **The languages** with files through run64's file calls: FORTRAN's and COBOL's LOAD and SAVE.
-- **Not yet**: CLI's listing (`$MUS:`), PIP, the file chooser, Bench. That is the next step below; until then a place is a rule for where files are, more than a word to type.
+- **Not yet**: the file chooser, Bench.
 
 ## Order
 
 1. **Built, 0.86**: the names above, their folders, the search for programs in `C:`, `ACC:`, `APP:`, then home ([INSTALL.md](INSTALL.md#programs-in-folders)).
-2. `$MUS:` in CLI and names in PIP.
+2. **Built, 0.86 and 0.87**: names in CLI's commands, PIP, txed64.
 3. **Built, 0.86**: the file `ASSIGNS`, read at the start ([above](#assigns-set-at-start)).
 4. `ETC:`: one shared routine for "there, else in home"; then the programs of the table, one by one.
 5. The bookmarks above, in the chooser first, then in Bench.

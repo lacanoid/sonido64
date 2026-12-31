@@ -32,8 +32,9 @@ ULT_XDOS = 0                    ; (the library built in: CLI alone has none)
 ULT_OLDFW = 0
 ULT_LOWDRV = 1
         .include "ultapi.inc"
+        .include "asname.inc"
 
-.define BOOT_VERSION "0.03"
+.define BOOT_VERSION "0.04"
 .ifdef MOUNT                    ; (cmds/mount.s: this source, no reset)
 .define ARGS_TEMPLATE "NAME,/A,/B,/D/N"
 ULT_WANT = 1
@@ -609,27 +610,9 @@ number: sty ln
 ; the drive takes it, drive its drive; else as it was
 assign: lda nl
         beq @r
-        lda XSIG                ; the core's stub there?
-        cmp #'X'
-        bne @r
-        lda XSIG+1
-        cmp #'U'
-        bne @r
-        lda nl
         ldx #<nm
         ldy #>nm
-        jsr SETNAM
-        lda #1
-        ldx drive
-        ldy #0
-        jsr SETLFS
-        lda #FAS_NTH            ; (the first place)
-        ldx #0
-        xcall "f_assign"
-        bcs @r
-        lda FNADR+1
-        cmp #>AS_BUF
-        bne @r
+        as_ask drive, #0, @r
         lda FNLEN
         cmp #NAMEW-5+1
         bcs @r

@@ -3710,13 +3710,8 @@ parse_args:
 open_name:
         pha
         ldx #0
-:       cpx flen
-        bcs :+
-        lda fname,x
-        sta nbuf,x
-        inx
-        bne :-
-:       lda ftype
+        jsr place
+        lda ftype
         beq :+
         lda #','
         sta nbuf,x
@@ -4294,7 +4289,7 @@ load_file:
         bcc :+
         rts
 :       lda #2                  ; (0.81) read through the file API,
-        ldx dev                 ;  256 bytes a call (common/fbuf.inc)
+        ldx odev                ;  256 bytes a call (common/fbuf.inc)
         jsr fb_init
         lda #0
         sta STATUS              ; (the drive's answer left its EOI)
@@ -4536,20 +4531,17 @@ save_file:
         beq :+
         lda #'U'
 :       sta ftype
-        ldx #0                  ; "S:NAME"
-        lda #'S'
-        sta nbuf
+        ldx #1                  ; "S//PATH/:NAME", else "S:NAME"
+        jsr place
+        lda nbuf+1
+        cmp #'/'
+        beq :+
+        ldx #2
+        jsr place
         lda #':'
         sta nbuf+1
-        ldx #0
-:       cpx flen
-        bcs :+
-        lda fname,x
-        sta nbuf+2,x
-        inx
-        bne :-
-:       inx
-        inx
+:       lda #'S'
+        sta nbuf
         stx nlen
         jsr dos_cmd
         lda #'W'
@@ -4560,7 +4552,7 @@ save_file:
         rts
 :
         lda #2                  ; (0.81) written through the file API,
-        ldx dev                 ;  256 bytes a call (common/fbuf.inc)
+        ldx odev                ;  256 bytes a call (common/fbuf.inc)
         jsr fb_init
         lda TXTTAB
         sta p
@@ -4677,7 +4669,7 @@ fopen:  sta tmp
         lda #0
         jsr SETNAM
         lda #15
-        ldx dev
+        ldx odev
         ldy #15
         jsr SETLFS
         jsr OPEN
@@ -4687,7 +4679,7 @@ fopen:  sta tmp
         ldy #>nbuf
         jsr SETNAM
         lda tmp
-        ldx dev
+        ldx odev
         ldy #2
         jsr SETLFS
         jsr OPEN
@@ -4717,7 +4709,7 @@ dos_cmd:
         ldy #>nbuf
         jsr SETNAM
         lda #15
-        ldx dev
+        ldx odev
         ldy #15
         jsr SETLFS
         jsr OPEN
@@ -4897,6 +4889,47 @@ FC_DIR  = 1
         .include "fcall.inc"
 FB_BUF  = $CB00
         .include "fbuf.inc"
+        .include "asname.inc"
+; place: the file's name (fname, flen) to nbuf from X on as its drive takes
+; it, that drive in odev: a short name's place (GAM:NAME, common/asname.inc),
+; else as it is, on dev. X its end. A place alone (GAM:) is left as it is:
+; the drive says no
+place:  stx pl_x
+        ldy flen
+        beq @as
+        lda fname-1,y
+        cmp #':'
+        beq @as
+        cmp #'/'
+        beq @as
+        tya
+        ldx #<fname
+        ldy #>fname
+        as_ask dev, #0, @as
+        lda FNLEN
+        ldx FA
+        jmp @cp
+@as:    lda #<fname
+        sta FNADR
+        lda #>fname
+        sta FNADR+1
+        lda flen
+        ldx dev
+@cp:    stx odev
+        sta pl_n
+        ldx pl_x
+        ldy #0
+:       cpy pl_n
+        bcs :+
+        lda (FNADR),y
+        sta nbuf,x
+        inx
+        iny
+        bne :-
+:       rts
+pl_x:   .byte 0
+pl_n:   .byte 0
+odev:   .byte 0                 ; the drive of the name in nbuf
         .assert __FCODE_RUN__ + __FCODE_SIZE__ <= FB_BUF, lderror, "FCODE runs into FB_BUF"
 
 GLYPHS_FONT = 1                 ; (the chooser's: the ROM's upper case set)
@@ -5026,7 +5059,7 @@ nmode:   .res 1
 flen:    .res 1
 ftype:   .res 1
 nlen = le_len                   ; (lineed.inc)
-nbuf:    .res NAME_MAX+8
+nbuf:    .res 72                ; (a path of 63, "S", ",U,W")
 
 ; At $C000 (EDITOR, docs/SYS.md: free RAM BASIC does not use). Not in the
 ; tape buffer: the shells' launcher is there when xdos64 is not loaded,

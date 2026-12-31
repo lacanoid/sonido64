@@ -709,6 +709,8 @@ D6510   = $00                   ; the CPU port's directions ($2F after IOINIT)
 R6510   = $01                   ; the CPU port: ROMs in or out
 STACK   = $0100                 ; (our name) the stack's page, $0100-$01FF
 RVS     = $C7                   ; reverse on when not 0
+LXSP    = $C9                   ; the KERNAL's input: the row it began on (halved at
+                                ; each new line, down by 1 at a scroll), its column
 LSTX    = $C5                   ; the key the last scan found ($40: none), for key repeat
 SFDX    = $CB                   ; the key found by the scan ($40: none)
 PNT     = $D1                   ; the cursor's (logical) line on the screen (2 bytes)

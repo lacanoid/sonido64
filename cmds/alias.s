@@ -28,13 +28,13 @@
 HM_NOCODE = 1                   ; (home's names; the paths made here)
         .include "home.inc"
 
-.define ALIAS_VERSION "0.01"
+.define ALIAS_VERSION "0.02"
 
 KEY_RETURN = $0D
 TOK_REM = $8F                   ; a resource line: REMX and a space
 RES_AT  = $A000                 ; the address the file says (tools/lines.py)
 SET     = $3000                 ; CLI.APP (after BSS)
-SET_MAX = $4000 - $3100 - 2     ; what CLI has room for (INFO_BUF, BAT_BUF)
+SET_MAX = $4000 - $3200 - 2     ; what CLI has room for (INFO_BUF, BAT_BUF)
 FBUF    = $5000                 ; the other file
 NM_MAX  = 16                    ; a name
 TX_MAX  = 200                   ; a line's text

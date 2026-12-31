@@ -237,6 +237,8 @@ FNADR   = $BB                   ; the file name's address (2 bytes, SETNAM)
 TAPE1   = $B2                   ; the tape buffer's address (2 bytes; tape only)
 NDX     = $C6                   ; keys in the buffer
 RVS     = $C7                   ; reverse on when not 0
+LXSP    = $C9                   ; the KERNAL's input: the row it began on (halved at
+                                ; each new line, down by 1 at a scroll), its column
 LSTX    = $C5                   ; the key the last scan found ($40: none), for key repeat
 SFDX    = $CB                   ; the key found by the scan ($40: none)
 PNT     = $D1                   ; the cursor's (logical) line on the screen (2 bytes)

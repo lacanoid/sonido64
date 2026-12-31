@@ -84,6 +84,10 @@ CLI = [
     ('RENAME "TWO WORDS" NOTE', '00, OK'), ('REN NOTE NOTE3', '00, OK'), ('REN NOTE3 NOTE', '00, OK'),
     ('DELETE "MY JUNK"', '01'), ('DELETE NOPE', 'FILES SCRATCHED,00'),
     ('C', '?WHICH ONE'), ('STATUS', '00, OK'),
+    ('RENAME Q:NOTE NOTE2', '00, OK'), ('RENAME Q:NOTE2 Q:NOTE', '00, OK'),   # NAME:, no assigns here
+    ('RENAME Q:NOTE 9:NOTE', '?FILE NAME'), ('RENAME "Q:NOTE" "TWO WORDS"', '00, OK'), ('REN "Q:TWO WORDS" NOTE', '00, OK'),
+    ('DELETE Q:', '?FILE NAME'), ('DELETE Q:NOPE', 'FILES SCRATCHED,00'), ('@S:Q:NOPE', 'FILES SCRATCHED,00'), ('MAKEDIR Q:', '?FILE NAME'),
+    ('ENDSHELL', 'NOT LOADED'),
     ('ECHO ?', 'NO TEMPLATE'), ('ECHO "?"', '<ECHO! "?">'), ('ECHO ? A', '<ECHO! ? A>'), ('NOPE ?', '62'),
     ('!', '62'),                                 # the one before, again
     ('ECHO 1 ; ECHO 2 ; ECHO/F', '<ECHO! 1>'), ('ECHO "A ; B" ; ECHO 2', '<ECHO! "A ; B">'),

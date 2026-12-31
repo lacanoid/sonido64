@@ -18,6 +18,8 @@
 ; launcher), fd_sht its byte. FD_XDHERE = 1: fd_xd here
 ; ===========================================================================
 
+        .include "asname.inc"
+
 ; fd_at: BUF, k_len, COUNT, k_dev for the name in the place X (0 C:,
 ; 1 ACC:, 2 APP:, 3 SYSTEM, 4 home), the place's fd_pl'th; carry set: no such place, or no
 ; room for its path (fd_pl 0 again). Not there: INC fd_pl, the same X
@@ -128,20 +130,7 @@ fd_sl:   .byte 0
 
 ; fd_as: A, X/Y a name NAME:REST: with an assign NAME:, in BUF as its
 ; drive takes it, k_dev the drive, the arguments after it; else carry set
-fd_as:  jsr SETNAM
-        jsr fd_xd
-        bne fd_ns
-        lda #1                  ; (channel 15's names are left alone)
-        ldx FD_LDEV
-        ldy #0
-        jsr SETLFS
-        lda #FAS_NTH
-        ldx fd_pl
-        xcall "f_assign"
-        bcs fd_ns
-        lda FNADR+1             ; (as it was: not an assign's form)
-        cmp #>AS_BUF
-        bne fd_ns
+fd_as:  as_ask FD_LDEV, fd_pl, fd_ns, fd_xd
         lda FA
         sta k_dev
         ldy #0

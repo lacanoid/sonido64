@@ -1,8 +1,25 @@
 # Changelog
 
-The last three releases. **Older ones, 0.83 and before: [CHANGELOG-OLD.md](CHANGELOG-OLD.md).**
+The last three releases. **Older ones, 0.84 and before: [CHANGELOG-OLD.md](CHANGELOG-OLD.md).**
 
 By release, newest first; within a release by component (`### The system`, `### Languages` ...), the newest first for each program there. The README shows the last three as headlines, written from here by `make docindex` (`tools/changelog.py`).
+
+## 0.87 (in progress)
+
+### The system
+
+- **One piece for short names** (`common/asname.inc`): CLI, PIP, BOOT, txed64 and the search for programs ask xdos64 in the same way ([docs/PLACES.md](PLACES.md#who-knows-the-short-names-today)).
+
+### Bench, CLI and DESK
+
+- **CLI 0.27: `DELETE GAM:OLD`, `RENAME GAM:OLD NEW`, `MAKEDIR GAM:MINE`** (the user): short names in the commands that change files, and in `@S:`, `@R:`, `@MD:`, `@RD:`. The new name of RENAME stays in the same folder. A place alone, `DELETE GAM:`, is refused (`?FILE NAME`): it would have meant everything in it.
+- **CLI: `ENDSHELL` is gone** (the user); `ENDCLI` or `X` leaves.
+
+### Commands and tools
+
+- **CEDIT 0.03: C= + HOME goes back to what you were typing** (the user): the cursor returns to where this input began, after a HOME by mistake or a walk about the screen, also when the screen has scrolled ([docs/CEDIT.md](CEDIT.md)). It cleared the screen before.
+- **txed64 0.46: short names** in the name asked for and on the command line: `TXED64 DOC:NOTES`, save as `DOC:PLAN`; also a name with a path, `//TEXTS/:PLAN`, over an old file.
+- **The README on the disk** describes run64 as it is now; it still spoke of Minibench's first disk.
 
 ## 0.86 (2026-12-31)
 
@@ -326,73 +343,6 @@ By release, newest first; within a release by component (`### The system`, `### 
 - **UILAB is on the CLI disk now**: HARMONIC needed its room on the main disk.
 - **`make clean` keeps `build/results`**: the reports fetched from the Ultimate are deleted there once here, so `make release` lost them.
 - **TO TEST**: FORTH's, ALJABR's and XBASE's items are on the languages disk's list, where the programs are, no longer on the main disk's.
-
-## 0.84 (2026-12-25)
-
-### The system
-
-- **More programs start from the REU** ([docs/XDOS.md](XDOS.md#programs-loaded-from-the-reu); the user: "can we make choose and midiplay cached in REU"): xdos64's program cache is 32 KB (was 20) with an REU of 256 KB or more, so MIDIPLAY, KLANG, KLING and ORGEL fit; CHOOSE stayed there already.
-- **One SID search for every program** ([docs/SYS.md](SYS.md#finding-the-sids); the user: "now each program (playmidi, klang, deepnote, sysinfo, ...) seems to detect a different number so SIDs"): DEEPNOTE's, shared: up to 8 SIDs, all addresses. MIDIPLAY 0.34, KLANG 0.31, INFO 0.21, SYSINFO 0.12 (each SID listed), KICK64 0.07.
-
-### Bench, CLI and DESK
-
-- **The file chooser says DRIVE once** (the user: "once should be enough"): in the title; below only `8 9 10 11`. CHOOSE 0.30, KLING 0.57, txed64 0.42, CHECKLIST 0.31, and the others that carry it.
-- **Bench 0.82 boots whole disks** ([docs/MINIBENCH.md](MINIBENCH.md); the user: "booting a disk image file should mount the image on drive 8 and reboot the machine, so that it loads the first program"): B on an image; SHIFT+B the disk in drive 8.
-- **Bench opens once after a program** (the user: "check why multiple transitions from a program to bench appear"): MIDIPLAY 0.34 quit twice; RUN64 started from Bench kept the launcher's hook as BASIC's own vector and Bench as its own parent shell.
-- **Bench 0.82, RUN64's core dump asked** (the user, 2026-12-25). The joystick is the cursor keys and RETURN, in the list and the menus: left to the parent directory, right into a folder. Disk images whose long names the Ultimate's IEC drive cuts to 16 characters are known by their size, `.G64` and `.G71` too; a drive that cannot open them says so. A file over 96 blocks is asked first before TXED64 or READ opens it. Bench no longer tells of a program that did not return: xdos64 does at boot, `INFO /C` lists them. RUN64's development build asks `SAVE A CORE DUMP? Y/N`.
-
-### Installing and starting
-
-- **INSTALLER's look** (the user: "copying screen in installer is ugly", "a better job with graphics at the top"): the disk, the arrow and the drive drawn in lines, COPYING centred with room above it, the drive's light blinking while it copies.
-- **`make u64` builds again**: its DISKUTIL (PROBE in it, 37151 bytes) was more than INSTALLER could copy; INSTALLER now copies a file over 31744 bytes in parts (to 63488), its sum still checked ([docs/INSTALL.md](INSTALL.md)).
-- **INSTALLER 0.01: run64 in a folder of a big drive** ([docs/INSTALL.md](INSTALL.md#installer-as-built-002)): copies everything to a folder (`SYS64`) of the Ultimate's drive, a CMD or an sd2iec, each file checked; then `LOAD"BOOT64",10`. Programs find their files there from any folder, and the shell comes back without an REU; `SYS:` is that folder (xdos64 0.30, CLI 0.25, READ 0.12, PREFS 0.15, GETINFO 0.07, UPDATEDB 0.08).
-- **KICK64 0.07 finds run64 on a big drive** ([docs/CARTRIDGE.md](CARTRIDGE.md#installed-on-a-big-drive); the user: "KICK64 should find the installed run64 on a big drive and offer it as a boot option. c64os too, if it finds one."): drives 8-11 are looked at for INSTALLER's `BOOT64` and for C64 OS; the drive's row says so, RETURN boots it, C starts C64 OS when both are there. Not C64 OS on the Ultimate's own IEC drive, where its author says it does not run (tried only with a stand-in file). The drive last booted from is still the default. 55 bytes free in the ROM.
-
-### Sound programs
-
-- **ORGEL's SLIDE** ([docs/ORGEL.md](ORGEL.md#step-4-as-built); the user: "add slide on/off button, like one on synths"): C= + L or its button: each note slides from the one before it, the arpeggiator's and the sequencer's too. In the setups.
-- **ORGEL's other keyboards** ([docs/ORGEL.md](ORGEL.md#step-4-as-built); the user: "start ORGEL step 4"): F1 goes on to BASSES (an accordion's buttons: a bass or a whole chord on one key), JANKO (whole tones, every chord one shape) and HARMONY (three keys side by side are a chord). The screen shows the C64's keys with their notes, lit as they sound; the mouse plays them. Setup 7 is an accordion. A note held by two keys ends with the last. `tools/layouts.py` checks the chords for phantom keys.
-- **ORGEL's step sequencer** ([docs/ORGEL.md](ORGEL.md#step-3-as-built); the user: "Start ORGEL step 3"): the page SEQ: 8 patterns of up to 64 steps, a song of them, C= + P plays, C= + R records your keys (a step a key, or live), a key moves the whole pattern while it plays, SWING; saved with the setups, now `.ORG64` files ("make .org files .org64").
-- **ORGEL 0.01: the C64 as a live instrument** ([docs/ORGEL.md](ORGEL.md#step-1-as-built); the user: "start the orgel, if no more decisions to be made"): PIANO or two MANUALS on every SID found, COUPLE, UNISON, sustain on SHIFT LOCK, about 5 ms from key to sound on average; an arpeggiator (C= + A: six orders, 1-3 octaves, 1/4 to 1/32, C= + H holds) and the chord held named ("start ORGEL step 2."); eight setups, kept in `.ORG` files. 101 blocks on the main disk.
-- **ORGEL designed** ([docs/ORGEL.md](ORGEL.md); the user: "a new ORGEL app for interactive playing - turns your c64 into a live instrument"): every SID found, stereo on the U64, UNISON; keyboards PIANO, MANUALS (two instruments, COUPLE), BASSES (Stradella), JANKO, ISOMORPHIC, with their phantom-key tables; an arpeggiator with HOLD; a 16-step sequencer with live transpose; setups saved.
-- **MIDIPLAY 0.35: PLAY as in DEEPNOTE, REWIND, full-screen GFX, sounds beside the tracks** ([docs/MIDI.md](MIDI.md); the user: "PLAY BUTTON SHOULD WORK WORK LIKE IN DEEPNOTE"; "NEEDS A REWIND BUTTON"; "GFX SHOULD RUN FULL SCREEN"; "TRACKS PAGE COULD HAVE A TWO PANEL MODE"): PLAY is one toggle, a lit STOP while it plays; W or HOME rewinds; the list of sounds is a panel that stays while you go through the tracks.
-- **The MIDI disk: HOMEMADE gone, DEEPNOTE on it** (the user: "get rid of the homemade midis on midi disk"; "ADD DEEPNOTE TO MIDI DISK").
-- **KLANG 0.32: the mouse wheel** scrolls the list (the user: "MOUSE WHEEL SUPPORT WOULD BE NICE").
-- **KLANG 0.31: every voice plays** (the user: "ONLY VOICE 6 SEEMS TO BE USED FOR PLAYING ... NOTHING PLAYS"): since 0.27 its engine served only the last voice each frame; and free voices are now taken from the first SID up.
-- **KLANG 0.31: the piano redrawn** ([docs/KLANG.md](KLANG.md#the-pianos-picture-031); the user: "the black keys don't look and light up quite right. maybe you can use multicolor or extended background color mode and raster splits for this."): each black key over the line between its two white keys, and lit as one piece; the white keys beside it keep their colour. The extended background colour mode, on the piano's rows only.
-
-### Lessons
-
-- **CARDS 0.01, music lessons** ([docs/CARDS.md](CARDS.md)): stacks of cards after HyperCard, with text, buttons and a piano; PITCH has 20 cards and six questions; RHYTHM (the user: "make music lesson #2") 18 and six, with rhythms tapped back on SPACE; SCALES ("then start on music lesson 3") 20 and six, with a piano that can keep to a scale; INTERVALS 20 and six, with a piano that names the interval played; CHORDS 18 and six, with the chord you hold named; ARPEGGIO 15 and five, where the keys you hold roll by themselves; MOTIF 17 and five, where you record a few notes and hear them moved, turned over and backwards; CADENCE 17 and five, four ends for one phrase and for a tune of your own. That is the curriculum's first disk. Stacks are texts, made by `tools/stack.py`. The long plan: [docs/CURRICULUM.md](CURRICULUM.md).
-- **The lessons' shell is CARDS, its stacks `.CRD`; ORGEL settled** (the user: "shell for lessons it can be called CARDS, yes, with .crd ext. ORGEL: shift lock for sustain, accordion basses not split, just basses."). In [docs/GUI.md](GUI.md): "joystick should behave like cursor keys, unless there is a good reason not to."
-- **LESSONS redesigned as a game of card stacks** ([docs/LESSONS.md](LESSONS.md); the user: "notation can be included from the start", "use of chord names, so one can learn them", "make the whole lesson thing work like a game, with saves scores etc... to keep use coming back", "lesson shell arhitecture like mac hypercard ... better than one app per lesson. start with small shell."): one shell, LESSONS.R64, playing `.STK` stacks; objects STAFF (notation in characters), PIANO, CHORD (names whatever is held), GRID, ASK; a NOTES lesson and a KEYS lesson added; stars, points, levels, practice that comes back, challenges, saves for four players.
-- **LESSONS designed** ([docs/LESSONS.md](LESSONS.md); the user: "i would like to make a series of musical lessons in a form of a series fo commodore 64 programs. the lessons would teach musical concepts, theory, with practical examples and interactivity for the user, to try out the things learned.", from their curriculum notes, then "Write LESSONS.md"): eight lesson apps (PITCH, RHYTHM, SCALES, INTERVALS, CHORDS, ARPEGGIO, MOTIF, CADENCE) on one shell (LEARN, TRY and CHECK tabs, KLANG's piano, a before/after toggle), on the shared sound layer; phrases kept as degrees from a root so every check can be moved to another key; four kinds of ear check; four questions for the user.
-
-### Languages
-
-- **DIR in the languages shows the language's own files** (the user: "DIR command in a language should by default show only disk files for that language (ext)"): FORTRAN 0.24, COBOL 0.23, APL 0.22, FORTH 0.05 and their C128 builds; `DIR *` shows every file. Checked "turbo compatible" too: at 48 MHz (simulated) no byte of DIR, LOAD or SAVE moves at speed.
-- **APL 0.22: symbols lined up with the C64's own** (the user: "symbols which are variations of those in ASCII/PETSCII should align with them nicely"): `≠` on the bars of `=`, `×` and `÷` level with `+` and `-`, `≤` `≥` and `~` up a pixel; `⎕` and `⍞` with thin sides.
-- **ALJABR64 starts on a worksheet** (0.03; [docs/ALJABR64.md](ALJABR64.md); the user: "think of a GUI like derive"): a list of numbered expressions, the commands (AUTHOR, SIMPLIFY, EXPAND, FACTOR, SOLVE, DIFF, SUBST) on the highlighted one by key, mouse or joystick, each result appended with how it was made; F3 to the `>` prompt and back on the same history (`#2`, `#2 := ...`, `list`); new, open, save (`.ALJ`, an ordinary program), opened from Bench too; a new example, OPENBOX. 1,973 cells free (3,061 before), 128 entries of history. Its tests, all parts in one run, no longer stop after part 2.
-- **ALJABR64 0.03** ([docs/ALJABR64.md](ALJABR64.md)): `diff`, `solve` and `factor`, square roots exact, demos CALCULUS, SOLVE and FACTOR; more room (3,061 cells); a deep expression no longer reaches KEEP.
-- **ALJABR64 0.02, step 2** ([docs/ALJABR64.md](ALJABR64.md)): like terms collected (`x+x` is `2*x`, `sqrt(12)` is `2*sqrt(3)`); rules, `rule L -> R if C`, with `?a` pattern variables and named sets (`simplify(e,trig)`, `use trig`), `trace on`, `steps(n)`; `use "FILE"` reads `.ALJ` files; a library built in (`expand`, `subst`, `simplify`); demos PASCAL, DERIV, ALGEBRA.
-- **ALJABR64 0.01, step 1** ([docs/ALJABR64.md](ALJABR64.md); the user: "begin work on aljabr"): the symbolic math language's core and its `>` prompt: exact big numbers (to 614 digits) and fractions (`1/3+1/6` is `1/2`, `100!` in full, 0.21 s), symbols, `x := 5`, `f(x) := x*x`, `%` and `%n`, errors with their column, RUN/STOP + RESTORE keeping the definitions; a mark-sweep collector (5504 cells free). On the languages disk with an ALJABR folder (FRACTIONS, FACTORIAL). The core is ready for the worksheet (eval from a buffer, errors back to the caller).
-- **FORTH 0.06 (C64 and C128): CAVE, a bigger demo** ([docs/FORTH.md](FORTH.md); the user: "make a bigger demo for forth."): THE SEA ORGAN, a text adventure of 18 rooms whose player's words are Forth words, the dictionary its parser. On the languages' disk, FORTH folder: RETURN on CAVE.FTH, about two minutes to compile; the C64's FORTH only. New words `FIND` and `REFILL`, for a program's own interpreter loop.
-- **FORTH 0.05** ([docs/FORTH.md](FORTH.md#as-built-step-5-forth-005)): MAKE leaves out the parts of the runtime a program does not use (HELLO 2004 bytes, 8 blocks); `AT-XY? COLOR? INK?`; COLOR on the C128's 80 columns; the demos rewritten as planned (BOX, DICE, JUKEBOX, LIFE, RPN, SORT).
-
-### Commands and tools
-
-- **DISK UTILITY 0.02** ([docs/DISKUTIL.md](DISKUTIL.md#built-diskutil-002); the user: "diskutil doesn't seem to do much or work very well yet. improve it."): a directory window (move or drag, sort, type, lock, rename, folders, scratch), on big drives too; UNDO; VALIDATE; PROFILE, which commands a drive understands (the user: "it would be more handy in diskutil"). Transfers at 1 MHz, both sides of a 1571, progress shown. DUP 0.06 shares its code.
-- **BOOT, a command** ([docs/CLI.md](CLI.md#commands); the user: "create a CLI command boot, which can boot either a .prg file or a disk image", "should basically work the same ways as in bench"): `BOOT NAME` resets the machine and runs the program; `BOOT GAME.D64` puts the image in drive 8 and boots it; `BOOT` boots the disk in drive 8. The stub is Bench's (`common/bootstub.inc`).
-- **PATCH64 0.01** ([docs/PATCH64.md](PATCH64.md); the user: "let's make patch64 first"): BASIC and the KERNAL copied to RAM and changed by `.PATCH` files, checked before anything is written; `/G NAME` makes a patch file of your own changes. With it: COLOURS, PROMPT, DEVICE8 and BANNER ("a simple patch which changes the logon banner to something else"). `HELP PATCH64`. imon 0.17, CLI, Bench, xdos64 and the apps put the ROMs back when started on a patched machine.
-- **PATCH64 designed** ([docs/PATCH64.md](PATCH64.md); the user: "what we would like now is to improve patch64 command"): patch files as REMX lines, the line number the address; genpatch (`/G`); surviving a reset; which ROM areas can be used and which entry points stay. `common/rom.inc` and `sys.inc` grouped by the ROMs' functional units, and a table of them in [docs/ROM.md](ROM.md#by-unit).
-
-### Demos
-
-- **DEEPNOTE 0.12: to the score** ([docs/DEEPNOTE.md](DEEPNOTE.md); the user: "the piece is exactly 8 bars long, at 60 BPM ... observe crescendos in the score. mf in 3rd bar, fff in 6th bar"): 32 seconds, 2 bars of wandering out of silence, the chord at bar 5; the arpeggio gone; volume steps one SID at a time, voices starting and ending one by one; the shake fades in and out; the time, seconds and frames, at the top right while it plays.
-
-### Disks, building and documentation
-
-- **GUI guideline**: C= + F1, F3, F5, F7: top, page up, page down, bottom ([docs/GUI.md](GUI.md)); not in the programs yet.
 
 ## Older releases
 

@@ -4,13 +4,14 @@ The user (2026-12-19): "our own version of this, with scrolling and load/save (r
 
 ## Using it
 
-`LOAD "CEDIT",8` and `RUN` (or from Bench or CLI: BIN): CEDIT goes to $C000, says `CEDIT 0.02 ON. SYS 49155 OFF` and does a NEW. Started again: `CEDIT IS ON`. Off: `SYS 49155`, or a reset. `SYS 49152` shows the mode and the file kept. RUN/STOP + RESTORE and RUN leave it on.
+`LOAD "CEDIT",8` and `RUN` (or from Bench or CLI: BIN): CEDIT goes to $C000, says `CEDIT 0.03 ON. SYS 49155 OFF` and does a NEW. Started again: `CEDIT IS ON`. Off: `SYS 49155`, or a reset. `SYS 49152` shows the mode and the file kept. RUN/STOP + RESTORE and RUN leave it on.
 
 | Key or command | What |
 | --- | --- |
 | CRSR UP on the top row | the line before the first one on the screen, listed at the top (the screen moves down) |
 | CRSR DOWN on the bottom row | the line after the last one on the screen, at the bottom (the screen scrolls); past the last line, or no numbered line on the screen: the key as usual (an empty row comes in) |
 | C= + F1, F3, F5, F7 | the program's first page, a page up, a page down, its last page |
+| C= + HOME | (0.03; the user: "goes back to input field where current input started") the cursor back to where this input began: the row BASIC waited on, after its prompt, also when the screen has scrolled since; scrolled away, the bottom row. After CLR or a page, where the cursor was put then |
 | C= + CRSR DOWN | the cursor to the bottom row |
 | C= + CRSR RIGHT | the cursor after the last character of its line (two rows: the whole line) |
 | `LOAD "NAME"[,DRIVE]` | the name and drive kept; a SEQ or USR file is read as text: text mode |
@@ -27,13 +28,13 @@ The drive is the one last used, at first the one CEDIT was loaded from (8 if low
 
 **RENUM in BASIC mode** renumbers the lines but not the numbers in them. The user (2026-12-19): "no need to fix the goto targets, perhaps...". So it first looks for a line that uses a line number: GOTO, GOSUB, THEN, RUN, LIST or GO TO followed (after spaces, TO, `-`) by a digit, not in quotes or after REM (ON ... GOTO 10,20 is a GOTO with a digit). If there is one, nothing is changed and that line is shown: `?GOTO IN 20 GOTO 40`. A program with no such line (straight code, `GOTO A`) is renumbered as a text is. Fixing the targets did not fit in 2 KB (about 430 bytes in the first build); the check takes about 85, made room for by sharing code.
 
-**The C= keys.** The KERNAL's C= table gives CRSR UP ($91) for C= + CRSR DOWN and CRSR LEFT ($9D) for C= + CRSR RIGHT; CEDIT takes those with C= alone held (SHFLAG 2). C= + CRSR UP is not done: CRSR UP is SHIFT + CRSR DOWN, and C= + SHIFT is the case switch (HOME is the top row).
+**The C= keys.** The KERNAL's C= table gives CRSR UP ($91) for C= + CRSR DOWN and CRSR LEFT ($9D) for C= + CRSR RIGHT; CEDIT takes those with C= alone held (SHFLAG 2). C= + CRSR UP is not done: CRSR UP is SHIFT + CRSR DOWN, and C= + SHIFT is the case switch (HOME is the top row). C= + HOME gives CLR ($93). The row where the input began is CEDIT's own (INROW, set each time IMAIN waits): the KERNAL has one too, LXSP, and counts it down at each scroll, but halves it at every new line; so CEDIT sets LXSP to 0 before each character and adds what the scroll made of it.
 
 ## Memory and hooks
 
 | Where | What |
 | --- | --- |
-| $C000-$C5A9 | CEDIT's core and variables; free to $C5FF |
+| $C000-$C5E7 | CEDIT's core and variables; free to $C5FF |
 | $C600-$C7FF | the slot, 512 bytes: the part in use. $C800 up (DRIVERS) untouched |
 | $D000-$D5FF | under the I/O: the three parts, 512 bytes each: scrolling and pages; text files; RENUM and MERGE. Copied into the slot when wanted (13 ms) and summed: one a program wrote over says `?FILE DATA ERROR`; start CEDIT again. RES_MEM has E and I set ([SYS.md](SYS.md)) |
 | $0302-$0309 | BASIC's vectors IMAIN, ICRNCH, IQPLOP, IGONE, the old ones kept and put back by `SYS 49155` (if IMAIN is still CEDIT's); RESTORE leaves these vectors |
