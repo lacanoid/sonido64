@@ -8,6 +8,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### The system
 
+- **A folder after a short name works everywhere** (xdos64): `BOOT APP:GAMES/BALLS`, and `LOAD "SYS:HELP/PIP.MD"` in the languages, said `FILE NOT FOUND`. The core gives the name as the drives take it ([docs/FILEAPI.md](FILEAPI.md#as-built-086-the-table)).
 - **Assigns set at start** (the user; [docs/PLACES.md](PLACES.md#assigns-set-at-start)): xdos64 loads the file `ASSIGNS`; `ASSIGN /S` and PREFS write it. `APP:` is the disk the system started from when run64 is not installed.
 - **A shell is found in the installed `APPS/LANGS` too** when a program ends (xdos64): a language in the install folder that ran a program came back to BASIC's READY.
 - **The grow spills onto the border** (xdos64's effects, UILAB; the user): the growing box's edge is in the border's coming colour, and the border takes it as the box arrives ([GUI.md](GUI.md#transitions-2026-12-12)).

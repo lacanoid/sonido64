@@ -3595,49 +3595,68 @@ as_fo0: ldx #<as_res             ; (f_open's: FA after it the drive)
 as_ask0: ldx #<as_ask
         stx as_j+1
         pha
-        ldy #RX_ASC
-        jsr as_pg
+        jsr as_pgc
         pla
 as_j:   jmp ASW
-; as_fin: as_res's end (ASLIB has no room): the drive, the name's start
+; as_fin: as_res's end (ASLIB has no room): the drive; a folder in the rest
+; before the ":", "//RUN64/APPS/:GAMES/BALLS" as the drives take it,
+; "//RUN64/APPS/GAMES/:BALLS" (not without a path: a disk's names may have
+; a "/"); the name's start
 as_fin: ldy #AS_DEV             ; the drive: its own, the program's or
         lda (uci_ptr),y         ; the system's (KEEP)
         cmp #AS_PROG
         bcc @d
-        beq :+
+        lsr a                   ; (carry: AS_SYS, $FF)
+        lda k_dev               ; (AS_PROG)
+        bcc :+
         lda k_shdev             ; (AS_SYS)
-        bcs :++
-:       lda k_dev               ; (AS_PROG)
 :       cmp #31                 ; (KEEP's: not set, no shell, 8)
         bcs :+
         cmp #8
         bcs @d
 :       lda #8
 @d:     sta FA
-        ldy as_pre              ; the "$" or "@" back; without it a ":"
-        beq :+                  ;  with no path before it goes ("NAME")
+        cpx as_c                ; (no path)
+        beq @np
+        ldy #AS_MAX             ; the rest's last "/"
+@s:     cpy as_c
+        beq @pre
+        dey
+        lda AS_BUF,y
+        cmp #'/'
+        bne @s
+        sty @sl+1
+        ldy as_c                ; what is before it one down, over the ":"
+:       lda AS_BUF+1,y
+        sta AS_BUF,y
+        iny
+@sl:    cpy #0                  ; (changed)
+        bne :-
+        lda #':'
+        sta AS_BUF,y
+@pre:   ldy as_pre              ; the "$" or "@" back
+        beq @e
         dey
         lda (FNADR),y
         dex
         sta AS_BUF,x
         bne @e
-:       cpx as_c
-        bne @e
-        cpx #AS_MAX
-        beq @e
+@np:    cpx #AS_MAX             ; no path, no "$": no ":" either ("NAME")
+        beq @pre
+        lda as_pre
+        bne @pre
         inx
 @e:     txa
-        eor #$FF                ; AS_MAX - X
-        sec
-        adc #AS_MAX
-        sta FNLEN
-        txa
         clc
         adc #<AS_BUF
         sta FNADR
+        eor #$FF                ; AS_BUF + AS_MAX - it (carry clear: one
+        adc #<AS_BUF+AS_MAX+1   ;  page)
+        sta FNLEN
         lda #>AS_BUF
         sta FNADR+1
-        rts
+        clc
+as_fr:  rts
 ; as_dir: the name as_nm is no assign: with home, the folder it means there
 ; (ASLIB3, a page brought over ASLIB, and ASLIB back), then on with SYS:
 ; (0.32). Without home, or for a second place: FE_AS
@@ -3645,13 +3664,12 @@ as_dir: ldy #RX_ASF
         jsr as_pg
         jsr ASW
         php
-        ldy #RX_ASC
-        jsr as_pg
+        jsr as_pgc
         plp
-        bcs :+
-        ldx as_x
+        lda #FE_AS
+        bcs as_fr
         jmp as_lv
-:       jmp as_bad
+as_pgc: ldy #RX_ASC             ; ASLIB
 as_pg:  lda #$91                ; REU -> C64
         ldx #>ASW
         bne as_pdma
@@ -3733,7 +3751,7 @@ as_x    = AS_TAB+13             ; what is made starts here in AS_BUF
 as_c    = AS_TAB+14             ; its ":" is here
 as_dp   = AS_TAB+15             ; assigns that name others: how many more
 AS_MAX  = 120                   ; AS_BUF's bytes at most (before fxp_eff)
-        .assert <AS_BUF + AS_MAX <= 256, error, "AS_BUF: in one page"
+        .assert <AS_BUF + AS_MAX < 256, error, "AS_BUF: in one page"
 as_bad: lda #FE_AS
         sec
         rts
@@ -3800,8 +3818,9 @@ as_nth: stx uci_ptr
         lda #':'
         sta AS_BUF,x
 @rd:    stx as_c
-as_lv   = *
-@lv:    stx as_x
+as_l0   = *
+        stx as_x
+as_lv   = *                     ; (as_dir's: as_x is set)
         lda #>AS_TAB            ; the name's entry
         sta uci_ptr+1
         lda #AS_FIRST
@@ -3862,7 +3881,7 @@ as_lv   = *
         bcs :+
         jmp as_fin              ; (RXLIB's end: no room here)
 :       dec as_dp
-        bne @lv
+        bne as_l0
         .byte $24
 @no:    plp
         jmp as_bad

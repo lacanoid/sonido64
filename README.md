@@ -125,6 +125,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **The system**
 
+- A folder after a short name works everywhere
 - Assigns set at start
 - A shell is found in the installed `APPS/LANGS` too
 - The grow spills onto the border
