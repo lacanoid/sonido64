@@ -25,6 +25,7 @@ A small shell for the C64 in the style of KLING: it lists the files on the curre
 | RETURN, R | run the chosen file (a PRG), or open a document in the program that claims it ([Opening documents](#opening-documents-the-apps-table)): by its extension first (`.MID` in MIDIPLAY of any type, `.SN64` in KLING, `.IN64` in KLANG, `.TXT` in READ), then by its type (SEQ, USR in READ); a PRG with a claimed extension has the document icon (the Ultimate's menu copies files as PRG); on a DIR, or a [disk image](#disk-images), go into it |
 | E | edit the chosen file (PRG, SEQ, USR) in txed64 |
 | C | [CLI](CLI.md), from Bench's own drive, on the drive shown (`CLI /D9`); its `X` comes back (0.83; not on plain.d64, which has no CLI) |
+| D | [DESK](DESK.md), the desktop of icons; its end comes back (0.86; not on plain.d64) |
 | M | the chosen file's [menu](#the-file-menu) (the right button's) |
 | B, SHIFT + RETURN | [boot](#booting-a-program) the chosen program (a PRG): a reset, then it is loaded and run on the empty machine; Minibench does not come back; on a disk image, [the whole disk](#booting-a-disk) (0.82) |
 | SHIFT + B | boot [the disk in drive 8](#booting-a-disk) (0.82) |

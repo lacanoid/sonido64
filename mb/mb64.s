@@ -1021,17 +1021,8 @@ put_sw: pha
         .segment "HICODE3"
 ; k_cli: C: CLI from Minibench's own drive, on the drive shown (/Dn); CLI's
 ; X, or its end, comes back here
-k_cli:  lda #SFX_OPEN
-        jsr snd_play
-        lda #<txt_cli
-        sta ptr3
-        lda #>txt_cli
-        sta ptr3+1
-        lda #0
-        sta op_opt
-        lda mb_drive
-        sta op_drv
-        jsr op_line
+k_cli:  lda #0
+        jsr sh_line
         jsr op_dn1
 ; the folder shown after it, " //RUN64/C/": CLI's CD - can come back to it
 ; (docs/CLI.md); too long: left out
@@ -1074,7 +1065,27 @@ k_cli:  lda #SFX_OPEN
 @no:    ldy cli_y
 @e:     jmp op_end
 cli_y:  .byte 0
+; k_desk: D: DESK, as C; its end comes back here
+k_desk: lda #txt_desk-txt_cli
+        jsr sh_line
+        jmp op_end
+; sh_line: the shell at txt_cli + A, from Bench's own drive: its line begun
+sh_line: pha
+        lda #SFX_OPEN
+        jsr snd_play
+        pla
+        clc
+        adc #<txt_cli
+        sta ptr3
+        lda #0
+        sta op_opt
+        adc #>txt_cli
+        sta ptr3+1
+        lda mb_drive
+        sta op_drv
+        jmp op_line
 txt_cli: .byte "//:CLI", 0
+txt_desk: .byte "//:DESK.R64", 0
         .popseg
         .endif
 
@@ -4246,8 +4257,8 @@ keys:   .byte KEY_DOWN, KEY_UP, KEY_RIGHT, KEY_LEFT, KEY_HOME, KEY_CLR
         .byte 'T'
         .endif
         .byte 'A', '.', 'M'
-        .if MB_EDIT             ; (not on the small disk: no CLI there)
-        .byte 'C'
+        .if MB_EDIT             ; (not on the small disk: no CLI, DESK there)
+        .byte 'C', 'D'
         .endif
         .if MB_BOOT
         .byte 'B', KEY_SRETURN, KEY_SB
@@ -4271,7 +4282,7 @@ acts:   .word k_down-1, k_up-1, k_into-1, k_out-1, k_home-1, k_home-1
         .endif
         .word k_view-1, k_view-1, k_menu-1
         .if MB_EDIT
-        .word k_cli-1
+        .word k_cli-1, k_desk-1
         .endif
         .if MB_BOOT
         .word k_boot-1, k_boot-1, k_bdisk-1

@@ -140,6 +140,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Bench, CLI and DESK**
 
+- Bench: D starts DESK
 - CLI: `CD ..` and `CD -`
 - CLI: `CD DEM:`, `DIR DEM:` (and `LIST`), `TYPE MUS:NOTES`
 - PREFS: a page ASSIGNS

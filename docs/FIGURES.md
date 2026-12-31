@@ -218,7 +218,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 137 | How it is set | Command, Bytes, Answer | 4 | [PALETTE](PALETTE.md#how-it-is-set) |
 | 138 | The tabs | Tab (C= +), Does | 6 | [NETUTIL](NETUTIL.md#the-tabs) |
 | 139 | The format | Word, Entry, Then, Does | 10 | [RASTER](RASTER.md#the-format) |
-| 140 | Use | Key, What it does | 17 | [MINIBENCH](MINIBENCH.md#use) |
+| 140 | Use | Key, What it does | 18 | [MINIBENCH](MINIBENCH.md#use) |
 | 141 | The disks' folders | Where, sonido64.d81, plain.d64 | 13 | [MINIBENCH](MINIBENCH.md#the-disks-folders) |
 | 142 | Turbo (a U64) | Setting, The button, Minibench itself, A program it runs | 3 | [MINIBENCH](MINIBENCH.md#turbo-a-u64) |
 | 143 | Using it |  | 13 | [DESK](DESK.md#using-it) |

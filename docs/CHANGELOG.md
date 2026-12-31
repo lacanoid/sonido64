@@ -23,6 +23,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Bench, CLI and DESK
 
+- **Bench: D starts DESK** (the user), as C starts CLI; quitting it comes back. DESK has C for CLI already.
 - **CLI: `CD ..` and `CD -`** (the user): the parent folder, and back to the folder before, on its drive ([docs/CLI.md](CLI.md)). A path is gone down a folder at a time, so a wrong name in its middle leaves you before it.
 - **CLI: `CD DEM:`, `DIR DEM:` (and `LIST`), `TYPE MUS:NOTES`** (the user): short names, with a folder or a pattern after them (`DIR MUS:BACH/`, `DIR GAM:B*`), in the commands CLI does itself ([docs/PLACES.md](PLACES.md)). `CD` changes the current drive with it. A `DIR` that finds no such folder shows what the drive says.
 - **PREFS: a page ASSIGNS** (the user), key G: the assigns shown, changed, new, taken out, and saved for every start ([docs/PREFERENCES.md](PREFERENCES.md#the-assigns-page)).
