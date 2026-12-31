@@ -18,6 +18,10 @@ include c128.group
 prg vi128
 folder tools
 r64 read diskutil
+# FLY, DESK with groups, a trial; its desk (docs/DESK.md): here for the room,
+# make u64-install puts it beside DESK
+r64 fly
+file fly0.prg -fly
 folder demos
 prg planets raster
 include system.group

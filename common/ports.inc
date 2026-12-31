@@ -95,6 +95,9 @@ ptr_shape: .res 1               ; the pointer drawn: 0 arrow, 1 hand, 2 busy
 busy_prev: .res 1               ; the shape before busy_on
 .endif
 ptr_hot:  .res 1                ; its hot spot's x
+.ifdef PORTS_HOTY
+ptr_hoty: .res 1                ;  and y
+.endif
 .ifdef PORTS_IRQ
 ir_p1:    .res 1                ; read_ports, in the IRQ: port 1, port 2
 ir_p2:    .res 1                ;  (the POT lines: in_potx, in_poty)
@@ -877,6 +880,10 @@ pointer_pos:
         lda py
         clc
         adc #50
+.ifdef PORTS_HOTY                ; (a hot spot not in the top row)
+        sec
+        sbc ptr_hoty
+.endif
         sta VIC_SPRY
         rts
 

@@ -54,7 +54,7 @@ SETS = (
     ('c128', {'': 'C128', 'TESTS': 'C128', 'HELP': 'HELP', **{d: None for d in ('FORTRAN', 'COBOL', 'APL', 'FORTH', 'BENCHMARKS')}}),
     ('cli', {'': None, 'TEXTS': 'DOCS', 'HELP': 'HELP', 'BIN': 'C', 'PATCHES': None, 'TOOLS': None, 'DEMOS': 'APPS/DEMOS', 'SYSTEM': None}),
 )
-PLACE = {'CHECKLIST.R64': 'APPS', 'C64.SYM': 'SOURCES/MASM64', 'VI128': 'C128'}
+PLACE = {'FLY.R64': '', '-FLY': 'SYSTEM', 'CHECKLIST.R64': 'APPS', 'C64.SYM': 'SOURCES/MASM64', 'VI128': 'C128'}
 # yours beside run64's folder, for the assigns set at start: run64's own first
 NEAR = (('LNG', 'SYS:APPS/LANGS/', ()), ('GAM', 'SYS:APPS/GAMES/', ('GAMES', 'GAME')), ('DEM', 'SYS:APPS/DEMOS/', ('DEMOS', 'DEMO')),
         ('PIC', None, ('PICTURES', 'PICS', 'PICTURE', 'GFX')))
@@ -79,7 +79,7 @@ def sets(build, vars, have):
             seen.add((to, name))
             if to in PROGRAMS:
                 progs.add(name)
-            out.append((to, name, open(src, 'rb').read(), False))
+            out.append((to, name, open(src, 'rb').read(), n == '-FLY'))      # (yours, once it is there)
     return sorted(out, key=lambda f: f[0])
 
 

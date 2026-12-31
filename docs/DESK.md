@@ -57,6 +57,17 @@ Limits: 8 pages, 64 icons, 11.5 KB of lines.
 
 **The shell at start**: PREFS, SHELL AT START, DESK (PREFS 0.16).
 
+## FLY, a trial
+
+`cmds/fly.s`, 0.01 (2026-12-31): DESK with one level above its pages, to play with; what is liked goes into DESK, and FLY goes. `FLY` in CLI, or FLY in Bench. Its desk is **`-FLY`** (as it comes: `data/icons/fly.txt`), so your `-DESK` stays as it is. All is as in DESK but:
+
+| | |
+| --- | --- |
+| the left arrow, STOP, the right button | up to the groups: a box for each page; a click, RETURN or 1-9 goes into one |
+| a click at the screen's edge, where the pointer is an arrow; CRSR past the last icon | the group on that side: left, right, above, below, as the boxes lie, three to a row |
+
+A group grows out of its box and shrinks back into it. Limits: 9 pages, 64 icons, 9.5 KB of lines.
+
 ## Later
 
 - PREFS's SCAN making `-ICONS` too (it has no room now).

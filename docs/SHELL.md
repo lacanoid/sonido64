@@ -45,7 +45,7 @@ One launcher for all shells (`common/launcher.inc`), the same bytes in each, so 
 | 2 | READY's vector as it was before the hook |
 | 1 + 1 | the program's drive, the length of its name (the name is the start of the command line in BUF) |
 | 1 | how it ended ($FF: nothing to report) |
-| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` CLI, `C` CHECKLIST, `D` DESK) and that shell's own state (Minibench: the chosen file and the first row) |
+| 1 + 2 | the shell that ran it (one character, `SHELL_ID`: `M` Minibench, `U` imon, `A` CLI, `C` CHECKLIST, `D` DESK, `F` FLY) and that shell's own state (Minibench: the chosen file and the first row) |
 | 1 + 1 + 12 | the shell to return to: its drive, the length of its file's name (0: `:*`), the name without `//:` ($011A-$0127; Minibench keeps its fake folder in the name's last 2 bytes) |
 | 1 + 1 + 12 | the shell that started this one, if one did ($0128-$0135) |
 | 9 | **the tiny preferences**, `KEEP_TINY` ($0136-$013E): a mark, the default drive, a byte of 2-bit fields, the colours (border, background, text, pointer: nybbles), the preference byte (turbo, activity, the core, sounds, dark, 80 columns, port 2), the kinds of drives 8-11 (`KEEP_DRIVES`, 2 bytes), one byte almost spare. The map: [PREFERENCES.md](PREFERENCES.md#the-map) |

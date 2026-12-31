@@ -129,6 +129,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Bench, CLI and DESK**
 
+- FLY 0.01, a trial beside DESK
 - CLI 0.27: `DELETE GAM:OLD`, `RENAME GAM:OLD NEW`, `MAKEDIR GAM:MINE`
 - CLI: `ENDSHELL` is gone
 

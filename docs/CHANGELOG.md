@@ -12,6 +12,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Bench, CLI and DESK
 
+- **FLY 0.01, a trial beside DESK** (the user, after SGI's buttonfly): groups of icons as boxes above the pages, and at the screen's edge an arrow that slides to the neighbouring group ([docs/DESK.md](DESK.md#fly-a-trial)). On the CLI disk; `make u64-install` puts it beside DESK. It has a desk of its own, `-FLY`.
 - **CLI 0.27: `DELETE GAM:OLD`, `RENAME GAM:OLD NEW`, `MAKEDIR GAM:MINE`** (the user): short names in the commands that change files, and in `@S:`, `@R:`, `@MD:`, `@RD:`. The new name of RENAME stays in the same folder. A place alone, `DELETE GAM:`, is refused (`?FILE NAME`): it would have meant everything in it.
 - **CLI: `ENDSHELL` is gone** (the user); `ENDCLI` or `X` leaves.
 

@@ -1,0 +1,34 @@
+# the desk as it comes, -DESK on the main disk (docs/DESK.md; tools/icons.py)
+# [PAGE], then X Y PICTURE NAME ["WHAT IT STARTS"]
+[SOUND]
+3  2  kling     KLING
+16 2  midiplay  MIDIPLAY
+30 2  klang     KLANG
+3  9  orgel     ORGEL
+16 9  harmonix  HARMONIX
+31 8  cards     CARDS
+4  16 drum      DRUM
+17 16 song      TOUR      "*://:MIDIPLAY.R64 TOUR.MID"
+30 16 deepnote  DEEPNOTE
+[WORK]
+3  2  txed64    TXED64
+15 2  read      READ
+31 2  calc      CALC
+4  10 text      README    "*://:READ.R64 README.TXT"
+30 10 alarmclock "ALARM CLOCK"
+17 17 keycaps   KEYCAPS
+[SYSTEM]
+3  2  bench     BENCH
+17 2  cli       CLI
+30 2  prefs     PREFS
+3  9  sysinfo   SYSINFO
+16 9  diskutil  DISKUTIL
+30 9  tasks     TASKS
+3  16 netutil   NETUTIL
+30 16 palette   PALETTE
+[GAMES]
+4  2  balls     BALLS
+16 2  puzzle    PUZZLE
+[DEMOS]
+4  2  boxes     BOXES
+16 2  lissajous LISSAJOUS

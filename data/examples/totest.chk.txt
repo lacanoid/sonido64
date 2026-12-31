@@ -12,6 +12,8 @@ New: have a look first
 By release, the newest first.
 
 0.87:
+[ ] FLY (CLI: FLY): GROUPS, SPEED OK?
+[ ] FLY: ARROW AT THE EDGE: IN THE WAY?
 [ ] CLI, 10: MAKEDIR GAM:MINE: 00, OK?
 [ ] COPY SYS:README.TXT GAM:
     RENAME GAM:README.TXT HELLO: OK?
