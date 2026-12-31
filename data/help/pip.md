@@ -11,6 +11,7 @@ The file tool, on CLI's current drive unless a name says `9:`.
 - `PIP A=B+C` B and C joined into A
 - `PIP 9:=*.R64` every file that matches
 - `/A` on a copy: ASCII to PETSCII, or back
+- `MUS:NAME`: a short name wherever a name goes: `PIP MUS:A 8:`, `PIP $ DEM:`
 - `PIP $` the directory, by folders
 - `PIP $ 9:A*`, `PIP $ TEXTS/` a part
 - `/L` with `$`: load addresses, `/B` sizes

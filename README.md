@@ -139,6 +139,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Bench, CLI and DESK**
 
+- CLI: `CD DEM:`, `DIR DEM:` (and `LIST`), `TYPE MUS:NOTES`
 - PREFS: a page ASSIGNS
 - Fixed: CLI and CLI128: `RENAME "MY FILE" NEW`, `DELETE "MY FILE"`, `CD` with quotes: a name with spaces was cut at the space, or its quotes sent to the drive
 - A new parser in CLI, CLI128 and imon
@@ -265,6 +266,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Commands and tools**
 
+- PIP (`COPY`, `MORE`) takes short names and paths
 - Fixed in ISHOWSPEED
 - ISHOWSPEED 0.20: an installed folder against a disk image
 - SYSINFO 0.15: a RUN64 tab

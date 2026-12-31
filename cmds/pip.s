@@ -64,6 +64,7 @@ LF_IN  = 2                      ; the file read (its secondary too)
 LF_OUT = 3                      ; the file written
 LF_C1  = 15                     ; the command channel: the source's drive
 LF_C2  = 14                     ;  the destination's, another drive
+PM     = 48                     ; a path's place in pth (2 of them)
 NM     = 17                     ; a name's place in nm (2 of them)
 WMAX   = 8                      ; words on a line
 SMAX   = 8                      ; sources of a copy
@@ -97,6 +98,8 @@ start:  tsx
         bne quit                ; (Z set: no arguments)
         .include "repl.inc"     ; repl: PIP>, a line, do_line; quit
 
+ULT_XDOS = 1
+        .include "ultapi.inc"   ; xcall: the assigns (sp_as)
         .include "args.inc"     ; args_mask, args_word, arg_test
 
 ; ---------------------------------------------------------------------------
@@ -302,9 +305,11 @@ scr_x:  ldx dcl
         bcs @r
         lda #'S'
         jsr CHROUT
+        lda pln+1               ; (S//FOLDER/:NAME)
+        bne :+
         lda #':'
         jsr CHROUT
-        ldx #0
+:       ldx #0
 @s:     lda xnm,x
         jsr CHROUT
         inx
@@ -318,15 +323,18 @@ scr_x:  ldx dcl
 ; ---------------------------------------------------------------------------
 ; Names and drives
 
-; spec: the word BUF[X..Y) as [N:]NAME into name tgt (0, 1): its drive
-; drv,tgt (N 8-30, else defdrv), the name at nm + tgt * NM, ln,tgt its
-; length (16 at most)
+; spec: the word BUF[X..Y) as [N:][PATH:]NAME into name tgt (0, 1): its
+; drive drv,tgt (N 8-30, else defdrv), the name at nm + tgt * NM, ln,tgt its
+; length (16 at most); the path, to its ":", at pth + tgt * PM, pln,tgt its
+; length (0: none). PATH: is //FOLDER/: or an assign's name, MUS:
+; (docs/PLACES.md), which gives the drive too; MUS:BACH/NAME: a folder there
 spec:   sty wend
         stx wst
         ldy tgt
         lda defdrv
         sta drv,y
         lda #0
+        sta pln,y
         sta num
 @d:     cpx wend
         bcs @nod
@@ -358,64 +366,218 @@ spec:   sty wend
         sta drv,y
         inx
         stx wst
-@nod:   ldx wst
-        lda #0
-        cpy #0
-        beq :+
-        lda #NM
-:       sta tmp                 ; where it starts in nm
-        tay
-@c:     cpx wend
-        bcs @e
-        tya
+@nod:   lda #<BUF               ; what is left, at np, sl long
+        clc
+        adc wst
+        sta np
+        lda #>BUF
+        adc #0
+        sta np+1
+        lda wend
         sec
-        sbc tmp
-        cmp #16
-        bcs @e
-        lda BUF,x
-        sta nm,y
+        sbc wst
+        sta sl
+        jsr sp_find
+        ldy sp_c
+        beq @name
+        ldy #0
+        lda (np),y
+        cmp #'A'                ; (a letter: an assign's name?)
+        bcc @path
+        jsr sp_as
+        bcs @path
+        jsr sp_find
+        ldy sp_c
+        beq @name
+@path:  lda sp_c                ; (no room: no such file)
+        cmp sp_s
+        bcs :+
+        lda sp_s
+:       cmp #PM
+        bcs @long
+        ldx #0
+        lda tgt
+        beq :+
+        ldx #PM
+:       stx tmp
+        ldy #0
+:       lda (np),y
+        sta pth,x
         inx
         iny
-        bne @c
-@e:     tya
+        cpy sp_c
+        bcc :-
+        cpy sp_s                ; a folder after the ":": before it
+        bcs @pe
+        lda pth
+        ldy tgt
+        beq :+
+        lda pth+PM
+:       ldy sp_c
+        cmp #'/'
+        bne @pe
+        dex
+:       lda (np),y
+        sta pth,x
+        inx
+        iny
+        cpy sp_s
+        bcc :-
+        lda #':'
+        sta pth,x
+        inx
+@pe:    txa
         sec
         sbc tmp
         ldx tgt
+        sta pln,x
+@name:  ldx #0                  ; the name, from Y
+        lda tgt
+        beq :+
+        ldx #NM
+:       lda #0
+        sta tmp
+:       cpy sl
+        bcs :+
+        lda (np),y
+        sta nm,x
+        inx
+        iny
+        inc tmp
+        lda tmp
+        cmp #16
+        bcc :-
+:       ldx tgt
+        lda tmp
         sta ln,x
         rts
+@long:  ldx #t_nofile-t_msg
+        jsr msg
+        jmp abort
 
-; ob_nm: obuf = name 0 (X 0) or 1 (X 1); ob_ep: obuf = the entry's name;
-; ob_ch: A after it
-ob_nm:  lda ln,x
+; sp_find: in (np), sl long: sp_c, sp_s after its last ":", "/" (0: none)
+sp_find:
+        ldy #0
+        sty sp_c
+        sty sp_s
+@l:     cpy sl
+        bcs @r
+        lda (np),y
+        iny
+        cmp #':'
+        bne :+
+        sty sp_c
+:       cmp #'/'
+        bne @l
+        sty sp_s
+        beq @l
+@r:     rts
+
+; sp_as: (np), sl long, NAME:REST with NAME an assign's: np, sl what its
+; drive takes, drv,tgt that drive. Else (or without xdos64) carry set.
+; Asked for as NAME:REST*, the "*" left out again: of NAME: alone the core
+; gives the path without its ":"
+sp_as:  lda XSIG
+        cmp #'X'
+        bne @no
+        lda XSIG+1
+        cmp #'U'
+        bne @no
+        ldy sl
+        lda (np),y              ; (what follows in BUF: put back)
+        sta tmp2
+        lda #'*'
+        sta (np),y
+        iny
+        tya
+        ldx np
+        ldy np+1
+        jsr SETNAM
+        ldy tgt
+        ldx drv,y
+        lda #1                  ; (channel 15's names are left alone)
+        ldy #0
+        jsr SETLFS
+        lda #FAS_NTH
+        ldx #0
+        xcall "f_assign"
+        php
+        ldy sl
+        lda tmp2
+        sta (np),y
+        plp
+        bcs @no
+        lda FNADR+1             ; (as it was: not an assign's form)
+        cmp #>AS_BUF
+        bne @no
+        sta np+1
+        lda FNADR
+        sta np
+        ldy FNLEN
+        dey
+        sty sl
+        ldy tgt
+        lda FA
+        sta drv,y
+        clc
+        rts
+@no:    sec
+        rts
+
+; ob_nm: obuf = name 0 (X 0) or 1 (X 1), its path before it; ob_ep: obuf =
+; the entry's name, name 0's path before it, ob_epx name X's; ob_ch: A
+; after it
+ob_nm:  jsr ob_pt
+        lda ln,x
         sta tmp
         lda #0
         cpx #0
         beq :+
         lda #NM
 :       tax
-        ldy #0
-:       cpy tmp
-        bcs @e
+:       dec tmp
+        bmi ob_r
         lda nm,x
         sta obuf,y
         inx
         iny
         bne :-
-@e:     sty obl
-        rts
-ob_ep:  ldy #E_LEN
+ob_ep:  ldx #0
+ob_epx: jsr ob_pt
+        tya
+        tax
+        ldy #E_LEN
         lda (ep),y
-        sta obl
-        ldx #0
+        sta tmp
         ldy #E_NAME
-:       cpx obl
-        bcs @r
+:       dec tmp
+        bmi :+
         lda (ep),y
         sta obuf,x
         inx
         iny
         bne :-
-@r:     rts
+:       stx obl
+        rts
+; ob_pt: name X's path to obuf, Y its length; X kept
+ob_pt:  stx tmp2
+        lda pln,x
+        sta tmp
+        cpx #0
+        beq :+
+        ldx #PM
+:       ldy #0
+:       cpy tmp
+        bcs :+
+        lda pth,x
+        sta obuf,y
+        inx
+        iny
+        bne :-
+:       ldx tmp2
+        rts
+ob_r:   sty obl
+        rts
 ob_ch:  ldx obl
         sta obuf,x
         inc obl
@@ -426,27 +588,37 @@ ob_ch:  ldx obl
 ; ---------------------------------------------------------------------------
 ; The directory: read into TAB
 
-; dir_set: the directory's name, "$:" and name 0 (the pattern), or "$"
+; dir_set: the directory's name, "$:" (or "$", name 0's path) and name 0
+; (the pattern; none after a path: "*"), or "$"
 dir_set:
         lda ln                  ; (g_match: the pattern)
         sta pat
         lda #'$'
         sta dnm
-        lda #':'
-        sta dnm+1
         ldx #0
-:       cpx ln
-        beq :+
-        lda nm,x
-        sta dnm+2,x
-        inx
-        bne :-
-:       inx
-        inx
-        cpx #2
+        jsr ob_nm
+        ldx #0                  ; (X in obuf, Y in dnm)
+        ldy #1
+        lda pln
         bne :+
-        ldx #1
-:       stx dnl
+        lda ln
+        beq @e
+        lda #':'
+        sta dnm,y
+        iny
+:       cpx obl
+        beq :+
+        lda obuf,x
+        sta dnm,y
+        inx
+        iny
+        bne :-
+:       lda ln
+        bne @e
+        lda #'*'
+        sta dnm,y
+        iny
+@e:     sty dnl
         rts
 
 ; dir_read: drive ddrv's directory (dnm) into TAB (eend: after the last
@@ -811,12 +983,14 @@ d_arg:  stx tmp
         jsr spec
         lda drv
         sta ddrv
+        lda pln                 ; (a path: no fake folders there)
+        bne @set
         ldx ln
         beq @r
         lda nm-1,x
         cmp #'/'
         beq @fold
-        jmp dir_set
+@set:   jmp dir_set
 @fold:  dex
         stx fln
 @r:     rts
@@ -1510,6 +1684,16 @@ do_cat: jsr src_spec
 c_one:  jsr c_dst
         jmp c_end
 
+; xn_ob: obuf = xnm, the file written
+xn_ob:  ldx xln
+        stx obl
+        dex
+:       lda xnm,x
+        sta obuf,x
+        dex
+        bpl :-
+        rts
+
 ; c_dst: the destination opened to write: name 1 (or the entry's name),
 ; the entry's type (A); then the entry read into the buffer (c_src)
 c_dst:  sta ftype
@@ -1517,7 +1701,7 @@ c_dst:  sta ftype
         ldx #1                  ; DEST,T,W
         lda ln+1
         bne :+
-        jsr ob_ep
+        jsr ob_epx
         jmp :++
 :       jsr ob_nm
 :       ldx obl                 ; (kept for scratching it)
@@ -1528,9 +1712,25 @@ c_dst:  sta ftype
         dex
         bpl :-
         arg_test 'F'            ; /F: one of that name scratched first
-        beq :+
-        jsr scr_x
-:       jsr ob_tw
+        beq @tw
+        lda drv                 ; the file itself: not scratched
+        cmp drv+1
+        bne @scr
+        jsr ob_ep
+        ldx obl
+        cpx xln
+        bne @scr
+:       lda obuf-1,x
+        cmp xnm-1,x
+        bne @scr
+        dex
+        bne :-
+        ldx #t_same-t_msg
+        jsr msg
+        jmp abort
+@scr:   jsr scr_x
+        jsr xn_ob
+@tw:    jsr ob_tw
         lda #LF_OUT
         ldx drv+1
         ldy dcl
@@ -1870,13 +2070,7 @@ c_end:  lda pieces
         beq :+
         ldx #t_vbig-t_msg       ; more than the buffer: not compared
         jmp @m
-:       ldx xln                 ; DEST,T read back
-        stx obl
-        dex
-:       lda xnm,x
-        sta obuf,x
-        dex
-        bpl :-
+:       jsr xn_ob               ; DEST,T read back
         lda #','
         jsr ob_ch
         lda ftype0
@@ -1969,6 +2163,7 @@ t_msg:
 t_title:  .byte "PIP V", PIP_VERSION, $0D, 0
 t_prompt: .byte "PIP>", 0
 t_nodrv:  .byte "?NO DRIVE", $0D, 0
+t_same:   .byte "?SAME FILE", $0D, 0
 t_nofile: .byte "?NO FILE", $0D, 0
 t_todrv:  .byte "?TO A DRIVE (9:)", $0D, 0
 t_stop:   .byte "STOPPED", $0D, 0
@@ -2039,11 +2234,16 @@ tmp4:    .res 1
 drv:     .res 2                 ; names 0 and 1: drive, length, text
 ln:      .res 2
 nm:      .res 2 * NM
-obuf:    .res 40                ; a name as opened (NAME,P,W; /M: a path)
+pth:     .res 2 * PM            ;  and path
+pln:     .res 2
+sl:      .res 1                 ; spec: what it reads, its last ":", "/"
+sp_c:    .res 1
+sp_s:    .res 1
+obuf:    .res PM + 24           ; a name as opened (PATH:NAME,P,W)
 obl:     .res 1
-xnm:     .res 17                ; the file written
+xnm:     .res PM + 17                ; the file written
 xln:     .res 1
-dnm:     .res 20                ; the directory's name ($:PATTERN)
+dnm:     .res PM + 20                ; the directory's name ($:PATTERN)
 dnl:     .res 1
 fln:     .res 1                 ; FOLDER/: its length (name 0)
 sbuf:    .res 40                ; the drive's answer

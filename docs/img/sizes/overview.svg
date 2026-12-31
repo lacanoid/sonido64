@@ -95,48 +95,48 @@
 <rect x="556.7" y="160" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
 <rect x="557.2" y="160" width="203.8" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <text x="659.1" y="176.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3">BSS 8471</text>
-<text x="20" y="210" font-weight="bold" fill="#111111">AMON</text><text x="90" y="210" fill="#444444">9174 bytes in the file, 314 in BSS</text>
-<rect x="20.0" y="216" width="67.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<text x="53.7" y="232.0" text-anchor="middle" fill="#111111">2803</text>
-<rect x="87.4" y="216" width="67.2" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<text x="121.0" y="232.0" text-anchor="middle" fill="#111111">amon.inc</text>
-<rect x="154.6" y="216" width="38.1" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="173.6" y="232.0" text-anchor="middle" fill="#111111">1582</text>
-<rect x="192.7" y="216" width="13.0" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="205.6" y="216" width="10.6" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
-<rect x="216.3" y="216" width="9.2" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
-<rect x="225.5" y="216" width="4.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="230.2" y="216" width="1.9" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<rect x="232.1" y="216" width="1.8" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
-<rect x="233.9" y="216" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="235.3" y="216" width="1.0" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="236.3" y="216" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="240.7" y="216" width="7.6" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="244.5" y="232.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
-<text x="20" y="266" font-weight="bold" fill="#111111">IMON</text><text x="90" y="266" fill="#444444">1863 bytes in the file, 105 in BSS</text>
-<rect x="20.0" y="272" width="25.9" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<rect x="45.9" y="272" width="10.7" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<text x="20" y="210" font-weight="bold" fill="#111111">AMON</text><text x="90" y="210" fill="#444444">9630 bytes in the file, 317 in BSS</text>
+<rect x="20.0" y="216" width="77.1" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<text x="58.5" y="232.0" text-anchor="middle" fill="#111111">amon.inc</text>
+<rect x="97.1" y="216" width="67.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<text x="130.8" y="232.0" text-anchor="middle" fill="#111111">2803</text>
+<rect x="164.5" y="216" width="39.1" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="184.1" y="232.0" text-anchor="middle" fill="#111111">1626</text>
+<rect x="203.6" y="216" width="13.0" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="216.6" y="216" width="10.6" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
+<rect x="227.3" y="216" width="9.2" height="24" fill="#9c755f" stroke="#ffffff" stroke-width="1"/>
+<rect x="236.5" y="216" width="4.7" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="241.2" y="216" width="1.9" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="243.1" y="216" width="1.8" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
+<rect x="244.8" y="216" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="246.3" y="216" width="1.0" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="247.2" y="216" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="251.7" y="216" width="7.6" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="255.5" y="232.0" text-anchor="middle" fill="#111111" paint-order="stroke" stroke="#eeeeee" stroke-width="3"></text>
+<text x="20" y="266" font-weight="bold" fill="#111111">IMON</text><text x="90" y="266" fill="#444444">1866 bytes in the file, 105 in BSS</text>
+<rect x="20.0" y="272" width="26.0" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<rect x="46.0" y="272" width="10.7" height="24" fill="#edc948" stroke="#ffffff" stroke-width="1"/>
 <rect x="56.6" y="272" width="1.8" height="24" fill="#fabfd2" stroke="#ffffff" stroke-width="1"/>
 <rect x="58.4" y="272" width="1.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
 <rect x="59.8" y="272" width="4.5" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="64.2" y="272" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
-<rect x="64.8" y="272" width="2.5" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
-<text x="20" y="322" font-weight="bold" fill="#111111">XDOS64</text><text x="90" y="322" fill="#444444">15974 bytes in the file, 79 in BSS</text>
-<rect x="20.0" y="328" width="298.8" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
-<text x="169.4" y="344.0" text-anchor="middle" fill="#111111">xdos64.s 12420</text>
-<rect x="318.8" y="328" width="22.9" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="341.7" y="328" width="11.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="353.2" y="328" width="7.6" height="24" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
-<rect x="360.7" y="328" width="6.7" height="24" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
-<rect x="367.4" y="328" width="6.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="374.1" y="328" width="6.1" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
-<rect x="380.2" y="328" width="5.8" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="386.0" y="328" width="4.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="390.4" y="328" width="3.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="394.0" y="328" width="2.9" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
-<rect x="396.9" y="328" width="2.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
-<rect x="399.3" y="328" width="5.0" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
-<rect x="404.3" y="328" width="1.9" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<rect x="64.3" y="272" width="0.6" height="24" fill="#d4d4d4" stroke="#ffffff" stroke-width="1"/>
+<rect x="64.9" y="272" width="2.5" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
+<text x="20" y="322" font-weight="bold" fill="#111111">XDOS64</text><text x="90" y="322" fill="#444444">16066 bytes in the file, 79 in BSS</text>
+<rect x="20.0" y="328" width="301.0" height="24" fill="#4e79a7" stroke="#ffffff" stroke-width="1"/>
+<text x="170.5" y="344.0" text-anchor="middle" fill="#111111">xdos64.s 12512</text>
+<rect x="321.0" y="328" width="22.9" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="343.9" y="328" width="11.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="355.4" y="328" width="7.6" height="24" fill="#86bcb6" stroke="#ffffff" stroke-width="1"/>
+<rect x="362.9" y="328" width="6.7" height="24" fill="#b6992d" stroke="#ffffff" stroke-width="1"/>
+<rect x="369.6" y="328" width="6.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="376.3" y="328" width="6.1" height="24" fill="#f1ce63" stroke="#ffffff" stroke-width="1"/>
+<rect x="382.4" y="328" width="5.8" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="388.2" y="328" width="4.5" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="392.6" y="328" width="3.6" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="396.2" y="328" width="2.9" height="24" fill="#a5c8a0" stroke="#ffffff" stroke-width="1"/>
+<rect x="399.1" y="328" width="2.4" height="24" fill="#cccccc" stroke="#ffffff" stroke-width="1"/>
+<rect x="401.5" y="328" width="5.0" height="24" fill="#c9a227" stroke="#ffffff" stroke-width="1"/>
+<rect x="406.5" y="328" width="1.9" height="24" fill="url(#hatch)" stroke="#9a9a9a" stroke-width="1"/>
 <rect x="20.0" y="362" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="36.0" y="372" fill="#222222">mb64.s</text>
 <rect x="102.8" y="362" width="12" height="12" fill="#f28e2b" stroke="#777777" stroke-width="0.5"/>
@@ -194,9 +194,9 @@
 <rect x="486.2" y="416" width="12" height="12" fill="#d4d4d4" stroke="#777777" stroke-width="0.5"/>
 <text x="502.2" y="426" fill="#222222">other</text>
 <rect x="562.4" y="416" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
-<text x="578.4" y="426" fill="#222222">xdosemb.bin</text>
-<rect x="678.2" y="416" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
-<text x="694.2" y="426" fill="#222222">amon.inc</text>
+<text x="578.4" y="426" fill="#222222">amon.inc</text>
+<rect x="658.4" y="416" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>
+<text x="674.4" y="426" fill="#222222">xdosemb.bin</text>
 <rect x="774.2" y="416" width="12" height="12" fill="#4e79a7" stroke="#777777" stroke-width="0.5"/>
 <text x="790.2" y="426" fill="#222222">imon.s</text>
 <rect x="20.0" y="434" width="12" height="12" fill="#cccccc" stroke="#777777" stroke-width="0.5"/>

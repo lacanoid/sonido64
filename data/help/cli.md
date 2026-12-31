@@ -12,7 +12,7 @@ A program's name and its arguments, `PIP $ /L`, or one of CLI's own:
 
 - `RUN NAME ARGS` run NAME, even when a command has that name (short: `^NAME`)
 
-Or a [defined command](COMMANDS.MD): DIR, COPY, HELP ... A program not in this folder is looked for in `C:`, `ACC:`, `APP:` and run64's own folder. `GAM:BALLS` runs a game, `DEM:BOXES` a demo, `LNG:FORTRAN` a language. `*:NAME` runs NAME from CLI's drive, `9:NAME` from drive 9; `NAME ?` shows its template, `NAME /?` its help page.
+Or a [defined command](COMMANDS.MD): DIR, COPY, HELP ... A program not in this folder is looked for in `C:`, `ACC:`, `APP:` and run64's own folder. `GAM:BALLS` runs a game, `DEM:BOXES` a demo, `LNG:FORTRAN` a language; `CD DEM:`, `DIR DEM:` (or `LIST`) go and look there. `*:NAME` runs NAME from CLI's drive, `9:NAME` from drive 9; `NAME ?` shows its template, `NAME /?` its help page.
 
 **Batch files** `EXECUTE NAME A B` or `. NAME A B` runs `NAME.BAT`, numbered lines of commands (`%1` `A`, `%0` NAME; `;` a note; `-` before a line: on after an error); RUN/STOP stops it. `STARTUP.BAT` runs when CLI starts; hold C= to skip it.
 

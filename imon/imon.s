@@ -82,6 +82,11 @@ q:      .res 2                  ; (xd_put: where it copies to)
 
 start:  tsx                     ; X returns to BASIC from here
         stx sp_save
+.ifdef BATCH
+        lda #0
+        sta as_drv
+        sta quiet
+.endif
 .ifndef C128
         lda R6510               ; the ROMs, if PATCH64's were on: this RAM
         ora #$07                ;  is ours too (docs/PATCH64.md)
@@ -192,6 +197,12 @@ start:  tsx                     ; X returns to BASIC from here
 loop:   ldx sp_save
         txs
 .ifdef BATCH
+        lda as_drv              ; (a short name's drive, for one command)
+        beq :+
+        sta drive
+        lda #0
+        sta as_drv
+:
         jsr bt_step             ; a batch running: its next line, shown
         bcs :+
         jmp cmd_line
@@ -577,6 +588,12 @@ cmd_unit:
 
 ; cmd_drive: "@ CMD": send the command (if any), show the status
 cmd_drive:
+.ifdef BATCH
+        jsr as_cd               ; CD NAME: (a short name): done there
+        bcs :+
+        rts
+:
+.endif
         jsr rest_name           ; (on into open15)
 
 open15: jsr there
@@ -599,7 +616,11 @@ open15: jsr there
         jsr READST
         bne @st
         pla
+.ifdef BATCH
+        jsr st_put
+.else
         jsr CHROUT
+.endif
 .ifdef BATCH
         lsr cfirst              ; an error 20-69: a command's error, for
         bcc @n2                 ;  a batch (cerr)
@@ -616,7 +637,11 @@ open15: jsr there
 @st:    and #$BF                ; the end of the file: the last character
         bne @nodrv              ; anything else: no drive, or it timed out
         pla
+.ifdef BATCH
+        jsr st_put
+.else
         jsr CHROUT
+.endif
         jmp @end
 @nodrv: pla
 @fail:  jsr CLRCHN
@@ -725,7 +750,9 @@ cmd_dir:
         lda #$F0
         jsr SECOND
         lda STATUS
-        bmi @nodrv
+        bpl :+
+        jmp @nodrv
+:
 .ifdef AMON
         ldx #0
 :       cpx nlen
@@ -770,6 +797,10 @@ cmd_dir:
         jmp @text
 @eol:   lda #KEY_RETURN
         jsr CHROUT
+.ifdef AMON
+        lda #0                  ; (something was listed)
+        sta nlen
+.endif
         jsr more               ; (SPACE pauses, more.inc)
         bne @line
 @done:  jsr UNTLK               ; the channel closed
@@ -778,11 +809,27 @@ cmd_dir:
         lda #$E0
         jsr SECOND
 .ifdef C128
+.ifdef AMON
+        jsr UNLSN
+        lda nlen                ; (nothing: the drive says why)
+        beq :+
+        jmp open15
+:       rts
+.else
         jmp UNLSN
+.endif
 @nodrv: jsr UNLSN
 .else
         jsr UNLSN
+.ifdef AMON
+        jsr bus_fast
+        lda nlen                ; (nothing: the drive says why)
+        beq :+
+        jmp open15
+:       rts
+.else
         jmp bus_fast
+.endif
 @nodrv: jsr UNLSN
         jsr bus_fast
 .endif

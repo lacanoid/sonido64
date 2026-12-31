@@ -229,7 +229,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 148 | Memory the shell keeps | Where, What | 4 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 149 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 150 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
-| 151 | CLI | CLI's own, more than imon's, What | 11 | [CLI](CLI.md#cli) |
+| 151 | CLI | CLI's own, more than imon's, What | 12 | [CLI](CLI.md#cli) |
 | 152 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 153 | Commands | Command, What | 23 | [CLI](CLI.md#commands) |
 | 154 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |
@@ -245,7 +245,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 164 | The memory map | Area, Ours now | 6 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 165 | The memory map | Place, Room, For it, Against | 4 | [CARTRIDGE](CARTRIDGE.md#the-memory-map) |
 | 166 | What would go on it | Part, Bytes | 13 | [CARTRIDGE](CARTRIDGE.md#what-would-go-on-it) |
-| 167 | pip, the file tool | Typed, Does | 17 | [PIP](PIP.md#pip-the-file-tool) |
+| 167 | pip, the file tool | Typed, Does | 18 | [PIP](PIP.md#pip-the-file-tool) |
 | 168 | MORE | Key, Does | 8 | [PIP](PIP.md#more) |
 | 169 | The copy's buffer | Copy, pip 0.02, pip 0.03 | 5 | [PIP](PIP.md#the-copys-buffer) |
 | 170 | Beside CP/M and RT-11 | CP/M PIP, RT-11 PIP, pip | 14 | [PIP](PIP.md#beside-cpm-and-rt-11) |

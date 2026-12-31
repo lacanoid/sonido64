@@ -46,6 +46,7 @@ At each start CLI loads **`CLI.APP`**, its program file ([RESOURCES.md](RESOURCE
 | --- | --- |
 | `T NAME` | the file shown as it is (TYPE): PETSCII text, RUN/STOP stops it; the drive's status when it is not there |
 | `$PATTERN` | the directory, only the names that match (`$A*`, sent to the drive as `$:A*`; a pattern with `:` as it is) |
+| `$NAME:`, `@CD:NAME:` | `DIR DEM:` (`LIST` is the same command), `CD DEM:`: an assign's place (`as_rest`, `as_cd`, amon.inc), a folder or pattern after it as well; not in imon and CLI128 |
 | `$` with a switch | `DIR /B`, `$TEXTS/ /L`: pip's listing instead, `*:PIP $8: ...` with the current drive (CLI 0.18, [PIP.md](PIP.md)) |
 | `*:NAME`, `8:NAME` | a program from the drive CLI came from, or from drive 8, without changing the current drive; `*:` in [home](INSTALL.md#home-as-built-084)'s folder when run64 is installed in one (CLI 0.25) |
 | `?` | the help line, then the defined commands' names |
@@ -95,7 +96,7 @@ Built in CLI 0.17. Before each program CLI makes pip's mask from the line, `/A`-
 - **`HELP NAME`** is `CLI.APP`'s line `HELP *:PIP %1[HELP].MD /M` (0.86; READ before): the page in the terminal, keys as unix's less ([PIP.md](PIP.md#more)); `HELP` alone `HELP.MD`. `%1[TEXT]`: TEXT when there is no first word ([COMMANDS.md](COMMANDS.md#defined-commands)). `READ NAME.MD` opens it in a window, with its links. CLI's `?` is still the names.
 - **`NAME /?`**, the `/?` alone, is `HELP NAME` for any program (`PIP /?`, `DUP /?`, `COPY /?` gives pip's): CLI makes the line `HELP` and the program's name up to its `.` (`READ.R64 /?`: `HELP READ`), so no program needs code for it. In pip's and DUP's own loops (`PIP>`) it is not there.
 - **In C128 mode**: no READ there, so CLI128 does `HELP` itself: `HELP NAME` and `NAME /?` type `NAME.MD` a screen at a time, keys as in less (SPACE or RETURN on, DEL back a screen, Q or RUN/STOP quits; `MORE NAME` any text so), `HELP` alone `CLI128.MD`, its own page ([C128.md](C128.md#c128-mode-built)). The same pages, on the same disks.
-- **Room**: the `!` line's buffer lies after CLI's file end (segment `PREVX`); 0.26 moved its BSS and CLI.APP up two pages ($2D00, $2F00), for `;` and `^`.
+- **Room**: the `!` line's buffer lies after CLI's file end (segment `PREVX`); 0.26 moved its BSS and CLI.APP up ($2DC0, $2F00), for `;`, `^` and the short names; some 30 bytes are left before the BSS.
 
 **Later** (the first design, 2026-12-13): `HELP` alone as a loop at `HELP>` (as DUP's and pip's, [DUP.md](DUP.md#its-prompt)) listing every command, CLI's own, the defined ones and the apps, each with a one-line `?` help from its REMX lines; `?` lines for every program in BIN and SYSTEM; programs that are not ours show "NO HELP".
 

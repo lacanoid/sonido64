@@ -13,10 +13,11 @@ pip 0.09 (`cmds/pip.s`, `PIP` in BIN on the main and CLI disks, in SYSTEM on the
 | `PIP A=B+C+D`, `PIP A=B,C,D`, `PIP B C D A` | B, C and D joined into A, in that order (CP/M and RT-11 write commas). A takes B's type; a PRG after a PRG loses its load address (two bytes), so PRGs join as one program; SEQ and USR join byte for byte. The sources on one drive |
 | `PIP 9:=A,B`, `PIP A B 9:` | several sources to a drive: each copied by itself (RT-11's `/X`) |
 | `PIP SRC DEST /V` | verify: the copy read back (LOAD's VERIFY) and compared with the buffer; `VERIFIED`, or `?VERIFY ERROR` and the copy scratched. Only for a copy that fits in the buffer (`?TOO BIG FOR /V` else) |
-| `PIP SRC DEST /F` | force: a file of DEST's name is scratched first, then written (as `@:` would, without its trouble); without `/F` the drive's `63,FILE EXISTS` ends the copy. It covers only that (`/Q` asks) |
+| `PIP SRC DEST /F` | force: a file of DEST's name is scratched first (never the file itself: `?SAME FILE`), then written (as `@:` would, without its trouble); without `/F` the drive's `63,FILE EXISTS` ends the copy. It covers only that (`/Q` asks) |
 | `PIP 9:=*.R64 /Q` | each file asked first, `COPY NAME? (Y/N/A/Q)` (0.06; CP/M's `[C]`, RT-11's `/Q`): Y copies it, N skips it, A copies it and the rest unasked, Q or RUN/STOP stops (`STOPPED`); other keys wait. One key, no RETURN; A so that 40 files need not be 40 answers, Q to get out of a wrong start. On every copy to a drive, a wildcard's or several sources' (not a join); CLI's `COPY` passes it (`COPY *.R64 9: /Q`) |
 | `PIP 9:=*.R64` | `*` and `?` in SRC copy every file they match (PRG, SEQ, USR), to a drive only. pip matches the names itself (`*` any characters, `?` one): a 1541 takes nothing after a `*`, so `$:*.MD` gives every file |
 | `PIP $ [9:][PATTERN]` | the directory, with the fake folders as Bench shows them: first the files in no folder, then each folder's line (`TEXTS DIR`) with its files under it, indented |
+| `MUS:NAME`, `//SONGS/:NAME` | a short name ([PLACES.md](PLACES.md)) or a path, wherever a name goes, SRC, DEST and `$`: `PIP $ DEM:`, `COPY MUS:BACH/A.MID GAM:`; 47 characters of path at most (0.09) |
 | `PIP $ TEXTS/` | that folder's files alone |
 | `/L` with `$` | each PRG's load address and machine (`$0801 C64`, `$1C01 C128`, `common/loadaddr.inc`) |
 | `/B` with `$` | reads each file through for its true size in bytes, and shows `/L`'s too |

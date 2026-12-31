@@ -111,6 +111,7 @@ Cost, estimated: 250-350 bytes each. CHOOSE has about 2.5 KB left below its limi
 
 ## Who knows the short names today
 
+- **CLI's own commands and PIP** (0.86): `CD DEM:`, `DIR MUS:BACH/`, `TYPE SYS:README.TXT`, `COPY MUS:TOUR.MID GAM:`. Of a name with several places the first is meant. `CD` goes there a folder at a time, and that drive is then the current one.
 - **CLI**, for running a program: `GAM:BALLS`, `ACC:PREFS.R64`. CLI, Bench and DESK also look through `C:`, `ACC:`, `APP:` for a bare name.
 - **The languages** with files through run64's file calls: FORTRAN's and COBOL's LOAD and SAVE.
 - **Not yet**: CLI's listing (`$MUS:`), PIP, the file chooser, Bench. That is the next step below; until then a place is a rule for where files are, more than a word to type.

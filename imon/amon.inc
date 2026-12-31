@@ -556,6 +556,200 @@ FD_LDEV = ldev
         .include "progfind.inc"
 .endif
 
+.ifdef BATCH
+; as_rest: Y at a name in the line, NAME:REST with NAME an assign's
+; (DEM:, MUS:BACH*; docs/PLACES.md): its path put there instead, NAME: alone
+; as NAME:*, and drive its drive until the next line (as_drv: loop puts the
+; other back); carry clear. Else carry set. Y kept; the line without quotes
+as_rest:
+        jsr unquote
+        sty sv
+        lda line,y
+        cmp #'A'                ; (a letter first)
+        bcc @no
+        ldx #0
+@n:     lda line,y              ; the name, to its ":"
+        beq @no
+        cmp #' '
+        beq @no
+        cmp #'/'
+        beq @no
+        cmp #':'
+        beq @w
+        jsr put
+        iny
+        bne @n
+@no:    ldy sv
+        sec
+        rts
+@w:     jsr put                 ; the rest of the word
+        iny
+        lda line,y
+        beq @e
+        cmp #' '
+        beq @e
+        cmp #'/'                ; (an option, "/L": one letter)
+        bne @w
+        lda line+1,y
+        beq @s
+        lda line+2,y
+        beq @e
+        cmp #' '
+        beq @e
+        cmp #'/'
+        beq @e
+@s:     lda #'/'
+        bne @w
+@e:     lda exp-1,x
+        cmp #'/'                ; (MUS:BACH/)
+        beq @s1
+        cmp #':'
+        bne :+
+@s1:    lda #'*'
+        jsr put
+:       sty as_e
+        lda drive
+        sta ldev
+        lda #0
+        sta fd_buf              ; (nothing after it)
+        sta fd_len
+        sta fd_pl
+        txa
+        ldx #<exp
+        ldy #>exp
+        jsr fd_as
+        bcs @no
+        ldx #0
+:       lda BUF,x
+        beq :+
+        jsr put
+        bne :-
+:       ldy as_e
+        jsr put_rest            ; (Y: sv)
+        lda #0
+        sta exp,x
+        tax
+:       lda exp,x
+        cpy #LINE_MAX
+        bcc :+
+        lda #0
+:       sta line,y
+        inx
+        iny
+        cmp #0
+        bne :--
+        lda drive
+        sta as_drv
+        lda k_dev
+        sta drive
+        ldy sv
+        clc
+        rts
+
+; as_cd: "CD:NAME:..." of the drive command: into the folder, a step at a
+; time (CD//, CD:FOLDER ...: every drive with folders takes these), quiet
+; but for an error, then the drive's status; its drive stays the current
+; one. Carry set: not that, Y kept
+as_cd:  lda line,y
+        cmp #'C'
+        bne @no
+        lda line+1,y
+        cmp #'D'
+        bne @no
+        lda line+2,y
+        cmp #':'
+        bne @no
+        iny
+        iny
+        iny
+        jsr as_rest
+        bcc :+
+        dey
+        dey
+        dey
+@no:    sec
+        rts
+:       lda #0
+        sta cerr
+        lda #$80
+        sta quiet
+        lda line,y              ; a path: from the root
+        cmp #'/'
+        bne @seg
+        ldx #3
+        sta exp,x
+        inx
+        iny
+        jsr @send
+@seg:   ldx #3
+@c:     lda line,y              ; a folder's name
+        iny
+        cmp #0
+        beq @last
+        cmp #'/'
+        beq @f
+        cmp #':'
+        beq @f
+        jsr put
+        bne @c
+@f:     cpx #3
+        beq @seg
+        lda #':'
+        jsr @send
+        jmp @seg
+@last:  cpx #3
+        beq @ok
+        lda exp+3               ; (NAME: alone: its "*")
+        cmp #'*'
+        beq @ok
+        lda #':'
+        jsr @send
+@ok:    lda #0
+        sta quiet
+        sta as_drv              ; (this drive from now on)
+        jsr SETNAM
+        jsr open15
+        clc
+        rts
+@send:  sta exp+2               ; "CD:", "CD/"
+        sty as_e
+        lda #'C'
+        sta exp
+        lda #'D'
+        sta exp+1
+        txa
+        ldx #<exp
+        ldy #>exp
+        jsr SETNAM
+        jsr open15
+        ldy as_e
+        lda cerr
+        beq :+
+        pla                     ; an error, shown: the drive as it was
+        pla
+        lda #0
+        sta quiet
+        clc
+:       rts
+
+; st_put: open15's: A of the status shown, unless quiet and it is no error
+st_put: bit quiet
+        bpl @o
+        pha
+        lda cfirst
+        beq :+
+        pla
+        pha
+        cmp #'2'
+        bcc :+
+        lsr quiet
+:       pla
+        bit quiet
+        bmi :+
+@o:     jmp CHROUT
+:       rts
+.endif
+
 ; dir_pip: Y past "$": with a switch there (/B, /L: "/", a letter, then
 ; no letter; not //DIR/) the line becomes "*:PIP $8: ...", pip's
 ; listing from CLI's drive of the current one (docs/PIP.md; the user: "let
@@ -573,11 +767,17 @@ dir_pip:
         sbc #'A'
         cmp #26
         bcs @f
-        lda line+1,y            ; then none
-        sec
-        sbc #'A'
-        cmp #26
-        bcc @f
+        lda line+1,y            ; then the word's end, or another
+        beq @is
+        cmp #' '
+        beq @is
+        cmp #'/'
+        bne @f
+@is:
+.ifdef BATCH
+        ldy sv                  ; (DIR DEM: /L)
+        jsr as_rest
+.endif
         ldx #dp_n-1             ; "*:PIP $"
 :       lda dp_txt,x
         sta exp,x
@@ -605,9 +805,18 @@ dir_pip:
         ldy sv                  ; then what followed the "$"
         jsr put_rest
         jsr to_line             ; the line it makes is the line
+.ifdef BATCH
+        lda as_drv              ; (CLI's own drive, for after PIP)
+        beq :+
+        sta drive
+:
+.endif
         sec
         rts
 @no:    ldy sv
+.ifdef BATCH
+        jsr as_rest             ; (DIR DEM:)
+.endif
         clc
         rts
 dp_txt: .byte "*:PIP $"
@@ -655,6 +864,9 @@ unquote:
 
 ; cmd_type: "T NAME": the file shown as it is (PETSCII text)
 cmd_type:
+.ifdef BATCH
+        jsr as_rest             ; (T MUS:NOTES)
+.endif
         jsr rest_name
         bne :+
         lda #<txt_noname
@@ -890,6 +1102,9 @@ fd_i:   .res 1                  ; the place looked in
 ldev:   .res 1                  ; the drive a program is loaded from
 nlen:   .res 1
 .ifdef BATCH
+as_drv: .res 1                  ; as_rest: the drive to go back to (0: none)
+quiet:  .res 1                  ; bit 7: open15 shows errors only
+as_e:   .res 1
 cerr:   .res 1                  ; a command's error ("?", the drive's 20-69)
 cfirst: .res 1                  ; (open15: its first character)
 fdev:   .res 1                  ; (fload: the drive)

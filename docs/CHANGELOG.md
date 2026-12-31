@@ -22,6 +22,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Bench, CLI and DESK
 
+- **CLI: `CD DEM:`, `DIR DEM:` (and `LIST`), `TYPE MUS:NOTES`** (the user): short names, with a folder or a pattern after them (`DIR MUS:BACH/`, `DIR GAM:B*`), in the commands CLI does itself ([docs/PLACES.md](PLACES.md)). `CD` changes the current drive with it. A `DIR` that finds no such folder shows what the drive says.
 - **PREFS: a page ASSIGNS** (the user), key G: the assigns shown, changed, new, taken out, and saved for every start ([docs/PREFERENCES.md](PREFERENCES.md#the-assigns-page)).
 - **Fixed**: CLI and CLI128: `RENAME "MY FILE" NEW`, `DELETE "MY FILE"`, `CD` with quotes: a name with spaces was cut at the space, or its quotes sent to the drive.
 - **A new parser in CLI, CLI128 and imon** ([docs/CLI.md](CLI.md#how-a-line-is-read)): one routine says what a word is, one reads the drive numbers, a table has the one-letter commands. CLI is 250 bytes smaller, imon 240 (1865). imon gave up the drive's kind after `#9` and `NAME /?`. `EXECUTE` is a defined command (`EXEC` is enough); `make clitest` tests it all.
@@ -148,6 +149,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Commands and tools
 
+- **PIP (`COPY`, `MORE`) takes short names and paths** (the user): `COPY MUS:TOUR.MID 8:`, `PIP $ DEM:`, `COPY //SONGS/:A GAM:`. `COPY A A /F`, a file onto itself, is refused (`?SAME FILE`): it was deleted.
 - **Fixed in ISHOWSPEED** (the user): the cursor after the computer's address was an `A` that could not be erased, and keys typed quickly were lost. It says that `make netspeed` must be running; with no connection it tells the Ultimate's own words and leaves the other network tests out.
 - **ISHOWSPEED 0.20: an installed folder against a disk image** (key I), **the Ultimate's own files** (U) and **its network** (N) (the user: "put the other speed tests we had in there too"): ULTSPEED's and NETSPEED's tests are in it ([ISHOWSPEED.md](ISHOWSPEED.md#the-tests)); NETSPEED is off the diagnostics disk.
 - **SYSINFO 0.15: a RUN64 tab** (the user): installed or from a disk, the drive and folder, the release, the assigns, CLI's commands ([SYSINFO.md](SYSINFO.md)).
