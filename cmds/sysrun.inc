@@ -291,6 +291,8 @@ as_line:
         bcs :+
         inc cx
 :       jsr pdec8
+        lda #':'
+        jsr putch
 @pth:   lda #10
         sta cx
 :       cpx rn_nx

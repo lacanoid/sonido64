@@ -21,8 +21,8 @@ NM_MAX  = 5                     ; a name and its ":"
 P_MAX   = ::AS_LMAX - ::AS_TXT - NM_MAX ; a path
 ASG_AT  = $5100                 ; (the file's address, not used)
 
-; list: each assign, a line: NAME: (or "+"), the drive right-aligned (" 8",
-; "10"; none before another assign's name), the path; PROG and SYS (the
+; list: each assign, a line: NAME: (or "+"), the drive right-aligned (" 8:",
+; "10:"; none before another assign's name), the path; PROG and SYS (the
 ; drive by KEEP) named
 list:   ldx #AS_FIRST
 @l:     stx lx
@@ -85,12 +85,12 @@ list:   ldx #AS_FIRST
 :       jsr ASG_OUT
         pla
         jsr ASG_OUT
-        jmp @path
+        lda #':'                ; ("10:", then the path)
+        bne @path
 @no:    lda #' '
         jsr ASG_OUT
         jsr ASG_OUT
-@path:  lda #' '
-        jsr ASG_OUT
+@path:  jsr ASG_OUT
         ldx lx
 :       cpx nx
         beq :+
@@ -107,9 +107,7 @@ list:   ldx #AS_FIRST
         cmp #AS_PROG
         beq :+
         ldy #t_sys-t_msg
-:       cpx lx                  ; (a space after a path)
-        beq :+
-        lda #' '
+        lda #' '                ; (a space after its ":" or path)
         jsr ASG_OUT
 :       lda t_msg,y
         beq @r
@@ -170,7 +168,8 @@ bdrv:   ldx #t_drv-t_msg        ; ?BAD DRIVE
         sec
         rts
 
-; target: the drive (8-30, or "*" the system's), ":" after it or not, or
+; target: the drive, 8: to 30: (the user: "assign q: 8:" for a drive; the
+; ":" may be left out before "//"), or "*" or "*:", the system's; or
 ; another assign's name and ":"; the path as the drive takes it (up to
 ; P_MAX); " /A": one more place
 target: inc md                  ; (1: set)
@@ -201,6 +200,14 @@ target: inc md                  ; (1: set)
         bcc bdrv
         cmp #31
         bcs bdrv
+        ldx BUF,y
+        cpx #':'
+        beq @dv
+        cpx #'/'
+        bne bdrv
+        ldx BUF+1,y             ; ("8/S": no path)
+        cpx #'/'
+        bne bdrv
 @dv:    sta dv
         lda BUF,y
         cmp #':'
@@ -630,8 +637,8 @@ skip:   lda BUF,y
         .segment "RODATA"
 t_msg:
 t_none: .byte "?NO ASSIGNS HERE (XDOS64 AND AN REU)", 0
-t_bad:  .byte "?BAD ARGUMENT (M: 10//PATH/ [/A])", 0
-t_drv:  .byte "?BAD DRIVE (8-30, OR *)", 0
+t_bad:  .byte "?BAD ARGUMENT (M: 10://PATH/ [/A])", 0
+t_drv:  .byte "?A DRIVE IS 8: TO 30:, OR *:", 0
 t_not:  .byte "?NOT ASSIGNED", 0
 t_full: .byte "?NO ROOM FOR MORE ASSIGNS", 0
 t_prog: .byte "(THE PROGRAM'S DRIVE)", 0

@@ -66,19 +66,19 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 
 ## Names and assigns
 
-`NAME:FILE` resolves through a table in the core, set by ASSIGN: `M:FILE` with M = `10//MUSIC/` opens `//MUSIC/:FILE` on drive 10. A name without `:` is the current drive, as before. How it is built: [As built (0.83): step 4](#as-built-083-step-4).
+`NAME:FILE` resolves through a table in the core, set by ASSIGN: `M:FILE` with M = `10://MUSIC/` opens `//MUSIC/:FILE` on drive 10. A name without `:` is the current drive, as before. How it is built: [As built (0.83): step 4](#as-built-083-step-4).
 
 ![M:BACH.MID: from a short name to the file, by two assigns](img/diagrams/assign_path.svg)
 
 ## As built (0.83): step 4
 
 - **The table**: a page of XDOS's partition in the REU (`RX_AS`), so it lasts through programs, XDOS64 put again and a reset ([XDOS.md](XDOS.md#assigns)). Its entries: [below](#as-built-086-the-table). No REU: no assigns (the user's "no REU: essentials only").
-- **The given ones**: `PROG:` the program's drive (KEEP's `k_dev`), `SYS:` the system's (`k_shdev`, the shell's), both 8 when KEEP has no shell. **Home** ([INSTALL.md](INSTALL.md#home-as-built-084)) is `SYS:`: xdos64 0.30 gives it home's path (`10 //RUN64/`) when run64 is installed in a folder.
+- **The given ones**: `PROG:` the program's drive (KEEP's `k_dev`), `SYS:` the system's (`k_shdev`, the shell's), both 8 when KEEP has no shell. **Home** ([INSTALL.md](INSTALL.md#home-as-built-084)) is `SYS:`: xdos64 0.30 gives it home's path (`10://RUN64/`) when run64 is installed in a folder.
 - **Names through `f_open`** (and so `f_dir`'s `$`): 1-4 letters and `:` at the start (after a `$` or `@`, kept), not on channel 15. With no path, `FILE` (no `:`: VICE's drive refused `:FILE`). `FA` is the drive after it (the FCB is not changed). An assign not set: carry, `FE_AS`.
 - **`f_assign`**: A = `FAS_GET` / `FAS_PUT` (X/Y a page in plain RAM: the program edits the table, the core keeps no logic for it), `FAS_RES` (the name SETNAM and SETLFS set made the assign's at `AS_BUF`, for a program that opens with the KERNAL). Carry, A = 0: none (no REU, XDOS64S, an older xdos64).
 - **The code is in the REU**: ASLIB, a page, brought into the window by RXLIB's `as_fo0` and `as_ask0`; 13 bytes in the library under the KERNAL. An `f_open` with an REU costs one RXLIB call more (about 10 ms).
 - **The stub** (`fs_as`, 58 bytes): a name with an assign answers `FE_AS`; left out with `FS_DIR` (directory readers open `$` names only) or `FS_NOAS`.
-- **ASSIGN** (`cmds/assign.s`, 0.03; in BIN; CLI.APP's `ASSIGN *:ASSIGN %`): `ASSIGN` lists, `ASSIGN M: 10//MUSIC/` sets, `ASSIGN M:` clears ([CLI.md](CLI.md#commands)).
+- **ASSIGN** (`cmds/assign.s`, 0.03; in BIN; CLI.APP's `ASSIGN *:ASSIGN %`): `ASSIGN` lists, `ASSIGN M: 10://MUSIC/` sets, `ASSIGN M:` clears ([CLI.md](CLI.md#commands)).
 - **Who gains them**: FORTRAN's and COBOL's LOAD and SAVE (`LOAD "M:HELLO"`, `LOAD "SYS:DICE"`; FORTRAN adds `.FOR` only below 13 characters, the assign counted). **Not yet**: txed64 (it opens with the KERNAL's OPEN; it needs `FAS_RES` and room), CLI's `$`. CLI's typed program names since 0.86.
 - **To test on a real drive**: the path (VICE's host folder ignores `//MUSIC/`).
 
@@ -87,8 +87,8 @@ Options: `FDR_NMAX` the name's bytes (16; Bench 26, sd2iec's long names), `FDR_L
 The user's ideas (2026-12-27): entries of variable length, an assign that names another, several places for one name (VMS's search lists).
 
 - **An entry** (`AS_` in `common/ultapi.inc`): a byte with its length (bits 0-5, so 63 at most) and two flags, the drive, then name and path as one text, `M://MUSIC/`: 12 bytes in all. A 0 ends the table. 176 bytes of the page are entries, about 12 usual ones; 63 bytes at its end are code, for which ASLIB's page had no room.
-- **Bit 7, `AS_F_AS`**: the path starts with another assign: `R: 10//RUN64/MAIN.D81/`, `M: R:MUSIC/` gives `10//RUN64/MAIN.D81/MUSIC/`. A new disk image is one ASSIGN. Four names in a row at most; more, a circle or a missing one is `FE_AS`. The name is made from its end backwards in `AS_BUF`'s page, 119 characters at most; `FNADR` points at its start.
-- **Bit 6, `AS_F_MORE`**: one more place for the name before it, without the name. `f_assign`'s `FAS_NTH` gives the place X (0 the first), carry when there are no more. `ASSIGN C: 9 /A` adds one.
+- **Bit 7, `AS_F_AS`**: the path starts with another assign: `R: 10://RUN64/MAIN.D81/`, `M: R:MUSIC/` gives `10://RUN64/MAIN.D81/MUSIC/`. A new disk image is one ASSIGN. Four names in a row at most; more, a circle or a missing one is `FE_AS`. The name is made from its end backwards in `AS_BUF`'s page, 119 characters at most; `FNADR` points at its start.
+- **Bit 6, `AS_F_MORE`**: one more place for the name before it, without the name. `f_assign`'s `FAS_NTH` gives the place X (0 the first), carry when there are no more. `ASSIGN C: 9: /A` adds one.
 - **A folder after the name goes before the `:`** (`as_fin`): `APP:GAMES/BALLS` is `//RUN64/APPS/GAMES/:BALLS`, as the drives take it (the first builds of 0.86 gave `//RUN64/APPS/:GAMES/BALLS`: not found, unless the program moved it itself, as CLI, Bench and PIP do). Not for an assign without a path: on a disk without folders a name may have a `/`. RXLIB is full now, to the byte.
 - **Who looks in all places**: CLI and Bench for programs in `C:`, `ACC:` and `APP:` (`common/progfind.inc`). `f_open`, and a name typed with its assign (`C:PIP`), take the first; to try the others `f_open` would have to read the error channel after each open.
 - **A name that is no assign is a folder in home** (`as_dir`; three letters for the standard ones, ASLIB3, [PLACES.md](PLACES.md)): `MUS:SONG.MID` is `SYS:MUSIC/SONG.MID` when run64 is installed in a folder ([INSTALL.md](INSTALL.md#the-folders)); no such folder: the drive's error. Without home `APP:` is `SYS:`, the disk the system started from; the others `FE_AS` as before.

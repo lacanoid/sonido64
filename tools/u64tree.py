@@ -349,7 +349,7 @@ def main():
     ap.add_argument('--ftp-dir', default=os.environ.get('U64_DIR', '/SD/RUN64'))
     ap.add_argument('--build', default='build')
     ap.add_argument('--out')
-    ap.add_argument('--assigns', default='', help='set at start: "GAM: 10//GAMES/, ..."')
+    ap.add_argument('--assigns', default='', help='set at start: "GAM: 10://GAMES/, ..."')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('vars', nargs='*', help='the manifests\' VAR=VALUE (make DISK_VARS)')
     a = ap.parse_args()

@@ -66,7 +66,7 @@ OPTIONS = [
      'Where `make u64` puts the disk images on the Ultimate.'),
     ('U64_ASSIGNS', 'Assigns set at start', '',
      r'[A-Z]{1,4}: ?[^,]+(, ?[A-Z]{1,4}: ?[^,]+)*',
-     'What `make u64-install` presets: GAM: 10//GAMES/, PIC: 10//PICS/. '
+     'What `make u64-install` presets: GAM: 10://GAMES/, PIC: 10://PICS/. '
      'Those left out: LNG:, run64\'s demos and games, and the folders DEMOS, GAMES and '
      'PICTURES beside run64\'s when they are there. (docs/PLACES.md)'),
     ('U64_TESTS', 'Tests started from here', '0', ONOFF,

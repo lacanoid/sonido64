@@ -8,7 +8,7 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 
 - **A place has a short name**, three letters and `:`, to type and for programs to use: `GAM:BALLS`, `MUS:BACH.MID`.
 - **Its folder has a full name**, to look at: MUSIC.
-- **The short name is an assign.** When nothing is assigned, it is the folder in home (`//RUN64/`). `ASSIGN MUS: 8//SONGS/` moves the place, and every program that says `MUS:` follows.
+- **The short name is an assign.** When nothing is assigned, it is the folder in home (`//RUN64/`). `ASSIGN MUS: 8://SONGS/` moves the place, and every program that says `MUS:` follows.
 - **No `/` in a command's name** (the user: "/ in command names could cause problems", "forbidding / in command names is fine"): it begins an option ([SHELL.md](SHELL.md#arguments)). A folder in APPS gets a short name instead: `GAM:BALLS`. `GAMES/BALLS` is only for run64's own tables, Bench's and DESK's.
 - **`C:` is the exception**, one letter in both, as on the Amiga.
 - Any other name of 1-4 letters is the folder of that name in home, so `C128:` works too.
@@ -53,8 +53,8 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 
 **Built** (0.86; the user: "installation can preconfigure needed assigns and they can be loaded when run64 starts"). The file `ASSIGNS`, in SYSTEM (on a disk: beside the shell), is loaded by XDOS64 at each start; assigns already there, from before a reset or from another run64's start (a floppy's, then the installed one), stay as they are, and the names not there are added. It needs an REU, as all assigns do.
 
-- **Changed** in PREFS's page [ASSIGNS](PREFERENCES.md#the-assigns-page), or in CLI: `ASSIGN PIC: 10//PICS/ /S`; `ASSIGN /S` keeps them all as they are.
-- **What `make u64-install` presets**: `LNG:` the languages; `GAM:` run64's games, then your folder `GAMES` (or `GAME`); `DEM:` run64's demos, then `DEMOS` (`DEMO`); `PIC:` the folder `PICTURES`, `PICS`, `PICTURE` or `GFX`. Yours is looked for beside run64's folder and used when it is there. Elsewhere, or others: *Assigns set at start* in `make config`, `GAM: 9//GAMES/, PIC: 10//ART/`; the names left out there are set as above.
+- **Changed** in PREFS's page [ASSIGNS](PREFERENCES.md#the-assigns-page), or in CLI: `ASSIGN PIC: 10://PICS/ /S`; `ASSIGN /S` keeps them all as they are.
+- **What `make u64-install` presets**: `LNG:` the languages; `GAM:` run64's games, then your folder `GAMES` (or `GAME`); `DEM:` run64's demos, then `DEMOS` (`DEMO`); `PIC:` the folder `PICTURES`, `PICS`, `PICTURE` or `GFX`. Yours is looked for beside run64's folder and used when it is there. Elsewhere, or others: *Assigns set at start* in `make config`, `GAM: 9://GAMES/, PIC: 10://ART/`; the names left out there are set as above.
 - An upgrade leaves your `ASSIGNS` alone. INSTALLER and the main disk have `GAM:` and `DEM:` for run64's own.
 
 ## `ETC:`, the settings
@@ -88,7 +88,7 @@ The user: "we could have such bookmarks in file chooser and bench, so one can ge
 
 - **One more button in the drive selector**, after ` 8  9 10 11`: `PLACES`. It shows the places as a list, instead of the directory; one more press, or `_`, goes back.
 - **A place is a row**: `MUS:  MUSIC  10`. RETURN or a click opens its folder; then the list is that folder's, as if walked to.
-- **What is listed**: the assigns there are, then the standard places whose folders exist. Your own assigns appear by themselves, so `ASSIGN GAM: 9//GAMES/` makes a bookmark.
+- **What is listed**: the assigns there are, then the standard places whose folders exist. Your own assigns appear by themselves, so `ASSIGN GAM: 9://GAMES/` makes a bookmark.
 - **In the chooser, the program's own place comes first**: MIDIPLAY's is `MUS:`, KLING's `SND:`. `SAVE` starts there too, when the file has no folder yet.
 - **In Bench**, C= + P on a folder makes it a place (a name of three letters is asked); the same on a place clears it. Saved in the file `ASSIGNS`.
 - **Without an REU** the list has the standard places in home only.

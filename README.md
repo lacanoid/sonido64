@@ -267,6 +267,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Commands and tools**
 
+- ASSIGN: a drive is written `8:`
 - PIP (`COPY`, `MORE`) takes short names and paths
 - Fixed in ISHOWSPEED
 - ISHOWSPEED 0.20: an installed folder against a disk image

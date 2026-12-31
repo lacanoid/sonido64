@@ -11,7 +11,7 @@ In `CLI.APP` (SYSTEM): a name, then what it runs.
 - `INFO`, `VERSION` ([INFO](INFO.MD))
 - `ED NAME` txed64, `CLOCK`
 - `HELP NAME` [these pages](HELP.MD)
-- `ASSIGN M: 10//MUSIC/` a name for a place ([ASSIGN](ASSIGN.MD))
+- `ASSIGN M: 10://MUSIC/` a name for a place ([ASSIGN](ASSIGN.MD))
 - `BOOT NAME` a program or a disk image, on an empty machine ([BOOT](BOOT.MD))
 - `RUN NAME ARGS` a program: `RUN BALLS`, `RUN GAM:BALLS` ([CLI](CLI.MD))
 - `ENDCLI` leave (`X`)

@@ -85,7 +85,7 @@ Four pages, a tab each on the tab bar ([GUI.md](GUI.md#the-tab-bar-row-23-a-prog
 
 ### The ASSIGNS page
 
-(0.86; the user: "it should be possible to set them in prefs, for example".) **ASSIGNS** (G, or `PREFS /G`): the assigns, a line each, as `ASSIGN` lists them ([PLACES.md](PLACES.md)). RETURN or a click changes one, **N** a new one (`PIC: 10//PICS/`), **-** or DEL takes it out; **SAVE** (S) writes them to the file `ASSIGNS`, read at every start. They work at once, saved or not. Without an REU the page says there are none.
+(0.86; the user: "it should be possible to set them in prefs, for example".) **ASSIGNS** (G, or `PREFS /G`): the assigns, a line each, as `ASSIGN` lists them ([PLACES.md](PLACES.md)). RETURN or a click changes one, **N** a new one (`PIC: 10://PICS/`), **-** or DEL takes it out; **SAVE** (S) writes them to the file `ASSIGNS`, read at every start. They work at once, saved or not. Without an REU the page says there are none.
 
 ### The TYPES page
 

@@ -150,6 +150,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Commands and tools
 
+- **ASSIGN: a drive is written `8:`** (the user): `ASSIGN Q: 8:`, `ASSIGN M: 10://MUSIC/`, and so in its list, PREFS and SYSINFO. `ASSIGN Q: 8` is refused, `?A DRIVE IS 8: TO 30:, OR *:`. Saved assigns stay as they are.
 - **PIP (`COPY`, `MORE`) takes short names and paths** (the user): `COPY MUS:TOUR.MID 8:`, `PIP $ DEM:`, `COPY //SONGS/:A GAM:`. `COPY A A /F`, a file onto itself, is refused (`?SAME FILE`): it was deleted.
 - **Fixed in ISHOWSPEED** (the user): the cursor after the computer's address was an `A` that could not be erased, and keys typed quickly were lost. It says that `make netspeed` must be running; with no connection it tells the Ultimate's own words and leaves the other network tests out.
 - **ISHOWSPEED 0.20: an installed folder against a disk image** (key I), **the Ultimate's own files** (U) and **its network** (N) (the user: "put the other speed tests we had in there too"): ULTSPEED's and NETSPEED's tests are in it ([ISHOWSPEED.md](ISHOWSPEED.md#the-tests)); NETSPEED is off the diagnostics disk.

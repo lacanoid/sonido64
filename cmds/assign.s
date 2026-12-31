@@ -5,12 +5,12 @@
 ;   ASSIGN              the assigns: the name, the drive (right-aligned),
 ;                       the path; PROG: and SYS: the given ones; "+" one
 ;                       more place for the name above
-;   ASSIGN M: 10//MUSIC/  M: set: drive 10, the folder MUSIC ("10://MUSIC/"
+;   ASSIGN M: 10://MUSIC/ M: set: drive 10, the folder MUSIC ("10//MUSIC/"
 ;                       too; "*" the system's drive, KEEP's shell drive)
 ;   ASSIGN M: R:MUSIC/  M: the folder MUSIC in what R: is, then
-;   ASSIGN M: 8 /A      M: one more place, looked in after the others
+;   ASSIGN M: 8: /A     M: one more place, looked in after the others
 ;   ASSIGN M:           M: cleared, all its places
-;   ASSIGN M: 10 /S     set and saved; ASSIGN /S: saved as they are, in the
+;   ASSIGN M: 10: /S    set and saved; ASSIGN /S: saved as they are, in the
 ;                       file ASSIGNS (home's SYSTEM), read at each start
 ;
 ; The table is xdos64's (0.32, API 15: f_assign, in the REU), so they
