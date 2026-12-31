@@ -51,7 +51,8 @@ n5 George And BALLS has balloons. Hold the button to blow one up. Let go in time
 [PLAY 14 s: two let go, one bursts]
 n6 Alice The alarm clock tells the time in new ways. In words, in lamps, with the sun, or with sand.
 [ALARM CLOCK's faces]
-n7 George DESK is new, too: a desktop, with an icon for each program.
+[Bench: D pressed, DESK opens, its pages]
+n7 George DESK is new, too: a desktop, with an icon for each program. Press D in Bench, and it is there.
 n8 Alice There are four new languages. PROLOG answers questions. SNOBOL knows all about texts.
 [PROLOG: FAMILY, a question; SNOBOL's example]
 n9 George There is an assembler. And CBASIC, which makes your BASIC programs run faster.
@@ -64,5 +65,7 @@ n12 Alice FORTH has learned a turtle language, LOGO, from the classrooms of the 
 [LOGO's DEMO, 10 s]
 n13 George The KICK64 cartridge finds what your drives can start. One key, and it runs.
 n14 Alice And the installer puts all of it in one folder. Next time, it copies only what has changed.
-n15 George That is version 0.86. Free, with all its source. Have fun.
+[CLI on the installed system: DIR GAM:, CD DEM:, DIR, RUN GAM:BALLS]
+n16 George Places have short names now. GAM is for games, DEM for demos. No more long paths to type.
+n15 Alice That is version 0.86. Free, with all its source. Have fun.
 [last screen]

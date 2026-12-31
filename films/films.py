@@ -58,7 +58,8 @@ FILMS = {'introduction': [
     ('BA', 51.6, 52.8, ['n5'], {'fast': .18}),
     ('BA', 52.8, 68.4, [], {'vol': 3}),
     ('CF', 52.1, 60.5, ['n6']),
-    ('DE', 50.1, 60, ['n7'], {'fast': 1.9}),
+    ('DB', 41.4, 43.4, ['n7'], {'fast': .6}),                   # Bench, D; the line goes on over DESK
+    ('DB', 86, 94.5, [], {'fast': 1.5}),
     ('PR', 65.7, 75, ['n8']),
     ('SN', 65.1, 74),
     ('LG', 50.2, 52.8, ['n9'], {'fast': .42}),
@@ -70,6 +71,8 @@ FILMS = {'introduction': [
     ('KI', 1.4, 8, ['n13']),
     ('KI', 11, 14),
     ('IN', 53.2, 55.7, ['n14'], {'fast': .38}),
+    ('PL', 261.8, 275.8, ['n16'], {'fast': 1.4}),
+    ('PL', 296.8, 301, [], {'vol': .6}),
     ('LI', 53.5, 59, ['n15'])]}
 
 ABOUT = {
@@ -83,9 +86,9 @@ ABOUT = {
          (29, 'Ten programming languages'), (32, 'Free, with all its source')]),
     'whats-new': (
         "What is new in version 0.86 of run64, a small system for the Commodore 64 made around its SID chip: a drum "
-        "machine, demos that sing, new clocks, a desktop of icons, four new languages, LOGO's turtle, a boot cartridge "
-        "and an installer that puts it all in one folder.",
+        "machine, demos that sing, new clocks, a desktop of icons, four new languages, LOGO's turtle, a boot cartridge, "
+        "an installer that puts it all in one folder, and short names for your places.",
         [(0, 'New in 0.86'), (1, 'DRUM, a drum machine'), (5, 'LISSAJOUS and BALLS'), (9, 'New clocks, and a desktop'),
-         (11, 'PROLOG, SNOBOL, an assembler'), (15, 'BASIC and CBASIC side by side'), (18, 'LOGO'),
-         (19, 'The cartridge and the installer')]),
+         (12, 'PROLOG, SNOBOL, an assembler'), (16, 'BASIC and CBASIC side by side'), (19, 'LOGO'),
+         (20, 'The cartridge and the installer'), (23, 'Short names for places')]),
 }

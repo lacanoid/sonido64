@@ -58,7 +58,7 @@ def describe(path, release=None):
     text = [f"{films.TITLES[film]} - run64 for the Commodore 64", "", films.ABOUT[film][0], ""]
     if abs(length - seconds(path)) < .5:
         text += ["%d:%02d %s" % (*divmod(int(t), 60), name) for t, name in marks] + [""]
-    text += ["Free and open source, with disk images to download:", REPO, "",
+    text += ["Free and open source:", REPO, "",
              f"This is release {release[1:]}.",
              "Filmed in VICE, the Commodore emulator (a PAL C64 with an 8580 SID and a memory expansion): https://vice-emu.sourceforge.io", "", TAGS, ""]
     text = "\n".join(text)

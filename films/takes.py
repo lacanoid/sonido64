@@ -21,7 +21,8 @@ def prg(name, *events):
 # the disk, the SIDs, further options of VICE
 MACHINE = {'HA': ('sonido64', 2), 'HC': ('sonido64', 4, ['-residsamp', '1']), 'LQ': ('lessons', 1), 'LE': ('lessons', 1), 'SU': ('freeze', 1), 'LD': ('lang2', 1), 'AJ': ('lang2', 1),
            'LS': ('sonido64', 4, ['-residsamp', '1']), 'PR': ('lang2', 1), 'SN': ('lang2', 1), 'MA': ('lang2', 1), 'LO': ('lang2', 1),
-           'CB': ('lang1', 1), 'BB': ('bas', 1), 'KI': ('main', 1, ['-cartcrt', 'DISKS/kick64.crt'])}
+           'CB': ('lang1', 1), 'BB': ('bas', 1), 'KI': ('main', 1, ['-cartcrt', 'DISKS/kick64.crt']),
+           'PL': ('sonido64', 1, ['-drive10type', '0', '-trapdevice10', '-busdevice10', '-10', 'DISKS/install.d2m'])}
 
 TAKES = {
     'OR': app('ORGEL', (0, 'scan:orgel'), (1, 'w0'), (2, 'rec'),
@@ -76,6 +77,13 @@ TAKES = {
     'LO': app('LOGO', (4, 'V:LOAD "DEMOS\\x0d'), (16, 'w0'), (17, 'rec'), (18, 'V:DEMO\\x0d'), (44, 'end')),
     'KI': [(.5, 'w0'), (.6, 'rec'), (2, 'V:x'), (7, 'V:8'), (14, 'end')],
     'IN': app('INSTALLER', (4, 'w0'), (5, 'rec'), (8, 'V:\\x0d'), (18, 'end')),
+    # DESK from Bench, by its key
+    'DB': [(4, 'V:LOAD"UBENCH",8\\x0d'), (14, 'V:RUN\\x0d'), (40, 'w0'), (41, 'rec'), (43, 'V:d'), (43.6, 'w1'), (85, 'w0'),
+           (87, 'V:2'), (89, 'V:3'), (91, 'V:4'), (93, 'V:1'), (95, 'end')],
+    # an installed run64 on drive 10 (a CMD partition: VICE has no Ultimate): short names in CLI
+    'PL': [(4, 'V:OPEN15,10,15,"CP1":CLOSE15\\x0d'), (8, 'V:LOAD"BOOT64",10\\x0d'), (13, 'V:RUN\\x0d'), (190, 'V:c'),
+           (260, 'w0'), (261, 'rec'), (262, 'V:DIR GAM:\\x0d'), (266.5, 'V:CD DEM:\\x0d'), (269, 'V:DIR\\x0d'),
+           (274, 'V:RUN GAM:BALLS\\x0d'), (276, 'w1'), (294.5, 'w0'), (303, 'end')],
     # for the first and the last screen: a picture and a tune
     'LI': app('LISSAJOUS', (2, 'w0'), (3, 'rec'), (18, 'end')),
     'TU': app('HARMONIX COMET.HAR64', (1, 'w0'), (2, 'rec'), (3, 'V: '), (22, 'end')),
