@@ -445,6 +445,7 @@ go:     jsr uci_detect          ; 1 MHz, as after a reset
         jsr keys_up
         sei
         lda #0
+        jsr left
         jsr fresh
         lda #0
         sta k_sig               ; no shell, no core: nothing of ours
@@ -467,6 +468,18 @@ go:     jsr uci_detect          ; 1 MHz, as after a reset
 :       lda drive
         sta BS_DEV
         jmp (RESETV)
+
+; left: xdos64's crash record told that this is no crash, as PREFS's REBOOT:
+; the next start neither logs it nor (DEV) asks for a core dump
+left:   lda XSIG
+        cmp #'X'
+        bne @r
+        lda XSIG+1
+        cmp #'U'
+        bne @r
+        lda #CRA_DONE
+        xcall "cr_ask"
+@r:     rts
 
 ; fresh: /F: the EBR (the REU's last page: a smaller REU repeats its banks,
 ; so bank $FF is its last) with no layout: xdos64 makes its blocks and the

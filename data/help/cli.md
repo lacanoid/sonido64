@@ -6,6 +6,7 @@ A program's name and its arguments, `PIP $ /L`, or one of CLI's own:
 - `@` the drive's status, `@CMD` a command
 - `#9` drive 9 the current one (`CLI /D9` starts with it; Bench's key `C` starts CLI)
 - `T NAME` the file shown
+- `CD NAME` into a folder, `CD //` the top, `CD ..` one up, `CD -` back to the folder before (its drive too)
 - `!` the line before again, `X` leave
 - `?` the commands' names
 - `INFO ; DIR ; #9` one after another (a space before the `;`); an error stops

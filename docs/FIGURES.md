@@ -229,7 +229,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 148 | Memory the shell keeps | Where, What | 4 | [RUNNING](RUNNING.md#memory-the-shell-keeps) |
 | 149 | What a program must do to return nicely | What, Why | 7 | [RUNNING](RUNNING.md#what-a-program-must-do-to-return-nicely) |
 | 150 | imon | Command, What | 7 | [CLI](CLI.md#imon) |
-| 151 | CLI | CLI's own, more than imon's, What | 12 | [CLI](CLI.md#cli) |
+| 151 | CLI | CLI's own, more than imon's, What | 13 | [CLI](CLI.md#cli) |
 | 152 | Typeahead (an idea, from kmon64) | Mark, Typed | 4 | [CLI](CLI.md#typeahead-an-idea-from-kmon64) |
 | 153 | Commands | Command, What | 23 | [CLI](CLI.md#commands) |
 | 154 | Internal commands | Command, Does | 5 | [COMMANDS](COMMANDS.md#internal-commands) |

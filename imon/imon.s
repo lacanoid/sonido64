@@ -54,6 +54,8 @@ ULT_XDOS = 1                    ; (xdos64's names: the stub, the REU's)
 
 KEY_RETURN = $0D
 LINE_MAX   = 88                 ; BUF holds 89 with the $00
+CW_MAX     = 48                 ; (CLI) the current folder's path, at most
+CW_N       = CW_MAX+2           ;  (its drive, a 0)
 
 ; ---------------------------------------------------------------------------
 ; BASIC stub: 10 SYS 2061
@@ -172,9 +174,30 @@ start:  tsx                     ; X returns to BASIC from here
         jsr cmd_unit
 :       jsr skip_sp             ; CLI ; CMD ; CMD: run them (bt_step)
         cmp #';'
+.ifdef BATCH
+        bne :+
+        jsr split
+        jmp @nw
+:       cmp #'/'                ; //PATH/: the folder it is in (Bench's)
+        bne @nw
+        ldx drive
+        stx cw
+        ldx #0
+:       lda line,y
+        sta cw+1,x
+        beq @nw
+        iny
+        inx
+        cpx #CW_MAX
+        bcc :-
+        lda #0                  ; (too long)
+        sta cw+1
+@nw:
+.else
         bne :+
         jsr split
 :
+.endif
 .endif
         jsr rx_keep             ; CLI in the REU: back from there
         jsr load_info
@@ -917,6 +940,9 @@ txt_noload: .byte "-- NOT LOADED: ", 0
 txt_e4:     .byte "FILE NOT FOUND", KEY_RETURN, 0
 txt_e5:     .byte "DEVICE NOT PRESENT", KEY_RETURN, 0
 txt_long:   .byte "?NAME TOO LONG", KEY_RETURN, 0
+.ifdef BATCH
+txt_nocd: .byte "?NO PREVIOUS FOLDER", KEY_RETURN, 0
+.endif
 txt_unit:   .byte "?DRIVE 8-30", KEY_RETURN, 0
 txt_nodrv:  .byte "?NO DRIVE", KEY_RETURN, 0
 .ifdef HIST
@@ -953,6 +979,10 @@ tmpl:     .res LINE_MAX+1       ; (help128.inc)
 .endif
 .ifdef HIST                     ; the previous line, for "!": CLI's is in
         .segment "DATA"         ;  its file, so kept with it in the REU
+.ifdef BATCH
+cw:       .res CW_N, 0          ; the current drive, its path (as_cd)
+pw:       .res CW_N, 0          ;  and the one before
+.endif
 prev:     .byte 0               ;  (rx_keep before each program, up to
         .segment "PREVX"        ;  prev_end); only its first byte, 0, in
           .res LINE_MAX         ;  the file: the rest after the file's

@@ -23,6 +23,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Bench, CLI and DESK
 
+- **CLI: `CD ..` and `CD -`** (the user): the parent folder, and back to the folder before, on its drive ([docs/CLI.md](CLI.md)). A path is gone down a folder at a time, so a wrong name in its middle leaves you before it.
 - **CLI: `CD DEM:`, `DIR DEM:` (and `LIST`), `TYPE MUS:NOTES`** (the user): short names, with a folder or a pattern after them (`DIR MUS:BACH/`, `DIR GAM:B*`), in the commands CLI does itself ([docs/PLACES.md](PLACES.md)). `CD` changes the current drive with it. A `DIR` that finds no such folder shows what the drive says.
 - **PREFS: a page ASSIGNS** (the user), key G: the assigns shown, changed, new, taken out, and saved for every start ([docs/PREFERENCES.md](PREFERENCES.md#the-assigns-page)).
 - **Fixed**: CLI and CLI128: `RENAME "MY FILE" NEW`, `DELETE "MY FILE"`, `CD` with quotes: a name with spaces was cut at the space, or its quotes sent to the drive.
@@ -158,6 +159,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 - **Fixed**: PREFS started without a shell showed garbage in the settings it had no values for.
 - **MOUNT** (new, 0.01; the user: "we need a cli mount command"): a disk image in the Ultimate's drive A or B, by name, path or assign; alone, what the two drives are. On an sd2iec the image is opened in its drive. **Bench**: MOUNT A and MOUNT B in the file menu of an image on the Ultimate's drive.
 - **`BOOT /F`: run64 started fresh** (the user): what it keeps in the REU is dropped and all of it loaded again. Suspended programs and other programs' part of the REU stay.
+- **Fixed**: after `BOOT` the next start took it for a crash (in the development build it asked for a core dump).
 - **BOOT 0.03 takes assigns**, `BOOT M:GAME`; **KEYREPEAT.PATCH** for PATCH64: every key repeats, the cursor faster.
 - **DISKUTIL 0.05: BOOTBLOCK** ([docs/DISKUTIL.md](DISKUTIL.md#bootblock); the user: "take autobooter stuff from old run64 project. you can then teach diskutil to write such bootblocks to disks"): a disk that starts by itself on a C128, or on a C64 with KICK64: its first program, or the one chosen in DIR; C64 or C128 mode, 80 columns, colours; removed again. The old loader's C64 mode without a `SYS` ended in the C128's monitor: right in the blocks written here. VALIDATE and UNDO keep both of the block's sectors marked (VALIDATE kept one); FIRST AID no longer counts the second as lost. KICK64 0.08 starts the program such a block names. 
 - **Fixed**: `PATCH64 /L` lists the patches of home's folder on a CMD drive too.

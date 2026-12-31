@@ -646,10 +646,15 @@ as_rest:
         clc
         rts
 
-; as_cd: "CD:NAME:..." of the drive command: into the folder, a step at a
-; time (CD//, CD:FOLDER ...: every drive with folders takes these), quiet
-; but for an error, then the drive's status; its drive stays the current
-; one. Carry set: not that, Y kept
+; as_cd: CD, the drive command "CD:NAME/NAME": into the folder, a step at a
+; time (CD//, CD:FOLDER, CD and the left arrow for "..": every drive with
+; folders takes these), quiet but for an error, then the drive's status. A
+; short name's drive stays the current one. "-": back to where CD last came
+; from (pw). Carry set: not CD:, Y kept.
+; No drive says where it is, so CLI keeps it: cw the current drive and its
+; path from the root ("//RUN64/C/", 0 at once: not known), pw the one
+; before; Bench gives the first (/Dn //PATH/). A program that changes the
+; folder is not seen
 as_cd:  lda line,y
         cmp #'C'
         bne @no
@@ -658,19 +663,64 @@ as_cd:  lda line,y
         bne @no
         lda line+2,y
         cmp #':'
-        bne @no
-        iny
-        iny
-        iny
-        jsr as_rest
-        bcc :+
-        dey
-        dey
-        dey
+        beq :+
 @no:    sec
         rts
-:       lda #0
+:       iny
+        iny
+        iny
+        jsr cw_syn
+        ldx #CW_N-1             ; where we are, for pw
+:       lda cw,x
+        sta pn,x
+        dex
+        bpl :-
+        lda #0
         sta cerr
+        sta mv
+        lda line,y
+        cmp #'-'
+        bne @go
+        lda line+1,y
+        bne @go
+        lda pw                  ; "-"
+        beq @none
+        ldx pw+1
+        beq :+
+        ldx pw+3                ; ("//": a root, or a drive with no folders)
+        bne @path
+:       cmp drive
+        bne @swd                ; another drive: it is where it was
+        ldx pw+1
+        bne @path
+@none:  lda #'?'
+        sta cerr
+        lda #<txt_nocd
+        ldy #>txt_nocd
+        jsr puts
+        clc
+        rts
+@swd:   sta drive
+        ldx #CW_N-1
+:       lda pw,x
+        sta cw,x
+        dex
+        bpl :-
+        bmi @ok
+@path:  ldx drive               ; its path typed instead
+        stx as_drv
+        sta drive
+        sty sv
+        ldx #0
+:       lda pw+1,x
+        sta line,y
+        beq :+
+        inx
+        iny
+        bne :-
+:       ldy sv
+@go:    jsr as_rest             ; (a short name's path)
+        jsr cw_syn
         lda #$80
         sta quiet
         lda line,y              ; a path: from the root
@@ -709,7 +759,17 @@ as_cd:  lda line,y
         sta as_drv              ; (this drive from now on)
         jsr SETNAM
         jsr open15
-        clc
+@old:   lda mv                  ; moved: pw is where it was
+        bne :+
+        lda drive
+        cmp pn
+        beq @r
+:       ldx #CW_N-1
+:       lda pn,x
+        sta pw,x
+        dex
+        bpl :-
+@r:     clc
         rts
 @send:  sta exp+2               ; "CD:", "CD/"
         sty as_e
@@ -717,19 +777,93 @@ as_cd:  lda line,y
         sta exp
         lda #'D'
         sta exp+1
-        txa
+        lda #0                  ; (the name's end)
+        sta exp,x
+        cpx #5                  ; ".."
+        bne :+
+        lda exp+3
+        cmp #'.'
+        bne :+
+        cmp exp+4
+        bne :+
+        lda #$5F                ; the left arrow
+        sta exp+2
+        ldx #3
+:       txa
         ldx #<exp
         ldy #>exp
         jsr SETNAM
         jsr open15
-        ldy as_e
         lda cerr
-        beq :+
+        beq cw_put
         pla                     ; an error, shown: the drive as it was
         pla
         lda #0
         sta quiet
+        lda as_drv
+        beq @old
+        cmp drive
+        beq @old
+        ldx #CW_N-1             ; (another drive's: ours has not moved)
+:       lda pn,x
+        sta cw,x
+        dex
+        bpl :-
         clc
+        rts
+
+; cw_put: the step in exp has been taken: cw's path with it
+cw_put: inc mv
+        ldx #0                  ; its end
+:       lda cw+1,x
+        beq :+
+        inx
+        bne :-
+:       lda exp+2
+        cmp #'/'
+        bne @up
+        sta cw+1                ; "//"
+        sta cw+2
+        ldx #2
+        bne @end
+@up:    cpx #0                  ; (not known: it stays so)
+        beq @x
+        cmp #$5F
+        bne @add
+        cpx #2                  ; (the root)
+        beq @x
+        dex                     ; the last name off
+:       dex
+        lda cw+1,x
+        cmp #'/'
+        bne :-
+        inx
+        bne @end
+@add:   ldy #0
+:       lda exp+3,y
+        beq :+
+        sta cw+1,x
+        iny
+        inx
+        cpx #CW_MAX-1
+        bcc :-
+        ldx #0                  ; too long: not known
+        beq @end
+:       lda #'/'
+        sta cw+1,x
+        inx
+@end:   lda #0
+        sta cw+1,x
+@x:     ldy as_e
+        rts
+
+; cw_syn: cw for the current drive: another one, its path not known (Y kept)
+cw_syn: lda drive
+        cmp cw
+        beq :+
+        sta cw
+        lda #0
+        sta cw+1
 :       rts
 
 ; st_put: open15's: A of the status shown, unless quiet and it is no error
@@ -1107,6 +1241,8 @@ quiet:  .res 1                  ; bit 7: open15 shows errors only
 as_e:   .res 1
 cerr:   .res 1                  ; a command's error ("?", the drive's 20-69)
 cfirst: .res 1                  ; (open15: its first character)
+pn:     .res CW_N               ; (as_cd: where it started)
+mv:     .res 1                  ; (as_cd: a step was taken)
 fdev:   .res 1                  ; (fload: the drive)
 .endif
 

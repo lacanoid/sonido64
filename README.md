@@ -140,6 +140,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Bench, CLI and DESK**
 
+- CLI: `CD ..` and `CD -`
 - CLI: `CD DEM:`, `DIR DEM:` (and `LIST`), `TYPE MUS:NOTES`
 - PREFS: a page ASSIGNS
 - Fixed: CLI and CLI128: `RENAME "MY FILE" NEW`, `DELETE "MY FILE"`, `CD` with quotes: a name with spaces was cut at the space, or its quotes sent to the drive
@@ -275,6 +276,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - Fixed: PREFS started without a shell showed garbage in the settings it had no values for
 - MOUNT:  a disk image in the Ultimate's drive A or B, by name, path or assign
 - `BOOT /F`: run64 started fresh
+- Fixed: after `BOOT` the next start took it for a crash (in the development build it asked for a core dump)
 - BOOT 0.03 takes assigns
 - DISKUTIL 0.05: BOOTBLOCK
 - Fixed: `PATCH64 /L` lists the patches of home's folder on a CMD drive too

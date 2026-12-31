@@ -940,7 +940,10 @@ op_go:                          ; (op_sel: before 0.61 keep_place
         lda drive               ; another drive: /Dn
         cmp op_drv
         beq op_end
-op_dn:  lda #'D'
+op_dn:  jsr op_dn1
+        jmp op_end
+; op_dn1: " /Dn", the drive shown
+op_dn1: lda #'D'
         jsr put_sw
         lda drive
         jsr dec_split
@@ -953,6 +956,7 @@ op_dn:  lda #'D'
 :       pla
         sta BUF,y
         iny
+        rts
 op_end: lda op_opt              ; the kind's run switch (.FOR/R): " /R"
         beq :+
         jsr put_sw
@@ -1028,7 +1032,48 @@ k_cli:  lda #SFX_OPEN
         lda mb_drive
         sta op_drv
         jsr op_line
-        jmp op_dn
+        jsr op_dn1
+; the folder shown after it, " //RUN64/C/": CLI's CD - can come back to it
+; (docs/CLI.md); too long: left out
+        sty cli_y
+        lda #' '
+        sta BUF,y
+        lda #'/'
+        sta BUF+1,y
+        sta BUF+2,y
+        iny
+        iny
+        iny
+        lda #0
+        sta ps_i
+@l:     lda ps_i
+        ldx drive
+        cmp nav_d,x
+        bcs @e
+        cmp #NLEV
+        bcs @no
+        inc ps_i
+        sty ii
+        jsr nav_at              ; ptr3: its name
+        ldx ii
+        ldy #0
+:       lda (ptr3),y
+        beq :+
+        sta BUF,x
+        inx
+        iny
+        cpy #NAMEW
+        bcc :-
+:       lda #'/'
+        sta BUF,x
+        inx
+        txa
+        tay
+        cpy #88-HM_MAX-7-NAMEW  ; (the line, CLI's own path to go into it)
+        bcc @l
+@no:    ldy cli_y
+@e:     jmp op_end
+cli_y:  .byte 0
 txt_cli: .byte "//:CLI", 0
         .popseg
         .endif
