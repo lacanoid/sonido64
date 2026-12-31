@@ -10,19 +10,21 @@ A shell for starting programs, as the Amiga's Workbench has icons: pictures made
 | two clicks, RETURN, fire | starts it |
 | C | CLI; its X comes back here |
 | another letter | the next icon whose name starts with it, on any page |
-| a click on a tab or on the screen's left or right edge, 1-8, F3, F5, CRSR past the last icon | another page |
+| the left arrow, STOP, the right button | up to the groups: a box for each page; a click, RETURN or 1-9 goes into one |
+| a click at the screen's edge, where the pointer is an arrow; CRSR past the last icon | the group on that side: left, right, above, below, as the boxes lie, three to a row |
+| a click on a tab, 1-9, F3, F5 | another page |
 | dragging | moves the icon; onto a tab: to that page |
 | C= + M | moves it with the cursor keys, over the side to the next page; RETURN ends |
 | C= + A | adds an icon, from the list of the disk's programs; OTHER ... types a name (`9:GAME` for drive 9) |
 | DEL, twice | takes the icon away; on an empty page, the page |
-| C= + N, C= + R | a new page (up to 8), another name for this one |
+| C= + N, C= + R | a new page (up to 9), another name for this one |
 | C= + S | saves the desk |
 | C= + B, the `@` | feedback (development builds) |
 | C= + Q, the close box | quits |
 
 - A changed desk is **saved by itself** before a program starts and on quitting. When it cannot be (a protected disk) that is said, and the same key again goes on without.
 - A program is looked for as in Bench and CLI: `C:`, `ACC:`, `APP:`, then home ([INSTALL.md](INSTALL.md#programs-in-folders)). Back from it, DESK shows the same page and icon; with an REU it comes from there.
-- **Transitions**: pages slide in from their side; with xdos64 and an REU a program's start grows from its icon and the TV is switched on when DESK is back ([GUI.md](GUI.md#transitions-2026-12-12)). PREFS's EFFECTS turns them off.
+- **Transitions**: a group grows out of its box and shrinks back into it, pages slide in from the side they lie on; with xdos64 and an REU a program's start grows from its icon and the TV is switched on when DESK is back ([GUI.md](GUI.md#transitions-2026-12-12)). PREFS's EFFECTS turns them off.
 
 ## Icons
 
@@ -53,7 +55,7 @@ Both are resource files, next to `-APPS`:
 - **`-ICONS`**: every program with an icon, `^*://:NAME.R64` and its `%` lines. DESK reads it only for the list, so no program is opened to find its icon. `UPDATEDB` makes it again with `-APPS`; an entry whose program has no icon in its file is kept.
 - **`-DESK`**: the desk. `:NAME` a page, then for each of its icons `^` what it starts (arguments too), `@XX,YY NAME` and its pictures, copied in: DESK starts with this one small file. INSTALLER never writes over it. As it comes: `data/icons/desk.txt`.
 
-Limits: 8 pages, 64 icons, 11.5 KB of lines.
+Limits: 9 pages, 64 icons, 9.5 KB of lines.
 
 **The shell at start**: PREFS, SHELL AT START, DESK (PREFS 0.16).
 

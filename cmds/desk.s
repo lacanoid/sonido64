@@ -36,17 +36,17 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 ULT_XDOS = 0                    ; xdos64's stub only (rx_keep, progfind.inc)
         .include "ultapi.inc"
 
-.define DESK_VERSION "0.01"
+.define DESK_VERSION "0.02"
 
 SHELL_ID = 'D'                  ; the launcher (docs/SHELL.md)
 .define SHELL_FILE "DESK.R*"
 
 SCREEN  = $0400
 COLRAM  = $D800
-BSCR    = $3400                 ; the desk drawn, then copied to SCREEN
-BCOL    = $3800
-SPR_DATA = $3000                ; the pointer (ports.inc)
-TXT     = $4000                 ; -DESK's lines
+BSCR    = $3C00                 ; the desk drawn, then copied to SCREEN
+BCOL    = $4000
+SPR_DATA = $3800                ; the pointer (ports.inc)
+TXT     = $4800                 ; -DESK's lines
 TXT_TOP = $6E                   ;  (the page they must end before)
 ICN     = $7000                 ; -ICONS's, to $97FF
 TMPB    = $9800                 ; lines on their way in
@@ -59,8 +59,13 @@ VIC_BG0    = $D021
 CIA1_PRA = $DC00
 FRAME_LINE = 251
 
+OSCR    = $9800                 ; TMPB's room: what was on the screen, while
+OCOL    = $9C00                 ;  one page slides or flies over the other
+BW      = 12                    ; a group's box
+BH      = 6
+STEPS   = 9                     ; a flight's steps
 MAXI    = 64                    ; icons
-MAXP    = 8                     ; pages
+MAXP    = 9                     ; pages
 MAXA    = 100                   ; programs in -ICONS
 LAB_MAX = 16                    ; a name's characters
 PG_MAX  = 8                     ;  a page's
@@ -159,6 +164,12 @@ start:  jsr sys_init            ; what sys_back gives back (app.inc)
         sta VIC_BORDER
         lda #NONE
         sta shown
+        sta e_on
+        lda #0
+        sta ptr_hoty
+        lda #1
+        sta lv
+        sta shown_lv
         lda back                ; back from a program: the desk read
         bne :+                  ;  first, then the TV switched on
         jsr draw_frame
@@ -197,6 +208,7 @@ loop:   lda VIC_RASTER
         beq :-
         inc frame
         jsr mouse
+        jsr edge
         jsr joy_keys
         jsr GETIN
 .ifdef FEEDBACK
@@ -228,19 +240,23 @@ key:    ldx mode
         beq @do
         dex
         bpl @l
-        cmp #'1'                ; a number: that page
+        cmp #'1'                ; a number: that group
         bcc @r
-        cmp #'9'
+        cmp #'9'+1
         bcs :+
         sbc #'1'-1              ; (carry clear)
-        jmp page_go
+        jmp go_in
 :       cmp #'A'                ; a letter: the next name
         bcc @r
         cmp #'Z'+1
         bcs @r
         jmp k_letter
 @do:    txa
-        asl a
+        cpx #N_BOTH             ; (an icon's: not among the groups)
+        bcc :+
+        ldy lv
+        beq @r
+:       asl a
         tax
         lda acts+1,x
         pha
@@ -248,26 +264,40 @@ key:    ldx mode
         pha
 @r:     rts
 
-keys:   .byte $91, $11, $9D, $1D, KEY_RET, KEY_DEL
-        .byte KEY_CBM_A, KEY_CBM_M, KEY_CBM_S, KEY_CBM_Q, $13
+keys:   .byte $91, $11, $9D, $1D, KEY_RET, KEY_CBM_S, KEY_CBM_Q
         .byte KEY_CBM_N, KEY_CBM_R, KEY_F3, KEY_F5, 'C'
+N_BOTH = * - keys
+        .byte KEY_DEL, KEY_CBM_A, KEY_CBM_M, $13, KEY_ARROW, KEY_STOP
 N_KEYS = * - keys
-acts:   .word k_dir-1, k_dir-1, k_dir-1, k_dir-1, k_return-1, k_del-1
-        .word k_add-1, k_move-1, k_save-1, quit-1, sel_page-1
+acts:   .word k_dir-1, k_dir-1, k_dir-1, k_dir-1, k_return-1
+        .word k_save-1, quit-1
         .word k_new-1, k_rename-1, k_prev-1, k_next-1, k_cli-1
+        .word k_del-1, k_add-1, k_move-1, sel_page-1, go_up-1, go_up-1
+
+; go_up: from a group to the groups (the left arrow, STOP, the right
+; button): it flies down into its box; go_in: into the group A
+go_up:  lda #0
+        sta moving
+        sta lv
+        jsr draw_help
+        jmp show
+go_in:  cmp n_pg
+        bcs :+
+        sta page
+        lda #1
+        sta lv
+        jsr draw_help
+        jmp sel_page
+:       rts
 
 ; k_prev, k_next: the page before, after (round)
-k_prev: lda #2
-        sta sl_way
-        ldx page
+k_prev: ldx page
         bne :+
         ldx n_pg
 :       dex
         txa
         jmp page_go
-k_next: lda #1
-        sta sl_way
-        ldx page
+k_next: ldx page
         inx
         txa
         cmp n_pg
@@ -301,9 +331,7 @@ sel_page:
 @no:    ldx #NONE
 @go:    stx sel
         jmp show
-pg_r:   lda #0
-        sta sl_way
-        rts
+pg_r:   rts
 page_fit:
         lda page
         cmp n_pg
@@ -335,7 +363,15 @@ k_letter:
         bne @l
 @r:     rts
 @yes:   txa
-        jmp select
+        ldy lv
+        bne :+                  ; (from the groups: into its)
+        inc lv
+        ldy #NONE
+        sty sel
+        pha
+        jsr draw_help
+        pla
+:       jmp select
 
 ; k_dir: a cursor key: the nearest icon that way, none left or right the
 ; page there (or, moving, the chosen one a cell that way). X = the key's number x 2 (0 up, 2 down, 4 left,
@@ -343,6 +379,8 @@ k_letter:
 k_dir:  txa
         lsr a
         sta dir
+        lda lv
+        jeq @turn               ; (among the groups: the box there)
         lda moving
         jne @mv
         ldx sel
@@ -411,12 +449,10 @@ k_dir:  txa
         beq @turn
         lda tmp2
         jmp select
-@turn:  lda dir
-        cmp #2
-        bcc @r
-        bne :+
-        jmp k_prev
-:       jmp k_next
+@turn:  ldx dir                 ; no icon that way: the group there
+        jsr nb_of
+        bcs @r
+        jmp page_go
 @r:     rts
 @mv:    ldx sel
         lda dir
@@ -485,7 +521,11 @@ select: cmp sel
 
 ; k_return: the chosen icon started (moving: put down)
 k_return:
-        lda moving
+        lda lv
+        bne :+
+        lda page
+        jmp go_in
+:       lda moving
         beq :+
 ; k_move: C= + M: the cursor keys move the icon, until RETURN
 k_move: ldx sel
@@ -592,6 +632,21 @@ mouse:  lda #COL_POINT
         bne :+
         inc mouse_on
         jsr pointer_on
+:       lda in_p1               ; the right button: up to the groups
+        and #MB_RIGHT
+        cmp mb_r
+        sta mb_r
+        beq :+
+        tax
+        beq :+
+        lda mouse_on
+        beq :+
+        lda lv
+        beq :+
+        lda mode
+        ora drag
+        bne :+
+        jmp go_up
 :       lda in_p1
         and #MB_LEFT
         tax
@@ -636,12 +691,32 @@ mouse:  lda #COL_POINT
 :       lda #0
         sta moving
         sta del_on
-        lda mc_row
+        jsr edge_dir            ; an edge with an arrow: the group there
+        bcs :+
+        jmp page_go
+:       lda mc_row
         bne :+
         lda mc_col              ; the close box
-        bne @r
+        bne @r1
         jmp quit
-:       cmp #TAB_ROW
+:       ldx lv
+        bne @in
+        ldx n_pg                ; the groups: the box there
+@b:     dex
+        bmi @r1
+        lda mc_col
+        sec
+        sbc b_col,x
+        cmp #BW
+        bcs @b
+        lda mc_row
+        sec
+        sbc b_row,x
+        cmp #BH
+        bcs @b
+        txa
+        jmp go_in
+@in:    cmp #TAB_ROW
         bne :+
         jsr tab_at
         bcc @r1
@@ -649,10 +724,6 @@ mouse:  lda #COL_POINT
 @r1:    rts
 :       jsr hit
         bcs :+
-        lda mc_col              ; no icon there: at the screen's side, the
-        jeq k_prev              ;  page that way
-        cmp #39
-        jeq k_next
         rts
 :       stx tmp
         lda frame               ; the second soon after the first: start
@@ -684,6 +755,102 @@ mouse:  lda #COL_POINT
         sta dr_r
         txa
         jmp select
+
+; edge_dir: X = the side of the screen the pointer is at (a character from
+; it), A = the group there; carry set: neither
+edge_dir:
+        lda mouse_on
+        beq @no
+        lda mode
+        ora drag
+        bne @no
+        lda lv
+        beq @no
+        jsr mouse_cell
+        ldx #2
+        lda mc_row
+        beq @top                ; (the title bar: up, but for its corners)
+        lda mc_col
+        beq @is
+        inx
+        cmp #39
+        beq @is
+        ldx #1
+        lda mc_row
+        cmp #24
+        beq @is
+@no:    sec
+        rts
+@top:   ldx #0
+        lda mc_col
+        beq @no
+        cmp #39
+        beq @no
+@is:    jmp nb_of
+
+; edge: the pointer an arrow towards the side it is at, if a group is there
+; (the user, 2026-12-31: "at the edge of the screen (1 char or so) a mouse
+; turns into an arrow towards border")
+edge:   lda mouse_on
+        beq @r
+        jsr edge_dir
+        bcc :+
+        ldx #NONE
+:       cpx e_on
+        beq @r
+        stx e_on
+        inx
+        beq @off
+        dex
+        php                     ; (the pointer moves by the IRQ)
+        sei
+        lda e_hx,x
+        sta ptr_hot
+        lda e_hy,x
+        sta ptr_hoty
+        lda #$FE                ; (no shape of ports.inc's)
+        sta ptr_shape
+        lda e_end,x
+        tay
+        ldx #62
+        lda #0
+:       sta SPR_DATA,x
+        dex
+        bpl :-
+        ldx #14*3
+@c:     lda e_pic,y
+        sta SPR_DATA+1,x
+        dey
+        lda e_pic,y
+        sta SPR_DATA,x
+        dey
+        dex
+        dex
+        dex
+        bpl @c
+        jsr pointer_pos
+        plp
+@r:     rts
+@off:   lda #0
+        sta ptr_hoty
+        jmp pointer_shape
+
+; nb_of: A = the group beside this one, X = 0 above, 1 below, 2 left, 3
+; right; carry set: none there; X kept
+nb_of:  ldy page
+        lda side,y
+        and dbit,x
+        bne @no
+        tya
+        clc
+        adc d_add,x
+        cmp n_pg                ; (carry set: there is none)
+        rts
+@no:    sec
+        rts
+side:   .byte 4+1, 1, 8+1, 4, 0, 8, 4+2, 2, 8+2
+dbit:   .byte 1, 2, 4, 8
+d_add:  .byte $FD, 3, $FF, 1
 
 ; dragged: the button held on the chosen icon: it follows the pointer
 ; (from two cells on: a click that slips moves nothing)
@@ -839,33 +1006,46 @@ to_desk:
         sty t_col
         rts
 
-; show: the desk drawn, then on the screen
-; show: the page drawn; another one than before: it slides in from the
-; side it is on
+; show: the desk drawn, then on the screen: another page than before
+; slides in from the side it lies on (the pages as the groups' boxes, three
+; to a row); into a group, up from its box; to the groups, down into it
 show:   jsr compose
-        lda page
+        ldy shown_lv
+        lda lv
+        sta shown_lv
         ldx shown
+        lda page
         sta shown
         cpx #NONE
         beq blit
-        stx sl
-        cmp sl
+        cpy lv
+        bne @fly
+        cpx page
         beq blit
-        ldy #0                  ; to the right: from the right
+        tya
+        beq blit                ; (another box chosen)
+        stx sl
+        ldy #1                  ; the way: 0 up, 1 down, 2 left, 3 right
+        lda third,x
+        ldx page
+        cmp third,x
+        bne :+
+        ldy #3
+:       cpx sl
         bcs :+
-        iny
-:       lda sl_way              ; (k_prev, k_next: round)
-        beq :+
-        tay
         dey
-:       sty sl
+:       sty sl_way
         jsr fx_on
         bcs blit
         jsr draw_tabs
-        jsr slide
-blit:   lda #0
-        sta sl_way
-        ldx #0
+        jsr behind
+        jsr pan
+        jmp blit
+@fly:   jsr fx_on
+        bcs blit
+        jsr behind
+        jsr fly
+blit:   ldx #0
 :       .repeat 4, i
         lda BSCR+40+i*(DESK_N/4),x
         sta SCREEN+40+i*(DESK_N/4),x
@@ -885,6 +1065,8 @@ draw_tabs:
         sta SCREEN+TAB_ROW*40,x
         dex
         bpl :-
+        lda lv                  ; (among the groups: none)
+        beq @tr
         lda #0
         sta ii
         ldy #1                  ; Y: the column
@@ -924,7 +1106,7 @@ draw_tabs:
         stx ii
         cpx n_pg
         bcc @pg
-        rts
+@tr:    rts
 @put:   cpy #40
         bcs :+
         jsr scr_rev
@@ -934,95 +1116,411 @@ draw_tabs:
         iny
 :       rts
 
-; slide: the desk moves aside for the one at BSCR/BCOL, 4 columns a step,
-; about 0.4 s: sl 0 to the left, 1 to the right. A row at a time from the
-; top, ahead of the raster
-slide:  lda #0
-        sta sl_at
-@step:  lda VIC_RASTER
+; behind: what is on the screen, kept at OSCR/OCOL
+behind: ldx #0
+:       .repeat 4, i
+        lda SCREEN+40+i*(DESK_N/4),x
+        sta OSCR+40+i*(DESK_N/4),x
+        lda COLRAM+40+i*(DESK_N/4),x
+        sta OCOL+40+i*(DESK_N/4),x
+        .endrepeat
+        inx
+        cpx #DESK_N/4
+        bne :-
+        rts
+
+frame_wait:
+        lda VIC_RASTER
         cmp #FRAME_LINE
-        bne @step
+        bne frame_wait
 :       cmp VIC_RASTER
         beq :-
-        ldx #1
-@row:   stx sl_row
+        rts
+
+; pan: the screen moves over to the page at BSCR/BCOL, sl_way's way, in 8
+; steps
+pan:    lda #0
+        sta f_k
+@s:     ldx f_k                 ; how far: columns, or rows
+        lda sl_way
+        cmp #2
+        bcs :+
+        lda sl_r,x
+        ldy #TAB_ROW-1
+        bne :++
+:       lda sl_c,x
+        ldy #40
+:       sta f_e
+        lda sl_way
+        lsr a
+        bcc :+                  ; right, down: the old page's rest first
+        lda #>OSCR
+        sta f_src
+        lda #>BSCR
+        sta f_bak
+        bne :++
+:       tya                     ; left, up: the new one's end first
+        sec
+        sbc f_e
+        sta f_e
+        lda #>BSCR
+        sta f_src
+        lda #>OSCR
+        sta f_bak
+:       jsr frame_wait
+        jsr slide2
+        inc f_k
+        lda f_k
+        cmp #8
+        bcc @s
+        rts
+sl_c:   .byte 3, 8, 14, 20, 26, 32, 37, 40
+sl_r:   .byte 2, 5, 8, 12, 15, 18, 20, 22
+third:  .byte 0, 0, 0, 1, 1, 1, 2, 2, 2
+
+; slide2:the page f_src from its column (row) f_e on, then the page f_bak
+; from its first
+slide2: lda #1
+        sta crow
+@row:   ldx crow
         lda row_lo,x
-        sta @l2+1
-        sta @l4+1
-        sta @r1+1
-        sta @r3+1
-        sta @c1+1
-        sta @c2+1
-        sta @c3+1
-        sta @c4+1
-        clc                     ; (a row starts at a multiple of 8: + 4
-        adc #4                  ;  stays in the page)
-        sta @l1+1
-        sta @l3+1
-        sta @r2+1
-        sta @r4+1
+        sta @d1+1
+        sta @d2+1
+        sta @d3+1
+        sta @d4+1
         lda row_hi,x
         ora #>SCREEN
-        sta @l1+2
-        sta @l2+2
-        sta @r1+2
-        sta @r2+2
-        sta @c2+2
+        sta @d1+2
+        sta @d3+2
         eor #>SCREEN ^ >COLRAM
-        sta @l3+2
-        sta @l4+2
-        sta @r3+2
-        sta @r4+2
-        sta @c4+2
-        eor #>COLRAM ^ >BSCR
-        sta @c1+2
-        eor #>BSCR ^ >BCOL
-        sta @c3+2
-        lda sl
-        bne @right
-        tay
-@l1:    lda SCREEN+4,y
-@l2:    sta SCREEN,y
-@l3:    lda COLRAM+4,y
-@l4:    sta COLRAM,y
-        iny
-        cpy #36
-        bne @l1
-        ldx sl_at
-        jmp @new
-@right: ldy #35
-@r1:    lda SCREEN,y
-@r2:    sta SCREEN+4,y
-@r3:    lda COLRAM,y
-@r4:    sta COLRAM+4,y
-        dey
-        bpl @r1
-        iny
-        lda #36
+        sta @d2+2
+        sta @d4+2
+        lda sl_way
+        cmp #2
+        bcc @v
+        lda #40                 ; across: the row from both pages
         sec
-        sbc sl_at
-        tax
-@new:   lda #4                  ; the new desk's next columns
-        sta sl_n
-@c1:    lda BSCR,x
-@c2:    sta SCREEN,y
-@c3:    lda BCOL,x
-@c4:    sta COLRAM,y
-        inx
+        sbc f_e
+        sta f_to
+        lda row_lo,x
+        clc
+        adc f_e
+        sta @s1+1
+        sta @s2+1
+        lda row_hi,x
+        adc f_src
+        sta @s1+2
+        adc #4
+        sta @s2+2
+        lda row_lo,x
+        sec
+        sbc f_to
+        sta @b1+1
+        sta @b2+1
+        lda row_hi,x
+        sbc #0
+        clc
+        adc f_bak
+        sta @b1+2
+        clc
+        adc #4
+        sta @b2+2
+        bne @go
+@v:     lda #40                 ; down, up: the row from one of them
+        sta f_to
+        txa
+        clc
+        adc f_e
+        ldy f_src
+        cmp #TAB_ROW
+        bcc :+
+        sbc #TAB_ROW-1
+        ldy f_bak
+:       tax
+        lda row_lo,x
+        sta @s1+1
+        sta @s2+1
+        tya
+        clc
+        adc row_hi,x
+        sta @s1+2
+        adc #4
+        sta @s2+2
+@go:    ldy #0
+        lda f_to
+        beq @b1
+@s1:    lda OSCR,y
+@d1:    sta SCREEN,y
+@s2:    lda OCOL,y
+@d2:    sta COLRAM,y
         iny
-        dec sl_n
-        bne @c1
-        ldx sl_row
-        inx
-        cpx #TAB_ROW
+        cpy f_to
+        bne @s1
+        cpy #40
+        bcs @n
+@b1:    lda BSCR,y
+@d3:    sta SCREEN,y
+@b2:    lda BCOL,y
+@d4:    sta COLRAM,y
+        iny
+        cpy #40
+        bne @b1
+@n:     inc crow
+        lda crow
+        cmp #TAB_ROW
         jcc @row
-        lda sl_at
-        adc #3                  ; (carry set)
-        sta sl_at
-        cmp #40
-        jcc @step
         rts
-        .assert (>SCREEN & 3) = 0 && (>COLRAM & 3) = 0 && (>BSCR & 3) = 0 && (>BCOL & 3) = 0, error, "slide: row_hi or-ed in"
+
+; fly: into a group (lv 1) its page grows out of its box to the whole
+; screen, up to the groups the page shrinks into it; a step a frame or two.
+; The page is made smaller cell by cell (fly_step)
+fly:    lda page
+        sta f_t
+        lda #>BSCR
+        ldy #>OSCR
+        ldx lv
+        dex
+        beq :+
+        lda #>OSCR
+        ldy #>BSCR
+        ldx #1
+:       sta f_src
+        sty f_bak
+        stx f_dir
+        ldx f_t                 ; from: the button; before: the same, or
+        lda f_dir               ;  the whole
+        bne :+
+        lda b_col,x
+        sta f_pl
+        clc
+        adc #BW
+        sta f_pr
+        lda b_row,x
+        sta f_pt
+        clc
+        adc #BH
+        sta f_pb
+        bne @go
+:       lda #0
+        sta f_pl
+        lda #40
+        sta f_pr
+        lda #1
+        sta f_pt
+        lda #TAB_ROW
+        sta f_pb
+@go:    lda #0
+        sta f_k
+@step:  ldx f_k
+        lda f_dir
+        beq :+
+        lda #STEPS-1            ; (down: the steps from the end)
+        sec
+        sbc f_k
+        tax
+:       lda ease,x
+        sta f_e
+        jsr fly_box
+        jsr frame_wait
+        jsr fly_step
+        lda f_l                 ; this box is the one before
+        sta f_pl
+        lda f_r
+        sta f_pr
+        lda f_tp
+        sta f_pt
+        lda f_b
+        sta f_pb
+        inc f_k
+        lda f_k
+        cmp #STEPS
+        bcc @step
+        rts
+ease:   .byte 1, 2, 4, 6, 8, 10, 13, 15, 16
+
+; fly_box: f_l f_r f_tp f_b: the box f_e sixteenths from the button to the
+; whole
+fly_box:
+        ldx f_t
+        lda b_col,x
+        ldy #0
+        jsr lerp
+        sta f_l
+        ldx f_t
+        lda b_col,x
+        clc
+        adc #BW
+        ldy #40
+        jsr lerp
+        sta f_r
+        ldx f_t
+        lda b_row,x
+        ldy #1
+        jsr lerp
+        sta f_tp
+        ldx f_t
+        lda b_row,x
+        clc
+        adc #BH
+        ldy #TAB_ROW
+        jsr lerp
+        sta f_b
+        rts
+
+; lerp: A = (A * (16 - f_e) + Y * f_e) / 16
+lerp:   sta tmp
+        sty tmp2
+        lda #8                  ; (rounded)
+        sta num
+        lda #0
+        sta num+1
+        ldx #16
+@l:     cpx f_e
+        beq :+
+        bcc :+
+        lda tmp
+        bcs @a
+:       lda tmp2
+@a:     clc
+        adc num
+        sta num
+        bcc :+
+        inc num+1
+:       dex
+        bne @l
+        lda num+1
+        asl a
+        asl a
+        asl a
+        asl a
+        sta num+1
+        lda num
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        ora num+1
+        rts
+
+; fly_step: the page f_src in the box, the page f_bak where the box before
+; was and this one is not
+fly_step:
+        lda #0                  ; mp: for each column of the box the page's
+        sta tmp
+        sta tmp2                ;  (tmp2: the column, tmp: the rest)
+        lda f_r
+        sec
+        sbc f_l
+        sta f_w
+        ldy f_l
+@m:     lda tmp2
+        sta mp,y
+        lda tmp
+        clc
+        adc #40
+:       cmp f_w
+        bcc :+
+        sbc f_w
+        inc tmp2
+        bne :-
+:       sta tmp
+        iny
+        cpy f_r
+        bcc @m
+        lda f_b
+        sec
+        sbc f_tp
+        sta f_h
+        lda #1
+        sta f_sr                ; the page's row
+        lda #0
+        sta tmp
+        ldx f_pt                ; the rows: of both boxes
+        cpx f_tp
+        bcc :+
+        ldx f_tp
+:       stx crow
+@row:   ldx crow
+        lda row_lo,x
+        sta @d1+1
+        sta @d2+1
+        sta @d3+1
+        sta @d4+1
+        sta @b1+1
+        sta @b2+1
+        lda row_hi,x
+        ora #>SCREEN
+        sta @d1+2
+        sta @d3+2
+        eor #>SCREEN ^ >COLRAM
+        sta @d2+2
+        sta @d4+2
+        lda row_hi,x
+        ora f_bak
+        sta @b1+2
+        clc
+        adc #4
+        sta @b2+2
+        cpx f_tp
+        bcc @all
+        cpx f_b
+        bcs @all
+        ldx f_sr
+        lda row_lo,x
+        sta @s1+1
+        sta @s2+1
+        lda row_hi,x
+        ora f_src
+        sta @s1+2
+        clc
+        adc #4
+        sta @s2+2
+        ldy f_l
+@in:    ldx mp,y
+@s1:    lda BSCR,x
+@d1:    sta SCREEN,y
+@s2:    lda BCOL,x
+@d2:    sta COLRAM,y
+        iny
+        cpy f_r
+        bcc @in
+        lda tmp                 ; the page's next row
+        clc
+        adc #TAB_ROW-1
+:       cmp f_h
+        bcc :+
+        sbc f_h
+        inc f_sr
+        bne :-
+:       sta tmp
+        ldy f_pl                ; beside it: the page behind
+        lda f_l
+        jsr @bak
+        ldy f_r
+        lda f_pr
+        jsr @bak
+        jmp @next
+@all:   ldy f_pl
+        lda f_pr
+        jsr @bak
+@next:  inc crow
+        lda crow
+        cmp f_pb
+        jcc @row
+        cmp f_b
+        jcc @row
+        rts
+@bak:   sta f_to
+:       cpy f_to
+        bcs :+
+@b1:    lda OSCR,y
+@d3:    sta SCREEN,y
+@b2:    lda OCOL,y
+@d4:    sta COLRAM,y
+        iny
+        bne :-
+:       rts
+        .assert (>SCREEN & 3) = 0 && (>COLRAM & 3) = 0 && (>BSCR & 3) = 0 && (>OSCR & 3) = 0 && BCOL = BSCR+$400 && OCOL = OSCR+$400, error, "fly_step: row_hi or-ed in"
 
 ; fx_on: carry clear: the effects are on (PREFS's EFFECTS)
 fx_on:  jsr prefs_ok
@@ -1130,6 +1628,8 @@ compose:
         dex
         bne :-
         jsr to_desk
+        lda lv
+        jeq boxes
         lda #0
         sta ii
 @l:     ldx ii
@@ -1150,6 +1650,76 @@ compose:
         bcs @r
         jmp draw_icon
 @r:     rts
+
+; boxes: the groups: a plain box each, its name in it (the user,
+; 2026-12-31: "keep groups graphics simple, just boxes")
+boxes:  ldx #0
+@l:     lda b_row,x
+        sta crow
+        lda b_col,x
+        sta cl0
+        lda #BH
+        sta cnt
+@row:   lda crow
+        jsr row_at
+        lda b_ink,x
+        cpx page
+        bne :+
+        lda #C_LABEL
+:       ldy #BW-1
+:       sta (kp),y
+        pha
+        lda #$A0
+        sta (sp1),y
+        pla
+        dey
+        bpl :-
+        inc crow
+        dec cnt
+        bne @row
+        lda pg_lo,x             ; the name, in the middle
+        sta q
+        lda pg_hi,x
+        sta q+1
+        beq @n
+        ldy #T_AT
+:       lda (q),y
+        beq :+
+        iny
+        cpy #T_AT+PG_MAX
+        bcc :-
+:       tya
+        sec
+        sbc #T_AT
+        sta cc
+        lda #BW
+        sbc cc                  ; (carry set)
+        lsr a
+        clc
+        adc b_col,x
+        sta cl0
+        lda b_row,x
+        clc
+        adc #BH/2
+        jsr row_at
+        lda q
+        clc
+        adc #T_AT
+        sta q
+        bcc :+
+        inc q+1
+:       ldy #0
+:       cpy cc
+        bcs @n
+        lda (q),y
+        jsr scr_rev
+        sta (sp1),y
+        iny
+        bne :-
+@n:     inx
+        cpx n_pg
+        jcc @l
+        rts
 
 ; row_at: sp1, kp = the row A, column cl0, where v_scr, t_col say
 row_at: tay
@@ -2831,6 +3401,11 @@ draw_frame:
 draw_help:
         lda #<t_help
         ldy #>t_help
+        ldx lv
+        bne :+
+        lda #<t_grp
+        ldy #>t_grp
+:
         jsr msg
         lda #0
         sta msg_on
@@ -2885,6 +3460,7 @@ FD_XDHERE = 1
 PORTS_IRQ = 1                   ; the pointer moved by the IRQ
 PORTS_IRQ_OWN = 1
 PORTS_JOY = 1
+PORTS_HOTY = 1                  ; (the edge arrows: a hot spot lower down)
         .include "ports.inc"
 .ifdef FEEDBACK                 ; the feedback line (docs/FEEDBACK.md)
 .define FB_ID "DESK V", DESK_VERSION
@@ -2899,9 +3475,83 @@ row_hi: .repeat 25, i
         .byte >(i*40)
         .endrepeat
 
+; the arrows at the edges: up, down, left, right; their hot spots
+e_pic:
+        ; up
+        srow ".......#........"
+        srow "......###......."
+        srow ".....#####......"
+        srow "....#######....."
+        srow "....#######....."
+        srow "...#########...."
+        srow "..###########..."
+        srow ".#############.."
+        srow "###############."
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        ; down
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        srow "....#######....."
+        srow "###############."
+        srow ".#############.."
+        srow "..###########..."
+        srow "...#########...."
+        srow "....#######....."
+        srow "....#######....."
+        srow ".....#####......"
+        srow "......###......."
+        srow ".......#........"
+        ; left
+        srow "........#......."
+        srow ".......##......."
+        srow "......###......."
+        srow ".....####......."
+        srow "...############."
+        srow "..#############."
+        srow ".##############."
+        srow "###############."
+        srow ".##############."
+        srow "..#############."
+        srow "...############."
+        srow ".....####......."
+        srow "......###......."
+        srow ".......##......."
+        srow "........#......."
+        ; right
+        srow "......#........."
+        srow "......##........"
+        srow "......###......."
+        srow "......####......"
+        srow "############...."
+        srow "#############..."
+        srow "##############.."
+        srow "###############."
+        srow "##############.."
+        srow "#############..."
+        srow "############...."
+        srow "......####......"
+        srow "......###......."
+        srow "......##........"
+        srow "......#........."
+e_end:  .byte 29, 59, 89, 119
+e_hx:   .byte 7, 7, 0, 14
+e_hy:   .byte 0, 14, 7, 7
+; the groups' boxes
+b_col:  .byte 1, 14, 27, 1, 14, 27, 1, 14, 27
+b_row:  .byte 2, 2, 2, 9, 9, 9, 16, 16, 16
+b_ink:  .byte 10, 13, 7, 15, 3, 14, 5, 8, 12
 t_title: .byte "* DESK  V", DESK_VERSION, " ", 0
-t_help:  .byte " RETURN STARTS  C=+ ADD MOVE NEW PAGE", 0
+t_help:  .byte " RETURN STARTS  ", $5F, " GROUPS  C=+ ADD MOVE", 0
         .assert * - t_help - 1 <= 40, error, "t_help"
+t_grp:   .byte " RETURN, CLICK: INTO A GROUP", 0
 t_empty: .byte " AN EMPTY DESK: C= + A ADDS AN ICON", 0
 t_moving: .byte " THE CURSOR KEYS MOVE IT, RETURN ENDS", 0
 t_del:   .byte " DEL AGAIN TAKES IT AWAY", 0
@@ -2970,16 +3620,17 @@ i_bh:   .res MAXI
 i_pw:   .res MAXI               ; the picture's columns
 i_ll:   .res MAXI               ; the name's length
 i_pg:   .res MAXI               ; its page
+mp:     .res 40                 ; fly_step's columns
 tab_e:  .res MAXP               ; the pages' tabs: the column after each
 vars:                           ; (0 at the start)
 n_i:    .res 1                  ; the icons
 sel:    .res 1                  ;  the chosen one (NONE: no icon there)
 shown:  .res 1                  ; the page on the screen (NONE: none yet)
 sl:     .res 1                  ; slide's
-sl_way: .res 1                  ;  1 to the left, 2 to the right, 0 as the
-sl_at:  .res 1                  ;  pages lie
-sl_row: .res 1
-sl_n:   .res 1
+sl_way: .res 1                  ;  the way: 0 up, 1 down, 2 left, 3 right
+lv:     .res 1                  ; 0 the groups, 1 in one (page)
+shown_lv: .res 1                ;  the one on the screen
+mb_r:   .res 1
 fx_bd:  .res 1
 fx_pp:  .res 1
 back:   .res 1                  ; 1: back from a program
@@ -2998,6 +3649,25 @@ c_any:  .res 1                  ; 1: c_frame is a click's
 err:    .res 1                  ; how the program ended (k_err)
 a_in:   .res 1                  ; 1: -ICONS is in memory
 vars_n = * - vars
+e_on:   .res 1                  ; the edge arrow shown, NONE
+f_t:    .res 1                  ; the flight: its button,
+f_dir:  .res 1                  ;  0 up, 1 down
+f_src:  .res 1                  ;  the page that flies, the one behind
+f_bak:  .res 1
+f_k:    .res 1                  ;  the step, how far (0-16)
+f_e:    .res 1
+f_l:    .res 1                  ;  the box: columns [l, r), rows [tp, b)
+f_r:    .res 1
+f_tp:   .res 1
+f_b:    .res 1
+f_pl:   .res 1                  ;  the one before
+f_pr:   .res 1
+f_pt:   .res 1
+f_pb:   .res 1
+f_w:    .res 1
+f_h:    .res 1
+f_sr:   .res 1
+f_to:   .res 1
 drive:  .res 1
 dev:    .res 1
 frame:  .res 1

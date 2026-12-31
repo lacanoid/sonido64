@@ -26,8 +26,9 @@
 30 9  tasks     TASKS
 3  16 netutil   NETUTIL
 30 16 palette   PALETTE
-[DEMOS]
+[GAMES]
 4  2  balls     BALLS
-16 2  boxes     BOXES
-4  10 puzzle    PUZZLE
-16 10 lissajous LISSAJOUS
+16 2  puzzle    PUZZLE
+[DEMOS]
+4  2  boxes     BOXES
+16 2  lissajous LISSAJOUS
