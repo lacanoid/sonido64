@@ -16,6 +16,10 @@ By release, newest first; within a release by component (`### The system`, `### 
 - **CLI 0.27: `DELETE GAM:OLD`, `RENAME GAM:OLD NEW`, `MAKEDIR GAM:MINE`** (the user): short names in the commands that change files, and in `@S:`, `@R:`, `@MD:`, `@RD:`. The new name of RENAME stays in the same folder. A place alone, `DELETE GAM:`, is refused (`?FILE NAME`): it would have meant everything in it.
 - **CLI: `ENDSHELL` is gone** (the user); `ENDCLI` or `X` leaves.
 
+### Languages
+
+- **More room for your programs** (the user: parts first): the text of HELP moved out of their room into the RAM under the I/O. SNOBOL 701 bytes more, FORTH 646, XBASE 606, MASM64 572, COBOL 457, CBASIC and APL about 350, PROLOG about 260; no REU needed ([docs/LANGUAGES.md](LANGUAGES.md#memory)). COBOL 0.27, APL 0.25, FORTH 0.09, XBASE 0.03, CBASIC 0.04, MASM64, SNOBOL and PROLOG 0.02.
+
 ### Commands and tools
 
 - **CEDIT 0.03: C= + HOME goes back to what you were typing** (the user): the cursor returns to where this input began, after a HOME by mistake or a walk about the screen, also when the screen has scrolled ([docs/CEDIT.md](CEDIT.md)). It cleared the screen before.

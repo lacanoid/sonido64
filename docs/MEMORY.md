@@ -113,7 +113,7 @@ The areas have names, so the docs, the code and the capability bits can say whic
 | **LAUNCH** | $0334-$03ED | 186 bytes | the shells' launcher (the tape buffer) |
 | **HOME** | $03EE-$03FB | 14 bytes | the drive and the folder run64 is installed in ([INSTALL.md](INSTALL.md#home-as-built-084)) |
 | **UNDERBASIC** | $A000-$BFFF | 8 KB | the RAM under BASIC's ROM |
-| **UNDERIO** | $D000-$DCFF | 3.25 KB | the RAM under the I/O ($01 = $34, interrupts off): SCREEN BITMAP's copy of the screen; FORTRAN's COMPLEX and HELP, FBLINE's keep, MIDIPLAY's overlay while they run. $DD00-$DFFF above it is the core's: the clipboard, CLI's batch |
+| **UNDERIO** | $D000-$DCFF | 3.25 KB | the RAM under the I/O ($01 = $34, interrupts off): SCREEN BITMAP's copy of the screen; the languages' HELP and FORTRAN's COMPLEX, FBLINE's keep, MIDIPLAY's overlay while they run. $DD00-$DFFF above it is the core's: the clipboard, CLI's batch |
 | **UNDERKERNAL** | $E000-$FFFF | 8 KB | the RAM under the KERNAL: xdos64's library at $E000-$EF7B (the Ultimate functions, the sound driver); SCREEN's guard at $F200-$FCFF and $FE00-$FFF9 (its pages kept while a `#E` program runs, [CONSOLE.md](CONSOLE.md#the-guard)), or SCREEN MOUSE at $FB00-$FD26 and $FD50-$FED8; **$FD30-$FD4F is RESTOR's**: VECTOR's `STA ($C3),Y` writes the ROM's table at $FD30 to the RAM under it at every RESTOR (RUN/STOP + RESTORE too), so nothing lives there; $F100-$FEFF lent to the REU's code during a call ([XDOS.md](XDOS.md#the-reus-code)) |
 
 ![The C64 memory map with the named areas](img/diagrams/sys_memory.svg)

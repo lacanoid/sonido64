@@ -16,9 +16,10 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, AsmError, expand, c128names
 import build as fbuild
+import parts
 from gates import gates
 
-VERSION = '0.01'
+VERSION = '0.02'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 SNOBOL, PATTERNS IN TEXT'), (22, '.SNO/R')]
@@ -333,13 +334,18 @@ def assemble(src):
 
 def build(c128=False):
     fbuild.setup(c128)
-    code, syms, n, src = assemble(source())
+    src = source()
+    if not c128:
+        src, text = parts.take(src, 'S')
+    code, syms, n, src = assemble(src)
     syms['_FARS'] = n
     if c128:
         code = code[:syms['SRC'] - fbuild.BASE]
         assert syms['boot'] < 0x4000 and max(v for k, v in syms.items() if k.startswith('kg')) < 0x4000    # (BASIC's ROM there at the SYS)
         assert syms['LOWEND'] <= 0x1C00 and syms['HIGHEND'] <= 0xC800 and syms['LOW1N'] >= syms['WINN'] and TOP - syms['SRC'] <= 0x3F00
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
+    if not c128:
+        prg = parts.finish(prg, syms, text, 'S')
     open(os.path.join(D, 'snobol128.prg' if c128 else 'snobol.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build128.lbl' if c128 else 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

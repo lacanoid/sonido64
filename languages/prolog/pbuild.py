@@ -12,8 +12,9 @@ from asm6502 import Assembler, AsmError, expand
 from clay64 import native
 from clay64.front import Module, petscii
 import build as fbuild
+import parts
 
-VERSION = '0.01'
+VERSION = '0.02'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 PROLOG, FACTS AND RULES'), (22, '.PL/R')]
@@ -227,12 +228,13 @@ def assemble(src):
 
 def build(keep=None):
     fbuild.setup(False)
-    src = source()
+    src, text = parts.take(source(), 'P')
     if keep:                            # the joined source, to look into
         open(keep, 'w').write(src)
     code, syms, n, src = assemble(src)
     syms['_FARS'] = n
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
+    prg = parts.finish(prg, syms, text, 'P')
     open(os.path.join(D, 'prolog.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

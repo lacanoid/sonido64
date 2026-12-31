@@ -447,7 +447,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 366 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
 | 367 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
 | 368 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
-| 369 | By program | Program, Routines, Zero page and low RAM | 51 | [ROM](ROM.md#by-program) |
+| 369 | By program | Program, Routines, Zero page and low RAM | 52 | [ROM](ROM.md#by-program) |
 | 370 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
 | 371 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
 | 372 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |

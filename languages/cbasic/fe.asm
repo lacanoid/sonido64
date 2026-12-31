@@ -1001,7 +1001,7 @@ c_help: JSR rt_prs
         .byte "CMDS: LIST [A-B] RUN [N] NEW RENUM",13
         .byte "      DIR [*] DRIVE N",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .BAS)",13
-        .byte "      MAKE",34,"F",34," (A PROGRAM)  EXIT (QUIT, BYE)",13
+        .byte "      MAKE",34,"F",34," (A PROGRAM)  EXIT (QUIT)",13
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "BASIC V2, BUT FOR SAVE, VERIFY,",13
         .byte "  LIST, CONT, NEW IN A PROGRAM",13

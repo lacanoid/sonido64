@@ -10,8 +10,9 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, AsmError, OPS, expand
 import build as fbuild
+import parts
 
-VERSION = '0.01'
+VERSION = '0.02'
 LETTERS = '+PNCEIODAJKLTH #TEB'
 LINES = [(21, '?RUN64 MASM64, AN ASSEMBLER'), (22, '.ASM/R')]
 PROG_LETTERS = '+PNCEIOJKH #TE'
@@ -389,11 +390,13 @@ def assemble(src):
 
 def build():
     fbuild.setup(False)
-    code, syms, n, src = assemble(source())
+    src, text = parts.take(source(), 'M')
+    code, syms, n, src = assemble(src)
     syms['_FARS'] = n
     for v in ('RPC', 'KWH', 'RUNA', 'OLDIRQ'):          # (JMP (v): not across a page)
         assert syms[v] & 255 != 255, v
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
+    prg = parts.finish(prg, syms, text, 'M')
     open(os.path.join(D, 'masm.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

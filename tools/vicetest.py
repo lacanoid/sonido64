@@ -375,6 +375,9 @@ for step in [s.strip() for s in script.split(';') if s.strip()]:
     elif op == 'ram':           # ram ADDR N: the RAM, under the ROMs too
         a, n = arg.split()
         print(a, mem(int(a, 16), int(n), ram_bank()).hex(' '))
+    elif op == 'ramw':          # ramw HEX b..: written to the RAM, under the ROMs and the I/O too
+        a, *bs = arg.split(); a = int(a, 16); data = bytes(int(b, 16) for b in bs)
+        cmd(0x02, struct.pack('<BHHBH', 0, a, a + len(data) - 1, 0, ram_bank()) + data)
     elif op == 'io':                   # io HEX b..: written as the CPU would
         a, *bs = arg.split(); a = int(a, 16); data = bytes(int(b, 16) for b in bs)
         cmd(0x02, struct.pack('<BHHBH', 1, a, a + len(data) - 1, 0, 0) + data)

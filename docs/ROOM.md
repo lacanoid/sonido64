@@ -6,7 +6,7 @@ A memory check before adding features. Measured 2026-12-18 (0.79) from `make siz
 
 | Program | Area | Left | Could move or be freed |
 | --- | --- | ---: | --- |
-| APL (C64) (0.86) | the arena $9900-$BDFF, SHKEEP at $BFF0 (`abuild.py`) | | the workspace 3150, the arena 9.25 KB ([languages/apl/README.md](../languages/apl/README.md)); more: tables into EDITOR with `#E` (2 KB) |
+| APL (C64) (0.86) | the arena $9900-$BDFF, SHKEEP at $BFF0 (`abuild.py`) | | the workspace 3498 (0.87), the arena 9.25 KB ([languages/apl/README.md](../languages/apl/README.md)); more: tables into EDITOR with `#E` (2 KB) |
 | **xdos64** nucleus | $CF00-$CFFF: the launcher to $CFD8, `XD_VER` from $CFDB | **2** (`DN_TR`, $CFFB-$CFFF, is CTRL + RESTORE's: in every build but XDOS64S) | `CAP_DRV` holds drives 8-30 (23 bytes): 8-15 frees 15 |
 | **ubench** (0.86) | BSS to $72FF | 357 | its UCI buffers (about 426) are the BSS it has more than bench |
 | | HICODE at $7300-$7FFF | 57 | |

@@ -8,10 +8,11 @@ sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names, expand
 from gates import gates
 import build as fbuild
+import parts
 from cobol.cbuild import basback
 from glyphs import glyph_table
 
-VERSION = '0.24'                    # (0.20: CRSR up/down scroll the listing; 0.21: a long line's rows kept, empty rows past the end, C= + CRSR down, right)
+VERSION = '0.25'                    # (0.20: CRSR up/down scroll the listing; 0.21: a long line's rows kept, empty rows past the end, C= + CRSR down, right)
 LETTERS = '+PNCEIODAJKLTH #TEB'         # (0.24: E, its tables at $C000)
 LINES = [(21, '?RUN64 APL, A TOY APL INTERPRETER'), (22, '.APL/R')]
 PROG_LETTERS = '+PNCEIOJKH #TEB'
@@ -312,11 +313,16 @@ def setup(c128):
 def build(outdir=D, c128=False):
     setup(c128)
     chunks, eq, bss, entry, need = source()
+    if not c128:
+        i = [k for k, c in enumerate(chunks) if 'c_help: JSR rt_prs' in c][0]
+        chunks[i], text = parts.take(chunks[i], 'A')
     src, code, syms = assemble_with_hole(chunks, eq, bss)
     if not c128:
         open(os.path.join(D, 'build.asm'), 'w').write(src)
     base = fbuild.BASE
     prg = bytes([base & 255, base >> 8]) + code[:syms['VBASE'] - base]
+    if not c128:
+        prg = parts.finish(prg, syms, text, 'A')
     open(os.path.join(outdir, 'apl128.prg' if c128 else 'apl.r64'), 'wb').write(prg)
     return prg, syms
 

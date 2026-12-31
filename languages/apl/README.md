@@ -39,7 +39,7 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 - **Memory**:
   - code $0801-$87B1, with the font at $3800-$3FFF
   - the names $87B1
-  - the workspace (global values) $8CB1-$9900 (3150 bytes)
+  - the workspace (global values) $8B55-$9900 (3498 bytes)
   - the arena (values made while a line runs) $9900-$BE00 (9.25 KB)
   - tables $C000-$CB9F (0.24; BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:

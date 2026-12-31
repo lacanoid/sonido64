@@ -12,8 +12,9 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand, c128names
 import build as fbuild
+import parts
 
-VERSION = '0.08'
+VERSION = '0.09'
 LETTERS = '+PNCEIODAJKLTH #TEB'
 LINES = [(21, '?RUN64 FORTH, A TOY FORTH INTERPRETER'), (22, '.FTH/R')]
 PROG_LETTERS = '+PNCEIOJKH #TE'
@@ -361,6 +362,8 @@ def build(c128=False):
     guard line; rt.asm's C128 parts: RAM 0 to $BFFF while it runs)"""
     fbuild.setup(c128)
     src, n, rtpart, pieces = source()
+    if not c128:
+        src, text = parts.take(src, 'H')
     asm = lambda: (Assembler(fbuild.BASE, defines={'FMOUSE', 'MKEYS', 'C128'}, names=c128names()) if c128
                    else Assembler(fbuild.BASE, defines={'FMOUSE', 'MKEYS'}))
     a = asm()
@@ -383,6 +386,8 @@ def build(c128=False):
         if code[syms['zh%d' % i] + 2 - fbuild.BASE] & 0x20:
             assert code[syms['zend%d' % i] - 1 - fbuild.BASE] == 0x60, 'word %d: no RTS last' % i
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
+    if not c128:
+        prg = parts.finish(prg, syms, text, 'H')
     open(os.path.join(D, 'forth128.prg' if c128 else 'forth.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build128.asm' if c128 else 'build.asm'), 'w').write(src)
     return prg, syms, n

@@ -71,8 +71,8 @@ Subroutine threaded: a colon word is `JSR`s ending in `RTS` (a `JSR` last become
 | --- | --- |
 | mkgo's part (`;@FIX`), first: a made program's loader | $0801-$0976 |
 | the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, comp.asm's file helpers, up to `rtend` | $0976-$2D92 |
-| the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $C000 (0.08), not in the file | $2D92-$71EF |
-| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $71EF-$BF00 (19728 bytes free) |
+| the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $C000 (0.08), not in the file | $2D92-$6F69 |
+| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $6F69-$BF00 (20374 bytes free) |
 | free | $BF00-$BFEF |
 | the line typed (TIB) | $0200 (88 characters) |
 | zero page | $02-$2E FORTH's and the editor's, $30-$8F the data stack ($02-$8F kept and given back) |

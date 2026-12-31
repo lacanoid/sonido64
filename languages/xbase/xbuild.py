@@ -13,8 +13,9 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, AsmError, expand
 import build as fbuild
+import parts
 
-VERSION = '0.02'
+VERSION = '0.03'
 TOP = 0xBF00            # $BF00-$BFFF: the shell's (SHKEEP)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 XBASE, A TOY DBASE'), (22, '.DBF/R .XB64/R')]
@@ -97,7 +98,7 @@ def source():
 
 def build():
     fbuild.setup(False)
-    src = source()
+    src, helptext = parts.take(source(), 'X')
     open(os.path.join(D, 'build.asm'), 'w').write(src)
     inv = dict(BEQ='BNE', BNE='BEQ', BCC='BCS', BCS='BCC', BMI='BPL', BPL='BMI')
     lines, n = src.split('\n'), 0
@@ -116,6 +117,7 @@ def build():
         lines = '\n'.join(lines).split('\n')
     FARS[0] = n
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
+    prg = parts.finish(prg, syms, helptext, 'X')
     open(os.path.join(D, 'xbase.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

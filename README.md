@@ -133,6 +133,10 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - CLI 0.27: `DELETE GAM:OLD`, `RENAME GAM:OLD NEW`, `MAKEDIR GAM:MINE`
 - CLI: `ENDSHELL` is gone
 
+**Languages**
+
+- More room for your programs
+
 **Commands and tools**
 
 - CEDIT 0.03: C= + HOME goes back to what you were typing

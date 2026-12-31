@@ -11,8 +11,9 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
 import build as fbuild
+import parts
 
-VERSION = '0.03'
+VERSION = '0.04'
 KTMP = 0x7000           # boot: 8 KB behind our file, below the runtime (fe.asm, kpback)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 CBASIC, A COMPILED BASIC'), (22, '.BAS/R')]
@@ -301,9 +302,11 @@ def build():
     fbuild.setup(False)
     a, c, b, d, e = core()
     a, c, b = a + bytes(-len(a) % 256), c.ljust(0xC00, b'\0'), b.ljust(0xD00, b'\0')
-    code, syms = Assembler(fbuild.BASE).assemble(source(a, c, b, d, e))
+    src, text = parts.take(source(a, c, b, d, e), 'B')
+    code, syms = Assembler(fbuild.BASE).assemble(src)
     assert (len(c), len(b)) == (0xC00, 0xD00), 'MAKE counts on these'
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + c + b
+    prg = parts.finish(prg, syms, text, 'B')
     assert syms['payload'] + len(a) + len(c) + len(b) <= KTMP, 'boot would write over the copy'
     open(os.path.join(D, 'cbasic.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
