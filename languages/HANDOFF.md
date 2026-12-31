@@ -6,7 +6,7 @@ What the languages are, their versions, memory and extras: [docs/LANGUAGES.md](.
 
 - `asm6502.py`: our own two-pass assembler (not ca65). It supports `.byte .word .res .bss .org .align .padto .ifdef`, `<`/`>` and `'c'` literals. It has no `*`, and an expression cannot multiply or divide. Zero-page mode is used only when the value is already known and below 256, so zero-page equates must come before their use.
 - **Builds**: `build.py` (FORTRAN), `cobol/cbuild.py`, `apl/abuild.py` (run `apl/fixbr.py` to fix out-of-range branches, then build); `c128` as an argument for the C128 mode's build.
-  - The COBOL and APL builds take pieces out of `comp.asm` (the editor and disk helpers) and `cobol/cob.asm` (the decimal arithmetic) by text sections. They rename clashing labels with a prefix.
+  - The COBOL and APL builds take pieces out of `editor.asm` (the editor and disk helpers) and `cobol/cob.asm` (the decimal arithmetic) by text sections. They rename clashing labels with a prefix.
   - Undefined names in APL become BSS variables automatically, sized from `SIZES`. An undefined lowercase name is an error.
 - `rt.asm`: the shared runtime: sys_init/sys_quit (a port of run64's common/app.inc), printing and arithmetic, the C64 extras, `rt_main` for made programs.
 - **Tests** (need `pip install py65`; `sim.py` has no C128 model and no screen, so the C128 builds and the scrolling are checked in VICE only):

@@ -144,6 +144,10 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - txed64 0.46: short names
 - The README on the disk
 
+**Disks, building and documentation**
+
+- The languages' editor has a file of its own
+
 ### 0.86 (2026-12-31)
 
 **The system**

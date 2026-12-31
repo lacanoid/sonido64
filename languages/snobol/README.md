@@ -5,7 +5,7 @@ A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`; for the C128'
 | File | |
 | --- | --- |
 | `snobol.asm` | the compiler of statements, the functions, the matcher, the collector, files |
-| `sbuild.py` | builds `snobol.r64` and `build.lbl` with `../rt.asm` and `../comp.asm`'s editor (both read, not changed); the lists of codes, functions, keywords and commands; HELP; the assembler's short forms (`@NAME`, `.err`, `.movw` ...); `python3 sbuild.py FILE` keeps the joined source; `python3 sbuild.py c128` builds `snobol128.prg` and `build128.lbl` |
+| `sbuild.py` | builds `snobol.r64` and `build.lbl` with `../rt.asm` and `../editor.asm`'s editor (both read, not changed); the lists of codes, functions, keywords and commands; HELP; the assembler's short forms (`@NAME`, `.err`, `.movw` ...); `python3 sbuild.py FILE` keeps the joined source; `python3 sbuild.py c128` builds `snobol128.prg` and `build128.lbl` |
 | `stest.py`, `tests.py`, `extest.py`, `tests_run64.py` | the simulator's harness; the tests, by part (`python3 tests.py patterns heap`; run them side by side, all of them take minutes; `python3 tests.py c128 PART`: the same on SNOBOL128 in a C128's memory, and `bank`, its own); what the examples must print; what is given back at EXIT |
 | `examples/` | HELLO, WORDS, ROT13, PALIN, DATES, NUMBERED, HANOI (recursion), CALC (sums with brackets: `BAL`, `ARBNO`, a function), CIPHER (a secret alphabet from a word), DIRLIST (the directory, blocks by type), MAIL (addresses in a text, by a `REGEX`), CHAT (it turns what you say round and asks), CAVE (a small adventure), TREE (words sorted in a tree of records: `DATA`), DESK (a calculator: `EVAL`) |
 

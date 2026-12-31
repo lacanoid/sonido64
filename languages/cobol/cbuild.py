@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Assemble RUN64 COBOL into COBOL.R64: the runtime (../rt.asm), the editor
-and its disk commands (from ../comp.asm), and the interpreter (cob.asm)."""
+and its disk commands (from ../editor.asm), and the interpreter (cob.asm)."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names, expand
+import editor as edit
 from gates import gates
 import build as fbuild
 import parts
@@ -40,74 +41,7 @@ def section(text, start, end):
     b = text.index(end, a)
     return text[a:b]
 
-def editor():
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
-    ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
-    if fbuild.C128:
-        ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '    **** RUN64 COBOL128 V%s ****' % VERSION128)
-    else:
-        ed = ed.replace('     **** RUN64 FORTRAN V0.10 ****', '      **** RUN64 COBOL V%s ****' % VERSION)
-    ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" A TOY COBOL FOR THE C64",13')
-    ed = ed.replace('" A TOY FORMULA TRANSLATOR FOR THE C128",13', '" A TOY COBOL FOR THE C128",13')
-    old = '''        .byte " SOURCE, ",0     ; FORTRAN: the compiled program's room too
-        LDA #<CODEFREE
-        LDX #>CODEFREE
-        JSR rt_pru
-        JSR rt_prs
-        .byte " CODE BYTES FREE",13,0'''
-    assert old in ed
-    if fbuild.C128:                     # (0.22) the room to RUN in too: the source is in bank 1 then
-        ed = ed.replace(old, '''        .byte " BYTES FREE, ",0
-        LDA #<DATAEND-SRC
-        LDX #>DATAEND-SRC
-        JSR rt_pru
-        JSR rt_prs
-        .byte " TO RUN",13,0''')
-    else:                               # (0.22) with xdos64 and an REU, the room to RUN in too
-        ed = ed.replace(old, '        .byte " BYTES FREE",0\n        JSR rxroom\n        LDA #13\n        JSR CHROUT')
-    old = 'mready: JSR io_fast'
-    assert old in ed
-    ed = ed.replace(old, 'mready: JSR srcback             ; (0.22) the source back from bank 1 or the REU\n        JSR io_fast')
-    ed = ed.replace('        JSR getargs             ; BUF and COUNT, before anything uses them',
-                    '        JSR getargs             ; BUF and COUNT, before anything uses them\n        JSR cmdmode')
-    ed = ed.replace('docmd:  TSX\n        STX CSP\n', 'docmd:  TSX\n        STX CSP\n        JSR cmdmode\n')
-    ed = ed.replace('''edline: JSR next
-        LDA TOKV''', '''edline: JSR next
-        LDA TOK
-        CMP #T_NUM
-        BEQ edl0
-        JMP synerr
-edl0:   LDA TOKV''')
-    ed = ed.replace("CMP #'-'", 'CMP #TK_MINUS')
-    ed = ed.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".CBL"')
-    ed = ed.replace('shname: .byte "FORTRAN.R64"', 'shname: .byte "%s"' % ('COBOL128' if fbuild.C128 else 'COBOL.R64'))
-    ed = "SH_ID = 'O'             ; the shell's letter (KEEP's k_id)\n" + ed
-    a = ed.index('crs:    LDA CSP'); b = ed.index('c_drive:')
-    ed = ed[:a] + '''crs:    JSR prep
-        JSR cobrun
-        JSR rt_fclall           ; its files closed (and CLRCHN)
-        JMP cmdok
-
-''' + ed[b:]
-    a = ed.index('c_make: JSR takename'); b = ed.index('cm3:    JSR mkscr')
-    ed = ed[:a] + '''c_make: JSR takename
-        JSR prep                ; RUN's first two steps: the program checked
-        JSR srcback             ; (0.22) the source back from bank 1 or the REU
-''' + ed[b:]
-    ed = ed.replace('''        LDA #MS
-        LDX CP
-        LDY CP+1
-        JSR SAVE''', '''        JSR srcend
-        INC Z2
-        BNE cm6
-        INC Z2+1
-cm6:    LDA #MS
-        LDX Z2
-        LDY Z2+1
-        JSR SAVE''')
-    a = ed.index('c_help: JSR rt_prs'); b = ed.index('        JMP cmdok', a)
-    ed = ed[:a] + '''c_help: JSR rt_prs
-        .byte 13,"EDIT: 10 DISPLAY 'HI'.  (10=LINE NO.)",13
+HELP = '''        .byte 13,"EDIT: 10 DISPLAY 'HI'.  (10=LINE NO.)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
         .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR [*]",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .CBL)",13
@@ -121,15 +55,15 @@ cm6:    LDA #MS
         .byte " SOUND POKE RANDOM KEY JOY PEEK TIMER",13
         .byte " SYS DOS DOSERR STATUS FRE CLOCK SCREEN",13
         .byte " SCOLOR POS ROW GETKEY BORDER PAPER",13
-        .byte " VOLUME WAVE VOICE REVERS",13,0
-        JSR keyhelp
-''' + ed[b:]
-    ed = ed.replace('''        .byte "RENUM",0
-        .word c_renum
-        .byte 0
-        .byte 0
-proghdr: PROGHDR_BYTES
-compend:''', '')
+        .byte " VOLUME WAVE VOICE REVERS",13,0'''
+
+def editor():
+    """the languages' editor (../editor.asm) as COBOL wants it, and FORTRAN's words for the commands"""
+    c = edit.take('COBOL128' if fbuild.C128 else 'COBOL', EXT='".CBL"', FILE='"COBOL128"' if fbuild.C128 else '"COBOL.R64"', MINUS='TK_MINUS',
+                  BANNER='"    **** RUN64 COBOL128 V%s ****"' % VERSION128 if fbuild.C128 else '"      **** RUN64 COBOL V%s ****"' % VERSION,
+                  TITLE='" A TOY COBOL FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if fbuild.C128 else '64'), HELP=HELP)
+    ed = "SH_ID = 'O'             ; the shell's letter (KEEP's k_id)\n"
+    ed += section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
     lex = section(c, 'inctp:  INC TP', 'next:   LDY #0')
     look = section(c, '; lookup NAME in table at Z0', 'chkname:')    # (0.21) not chkname, expect: FORTRAN's
     errs = section(c, 'synerr: JSR cerr', '; ===================================================================\n; code emission')

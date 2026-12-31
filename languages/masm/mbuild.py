@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Assemble RUN64 MASM64 into MASM64.R64 (docs/ASSEMBLER.md): the program
 head (../build.py's), the runtime (../rt.asm, the parts used), the editor
-and its disk commands (../comp.asm), then masm.asm and the table of
-instructions, made from ../asm6502.py's. ../comp.asm and ../rt.asm are read,
+and its disk commands (../editor.asm), then masm.asm and the table of
+instructions, made from ../asm6502.py's. ../editor.asm and ../rt.asm are read,
 not changed. masm.asm's short forms: @NAME, .soft, .err, .prs (its head);
 a branch out of range becomes a jump by itself."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, AsmError, OPS, expand
+import editor as edit
 import build as fbuild
 import parts
 
@@ -128,59 +129,14 @@ def rep(s, a, b):
 
 
 def editor():
-    """comp.asm from cold: to its lexer, FORTRAN's own parts exchanged"""
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
-    ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
-    ed = rep(ed, '     **** RUN64 FORTRAN V0.10 ****', '     **** RUN64 MASM64 V%s ****' % VERSION)
-    ed = rep(ed, '" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" AN ASSEMBLER FOR THE C64",13')
-    ed = rep(ed, 'cold:   JSR basout\n', 'cold:   JSR basout\n        JSR brkon\n        JSR tabdrop\n        LDA #0\n        STA TABNO\n        STA INCK\n')
-    ed = rep(ed, 'co2:    LDA #0\n', 'co2:    JSR symclr\n        LDA #0\n')
-    ed = rep(ed, 'warm:   JSR sys_init\n        JSR basout\n', 'warm:   JSR sys_init\n        JSR basout\n        JSR brkon\n')
-    ed = rep(ed, 'nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR pgback\n        LDA #0\n        STA PACT\n')
-    ed = ed.replace(section(ed, '        .byte " SOURCE, ",0', '        RTS'), '        .byte " BYTES FREE",13,0\n')
-    # a line: a number's (the editor's), a . or : row of the monitor's, a command
-    old = section(ed, 'dc2:    JSR next', 'dcnone: CLC')
-    ed = rep(ed, old, '''dc2:    JSR next
-        LDA TP                  ; where its arguments start
-        STA ATP
-        LDA TP+1
-        STA ATP+1
-        LDA TOK
-        CMP #'.'
-        BNE dc3
-        JMP c_dot
-dc3:    CMP #':'
-        BNE dc4
-        JMP c_colon
-dc4:    CMP #T_ID
-        BNE dcsyn
-        LDA #<cmdtab
-        STA Z0
-        LDA #>cmdtab
-        STA Z0+1
-        JSR lookup
-        BCC dcsyn
-        LDY #0
-        LDA (Z0),Y
-        STA KWH
-        INY
-        LDA (Z0),Y
-        STA KWH+1
-        JSR next
-        JMP (KWH)
-''')
-    ed = rep(ed, '        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n')
-    ed = rep(ed, 'c_new:  LDA #0\n', 'c_new:  JSR symclr\n        LDA #0\n')
-    ed = ed.replace(section(ed, 'c_run:  LDA TOK', 'c_drive: LDA TOK'), '')
-    ed = rep(ed, 's_ext:  .byte ".FOR"', 's_ext:  .byte ".ASM"')
-    ed = rep(ed, 'shname: .byte "FORTRAN.R64"', 'shname: .byte "MASM64.R64"')
-    ed = rep(ed, 'ldbuf:  LDA #<LDBUF\n', 'ldbuf:  JSR symclr              ; (the names were there)\n        LDA #<LDBUF\n')
-    ed = ed.replace(section(ed, '; MAKE "NAME": compile', '; DIR: the language'), '')
-    a = ed.rindex('c_help: JSR rt_prs')
-    b = ed.index('        JMP cmdok', a)
-    ed = ed[:a] + 'c_help: JSR rt_prs\n' + ''.join('        .byte %s,13\n' % ','.join(
+    """the languages' editor (../editor.asm), as this one wants it"""
+    c = edit.take('MASM64', EXT='".ASM"', FILE='"MASM64.R64"',
+                  BANNER='"     **** RUN64 MASM64 V%s ****"' % VERSION,
+                  TITLE='" AN ASSEMBLER FOR THE C64",13," TYPE HELP FOR HELP"',
+                  HELP=''.join('        .byte %s,13\n' % ','.join(
         x for i, p in enumerate(l.split('"')) for x in ((['34'] if i else []) + (["\"%s\"" % p] if p else []))) if l else '        .byte 13\n'
-        for l in HELP.strip('\n').split('\n')).replace('~', '",$DD,"') + '        .byte 0\n        JSR keyhelp\n' + ed[b:]
+        for l in HELP.strip('\n').split('\n')).replace('~', '",$DD,"') + '        .byte 0')
+    ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
     look = section(c, '; lookup NAME in table at Z0', 'chkname:')
     err = section(c, '; print ?MSG ERROR [IN line]', '; ===================================================================\n; code emission')
     return "SH_ID = 'S'\nT_EOL = 0\nT_NUM = 1\nT_ID = 2\nT_STR = 3\n" + ed + look + err

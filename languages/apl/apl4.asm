@@ -761,7 +761,7 @@ cdr3:   JSR rt_prs
         JMP CHROUT
 
 ; ---------------- the listing scrolled (0.20, 0.21) ----------------
-; edscrl: comp.asm's edwait gives it a key (A; C clear: done with). The
+; edscrl: editor.asm's edwait gives it a key (A; C clear: done with). The
 ; user: "some c64 programs, especially monitors have a feature where one
 ; can "scroll" the listing by using CRSR up/down when on the top or bottom
 ; screen line." APL has no line numbers: a line is a name's, as )LIST
@@ -774,7 +774,7 @@ cdr3:   JSR rt_prs
 ; the screen kept full (lines after it fill the room) and whole (a line's
 ; first row left at the bottom: the name before brought in too); past the
 ; last name CRSR down scrolls empty rows in; C= + CRSR down: the bottom
-; row, C= + CRSR right: the line's end (comp.asm's edend)
+; row, C= + CRSR right: the line's end (editor.asm's edend)
 SKEY = $2B                      ; (zero page $2B-$2F: BASIC's, unused here)
 SCOL = $2C
 SROW = $2D
@@ -1722,7 +1722,7 @@ lo9a:   JSR prfname
         JMP runlx
 lo9b:   RTS
 ; a line more: a step of a block that fills in 8, and the lines so far
-; (comp.asm's pgstep; our font has another character for one of the 8)
+; (editor.asm's pgstep; our font has another character for one of the 8)
 pgstep: INC PGN
         SEC
         JSR PLOT                ; (X the row, Y the column)
@@ -1979,7 +1979,7 @@ c_help: JSR rt_prs
         JMP keyhelp
 
 ; ---------------- the function keys and the shell (0.14) ----------------
-; as FORTRAN's and COBOL's (comp.asm): F1 )RUN, F3 )FNS, F5 )LOAD, F7 )HELP, F8 )SAVE
+; as FORTRAN's and COBOL's (editor.asm): F1 )RUN, F3 )FNS, F5 )LOAD, F7 )HELP, F8 )SAVE
 keyhelp: JSR rt_prs
         .byte "  F1 RUN F3 FNS F5 LOAD F7 HELP F8 SAVE",13,0
         RTS

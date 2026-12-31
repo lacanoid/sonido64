@@ -80,7 +80,7 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 
 | C64 | |
 | --- | --- |
-| the runtime (../rt.asm's start, end, NMI, print; comp.asm's line and F keys) | $0801-$0BD0 |
+| the runtime (../rt.asm's start, end, NMI, print; editor.asm's line and F keys) | $0801-$0BD0 |
 | the core and the worksheet (the file API's stub, the library's image in the file after it) | $0BD0-$74F0 |
 | the registers, the squares, the eval stack, the bindings, the history, the digits | $7500-$8700 |
 | the byte heap (up), the symbols (down) | $8700-$9B00 (5 KB) |
@@ -94,7 +94,7 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 | --- | --- |
 | `aljabr.asm` | the core; `p"..."` is PETSCII as the lowercase set shows it; `;@SYM` lines the built-in symbols |
 | `sheet.asm` | the worksheet, put into aljabr.asm by the build |
-| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 134 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed); the memory map after the code |
+| `abuild.py` | the build: `python3 abuild.py` makes `aljabr.r64` (ALJABR.R64, 134 blocks) and `build.lbl`, from aljabr.asm and the pieces of rt.asm and editor.asm it cuts out (read, not changed); the memory map after the code |
 | `squeeze.py` | the program made smaller at build time (`;@HOT` parts left alone; `abuild.py -plain`: without it) |
 | `lib.alj` | the library, built in |
 | `mpushim.py` | py65's MPU on tools/sim6502.py, when py65 is not installed |

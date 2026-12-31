@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Assemble RUN64 XBASE into XBASE.R64 (docs/XBASE.md): the program head
 (../build.py's), the runtime (../rt.asm, the parts used: the file API, the
-clock, print), pieces of ../comp.asm (the arguments, DIR, the shell, the line
-typed), then xbase.asm. ../comp.asm and ../rt.asm are read, not changed.
+clock, print), pieces of ../editor.asm (the arguments, DIR, the shell, the line
+typed), then xbase.asm. ../editor.asm and ../rt.asm are read, not changed.
 
 xbase.asm's short forms: p"..." in a .byte line and .prs "...", .err "..."
 are PETSCII as the lowercase set shows it (| a RETURN); .movw A,B a word
@@ -12,6 +12,7 @@ import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, AsmError, expand
+import editor as edit
 import build as fbuild
 import parts
 
@@ -84,7 +85,7 @@ def source():
     for a, b in RT_CUT:
         i = rt.index(a)
         rt = rt[:i] + rt[rt.index(b, i):]
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    c = edit.take('XBASE')
     comp = ''.join(section(c, a, b) for a, b in COMP_PARTS)
     x = open(os.path.join(D, 'xbase.asm')).read().replace('V0.01', 'V' + VERSION)
     x = 'TOPMEM = $%04X\n' % TOP + x

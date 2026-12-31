@@ -2,7 +2,7 @@
 squeeze(text, consts, ops) takes the assembled-to-be text and gives its
 lines back (Ins) with
 
-- what nobody calls dropped (rt.asm's and comp.asm's parts are cut coarsely);
+- what nobody calls dropped (rt.asm's and editor.asm's parts are cut coarsely);
 - sequences of instructions that come more than once kept once, as a
   routine (zq1, zq2 ... after the code), a JSR at each place;
 - equal endings (up to an RTS or a JMP) kept once, a JMP to it elsewhere;

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Assemble RUN64 PROLOG into PROLOG.R64 (docs/PROLOG.md): the program head and
-the runtime (../build.py, ../rt.asm), the editor (../comp.asm), prolog.asm
+the runtime (../build.py, ../rt.asm), the editor (../editor.asm), prolog.asm
 between them, and Prolog itself: prolog.clay and its parts, compiled by
 ../../tools/clay.py. Its own atoms, operators and predicates are tables made
-here. ../comp.asm and ../rt.asm are read, not changed."""
+here. ../editor.asm and ../rt.asm are read, not changed."""
 import os, re, subprocess, sys, tempfile
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 sys.path.insert(0, os.path.join(D, '..', '..', 'tools'))
 from asm6502 import Assembler, AsmError, expand
+import editor as edit
 from clay64 import native
 from clay64.front import Module, petscii
 import build as fbuild
@@ -72,10 +73,6 @@ def section(text, a, b):
     return text[i:text.index(b, i)]
 
 
-def rep(s, a, b):
-    assert s.count(a) == 1, (s.count(a), a)
-    return s.replace(a, b)
-
 
 def pet(s):
     """small and capital letters as PETSCII bytes"""
@@ -101,34 +98,12 @@ def macros(src):
 
 
 def editor():
-    """comp.asm from cold: to its lexer, FORTRAN's own parts exchanged"""
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    """the languages' editor (../editor.asm), as this one wants it"""
+    c = edit.take('PROLOG', EXT='".PL"', FILE='"PROLOG.R64"',
+                  BANNER=pet('     **** RUN64 PROLOG V%s ****' % VERSION),
+                  TITLE=pet(' Facts, rules and questions') + ',13,' + pet(' Type help for help'),
+                  HELP=''.join('        .byte %s,13\n' % pet(l) for l in HELP.strip('\n').split('\n')) + '        .byte 0')
     ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
-    ed = rep(ed, '"     **** RUN64 FORTRAN V0.10 ****"', pet('     **** RUN64 PROLOG V%s ****' % VERSION))
-    ed = rep(ed, '" A TOY FORMULA TRANSLATOR FOR THE C64"', pet(' Facts, rules and questions'))
-    ed = rep(ed, '" TYPE HELP FOR HELP"', pet(' Type help for help'))
-    ed = rep(ed, 'cold:   JSR basout\n', 'cold:   JSR basout\n        JSR plinit\n')
-    ed = rep(ed, 'nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR nmfix\n')
-    ed = ed.replace(section(ed, '        .byte " SOURCE, ",0', '        RTS'), '        .byte " BYTES FREE",13,0\n')
-    ed = rep(ed, section(ed, 'dc2:    JSR next', 'dcnone: CLC'), 'dc2:    JMP repl\n')
-    ed = rep(ed, 'el5:    LDA #1                  ; (not saved: nmleave)\n        STA CHGD\n',
-             'el5:    LDA #1\n        STA CHGD\n        STA STALE\n')
-    ed = rep(ed, 'c_new:  LDA #0\n', 'c_new:  LDA #1\n        STA STALE\n        LDA #0\n')
-    ed = ed.replace(section(ed, 'c_run:  LDA TOK', 'c_drive: LDA TOK'), '')
-    ed = rep(ed, 's_ext:  .byte ".FOR"', 's_ext:  .byte ".PL"')
-    for a, b in (('        CPX #4\n        BNE ax3\n', '        CPX #3\n        BNE ax3\n'), ('        SBC #4\n        STA FNLEN\n        RTS\ns_ext', '        SBC #3\n        STA FNLEN\n        RTS\ns_ext'),
-                 ('        CPY #5\n        BCC dow9\n        LDX #3\n', '        CPY #4\n        BCC dow9\n        LDX #2\n')):
-        ed = rep(ed, a, b)              # (three characters, not four)
-    ed = rep(ed, 'shname: .byte "FORTRAN.R64"', 'shname: .byte "PROLOG.R64"')
-    ed = rep(ed, 'fk6:    .byte "MAKE",34,0', 'fk6:    .byte "SAVE",34,0')
-    ed = rep(ed, 'ldbuf:  LDA #<LDBUF\n', 'ldbuf:  LDA WRF\n        BNE svbuf\n        LDA #1\n        STA STALE\n        LDA #<LDBUF\n')
-    ed = rep(ed, 'nmleave: LDX qu_sp\n        TXS\n', 'nmleave: LDX qu_sp\n        TXS\n        JSR nmfix\n')
-    ed = rep(ed, '        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n')
-    ed = ed.replace(section(ed, '; MAKE "NAME": compile', '; DIR: the language'), '')
-    a = ed.rindex('c_help: JSR rt_prs')
-    b = ed.index('        JMP cmdok', a)
-    text = ''.join('        .byte %s,13\n' % pet(l) for l in HELP.strip('\n').split('\n'))
-    ed = ed[:a] + 'c_help: JSR rt_prs\n' + text + '        .byte 0\n        JSR keyhelp\n' + ed[b:]
     look = section(c, '; lookup NAME in table at Z0', 'chkname:')
     err = section(c, '; print ?MSG ERROR [IN line]', '; ===================================================================\n; code emission')
     return "SH_ID = 'Y'\nT_EOL = 0\nT_NUM = 1\nT_ID = 2\nT_STR = 3\n" + ed + look + err

@@ -2,15 +2,16 @@
 """Assemble RUN64 FORTH into FORTH.R64 (docs/FORTH.md, step 3): the program
 head (../build.py's), the runtime (../rt.asm, the parts used: the file API,
 the mouse's IRQ part, the clock, SYS), the shell's and the editor's pieces
-of ../comp.asm (KEEP, BYE, RUN "NAME", the arguments, the numbered lines,
+of ../editor.asm (KEEP, BYE, RUN "NAME", the arguments, the numbered lines,
 LIST's loop and the CRSR scrolling, LOAD, SAVE, DIR, RENUM; the source's
 start a variable, SRCV: it moves), then forth.asm with the dictionary's
-headers made from its ";@ NAME FLAGS" lines. ../comp.asm and ../rt.asm are
+headers made from its ";@ NAME FLAGS" lines. ../editor.asm and ../rt.asm are
 read, not changed."""
 import sys, os, re, bisect
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand, c128names
+import editor as edit
 import build as fbuild
 import parts
 
@@ -47,7 +48,7 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
           ('; qfnam: SETNAM', '.ifdef KFILES\n; rt_fin, rt_fout'),
           (".ifdef FORTRAN\n; ---------------- FORTRAN's (0.15)", '; rt_hush:'),
           ('; a program made by MAKE starts here', '; ---------------- variables')]
-# comp.asm's: the listing and its scrolling, the arguments and more, the
+# editor.asm's: the listing and its scrolling, the arguments and more, the
 # numbered lines, RENUM, LIST's loop, the files (LOAD, SAVE, DIR), the shell
 COMP_PARTS = [('; prline: the line at Z1', 'docmd:  TSX'),
               ('; the arguments (run64', 'edline: JSR next'),
@@ -62,22 +63,6 @@ COMP_PARTS = [('; prline: the line at Z1', 'docmd:  TSX'),
               ('; shadd:', '; fkwait:'), ('; fkwait:', '; ---------------- end of the shell'),
               ('; shsave: before a program runs', '.ifdef FBANK1\n; ----')]
 COMP_RT = {'; a name typed without a dot gets'}          # (the first texts of the RT ones)
-# LOAD's and SAVE's buffer: the dictionary's free room, HERE up to the source
-LDBUF = """ldbuf:  LDA DP
-        STA RBP
-        LDA DP+1
-        STA RBP+1
-        SEC
-        LDA SRCV
-        SBC DP
-        STA RBN
-        LDA SRCV+1
-        SBC DP+1
-        STA RBN+1
-        LDA #0
-        STA RSTOP
-        RTS
-"""
 
 def section(text, a, b):
     i = text.index(a)
@@ -98,17 +83,12 @@ def runtime():
 
 
 def borrowed():
-    """comp.asm's parts: (the RT ones, the others)"""
-    c0 = open(os.path.join(D, '..', 'comp.asm')).read()
+    """editor.asm's parts: (the RT ones, the others)"""
+    c0 = edit.take('FORTH', EXT='".FTH"')
     return tuple(fixcomp(''.join(section(c0, a, b) for a, b in COMP_PARTS if (a in COMP_RT) == r)) for r in (True, False))
 
 
 def fixcomp(c):
-    c = c.replace('edscrl: STA EDK', 'edscr2: STA EDK')       # (forth.asm's edscrl: the editor's only)
-    c = c.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".FTH"')
-    c = c.replace('        JMP csv1\n', '        JMP svnamed\n')     # (nmleave: a name that is there: asked)
-    if 'ldbuf:  LDA #<LDBUF' in c:
-        c = c.replace(section(c, 'ldbuf:  LDA #<LDBUF', '.endif'), LDBUF)
     c = re.sub(r'#<SRC\b', 'SRCV', c)                       # the source's start: SRCV (it moves)
     c = re.sub(r'#>SRC\b', 'SRCV+1', c)
     return re.sub(r'STA SRC\b', 'JSR src0', c)
@@ -172,7 +152,7 @@ def partition(text):
 
 def source():
     """the program: the head, the runtime (rt.asm's, then forth.asm's and
-    comp.asm's RT parts) up to rtend, then the rest; and the RT part's lines
+    editor.asm's RT parts) up to rtend, then the rest; and the RT part's lines
     (check())"""
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE

@@ -70,7 +70,7 @@ Subroutine threaded: a colon word is `JSR`s ending in `RTS` (a `JSR` last become
 | C64 | |
 | --- | --- |
 | mkgo's part (`;@FIX`), first: a made program's loader | $0801-$0976 |
-| the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, comp.asm's file helpers, up to `rtend` | $0976-$2D92 |
+| the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, editor.asm's file helpers, up to `rtend` | $0976-$2D92 |
 | the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $C000 (0.08), not in the file | $2D92-$6F69 |
 | the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $6F69-$BF00 (20374 bytes free) |
 | free | $BF00-$BFEF |
@@ -86,7 +86,7 @@ FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4329, the ke
 | File | What |
 | --- | --- |
 | `forth.asm` | the kernel; `;@ NAME FLAGS` before each word's code (I immediate, L inline) |
-| `fthbuild.py` | the build: `python3 fthbuild.py` makes `forth.r64` (FORTH.R64, 107 blocks) and `build.lbl` (VICE's labels), `python3 fthbuild.py c128` `forth128.prg` (109 blocks) and `build128.lbl`, from forth.asm and the pieces of rt.asm and comp.asm it cuts out (read, not changed), and MAKE's table of the runtime's groups; `;@IA` and `;@RT` mark forth.asm's parts, the RT ones first; it checks the runtime never names the rest |
+| `fthbuild.py` | the build: `python3 fthbuild.py` makes `forth.r64` (FORTH.R64, 107 blocks) and `build.lbl` (VICE's labels), `python3 fthbuild.py c128` `forth128.prg` (109 blocks) and `build128.lbl`, from forth.asm and the pieces of rt.asm and editor.asm it cuts out (read, not changed), and MAKE's table of the runtime's groups; `;@IA` and `;@RT` mark forth.asm's parts, the RT ones first; it checks the runtime never names the rest |
 | `tests.py`, `tests_run64.py` | 362 tests (CAVE played from start to ending, and as a turnkey; MAKE's programs run with all not kept a BRK: shaken, `VARIABLE VALUE DOES> CREATE` data, strings, `RECURSE`, errors, the refusals; `SAVE-SYSTEM` reloaded, `TURNKEY`; the words, the control words, `DOES>`, `SEE`'s output, the errors; the editor, `RUN`, `LOAD SAVE INCLUDE`, nested `INCLUDE`, the FILE words on the simulated disk, the arguments, the source moving; the SID's and the screen's bytes; 9 demos) and the run64 conventions (made, saved and turnkey files' heads, the zero page and NMI given back), on `../sim.py` |
 | `examples/*.fth` | the demos (`../make_disks.py` puts them in `../disk/forth/`, CAVE's, LANDER and LOGO in `../disk/forth64/`, CR line ends) |
 | `mkdemo.py` | `mkdemo.py NAME WORD`: an example compiled in the simulator and made a program, `../disk/forth64/name.prg` (LANDER, LOGO); LOGO's machine code (`examples/logo.asm`) is put in here |

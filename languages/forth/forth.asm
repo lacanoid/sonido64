@@ -1,7 +1,7 @@
 ; ===================================================================
 ; RUN64 FORTH - steps 1 to 3 (docs/FORTH.md): subroutine threaded,
 ; 16-bit cells. Written for run64 from Forth 2012's word list. Step 2: the
-; control words, CREATE DOES>, strings, SEE FORGET, the editor (comp.asm's
+; control words, CREATE DOES>, strings, SEE FORGET, the editor (editor.asm's
 ; numbered lines: EDIT LIST RUN), LOAD SAVE INCLUDE through the file API.
 ; Step 3: our words (the screen, keys, sound and SFX, time, the mouse,
 ; turbo), the FILE words, RUN "NAME", INCLUDE nested, VALUE TO POSTPONE
@@ -47,7 +47,7 @@ CBY    = $21          ; (cb: Y kept)
 XS     = $2A          ; the runtime's: X kept (I, J, LOOP), a pointer, scratch
 R0     = $2B
 R2     = $2D
-; comp.asm's names for its editor's routines, on FORTH's scratch bytes
+; editor.asm's names for its editor's routines, on FORTH's scratch bytes
 ; (they run between lines, never inside a word)
 TP     = $14          ; (N0/N1) the line typed, after its number
 Z1     = $16          ; (N2/N3) a line of the source
@@ -61,7 +61,7 @@ SLO    = $30          ; the data stack: 48 cells, $30-$5F the low bytes,
 SHI    = $60          ;  $60-$8F the high ones
 SP0    = 48
 TIB    = BUF          ; the line typed ($0200, 88 characters)
-SRCTOP = SHKEEP-$F0   ; the source (comp.asm's lines: length, number, text,
+SRCTOP = SHKEEP-$F0   ; the source (editor.asm's lines: length, number, text,
                       ;  0) from SRCV (a page) up to $BF00 (SHKEEP the shell's);
                       ;  the dictionary below it, from kernend up to SRCV
 SH_ID  = 'H'          ; the shell's letter (KEEP's k_id; docs/SHELL.md)
@@ -541,7 +541,7 @@ gl2:    LDA #13                 ; the KERNAL does not echo RETURN
         STA TIB,X
         RTS
 ; edscrl (edwait's): the listing scrolled with CRSR on the top or bottom
-; row, in the editor only (comp.asm's, edscr2)
+; row, in the editor only (editor.asm's, edscr2)
 edscrl: BIT EDM
         BPL esc1
         JMP edscr2
@@ -1726,7 +1726,7 @@ cs1:    CPY WLEN
         BNE cs1
 
 ; ---------------- step 2: the editor and the files ----------------
-; edcall: comp.asm's command at A/X, run as its docmd runs one: CSP the
+; edcall: editor.asm's command at A/X, run as its docmd runs one: CSP the
 ; stack here, so an error (derr) comes back from here with C set
 edcall: STA R0
         STX R0+1
@@ -1736,7 +1736,7 @@ edcall: STA R0
 cmdok:  CLC
         LDA #1
         RTS
-oom     = cb8                   ; (comp.asm's ?OUT OF MEMORY: the line or LOAD)
+oom     = cb8                   ; (editor.asm's ?OUT OF MEMORY: the line or LOAD)
 ; rdnum: decimal digits at TIB,Y: R2, C set when there was one; Y after
 rdnum:  LDA #0
         STA R2
@@ -1780,7 +1780,7 @@ rdn9:   LDA R0
         CMP #1
         RTS
 ; edtry: a line typed in the editor beginning with a number: stored
-; (comp.asm's el1: the number alone deletes it), C set; else C clear
+; (editor.asm's el1: the number alone deletes it), C set; else C clear
 edtry:  JSR gsrc                ; (a page at least for the source)
         LDY #0
 et1:    LDA TIB,Y
@@ -1844,7 +1844,7 @@ gn8:    STY TOIN
         TXA
         RTS
 ; svnamed: SAVE "NAME": asked first when it is there and is not the file
-; worked on (comp.asm's csv2 then writes it)
+; worked on (editor.asm's csv2 then writes it)
 svnamed: JSR addext
         LDA DEV
         CMP CURDEV
@@ -2852,7 +2852,7 @@ fsetb:  LDY #FC_BUF
         LDA FSTP
         STA (R0),Y
         RTS
-; ropenx: FNAME opened for reading with FCB A: as comp.asm's ropen, then
+; ropenx: FNAME opened for reading with FCB A: as editor.asm's ropen, then
 ; with ,U when the drive answers 64 (FILE TYPE MISMATCH); C clear: open
 ropenx: STA FIX
         JSR open15
@@ -3177,7 +3177,7 @@ sq8:    SEC
 
 ;@IA
 ; ---------------- step 3: the source moves ----------------
-; The dictionary grows up from kernend, the source (comp.asm's lines) sits
+; The dictionary grows up from kernend, the source (editor.asm's lines) sits
 ; above it from SRCV up to SRCTOP. grow: the source moved up against
 ; SRCTOP, room for the dictionary (C clear when it moved); gsrc: moved
 ; down to 1 KB above HERE (or half way) when it has less than 256 bytes
@@ -3345,7 +3345,7 @@ src0:   LDY SRCV+1
         RTS
 
 ; ---------------- step 3: RUN "NAME" ----------------
-; The program runs through comp.asm's shrun (the launcher, KEEP; the
+; The program runs through editor.asm's shrun (the launcher, KEEP; the
 ; source's sum); the dictionary's state and its sum kept in SHKEEP+6..15
 ; (in that sum too): HERE, LATEST, the source's start (+10 high, +15
 ; low), the dictionary's sum, RUN's mark (0: none). Back (shkept), the words are there again when the sum
@@ -6278,7 +6278,7 @@ ed5:    DEX
         BNE ed3
 ed4:    LDA #147
         JSR CHROUT
-        JSR ll3                 ; (comp.asm's LIST)
+        JSR ll3                 ; (editor.asm's LIST)
 ed2:    LDA #$80
         STA EDM
         JSR fk4set
@@ -6424,7 +6424,7 @@ fcall:  JSR fcall0
         STA TIB
         STA TOIN
         RTS
-; fcall0: comp.asm's command at A/X (edcall), CSP as it was after it (an
+; fcall0: editor.asm's command at A/X (edcall), CSP as it was after it (an
 ; INCLUDE inside an INCLUDE); an error: reset
 fcall0: STA R2
         LDA CSP
@@ -7888,7 +7888,7 @@ BESTL:  .res 1
 BRKF:   .res 1
 PBRK:   .res 1
 BESTH:  .res 2
-; comp.asm's (its editor's routines)
+; editor.asm's (its editor's routines)
 CSP:    .res 1
 LNUM:   .res 2
 TLEN:   .res 1

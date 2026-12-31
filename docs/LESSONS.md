@@ -12,7 +12,7 @@ The user (2026-12-21): "i would like to make a series of musical lessons in a fo
 - **A card** is a screen of 40 x 25: text, buttons, and the musical objects placed on it; a **background** holds what many cards share (the title, the tabs, the piano at the bottom), drawn once.
 - **Buttons** run a short **script**: a list of actions, compiled with the stack: `KEY ANY; ASK UP1 DOWN1`, `ANSWER UP`, `GO NEXT` ([CARDS.md, The actions](CARDS.md#the-actions): the 16 of step 1). No general programming language: the actions are what lessons need, and a script can never break the shell.
 - **Moving**: CRSR left and right (or a click on the arrows) the card before and after; HOME the home stack, SHIFT+HOME the first card; CRSR up and down choose a button, RETURN presses it; RUN/STOP, C= + Q quit. A map of the stack on F3 (the cards as a list, done ones ticked).
-- **Writing stacks**: at first as text on the PC (`lessons/NAME.txt`), compiled by `tools/stack.py`, which checks everything (a missing card, a phrase too long, a question whose answer is not among its choices) and stops the build with the line. **Later on the C64**: the same text edited with the languages' editor (`comp.asm`'s numbered lines, as FORTH's EDIT) and compiled by the shell.
+- **Writing stacks**: at first as text on the PC (`lessons/NAME.txt`), compiled by `tools/stack.py`, which checks everything (a missing card, a phrase too long, a question whose answer is not among its choices) and stops the build with the line. **Later on the C64**: the same text edited with the languages' editor (`editor.asm`'s numbered lines, as FORTH's EDIT) and compiled by the shell.
 
 ## The musical objects
 
@@ -73,7 +73,7 @@ Notes through `common/instr.inc` with the stack's own few instruments (a plain t
 | exact timing, the compact form | MIDIPLAY | built |
 | abstract sounds | xdos64's `sfx_play`, KLING's tables | built |
 | music as text | MML | built as far as `stack.py` needs it (`tools/mml.py`) |
-| an editor for stack text on the C64, the file API | the languages' `comp.asm`, `rt.asm`, `fstub.inc` | built |
+| an editor for stack text on the C64, the file API | the languages' `editor.asm`, `rt.asm`, `fstub.inc` | built |
 | a raster split | SCREEN's, the bitmap's | built |
 
 **New, and what each is good for besides the lessons**:

@@ -140,7 +140,7 @@ def main():
 
     # the languages: FORTRAN rt+comp+real, COBOL +cob, APL +apl1-4 (their build scripts)
     lang = {}
-    base = [f for f in asm if os.path.basename(f) in ('rt.asm', 'comp.asm')]
+    base = [f for f in asm if os.path.basename(f) in ('rt.asm', 'comp.asm', 'editor.asm')]
     cob = [f for f in asm if f.endswith('cobol/cob.asm')]
     apl = [f for f in asm if '/apl/' in f]
     for name, fs in (('FORTRAN', base + [f for f in asm if os.path.basename(f) in ('real.asm', 'cplx.asm')]), ('COBOL', base + cob), ('APL', base + cob + apl)):

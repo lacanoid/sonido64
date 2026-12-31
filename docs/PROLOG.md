@@ -83,7 +83,7 @@ song(N, From, [From|Rest]) :- N > 1, next(From, L), member(To, L),
 
 | C64 (as built, step 1) | |
 | --- | --- |
-| the runtime, the editor (comp.asm's) and Prolog | $0801-$5EF4 |
+| the runtime, the editor (editor.asm's) and Prolog | $0801-$5EF4 |
 | its variables | to $6891 |
 | the source, its code and the atoms up; the heap; the stacks down | $6891-$BF00 (22,127 bytes) |
 

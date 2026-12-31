@@ -5,7 +5,7 @@ A small dBase III for the C64, a run64 app and shell (`XBASE.R64`, on `build/lan
 | File | |
 | --- | --- |
 | `xbase.asm` | the program |
-| `xbuild.py` | builds `xbase.r64` with `../rt.asm` and pieces of `../comp.asm`; its short forms (`.movw`, `.err "..."`, `JEQ`); a branch too far becomes a jump by itself |
+| `xbuild.py` | builds `xbase.r64` with `../rt.asm` and pieces of `../editor.asm`; its short forms (`.movw`, `.err "..."`, `JEQ`); a branch too far becomes a jump by itself |
 | `xtest.py`, `tests.py`, `tests_run64.py` | the simulator's harness; 623 checks against Python (Decimal, `tools/dbf.py`), about three minutes; `tests.py browse gets` runs only those parts, so they can go side by side; what is given back at QUIT |
 | `examples/` | FRIENDS, ADDRESS (a form, BROWSE), DECADES, GUESS, SETLIST, WORDS, BUDGET, LOANS; their tables are made by `../make_disks.py` (`tables.py`) |
 

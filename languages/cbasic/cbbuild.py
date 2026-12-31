@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Assemble RUN64 CBASIC into CBASIC.R64 (docs/CBASIC.md): the program head
 (../build.py's), the runtime's parts the editor needs (../rt.asm), the
-languages' editor (../comp.asm: the prompt, the numbered lines, LIST and its
+languages' editor (../editor.asm: the prompt, the numbered lines, LIST and its
 scrolling, the files, the shell), fe.asm (what differs), and behind them the
 core (cbasic.s, by ca65: the compiler for $A000, the runtime for $C000),
 which boot copies to its places. The source begins where the core's copy
-was. ../comp.asm and ../rt.asm are read, not changed."""
+was. ../editor.asm and ../rt.asm are read, not changed."""
 import sys, os, re, subprocess, tempfile
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
+import editor as edit
 import build as fbuild
 import parts
 
@@ -38,19 +39,6 @@ COMP_PARTS = [('cold:   JSR basout', '; ---------------- commands'), ('c_new:  L
               ('; the function keys (docs', 'shname: .byte'), ('inctp:  INC TP', 'lexdot: JSR inctp'),
               ('; lookup NAME in table', 'chkname: STA Z0'), ('synerr: JSR cerr', 'toomany: JSR cerr'),
               ('cerr:   PLA', '; ===================================================================\n; code emission')]
-FIX = [('        STA LISTHI+1\n        LDA TOK\n        CMP #T_NUM\n        BNE ll1\n', '        STA LISTHI+1\n        LDA TOK\n        CMP #T_ID\n        BNE ll0\n        JMP nmlist\nll0:    CMP #T_NUM\n        BNE ll1\n'),
-       ("SH_ID = 'F'", "SH_ID = 'B'"), ('.byte ".FOR"', '.byte ".BAS"'),
-       ('**** RUN64 FORTRAN V0.10 ****', '**** RUN64 CBASIC V2 ****'),
-       ('" A TOY FORMULA TRANSLATOR FOR THE C64"', '" COMPILED BASIC FOR THE C64, %s"' % VERSION),
-       ('JSR shback ', 'JSR kpback '), ('        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n'), ('c_renum: LDA #<SRC', 'renhdr: LDA #<SRC'),
-       ('        JSR el5\n        CLC\n        LDA LNUM', '        JSR lsnum\n        CLC\n        LDA LNUM'),
-       ('        BEQ sv6\n', '        BEQ sv6\n        JSR svnum\n'),
-       ('        LDA #<nmrepl            ', '        LDA #<nmrepl\n        STA CNMIV\n        LDA #>nmrepl\n        STA CNMIV+1\n        LDA #<CNMI              '),
-       ('        LDA #>nmrepl\n        STA NMIGO+1', '        LDA #>CNMI\n        STA NMIGO+1'),
-       ('nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR CORER\n'),
-       ("ga3:    CMP #'D'\n", "ga3:    CMP #'M'\n        BNE ga3m\n        LDA #2\n        STA RUNF\n        BNE ga4\nga3m:   CMP #'D'\n"),
-       ('ga5:    LDX #0\n', 'ga5:    JSR mkarg\n        LDX #0\n'),
-       ('        JSR argload\n', '        JSR mkarg2\n        JSR argload\n')]
 MKMAIN = '''
 ; a program MAKE made starts here: the lines' table below $9000, the runtime
 ; to $9000 and $C000 (from the file's end down: the last page first), then
@@ -218,23 +206,12 @@ def source(a, c, b, d, e):
     for x, y in RT_CUT:
         i = rt.index(x)
         rt = rt[:i] + rt[rt.index(y, i):]
-    cs = open(os.path.join(D, '..', 'comp.asm')).read()
+    cs = edit.take('CBASIC', EXT='".BAS"', BANNER='"     **** RUN64 CBASIC V2 ****"',
+                   TITLE='" COMPILED BASIC FOR THE C64, %s",13," TYPE HELP FOR HELP"' % VERSION)
     zp = section(cs, *COMP_ZP)
     comp = ''.join(section(cs, x, y) for x, y in COMP_PARTS)
-    whole = zp + '\n;@@\n' + comp
-    for x, y in FIX:
-        assert whole.count(x) == 1, (x, whole.count(x))
-        whole = whole.replace(x, y)
-    i, j = whole.index('; LOAD "NAME": a PETSCII'), whole.index('; (0.17) the file worked on: CURNM')
-    load = whole[i:j]                   # (LOAD's lines: 250 characters, not 80, in a buffer of their own)
-    x = '        LDA LCH\n        CMP #13\n        BEQ lo_eol\n'       # (a BASIC program's file: fe.asm)
-    assert load.count(x) == 1
-    load = load.replace(x, '        LDA LCH\n        CMP #1\n        BNE lo1a\n        JMP lotok\nlo1a:\n' + x)
-    for x, y in (('CPX #80', 'CPX #250'), ('CUT TO 80', 'CUT TO 250'), ('IBUF', 'LNBUF')):
-        assert x in load
-        load = load.replace(x, y)
-    whole = whole[:i] + load + whole[j:]
-    zp, comp = whole.split('\n;@@\n')
+    assert zp.count("SH_ID = 'F'") == 1
+    zp = zp.replace("SH_ID = 'F'", "SH_ID = 'B'")
     comp += open(os.path.join(D, 'fe.asm')).read().replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph)) + VARS
     for n, x in (('placer', d), ('finish2', e)):
         comp += n + ':\n' + ''.join(

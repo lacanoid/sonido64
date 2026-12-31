@@ -4,7 +4,7 @@ Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1
 
 | File | |
 | --- | --- |
-| `cbbuild.py` | builds `cbasic.r64`: the editor from pieces of `../comp.asm` and `../rt.asm` (as FORTH and XBASE), `fe.asm`, and behind them the core (needs ca65) |
+| `cbbuild.py` | builds `cbasic.r64`: the editor from pieces of `../editor.asm` and `../rt.asm` (as FORTH and XBASE), `fe.asm`, and behind them the core (needs ca65) |
 | `fe.asm` | what differs from FORTRAN's editor: line numbers kept in the files, `RENUM` that changes `GOTO`, `GOSUB`, `THEN`, `RUN 100`, `RUN "NAME"`, `MAKE`, `LOAD` of tokenized programs, the call to the core |
 | `cbasic.s`, `cbasic.cfg` | the core: the compiler ($A000), the tokenizer, errors |
 | `rt.inc`, `rt1.inc` | the runtime ($C000): numbers, `FOR`, arrays, `PRINT` |

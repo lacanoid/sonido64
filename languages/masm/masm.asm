@@ -1,6 +1,6 @@
 ; ===================================================================
 ; RUN64 MASM64: an assembler and a small monitor (docs/ASSEMBLER.md, step
-; 1; masm/README.md). Behind the languages' editor (../comp.asm, by
+; 1; masm/README.md). Behind the languages' editor (../editor.asm, by
 ; mbuild.py). RUN reads the source twice: the first pass finds the names,
 ; the second writes the bytes where they go and tells all the errors. One
 ; table of instructions (mbuild.py: mnames, mfirst, mops, mmodes) serves

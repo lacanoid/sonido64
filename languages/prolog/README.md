@@ -10,7 +10,7 @@ A small Edinburgh Prolog behind the languages' editor: facts, rules, questions (
 | `solve.clay` | goals, choices, the cut, sums, the built-in predicates |
 | `show.clay` | terms to text |
 | `prolog.clay` | the program read, questions, answers, errors |
-| `prolog.asm` | between the editor (`../comp.asm`) and those: the prompt's commands, messages |
+| `prolog.asm` | between the editor (`../editor.asm`) and those: the prompt's commands, messages |
 | `pbuild.py` | `python3 languages/prolog/pbuild.py` makes `prolog.r64`; the built-in atoms, operators and predicates are tables made here |
 | `tests.py`, `model.py`, `ptest.py` | the tests in the simulator against a small Prolog in Python; `tests_run64.py` the system's conventions |
 

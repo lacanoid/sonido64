@@ -1,6 +1,6 @@
 ; ===================================================================
 ; RUN64 PROLOG (docs/PROLOG.md): what stands between the languages' editor
-; (../comp.asm) and Prolog itself, which is written in CLAY64 (*.clay;
+; (../editor.asm) and Prolog itself, which is written in CLAY64 (*.clay;
 ; pbuild.py joins them). Short forms: ../snobol/sbuild.py's.
 ; ===================================================================
 CURLINE = $21           ; the line an error names ($FFFF: none)

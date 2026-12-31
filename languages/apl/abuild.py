@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Assemble RUN64 APL into APL.R64: the runtime (../rt.asm), a few pieces of
-the FORTRAN editor (../comp.asm) and of COBOL's decimal arithmetic
+the FORTRAN editor (../editor.asm) and of COBOL's decimal arithmetic
 (../cobol/cob.asm), and the interpreter (apl1-4.asm), with its font."""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, c128names, expand
+import editor as edit
 from gates import gates
 import build as fbuild
 import parts
@@ -80,7 +81,7 @@ def labels(t):
     return set(LABEL.findall(t)) | set(EQU.findall(t))
 
 def kfiles(text):
-    """(KFILES) APL keeps its own KERNAL file calls: rt.asm's and comp.asm's
+    """(KFILES) APL keeps its own KERNAL file calls: rt.asm's and editor.asm's
     file API parts left out before the label scans (no room, docs/FILEAPI.md)"""
     out, stack = [], []         # [this one KFILES's?, on]
     for ln in expand(text).split('\n'):
@@ -104,26 +105,14 @@ def kfiles(text):
     return '\n'.join(out)
 
 def borrowed():
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    c = edit.take('APL', EXT='".APL"')
     ed = section(c, 'getargs: LDA BUF', '; more (run64')
     ed += section(c, 'more:   JSR STOP', 'edline:')
     ed += section(c, 'movf:   LDY #0', 'insgap:')
     ed += section(c, '; a name typed without a dot', '; LOAD "NAME"')
     ed += section(c, 'hswap:  LDX #0', 'c_bye:')
     ed += section(c, '; lookup NAME in table at Z0', 'chkname:')
-    ed = ed.replace('s_ext:  .byte ".FOR"', 's_ext:  .byte ".APL"')
-    # )DIR: the .APL files; )DIR *: all (cmdarg's word)
-    i, j = ed.index('c_dir:  LDY #0'), ed.index('c_dir1: ')
-    ed = ed[:i] + "c_dir:  LDX FNLEN\n        DEX\n        BNE dra1\n        LDA FNAME\n        SEC\n        SBC #'*'\n        .byte $2C\ndra1:   LDA #1\n        STA EXTF\n" + ed[j:]
-    # (0.24) nmleave: the workspace not saved: asked before RUN/STOP + RESTORE leaves
-    lv = section(c, 'nmleave: LDX qu_sp', "; (nmleave's end")
-    for x, y in (('CHGD', 'WSCH'), ('ql0:    JSR rt_prs', 'ql0:    JSR basout\n        JSR fontinit\n        JSR rt_prs'),
-                 ('        LDA DEV\n        STA SVDEV\n        LDX CURLEN\n        BEQ qln\n        JMP csv3',
-                  '        LDX WSNL\n        BEQ qln\n        LDX #0\n        STX FNLEN\n        JMP c_save'),
-                 ('JMP csv1', 'JMP c_save')):
-        assert x in lv
-        lv = lv.replace(x, y)
-    ed += lv
+    ed += section(c, 'nmleave: LDX qu_sp', "; (nmleave's end")
     # (0.20) edwait's edscrl: APL's own (apl4.asm), a name's lines;
     # (0.21) edend (C= + CRSR right, its qs8a APL's) and edcont from it
     ed += section(c, 'edend:  TXA', '; edprev:')

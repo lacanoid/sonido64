@@ -13,7 +13,7 @@ COMPILING...
 
 The user: "we should make it work like other languages alltogether and call it CBASIC", "make it like other languages, with editor, etc..."
 
-- **FORTRAN's editor** (`languages/comp.asm`): numbered lines, the scrolling `LIST`, `RUN`, `LOAD`, `SAVE`, `DIR`, `RENUM`, the F-keys, RUN/STOP + RESTORE; not BASIC's `READY.` with direct commands.
+- **FORTRAN's editor** (`languages/editor.asm`): numbered lines, the scrolling `LIST`, `RUN`, `LOAD`, `SAVE`, `DIR`, `RENUM`, the F-keys, RUN/STOP + RESTORE; not BASIC's `READY.` with direct commands.
 - **`.BAS` files**: PETSCII text with the line numbers (FORTRAN's have none; `GOTO` needs them). `CBASIC NAME`, `CBASIC NAME /R`; from Bench RETURN runs one. `LOAD` reads BASIC's own programs (tokenized PRGs), too, and makes them text; `SAVE` alone then asks for a name, so the original stays.
 - **An error** found when compiling is BASIC's message with the line, before anything has run (BASIC runs up to it).
 - **`MAKE "NAME"`** (0.03): a program of its own. **`RUN "NAME"`** (2026-12-28): any program, then back to the text, its name and its unsaved mark. The program and our own file load over the text, so it is kept in the REU, else under the BASIC ROM (8 KB); longer, it is loaded again from its file or asked about ([how](../languages/cbasic/README.md#how-it-works)).

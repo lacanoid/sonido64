@@ -1,4 +1,4 @@
-; CBASIC's own part of its editor (cbbuild.py adds it to ../comp.asm's and
+; CBASIC's own part of its editor (cbbuild.py adds it to ../editor.asm's and
 ; ../rt.asm's): what differs from FORTRAN, and the way to the core.
 CORE   = $C000          ; the core's calls (cbasic.s): compile and run,
 CORER  = $C003          ;  put back what a run changes,

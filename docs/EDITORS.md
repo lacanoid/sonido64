@@ -1,10 +1,10 @@
 # One editor for BASIC, the languages and txed64
 
-**A design; the first two pieces are built; the plan for 0.87 is [below](#the-plan-for-087-one-source-built-in), not begun.** The user, 2026-12-27: "think about how could we combine cedit and languages to be more compact and modular"; the shared CEDIT "could have hooks, etc, to set tokenization table and modes (similar to ones in txed). it should provide fundamental editing core. renum, io to seq and like can perhaps be swapped in as needed"; "if cedit for basic fits into EDITOR area, so should the editors for languages"; "perhaps even txed could just be a frontend/client for cedit?"
+**A design; the first two pieces are built; the plan for 0.87 is [below](#the-plan-for-087-one-source-built-in), step 1 built.** The user, 2026-12-27: "think about how could we combine cedit and languages to be more compact and modular"; the shared CEDIT "could have hooks, etc, to set tokenization table and modes (similar to ones in txed). it should provide fundamental editing core. renum, io to seq and like can perhaps be swapped in as needed"; "if cedit for basic fits into EDITOR area, so should the editors for languages"; "perhaps even txed could just be a frontend/client for cedit?"
 
 ## What there is (bytes, measured)
 
-| Part | CEDIT | FORTRAN's (`languages/comp.asm`) |
+| Part | CEDIT | the languages' (`languages/editor.asm`) |
 | --- | --- | --- |
 | lines on the screen: scrolling, pages, a line typed, found, put in | about 1,000 | 1,500 |
 | keys: the F-keys' texts, the prompt | 100 | 290 |
@@ -23,13 +23,13 @@ Built in 0.86:
 
 ## The plan for 0.87: one source, built in
 
-**Proposed**, instead of the resident core below: five of ten languages have tables at $C000 now, and the languages' editor is twice what fits there ([PROPOSALS.md](PROPOSALS.md), 1).
+Instead of the resident core below: five of ten languages have tables at $C000 now, and the languages' editor is twice what fits there ([PROPOSALS.md](PROPOSALS.md), 1).
 
-**As it is** (measured 2026-12-31). One source exists already: 2,835 lines in the middle of FORTRAN's compiler, `languages/comp.asm`. The other languages' builds cut pieces out of it and exchange lines of its text, each build 10 to 32 times. So a fix does reach them, but a changed line can break another language's build, and what differs between them is written nowhere. In the programs it is 5,100 to 5,500 bytes (CBASIC, SNOBOL, MASM64, PROLOG, FORTH; XBASE takes 1,800): the listing and its scrolling 1,040, LOAD and SAVE 790, the shell's part 470, DIR 250, RENUM up to 680.
+**As it was** (measured 2026-12-31). One source existed already: 2,835 lines in the middle of FORTRAN's compiler, `languages/comp.asm`. The other languages' builds cut pieces out of it and exchanged lines of its text, each build 10 to 32 times. So a fix did reach them, but a changed line could break another language's build, and what differs between them was written nowhere. In the programs it is 5,100 to 5,500 bytes (CBASIC, SNOBOL, MASM64, PROLOG, FORTH; XBASE takes 1,800): the listing and its scrolling 1,040, LOAD and SAVE 790, the shell's part 470, DIR 250, RENUM up to 680.
 
 | Step | What | Gives | How it is checked |
 | --- | --- | --- | --- |
-| 1 | the editor in a file of its own, `languages/editor.asm`; what a language wants different is an option there (`.ifdef`), not an exchanged line. FORTRAN first, then SNOBOL, MASM64, PROLOG (nearly alike), CBASIC, COBOL, FORTH, XBASE, ALJABR64, APL | no change for users; safe to work on | every language's file must stay **the same to the byte** |
+| 1, **built** | the editor in a file of its own, `languages/editor.asm`; what a language wants different is marked there, `;@IF SNOBOL* PROLOG` ... `;@ELSE` ... `;@FI`, in about 60 places (`languages/editor.py` says how) | no change for users; safe to work on | all 15 programs, the C128's too, are **the same to the byte** |
 | 2 | C= + HOME, and other keys CEDIT has and the languages do not | the same keys everywhere | tests, VICE |
 | 3 | DIR and RENUM as parts (`languages/parts.py`) | up to 900 bytes more for programs in each | tests, VICE |
 | 4 | `/B`, `NAMES` in more languages (when wanted) | from the prototype, once instead of ten times | the CLI batch test: languages one after another |

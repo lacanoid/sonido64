@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Assemble RUN64 ALJABR64 into ALJABR.R64 (docs/ALJABR64.md, step 1: the
 core): the program head (../build.py's), the runtime (../rt.asm, the parts
-used: start, end, the NMI, print), the shell's pieces of ../comp.asm (KEEP,
-BYE, the line typed, the F keys), then aljabr.asm. ../comp.asm and ../rt.asm
+used: start, end, the NMI, print), the shell's pieces of ../editor.asm (KEEP,
+BYE, the line typed, the F keys), then aljabr.asm. ../editor.asm and ../rt.asm
 are read, not changed (as FORTH's fthbuild.py does).
 
 The core is made smaller here (squeeze.py; -plain: not); the start, run
@@ -17,6 +17,7 @@ import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, expand
+import editor as edit
 import build as fbuild
 import asm6502
 import squeeze as sq
@@ -105,8 +106,8 @@ def mouse():
 
 
 def getargs():
-    """comp.asm's reading of the arguments, for the start (run once)"""
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    """editor.asm's reading of the arguments, for the start (run once)"""
+    c = edit.take('ALJABR64')
     t = section(c, '; the arguments (run64', "; more (run64's common/more.inc)")
     return re.sub(r'\b(ga\w*?)\b(?=:|\s*$|\s*;)', r'in_\1', t, flags=re.M).replace('in_getargs', 'getargs')
 
@@ -132,11 +133,9 @@ def files():
 
 
 def borrowed():
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    c = edit.take('ALJABR64')
     t = ''.join(section(c, a, b) for a, b in COMP_PARTS)
-    stop = '        JSR rt_hush\n        JMP edwait\n'     # RUN/STOP at the prompt: the worksheet
-    assert t.count(stop) == 1
-    return t.replace(stop, '        JMP edsh\n')
+    return t
 
 
 def tables():

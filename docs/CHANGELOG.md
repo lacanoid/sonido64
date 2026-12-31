@@ -27,6 +27,10 @@ By release, newest first; within a release by component (`### The system`, `### 
 - **txed64 0.46: short names** in the name asked for and on the command line: `TXED64 DOC:NOTES`, save as `DOC:PLAN`; also a name with a path, `//TEXTS/:PLAN`, over an old file.
 - **The README on the disk** describes run64 as it is now; it still spoke of Minibench's first disk.
 
+### Disks, building and documentation
+
+- **The languages' editor has a file of its own**, `languages/editor.asm`: it was in the middle of FORTRAN's compiler, and the others' builds patched its text. Now what each wants different is marked in it. Nothing changes for users: all 15 programs came out the same to the byte. Step 1 of [EDITORS.md](EDITORS.md#the-plan-for-087-one-source-built-in).
+
 ## 0.86 (2026-12-31)
 
 ### The system

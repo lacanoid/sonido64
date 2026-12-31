@@ -1,6 +1,6 @@
 ; ===================================================================
 ; RUN64 SNOBOL: a SNOBOL4 subset (docs/SNOBOL.md; snobol/README.md), behind
-; the languages' editor (../comp.asm, by sbuild.py; its short forms there).
+; the languages' editor (../editor.asm, by sbuild.py; its short forms there).
 ; RUN compiles the source into a postfix code behind it, then runs the
 ; code. A value is a descriptor, 4 bytes: a type (T_*), then a number (24
 ; bits) or an address. Behind the code the heap grows up; the variables

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Assemble RUN64 SNOBOL into SNOBOL.R64 (docs/SNOBOL.md): the program head
 (../build.py's), the runtime (../rt.asm, the parts used), the editor and its
-disk commands (../comp.asm), then snobol.asm and the tables made here (the
-codes, the functions, the commands). ../comp.asm and ../rt.asm are read, not
+disk commands (../editor.asm), then snobol.asm and the tables made here (the
+codes, the functions, the commands). ../editor.asm and ../rt.asm are read, not
 changed. snobol.asm's short forms: @NAME (local to the last full label),
 .err "X" (the run ended with ?X; a : last: NAME after it), .prs "X", .movw A,B
 (a word moved), .movi N,B (a constant), .incw A, .decw A; a branch out of
@@ -15,6 +15,7 @@ import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 from asm6502 import Assembler, AsmError, expand, c128names
+import editor as edit
 import build as fbuild
 import parts
 from gates import gates
@@ -153,46 +154,12 @@ def helptext():
 
 
 def editor():
-    """comp.asm from cold: to its lexer, FORTRAN's own parts exchanged"""
-    c = open(os.path.join(D, '..', 'comp.asm')).read()
+    """the languages' editor (../editor.asm), as this one wants it"""
+    c = edit.take('SNOBOL128' if fbuild.C128 else 'SNOBOL', EXT='".SNO"', FILE='"SNOBOL128"' if fbuild.C128 else '"SNOBOL.R64"',
+                  BANNER='"    **** RUN64 SNOBOL128 V%s ****"' % VERSION if fbuild.C128 else '"     **** RUN64 SNOBOL V%s ****"' % VERSION,
+                  TITLE='" PATTERNS IN TEXT, FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if fbuild.C128 else '64'),
+                  HELP=helptext() + '        .byte 0')
     ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
-    c128 = fbuild.C128
-    ed = rep(ed, '     **** RUN64 FORTRAN V0.10 ****', '    **** RUN64 SNOBOL128 V%s ****' % VERSION if c128 else '     **** RUN64 SNOBOL V%s ****' % VERSION)
-    ed = rep(ed, '" A TOY FORMULA TRANSLATOR FOR THE C128",13', '" PATTERNS IN TEXT, FOR THE C128",13')
-    ed = rep(ed, '" A TOY FORMULA TRANSLATOR FOR THE C64",13', '" PATTERNS IN TEXT, FOR THE C64",13')
-    ed = rep(ed, 'cold:   JSR basout\n', 'cold:   JSR basout\n        JSR sninit\n')
-    ed = rep(ed, 'nmrepl: LDX qu_sp\n        TXS\n', 'nmrepl: LDX qu_sp\n        TXS\n        JSR nmfix\n')
-    ed = ed.replace(section(ed, '        .byte " SOURCE, ",0', '        RTS'), '        .byte " BYTES FREE",13,0\n')
-    # a line: a number's (the editor's), a command alone, else a statement
-    ed = rep(ed, section(ed, 'dc2:    JSR next', 'dcnone: CLC'), 'dc2:    JMP repl\n')
-    ed = rep(ed, 'el5:    LDA #1                  ; (not saved: nmleave)\n        STA CHGD\n',
-             'el5:    LDA #1\n        STA CHGD\n        STA STALE               ; (the variables were behind the source)\n')
-    ed = rep(ed, 'c_new:  LDA #0\n', 'c_new:  LDA #1\n        STA STALE\n        LDA #0\n')
-    ed = ed.replace(section(ed, 'c_run:  LDA TOK', 'c_drive: LDA TOK'), '')
-    ed = rep(ed, 's_ext:  .byte ".FOR"', 's_ext:  .byte ".SNO"')
-    ed = rep(ed, 'shname: .byte "FORTRAN.R64"', 'shname: .byte "%s"' % ('SNOBOL128' if c128 else 'SNOBOL.R64'))
-    ed = rep(ed, 'fk6:    .byte "MAKE",34,0', 'fk6:    .byte "SAVE",34,0')
-    ed = rep(ed, 'ldbuf:  LDA #<LDBUF\n', 'ldbuf:  LDA WRF\n        BNE svbuf\n        LDA #1\n        STA STALE\n        LDA #<LDBUF\n')
-    ed = rep(ed, 'nmleave: LDX qu_sp\n        TXS\n', 'nmleave: LDX qu_sp\n        TXS\n        JSR nmfix\n')
-    ed = rep(ed, '        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n')
-    # a second word, or an option that is not ours, after the name: &ARG
-    ed = rep(ed, "ga3:    CMP #'D'\n        BNE ga4\n", "ga3:    CMP #'D'\n        BNE ga5b\n")
-    ed = rep(ed, 'ga5:    LDX #0\n        CMP #34\n', 'ga5b:   LDX FNLEN\n        BEQ ga4\n        JMP garest\nga5:    LDX FNLEN\n        BEQ ga5a\n        JMP garest\nga5a:   CMP #34\n')
-    ed = rep(ed, '        LDA #0\n        STA BUF,X\n        STX K_LEN\n        STX qu_zp+COUNT-QUIT_ZP_AT', '        STX K_LEN\n        STX qu_zp+COUNT-QUIT_ZP_AT')
-    ed = rep(ed, '(COUNT: the zero page sys_back gives back)\n        JSR sharm\n', '(COUNT: the zero page sys_back gives back)\n        JSR sharg\n        JSR sharm\n')
-    ed = ed.replace(section(ed, '; MAKE "NAME": compile', '; DIR: the language'), '')
-    a = ed.rindex('c_help: JSR rt_prs')
-    b = ed.index('        JMP cmdok', a)
-    ed = ed[:a] + 'c_help: JSR rt_prs\n' + helptext() + '        .byte 0\n        JSR keyhelp\n' + ed[b:]
-    if not c128:                        # (a file open at the prompt has its buffer behind the source)
-        ed = rep(ed, 'edline: JSR next\n', 'edline: JSR dropf\n        JSR next\n')
-    if c128:                            # the source in bank 1 (snobol.asm, srcin)
-        ed = rep(ed, '        JSR shback              ;', '        JSR s1in\n        JSR shback              ;')
-        ed = rep(ed, '.else\n        RTS\n.endif\n; shsum:', '.else\n        JMP s1keep\n.endif\n; shsum:')
-        ed = rep(ed, 'findline: LDA #<SRC', 'findline: JSR srcin\n        LDA #<SRC')
-        ed = rep(ed, 'srcend: LDA #<SRC', 'srcend: JSR srcin\n        LDA #<SRC')
-        ed = rep(ed, '        JMP edpage\n', '        JSR srcin\n        JMP edpage\n')
-        ed = rep(ed, 'edline: JSR next\n', 'edline: JSR dropf\n        JSR srcin\n        JSR next\n')
     look = section(c, '; lookup NAME in table at Z0', 'chkname:')
     err = section(c, '; print ?MSG ERROR [IN line]', '; ===================================================================\n; code emission')
     return "SH_ID = 'N'\nT_EOL = 0\nT_NUM = 1\nT_ID = 2\nT_STR = 3\n" + ed + look + err

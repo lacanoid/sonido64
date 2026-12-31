@@ -28,7 +28,8 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | `manual.md` | the manual for kids, in Markdown; on the disk as `FORTRAN.MD` in TEXTS (PETSCII, SEQ: READ or txed64) |
 | `fortran.r64`, `fortran128.prg` | the compiler alone (110 blocks), and its C128-mode build (85 blocks) |
 | `benchmarks/` | the same 6 benchmarks in FORTRAN, COBOL, APL, FORTH, SNOBOL, MASM64 and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
-| `comp.asm`, `rt.asm`, `fmt.asm` | the editor and compiler, the runtime library, FORMAT's part of it (6502 assembly) |
+| `editor.asm`, `editor.py` | the editor of all the languages, and what puts it into each: where one differs is marked there, `;@IF COBOL*` ... `;@FI` ([docs/EDITORS.md](../docs/EDITORS.md)) |
+| `comp.asm`, `rt.asm`, `fmt.asm` | the compiler, the runtime library, FORMAT's part of it (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `fastsim.py` | the same with the processor in C (made and compiled into `build/` by itself): some 200 times as fast; FORTH's tests and `mkdemo.py` use it |
@@ -55,8 +56,8 @@ These are also built for the 128's own mode, from the same sources: `python3 bui
 
 The user: "FORTRAN128, yes, second bank". FORTRAN128 0.23 had 7111 bytes for the source (above the compiler) and 14136 for a compiled program (below it).
 
-- **What moved**: the compiler and its tables to the top, and the source down to where the programs go (the addresses now: [LANGUAGES.md](../docs/LANGUAGES.md#memory)). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; comp.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
-- **Why this**: the editor, LOAD, SAVE and the KERNAL's file calls see the source in bank 0 as always (comp.asm's editor is COBOL's too), and the compiled program runs as fast as before; the source is read once per compile, in order. The source always in bank 1 (47 KB to type) would need far lines in the editor; a program's data in bank 1, far arrays: both later steps if programs grow.
+- **What moved**: the compiler and its tables to the top, and the source down to where the programs go (the addresses now: [LANGUAGES.md](../docs/LANGUAGES.md#memory)). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; editor.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
+- **Why this**: the editor, LOAD, SAVE and the KERNAL's file calls see the source in bank 0 as always (editor.asm's editor is COBOL's too), and the compiled program runs as fast as before; the source is read once per compile, in order. The source always in bank 1 (47 KB to type) would need far lines in the editor; a program's data in bank 1, far arrays: both later steps if programs grow.
 - **Room** in 0.29: the source 17615 bytes, a program's code and data 17616 whatever the source's size (0.24: 20497 and 20498; the language has grown since).
 - **Checked** in VICE x128 PAL (40 and 80 columns): the examples, and a 13.7 KB source compiled to 17 KB of code and run; the source back byte for byte after RUN/STOP + RESTORE and `RUN "NAME"`.
 
@@ -64,7 +65,7 @@ The user: "FORTRAN128, yes, second bank". FORTRAN128 0.23 had 7111 bytes for the
 
 Like BASIC: a line with a number is stored, the number alone deletes it, and the
 screen editor works (cursor up to a listed line, change it, RETURN).
-The keys of a line go through `edwait` (comp.asm; APL's too), which echoes them as
+The keys of a line go through `edwait` (editor.asm; APL's too), which echoes them as
 the KERNAL's CHRIN does and leaves it the RETURN; `edscrl` scrolls (C64: its own copy of
 the screen and colours a row down, LDTB1 moved with them; C128: the editor's ESC W).
 A line's rows are made first (`edlen`), then it is printed in them, so a long line's

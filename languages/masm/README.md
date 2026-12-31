@@ -6,7 +6,7 @@ An assembler and a small monitor for the C64, a run64 app and shell (`MASM64.R64
 | --- | --- |
 | `masm.asm` | the assembler, `RUN`, the monitor |
 | `masm2.asm` | step 2: the C64's names, `@` names, `.INCLUDE`, `MAKE`, `SYM`, `G` |
-| `mbuild.py` | builds `masm.r64` and `build.lbl` with `../rt.asm`, `../comp.asm`'s editor (both read, not changed) and the table of instructions made from `../asm6502.py`; `python3 mbuild.py FILE` keeps the joined source |
+| `mbuild.py` | builds `masm.r64` and `build.lbl` with `../rt.asm`, `../editor.asm`'s editor (both read, not changed) and the table of instructions made from `../asm6502.py`; `python3 mbuild.py FILE` keeps the joined source |
 | `tnames.py` | the test of `common/names.inc` ([docs/NAMES.md](../../docs/NAMES.md)) |
 | `mtest.py`, `tests.py`, `tests_run64.py` | the simulator's harness (BRK and RUN/STOP as interrupts); the tests, by part (`python3 tests.py ops sums`; all of them take some minutes, so run the parts side by side); what is given back at EXIT |
 | `examples/` | HELLO, COLOURS, RASTER, TUNE, SPRITE, HEX (a CLI command: `MAKE"HEX"`) |

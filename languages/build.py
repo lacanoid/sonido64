@@ -11,6 +11,7 @@ MAKE swaps in a second header of the same length for the programs it makes
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names, expand
+import editor as edit
 
 VERSION = '0.27'                     # (0.23: a long line's two rows in the scrolled listing; empty rows past the end; C= + CRSR down, right)
 VERSION128 = '0.29'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1; 0.25: as 0.23)
@@ -210,7 +211,10 @@ boot:   JSR sys_init            ; first thing: what we change is kept
     if not C128:
         real, main = open(os.path.join(d, 'real.asm')).read().split(';@MAIN\n')
         boot = boot.replace('BOOTREAL', real).replace('BOOTCPLX', open(os.path.join(d, 'cplx.asm')).read())
-    comp = open(os.path.join(d, 'comp.asm')).read().replace('REALMAIN\n', '' if C128 else main)
+    comp = edit.take('FORTRAN128' if C128 else 'FORTRAN', EXT='".FOR"', FILE='"FORTRAN128"' if C128 else '"FORTRAN.R64"',
+                     BANNER='"     **** RUN64 FORTRAN%s V%s ****"' % (('128', VERSION128) if C128 else ('', VERSION)),
+                     TITLE='" A TOY FORMULA TRANSLATOR FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if C128 else '64'))
+    comp = comp.replace('REALMAIN\n', '' if C128 else main)
     e1 = ph.index(b'#T ') + 2           # (MAKE writes an E there, #TE, for a program with REALs)
     head += 'PHE1 = %d\nPHE2 = %d\n' % (e1, ph.index(b'#T ', e1) + 2)
     comp = comp.replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph))
@@ -219,9 +223,6 @@ boot:   JSR sys_init            ; first thing: what we change is kept
     rt = expand(rt.replace('\nrt_nl: ', '\n' + open(os.path.join(d, 'fmt.asm')).read() + 'rt_nl: ')).replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
     if C128:                            # (0.24) $30-$50 too: the bank copy's loop
         rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 79')
-    if C128:
-        comp = comp.replace('shname: .byte "FORTRAN.R64"', 'shname: .byte "FORTRAN128"')
-    comp = comp.replace('RUN64 FORTRAN V0.10', ('RUN64 FORTRAN128 V' + VERSION128) if C128 else ('RUN64 FORTRAN V' + VERSION))
     return head + rt + boot + comp, entry
 
 

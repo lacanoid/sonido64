@@ -102,7 +102,7 @@ KEYIDX = $D2          ; (128) and where it is in PKYBUF
 PKYBUF = $1000        ; (128) the function keys' lengths, then their texts
 .endif
 SHKEEP = $C000-16        ; (ours) 16 bytes the languages leave alone: a running
-                      ;  program's sum and the shell above's state (comp.asm)
+                      ;  program's sum and the shell above's state (editor.asm)
 BB_P   = 'P'
 ; hardware registers
 VIC    = $D000
