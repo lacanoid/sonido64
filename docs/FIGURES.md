@@ -64,7 +64,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 56 | [CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks; `tools/langchart.py` draws it](img/speeds_cbasic.svg) | [CBASIC](CBASIC.md#tried-the-speed), Tried: the speed |
 | 57 | [From the source to your C64: programs, disk images, the Ultimate, folders](img/diagrams/build_path.svg) | [BUILD](BUILD.md#build-the-makefile-and-the-disks-manifests), BUILD: the Makefile and the disks' manifests |
 | 58 | [The disks, and what each is for](img/diagrams/disks_what.svg) | [BUILD](BUILD.md#build-the-makefile-and-the-disks-manifests), BUILD: the Makefile and the disks' manifests |
-| 59 | [Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE), and a 1541, a 1581 and an sd2iec with JiffyDOS (the U64); `tools/speedchart.py` draws them](img/speeds.svg) | [SPEED](SPEED.md#disks-the-serial-bus), Disks: the serial bus |
+| 59 | [Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE), and a 1541, a 1581, an sd2iec and the Ultimate's SD card (drive 10) with JiffyDOS (the U64); `tools/speedchart.py` draws them](img/speeds.svg) | [SPEED](SPEED.md#disks-the-serial-bus), Disks: the serial bus |
 | 60 | [The same, relative: times a stock 1541](img/speeds_rel.svg) | [SPEED](SPEED.md#disks-the-serial-bus), Disks: the serial bus |
 | 61 | [Patching in place against rewriting](img/patch.svg) | [SPEED](SPEED.md#patching-in-place), Patching in place |
 | 62 | [The shells and the core by source file, to one scale](img/sizes/overview.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
@@ -75,7 +75,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 67 | [imon: the command-line shell: by source file and in memory](img/sizes/imon.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 68 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 
-## Tables (402)
+## Tables (403)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -421,63 +421,64 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 340 | The CPU and memory | Operation, Cost | 7 | [SPEED](SPEED.md#the-cpu-and-memory) |
 | 341 | The REU | Operation, Cost | 4 | [SPEED](SPEED.md#the-reu) |
 | 342 | Loading a whole file (LOAD) | Drive, Stock KERNAL, JiffyDOS | 9 | [SPEED](SPEED.md#loading-a-whole-file-load) |
-| 343 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
-| 344 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
-| 345 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
-| 346 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
-| 347 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
-| 348 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
-| 349 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
-| 350 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
-| 351 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
-| 352 | It is probably not a crash | What you see, What it is, What to do | 5 | [VICE](VICE.md#it-is-probably-not-a-crash) |
-| 353 | Fast or exact drives | Options, For | 2 | [VICE](VICE.md#fast-or-exact-drives) |
-| 354 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
-| 355 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 43 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
-| 356 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
-| 357 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
-| 358 | Modules | Routine, Bytes, For, What it does | 40 | [SIZES](SIZES.md#modules) |
-| 359 | Modules | Routine, Bytes, For, What it does | 85 | [SIZES](SIZES.md#modules) |
-| 360 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
-| 361 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
-| 362 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
-| 363 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 364 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
-| 365 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
-| 366 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
-| 367 | By program | Program, Routines, Zero page and low RAM | 51 | [ROM](ROM.md#by-program) |
-| 368 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
-| 369 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
-| 370 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
-| 371 | What goes wrong in assembler | An example, What would have stopped it | 6 | [CLAY64](CLAY64.md#what-goes-wrong-in-assembler) |
-| 372 | Libraries (proposed, not built) | Library, Who has it now, who would use it | 3 | [CLAY64](CLAY64.md#libraries-proposed-not-built) |
-| 373 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
-| 374 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
-| 375 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
-| 376 | Decided | Question | 4 | [CLAY64](CLAY64.md#decided) |
-| 377 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
-| 378 | Its third-party programs, and ours | There, What it is, Ours | 14 | [FROM-RUN64](FROM-RUN64.md#its-third-party-programs-and-ours) |
-| 379 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
-| 380 | Read before you need it | When you, Read | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#read-before-you-need-it) |
-| 381 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
-| 382 | The command | Form, Does | 8 | [PATCH64](PATCH64.md#the-command) |
-| 383 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
-| 384 | The first patch files | File, Changes | 9 | [PATCH64](PATCH64.md#the-first-patch-files) |
-| 385 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
-| 386 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
-| 387 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
-| 388 | It does not answer | What you see, What it is, What to do | 4 | [U64](U64.md#it-does-not-answer) |
-| 389 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
-| 390 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
-| 391 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
-| 392 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
-| 393 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
-| 394 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
-| 395 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
-| 396 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
-| 397 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
-| 398 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
-| 399 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
-| 400 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
-| 401 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
-| 402 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |
+| 343 | The Ultimate's SD card: folders and disk images | From a folder, Out of a .d81 on the card, The 1581 (drive 8), to compare | 8 | [SPEED](SPEED.md#the-ultimates-sd-card-folders-and-disk-images) |
+| 344 | Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file | Question | 4 | [SPEED](SPEED.md#reading-a-file-a-byte-at-a-time-open-chkin-chrin-seq-usr-any-file) |
+| 345 | JiffyDOS byte by byte: why so slow? | LOAD, READ PRG (CHRIN), READ SEQ, READ USR, WRITE SEQ, WRITE USR, SAVE | 5 | [SPEED](SPEED.md#jiffydos-byte-by-byte-why-so-slow) |
+| 346 | Saving and writing | Operation | 5 | [SPEED](SPEED.md#saving-and-writing) |
+| 347 | Directories | Operation | 6 | [SPEED](SPEED.md#directories) |
+| 348 | VICE | Test (16 KB), (a) true drive emulation, 1541, (a) the same, 1581, (b) virtual device traps (`+drive8truedrive -virtualdev8`), a .d64, (c) the filesystem device on the serial bus (`-drive8type 0 -iecdevice8 -device8 1 -fs8 DIR`) | 9 | [SPEED](SPEED.md#vice) |
+| 349 | Finding a place in a file (seeking) | Drive | 5 | [SPEED](SPEED.md#finding-a-place-in-a-file-seeking) |
+| 350 | Patching in place | Drive, Block access (`#`, U1, B-P, U2), FIND OPEN ($18/$19) | 7 | [SPEED](SPEED.md#patching-in-place) |
+| 351 | Patching in place | true drive 1541, true drive 1581, virtual drive (traps), .d64 / .d81, U64, 1541 JiffyDOS, U64, 1581 JiffyDOS, U64, sd2iec | 4 | [SPEED](SPEED.md#patching-in-place) |
+| 352 | Opening a file |  | 4 | [SPEED](SPEED.md#opening-a-file) |
+| 353 | It is probably not a crash | What you see, What it is, What to do | 5 | [VICE](VICE.md#it-is-probably-not-a-crash) |
+| 354 | Fast or exact drives | Options, For | 2 | [VICE](VICE.md#fast-or-exact-drives) |
+| 355 | The programs | Program, Bytes, Blocks, What | 20 | [SIZES](SIZES.md#the-programs) |
+| 356 | What the shells and the core are made of | File, UBENCH, BENCH, MB64, AMON, IMON, XDOS64 | 43 | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of) |
+| 357 | Minibench's build options | Build, ROMFONT, SMALL, ULT_BUILTIN, Bytes, Blocks, Code + data, Font, BSS | 4 | [SIZES](SIZES.md#minibenchs-build-options) |
+| 358 | Modules | Module, Bytes, Where it runs, In | 11 | [SIZES](SIZES.md#modules) |
+| 359 | Modules | Routine, Bytes, For, What it does | 40 | [SIZES](SIZES.md#modules) |
+| 360 | Modules | Routine, Bytes, For, What it does | 85 | [SIZES](SIZES.md#modules) |
+| 361 | The programs | Program, Area, Left, Could move or be freed | 25 | [ROOM](ROOM.md#the-programs) |
+| 362 | The shared areas | Area, Size, Left, Who, and when | 11 | [ROOM](ROOM.md#the-shared-areas) |
+| 363 | The five tightest, and the cheapest win | Where, Left, Cheapest win, About | 4 | [ROOM](ROOM.md#the-five-tightest-and-the-cheapest-win) |
+| 364 | Lines in memory, and our own LNKPRG | Routine, What | 5 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 365 | Lines in memory, and our own LNKPRG | Where, When | 3 | [INTERNALS](INTERNALS.md#lines-in-memory-and-our-own-lnkprg) |
+| 366 | The undocumented routines used | Name, Address, For, Reads, Writes, Used by | 65 | [ROM](ROM.md#the-undocumented-routines-used) |
+| 367 | By unit | Unit, Addresses, Bytes, What it does, Its RAM, Our entry points | 29 | [ROM](ROM.md#by-unit) |
+| 368 | By program | Program, Routines, Zero page and low RAM | 51 | [ROM](ROM.md#by-program) |
+| 369 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 14 | [ALJABR64](ALJABR64.md#decisions-the-user-2026-12-19-take-both) |
+| 370 | In order | Step, What, Size | 5 | [ALJABR64](ALJABR64.md#in-order) |
+| 371 | Bank 1: the split | Bank 1, What | 3 | [C128](C128.md#bank-1-the-split) |
+| 372 | What goes wrong in assembler | An example, What would have stopped it | 6 | [CLAY64](CLAY64.md#what-goes-wrong-in-assembler) |
+| 373 | Libraries (proposed, not built) | Library, Who has it now, who would use it | 3 | [CLAY64](CLAY64.md#libraries-proposed-not-built) |
+| 374 | Three ways to make a routine | For, Size, speed (guesses, hand-made assembler = 1) | 3 | [CLAY64](CLAY64.md#three-ways-to-make-a-routine) |
+| 375 | The trial | By hand, CLAY64, Instructions run | 3 | [CLAY64](CLAY64.md#the-trial) |
+| 376 | In order | Step, What, Decides | 3 | [CLAY64](CLAY64.md#in-order) |
+| 377 | Decided | Question | 4 | [CLAY64](CLAY64.md#decided) |
+| 378 | What the first run64 has | Part, Where, What it is | 18 | [FROM-RUN64](FROM-RUN64.md#what-the-first-run64-has) |
+| 379 | Its third-party programs, and ours | There, What it is, Ours | 14 | [FROM-RUN64](FROM-RUN64.md#its-third-party-programs-and-ours) |
+| 380 | What to bring, and how | Part, Proposal, Why | 10 | [FROM-RUN64](FROM-RUN64.md#what-to-bring-and-how) |
+| 381 | Read before you need it | When you, Read | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#read-before-you-need-it) |
+| 382 | What makes it a run64 program |  | 7 | [NEW-PROGRAM](NEW-PROGRAM.md#what-makes-it-a-run64-program) |
+| 383 | The command | Form, Does | 8 | [PATCH64](PATCH64.md#the-command) |
+| 384 | Where patches can go | Area, Bytes, Free when, Watch | 7 | [PATCH64](PATCH64.md#where-patches-can-go) |
+| 385 | The first patch files | File, Changes | 9 | [PATCH64](PATCH64.md#the-first-patch-files) |
+| 386 | In order | Step, What | 4 | [PATCH64](PATCH64.md#in-order) |
+| 387 | When it does not boot | Message, What it means, What to do | 4 | [RUN64](RUN64.md#when-it-does-not-boot) |
+| 388 | The fast loader | Drive, What works, Expected (16 KB, from [SPEED.md](SPEED.md)) | 4 | [RUN64](RUN64.md#the-fast-loader) |
+| 389 | It does not answer | What you see, What it is, What to do | 4 | [U64](U64.md#it-does-not-answer) |
+| 390 | Keys | Keys, What | 39 | [VI128](VI128.md#keys) |
+| 391 | Patterns | Size, Has | 3 | [VI128](VI128.md#patterns) |
+| 392 | What the network gives | Fact | 7 | [WWW64](WWW64.md#what-the-network-gives) |
+| 393 | The protocol | The C64 sends, Contents, The proxy answers | 10 | [WWW64](WWW64.md#the-protocol) |
+| 394 | The encoding of a screen | Byte, Then, Means | 16 | [WWW64](WWW64.md#the-encoding-of-a-screen) |
+| 395 | Compression | A 38 × 22 screen of text, Bytes, Over the registers at 36,950 a second, At a tenth of that | 3 | [WWW64](WWW64.md#compression) |
+| 396 | Drawing | Work, Cycles (estimates), At 1 MHz, PAL | 5 | [WWW64](WWW64.md#drawing) |
+| 397 | Memory | Where, What (guesses) | 6 | [WWW64](WWW64.md#memory) |
+| 398 | Links and forms | Key, Does | 9 | [WWW64](WWW64.md#links-and-forms) |
+| 399 | Three views of a page | View, What, Key, Step | 3 | [WWW64](WWW64.md#three-views-of-a-page) |
+| 400 | What run64 gets from it | Piece, Now, Who else, [NEEDS.md](NEEDS.md), Step | 9 | [WWW64](WWW64.md#what-run64-gets-from-it) |
+| 401 | In order | Step, What, Size (guesses) | 7 | [WWW64](WWW64.md#in-order) |
+| 402 | NETSPEED | Test, At 1 MHz, B/s, At the turbo, B/s | 7 | [WWW64](WWW64.md#netspeed) |
+| 403 | Decisions to take | Question, Recommended | 10 | [WWW64](WWW64.md#decisions-to-take) |

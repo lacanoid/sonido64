@@ -311,6 +311,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Disks, building and documentation**
 
+- The Ultimate's SD card in SPEED.md
 - The changelog of 0.83 and before
 - `apps/` in the repository
 - EVOLUTION.md

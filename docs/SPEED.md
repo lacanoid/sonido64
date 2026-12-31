@@ -52,7 +52,7 @@ So a program has about 18000 cycles a frame; the music (KLING's driver, MIDIPLAY
 
 ## Disks: the serial bus
 
-![Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE), and a 1541, a 1581 and an sd2iec with JiffyDOS (the U64); `tools/speedchart.py` draws them](img/speeds.svg)
+![Drive speeds measured so far: LOAD, reading and writing a 16 KB file on a stock 1541 and 1581 and a host folder (VICE), and a 1541, a 1581, an sd2iec and the Ultimate's SD card (drive 10) with JiffyDOS (the U64); `tools/speedchart.py` draws them](img/speeds.svg)
 
 ![The same, relative: times a stock 1541](img/speeds_rel.svg)
 
@@ -70,9 +70,31 @@ Every disk drive on the IEC serial bus is limited by how bytes cross the bus. Th
 | sd2iec | **499** (the bus limits it) | **8241**; also its own fast loaders | measured (the U64, 2026-12-12) |
 | VICE's host-folder drive (a folder of the host as drive 8, IEC-level: `-fs8 DIR -device8 1 -iecdevice8`) | **LOAD 725, CHRIN 741, SAVE 871, CHROUT 905 bytes a second**: faster than a true drive, still the bus's speed (the KERNAL's serial routines); pattern directories (`$:NAME`) answer 62 | | measured (VICE 3.8, ISHOWSPEED 0.11, stock ROMs, 2026-12-12) |
 | the Ultimate's emulated 1541 (drives 8, 9) | as a 1541 | as a 1541 | believed |
-| the Ultimate's software IEC drive (10 on the user's machine) | as on the bus | LOAD 35 blocks a second (about 8900 bytes), SAVE 11.7 (about 3000) | measured (the U64, 1 MHz, 2026-12-19, [INSTALL.md](INSTALL.md#answered-on-the-u64-drvprobe-001-2026-12-19-probe-081-001)) |
+| the Ultimate's SD card, its software IEC drive (10 on the user's machine) | to measure | **8911** from a folder; out of a disk image on the card as fast: [below](#the-ultimates-sd-card-folders-and-disk-images) | measured (the U64, 1 MHz, 2026-12-26 and 2026-12-30) |
 | the Ultimate's DMA load (from its menu, or its command interface) | the whole file at once: instant | | known |
 | the Ultimate's file system through its command interface (Bench's drive U until 0.78; the file API's next source, [FILEAPI.md](FILEAPI.md#next)) | no serial bus: bytes read from a register, fast | | about 37,000 at 1 MHz (ULTSPEED on the user's U64) |
+
+### The Ultimate's SD card: folders and disk images
+
+The card is drive 10, the Ultimate's software IEC drive. A file is in a folder, or in a disk image on the card, reached by a path through it (`//RUN64/RUN64-MAIN.D81/:NAME`), nothing mounted. The U64 at 1 MHz, PAL, JiffyDOS; bytes a second:
+
+| | From a folder | Out of a .d81 on the card | The 1581 (drive 8), to compare |
+| --- | --- | --- | --- |
+| LOAD, 14 KB (BALLS) | **8303-8312** (1.69 s) | **8364-8377** (1.68 s) | |
+| LOAD, 16 KB | **8911** (1.84 s) | to measure | 6418 |
+| opening only, one byte read | 0.156-0.162 s | 0.140-0.143 s | |
+| reading byte by byte (CHRIN), 16 KB | **1642** | to measure | 582 |
+| SAVE, 16 KB | **2990** | to measure | 511 |
+| writing byte by byte (CHROUT) | to measure | to measure | 519 |
+| the directory | to measure | to measure | |
+| past the drive (the Ultimate's command interface), 16 KB | read 36,950, written 36,768 | | |
+
+Measured by ISHOWSPEED 0.20's key I (2026-12-30, two runs) and, the 16 KB rows, ULTSPEED 0.01 (2026-12-26, a folder of the card).
+
+- **A folder and an image are equally fast**: 1% apart in LOAD, 0.02 s in opening. What goes where is decided by other things ([INSTALL.md](INSTALL.md#one-folder-with-images-in-it)).
+- **The card is the fastest drive here** in everything measured, writing most of all: SAVE is 6 times the 1581's.
+- **Byte by byte is still 5 times slower than LOAD**, but almost 3 times faster than on the 1581 or the sd2iec, with the same KERNAL: so part of [their slowness](#jiffydos-byte-by-byte-why-so-slow) is the drive's.
+- **Past the drive** is 4 times LOAD's speed, 12 times SAVE's: what INSTALLER does.
 
 ### Reading a file a byte at a time (OPEN, CHKIN, CHRIN): SEQ, USR, any file
 
@@ -241,4 +263,4 @@ Changing a few bytes at a file's start without copying the file: **yes, on a dri
 
 The measuring program is **[ISHOWSPEED](ISHOWSPEED.md)** (the diagnostics disk). It runs only the tests not yet measured for the setup it finds (the drive's kind, JiffyDOS, an Ultimate): the known figures are built in from this page's numbers (`tools/speedknown.py`, from `tools/speedchart.py`); a new measurement goes into speedchart.py and the next build stops asking for it. Its results go to `SPEED.RES` (or are SENT to the Ultimate); `tools/speedread.py` makes the table to paste here.
 
-Still to measure: the BARE rows with JiffyDOS on the U64 ([above](#jiffydos-byte-by-byte-why-so-slow)); the U64's drive 10 by partition, its SD and its **RAMDISK** (ISHOWSPEED 0.17's **P**); the PATCH blanks above; NTSC.
+Still to measure: the BARE rows with JiffyDOS on the U64 ([above](#jiffydos-byte-by-byte-why-so-slow)); the rest of [the SD card's table](#the-ultimates-sd-card-folders-and-disk-images), and drive 10's **RAMDISK** (ISHOWSPEED 0.17's **P**); the PATCH blanks above; NTSC.

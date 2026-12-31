@@ -194,6 +194,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Disks, building and documentation
 
+- **The Ultimate's SD card in [SPEED.md](SPEED.md#the-ultimates-sd-card-folders-and-disk-images)** and its charts (the user): from a folder and out of a disk image, equally fast.
 - **The changelog of 0.83 and before** has a file of its own, [CHANGELOG-OLD.md](CHANGELOG-OLD.md) (the user).
 - **`apps/` in the repository** (the user): the programs with a folder of their own, KLING (was `src/`), txed64 (`txed/`), VI128 and VDC64.
 - **[EVOLUTION.md](EVOLUTION.md)** (the user): how the programs looked, from the first day to now, with dates and a comment each. Old pictures are kept in `docs/img/old/`; `make screenshots` keeps one before it takes a new one in a later release.

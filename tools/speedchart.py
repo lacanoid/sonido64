@@ -13,8 +13,9 @@ CFG = [  # name, [LOAD, CHRIN, READ SEQ, SAVE, WRITE SEQ], colour
     ('1541 JiffyDOS (U64)', [3013, 526, 478, 358, 321], '#e3b23c'),
     ('1581 JiffyDOS (U64)', [6418, 582, 584, 511, 519], '#d9822b'),
     ('sd2iec JiffyDOS (U64)', [8241, 603, 603, 553, 564], '#b5482f'),
-    # to come: the U64's drive 10 by partition (ISHOWSPEED 0.17, "DRIVE 10 SD",
-    # "DRIVE 10 RAMDISK"): ('drive 10 SD (U64)', ...), ('drive 10 RAMDISK (U64)', ...)
+    # a folder on the card, by ULTSPEED (2026-12-26); None: not measured
+    ('drive 10, SD card (U64)', [8911, 1642, None, 2990, None], '#2f7f86'),
+    # to come: the same drive's RAMDISK partition (ISHOWSPEED 0.17's P)
 ]
 # Patching in place against rewriting (docs/SPEED.md, Patching in place):
 # seconds for 8 bytes changed in SPEEDTEST.SEQ (16 KB): FIND DIR (its first
@@ -45,7 +46,11 @@ def chart(name, title, value, cap, ticks, fmt):
         y0 = T + gh * i
         s.append(f'<text x="{L - 10}" y="{y0 + n * (bh + gap) / 2 + 2}" text-anchor="end" font-weight="bold">{t}</text>')
         for j, (nm, vals, c) in enumerate(CFG):
-            v = value(vals, i); y = y0 + j * (bh + gap)
+            y = y0 + j * (bh + gap)
+            if vals[i] is None:
+                s.append(f'<text x="{L + 5}" y="{y + bh - 2}" font-size="10" fill="#777">not measured</text>')
+                continue
+            v = value(vals, i)
             s.append(f'<rect x="{L}" y="{y}" width="{X(v) - L:.1f}" height="{bh}" fill="{c}"/>')
             if v > cap:
                 xx = X(cap) - 30
