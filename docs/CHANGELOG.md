@@ -47,6 +47,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 ### Installing and starting
 
 - **`APPS` has folders: `LANGS`, `DEMOS`, `GAMES`** (the user); LANGUAGES is beside them. An older test install is put in order by `make u64-install`, your DESK and Bench table corrected ([INSTALL.md](INSTALL.md#the-folders)).
+- **Fixed: `LNG:` missing after an install** (the user): assigns stay in the REU through a reset, and with some there the file `ASSIGNS` was not read. Now the names it has and the REU does not are added at each start, also when the installed run64 is started after a floppy's; those there stay as they are.
 - **`LNG:`, `GAM:`, `DEM:` and `PIC:` are set by the install** (the user): run64's languages, games and demos, then your own folders beside run64's, or what `make config` says.
 - **`make u64-install` installs everything** (the user): the languages with their examples and manuals, the MIDI songs, the lessons, C128 mode's programs; all but the diagnostics. Bench opens each example with its language, LANGUAGES and CARDS find theirs. The next time only what changed is sent ([INSTALL.md](INSTALL.md#installed-by-make)).
 - **ALARM CLOCK and CALC are in `APPS`** (the user), the feedback line's FBLINE (test builds) in `ACCS`: programs look for it there, then beside themselves.

@@ -51,7 +51,7 @@ The user, 2026-12-30: "3 letters names are kind of neat and unix has them too. f
 
 ## Assigns set at start
 
-**Built** (0.86; the user: "installation can preconfigure needed assigns and they can be loaded when run64 starts"). The file `ASSIGNS`, in SYSTEM (on a disk: beside the shell), is loaded by XDOS64 when it makes its table; assigns already there, from before a reset, stay. It needs an REU, as all assigns do.
+**Built** (0.86; the user: "installation can preconfigure needed assigns and they can be loaded when run64 starts"). The file `ASSIGNS`, in SYSTEM (on a disk: beside the shell), is loaded by XDOS64 at each start; assigns already there, from before a reset or from another run64's start (a floppy's, then the installed one), stay as they are, and the names not there are added. It needs an REU, as all assigns do.
 
 - **Changed** in PREFS's page [ASSIGNS](PREFERENCES.md#the-assigns-page), or in CLI: `ASSIGN PIC: 10//PICS/ /S`; `ASSIGN /S` keeps them all as they are.
 - **What `make u64-install` presets**: `LNG:` the languages; `GAM:` run64's games, then your folder `GAMES` (or `GAME`); `DEM:` run64's demos, then `DEMOS` (`DEMO`); `PIC:` the folder `PICTURES`, `PICS`, `PICTURE` or `GFX`. Yours is looked for beside run64's folder and used when it is there. Elsewhere, or others: *Assigns set at start* in `make config`, `GAM: 9//GAMES/, PIC: 10//ART/`; the names left out there are set as above.

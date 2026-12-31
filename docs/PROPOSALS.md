@@ -18,6 +18,7 @@
 | 10 | [Sound](#10-sound): one engine, one voice board | HARMONIX's sound as a kind of instrument | first shared piece built |
 | 11 | [The system](#11-the-system): images as folders, assigns kept | yes: measured as fast as folders | no |
 | 12 | [A `SHELL` command](#12-not-worth-it) | **no** | built, and not needed |
+| 13 | [A quick start from the REU](#a-quick-start-from-the-reu) | **yes**, steps 1 and 2 first | counted |
 
 ## What was measured
 
@@ -149,6 +150,50 @@ Default order: 3, 2, then the tracker. MIDIPLAY has 9 bytes left, so it needs ro
 - **Shells**: a button in Bench that starts CLI or DESK, as typing the name does.
 - **Hidden files**: names that begin with `.`, shown with one toggle beside the drives.
 - **KICK64 remembers** the last four started, where the drive can be written.
+
+### A quick start from the REU
+
+The user (2026-12-31): "figure out, how to boot the system from REU quickly, when much of the stuff is already there."
+
+**Today a second start is as slow as the first.** The REU keeps its contents through a reset, and holds the shell, CHOOSE, the last programs and part of the core. RUN64 uses none of it: it loads the core and the shell from the disk again, and the fresh core empties the program cache.
+
+What a start of the installed system reads (counted in VICE to Bench's list on the screen: 44.5 KB; the times are computed from the measured speeds, 8.3 KB/s and 0.16 s an OPEN on the U64's drive 10):
+
+| Read | Bytes | U64 | From the REU |
+| --- | --- | --- | --- |
+| BOOT64, RUN64 | 2749 | 0.7 s | still read: they say which version is on the disk |
+| XDOS64 | 16005 | 2.1 s | 0.02 s, and 0.2 s to check it |
+| UBENCH | 21754 | 2.8 s | 0.02 s, and 0.3 s to check it |
+| `-APPS` | 2165 | 0.4 s | nothing to speak of |
+| the directory, the boot sector, settings | about 1800 | about 1 s | still read |
+| **together** | **44.5 KB** | **about 7 s** | **about 2 s** |
+
+On a stock 1541 (400 bytes a second) the same is nearly 2 minutes against about 12 seconds.
+
+**How it knows that what is kept is right.** An update must never start the old system. RUN64 is always read from the disk, and gets a small table when a disk is built or `make u64-install` sends it: the sum of XDOS64's bytes and of each shell's. What the REU holds is taken only when its bytes add up to that. So an update, another disk, or an REU another program wrote over all lead to the disk, as now. It is the sum the program cache uses already (13 cycles a byte).
+
+**The steps**, each of use alone:
+
+1. **The core kept** as a block, `^XDOS64` (63 pages; XDOS's partition has 511), and **run from there as if just loaded** (the user: "take xdos from reu and run it so that reinitializes the core and everything"): the machine tested, the core and its library put again, the REU's table checked. Only the loading is saved. RUN64 looks for it itself, about 200 bytes. The hard part: XDOS64 changes itself as it runs, so it has to be kept before that, when the REU's table is not read yet. Saves 1.9 s.
+2. **The shell taken from the REU at a start** as it is after a program, once its sum is right. Bench keeps itself there already; CLI and DESK have to. Saves 2.5 s.
+3. **The program cache kept** through a start. Its programs count only once Bench has listed their folder and found it unchanged (the stamps it has now), so the first PREFS or BALLS after a reset is quick too.
+4. **`-APPS` kept** with Bench. 0.4 s.
+5. **KICK64 starts it without the disk**: RUN64 kept as well, nothing read but the directory, about 1 s from the reset. It cannot see an update then, so it is a choice in its menu, not what it does by itself.
+
+**Starting fresh**, the REU's contents dropped (the user: "there should be some kind of option to drop reu on reboot"). The first page of the REU's table marked as not ours is enough: XDOS64 then makes a new one, and all is empty. Four ways to it, the first the one to show:
+
+| | |
+| --- | --- |
+| **CTRL held** while it starts | the start's own line says so, when something was kept: `REU KEPT. HOLD CTRL: START FRESH` |
+| KICK64 | a key and a button, `FRESH`, beside its list |
+| PREFS | `REBOOT` there now, and `REBOOT FRESH` |
+| by itself | after a program that did not come back, and whenever a sum is wrong: only the bad part is loaded again, the rest stays |
+
+What is lost is said before it is done from PREFS: suspended programs, the clipboard, assigns not saved. With CTRL it is done at once. With no REU, or one just switched on, it is always a fresh start.
+
+**Not proposed**: keeping the core's finished state (5.6 KB) instead of its file. It would save perhaps 0.3 s more, and the core would not be set up anew, which is what a restart is for.
+
+To measure on the U64: the time from RUN to Bench's list, now and after each step.
 
 ### Aliases in imon
 

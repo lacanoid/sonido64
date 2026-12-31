@@ -308,9 +308,10 @@ start:
 @r:     rts
         .if AS_ON && (XDOS_EMBED = 0)
 ; as_file: the assigns saved (ASSIGN /S, PREFS; common/asgedit.inc) after
-; PROG: and SYS: in the table, when there are none of the user's in it yet
-; (kept through a reset: those stay). The file: ASSIGNS, a PRG, in home's
-; SYSTEM or, with no home, beside the shell; not there: nothing
+; those in the table: the names it has not (the table is kept through a
+; reset, and when another run64 is started, a floppy's and then the
+; installed one: what is there stays as it is, 0.86). The file: ASSIGNS, a
+; PRG, in home's SYSTEM or, with no home, beside the shell; not there: nothing
 AF_TAB  = $5700                 ; (free now: above the BSS, XD_HIGH's)
 AF_FILE = $5800
 as_file:
@@ -319,13 +320,9 @@ as_file:
         ldy #>AF_TAB
         jsr af_ask
         bcs @no                  ; (no REU)
-        ldx #AS_FIRST
-        jsr @len                ; (PROG:, SYS:)
-        beq @no
-        jsr @len
-        beq @no
-        lda AF_TAB,x
-        bne @no
+        ldx #AS_FIRST           ; the table's end
+:       jsr @len
+        bne :-
         stx af_x
         lda k_shdev
         ldy HM_MARK
@@ -360,14 +357,26 @@ as_file:
         sta MSGFLG
         bcs @st
         ldy #0
-        ldx af_x                ; the entries after SYS:
+        ldx af_x                ; the entries after the table's
 @e:     lda AF_FILE,y
         beq @put
+        sta af_l
         and #AS_LMAX
         cmp #AS_TXT+1
         bcc @st                 ; (not our file)
         sta cnt
-        txa
+        bit af_l                ; (one more place: with its name, or not)
+        bvs :+
+        jsr af_has
+:       lda af_sk
+        beq :+
+        tya                     ; the table has the name: left out
+        clc
+        adc cnt
+        tay
+        bcc @e
+        bcs @put
+:       txa
         clc
         adc cnt
         cmp #AS_END
@@ -412,6 +421,40 @@ as_file:
         adc cnt
         tax                     ; (Z clear)
 @r:     rts
+; af_has: af_sk not 0 when the table has the name of the file's entry at Y
+; already (X, Y kept)
+af_has: stx af_xs
+        sty af_y
+        ldx #AS_FIRST
+@t:     lda AF_TAB,x
+        beq @n
+        cpx af_x                ; (its own end: what was put after is the
+        bcs @n                  ;  file's)
+        stx af_t
+        asl a                   ; (AS_F_MORE to bit 7: no name in it)
+        bmi @nx
+        ldy af_y
+:       lda AF_TAB+AS_TXT,x
+        cmp AF_FILE+AS_TXT,y
+        bne @nx
+        inx
+        iny
+        cmp #':'
+        bne :-
+        lda #1
+        bne @s
+@nx:    ldx af_t
+        lda AF_TAB,x
+        and #AS_LMAX
+        clc
+        adc af_t
+        tax
+        bcc @t
+@n:     lda #0
+@s:     sta af_sk
+        ldx af_xs
+        ldy af_y
+        rts
 af_ask: pha
         lda #uf_f_assign
         sta XFN
@@ -420,7 +463,12 @@ af_ask: pha
 af_n:   .byte "//:ASSIGNS"
 af_n_e:
 af_drv: .byte 0
-af_x:   .byte 0
+af_x:   .byte 0                 ; the table's end, as it was
+af_xs:  .byte 0
+af_y:   .byte 0
+af_t:   .byte 0
+af_l:   .byte 0
+af_sk:  .byte 0
         .endif
 
         .if DN_ON
