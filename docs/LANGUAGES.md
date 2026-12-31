@@ -59,7 +59,7 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
-**Parts** (0.87): HELP's text is not among the programs but in the RAM under the I/O ($D000-$DCFF), in every language but ALJABR64, on the C64: 260 to 700 bytes more for programs. No REU is needed. When another program has used that RAM, HELP says so; starting the language again brings it back. For the builders: `languages/parts.py`; FORTRAN has had its own since 0.26, for `COMPLEX` too.
+**Parts** (0.87): HELP's text is not among the programs but in the RAM under the I/O ($D000-$DCFF), in every language but ALJABR64, on the C64: 260 to 700 bytes more for programs. No REU is needed. When another program has used that RAM, HELP says so; starting the language again brings it back. For the builders: `languages/parts.py`; FORTRAN has had its own since 0.26, for `COMPLEX` too. Code can be a part as well: CBASIC's `NAMES` and `LIST NAME` (`languages/cbasic/names.asm`) are copied to LOAD's buffer when typed and cost the programs 111 bytes instead of about 500; a sum is checked first, so code written over never runs.
 
 ### What is in a language
 

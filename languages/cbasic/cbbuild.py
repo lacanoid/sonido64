@@ -38,7 +38,8 @@ COMP_PARTS = [('cold:   JSR basout', '; ---------------- commands'), ('c_new:  L
               ('; the function keys (docs', 'shname: .byte'), ('inctp:  INC TP', 'lexdot: JSR inctp'),
               ('; lookup NAME in table', 'chkname: STA Z0'), ('synerr: JSR cerr', 'toomany: JSR cerr'),
               ('cerr:   PLA', '; ===================================================================\n; code emission')]
-FIX = [("SH_ID = 'F'", "SH_ID = 'B'"), ('.byte ".FOR"', '.byte ".BAS"'),
+FIX = [('        STA LISTHI+1\n        LDA TOK\n        CMP #T_NUM\n        BNE ll1\n', '        STA LISTHI+1\n        LDA TOK\n        CMP #T_ID\n        BNE ll0\n        JMP nmlist\nll0:    CMP #T_NUM\n        BNE ll1\n'),
+       ("SH_ID = 'F'", "SH_ID = 'B'"), ('.byte ".FOR"', '.byte ".BAS"'),
        ('**** RUN64 FORTRAN V0.10 ****', '**** RUN64 CBASIC V2 ****'),
        ('" A TOY FORMULA TRANSLATOR FOR THE C64"', '" COMPILED BASIC FOR THE C64, %s"' % VERSION),
        ('JSR shback ', 'JSR kpback '), ('        BEQ ag9\n        JMP c_run\n', '        BEQ ag9\n        JMP c_run0\n'), ('c_renum: LDA #<SRC', 'renhdr: LDA #<SRC'),
@@ -302,11 +303,11 @@ def build():
     fbuild.setup(False)
     a, c, b, d, e = core()
     a, c, b = a + bytes(-len(a) % 256), c.ljust(0xC00, b'\0'), b.ljust(0xD00, b'\0')
-    src, text = parts.take(source(a, c, b, d, e), 'B')
+    src, text = parts.take(source(a, c, b, d, e), 'B', True)
     code, syms = Assembler(fbuild.BASE).assemble(src)
     assert (len(c), len(b)) == (0xC00, 0xD00), 'MAKE counts on these'
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + c + b
-    prg = parts.finish(prg, syms, text, 'B')
+    prg = parts.finish(prg, syms, text, 'B', open(os.path.join(D, 'names.asm')).read())
     assert syms['payload'] + len(a) + len(c) + len(b) <= KTMP, 'boot would write over the copy'
     open(os.path.join(D, 'cbasic.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(

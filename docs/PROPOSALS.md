@@ -51,7 +51,7 @@ FORTRAN keeps HELP and COMPLEX in the RAM under the I/O ($D000-$DCFF, 3.25 KB, o
 | `NAMES` built in | 7607 |
 | `NAMES` as a part | **7943** |
 
-A part runs in the programs' room, so it needs no memory of its own. FORTRAN uses 2.6 of the 3.25 KB, the others 0.4 to 1 now. **Built in 0.87** (the user: "start with parts"): HELP in eight more languages, `languages/parts.py`; as a text it is printed from where it lies, so it needs no place at all. 260 to 700 bytes more for programs. Next as code: `NAMES`, first in CBASIC. **Candidates in all**: DIR, RENUM, NAMES, MAKE. In COBOL also big numbers (2.2 KB), relative files (1.8), groups (1.4): one pass over the source tells which a program needs.
+A part runs in the programs' room, so it needs no memory of its own. FORTRAN uses 2.6 of the 3.25 KB, the others 0.4 to 1 now. **Built in 0.87** (the user: "start with parts"): HELP in eight more languages, `languages/parts.py`; as a text it is printed from where it lies, so it needs no place at all. 260 to 700 bytes more for programs. `NAMES` in CBASIC is the first part that is code (111 bytes of the programs' room; `REM` lines, `DIM` and `DEF FN` are its names). **Candidates in all**: DIR, RENUM, NAMES, MAKE. In COBOL also big numbers (2.2 KB), relative files (1.8), groups (1.4): one pass over the source tells which a program needs.
 
 In the way: a part must fit into the programs' room beside nothing else, so `RUN` compiles again after it (as it does now anyway); and one user of that RAM at a time, which the program's letters already say.
 

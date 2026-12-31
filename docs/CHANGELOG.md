@@ -18,6 +18,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Languages
 
+- **CBASIC: NAMES and LIST NAME**: `NAMES` lists the lines that name a place, a `REM` alone in its line, `DIM` and `DEF FN`; `LIST DRAW` lists from `1000 REM DRAW THE SCREEN` on. The first part that is code: it is loaded from under the I/O when you type it ([languages/cbasic/manual.md](../languages/cbasic/manual.md)).
 - **More room for your programs** (the user: parts first): the text of HELP moved out of their room into the RAM under the I/O. SNOBOL 701 bytes more, FORTH 646, XBASE 606, MASM64 572, COBOL 457, CBASIC and APL about 350, PROLOG about 260; no REU needed ([docs/LANGUAGES.md](LANGUAGES.md#memory)). COBOL 0.27, APL 0.25, FORTH 0.09, XBASE 0.03, CBASIC 0.04, MASM64, SNOBOL and PROLOG 0.02.
 
 ### Commands and tools

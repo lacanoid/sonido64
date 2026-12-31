@@ -14,6 +14,7 @@ Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1
 | `ilin.inc` | `::`, lines left to the BASIC interpreter: compiling them (three parts, each at $9E00 while it is needed), and the code a program with `::` gets |
 | `examples/`, `tests/` | the disk's programs; the tests (each run in BASIC and here, the screens compared; `hex.bas`, `zren.bas`, `zext.bas`, `int3.bas`, `eint2.bas`, `eint3.bas`, `eint6.bas`, `eint7.bas` here only) |
 | `tests.py` | runs them in the simulator, by `RUN` and as `MAKE`'s program, against BASIC's own ROM (it needs VICE's ROM images and petcat; slow: name a few). Those with files, keys or long runs are for VICE |
+| `names.asm`, `tests_names.py` | `NAMES` and `LIST NAME`, a part under the I/O ([parts.py](../parts.py)), and their tests |
 | `gen.py`, `check.s`, `speed.bas`, `bas.cfg` | the speed trial that came first |
 
 ## Memory
@@ -21,7 +22,7 @@ Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1
 | | |
 | --- | --- |
 | the editor | $0801-$3C4E |
-| the source, then the compiled program and its data; the line table down from the top | $3C4E-$9000, 21,425 bytes |
+| the source, then the compiled program and its data; the line table down from the top | $3B5F-$9000, 21,664 bytes |
 | the runtime's second part | $9000-$9D00 |
 | the running program's tables; the line being compiled; LOAD's and SAVE's buffer | $9D00-$A000 |
 | the compiler and its tables, under the BASIC ROM | $A000-$C000 |

@@ -135,6 +135,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Languages**
 
+- CBASIC: NAMES and LIST NAME
 - More room for your programs
 
 **Commands and tools**

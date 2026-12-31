@@ -14,7 +14,11 @@ A build calls take() on its joined source and finish() on the file:
 
 The first byte there is the language's mark: another program may have used
 that RAM since (docs/MEMORY.md, UNDERIO), and HELP says so then.
-Not in C128 mode, where that RAM is another."""
+Not in C128 mode, where that RAM is another.
+
+Code can be a part too (CBASIC's names.asm): it lies before the text, is copied
+to the language's LDBUF, at most 512 bytes, and runs there; ioget. Code gets a
+sum as well as the mark, since what has been written over would be run."""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler
@@ -56,6 +60,62 @@ iorde:  LDY #0
         RTS
 '''
 
+# the same with code before the text: ioget puts it at LDBUF (finish() fills in
+# where the text begins and the sum)
+IOGET = '''
+; (parts.py) the code from under the I/O to LDBUF; gone: says so, and the
+; command that called is over
+ioget:  JSR iomrk
+        BNE iogon
+        INC PTR
+        LDY #0
+        SEI
+        LDA $01
+        PHA
+        AND #$FC
+        STA $01
+iog1:   LDA (PTR),Y
+        STA LDBUF,Y
+        INY
+        BNE iog1
+        INC PTR+1
+iog2:   LDA (PTR),Y
+        STA LDBUF+$100,Y
+        INY
+        BNE iog2
+        PLA
+        STA $01
+        CLI
+        TYA
+        CLC
+iog3:   ADC LDBUF,Y
+        ADC LDBUF+$100,Y
+        INY
+        BNE iog3
+iosum:  CMP #0
+        BNE iogon
+        RTS
+iogon:  PLA
+        PLA
+        JSR iopu8
+        JMP cmdok
+; the mark: Z set, ours
+iomrk:  LDA #0
+        STA PTR
+        LDA #$D0
+        STA PTR+1
+        JSR iorde
+        CMP #%d
+        RTS
+'''
+IOPUT2 = IOPUT[:IOPUT.index('ioput:')] + '''ioput:  JSR iomrk
+        BNE iopu8
+iotxl:  LDA #0
+        STA PTR
+iotxh:  LDA #0
+        STA PTR+1
+''' + IOPUT[IOPUT.index('iopu1:'):].replace('HELP IS GONE', 'HELP, NAMES GONE')
+
 PUT = '''
 ptboot: LDX #0                  ; the text under the I/O
         LDY #>ptend-pttext+255
@@ -83,7 +143,7 @@ pt2:    STA $D000,X
 '''
 
 
-def take(src, mark):
+def take(src, mark, code=False):
     """(the source without HELP's text, the text's lines)"""
     m = re.findall(r'^[cw]_help: +JSR rt_prs$', src, re.M)
     assert len(m) == 1, 'HELP: %d times' % len(m)
@@ -93,20 +153,40 @@ def take(src, mark):
         n += 1
     text = lines[1:n]
     assert re.search(r'(,|\.byte )0\s*$', text[-1]), 'HELP: where does its text end? ' + text[-1]
-    return src[:a] + IOPUT % ord(mark) + m[0].replace('rt_prs', 'ioput') + '\n' + '\n'.join(lines[n:]), text
+    put = IOPUT2 + IOGET if code else IOPUT
+    return src[:a] + put % ord(mark) + m[0].replace('rt_prs', 'ioput') + '\n' + '\n'.join(lines[n:]), text
 
 
-def finish(prg, syms, text, mark):
+def finish(prg, syms, text, mark, code=None):
     """the file with its parts behind it"""
     base = prg[0] | prg[1] << 8
     at, org = 2 + syms['entry'] - base, base + len(prg) - 2
     assert prg[at:at + 3] == bytes([0x4C, syms['boot'] & 255, syms['boot'] >> 8]), 'entry: JMP boot?'
     names = ''.join('%s = $%04X\n' % (k, v) for k, v in syms.items()
                     if isinstance(v, int) and 0 <= v < 0x10000 and re.match(r'[A-Za-z]\w*$', k))
-    code, s = Assembler(org).assemble(names + PUT + 'pttext: .byte %d\n' % ord(mark) + '\n'.join(text) + '\nptend:\n')
+    part = b''
+    if code:
+        part, c = Assembler(syms['LDBUF']).assemble(names + code)
+        assert len(part) <= 512, 'the part: %d bytes, LDBUF has 512' % len(part)
+        syms['_PART'] = len(part)
+    pbytes = ''.join('        .byte %s\n' % ','.join(map(str, part[i:i + 16])) for i in range(0, len(part), 16))
+    code, s = Assembler(org).assemble(names + PUT + 'pttext: .byte %d\n' % ord(mark) + pbytes + '\n'.join(text) + '\nptend:\n')
     assert s['ptend'] - s['pttext'] <= IO_END - IO, "under the I/O: the clipboard's page"
     assert s['ptend'] <= 0xA000, 'the parts under the BASIC ROM'
     syms['_HELP'] = s['ptend'] - s['pttext']
     p = bytearray(prg + code)
     p[at + 1:at + 3] = bytes([s['ptboot'] & 255, s['ptboot'] >> 8])
+    if part:
+        io = (code + bytes(512))[s['pttext'] - org:][1:513]      # what ioget copies
+        assert len(code) >= s['pttext'] - org + 513, 'the text ends within what ioget copies'
+        n = c = 0
+        for y in range(256):
+            for b in (io[y], io[y + 256]):
+                n += b + c
+                n, c = n & 255, n >> 8
+        t = IO + len(part)              # (ioput counts on first)
+        for name, was, b in (('iosum', 0xC9, n), ('iotxl', 0xA9, t & 255), ('iotxh', 0xA9, t >> 8)):
+            i = 2 + syms[name] - base
+            assert p[i] == was and p[i + 1] == 0, name
+            p[i + 1] = b
     return bytes(p)

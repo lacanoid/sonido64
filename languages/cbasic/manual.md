@@ -18,6 +18,8 @@ run
 It is the one FORTRAN has. A line with a number goes into the program, a number alone deletes that line. CRSR up at the top of the screen and down at the bottom scroll the listing.
 
 - LIST, LIST 100, LIST 100-200
+- NAMES: the lines that name a place: a REM alone in its line, DIM, DEF FN. NAMES S: those with a name that begins with S
+- LIST DRAW: from the first such line with DRAW in it, `1000 REM DRAW THE SCREEN`. A REM is a bookmark. The options, `REM ** FI A`, are not counted
 - RUN, RUN 100: compiles, then runs (from line 100)
 - RUN "NAME": runs a program from the disk, one of MAKE's or any other, then comes back to your text (below)
 - NEW, NEW "NAME"

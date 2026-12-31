@@ -999,6 +999,7 @@ c_help: JSR rt_prs
         .byte 13,"EDIT: 10 PRINT ",34,"HI",34,"  (10=LINE NUMBER)",13
         .byte "      10 (ALONE) DELETES LINE 10",13
         .byte "CMDS: LIST [A-B] RUN [N] NEW RENUM",13
+        .byte "      NAMES [X]  LIST X (REM, DIM, FN)",13
         .byte "      DIR [*] DRIVE N",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .BAS)",13
         .byte "      MAKE",34,"F",34," (A PROGRAM)  EXIT (QUIT)",13
@@ -1012,7 +1013,17 @@ c_help: JSR rt_prs
         JSR keyhelp
         JMP cmdok
 
-cmdtab: .byte "MAKE",0
+; NAMES, LIST NAME: names.asm, a part (../parts.py)
+c_names: JSR ioget
+        JMP LDBUF
+nmlist: JSR ioget
+        JSR LDBUF+3
+        JMP ll3
+
+cmdtab: .byte "NAMES",0
+        .word c_names
+        .byte 0
+        .byte "MAKE",0
         .word c_make
         .byte 0
         .byte "LIST",0
