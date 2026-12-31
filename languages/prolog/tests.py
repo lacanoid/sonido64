@@ -38,6 +38,27 @@ def split(c, qs):
     return [model.names((x + '\n').replace('\n\nready.\n', '\n').strip('\n')) for x in out[1:]]
 
 
+def same(g, x):
+    """the text got is the model's, \\1 in the model's ending each write. A
+    variable shows as its place in memory, which the next one has once a clause
+    has failed: so two may be alike in different writes, never in one write or
+    in the answer's lines; and one variable is alike everywhere"""
+    gs, xs = g.split(' ;\n'), x.split(' ;\n')
+    if len(gs) != len(xs):
+        return False
+    for a, b in zip(gs, xs):
+        if re.sub(r'_\d+', '_', a) != re.sub(r'_\d+', '_', b.replace('\1', '')):
+            return False
+        va, to = iter(re.findall(r'_\d+', a)), {}
+        for part in b.split('\1'):
+            back = {}
+            for v in re.findall(r'_\d+', part):
+                n = next(va)
+                if to.setdefault(v, n) != n or back.setdefault(n, v) != v:
+                    return False
+    return True
+
+
 def compare(name, prog, qs, answers=5, limit=20000, **kw):
     """the same as the model says, without and with collections forced"""
     global skipped
@@ -54,9 +75,9 @@ def compare(name, prog, qs, answers=5, limit=20000, **kw):
             # (an answer known to be the last ends with a full stop)
             if g.endswith('.') and not g.endswith('no.') and x.endswith(' ;\nno.'):
                 x = x[:-len(' ;\nno.')] + '.'
-            elif not x.endswith('no.') and x.split('\n')[-1][:1] != '?':
+            elif not x.endswith('no.') and x.replace('\1', '').split('\n')[-1][:1] != '?':
                 x += '.'
-            check('%s%s: %s' % (name, how, q), g == x, '\n--- got\n%s\n--- wanted\n%s\n--- program\n%s' % (g, x, '\n'.join(prog)))
+            check('%s%s: %s' % (name, how, q), same(g, x), '\n--- got\n%s\n--- wanted\n%s\n--- program\n%s' % (g, x.replace('\1', ''), '\n'.join(prog)))
 
 
 LISTS = ['app([], L, L).', 'app([X|A], B, [X|C]) :- app(A, B, C).', 'rev([], []).', 'rev([X|A], R) :- rev(A, B), app(B, [X], R).',
@@ -64,6 +85,14 @@ LISTS = ['app([], L, L).', 'app([X|A], B, [X|C]) :- app(A, B, C).', 'rev([], [])
          'sel(X, [X|T], T).', 'sel(X, [Y|T], [Y|R]) :- sel(X, T, R).', 'perm([], []).', 'perm(L, [X|P]) :- sel(X, L, R), perm(R, P).',
          'max(X, Y, X) :- X >= Y, !.', 'max(_, Y, Y).', 'not_in(X, L) :- member(X, L), !, fail.', 'not_in(_, _).',
          'range(N, N, [N]) :- !.', 'range(A, N, [A|L]) :- A < N, B is A + 1, range(B, N, L).']
+
+
+def t_same():
+    """same() itself: what it lets pass and what not"""
+    for g, x, want in [('f(_1)g(_1)', 'f(_1)\1g(_2)\1', True), ('f(_1)g(_2)', 'f(_1)\1g(_2)\1', True), ('f(_1)g(_2)', 'f(_1)\1g(_1)\1', False),
+                       ('f(_1,_1)', 'f(_1,_2)\1', False), ('f(_1,_2)', 'f(_1,_1)\1', False), ('X = _1,\nY = _1.', 'X = _1,\nY = _2.', False),
+                       ('f(_1)', 'g(_1)\1', False), ('yes ;\nyes.', 'yes.', False)]:
+        check('same: %r %r' % (g, x), same(g, x) == want)
 
 
 def t_terms():
@@ -230,7 +259,7 @@ def t_examples():
         check(f + ': lines fit', all(len(x) <= 74 for x in prog), max(prog, key=len))
         c = run(['load"' + f] + ['run'] + q + ['bye'], answers=5, steps=200_000_000, disk=disk)
         r = split(c, ['run'] + q)
-        want_ = model.session(prog, ['main.'], 1)[0]
+        want_ = model.session(prog, ['main.'], 1)[0].replace('\1', '')
         check(f + ': run', r[0].startswith(want_.rstrip('.')), (r[0], want_))
         for g, x in zip(r[1:], want):
             check(f, g.startswith(x), (g, x))

@@ -286,7 +286,7 @@ class Prolog:
         return not r
 
     def write(self, t):
-        self.out += self.show(t)
+        self.out += self.show(t) + '\1'      # (a write's end, for tests.py's same())
         return True
 
 
