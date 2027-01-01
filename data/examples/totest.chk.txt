@@ -12,6 +12,8 @@ New: have a look first
 By release, the newest first.
 
 0.87:
+[ ] C128 DISK: CBASIC128, LOAD"BALLS",
+    RUN, MAKE"B": OK? 2 MHZ TOO?
 [ ] FLY (CLI: FLY): GROUPS, SPEED OK?
 [ ] FLY: ARROW AT THE EDGE: IN THE WAY?
 [ ] CLI, 10: MAKEDIR GAM:MINE: 00, OK?

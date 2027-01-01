@@ -13,13 +13,13 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | RUN64 MASM64 0.02 (C128 0.02) | a two-pass assembler and a monitor, for small programs and learning; the C64's names from a table ([ASSEMBLER.md](ASSEMBLER.md), [NAMES.md](NAMES.md)) | MASM64.R64, 77 blocks | MASM128, 79 blocks | [README](../languages/masm/README.md), [manual](../languages/masm/manual.md) |
 | RUN64 SNOBOL 0.02 | text and patterns, a SNOBOL4 subset: patterns are values, a statement succeeds or fails; tables, records (`DATA`), files, functions, `EVAL` and `CODE`, REGEX, the directory as a file ([SNOBOL.md](SNOBOL.md)) | SNOBOL.R64, 107 blocks | SNOBOL128, 111 blocks | [README](../languages/snobol/README.md), [manual](../languages/snobol/manual.md) |
 | RUN64 PROLOG 0.02 | facts, rules and questions: a small Edinburgh Prolog, step 1 of [PROLOG.md](PROLOG.md): lists, going back, the cut, whole numbers; written in [CLAY64](CLAY64.md) | PROLOG.R64, 88 blocks | – | [README](../languages/prolog/README.md), [manual](../languages/prolog/manual.md) |
-| RUN64 CBASIC V2 (0.04) | Compiled BASIC: BASIC V2, compiled by `RUN` or, a program of its own, `MAKE`; reads BASIC's own programs; hex numbers `$D020`, `PRINT @X,Y`, `PLOT`; `RUN "NAME"`, and `::` leaves the rest of a line to the BASIC interpreter ([CBASIC.md](CBASIC.md)) | CBASIC.R64, 105 blocks | – | [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md) |
+| RUN64 CBASIC V2 0.04 (C128 0.04) | Compiled BASIC: BASIC V2, compiled by `RUN` or, a program of its own, `MAKE`; reads BASIC's own programs; hex numbers `$D020`, `PRINT @X,Y`, `PLOT`; `RUN "NAME"`, and `::` leaves the rest of a line to the BASIC interpreter ([CBASIC.md](CBASIC.md)) | CBASIC.R64, 108 blocks | CBASIC128, 108 blocks | [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md) |
 
 **Designed**: PROLOG's steps 2 to 4 ([PROLOG.md](PROLOG.md)); the rest of FORTH's steps 5 and 6 ([FORTH.md](FORTH.md)); the rest of ALJABR64's steps 4-5 ([ALJABR64.md](ALJABR64.md)).
 
 **To start one**: the app `LANGUAGES` on the main disk, or in an installed run64 ([INSTALL.md](INSTALL.md#beside-the-images)); or the language's own disk.
 
-**The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64, FORTH, SNOBOL and PROLOG, and MASM64. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128 and COBOL128, APL128, FORTH128 and SNOBOL128; XBASE128 and MASM128 are on the C128 disk only; with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
+**The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64, FORTH, SNOBOL and PROLOG, and MASM64. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128, COBOL128 and CBASIC128, APL128, FORTH128 and SNOBOL128; XBASE128 and MASM128 are on the C128 disk only; with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
 **C128 mode**: the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in (APL128, COBOL128 and SNOBOL128 use the RAM at $C000 too, the KERNAL's ROM in only for its calls); the screen they were started on, 40 or 80 columns (0.16); bank 1 for FORTRAN128's source, COBOL128's source while RUN runs and APL128's globals.
 
@@ -57,7 +57,7 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 | the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $6FC5-$BF00 (20282 free) | $8B4F-$BF00 (13232) |
 | the data stack (48 cells, split lo/hi) | $30-$5F, $60-$8F; the return stack the 6502's |
 
-XBASE and XBASE128: [their map](../languages/xbase/README.md#xbase128), the table in bank 1, 47,872 bytes. MASM64 and MASM128: [theirs](../languages/masm/README.md#masm128), the names in bank 1.
+XBASE and XBASE128: [their map](../languages/xbase/README.md#xbase128), the table in bank 1, 47,872 bytes. MASM64 and MASM128: [theirs](../languages/masm/README.md#masm128), the names in bank 1. CBASIC and CBASIC128: [theirs](../languages/cbasic/README.md#cbasic128).
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
@@ -222,7 +222,7 @@ The BENCHMARKS folder on the disk (`languages/benchmarks/`): six small programs,
 - **ORDER**: 100 numbers put in order by an insertion sort (APL: `X[⍋X]`; its `⍋` is an insertion sort too, in machine code). Written for what APL is good at.
 - **TEXT**: the words of `THE OLD MAN AND THE SEA AND THE OLD SHIP`, taken out one by one and counted, and those that are `THE`, 30 times over (300 and 90; FORTRAN, which has no text variables, on letter codes; APL with whole vectors, no words taken out).
 
-Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08, CBASIC 0.03, SNOBOL 0.01, MASM64 0.01, CLAY64 and BASIC V2 measured 2026-12-28, the C128's 2026-12-29 (`tools/langbench.py c128`), BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
+Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), APL 0.24, FORTH 0.08, CBASIC 0.03, SNOBOL 0.01, MASM64 0.01, CLAY64 and BASIC V2 measured 2026-12-28, the C128's 2026-12-29 (`tools/langbench.py c128`), CBASIC128's 2027-01-01, BASIC 7 2026-12-13, in VICE 3.10, PAL, x64sc (a C64) and x128 (C128 mode, 40 columns, 1 MHz; there the BASIC programs run in BASIC 7):
 
 | C64 | MASM64 | CLAY64 | FORTH | FORTRAN | CBASIC | SNOBOL | APL | COBOL | BASIC V2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -235,14 +235,14 @@ Jiffies (1/60 s; fewer is faster), FORTRAN 0.27 (C128 0.29), COBOL 0.26 (0.28), 
 
 ![The languages' speed on the C64: times as fast as BASIC V2 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT; `tools/langchart.py` draws it](img/speeds_lang.svg)
 
-| C128 mode | FORTH128 | FORTRAN128 | SNOBOL128 | APL128 | COBOL128 | BASIC 7 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| LOOP | 114 | 182 | 1555 | 2238 | 2641 | 3227 |
-| SIEVE | 15 | 24 | 170 | 197 | 389 | 457 |
-| MULT | 112 | 114 | 640 | 160 | 661 | 1104 |
-| FILL | 109 | 109 | - | 1012 | 916 | 2887 |
-| ORDER | 77 | 113 | 1044 | 450 | 1716 | 3497 |
-| TEXT | 42 | 48 | 173 | 742 | 583 | 1359 |
+| C128 mode | FORTH128 | FORTRAN128 | CBASIC128 | SNOBOL128 | APL128 | COBOL128 | BASIC 7 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| LOOP | 114 | 182 | 221 | 1555 | 2238 | 2641 | 3227 |
+| SIEVE | 15 | 24 | 33 | 170 | 197 | 389 | 457 |
+| MULT | 112 | 114 | 125 | 640 | 160 | 661 | 1104 |
+| FILL | 109 | 109 | 151 | - | 1012 | 916 | 2887 |
+| ORDER | 77 | 113 | 205 | 1044 | 450 | 1716 | 3497 |
+| TEXT | 42 | 48 | 197 | 173 | 742 | 583 | 1359 |
 
 ![The languages' speed in C128 mode: times as fast as BASIC 7 in LOOP, SIEVE, MULT, FILL, ORDER and TEXT](img/speeds_lang128.svg)
 

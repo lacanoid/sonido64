@@ -42,7 +42,7 @@ For the disks: `make all` in the repo, then `python3 run_examples.py` here and i
 
 ## C128 mode: FORTRAN128, COBOL128, APL128
 
-(FORTH128, SNOBOL128, XBASE128 and MASM128 too: [forth](forth/README.md), [snobol](snobol/README.md#snobol128), [xbase](xbase/README.md#xbase128), [masm](masm/README.md#masm128); the others are for the C64 only. `sim128.py` is the simulator's C128: the MMU, bank 1, the interrupt.)
+(FORTH128, SNOBOL128, XBASE128, MASM128 and CBASIC128 too: [forth](forth/README.md), [snobol](snobol/README.md#snobol128), [xbase](xbase/README.md#xbase128), [masm](masm/README.md#masm128), [cbasic](cbasic/README.md#cbasic128); the others are for the C64 only. `sim128.py` is the simulator's C128: the MMU, bank 1, the interrupt.)
 
 These are also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On the languages' disks they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
 

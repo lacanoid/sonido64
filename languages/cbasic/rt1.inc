@@ -1,8 +1,10 @@
 ; CBASIC's runtime, the rest of step 1 (docs/CBASIC.md): on rt.inc's
 ; numbers. The compiler (cbasic.s) writes calls to these.
 
+.ifndef C128
 AP      = $14                   ; an address kept while the value is worked
                                 ; out (LINNUM: the interpreter's, not running)
+.endif
 
 .macro  RESULT                  ; the accumulator is in FAC now
         lda #$FF

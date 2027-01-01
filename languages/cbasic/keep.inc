@@ -103,12 +103,21 @@ places1:
 ; them, then the lines' table, then the code.
 ; The table: as high as it can be. The code with its variables: the first
 ; free stretch that holds them. The strings and arrays: the longest left
+.ifdef C128
+kpg     = $31
+klim    = $32
+kn      = $33
+kbest   = $34
+korg    = $35
+kbase0  = $36
+.else
 kpg     = $4E                   ; the page looked at (the interpreter's)
 klim    = $4F                   ; pages from here on are not free
 kn      = $50
 kbest   = $51
 korg    = $52
 kbase0  = $46
+.endif
 place:  lda VARTAB              ; where the program's memory starts
         ldy VARTAB+1
         ldx making

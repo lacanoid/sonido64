@@ -20,7 +20,7 @@ cold:   JSR basout
         LDA #8
 co1:    STA DEV
         STA SHSELF
-;@IF CBASIC
+;@IF CBASIC*
         LDA #<nmrepl
         STA CNMIV
         LDA #>nmrepl
@@ -30,7 +30,7 @@ co1:    STA DEV
         LDA #<nmrepl            ; (0.15) RUN/STOP + RESTORE: a program
 ;@FI
         STA NMIGO               ;  running: the prompt; at it: EXIT
-;@IF CBASIC
+;@IF CBASIC*
         LDA #>CNMI
 ;@ELSE
         LDA #>nmrepl
@@ -58,7 +58,7 @@ co1:    STA DEV
 ;@IF SNOBOL128
         JSR s1in
         JSR shback              ; the source kept, if it is whole
-;@ELIF CBASIC
+;@ELIF CBASIC*
         JSR kpback              ; the source kept, if it is whole
 ;@ELSE
         JSR shback              ; the source kept, if it is whole
@@ -87,12 +87,16 @@ co2:
         JSR keyhelp
         LDA FNLEN
         BEQ mready
-;@IF CBASIC
+;@IF CBASIC*
         JSR mkarg2
 ;@FI
         JSR argload
         JMP mready
+;@IF CBASIC128
+warmhi:                         ; (from warm, below $4000: cbbuild.py)
+;@ELSE
 warm:   JSR sys_init
+;@FI
         JSR basout
 ;@IF MASM64 MASM128
         JSR brkon
@@ -133,7 +137,7 @@ nmrepl: LDX qu_sp
         JSR pgback
         LDA #0
         STA PACT
-;@ELIF CBASIC
+;@ELIF CBASIC*
         JSR CORER
 ;@FI
 .ifdef FREAL
@@ -871,7 +875,7 @@ argload: TSX
         BCS ag9
         LDA RUNF
         BEQ ag9
-;@IF SNOBOL* MASM64 MASM128 PROLOG CBASIC
+;@IF SNOBOL* MASM64 MASM128 PROLOG CBASIC*
         JMP c_run0
 ;@ELSE
         JMP c_run
@@ -899,7 +903,7 @@ ga2:    CMP #'/'
         LDA #1
         STA RUNF
         BNE ga4
-;@IF CBASIC
+;@IF CBASIC*
 ga3:    CMP #'M'
         BNE ga3m
         LDA #2
@@ -960,7 +964,7 @@ ga5:    LDX FNLEN
         BEQ ga5a
         JMP garest
 ga5a:   CMP #34
-;@ELIF CBASIC
+;@ELIF CBASIC*
 ga5:    JSR mkarg
         LDX #0
         CMP #34
@@ -1341,7 +1345,7 @@ c_list: LDA #0
         STA LISTHI
         STA LISTHI+1
         LDA TOK
-;@IF CBASIC
+;@IF CBASIC*
         CMP #T_ID
         BNE ll0
         JMP nmlist
@@ -1457,7 +1461,7 @@ c_drive: LDA TOK
         JMP cmdok
 cdv9:   JMP synerr
 
-;@IF CBASIC
+;@IF CBASIC*
 renhdr: LDA #<SRC
 ;@ELSE
 c_renum: LDA #<SRC
@@ -1861,7 +1865,7 @@ lo1:    JSR rt_getc
         AND #$BF
         BNE lo_ie
         LDA LCH
-;@IF CBASIC
+;@IF CBASIC*
         CMP #1
         BNE lo1a
         JMP lotok
@@ -1875,7 +1879,7 @@ lo1a:
         INC ZERN
         JMP lo_nx
 lo2:    LDX TLEN
-;@IF CBASIC
+;@IF CBASIC*
         CPX #250
 ;@ELSE
         CPX #80
@@ -1884,7 +1888,7 @@ lo2:    LDX TLEN
         LDA #1
         STA CUTF
         JMP lo_nx
-;@IF CBASIC
+;@IF CBASIC*
 lo3:    STA LNBUF,X
 ;@ELSE
 lo3:    STA IBUF,X
@@ -1929,7 +1933,7 @@ lo_end: JSR rt_fend
         LDX #0
         JSR rt_pri
         JSR rt_prs
-;@IF CBASIC
+;@IF CBASIC*
         .byte " LINES CUT TO 250",13,0
 ;@ELSE
         .byte " LINES CUT TO 80",13,0
@@ -1951,25 +1955,25 @@ lstln:  LDA CUTF
 lsl0:   LDA TLEN
         BNE lsl1
         LDA #32
-;@IF CBASIC
+;@IF CBASIC*
         STA LNBUF
 ;@ELSE
         STA IBUF
 ;@FI
         INC TLEN
-;@IF CBASIC
+;@IF CBASIC*
 lsl1:   LDA #<LNBUF
 ;@ELSE
 lsl1:   LDA #<IBUF
 ;@FI
         STA TP
-;@IF CBASIC
+;@IF CBASIC*
         LDA #>LNBUF
 ;@ELSE
         LDA #>IBUF
 ;@FI
         STA TP+1
-;@IF CBASIC
+;@IF CBASIC*
         JSR lsnum
 ;@ELSE
         JSR el5
@@ -2110,7 +2114,7 @@ sv2:    LDA #2                  ; (0.80) collected in LDBUF, f_write
 sv3:    LDY #0
         LDA (Z1),Y
         BEQ sv6
-;@IF CBASIC
+;@IF CBASIC*
         JSR svnum
 ;@FI
         LDY #3

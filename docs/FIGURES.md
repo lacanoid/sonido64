@@ -363,7 +363,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 282 | Compared with Abacus COBOL | Abacus COBOL 64 / 128, ours, worth adding? | 10 | [LANGUAGES](LANGUAGES.md#compared-with-abacus-cobol) |
 | 283 | Compared with the IBM 1401's | IBM 1401 (1959), ours (C64) | 6 | [LANGUAGES](LANGUAGES.md#compared-with-the-ibm-1401s) |
 | 284 | Benchmarks | C64, MASM64, CLAY64, FORTH, FORTRAN, CBASIC, SNOBOL, APL, COBOL, BASIC V2 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 285 | Benchmarks | C128 mode, FORTH128, FORTRAN128, SNOBOL128, APL128, COBOL128, BASIC 7 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
+| 285 | Benchmarks | C128 mode, FORTH128, FORTRAN128, CBASIC128, SNOBOL128, APL128, COBOL128, BASIC 7 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 286 | The user interface: as the other languages | At `OK, Does | 10 | [FORTH](FORTH.md#the-user-interface-as-the-other-languages) |
 | 287 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
 | 288 | In order | Step, What, Size | 7 | [FORTH](FORTH.md#in-order) |
@@ -404,9 +404,9 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 323 | The BASIC ROM | For, Routines, In rom.inc | 5 | [CBASIC](CBASIC.md#the-basic-rom) |
 | 324 | Our own extras | Now, with POKE and PEEK, Proposed | 6 | [CBASIC](CBASIC.md#our-own-extras) |
 | 325 | Steps | Step, What, Shown by | 7 | [CBASIC](CBASIC.md#steps) |
-| 326 | CBASIC for BASIC 7, the C128 | Words, How | 4 | [CBASIC](CBASIC.md#cbasic-for-basic-7-the-c128) |
-| 327 | CBASIC for BASIC 7, the C128 | Bank 0 | 3 | [CBASIC](CBASIC.md#cbasic-for-basic-7-the-c128) |
-| 328 | CBASIC for BASIC 7, the C128 | Step, What, Shown by | 4 | [CBASIC](CBASIC.md#cbasic-for-basic-7-the-c128) |
+| 326 | CBASIC for BASIC 7, the C128 | BASIC 7, CBASIC128, times as fast | 7 | [CBASIC](CBASIC.md#cbasic-for-basic-7-the-c128) |
+| 327 | What BASIC 7's own programs need | Words, What it takes | 5 | [CBASIC](CBASIC.md#what-basic-7s-own-programs-need) |
+| 328 | What BASIC 7's own programs need | Step, What, Shown by | 4 | [CBASIC](CBASIC.md#what-basic-7s-own-programs-need) |
 | 329 | To decide | Question, Proposed | 3 | [CBASIC](CBASIC.md#to-decide) |
 | 330 | Waiting for a decision | Question, Proposal, Where | 11 | [UNSETTLED](UNSETTLED.md#waiting-for-a-decision) |
 | 331 | Chosen while building, to confirm | Choice, Made, Where | 4 | [UNSETTLED](UNSETTLED.md#chosen-while-building-to-confirm) |

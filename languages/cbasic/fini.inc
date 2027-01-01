@@ -5,7 +5,7 @@
         .assert * = LINEB, error
         jmp fini
 ; how long it took: 12.3 S
-ptime:  inc R6510
+ptime:  BASIN
         ldx #0
         stx WP
         sec
@@ -40,7 +40,7 @@ ptime:  inc R6510
         bcs @t
         txa
         jsr CHROUT
-        dec R6510
+        BASOUT
         jsr rt_ptxt
         .byte " S  ", 13, 0
         rts

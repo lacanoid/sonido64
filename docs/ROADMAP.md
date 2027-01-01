@@ -68,7 +68,7 @@ Designed, partly built or ideas:
 | **SNOBOL** | steps 1 to 4 built, SNOBOL128 too ([SNOBOL.md](SNOBOL.md)) | |
 | **MASM64**, an assembler and monitor: Turbo Assembler's flavour with ca65's simple forms | steps 1 and 2 built, 0.01 ([ASSEMBLER.md](ASSEMBLER.md)) | step 3: the source in the REU |
 | **FORTRAN: `REAL`, `COMPLEX`, the math functions** (the user: "so that it is not so feeble anymore") | built: `REAL`, `COMPLEX` and the functions, on the C64 ([FORTRAN.md](FORTRAN.md)) | `FORMAT` built (0.27); left: an FFT with COMPLEX, FORTRAN128's `REAL` |
-| **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one, CLI's `/M`, `RUN "NAME"` and `::` built; later: C128 mode |
+| **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one, CLI's `/M`, `RUN "NAME"` and `::` built; `CBASIC128` for V2's language; next: BASIC 7's words |
 | **The languages and the REU** | optional, never required (a plain C64 stays): with one, more room, as CBASIC's `RUN` | FORTRAN and COBOL the same way; big arrays there |
 | **Assigns: one that names another; one name, several places** (the user's ideas) | built ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)) | several places in `f_open` too |
 | **APL and COBOL faster** | built: COBOL 0.26, APL 0.24 ([Benchmarks](LANGUAGES.md#benchmarks)) | |
@@ -86,7 +86,7 @@ Designed, partly built or ideas:
 | --- | --- | --- | --- |
 | **plain**, `build/plain.d64` | a stock C64 with a 1541 (an REU, a 1351, a joystick if there) | .d64, C128 boot block | RUN64; KLING, MIDIPLAY, KLANG; MUSIC: TOUR, NOCTURNE, CHAIN; SOUNDS: GAME, ARCADE, DRUMS, SCIFI; DEMOS: BOXES, LISSAJOUS, BALLS, DEEPNOTE, KEYCAPS; SYSTEM: UBENCH, XDOS64S, GM.IN64, UI.SN64 |
 | **main**, `build/sonido64.d81` | the U64, VICE, a C128 in C64 mode | .d81 | the system and its apps ([INSTALL.md](INSTALL.md)); the languages, lessons, MIDI files and diagnostics have disks of their own |
-| **C128**, `build/c128.d81` | a C128 in its own mode | .d81, C128 boot block | CLI128 (the boot runs it in C128 mode), PREFS128, IMON128, VI128, VDC64, CLI, INFO, FORTRAN128, COBOL128, APL128, FORTH128, SNOBOL128, XBASE128, MASM128, CLI.APP, README.TXT; HELP: CLI128's pages and the languages' manuals; the languages' sources and benchmarks; HELLO, OOPS |
+| **C128**, `build/c128.d81` | a C128 in its own mode | .d81, C128 boot block | CLI128 (the boot runs it in C128 mode), PREFS128, IMON128, VI128, VDC64, CLI, INFO, FORTRAN128, COBOL128, APL128, FORTH128, SNOBOL128, XBASE128, MASM128, CBASIC128, CLI.APP, README.TXT; HELP: CLI128's pages and the languages' manuals; the languages' sources and benchmarks; HELLO, OOPS |
 
 **The plain disk is built small**: its programs again in `build/plain` with `FEEDBACK=0` (no feedback line) and Bench as UBENCH with `MB_SMALL` (no TURBO, effects, SCAN or E; 71 blocks). Its boot sector: TURBO OFF, the core not loaded (XDOS64S is run from Bench when wanted). Left off: READ and the texts, TXED64, ALARM CLOCK, CALC, CHECKLIST, the shells and BIN, ISHOWSPEED, SYSINFO, NETUTIL, PALETTE, REGEX, PREFS, UILAB, PLANETS, PUZZLE, GETINFO (Bench's GET INFO answers file not found), the tests, the C128 programs. Seen in VICE 3.10 (2026-12-18) on a true 1541 (PAL and NTSC) and the C128 disk on a true 1581.
 

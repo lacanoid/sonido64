@@ -1,6 +1,6 @@
 # CBASIC: Compiled BASIC
 
-**Steps 1 to 3 are built** (0.03, 2026-12-28, `CBASIC.R64` on the lang1 disk; [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
+**Steps 1 to 3 are built** (0.03, 2026-12-28, `CBASIC.R64` on the lang1 disk; 2027-01-01 `CBASIC128` for the C128's own mode, [below](#cbasic-for-basic-7-the-c128); [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
 
 ```
 10 FOR I=$0400 TO $07E7
@@ -175,41 +175,53 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | 3, **done** (0.03) | **larger programs**: the REU, `MAKE` straight to disk, stubs; `REM ** KF`, `DL`; the lines done and the time shown | programs of 5, 12 and 18 KB with BASIC's results, by `RUN` and `MAKE`; the tests again in three ways (plain, stubs, REU) |
 | 3, **done** (0.03) | `LOAD` of the next program, `/M` from CLI | made programs that chain, run from CLI |
 | 3, **done** (0.03, 2026-12-28) | `RUN "NAME"`; `::` | 10 more test programs, compared with BASIC's ROM where BASIC can run them; `RUN "NAME"` and back from CLI, with and without an REU |
-| Next, designed | C128 mode, with BASIC 7's commands | [below](#cbasic-for-basic-7-the-c128) |
+| 4, step A **done** (0.04) | `CBASIC128`; BASIC 7's own words next | [below](#cbasic-for-basic-7-the-c128) |
 
 ## CBASIC for BASIC 7, the C128
 
-**A design, nothing built** (the user, 2027-01-01: "and cbasic for basic 7"). `CBASIC128`: BASIC 7 programs, compiled; 40 or 80 columns, FAST too.
+**Step A is built** (0.04, 2027-01-01; the user: "Start CBASIC", "you can make it work on basic v2 programs first"): `CBASIC128` compiles BASIC V2 programs in the C128's own mode, 40 or 80 columns ([how](../languages/cbasic/README.md#cbasic128)). All the test programs give BASIC's results, but those with `::`, which is not in it yet.
 
-**What helps.** BASIC 7's ROM has a fixed table of 56 entries at $AF00 (read from the ROM): the arithmetic, the functions, `CRUNCH`, `FRMEVL`, lines and circles. CBASIC's 28 calls into BASIC V2's ROM have their twins there, or close by. MASM128, XBASE128 and the others have tried the C128's memory, screens and interrupts.
+Jiffies, VICE 3.10, PAL, 40 columns, 1 MHz, the same program (`speed.bas`) in BASIC 7. At 2 MHz CBASIC128's are half.
 
-**BASIC 7's 172 words, four ways** (V2's 76 included):
+| | BASIC 7 | CBASIC128 | times as fast |
+| --- | ---: | ---: | ---: |
+| LOOP | 3226 | 221 | 14.6 |
+| SIEVE | 466 | 32 | 14.6 |
+| MULT | 1166 | 125 | 9.3 |
+| FILL | 3332 | 150 | 22 |
+| GOSUB | 4953 | 129 | 38 |
+| THIRDS | 535 | 321 | 1.7 |
+| SQUARES | 482 | 268 | 1.8 |
 
-| | Words | How |
+### What BASIC 7's own programs need
+
+The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words more than V2.
+
+**Tried**: a test program lets the ROM run single tokenized lines and takes over again after each, as `::` does on the C64. Every one came back: `GRAPHIC DRAW CIRCLE BOX PAINT CHAR COLOR`, `SPRITE MOVSPR`, `VOL SOUND PLAY`, `RDOT RGR JOY HEX$ INSTR`, `SCNCLR WINDOW`, `DO LOOP`, `PRINT USING`, `GETKEY`. **No byte from $4000 to $BFFF changed**, where a compiled program is. A sprite sent off by `MOVSPR 1,45#3` went on moving while our own code ran. So the ROM can do its own commands for us, and none has to be written again.
+
+| | Words | What it takes |
 | --- | --- | --- |
-| V2's | all CBASIC has now | as now |
-| control and functions | `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND`, `GETKEY`, `SLEEP`, `HEX$ DEC INSTR XOR ERR$ POINTER`, `PRINT USING` | compiled: here is the speed |
-| the ROM's own work | `GRAPHIC DRAW BOX CIRCLE PAINT CHAR COLOR SCALE SSHAPE GSHAPE`, `SPRITE MOVSPR SPRSAV`, `SOUND PLAY ENVELOPE FILTER TEMPO VOL`, `WINDOW`, `DOPEN` ... `RECORD`, `BLOAD BSAVE`, `BANK FAST SLOW`; `RGR RDOT JOY POT PEN BUMP RSPRITE` ... | the values are computed by compiled code, then the ROM gets a short tokenized line with the numbers in, as `::` does now |
-| not in a program | `AUTO DELETE RENUMBER KEY HELP TRON MONITOR SPRDEF`; `TRAP RESUME COLLISION` later | said at the line |
+| **1. Reading them** | all | The words' two other tables and their two-byte tokens ($CE, $FE): in the tokenizer, `LIST`, `LOAD`. Now they show as `[` and are refused. About 300 bytes, some under the I/O or in bank 1 |
+| **2. Control** | `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND` | The compiler proper: jumps known when compiling, `DO` on `FOR`'s stack. **Here is the speed.** |
+| **3. Small ones** | `HEX$ DEC INSTR XOR ERR$`, `GETKEY SLEEP SCNCLR FAST SLOW BANK`, `TRAP`'s `ER` and `EL` | our own code, 10 to 60 bytes each |
+| **4. The ROM's** | graphics, sprites, sound, `WINDOW`, `PRINT USING`, the disk commands; `RGR RDOT JOY POT PEN BUMP RSPRITE` ... | one mechanism for all: our code works out the values and puts them into a few BASIC variables in bank 1; the line in the program names those: `DRAW 1,A TO B,C`. No number is turned into text and back |
+| **5. Later or not** | `TRAP RESUME COLLISION` (an error's place in compiled code); never `AUTO DELETE RENUMBER KEY HELP TRON MONITOR SPRDEF` | said at the line |
 
-**Memory.** BASIC 7's ROM covers $4000-$BFFF, where the program would be, and the 40-column bitmap takes $1C00-$3FFF. So:
+**Two things stand in the way**, both about memory:
 
-| Bank 0 | |
-| --- | --- |
-| $1300-$1BFF | the ways into the ROM: the ROM in, the call, the RAM back (about 12 cycles; an `FADD` is some hundreds), and what an interrupt needs |
-| $1C01-$3FFF | the editor and the compiler; a running program's own start, or its bitmap |
-| $4000-$BFFF | the program and its data, 32 KB; the runtime's rest at the top |
+- **The bitmap is $1C00-$3FFF**, where the runtime is now ($2900-$4500). A program with `GRAPHIC` needs the runtime elsewhere: under the ROM at the top of the 48 KB, with only the ways into the ROM (and what they need) at $1300-$1BFF, which stays free of both. The runtime already calls the ROM only through these. It costs such a program about 7 KB; the others stay as they are. `GRAPHIC` must also be told that the bitmap is there already ($76), or it moves what it takes for BASIC's program, 9 KB up, over ours.
+- **The compiler is $A000-$BFF0** and has 1,500 bytes left: enough for 1 to 3, tight with 4. If short, it goes to bank 1 while the editor has the computer, as the source does while a program runs.
 
-Bank 1 keeps the source while a program runs (as FORTRAN128), and BASIC's own variables for the ROM's lines. Numbers for the ROM go through the zero page: it reads its operands from bank 1, where ours are not.
+**The ROM's own memory at $1100-$12FF** stays BASIC's: the runtime keeps out of it already. Our zero page is saved round each such line, as `::` does. BASIC's interrupt (sprites that move, `PLAY`, `SOUND`) goes on while our code runs; when a program ends, sprites and sound must be stopped.
 
 | Step | What | Shown by |
 | --- | --- | --- |
-| A | CBASIC as it is, on the C128: the same language, the ROM by $AF00 | the same test programs, the screens compared with BASIC 7's; the benchmarks at 1 and 2 MHz |
-| B | control and functions | new test programs, compared with BASIC 7 |
-| C | the ROM's commands | programs that draw, play and move sprites, seen in VICE |
-| D | `MAKE`; `RUN "NAME"`; `TRAP` if it is not dear | made programs from BASIC 7 and CLI128 |
+| A, **done** | V2's language on the C128 | the test programs, compared with BASIC |
+| B | 1, 2 and 3 | new test programs, compared with BASIC 7; its speed in `DO` and `ELSE` |
+| C | 4 without the bitmap: sprites, sound, windows, disk, `PRINT USING`; `::` with it, the same mechanism | programs that move sprites and play, seen in VICE |
+| D | the bitmap: the runtime at the top | a program that draws |
 
-Without an REU nothing is different: bank 1 is there on every C128.
+**Proposed order: B, C, D.** B alone runs most programs people type in from books of the time that have no graphics.
 
 ## To decide
 

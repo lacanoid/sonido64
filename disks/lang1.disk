@@ -26,5 +26,6 @@ each bench_%.prg % languages/benchmarks/*.bas
 folder c128
 file languages/fortran128.prg fortran128
 file languages/cobol/cobol128.prg cobol128
+file languages/cbasic/cbasic128.prg cbasic128
 include c128.group
 include langsys.group

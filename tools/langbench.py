@@ -29,6 +29,7 @@ LANGS128 = {
     'FORTRAN128': ('languages/fortran128.prg', L, (8, 6, 7, 8, 7, 8)),
     'COBOL128': ('languages/cobol/cobol128.prg', L, (48, 11, 16, 20, 33, 14)),
     'APL128': ('languages/apl/apl128.prg', LANGS['APL'][1], (44, 10, 8, 23, 14, 19)),
+    'CBASIC128': ('languages/cbasic/cbasic128.prg', L, (9, 7, 8, 9, 9, 9)),
     'FORTH128': ('languages/forth/forth128.prg', LANGS['FORTH'][1], (8, 7, 8, 8, 8, 8)),
     'SNOBOL128': ('languages/snobol/snobol128.prg', L, (32, 26, 42, 0, 52, 9)),
 }

@@ -9,12 +9,13 @@ was. ../editor.asm and ../rt.asm are read, not changed."""
 import sys, os, re, subprocess, tempfile
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler, expand
+from asm6502 import Assembler, c128names, expand
 import editor as edit
 import build as fbuild
 import parts
 
 VERSION = '0.04'
+RUNB = 0x2900           # (C128) the core's runtime: behind rt.asm, a page's start
 KTMP = 0x7000           # boot: 8 KB behind our file, below the runtime (fe.asm, kpback)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 CBASIC, A COMPILED BASIC'), (22, '.BAS/R')]
@@ -48,10 +49,14 @@ mk_main: JSR sys_init
         STA NMIQUIT
         LDA #>mk_quit
         STA NMIQUIT+1
+.ifdef C128
+        LDX #2                  ; (the lines' table alone: the runtime is here)
+.else
         LDA R6510               ; (a large file ends under the BASIC ROM)
         AND #$FE
         STA R6510
         LDX #0
+.endif
 mm1:    LDA mk_sl,X
         STA PTR
         LDA mk_sh,X
@@ -104,7 +109,11 @@ mm4:    LDY qu_regs,X
         CLI
         JSR zpback
         LDA qu_r6510
+.ifdef C128
+        STA MMU_CR
+.else
         STA R6510
+.endif
         LDA $C028               ; LOAD "NEXT": it, as BASIC loads and runs it
         BNE mm5
         RTS
@@ -123,15 +132,24 @@ mm6:    LDA mm8,X
         BPL mm6
         JMP BUF
 mm8:    LDA #0                  ; (at BUF: the program loads over us)
+.ifdef C128
+        STA MMU_CR
+.endif
         LDX TXTTAB
         LDY TXTTAB+1
         JSR LOAD
         BCS mm8e
+.ifdef C128
+        STX TEXT_TOP
+        STY TEXT_TOP+1
+        JMP JRUN_A_PROGRAM
+.else
         STX VARTAB
         STY VARTAB+1
         JSR LNKPRG
         JSR RUNC
         JMP NEWSTT
+.endif
 mm8e:   TAX
         JMP (IERROR)
 mm9:
@@ -170,16 +188,17 @@ def section(text, a, b):
     return text[i:text.index(b, i)]
 
 
-def core():
+def core(c128=False):
     """cbasic.s: the compiler's bytes, the runtime's two parts"""
     inc = os.path.join(D, '..', '..', 'common')
     with tempfile.TemporaryDirectory() as t:
         o = os.path.join(t, 'core')
-        subprocess.run(['ca65', '-g', '-I', D, '-I', inc, '-o', o + '.o', os.path.join(D, 'cbasic.s')], check=True)
-        subprocess.run(['ld65', '-C', os.path.join(D, 'cbasic.cfg'), '-Ln', os.path.join(D, 'core.lbl'),
+        subprocess.run(['ca65', '-g', '-I', D] + (['-DC128=1', '-I', os.path.join(D, '..', '..', 'c128')] if c128 else ['-I', inc])
+                       + ['-o', o + '.o', os.path.join(D, 'cbasic.s')], check=True)
+        subprocess.run(['ld65', '-C', os.path.join(D, 'cbasic%s.cfg' % ('128' * c128)), '-Ln', os.path.join(D, 'core%s.lbl' % ('128' * c128)),
                         '-o', o, o + '.o'], check=True)
-        a, c, b, d = (open(o + x, 'rb').read() for x in ('.a', '.c', '.b', '.d'))
-        return a, c, b, d, b''.join(open(o + x, 'rb').read() for x in ('.e', '.f', '.g', '.h', '.i'))   # (fini.inc, ilin.inc's)
+        a, c, b, d = (open(o + x, 'rb').read() if x != '.b' or not c128 else b'' for x in ('.a', '.c', '.b', '.d'))
+        return a, c, b, d, b''.join(open(o + x, 'rb').read() for x in (('.e',) if c128 else ('.e', '.f', '.g', '.h', '.i')))   # (fini.inc, ilin.inc's)
 
 
 # what RUN "NAME" keeps with the text (fe.asm, kpback): the sum, the shell
@@ -196,7 +215,8 @@ def variables(c, used):
     return '\n'.join(out) + '\n'
 
 
-def source(a, c, b, d, e):
+def source(a, c, b, d, e, pad=0):
+    c128 = fbuild.C128
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
     fh, ph, entry = fbuild.headers()
@@ -206,8 +226,8 @@ def source(a, c, b, d, e):
     for x, y in RT_CUT:
         i = rt.index(x)
         rt = rt[:i] + rt[rt.index(y, i):]
-    cs = edit.take('CBASIC', EXT='".BAS"', BANNER='"     **** RUN64 CBASIC V2 ****"',
-                   TITLE='" COMPILED BASIC FOR THE C64, %s",13," TYPE HELP FOR HELP"' % VERSION)
+    cs = edit.take('CBASIC128' if c128 else 'CBASIC', EXT='".BAS"', BANNER='"     **** RUN64 CBASIC V2 ****"',
+                   TITLE='" COMPILED BASIC FOR THE C%s, %s",13," TYPE HELP FOR HELP"' % ('128' if c128 else '64', VERSION))
     zp = section(cs, *COMP_ZP)
     comp = ''.join(section(cs, x, y) for x, y in COMP_PARTS)
     assert zp.count("SH_ID = 'F'") == 1
@@ -216,7 +236,7 @@ def source(a, c, b, d, e):
     for n, x in (('placer', d), ('finish2', e)):
         comp += n + ':\n' + ''.join(
             '        .byte ' + ','.join('$%02X' % y for y in x[i:i + 16]) + '\n' for i in range(0, len(x), 16))
-    boot = '''
+    boot = BOOT128 % (len(a) // 256) if c128 else '''
 CLEN = %d
 RLEN = %d
 boot:   JSR sys_init            ; first thing: what we change is kept
@@ -267,13 +287,76 @@ bttop:  .byte $A0,$C0,$90
 btpag:  .byte %d,%d,%d
 ''' % (len(a), len(c), len(a) // 256, len(c) // 256, len(b) // 256)
     rom = open(os.path.join(D, '..', '..', 'common', 'rom.inc')).read()
-    for n in ('RESLST', 'LNKPRG', 'RUNC', 'NEWSTT', 'TXTTAB', 'VARTAB', 'FNADR'):
+    for n in ('LNKPRG', 'RUNC', 'NEWSTT', 'TXTTAB', 'VARTAB', 'FNADR'):
         head += re.search(r'^%s\s+= \$\w+' % n, rom, re.M)[0] + '\n'
     head += re.search(r'^FNLEN\s+= \$\w+', rom, re.M)[0].replace('FNLEN', 'KFNLEN') + '\n'
-    lbl = {n: v for v, n in re.findall(r'^al 00(\w+) \.(\w+)$', open(os.path.join(D, 'core.lbl')).read(), re.M)}
-    head += 'KTMP = $%04X\n' % KTMP + ''.join('%s = $%s\n' % (n.upper(), lbl[n]) for n in ('rout', 'rfind', 'reuout', 'reupg', 'reubk'))
-    kept = ''.join('%s: .res %d\n' % x for x in KEPT.items())
-    return head + 'HDRLEN = %d\n' % len(fh) + zp + MKMAIN + rt + boot + comp + variables(cs, comp) + kept + 'payload:\nSRC:\n'
+    lbl = {n: v for v, n in re.findall(r'^al 00(\w+) \.(\w+)$', open(os.path.join(D, 'core%s.lbl' % ('128' * c128))).read(), re.M)}
+    mkmain = MKMAIN
+    names = ('rout', 'rfind', 'reuout', 'reupg', 'reubk')
+    if c128:                            # the core's calls are at RUNB; its runtime behind rt.asm
+        names = ('rout', 'rfetch', 'kwcopy')
+        head += 'TEXT_TOP = $1210\nJRUN_A_PROGRAM = $AF99\n'        # (c128/sys.inc's)
+        head += re.search(r'^KWT\s+= \$\w+', open(os.path.join(D, 'c128.inc')).read(), re.M)[0].replace('KWT', 'RESLST') + '\n'
+        comp, mkmain = (re.sub(r'\$C0([0-2][0-9A-F])\b', lambda m: '$%04X' % (RUNB + int(m[1], 16)), x) for x in (comp, mkmain))
+        comp += open(os.path.join(D, 'names.asm')).read().replace('        JMP nmall  ', '; ')
+        x = ''.join('        .byte ' + ','.join('$%02X' % y for y in (c + b)[i:i + 16]) + '\n' for i in range(0, len(c + b), 16))
+        assert rt.count('\nrt_end:') == 1
+        rt = rt.replace('\nrt_end:', boot + 'rt_low: .res %d\nrt_core:\n%srt_end:' % (pad, x))
+        boot = ''
+    else:
+        head += re.search(r'^RESLST\s+= \$\w+', rom, re.M)[0] + '\n'
+    head += 'KTMP = $%04X\n' % KTMP + ''.join('%s = $%s\n' % (n.upper(), lbl[n]) for n in names)
+    kept = ('        .align 256\n' if c128 else '') + ''.join('%s: .res %d\n' % x for x in KEPT.items())
+    return head + 'HDRLEN = %d\n' % len(fh) + zp + mkmain + rt + boot + comp + variables(cs, comp) + kept + 'payload:\nSRC:\n'
+
+
+BOOT128 = '''
+boot:   JSR sys_init
+        LDA #<payload           ; the compiler
+        STA PTR
+        LDA #>payload
+        STA PTR+1
+        LDA #$A0
+        STA ARG+1
+        LDY #0
+        STY ARG
+        LDX #%d
+bt1:    LDA (PTR),Y
+        STA (ARG),Y
+        INY
+        BNE bt1
+        INC PTR+1
+        INC ARG+1
+        DEX
+        BNE bt1
+        JMP cold
+warm:   JSR sys_init            ; (RUN again: the BASIC ROM is in until then)
+        JMP warmhi
+'''
+
+
+def build128():
+    """CBASIC128 (docs/CBASIC.md, The C128): BASIC V2's language on a C128"""
+    fbuild.setup(True)
+    a, c, b, d, e = core(True)
+    size = len(c)
+    a, c = a + bytes(-len(a) % 256), c + bytes(-len(c) % 256)
+    ours = ':: COMMAND: LEFT TO BASIC ITSELF",13,0'      # HELP's last line: not here yet
+    assert source(a, c, b, d, e, 0).count('"' + ours) == 1
+    asm = lambda pad: Assembler(fbuild.BASE, defines={'C128'}, names=c128names()).assemble(
+        source(a, c, b, d, e, pad).replace('"' + ours, '0'))
+    pad = RUNB - asm(0)[1]['rt_low']
+    assert pad >= 0, 'rt.asm runs %d bytes into RUNB' % -pad
+    code, syms = asm(pad)
+    assert syms['rt_core'] == RUNB and syms['rt_end'] & 255 == 0 and syms['boot'] < 0x4000
+    assert syms['payload'] + len(a) <= 0xA000 and 0xA000 + len(a) <= 0xBFF0
+    prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a
+    open(os.path.join(D, 'cbasic128.prg'), 'wb').write(prg)
+    open(os.path.join(D, 'build128.lbl'), 'w').write(''.join(
+        'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))
+    print('CBASIC128: %d bytes (%d blocks); the runtime at $%04X (%d free below), %d bytes, to $%04X; the editor to $%04X; the compiler'
+          ' %d bytes; %d bytes for the source, %d for a program' % (len(prg), (len(prg) + 253) // 254, RUNB, pad, size, syms['rt_end'],
+          syms['SRC'], len(a), syms['SRCTOP'] - syms['SRC'] - 1, syms['SRCTOP'] - syms['rt_end']))
 
 
 def build():
@@ -293,6 +376,9 @@ def build():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['c128']:
+        build128()
+        sys.exit()
     prg, s, a, c = build()
     print('CBASIC.R64: %d bytes (%d blocks); the editor to $%04X, the compiler %d bytes, the runtime %d; %d bytes for'
           ' source and program' % (len(prg), (len(prg) + 253) // 254, s['SRC'], len(a), len(c), s['SRCTOP'] - s['SRC'] - 1))

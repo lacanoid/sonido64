@@ -2,20 +2,23 @@
 """CBASIC's tests in the simulator (../sim.py; it needs VICE's ROM images):
 every tests/*.bas in BASIC itself, by RUN and as MAKE's program, the texts
 compared. python3 tests.py [NAMES]; in a run without names the slow ones, and
-those with files or keys of the KERNAL's own, are left to VICE."""
+those with files or keys of the KERNAL's own, are left to VICE. C128=1:
+CBASIC128, on BASIC 7's ROM, compared with BASIC V2 too."""
 import sys, os, re, subprocess, tempfile, glob
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(D, '..')]
 sys.path.append(os.path.join(D, '..', 'aljabr'))
 import mpushim; mpushim.install()       # (py65's stand-in, when it is not installed)
 import sim
-R64 = os.environ.get('CBASIC', os.path.join(D, 'cbasic.r64'))
+M128 = bool(os.environ.get('C128'))
+R64 = os.environ.get('CBASIC', os.path.join(D, 'cbasic128.prg' if M128 else 'cbasic.r64'))
 PETCAT = os.environ.get('PETCAT', '/Applications/vice-x86-64-sdl2-3.10/bin/petcat')
 ROM = sim.roms()
 SLOW = {'gc2', 'delay', 'efull', 'keep', 'gc'}       # (VICE)
-KEYS = {'inp', 'file1', 'file2', 'file3', 'file4', 'file5', 'file6', 'zext'}
-OURS = {'esyn', 'eund', 'hex', 'zren', 'zext', 'int3', 'eint2', 'eint3', 'eint6', 'eint7'}   # BASIC cannot, or says something else
+KEYS = {'ti', 'inp', 'file1', 'file2', 'file3', 'file4', 'file5', 'file6', 'zext'}
+OURS = {'ti', 'esyn', 'eund', 'hex', 'zren', 'zext', 'int3', 'eint2', 'eint3', 'eint6', 'eint7'}   # BASIC cannot, or says something else
 EXPECT = {      # (what they print; a part of it)
+    'ti': '843\n 41\n 128\n 128\n 1',      # (only the C128's simulator has the clock)
     'esyn': '?SYNTAX ERROR IN 20',
     'eund': "?UNDEF'D STATEMENT ERROR IN 20",
     'int3': '33  96\nKEEP KEEP 1',
@@ -24,14 +27,41 @@ EXPECT = {      # (what they print; a part of it)
     'eint6': '?ILLEGAL QUANTITY ERROR IN 20',
     'eint7': '?NEXT WITHOUT FOR ERROR IN 20',
 }
+NOTYET = {'int1', 'int2', 'int3', 'eint1', 'eint4', 'eint5', 'eint6', 'eint7'} if M128 else set()     # (:: lines)
 VEC = {0x300: 0xE38B, 0x302: 0xA483, 0x304: 0xA57C, 0x306: 0xA71A, 0x308: 0xA7E4, 0x30A: 0xAE86}
 fails = 0
+
+
+def sysaddr(prg):
+    return int(re.search(rb'\x9E(\d+)\0', prg)[1])
 
 
 def check(name, cond, info=''):
     global fails
     fails += not cond
     print('%-40s %s %s' % (name, 'ok' if cond else 'FAIL', '' if cond else info), flush=True)
+
+
+def machine128(lines=(), disk=None, args=None, steps=60_000_000):
+    """a C128 with BASIC 7's ROM and what it keeps in low RAM"""
+    import sim128
+    c = sim128.machine(sim.C64)(list(lines), disk=disk, args=args, max_steps=steps)
+    c.view.rom = rom = sim128.roms()
+    c.mem[0x380:0x3DF] = rom[0x279:0x279 + 0x5F]    # CHRGET and the like
+    c.mem[0x300], c.mem[0x301] = 0x3F, 0x4D
+    c.mem[0x91], c.mem[0xA3B], c.mem[0xA2F] = 0xFF, 4, 8
+    return writes(c)
+
+
+def writes(c):
+    """MAKE writes with secondary address 1: a PRG"""
+    op = c.do_open
+    def o():
+        if c.sa == 1:
+            c.name += b',P,W'
+        op()
+    c.do_open = o
+    return c
 
 
 def machine(lines=(), disk=None, args=None, steps=60_000_000):
@@ -57,12 +87,7 @@ def machine(lines=(), disk=None, args=None, steps=60_000_000):
             return
         trap(pc)
     c.trap = t
-    op = c.do_open
-    def o():                            # (MAKE writes with secondary address 1: a PRG)
-        if c.sa == 1:
-            c.name += b',P,W'
-        op()
-    c.do_open = o
+    writes(c)
     sim.K['NERROR'] = 0xE38B
     return c
 
@@ -95,10 +120,10 @@ def bas(path):
 
 
 def editor(lines, disk, **k):
-    c = machine(lines, disk, args=k.pop('args', ''), **k)
+    c = (machine128 if M128 else machine)(lines, disk, args=k.pop('args', ''), **k)
     prg = open(R64, 'rb').read()
     c.load_prg(prg)
-    return c.run(sim.sys_address(prg)), c
+    return c.run(sysaddr(prg)), c
 
 
 def compiled(path, make):
@@ -115,16 +140,18 @@ def compiled1(path, make):
     if b'Y' not in c.disk.files:
         return clean(t.split('COMPILING', 1)[-1]), 0
     y = c.disk.files[b'Y'][1]
-    c = machine(disk=c.disk, args='')
+    c = (machine128 if M128 else machine)(disk=c.disk, args='')
     c.load_prg(y)
-    return clean(c.run(sim.sys_address(y))), len(y)
+    return clean(c.run(sysaddr(y))), len(y)
 
 
 if __name__ == '__main__':
-    names = sys.argv[1:] or sorted(n for n in (os.path.basename(f)[:-4] for f in glob.glob(os.path.join(D, 'tests', '*.bas'))) if n not in SLOW | KEYS)
+    names = sys.argv[1:] or sorted(n for n in (os.path.basename(f)[:-4] for f in glob.glob(os.path.join(D, 'tests', '*.bas'))) if n not in SLOW | KEYS - ({'ti'} if M128 else set()) | NOTYET)
     for n in names:
         p = os.path.join(D, 'tests', n + '.bas')
         want = None if n in OURS else basic(p)[0]
+        if M128 and n == 'arr':
+            want = want.replace('3\n 0\n', '3\n 65303\n')       # (PEEK of the IRQ's vector: its own)
         for how in (0, 1):
             try:
                 t, size = compiled(p, how)

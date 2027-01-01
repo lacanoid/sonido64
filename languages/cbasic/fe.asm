@@ -18,7 +18,11 @@ CPLACE = $C022          ; keep.inc, for REM ** KF
 CMAKE2 = $C018          ; MAKE's second pass, to the file (CHROUT)
 CNMI   = $C01B          ; RUN/STOP + RESTORE: the editor back from the REU, then
 CNMIV  = $C01E          ;  there
+.ifdef C128
+SRCTOP = $9D00          ; (the compiler alone above it)
+.else
 SRCTOP = $9000          ; the core's second part above, the line table down
+.endif
 FREETOP = SRCTOP
 LDBUF  = $9D00          ; LOAD's and SAVE's buffer: the temporaries' room
 LDBUFN = $0200
@@ -156,7 +160,9 @@ ks1:    LDA SHKEEP+2,X
         JSR ROUT                ; the REU
         BCS ks2
         RTS
-ks2:    JSR kpsum               ; under the ROM
+ks2:
+.ifndef C128
+        JSR kpsum               ; under the ROM
         STA KPSUM
         STX KPSUM+1
         SEC
@@ -228,11 +234,18 @@ ks7a:   JSR CHROUT
 ks8:    LDA #0
         STA SRC
         JMP ks2
+.endif
 
 ; back: the text again, from the REU, else from KTMP, when its sum is right
 kpback: LDA #0
         STA SRC
         JSR csrc
+.ifdef C128
+        LDA #>KPSUM             ; from bank 1 (gates.inc)
+        JSR RFETCH
+        JSR kpok
+        BCC kb3
+.else
         LDA $CDFE               ; (xdos64, its REU: rt2.inc's rout)
         CMP #'X'
         BNE kb1
@@ -281,6 +294,7 @@ kb1:    LDA #<KTMP
         JSR kpcopy
         JSR kpok
         BCC kb3
+.endif
         JSR src0
         JSR rt_prs
         .byte "?SOURCE LOST",13,0
@@ -471,10 +485,12 @@ cm2:    JSR open15
         JSR CHKOUT
         BCS cmcl
         LDX #1
-cm3:    JSR cmpart
+cm3:    JSR cmpart              ; (C128: the runtime is in the head)
+.ifndef C128
         INX
         CPX #4
         BNE cm3
+.endif
         JSR CLRCHN
 cmcl:   LDA #2
         JSR CLOSE
@@ -518,7 +534,7 @@ cm5:    LDX MKX
 mkfl:   .byte <PRGSTART,0,0,0
 mkfh:   .byte >PRGSTART,0,$90,$C0
 mktl:   .byte <rt_end,0,0,0
-mkth:   .byte >rt_end,$90,$9D,$CC
+mkth:   .byte >rt_end,>SRCTOP,$9D,$CC
 ; the parts' places, here and in the program (mk_main's)
 mkplan:
         LDA CMTAB
@@ -599,7 +615,11 @@ svnum:  LDY #2
 ; ---------------- BASIC's own programs ----------------
 ; LOAD of a tokenized file: it starts with $01 (a text never does). Each
 ; line made text again; the words are the ROM's (RESLST)
-lotok:  LDA TLEN
+lotok:
+.ifdef C128
+        JSR KWCOPY              ; (RESLST: a copy)
+.endif
+        LDA TLEN
         ORA SRC
         BEQ tk0
         LDA LCH
@@ -733,9 +753,14 @@ tkw5:   JSR tkput
         AND #$7F
         JMP tkw5
 tkw6:   RTS
-tkrom:  INC R6510               ; a byte of the ROM's table, the flags its
+tkrom:
+.ifdef C128
+        LDA (PTR),Y
+.else
+        INC R6510               ; a byte of the ROM's table, the flags its
         LDA (PTR),Y
         DEC R6510
+.endif
         INY
         BNE tkr1
         INC PTR+1
@@ -1014,11 +1039,17 @@ c_help: JSR rt_prs
         JMP cmdok
 
 ; NAMES, LIST NAME: names.asm, a part (../parts.py)
+.ifdef C128
+c_names: JMP nmall
+nmlist: JSR nmlst
+        JMP ll3
+.else
 c_names: JSR ioget
         JMP LDBUF
 nmlist: JSR ioget
         JSR LDBUF+3
         JMP ll3
+.endif
 
 cmdtab: .byte "NAMES",0
         .word c_names

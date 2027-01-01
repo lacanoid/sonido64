@@ -1,0 +1,5 @@
+10 poke 160,3:poke 161,75:print int(ti/256)
+20 poke 160,41:print int(ti/65536)
+30 poke 160,128:print int(ti/65536)
+40 poke 160,0:poke 161,128:print int(ti/256)
+50 poke 161,1:print int(ti/256)

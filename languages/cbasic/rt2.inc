@@ -7,9 +7,11 @@
 ; they stand in the program. The string worked on: SD, its descriptor's
 ; address: a variable's, or a temporary's (tst).
 
+.ifndef C128
 SD      = $49                   ; (zero page neither the ROM's arithmetic nor
 W       = $4B                   ;  the KERNAL writes)
 L       = $4D
+.endif
 
 rt_sl:  sta SD                  ; the string A/Y
         sty SD+1
@@ -652,6 +654,95 @@ rt_fre: jsr gc
 rt_pos: lda PNTR
         jmp rt_lda
 
+.ifdef C128
+rt_tis: jsr RDTIM               ; TI$: the clock in digits, each how often its
+        sta AL                  ; jiffies go into it
+        stx AH
+        sty AT
+        ldx #0
+@d:     lda #'0'
+        sta $0100,x
+@s:     sec
+        lda AL
+        sbc tisl,x
+        sta N
+        lda AH
+        sbc tism,x
+        tay
+        lda AT
+        sbc tish,x
+        bcc @n
+        sta AT
+        sty AH
+        lda N
+        sta AL
+        inc $0100,x
+        bne @s
+@n:     inx
+        cpx #6
+        bne @d
+        ldy #0
+        sty W
+        iny
+        sty W+1
+        lda #6
+        jmp strn
+tisl:   .lobytes 2160000, 216000, 36000, 3600, 600, 60
+tism:   .hibytes 2160000, 216000, 36000, 3600, 600, 60
+tish:   .bankbytes 2160000, 216000, 36000, 3600, 600, 60
+rt_stis:                        ; TI$ = SD
+        jsr sdtxt
+        cmp #6
+        bne @e
+        ldx #0
+        stx AL
+        stx AH
+        stx AT
+        ldy #0
+@l:     lda AL                  ; AT AH AL = itself * what the digit before counts
+        sta M
+        lda AH
+        sta M+1
+        lda AT
+        sta SG
+        ldx stisf,y
+        jmp @m1
+@m:     clc
+        lda AL
+        adc M
+        sta AL
+        lda AH
+        adc M+1
+        sta AH
+        lda AT
+        adc SG
+        sta AT
+@m1:    dex
+        bne @m
+        cpy #6
+        beq @set
+        lda (N),y               ; + this one
+        sec
+        sbc #'0'
+        bcc @e
+        cmp #10
+        bcs @e
+        adc AL
+        sta AL
+        bcc @1
+        inc AH
+        bne @1
+        inc AT
+@1:     iny
+        bne @l
+@set:   jsr dropsd
+        ldx AH
+        ldy AT
+        lda AL
+        jmp SETTIM
+@e:     jmp iqerr
+stisf:  .byte 1, 10, 6, 10, 6, 10, 60
+.else
 rt_tis: jsr GETTIM              ; TI$: the ROM's own way
         sty $5E
         dey
@@ -677,6 +768,7 @@ rt_stis:                        ; TI$ = SD
         jsr dropsd              ; (the text stays until the next is made)
         jmp TIMSET
 @e:     jmp iqerr
+.endif
 
 ; ---- GET, DATA, INPUT -------------------------------------------------
 rt_gets:
@@ -1462,6 +1554,7 @@ REU_ADDR = $DF04
 REU_BANK = $DF06
 REU_LEN = $DF07
 REU_ACR = $DF0A
+.ifndef C128                    ; (C128: bank 1, gates.inc)
 ; the memory from morg's page to BASTOP there. C: no xdos64, REU, room
 rout1:  sec
         rts
@@ -1578,6 +1671,7 @@ rback:  lda reuout
 @x:     rts
 rnmi:   jsr rback
         jmp (nmiv)
+.endif
 toobig: lda making              ; (RUN with the text in memory, too)
         ora reuout
         bne @x
@@ -1585,8 +1679,10 @@ toobig: lda making              ; (RUN with the text in memory, too)
         .byte 13, "NO ROOM BESIDE THE TEXT: TRY MAKE", 0
 @x:     rts
 reuout: .byte 0
+.ifndef C128
 reupg:  .byte 0
 reubk:  .byte 0
+.endif
 heap0:  .word 0                 ; the strings' room begins
 vend:   .word 0                 ; the variables end
 dnx:    .word 0
@@ -1667,6 +1763,98 @@ rt_sys: lda AD                  ; the address in AD
         .segment "RSEG"             ; (the room left at $C000)
 ; ---- the screen -------------------------------------------------------
 ; PRINT @X,Y: X waits, Y in the accumulator. PLOT X,Y,CH,C: all wait
+.ifdef C128
+cols:   bit MODE80              ; C: the column A is not on the screen
+        bmi @8
+        cmp #40
+        rts
+@8:     cmp #80
+        rts
+rt_at:  jsr rt_byte
+        cmp #25
+        bcs @e
+        pha
+        jsr ixpop
+        jsr cols
+        bcs @e
+        tay
+        pla
+        tax
+        clc
+        jmp PLOT
+@e:     jmp iqerr
+rt_plot:                        ; the colour given
+        jsr ixpop
+        bit MODE80
+        bpl plo_
+        and #$0F                ; (the VDC's for it, the text's character set)
+        tax
+        lda COLOR
+        and #$80
+        ora COLADJ,x
+        jmp plo_
+rt_plo3:                        ; (the text's)
+        lda COLOR
+plo_:   sta L
+        jsr ixpop
+        sta SG
+        jsr ixpop
+        cmp #25
+        bcs @e
+        sta M                   ; * 40, * 80
+        asl a
+        asl a
+        adc M
+        sta M
+        lda #0
+        ldx #3
+        bit MODE80
+        bpl @m
+        inx
+@m:     asl M
+        rol a
+        dex
+        bne @m
+        sta M+1
+        jsr ixpop
+        jsr cols
+        bcs @e
+        bit MODE80
+        bmi @v
+        tay
+        lda M+1
+        pha
+        ora HIBASE
+        sta M+1
+        lda SG
+        sta (M),y
+        pla
+        ora #$D8
+        sta M+1
+        lda L
+        sta (M),y
+        rts
+@e:     jmp iqerr
+@v:     adc M                   ; (C clear)
+        sta M
+        bcc *+4
+        inc M+1
+        ldy SG                  ; the character, then its attribute
+        lda VM3
+        jsr @w
+        ldy L
+        lda VM4
+@w:     clc
+        adc M+1
+        ldx #18
+        jsr VDCOUT
+        inx
+        lda M
+        jsr VDCOUT
+        tya
+        ldx #31
+        jmp VDCOUT
+.else
 rt_at:  jsr rt_byte
         cmp #25
         bcs @e
@@ -1721,3 +1909,4 @@ plo_:   sta L
         sta (M),y
         rts
 @e:     jmp iqerr
+.endif

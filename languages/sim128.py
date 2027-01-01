@@ -5,6 +5,12 @@ import os
 import sim
 
 sim.K['SETBNK'] = 0xFF68
+ROMDIR = os.path.join(os.path.dirname(sim.ROMDIR), 'C128')
+
+
+def roms():
+    """$4000-$FFFF of the C128's ROMs (VICE's images), for programs that call BASIC 7's"""
+    return b''.join(open(os.path.join(ROMDIR, n), 'rb').read() for n in ('basiclo-318018-04.bin', 'basichi-318019-04.bin', 'kernal-318020-05.bin'))
 
 
 class View:
@@ -12,6 +18,7 @@ class View:
     bank 0 (ram, the sim's own) and bank 1, the ROMs a wrong opcode"""
     def __init__(self, ram):
         self.ram, self.bank1, self.cr = ram, bytearray(65536), 0
+        self.rom = None                 # (roms())
 
     def ram_at(self, a):
         return self.bank1 if self.cr & 0x40 and a >= 0x400 else self.ram
@@ -22,18 +29,20 @@ class View:
             return (self.bank1 if cr & 0x40 and a >= 0x400 else self.ram)[a]
         if a < 0xC000:
             if (cr >> 1 & 1 if a < 0x8000 else cr >> 2 & 3) != (1 if a < 0x8000 else 3):
-                return 2
+                return self.rom[a - 0x4000] if self.rom else 2
         elif 0xD000 <= a < 0xE000 and not cr & 1:
             return 0x80 if a == 0xD600 else self.ram[a]         # (the VDC: ready)
         elif 0xFF00 <= a < 0xFF05:
             return cr if a == 0xFF00 else self.ram[a]
         elif not cr & 0x30:
-            return 2
+            return self.rom[a - 0x4000] if self.rom else 2
         return self.ram_at(a)[a]
 
     def __setitem__(self, a, v):
         if a == 0xFF00:
             self.cr = v
+        elif 0xFF00 < a < 0xFF05:       # (the presets, as BASIC has them)
+            self.cr = (0x3F, 0x7F, 0x01, 0x41)[a - 0xFF01]
         elif 0xD000 <= a < 0xE000 and not self.cr & 1:
             self.ram[a] = v
         else:

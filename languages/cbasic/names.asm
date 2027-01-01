@@ -7,7 +7,7 @@
 ; The CBASIC options, REM ** FI A, are none.
         JMP nmall               ; NAMES [X]
 ; LIST NAME (at LDBUF+3): LISTLO = the first line with that name
-        JSR nmset
+nmlst:  JSR nmset
 nmf1:   JSR nmtest
         BCS nmf2
         JSR nmnext

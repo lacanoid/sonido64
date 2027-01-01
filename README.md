@@ -137,6 +137,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 - C= + HOME in every language
 - ALJABR64: a full memory is safe
+- CBASIC: `TI` is right after nine minutes
 - CBASIC: NAMES and LIST NAME
 - More room for your programs
 
@@ -148,10 +149,12 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **The C128**
 
+- CBASIC128:  Compiled BASIC in C128 mode, 40 or 80 columns, for programs in BASIC V2's language
+- Found out: BASIC 7's own commands (graphics, sprites, sound) can be done by its ROM for a compiled program, without touching it
 - XBASE128:  dBase tables in the C128's own mode, 40 or 80 columns
 - MASM128:  the assembler and its monitor in C128 mode, 40 or 80 columns, with the C128's names (`C128.SYM`, 285 of them)
 - The C128 disk
-- Designed: CBASIC for BASIC 7 (CBASIC.md), and what CEDIT128 would take (EDITORS.md)
+- Designed: what CEDIT128 would take (EDITORS.md)
 
 **Disks, building and documentation**
 

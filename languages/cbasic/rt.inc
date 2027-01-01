@@ -5,6 +5,7 @@
 ; FASTDIV = 1: INT(X/Y) of integers without floating point, and addresses
 ; (POKE 55296+A) added as 16 bits. 0: the design as first written.
 
+.ifndef C128
 AT      = $3B                   ; zero page the BASIC ROM's arithmetic does
 AL      = $3C                   ; not write (rom.inc); $3B-$46 are the
 AH      = $3D                   ; interpreter's, which is not running
@@ -14,11 +15,14 @@ M       = $42
 SG      = $44
 FSP     = $45                   ; the FOR stack's top
 T       = $46
+.endif
 N       = $FB
 R       = $FD
+.ifndef C128
 FACMO   = $64                   ; an integer's bytes after QINT
 FACLO   = $65
 BITS    = $68
+.endif
 FDEPTH  = 24
 
 .macro  LDV v                   ; accumulator = v
@@ -776,12 +780,12 @@ rt_ti:  jsr RDTIM               ; A low, X middle, Y high
         sta T
         ldx #$98
         tya
-@l:     bmi @d
+        bmi @d
+@l:     dex                     ; (not 0: it comes)
         asl T
         rol AH
         rol a
-        dex
-        bne @l
+        bpl @l
 @d:     and #$7F
         sta tf1+1
         stx tf1

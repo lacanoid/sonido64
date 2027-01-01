@@ -1,136 +1,154 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="536" viewBox="0 0 760 536" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#191919">
-<rect width="760" height="536" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="596" viewBox="0 0 760 596" font-family="Helvetica,Arial,sans-serif" font-size="12" fill="#191919">
+<rect width="760" height="596" fill="white"/>
 <text x="12" y="24" font-size="16" font-weight="bold">C128 mode: times as fast as the C128’s own BASIC</text>
 <text x="12" y="42" fill="#666666">the line at 1 is BASIC 7; each step of the scale is 10 times; right is faster</text>
 <text x="12.0" y="76" font-weight="bold">LOOP</text>
-<line x1="131.7" x2="131.7" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="131.7" y="200" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="205.4" x2="205.4" y1="82" y2="186" stroke="#666666"/>
-<text x="205.4" y="200" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="279.1" x2="279.1" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="279.1" y="200" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="131.7" x2="131.7" y1="82" y2="206" stroke="#e5e5e5"/>
+<text x="131.7" y="220" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="205.4" x2="205.4" y1="82" y2="206" stroke="#666666"/>
+<text x="205.4" y="220" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="279.1" x2="279.1" y1="82" y2="206" stroke="#e5e5e5"/>
+<text x="279.1" y="220" text-anchor="middle" font-size="11" fill="#666666">10</text>
 <text x="82.0" y="98" text-anchor="end">FORTH128</text>
 <path d="M205.4 87 H308.5 Q312.5 87 312.5 91.0 V97.0 Q312.5 101 308.5 101 H205.4 Z" fill="#257de0"><title>FORTH128, LOOP: 28×</title></path>
 <text x="317.5" y="98" font-size="11">28×</text>
 <text x="82.0" y="118" text-anchor="end">FORTRAN128</text>
 <path d="M205.4 107 H293.5 Q297.5 107 297.5 111.0 V117.0 Q297.5 121 293.5 121 H205.4 Z" fill="#257de0"><title>FORTRAN128, LOOP: 18×</title></path>
 <text x="302.5" y="118" font-size="11">18×</text>
-<text x="82.0" y="138" text-anchor="end">APL128</text>
-<path d="M205.4 127 H213.1 Q217.1 127 217.1 131.0 V137.0 Q217.1 141 213.1 141 H205.4 Z" fill="#257de0"><title>APL128, LOOP: 1.4×</title></path>
-<text x="222.1" y="138" font-size="11">1.4×</text>
-<text x="82.0" y="158" text-anchor="end">SNOBOL128</text>
-<path d="M205.4 147 H224.8 Q228.8 147 228.8 151.0 V157.0 Q228.8 161 224.8 161 H205.4 Z" fill="#257de0"><title>SNOBOL128, LOOP: 2.1×</title></path>
-<text x="233.8" y="158" font-size="11">2.1×</text>
-<text x="82.0" y="178" text-anchor="end">COBOL128</text>
-<path d="M205.4 167 H207.8 Q211.8 167 211.8 171.0 V177.0 Q211.8 181 207.8 181 H205.4 Z" fill="#257de0"><title>COBOL128, LOOP: 1.2×</title></path>
-<text x="216.8" y="178" font-size="11">1.2×</text>
+<text x="82.0" y="138" text-anchor="end">CBASIC128</text>
+<path d="M205.4 127 H287.3 Q291.3 127 291.3 131.0 V137.0 Q291.3 141 287.3 141 H205.4 Z" fill="#257de0"><title>CBASIC128, LOOP: 15×</title></path>
+<text x="296.3" y="138" font-size="11">15×</text>
+<text x="82.0" y="158" text-anchor="end">APL128</text>
+<path d="M205.4 147 H213.1 Q217.1 147 217.1 151.0 V157.0 Q217.1 161 213.1 161 H205.4 Z" fill="#257de0"><title>APL128, LOOP: 1.4×</title></path>
+<text x="222.1" y="158" font-size="11">1.4×</text>
+<text x="82.0" y="178" text-anchor="end">SNOBOL128</text>
+<path d="M205.4 167 H224.8 Q228.8 167 228.8 171.0 V177.0 Q228.8 181 224.8 181 H205.4 Z" fill="#257de0"><title>SNOBOL128, LOOP: 2.1×</title></path>
+<text x="233.8" y="178" font-size="11">2.1×</text>
+<text x="82.0" y="198" text-anchor="end">COBOL128</text>
+<path d="M205.4 187 H207.8 Q211.8 187 211.8 191.0 V197.0 Q211.8 201 207.8 201 H205.4 Z" fill="#257de0"><title>COBOL128, LOOP: 1.2×</title></path>
+<text x="216.8" y="198" font-size="11">1.2×</text>
 <text x="392.0" y="76" font-weight="bold">SIEVE</text>
-<line x1="511.7" x2="511.7" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="511.7" y="200" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="585.4" x2="585.4" y1="82" y2="186" stroke="#666666"/>
-<text x="585.4" y="200" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="659.1" x2="659.1" y1="82" y2="186" stroke="#e5e5e5"/>
-<text x="659.1" y="200" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<line x1="511.7" x2="511.7" y1="82" y2="206" stroke="#e5e5e5"/>
+<text x="511.7" y="220" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="585.4" x2="585.4" y1="82" y2="206" stroke="#666666"/>
+<text x="585.4" y="220" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="659.1" x2="659.1" y1="82" y2="206" stroke="#e5e5e5"/>
+<text x="659.1" y="220" text-anchor="middle" font-size="11" fill="#666666">10</text>
 <text x="462.0" y="98" text-anchor="end">FORTH128</text>
 <path d="M585.4 87 H690.8 Q694.8 87 694.8 91.0 V97.0 Q694.8 101 690.8 101 H585.4 Z" fill="#257de0"><title>FORTH128, SIEVE: 30×</title></path>
 <text x="699.8" y="98" font-size="11">30×</text>
 <text x="462.0" y="118" text-anchor="end">FORTRAN128</text>
 <path d="M585.4 107 H675.8 Q679.8 107 679.8 111.0 V117.0 Q679.8 121 675.8 121 H585.4 Z" fill="#257de0"><title>FORTRAN128, SIEVE: 19×</title></path>
 <text x="684.8" y="118" font-size="11">19×</text>
-<text x="462.0" y="138" text-anchor="end">APL128</text>
-<path d="M585.4 127 H608.4 Q612.4 127 612.4 131.0 V137.0 Q612.4 141 608.4 141 H585.4 Z" fill="#257de0"><title>APL128, SIEVE: 2.3×</title></path>
-<text x="617.4" y="138" font-size="11">2.3×</text>
-<text x="462.0" y="158" text-anchor="end">SNOBOL128</text>
-<path d="M585.4 147 H613.1 Q617.1 147 617.1 151.0 V157.0 Q617.1 161 613.1 161 H585.4 Z" fill="#257de0"><title>SNOBOL128, SIEVE: 2.7×</title></path>
-<text x="622.1" y="158" font-size="11">2.7×</text>
-<text x="462.0" y="178" text-anchor="end">COBOL128</text>
-<path d="M585.4 167 H586.6 Q590.6 167 590.6 171.0 V177.0 Q590.6 181 586.6 181 H585.4 Z" fill="#257de0"><title>COBOL128, SIEVE: 1.2×</title></path>
-<text x="595.6" y="178" font-size="11">1.2×</text>
-<text x="12.0" y="234" font-weight="bold">MULT</text>
-<line x1="131.7" x2="131.7" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="131.7" y="358" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="205.4" x2="205.4" y1="240" y2="344" stroke="#666666"/>
-<text x="205.4" y="358" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="279.1" x2="279.1" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="279.1" y="358" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="82.0" y="256" text-anchor="end">FORTH128</text>
-<path d="M205.4 245 H274.7 Q278.7 245 278.7 249.0 V255.0 Q278.7 259 274.7 259 H205.4 Z" fill="#257de0"><title>FORTH128, MULT: 9.9×</title></path>
-<text x="283.7" y="256" font-size="11">9.9×</text>
-<text x="82.0" y="276" text-anchor="end">FORTRAN128</text>
-<path d="M205.4 265 H274.1 Q278.1 265 278.1 269.0 V275.0 Q278.1 279 274.1 279 H205.4 Z" fill="#257de0"><title>FORTRAN128, MULT: 9.7×</title></path>
-<text x="283.1" y="276" font-size="11">9.7×</text>
-<text x="82.0" y="296" text-anchor="end">APL128</text>
-<path d="M205.4 285 H263.3 Q267.3 285 267.3 289.0 V295.0 Q267.3 299 263.3 299 H205.4 Z" fill="#257de0"><title>APL128, MULT: 6.9×</title></path>
-<text x="272.3" y="296" font-size="11">6.9×</text>
-<text x="82.0" y="316" text-anchor="end">SNOBOL128</text>
-<path d="M205.4 305 H218.9 Q222.9 305 222.9 309.0 V315.0 Q222.9 319 218.9 319 H205.4 Z" fill="#257de0"><title>SNOBOL128, MULT: 1.7×</title></path>
-<text x="227.9" y="316" font-size="11">1.7×</text>
-<text x="82.0" y="336" text-anchor="end">COBOL128</text>
-<path d="M205.4 325 H217.8 Q221.8 325 221.8 329.0 V335.0 Q221.8 339 217.8 339 H205.4 Z" fill="#257de0"><title>COBOL128, MULT: 1.7×</title></path>
-<text x="226.8" y="336" font-size="11">1.7×</text>
-<text x="392.0" y="234" font-weight="bold">FILL</text>
-<line x1="511.7" x2="511.7" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="511.7" y="358" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="585.4" x2="585.4" y1="240" y2="344" stroke="#666666"/>
-<text x="585.4" y="358" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="659.1" x2="659.1" y1="240" y2="344" stroke="#e5e5e5"/>
-<text x="659.1" y="358" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="462.0" y="256" text-anchor="end">FORTH128</text>
-<path d="M585.4 245 H686.3 Q690.3 245 690.3 249.0 V255.0 Q690.3 259 686.3 259 H585.4 Z" fill="#257de0"><title>FORTH128, FILL: 26×</title></path>
-<text x="695.3" y="256" font-size="11">26×</text>
-<text x="462.0" y="276" text-anchor="end">FORTRAN128</text>
-<path d="M585.4 265 H686.3 Q690.3 265 690.3 269.0 V275.0 Q690.3 279 686.3 279 H585.4 Z" fill="#257de0"><title>FORTRAN128, FILL: 26×</title></path>
+<text x="462.0" y="138" text-anchor="end">CBASIC128</text>
+<path d="M585.4 127 H665.6 Q669.6 127 669.6 131.0 V137.0 Q669.6 141 665.6 141 H585.4 Z" fill="#257de0"><title>CBASIC128, SIEVE: 14×</title></path>
+<text x="674.6" y="138" font-size="11">14×</text>
+<text x="462.0" y="158" text-anchor="end">APL128</text>
+<path d="M585.4 147 H608.4 Q612.4 147 612.4 151.0 V157.0 Q612.4 161 608.4 161 H585.4 Z" fill="#257de0"><title>APL128, SIEVE: 2.3×</title></path>
+<text x="617.4" y="158" font-size="11">2.3×</text>
+<text x="462.0" y="178" text-anchor="end">SNOBOL128</text>
+<path d="M585.4 167 H613.1 Q617.1 167 617.1 171.0 V177.0 Q617.1 181 613.1 181 H585.4 Z" fill="#257de0"><title>SNOBOL128, SIEVE: 2.7×</title></path>
+<text x="622.1" y="178" font-size="11">2.7×</text>
+<text x="462.0" y="198" text-anchor="end">COBOL128</text>
+<path d="M585.4 187 H586.6 Q590.6 187 590.6 191.0 V197.0 Q590.6 201 586.6 201 H585.4 Z" fill="#257de0"><title>COBOL128, SIEVE: 1.2×</title></path>
+<text x="595.6" y="198" font-size="11">1.2×</text>
+<text x="12.0" y="254" font-weight="bold">MULT</text>
+<line x1="131.7" x2="131.7" y1="260" y2="384" stroke="#e5e5e5"/>
+<text x="131.7" y="398" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="205.4" x2="205.4" y1="260" y2="384" stroke="#666666"/>
+<text x="205.4" y="398" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="279.1" x2="279.1" y1="260" y2="384" stroke="#e5e5e5"/>
+<text x="279.1" y="398" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="82.0" y="276" text-anchor="end">FORTH128</text>
+<path d="M205.4 265 H274.7 Q278.7 265 278.7 269.0 V275.0 Q278.7 279 274.7 279 H205.4 Z" fill="#257de0"><title>FORTH128, MULT: 9.9×</title></path>
+<text x="283.7" y="276" font-size="11">9.9×</text>
+<text x="82.0" y="296" text-anchor="end">FORTRAN128</text>
+<path d="M205.4 285 H274.1 Q278.1 285 278.1 289.0 V295.0 Q278.1 299 274.1 299 H205.4 Z" fill="#257de0"><title>FORTRAN128, MULT: 9.7×</title></path>
+<text x="283.1" y="296" font-size="11">9.7×</text>
+<text x="82.0" y="316" text-anchor="end">CBASIC128</text>
+<path d="M205.4 305 H271.2 Q275.2 305 275.2 309.0 V315.0 Q275.2 319 271.2 319 H205.4 Z" fill="#257de0"><title>CBASIC128, MULT: 8.8×</title></path>
+<text x="280.2" y="316" font-size="11">8.8×</text>
+<text x="82.0" y="336" text-anchor="end">APL128</text>
+<path d="M205.4 325 H263.3 Q267.3 325 267.3 329.0 V335.0 Q267.3 339 263.3 339 H205.4 Z" fill="#257de0"><title>APL128, MULT: 6.9×</title></path>
+<text x="272.3" y="336" font-size="11">6.9×</text>
+<text x="82.0" y="356" text-anchor="end">SNOBOL128</text>
+<path d="M205.4 345 H218.9 Q222.9 345 222.9 349.0 V355.0 Q222.9 359 218.9 359 H205.4 Z" fill="#257de0"><title>SNOBOL128, MULT: 1.7×</title></path>
+<text x="227.9" y="356" font-size="11">1.7×</text>
+<text x="82.0" y="376" text-anchor="end">COBOL128</text>
+<path d="M205.4 365 H217.8 Q221.8 365 221.8 369.0 V375.0 Q221.8 379 217.8 379 H205.4 Z" fill="#257de0"><title>COBOL128, MULT: 1.7×</title></path>
+<text x="226.8" y="376" font-size="11">1.7×</text>
+<text x="392.0" y="254" font-weight="bold">FILL</text>
+<line x1="511.7" x2="511.7" y1="260" y2="384" stroke="#e5e5e5"/>
+<text x="511.7" y="398" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="585.4" x2="585.4" y1="260" y2="384" stroke="#666666"/>
+<text x="585.4" y="398" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="659.1" x2="659.1" y1="260" y2="384" stroke="#e5e5e5"/>
+<text x="659.1" y="398" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="462.0" y="276" text-anchor="end">FORTH128</text>
+<path d="M585.4 265 H686.3 Q690.3 265 690.3 269.0 V275.0 Q690.3 279 686.3 279 H585.4 Z" fill="#257de0"><title>FORTH128, FILL: 26×</title></path>
 <text x="695.3" y="276" font-size="11">26×</text>
-<text x="462.0" y="296" text-anchor="end">APL128</text>
-<path d="M585.4 285 H615.0 Q619.0 285 619.0 289.0 V295.0 Q619.0 299 615.0 299 H585.4 Z" fill="#257de0"><title>APL128, FILL: 2.9×</title></path>
-<text x="624.0" y="296" font-size="11">2.9×</text>
-<text x="462.0" y="316" text-anchor="end">SNOBOL128</text>
-<text x="590.4" y="316" font-size="11" fill="#666666">not measured</text>
-<text x="462.0" y="336" text-anchor="end">COBOL128</text>
-<path d="M585.4 325 H618.2 Q622.2 325 622.2 329.0 V335.0 Q622.2 339 618.2 339 H585.4 Z" fill="#257de0"><title>COBOL128, FILL: 3.2×</title></path>
-<text x="627.2" y="336" font-size="11">3.2×</text>
-<text x="12.0" y="392" font-weight="bold">ORDER</text>
-<line x1="131.7" x2="131.7" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="131.7" y="516" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="205.4" x2="205.4" y1="398" y2="502" stroke="#666666"/>
-<text x="205.4" y="516" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="279.1" x2="279.1" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="279.1" y="516" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="82.0" y="414" text-anchor="end">FORTH128</text>
-<path d="M205.4 403 H323.6 Q327.6 403 327.6 407.0 V413.0 Q327.6 417 323.6 417 H205.4 Z" fill="#257de0"><title>FORTH128, ORDER: 45×</title></path>
-<text x="332.6" y="414" font-size="11">45×</text>
-<text x="82.0" y="434" text-anchor="end">FORTRAN128</text>
-<path d="M205.4 423 H311.3 Q315.3 423 315.3 427.0 V433.0 Q315.3 437 311.3 437 H205.4 Z" fill="#257de0"><title>FORTRAN128, ORDER: 31×</title></path>
-<text x="320.3" y="434" font-size="11">31×</text>
-<text x="82.0" y="454" text-anchor="end">APL128</text>
-<path d="M205.4 443 H267.1 Q271.1 443 271.1 447.0 V453.0 Q271.1 457 267.1 457 H205.4 Z" fill="#257de0"><title>APL128, ORDER: 7.8×</title></path>
-<text x="276.1" y="454" font-size="11">7.8×</text>
-<text x="82.0" y="474" text-anchor="end">SNOBOL128</text>
-<path d="M205.4 463 H240.1 Q244.1 463 244.1 467.0 V473.0 Q244.1 477 240.1 477 H205.4 Z" fill="#257de0"><title>SNOBOL128, ORDER: 3.3×</title></path>
-<text x="249.1" y="474" font-size="11">3.3×</text>
-<text x="82.0" y="494" text-anchor="end">COBOL128</text>
-<path d="M205.4 483 H224.2 Q228.2 483 228.2 487.0 V493.0 Q228.2 497 224.2 497 H205.4 Z" fill="#257de0"><title>COBOL128, ORDER: 2.0×</title></path>
-<text x="233.2" y="494" font-size="11">2.0×</text>
-<text x="392.0" y="392" font-weight="bold">TEXT</text>
-<line x1="511.7" x2="511.7" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="511.7" y="516" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
-<line x1="585.4" x2="585.4" y1="398" y2="502" stroke="#666666"/>
-<text x="585.4" y="516" text-anchor="middle" font-size="11" fill="#666666">1</text>
-<line x1="659.1" x2="659.1" y1="398" y2="502" stroke="#e5e5e5"/>
-<text x="659.1" y="516" text-anchor="middle" font-size="11" fill="#666666">10</text>
-<text x="462.0" y="414" text-anchor="end">FORTH128</text>
-<path d="M585.4 403 H692.7 Q696.7 403 696.7 407.0 V413.0 Q696.7 417 692.7 417 H585.4 Z" fill="#257de0"><title>FORTH128, TEXT: 32×</title></path>
-<text x="701.7" y="414" font-size="11">32×</text>
-<text x="462.0" y="434" text-anchor="end">FORTRAN128</text>
-<path d="M585.4 423 H688.5 Q692.5 423 692.5 427.0 V433.0 Q692.5 437 688.5 437 H585.4 Z" fill="#257de0"><title>FORTRAN128, TEXT: 28×</title></path>
-<text x="697.5" y="434" font-size="11">28×</text>
-<text x="462.0" y="454" text-anchor="end">APL128</text>
-<path d="M585.4 443 H600.8 Q604.8 443 604.8 447.0 V453.0 Q604.8 457 600.8 457 H585.4 Z" fill="#257de0"><title>APL128, TEXT: 1.8×</title></path>
-<text x="609.8" y="454" font-size="11">1.8×</text>
-<text x="462.0" y="474" text-anchor="end">SNOBOL128</text>
-<path d="M585.4 463 H647.4 Q651.4 463 651.4 467.0 V473.0 Q651.4 477 647.4 477 H585.4 Z" fill="#257de0"><title>SNOBOL128, TEXT: 7.9×</title></path>
-<text x="656.4" y="474" font-size="11">7.9×</text>
-<text x="462.0" y="494" text-anchor="end">COBOL128</text>
-<path d="M585.4 483 H608.5 Q612.5 483 612.5 487.0 V493.0 Q612.5 497 608.5 497 H585.4 Z" fill="#257de0"><title>COBOL128, TEXT: 2.3×</title></path>
-<text x="617.5" y="494" font-size="11">2.3×</text>
+<text x="462.0" y="296" text-anchor="end">FORTRAN128</text>
+<path d="M585.4 285 H686.3 Q690.3 285 690.3 289.0 V295.0 Q690.3 299 686.3 299 H585.4 Z" fill="#257de0"><title>FORTRAN128, FILL: 26×</title></path>
+<text x="695.3" y="296" font-size="11">26×</text>
+<text x="462.0" y="316" text-anchor="end">CBASIC128</text>
+<path d="M585.4 305 H675.9 Q679.9 305 679.9 309.0 V315.0 Q679.9 319 675.9 319 H585.4 Z" fill="#257de0"><title>CBASIC128, FILL: 19×</title></path>
+<text x="684.9" y="316" font-size="11">19×</text>
+<text x="462.0" y="336" text-anchor="end">APL128</text>
+<path d="M585.4 325 H615.0 Q619.0 325 619.0 329.0 V335.0 Q619.0 339 615.0 339 H585.4 Z" fill="#257de0"><title>APL128, FILL: 2.9×</title></path>
+<text x="624.0" y="336" font-size="11">2.9×</text>
+<text x="462.0" y="356" text-anchor="end">SNOBOL128</text>
+<text x="590.4" y="356" font-size="11" fill="#666666">not measured</text>
+<text x="462.0" y="376" text-anchor="end">COBOL128</text>
+<path d="M585.4 365 H618.2 Q622.2 365 622.2 369.0 V375.0 Q622.2 379 618.2 379 H585.4 Z" fill="#257de0"><title>COBOL128, FILL: 3.2×</title></path>
+<text x="627.2" y="376" font-size="11">3.2×</text>
+<text x="12.0" y="432" font-weight="bold">ORDER</text>
+<line x1="131.7" x2="131.7" y1="438" y2="562" stroke="#e5e5e5"/>
+<text x="131.7" y="576" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="205.4" x2="205.4" y1="438" y2="562" stroke="#666666"/>
+<text x="205.4" y="576" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="279.1" x2="279.1" y1="438" y2="562" stroke="#e5e5e5"/>
+<text x="279.1" y="576" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="82.0" y="454" text-anchor="end">FORTH128</text>
+<path d="M205.4 443 H323.6 Q327.6 443 327.6 447.0 V453.0 Q327.6 457 323.6 457 H205.4 Z" fill="#257de0"><title>FORTH128, ORDER: 45×</title></path>
+<text x="332.6" y="454" font-size="11">45×</text>
+<text x="82.0" y="474" text-anchor="end">FORTRAN128</text>
+<path d="M205.4 463 H311.3 Q315.3 463 315.3 467.0 V473.0 Q315.3 477 311.3 477 H205.4 Z" fill="#257de0"><title>FORTRAN128, ORDER: 31×</title></path>
+<text x="320.3" y="474" font-size="11">31×</text>
+<text x="82.0" y="494" text-anchor="end">CBASIC128</text>
+<path d="M205.4 483 H292.2 Q296.2 483 296.2 487.0 V493.0 Q296.2 497 292.2 497 H205.4 Z" fill="#257de0"><title>CBASIC128, ORDER: 17×</title></path>
+<text x="301.2" y="494" font-size="11">17×</text>
+<text x="82.0" y="514" text-anchor="end">APL128</text>
+<path d="M205.4 503 H267.1 Q271.1 503 271.1 507.0 V513.0 Q271.1 517 267.1 517 H205.4 Z" fill="#257de0"><title>APL128, ORDER: 7.8×</title></path>
+<text x="276.1" y="514" font-size="11">7.8×</text>
+<text x="82.0" y="534" text-anchor="end">SNOBOL128</text>
+<path d="M205.4 523 H240.1 Q244.1 523 244.1 527.0 V533.0 Q244.1 537 240.1 537 H205.4 Z" fill="#257de0"><title>SNOBOL128, ORDER: 3.3×</title></path>
+<text x="249.1" y="534" font-size="11">3.3×</text>
+<text x="82.0" y="554" text-anchor="end">COBOL128</text>
+<path d="M205.4 543 H224.2 Q228.2 543 228.2 547.0 V553.0 Q228.2 557 224.2 557 H205.4 Z" fill="#257de0"><title>COBOL128, ORDER: 2.0×</title></path>
+<text x="233.2" y="554" font-size="11">2.0×</text>
+<text x="392.0" y="432" font-weight="bold">TEXT</text>
+<line x1="511.7" x2="511.7" y1="438" y2="562" stroke="#e5e5e5"/>
+<text x="511.7" y="576" text-anchor="middle" font-size="11" fill="#666666">0.1</text>
+<line x1="585.4" x2="585.4" y1="438" y2="562" stroke="#666666"/>
+<text x="585.4" y="576" text-anchor="middle" font-size="11" fill="#666666">1</text>
+<line x1="659.1" x2="659.1" y1="438" y2="562" stroke="#e5e5e5"/>
+<text x="659.1" y="576" text-anchor="middle" font-size="11" fill="#666666">10</text>
+<text x="462.0" y="454" text-anchor="end">FORTH128</text>
+<path d="M585.4 443 H692.7 Q696.7 443 696.7 447.0 V453.0 Q696.7 457 692.7 457 H585.4 Z" fill="#257de0"><title>FORTH128, TEXT: 32×</title></path>
+<text x="701.7" y="454" font-size="11">32×</text>
+<text x="462.0" y="474" text-anchor="end">FORTRAN128</text>
+<path d="M585.4 463 H688.5 Q692.5 463 692.5 467.0 V473.0 Q692.5 477 688.5 477 H585.4 Z" fill="#257de0"><title>FORTRAN128, TEXT: 28×</title></path>
+<text x="697.5" y="474" font-size="11">28×</text>
+<text x="462.0" y="494" text-anchor="end">CBASIC128</text>
+<path d="M585.4 483 H643.2 Q647.2 483 647.2 487.0 V493.0 Q647.2 497 643.2 497 H585.4 Z" fill="#257de0"><title>CBASIC128, TEXT: 6.9×</title></path>
+<text x="652.2" y="494" font-size="11">6.9×</text>
+<text x="462.0" y="514" text-anchor="end">APL128</text>
+<path d="M585.4 503 H600.8 Q604.8 503 604.8 507.0 V513.0 Q604.8 517 600.8 517 H585.4 Z" fill="#257de0"><title>APL128, TEXT: 1.8×</title></path>
+<text x="609.8" y="514" font-size="11">1.8×</text>
+<text x="462.0" y="534" text-anchor="end">SNOBOL128</text>
+<path d="M585.4 523 H647.4 Q651.4 523 651.4 527.0 V533.0 Q651.4 537 647.4 537 H585.4 Z" fill="#257de0"><title>SNOBOL128, TEXT: 7.9×</title></path>
+<text x="656.4" y="534" font-size="11">7.9×</text>
+<text x="462.0" y="554" text-anchor="end">COBOL128</text>
+<path d="M585.4 543 H608.5 Q612.5 543 612.5 547.0 V553.0 Q612.5 557 608.5 557 H585.4 Z" fill="#257de0"><title>COBOL128, TEXT: 2.3×</title></path>
+<text x="617.5" y="554" font-size="11">2.3×</text>
 </svg>

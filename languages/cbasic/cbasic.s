@@ -6,7 +6,21 @@
 ; the code, the constants, the variables, the arrays; the table of the lines
 ; (number, address) from BASTOP down. Twice through the source: the first
 ; pass only counts (the lines' addresses, the names), the second writes.
+.ifdef C128                     ; (-DC128: CBASIC128, docs/CBASIC.md)
+        .include "c128.inc"
+.else
         .include "rom.inc"
+.endif
+.macro  BASIN                   ; the BASIC ROM in, out (C128: c128.inc's
+.ifndef C128                    ; ways into it do that)
+        inc R6510
+.endif
+.endmacro
+.macro  BASOUT
+.ifndef C128
+        dec R6510
+.endif
+.endmacro
 
 ; the tokens
 T_END = $80
@@ -67,11 +81,15 @@ T_PI = $FF
 NTEMP   = 12
 NFI     = 32                    ; REM ** FI: names
 NKF     = 10                    ; REM ** KF: 8, the table, the code
+.ifndef C128
 VX      = $44
 WP      = $42                   ; (the compiler's zero page, below)
+.endif
 LNK     = $FD                   ; the source's line
 LNP     = $FB                   ; this line's entry in the table
+.ifndef C128
 PC      = $3B                   ; where the code goes (at the address it runs at)
+.endif
 
 ; ======================================================================
         .segment "RSEG"
@@ -108,6 +126,10 @@ ix_l:   .res NSS
 ix_h:   .res NSS
 tf2:    .res 5
         .popseg
+.ifdef C128
+        .include "gates.inc"
+USRPOK  = USR7
+.endif
         .include "rt.inc"
         .include "rt1.inc"
         .pushseg
@@ -130,7 +152,11 @@ ilt:    .res 1                  ;  one's type + 1, its address,
 ilv:    .res 2
 ile:    .res 2                  ;  the line's end
         .popseg
+.ifdef C128
+BASTOP  = $9D00
+.else
 BASTOP  = $9000                 ; (rt2.inc above it)
+.endif
 TOKB    = $9D00                 ; the line compiled (256 bytes; the tables here
                                 ; are the running program's)
 LINEB   = $9E00                 ; the source's line from the REU (256 bytes)
@@ -211,6 +237,13 @@ hook:   tsx                     ; (the stack as our caller's caller has it)
         sta MEMSIZ
         lda #>BASTOP
         sta MEMSIZ+1
+.ifdef C128
+        ldx #cgend-cgcode-1
+@g:     lda cgcode,x
+        sta CHRGOT,x
+        dex
+        bpl @g
+.endif
         rts
 
 ; back to the editor: IERROR its own again, the BASIC ROM out
@@ -229,13 +262,19 @@ restore:
         sta hooked
         sta running
         sta making
-romoff: lda R6510
+romoff:
+.ifndef C128
+        lda R6510
         and #$FE
         sta R6510
+.endif
         rts
-romon:  lda R6510
+romon:
+.ifndef C128
+        lda R6510
         ora #$01
         sta R6510
+.endif
         rts
 rt_end  = finish
 
@@ -255,9 +294,11 @@ go1:    jsr romon
         jmp (R)
 
 ; PTRGET, called from here: it looks at who calls (the address's low byte)
+.ifndef C128
 ilptr:  jsr PTRGET
         .assert <(* - 1) <> $2A, error, "PTRGET would not make the variable"
         rts
+.endif
 
 ; RETURN: not without a GOSUB
 rt_ret: tsx
@@ -272,7 +313,12 @@ rt_ret: tsx
         jmp (IERROR)
 
 ; an error: the compiled program's has its line looked up
-herr:   cpx #$80
+herr:
+.ifdef C128
+        lda #CR_RAM0            ; (from the ROM: it is in)
+        sta MMU_CR
+.endif
+        cpx #$80
         bcs @old
         lda running
         bne @ours
@@ -352,6 +398,26 @@ c_err:  stx errx                ; the error X in the line CURLIN
         lda errx
         cmp #30
         beq @brk
+.ifdef C128
+        lda #<B7_ERRTXT         ; one text behind the other
+        sta P
+        lda #>B7_ERRTXT
+        sta P+1
+        ldx errx
+@m:     dex
+        beq @m1
+@m2:    jsr rdp
+        bpl @m2
+        bmi @m
+@m1:    lda #'?'
+        jsr CHROUT
+@l2:    jsr rdp
+        pha
+        and #$7F
+        jsr CHROUT
+        pla
+        bpl @l2
+.else
         asl a
         tax
         lda ERRPTRS-2,x
@@ -370,6 +436,7 @@ c_err:  stx errx                ; the error X in the line CURLIN
         inc P+1
 @2:     pla
         bpl @l2
+.endif
         jsr rt_ptxt
         .byte " ERROR", 0
         jmp inline
@@ -400,7 +467,7 @@ c_cant: jsr romon
 ; in BUF only, 88 characters; a listed line may be longer); TXTPTR for
 ; CHRGET. The keywords are the ROM's (RESLST)
 rom_cru:
-        inc R6510
+        BASIN
         ldy #3
         ldx #0
         stx datafl
@@ -500,14 +567,17 @@ rom_cru:
         sta TXTPTR
         lda #>(TOKB-1)
         sta TXTPTR+1
-        dec R6510
+        BASOUT
         rts
 incwp:  inc WP
         bne @1
         inc WP+1
 @1:     rts
 ; the words' first letters and places, for it
-kwinit: inc R6510
+kwinit: BASIN
+.ifdef C128
+        jsr kwcopy
+.endif
         lda #<RESLST
         sta WP
         lda #>RESLST
@@ -529,7 +599,7 @@ kwinit: inc R6510
         inx
         cpx #NKW
         bne @l
-        dec R6510
+        BASOUT
         rts
 datafl: .byte 0
 si:     .byte 0
@@ -537,13 +607,13 @@ sj:     .byte 0
 di:     .byte 0
 tokn:   .byte 0
 
-rom_lin: inc R6510
+rom_lin: BASIN
         jsr LINPRT
-        dec R6510
+        BASOUT
         rts
 ; the compiler's way to BASIC's number reader: the number at TXTPTR to KV
 rom_fin:
-        inc R6510
+        BASIN
         lda #0
         sta BITS
         jsr CHRGOT
@@ -551,7 +621,7 @@ rom_fin:
         ldx #<KV
         ldy #>KV
         jsr MOVMF
-        dec R6510
+        BASOUT
         rts
 
 olderr: .word 0
@@ -565,18 +635,22 @@ code:   .word 0
 codend: .word 0
 vbase:  .word 0
 KV:     .res 5                  ; the constant just read
+.ifndef C128
         .assert * <= $CC00, error, "the runtime runs into xdos64"
+.endif
 
 ; ======================================================================
         .segment "CSEG"
 ; the compiler's zero page (the runtime's, which is not running yet, and
 ; none of what FIN writes)
+.ifndef C128
 OPA     = $3D                   ; the operand's address, not loaded yet
 OPK     = $3F                   ; 0: in the accumulator, 1: a variable at
                                 ; OPA, 2: a constant (KV too)
 PASS    = $40                   ; 0, 1
 TMPN    = $41                   ; temporaries in use
 QP      = $49                   ; where it is written: PC + delta (MAKE)
+.endif
 
 .macro  JSRTO adr               ; write JSR adr
         lda #<(adr)
@@ -918,12 +992,14 @@ line:   lda SRP
         lda #<rt_end
         ldx #>rt_end
         jsr ejmp
+.ifndef C128
         lda ilused              ; what :: needs behind it, if one is there
         beq @ne
         lda #<ILO5
         ldx #>ILO5
         jsr ovget
         jsr LINEB
+.endif
 @ne:    lda nerr
         beq *+5
         jmp errend
@@ -955,6 +1031,9 @@ colon:  ldy #1                  ; :: the rest of the line is BASIC's own
         lda (TXTPTR),y
         cmp #':'
         bne next
+.ifdef C128
+        jmp c_cant              ; (not yet)
+.else
         jsr CHRGET
         lda LINEB               ; (the line's length, with the REU)
         pha
@@ -964,6 +1043,7 @@ colon:  ldy #1                  ; :: the rest of the line is BASIC's own
         jsr LINEB
         pla
         sta LINEB
+.endif
 endln:  ldy #0
         lda (LNK),y
         clc
@@ -3386,7 +3466,9 @@ kfnum:  jsr CHRGET              ; an address's page, X = nkf
         rts
 @bad:   jmp syntax
 
+.ifndef C128
         .include "ilin.inc"
+.endif
 ; ---- its variables and tables (RAM under the ROM) ---------------------
         .segment "CBSS"
 nk:     .res 1

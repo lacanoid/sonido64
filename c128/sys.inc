@@ -130,6 +130,8 @@ PKYBUF  = $1000                 ; (128) the function keys' lengths (10), then
                                 ;  their texts (BASIC 7's KEY)
 MMU_CR  = $FF00                 ; (128) the MMU's configuration: 0 bank 15
 MMU_LCRA = $FF01                ; (128) a write: bank 0, all RAM
+MMU_LCRB = $FF02                ; (128) a write: bank 1, all RAM
+MMU_LCRC = $FF03                ; (128) a write: bank 0, the ROMs in, the I/O out
 
 C64MODE = $FF4D                 ; (128) to C64 mode (GO64; the C64 KERNAL's reset)
 CURBNK  = $0AC0                 ; (128) the function ROM being looked at (0-3)
@@ -139,3 +141,36 @@ SYSTEM_VECTOR = $0A00           ; (128) BASIC 7's warm start (READY), a vector
 SPR7_IMAGE = $0FC0              ; (128) sprite 7's shape in BASIC 7's sprite
                                 ;  area ($0E00-$0FFF; pointer $3F): the
                                 ;  mouse pointer's (sprites 0-6 the programs')
+
+; BASIC 7's ROM ($4000-$BFFF), what CBASIC128 calls (B7_: its own routines have
+; the names themselves). The arithmetic is V2's, on FAC ($63) and ARG ($6A);
+; what takes a number in memory reads bank 1 (FADD, FMULT ...) or the ROM's
+; own side (MOVFM, FCOMP), so the ..T entries are called, ARG filled before
+B7_RESLST = $4417               ; the words, as V2's RESLST; V2's first
+B7_ERRTXT = $484B               ; the error texts, 1 on, each ending with bit 7
+B7_GIVAYF = $793C
+B7_RND    = $8434
+B7_FSUBT  = $8831
+B7_FADDT  = $8848
+B7_LOG    = $89CA
+B7_FMULTT = $8A27
+B7_FDIVT  = $8B4C
+B7_ROUND  = $8C47
+B7_FCOMP  = $8C87
+B7_FLOATC = $8C75               ; FACHO, +1 a number of 16 bits (X $90, C)
+B7_QINT   = $8CC7
+B7_INT    = $8CFB
+B7_FIN    = $8D22               ; the text at B7_TXTPTR, in the bank X
+B7_FOUT   = $8E42
+B7_SQR    = $8FB7
+B7_FPWRT  = $8FC1
+B7_EXP    = $9033
+B7_COS    = $9409
+B7_SIN    = $9410
+B7_TAN    = $9459
+B7_ATN    = $94B3
+B7_INDEX2 = $26                 ; its work pointer
+B7_TXTPTR = $3D
+B7_USRPOK = $1218               ; USR's JMP
+VM3     = $0A2E                 ; (128) the VDC's text screen's page,
+VM4     = $0A2F                 ;  its attributes' page
