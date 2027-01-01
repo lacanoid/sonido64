@@ -1,4 +1,4 @@
-; ---- what BASIC 7's ROM does itself (CBASIC128 only; docs/CBASIC.md, step C)
+; ---- what BASIC 7's ROM does itself (CBASIC128 only; docs/languages/CBASIC.md, step C)
 ; SPRITE A,B+1: our code works out the values, each goes to a slot, a variable
 ; of BASIC's (A to P); the program has JSR rt_rom, a byte (how many slots; +$80:
 ; they come back), its line's number, the line SPRITE A,B in tokens, 0. gates.inc, rt7.inc run it.

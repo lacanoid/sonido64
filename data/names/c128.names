@@ -1,5 +1,5 @@
 # The C128's names, in C128 mode: the source of C128.SYM (tools/names.py;
-# docs/NAMES.md). The lines as in c64.names. Checked against c128/sys.inc;
+# docs/languages/NAMES.md). The lines as in c64.names. Checked against c128/sys.inc;
 # the names it does not have are those of the C128's books.
 
 # ---- zero page

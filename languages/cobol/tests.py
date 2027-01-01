@@ -16,6 +16,15 @@ t('pictures', """
 """, """
     DISPLAY "[" A "][" B "][" C "][" D "][" E "][" F "][" G "]".
     STOP RUN.""", "[00042][  42][-007][01250][  3.14][HI   ][34]")
+t('pictures: Z after the point, 255', """
+01 A PIC ZZZ.ZZ VALUE 12.34.
+01 B PIC X(255) VALUE "B".
+01 N PIC 99 OCCURS 255 VALUE 7.
+01 R PIC 99 VALUE 5.
+""", """
+    DISPLAY "[" A "]" N(255).
+    CALL "RANDOM" USING 0 R. DISPLAY R.
+    STOP RUN.""", "[ 12.34]07\n00")
 t('arithmetic verbs', """
 01 A PIC 999 VALUE 10.
 01 B PIC 999 VALUE 3.
@@ -323,6 +332,11 @@ ERR = [
  ('subscript', "01 T PIC 9 OCCURS 3.\n", "    MOVE 1 TO T(4).\n", "?SUBSCRIPT ERROR IN 70"),
  ('divide by zero', "01 A PIC 9.\n", "    DIVIDE 0 INTO A.\n", "?DIVIDE BY ZERO ERROR IN 70"),
  ('bad picture', "01 A PIC 9X.\n", "    STOP RUN.\n", "?PICTURE ERROR IN 50"),
+ ('text over 255', "01 A PIC X(256).\n", "    STOP RUN.\n", "?PICTURE ERROR IN 50"),
+ ('text over 255, 2', "01 A PIC X(300).\n", "    STOP RUN.\n", "?PICTURE ERROR IN 50"),
+ ('text over 255, 3', "01 A PIC X(200)X(56).\n", "    STOP RUN.\n", "?PICTURE ERROR IN 50"),
+ ('occurs over 255', "01 A PIC 9 OCCURS 300.\n", "    STOP RUN.\n", "?OCCURS SIZE ERROR IN 50"),
+ ('occurs 256', "01 A PIC 9 OCCURS 256.\n", "    STOP RUN.\n", "?OCCURS SIZE ERROR IN 50"),
  ('no procedure division', "01 A PIC 9.\n", None, "?NO PROCEDURE DIVISION"),
 ]
 fails = 0

@@ -1,4 +1,4 @@
-"""RUN64 PROLOG (docs/PROLOG.md) behind the languages' editor (pbuild.py)."""
+"""RUN64 PROLOG (docs/languages/PROLOG.md) behind the languages' editor (pbuild.py)."""
 from terms import *
 from read import *
 from heap import *
@@ -309,9 +309,9 @@ def run():
 
 def line_of() -> word:
     """the line of the rule under way"""
-    # (in the question itself: it has no line)
+    # in a :- line itself: that line; in a question typed: none (LINE is $FFFF)
     if PC >= QBASE and QBASE != 0:
-        return 0xFFFF
+        return LINE
     # no table of lines: of all clauses, the last one that starts before PC
     best: ptr = 0
     i: byte = 0

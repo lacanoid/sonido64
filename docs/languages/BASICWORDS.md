@@ -55,5 +55,5 @@ Our `PLOT` puts a character, not a pixel: the languages have no high-resolution 
 
 - **APL's `TEXT`, COBOL's and APL's mouse and `NOTE`**: in FORTRAN and FORTH only.
 - **Pixels** (`POINT`, `PLOT`, `DRAW`, `CIRCLE`): a high-resolution screen for the languages: 8 KB for the bitmap, so with the REU or on the C128 first.
-- **Your own characters** (Sinclair's UDGs): a copy of the character set in RAM and a word to define one, as our programs do with chars14_mac ([GLYPHS.md](GLYPHS.md#our-own-glyphs)).
+- **Your own characters** (Sinclair's UDGs): a copy of the character set in RAM and a word to define one, as our programs do with chars14_mac ([GLYPHS.md](../GLYPHS.md#our-own-glyphs)).
 - **OVER** (print by exclusive or): cheap with our `PLOT`; FLASH and BRIGHT have no C64 hardware (a raster trick could blink).

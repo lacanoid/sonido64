@@ -554,14 +554,14 @@ The user's words, taken out of the pages they shaped when the docs were made sho
 
 ## LANGUAGES.md
 
-- 2026-12-13, [LANGUAGES.md, Languages](LANGUAGES.md#languages): "start working on c128 versions of languages. no banking, just straight ports of c64 versions"
-- 2026-12-13, [LANGUAGES.md, As shells](LANGUAGES.md#as-shells): "make languages run64 shells"
-- undated, [LANGUAGES.md, Our own extras](LANGUAGES.md#our-own-extras): "languages could perhaps make some use of a subroutine to place character(s) on the screen directly instead of going through print"
-- undated, [LANGUAGES.md, Our own extras](LANGUAGES.md#our-own-extras): "languages should remeber which file they are working on"
-- undated, [LANGUAGES.md, Our own extras](LANGUAGES.md#our-own-extras): "have run/stop restore return to the main REPL"
-- undated, [LANGUAGES.md, Our own extras](LANGUAGES.md#our-own-extras): "this is very handy for editing so you don't have to list all the time"
-- undated, [LANGUAGES.md, Our own extras](LANGUAGES.md#our-own-extras): "commands to languages. many of them"
-- undated, [LANGUAGES.md, Compared with the IBM 1401's](LANGUAGES.md#compared-with-the-ibm-1401s): "how well do our fortran and cobol compare to ibm 1401 ones?"
+- 2026-12-13, [LANGUAGES.md, Languages](languages/LANGUAGES.md#languages): "start working on c128 versions of languages. no banking, just straight ports of c64 versions"
+- 2026-12-13, [LANGUAGES.md, As shells](languages/LANGUAGES.md#as-shells): "make languages run64 shells"
+- undated, [LANGUAGES.md, Our own extras](languages/LANGUAGES.md#our-own-extras): "languages could perhaps make some use of a subroutine to place character(s) on the screen directly instead of going through print"
+- undated, [LANGUAGES.md, Our own extras](languages/LANGUAGES.md#our-own-extras): "languages should remeber which file they are working on"
+- undated, [LANGUAGES.md, Our own extras](languages/LANGUAGES.md#our-own-extras): "have run/stop restore return to the main REPL"
+- undated, [LANGUAGES.md, Our own extras](languages/LANGUAGES.md#our-own-extras): "this is very handy for editing so you don't have to list all the time"
+- undated, [LANGUAGES.md, Our own extras](languages/LANGUAGES.md#our-own-extras): "commands to languages. many of them"
+- undated, [LANGUAGES.md, Compared with the IBM 1401's](languages/LANGUAGES.md#compared-with-the-ibm-1401s): "how well do our fortran and cobol compare to ibm 1401 ones?"
 
 ## languages/README.md
 
@@ -617,12 +617,12 @@ The user's words, taken out of the pages they shaped when the docs were made sho
 
 ## BASICWORDS.md
 
-- 2026-12-20, [BASICWORDS.md, BASIC's screen, key and sound words in our languages](BASICWORDS.md#basics-screen-key-and-sound-words-in-our-languages): "functions from basic in other languages: not strictly from cbm basic, but a way to read a character from a screen. sinclair basic has several interesting such functions and commands. maybe prepare a list of these common functions and commans and how you do this in different languages that we support."
+- 2026-12-20, [BASICWORDS.md, BASIC's screen, key and sound words in our languages](languages/BASICWORDS.md#basics-screen-key-and-sound-words-in-our-languages): "functions from basic in other languages: not strictly from cbm basic, but a way to read a character from a screen. sinclair basic has several interesting such functions and commands. maybe prepare a list of these common functions and commans and how you do this in different languages that we support."
 
 ## SNOBOL.md
 
-- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](SNOBOL.md): "SNOBOL with regex might be interesting as well"
-- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](SNOBOL.md): "Yes, draft SNOBOL"
+- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](languages/SNOBOL.md): "SNOBOL with regex might be interesting as well"
+- 2026-12-19, [SNOBOL.md, SNOBOL: a language for text, with patterns](languages/SNOBOL.md): "Yes, draft SNOBOL"
 
 ## C128.md
 

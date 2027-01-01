@@ -1,5 +1,5 @@
 ; ===================================================================
-; MASM64, step 2: the table of names (common/names.inc, docs/NAMES.md),
+; MASM64, step 2: the table of names (common/names.inc, docs/languages/NAMES.md),
 ; local names, .INCLUDE, MAKE, SYM. mbuild.py joins it to masm.asm
 ; ===================================================================
 
@@ -735,7 +735,7 @@ pclose: JSR rt_fend
 
 ; ---------------- SYM ----------------
 ; SYM the source's names by their values; SYM NAME one (the table's too);
-; SYM * the table; SYM "FILE" the names as a table (docs/NAMES.md)
+; SYM * the table; SYM "FILE" the names as a table (docs/languages/NAMES.md)
 c_sym:  LDA TOK
         BEQ @list
         CMP #'*'

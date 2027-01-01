@@ -256,6 +256,10 @@ END""", " 8 9 0 2\n 1 27 32 45 26\n 81 1 160 7")
 
 ERRS = [
  ('syntax', "X = (1+\nEND", "?SYNTAX ERROR IN 10"),
+ ('implicit none', "IMPLICIT NONE\nINTEGER K\nK = 1\nKK = 2\nEND", "?NOT DECLARED ERROR IN 40"),
+ ('implicit none, read', "REAL X\nIMPLICIT NONE\nX = Y\nEND", "?NOT DECLARED ERROR IN 30"),
+ ('implicit none: a routine of its own', "IMPLICIT NONE\nINTEGER I, A(3)\nDO I = 1, 3\nA(I) = I\nEND DO\nPRINT *, A(2), F(3)\nEND\nFUNCTION F(N)\nK = N + 1\nF = K\nEND", " 2 4"),
+ ('a function in itself', "PRINT *, F(3)\nEND\nFUNCTION F(N)\nF = N * F(N - 1)\nEND", "?NO RECURSION ERROR IN 40"),
  ('undef label', "GOTO 99\nEND", "?UNDEF'D STATEMENT ERROR IN 20"),
  ('block', "DO I=1,3\nEND", "?BLOCK ERROR IN 20"),
  ('undefined sub', "CALL NOPE(1)\nEND", "?UNDEFINED NOPE"),

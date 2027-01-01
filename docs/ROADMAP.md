@@ -11,7 +11,7 @@ What is being worked on and what comes next. Open questions: [UNSETTLED.md](UNSE
 **0.87, in work** (the user, 2026-12-31). Its three subjects:
 
 - **The sound engine made anew**: one engine for the sound programs, instead of the several below. Another agent (KINO64's) is working on it; its result decides [PROPOSALS.md, 10](PROPOSALS.md#10-sound), and with it the tracker.
-- **The editor**: one for BASIC and the languages ([EDITORS.md](EDITORS.md)). Built: C= + HOME in CEDIT and the languages, the languages' editor in a file of its own. To decide: [PROPOSALS.md, 1](PROPOSALS.md#1-the-editor-shared-as-source-not-resident).
+- **The editor**: one for BASIC and the languages ([EDITORS.md](languages/EDITORS.md)). Built: HOME back to the input in CEDIT and the languages, the languages' editor in a file of its own. To decide: [PROPOSALS.md, 1](PROPOSALS.md#1-the-editor-shared-as-source-not-resident).
 - **Short names everywhere** ([PLACES.md](PLACES.md)): DELETE, RENAME, MAKEDIR and txed64 built; left: the chooser, Bench.
 
 The rest: from [PROPOSALS.md](PROPOSALS.md).
@@ -54,7 +54,7 @@ Built programs, with what comes next (versions as of release 0.86):
 | **DISK UTILITY** | partly, 0.05 ([DISKUTIL.md](DISKUTIL.md#built-diskutil-002)): the directory window, UNDO, VALIDATE, PROFILE, BOOTBLOCK | DISK COPY; the partitions and MOUNT, and the RAM disk, with the file API |
 | **SCREEN**, the console driver | done, 0.08 ([CONSOLE.md](CONSOLE.md)) | Bench on it; plain SCREEN as MOUSE; FBLINE in the other programs; bitmap with FULL |
 | **PIP**, **DUP** | done, 0.10, 0.08 ([PIP.md](PIP.md), [DUP.md](DUP.md)) | PIP: REL files, real directories' paths, CP/M's and RT-11's devices ([PIP.md](PIP.md#beside-cpm-and-rt-11)); DUP: EDIT, the disk copy, Bench's MOVE into a fake folder (by DUP, run as Bench runs PREFS) |
-| the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE, CBASIC, SNOBOL, PROLOG, MASM64 | done ([LANGUAGES.md](LANGUAGES.md)); ALJABR64 0.05 (steps 1-3, the worksheet and `integrate` of step 4), PROLOG 0.02 (step 1) | PROLOG: steps 2 to 4 ([PROLOG.md](PROLOG.md)); XBASE: INDEX ([XBASE.md](XBASE.md#as-built-001)); ALJABR64: 2D (step 4), plots and the C128 (step 5) ([ALJABR64.md](ALJABR64.md)); FORTH ([FORTH.md](FORTH.md)) |
+| the languages: FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE, CBASIC, SNOBOL, PROLOG, MASM64 | done ([LANGUAGES.md](languages/LANGUAGES.md)); ALJABR64 0.05 (steps 1-3, the worksheet and `integrate` of step 4), PROLOG 0.02 (step 1) | PROLOG: steps 2 to 4 ([PROLOG.md](languages/PROLOG.md)); XBASE: INDEX ([XBASE.md](languages/XBASE.md#as-built-001)); ALJABR64: 2D (step 4), plots and the C128 (step 5) ([ALJABR64.md](languages/ALJABR64.md)); FORTH ([FORTH.md](languages/FORTH.md)) |
 | **LESSONS**, music theory as a game, in the shell CARDS (`.CRD`) | step 1 built, CARDS 0.03 ([CARDS.md](CARDS.md)): the shell, PIANO, STAFF, practice cards, the phrase player, points, stars and `CARDS.SAV`, the lessons page; all 40 lessons, the course complete ([CURRICULUM.md](CURRICULUM.md)) | step 2: the bitmap band, pictures; step 3: several players ([LESSONS.md](LESSONS.md#in-order)) |
 | **INSTALLER**, run64 in a folder of a big drive | Easy install and the update by differences built, 0.03, and home ([INSTALL.md](INSTALL.md#home-as-built-084)) | Custom install |
 | INFO, KEYCAPS, the demos, GETINFO, CEDIT, PALETTE, NETUTIL, ASSIGN, CLIP, TASKS | done ([README.md](README.md)) | |
@@ -64,16 +64,16 @@ Designed, partly built or ideas:
 | Program | Status | Next |
 | --- | --- | --- |
 | **a MIDI editor** | idea (2026-12-11): an editor and sequencer for MIDI files, the next big sound app, on MIDIPLAY's reader and player | a basic version without an REU; with one, the song in the REU ([NEEDS.md](NEEDS.md#not-yet-met-but-kling-will-need)) |
-| **MULANG**, music as text | step 1 built (`tools/mulang.py`, `.MU` to `.MID`; [MULANG.md](MULANG.md)); [MML.md](MML.md)'s sounds and player, its grammar for `PLAY` strings only | step 2: MIDIPLAY opens `.MU` |
-| **SNOBOL** | steps 1 to 4 built, SNOBOL128 too ([SNOBOL.md](SNOBOL.md)) | |
-| **MASM64**, an assembler and monitor: Turbo Assembler's flavour with ca65's simple forms | steps 1 and 2 built, 0.01 ([ASSEMBLER.md](ASSEMBLER.md)) | step 3: the source in the REU |
-| **FORTRAN: `REAL`, `COMPLEX`, the math functions** (the user: "so that it is not so feeble anymore") | built: `REAL`, `COMPLEX` and the functions, on the C64 ([FORTRAN.md](FORTRAN.md)) | `FORMAT` built (0.27); left: an FFT with COMPLEX, FORTRAN128's `REAL` |
-| **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one, CLI's `/M`, `RUN "NAME"` and `::` built; `CBASIC128` for V2's language and BASIC 7's control; next: BASIC 7's graphics, sprites, sound |
+| **MULANG**, music as text | step 1 built (`tools/mulang.py`, `.MU` to `.MID`; [MULANG.md](languages/MULANG.md)); [MML.md](MML.md)'s sounds and player, its grammar for `PLAY` strings only | step 2: MIDIPLAY opens `.MU` |
+| **SNOBOL** | steps 1 to 4 built, SNOBOL128 too ([SNOBOL.md](languages/SNOBOL.md)) | |
+| **MASM64**, an assembler and monitor: Turbo Assembler's flavour with ca65's simple forms | steps 1 and 2 built, 0.01 ([ASSEMBLER.md](languages/ASSEMBLER.md)) | step 3: the source in the REU |
+| **FORTRAN: `REAL`, `COMPLEX`, the math functions** (the user: "so that it is not so feeble anymore") | built: `REAL`, `COMPLEX` and the functions, on the C64 ([FORTRAN.md](languages/FORTRAN.md)) | `FORMAT` built (0.27); left: an FFT with COMPLEX, FORTRAN128's `REAL` |
+| **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](languages/CBASIC.md#steps)) | `LOAD` of the next one, CLI's `/M`, `RUN "NAME"` and `::` built; `CBASIC128` for V2's language and BASIC 7's control; next: BASIC 7's graphics, sprites, sound |
 | **The languages and the REU** | optional, never required (a plain C64 stays): with one, more room, as CBASIC's `RUN` | FORTRAN and COBOL the same way; big arrays there |
 | **Assigns: one that names another; one name, several places** (the user's ideas) | built ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)) | several places in `f_open` too |
-| **APL and COBOL faster** | built: COBOL 0.26, APL 0.24 ([Benchmarks](LANGUAGES.md#benchmarks)) | |
+| **APL and COBOL faster** | built: COBOL 0.26, APL 0.24 ([Benchmarks](languages/LANGUAGES.md#benchmarks)) | |
 | **COBOL's big numbers**, packed decimal up to 36 digits; small ones stay binary (the user's idea) | built, COBOL 0.26 ([languages/cobol/README.md](../languages/cobol/README.md#big-numbers-026)) | |
-| **One editor for BASIC, the languages, txed64** | designed ([EDITORS.md](EDITORS.md)); step 1 built: the pages shared, CEDIT's parts swapped in | step 2: CEDIT's hooks and its table of commands |
+| **One editor for BASIC, the languages, txed64** | designed ([EDITORS.md](languages/EDITORS.md)); step 1 built: the pages shared, CEDIT's parts swapped in | step 2: CEDIT's hooks and its table of commands |
 | **ORGEL**, the C64 as a live instrument | steps 1 to 4 built, ORGEL 0.03, fourteen examples ([ORGEL.md](ORGEL.md)): PIANO, ORGAN, BASSES, JANKO, HARMONY, every SID, setups, the arpeggiator, the chord named, the sequencer, a drum machine | delayed (the user, 2026-12-25): step 5, pitch bend and modulation; out as MML and `.MID` |
 | **PATCH64**, the ROMs in RAM, patched | 0.03 ([PATCH64.md](PATCH64.md)): `.PATCH` files, genpatch, plain patched BASIC | step 3: NOTAPE, NORS232, KEYS, STAY |
 | the C128 (VDC, 80 columns) | ideas ([C128.md](C128.md)) | |
@@ -121,7 +121,7 @@ Built: finding it (`common/detect.inc`), the EBR, partitions, named blocks, Mini
 | **Installed as images**: one folder with the .d81 files, assigns choosing what is used; an upgrade is new images | designed, its first step built | [INSTALL.md](INSTALL.md#one-folder-with-images-in-it) |
 | **Accessories**: small programs in a movable window over the program that called them | **designed** | [ACCESSORIES.md](ACCESSORIES.md) |
 | **Suspending a program to the REU** (CTRL + RESTORE, TASKS) | **partly**: steps 1-2 and part of 3 in xdos64 0.28, TASKS 0.02 | [SUSPEND.md](SUSPEND.md#in-order) |
-| **Bigger programs for the languages**: the source in the REU while RUN and MAKE run; the editor and compiler out while a program runs; the source kept far always; big data in the REU; one map shared with the cache, the clipboard, DU.UNDO and suspend | step 1 done in COBOL 0.22 (0.83); FORTRAN's needs its layout changed; step 3 designed, the user decides ([cobol/README.md](../languages/cobol/README.md#keeping-the-source-far-always-step-3-a-design-the-user-decides)) | [LANGUAGES.md](LANGUAGES.md) |
+| **Bigger programs for the languages**: the source in the REU while RUN and MAKE run; the editor and compiler out while a program runs; the source kept far always; big data in the REU; one map shared with the cache, the clipboard, DU.UNDO and suspend | step 1 done in COBOL 0.22 (0.83); FORTRAN's needs its layout changed; step 3 designed, the user decides ([cobol/README.md](../languages/cobol/README.md#keeping-the-source-far-always-step-3-a-design-the-user-decides)) | [LANGUAGES.md](languages/LANGUAGES.md) |
 | The RAM disk, the REU's partitions in DISK UTILITY | designed | [DISKUTIL.md](DISKUTIL.md), [XDOS.md](XDOS.md) |
 
 ## Shells, commands and files

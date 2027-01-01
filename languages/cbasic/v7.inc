@@ -1,4 +1,4 @@
-; ---- BASIC 7's words in the compiler (CBASIC128 only; docs/CBASIC.md) ------
+; ---- BASIC 7's words in the compiler (CBASIC128 only; docs/languages/CBASIC.md) ------
 ; DO, BEGIN and ELSE jump to numbered labels: the first pass meets them in
 ; the same order as the second and notes where each is (LABL, LABH).
 T_ELSE  = $D5

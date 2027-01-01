@@ -81,7 +81,7 @@ check('LOAD of 60 lines: LOADING... 60 LINES', re.search(r'LOADING\.\.\.[^\n]* 6
 # --- LOAD keeps a dotted name; long lines cut and told
 d = Disk({b'A.TXT': ('S', b'X = 1\r' + b'PRINT *, ' + b'1+' * 50 + b'1\rEND\r')})
 t, c, pat = run(['LOAD "A.TXT"', 'LIST 10-10', 'BYE'], disk=d)
-check('LOAD "A.TXT": a name with a dot as typed; a long line cut, and said', '1 LINES CUT TO 80' in t, t[-300:])
+check('LOAD "A.TXT": a name with a dot as typed; a long line cut, and said', '1 LINE CUT TO 80' in t, t[-300:])
 # --- MAKE: a stand-alone program that fits in too
 d = Disk({})
 src = ['10 PROGRAM TXT', '20 PRINT *, "TEXT STAYS"', '30 END', 'MAKE "TXTPRG"',
@@ -172,12 +172,14 @@ if ROM:
     check('$C000 POKEd over: REAL says so', '?FORTRAN OVERWRITTEN: LOAD IT AGAIN ERROR' in t, t[-300:])
     n = 0
     data = open('fortran.r64', 'rb').read()
-    for a in (0x700, 0x880):                  # (COMPLEX's two parts under the I/O; at each KERNAL call)
-        c = C64(['10 COMPLEX Z', '20 Z = (1,2)', '30 PRINT *, Z*Z', '40 END', 'RUN', 'BYE'], rom=ROM)
+    zz = ['10 COMPLEX Z', '20 Z = (1,2)', '30 PRINT *, Z*Z', '40 END', 'RUN', 'BYE']
+    for a, prg in ((0x300, zz), (0x700, zz), (0xB00, ['10 PARAMETER (N = 3)', '20 END', 'RUN', 'BYE'])):
+        # (COMPLEX's two parts under the I/O, and COMMON's; at each KERNAL call)
+        c = C64(prg, rom=ROM)
         c.load_prg(data)
         c.trap = lambda pc, c=c, a=a, f=c.trap: (c.mem.under.__setitem__(a, 0xEE), f(pc))[1]
         n += '?FORTRAN OVERWRITTEN: LOAD IT AGAIN ERROR' in c.run(sys_address(data))
-    check('$D000 written over: COMPLEX says so', n == 2, n)
+    check('$D000 written over: COMPLEX, PARAMETER say so', n == 3, n)
     t, c, pat = run(['10 COMPLEX Z', '20 DATA Z /(1,2)/', '30 READ *, N', '40 PRINT *, Z**N, F(Z), CSQRT((-4,0))', '50 END',
                      '60 COMPLEX FUNCTION F(A)', '70 COMPLEX A', '80 F = A / (0,1)', '90 END', 'MAKE "Z"', 'RUN', '2', 'BYE'], disk=(d := Disk({})), rom=ROM)
     check('COMPLEX: runs, all given back at BYE', ' (-3,4) (2,-1) (0,2)' in t and not untouched(c, pat), (t[-300:], untouched(c, pat)[:8]))

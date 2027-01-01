@@ -1,4 +1,4 @@
-; CBASIC's runtime, a trial (docs/CBASIC.md, Numbers): is it fast enough?
+; CBASIC's runtime, a trial (docs/languages/CBASIC.md, Numbers): is it fast enough?
 ; A number is 5 bytes. Byte 0 = 0: bytes 1-2 are a signed 16-bit integer
 ; (low, high); else BASIC's own floating point. The accumulator: AT = 0, the
 ; integer in AL/AH; else the number is in BASIC's FAC.

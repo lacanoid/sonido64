@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """langbench.py [c128] [LANGUAGE[:test,test] ...]: the languages' benchmarks (languages/benchmarks/,
 clay/benchmarks/), run in VICE, a PAL C64 (c128: a C128
-in its own mode, 40 columns); prints docs/LANGUAGES.md's table.
+in its own mode, 40 columns); prints docs/languages/LANGUAGES.md's table.
 
 At most 5 emulators at once, each with its own disk (docs/VICE.md). BASIC V2
 alone needs about 3 minutes; all of it 5. FILL of APL is slow to load."""

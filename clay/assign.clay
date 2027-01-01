@@ -1,5 +1,5 @@
 """assign: the assigns from the shell, ASSIGN 0.03 (cmds/assign.s, where what
-it does is told) written again in CLAY64, for the trial (docs/CLAY64.md)."""
+it does is told) written again in CLAY64, for the trial (docs/languages/CLAY64.md)."""
 
 zeropage = [0x22, 0x23, 0x24, 0x25, 0xFB, 0xFC, 0xFD, 0xFE, 0x02]
 

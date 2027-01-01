@@ -19,7 +19,7 @@ list name, city for city = "Kranj"
 ? 2+2
 ```
 
-CRSR up to a line and RETURN gives it again. F1 DO, F2 DIR, F3 LIST, F4 DIR *, F5 USE, F6 EDIT, F7 HELP, F8 CLOSE. RUN/STOP stops a list or a program; RUN/STOP + RESTORE brings the dot back. C= + HOME puts the cursor back where you were typing.
+CRSR up to a line and RETURN gives it again. F1 DO, F2 DIR, F3 LIST, F4 DIR *, F5 USE, F6 EDIT, F7 HELP, F8 CLOSE. RUN/STOP stops a list or a program; RUN/STOP + RESTORE ends XBASE (it asks when a table is not saved). HOME puts the cursor back where you were typing, C= + HOME at the top left.
 
 ## A table of your own
 
@@ -42,22 +42,22 @@ Four letters are enough: `disp`, `repl`.
 
 - USE NAME, USE, CLOSE: opens a table; writes and closes it
 - LIST, DISPLAY: every record; the current one
-- LIST NAME, AGE*2 FOR AGE > 10: some columns, some records
-- LIST OFF, LIST STRUCTURE, LIST MEMORY: without the numbers; the fields; the variables
-- GO 5, GO TOP, GO BOTTOM, SKIP, SKIP -1: moves to a record
+- LIST NAME, AGE*2 FOR AGE > 10: some columns, some records; which records come first: LIST NEXT 5 NAME
+- LIST OFF, LIST STRUCTURE, LIST MEMORY: without the numbers; the fields; the variables (DISPLAY too)
+- GO 5 (or GOTO), GO TOP, GO BOTTOM, SKIP, SKIP -1: moves to a record
 - LOCATE FOR CITY = "Kranj", CONTINUE: finds one; the next one
 - APPEND, APPEND BLANK, EDIT, EDIT 5: a new record; changes one in a form
 - BROWSE: the table on the whole screen, changed in place
 - REPLACE AGE WITH AGE+1, CITY WITH "Bled": changes the current record
 - DELETE, RECALL, PACK, ZAP: marks it (*), unmarks it; the marked gone; all gone
 - COUNT, SUM AGE, AVERAGE AGE: over all records; TO X keeps it
-- X = 5, STORE 5 TO X, Y, RELEASE X: variables
-- ? X, Y and ?? X: prints; on the same line
-- DIR, DIR *, DRIVE 9: the tables; every file; another drive
+- X = 5, STORE 5 TO X, Y, RELEASE X, RELEASE ALL: variables
+- ? X, Y and ?? X: prints; ?? leaves the line open for the next
+- DIR, DIR *, DRIVE 9 (or SET DEFAULT TO 9): the tables; every file; another drive
 - SET DATE TO "2026-12-26": what DATE() says
 - SET COLOR TO 1,6, SET TALK ON: ink and paper; programs report too
 - @ 5,10 SAY X, @ 5,10 GET X, READ: a form (below)
-- CLEAR, HELP, QUIT
+- CLEAR, HELP, QUIT (or EXIT, BYE)
 
 Which records: ALL, NEXT 5, RECORD 3, REST, FOR a condition, WHILE a condition. REPLACE, DELETE and RECALL without one do the current record only; LIST, COUNT, SUM and AVERAGE do all.
 
@@ -118,4 +118,4 @@ FRIENDS.XB64, an address book with a menu, on FRIENDS.DBF; ADDRESS.XB64, the sam
 
 ## Not in this version
 
-INDEX and SEEK, SORT, two tables at once, parameters, macros (&), memo fields, tables bigger than the memory (about 18200 bytes, 32 fields).
+INDEX and SEEK, SORT, two tables at once, parameters, macros (&), memo fields, tables bigger than the memory (about 18500 bytes, 32 fields).

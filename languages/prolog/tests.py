@@ -249,6 +249,14 @@ def t_directives():
     r = split(c, ['run', 'q(X).'])
     check('run', r[0].startswith('hello\n1\nNO: IN 40\nnew\nyes.') or r[0].lower().startswith('hello\n1\nno: in 40\nnew\nyes.'), r[0])
     check('then', r[1] == 'X = new.', r[1])
+    c = run(['10 p(1).', '20 :- X is a + 1.', 'run', 'bye'])
+    check('an error in a :- line: its line', '?NOT A NUMBER IN 20\n' in c.text, c.text[-200:])
+    c = run(['10 p(1).', '30 q(X) :- Y is X + a.', '40 :- q(1).', 'run', 'bye'])
+    check('in a rule a :- line calls: the rule\'s', '?NOT A NUMBER IN 30\n' in c.text, c.text[-200:])
+    c = run(['10 p(1).', '20 :- p(1).', 'run', 'X is b + 1.', 'bye'])
+    check('then at the prompt: no line', '?NOT A NUMBER\n' in c.text, c.text[-200:])
+    c = run(['X = f(' + ','.join('1' * 32) + ').', 'bye'])
+    check('32 parts', 'TERM TOO BIG' in c.text.upper(), c.text[-200:])
 
 
 def t_examples():

@@ -2,7 +2,7 @@
 
 How the sounds are made, for synth people (the SID, the frame, an instrument as a patch, recipes, voices): [SYNTHESIS.md](SYNTHESIS.md).
 
-The sound apps: **KLING** makes sound effects ([SPEC.md](SPEC.md)), **KLANG** makes instruments ([KLANG.md](KLANG.md)), **MIDIPLAY** plays MIDI files with them ([MIDI.md](MIDI.md)). **ORGEL** is the C64 as a live instrument ([ORGEL.md](ORGEL.md)), **HARMONIX** a synthesizer of harmonics on its keyboards ([HARMONIX.md](HARMONIX.md)), **DRUM** a drum machine ([DRUM.md](DRUM.md)), **CARDS** plays the lessons, music theory as a game ([LESSONS.md](LESSONS.md)). Music as text: MULANG, built on the PC ([MULANG.md](MULANG.md)), its sounds and player designed ([MML.md](MML.md)). They share a sound layer (below) and the system's app layer ([APPS.md](APPS.md), [NEEDS.md](NEEDS.md)).
+The sound apps: **KLING** makes sound effects ([SPEC.md](SPEC.md)), **KLANG** makes instruments ([KLANG.md](KLANG.md)), **MIDIPLAY** plays MIDI files with them ([MIDI.md](MIDI.md)). **ORGEL** is the C64 as a live instrument ([ORGEL.md](ORGEL.md)), **HARMONIX** a synthesizer of harmonics on its keyboards ([HARMONIX.md](HARMONIX.md)), **DRUM** a drum machine ([DRUM.md](DRUM.md)), **CARDS** plays the lessons, music theory as a game ([LESSONS.md](LESSONS.md)). Music as text: MULANG, built on the PC ([MULANG.md](languages/MULANG.md)), its sounds and player designed ([MML.md](MML.md)). They share a sound layer (below) and the system's app layer ([APPS.md](APPS.md), [NEEDS.md](NEEDS.md)).
 
 ## The family
 

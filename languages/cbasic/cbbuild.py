@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 CBASIC into CBASIC.R64 (docs/CBASIC.md): the program head
+"""Assemble RUN64 CBASIC into CBASIC.R64 (docs/languages/CBASIC.md): the program head
 (../build.py's), the runtime's parts the editor needs (../rt.asm), the
 languages' editor (../editor.asm: the prompt, the numbered lines, LIST and its
 scrolling, the files, the shell), fe.asm (what differs), and behind them the
@@ -16,7 +16,7 @@ import parts
 
 VERSION = '0.04'
 RUNB = 0x2900           # (C128) the core's runtime: behind rt.asm, a page's start
-UP = 0x2400             # a program that draws is that much higher, at $4001 (docs/CBASIC.md, The bitmap);
+UP = 0x2400             # a program that draws is that much higher, at $4001 (docs/languages/CBASIC.md, The bitmap);
 DOWN = 0x1600           # its gates (gates.inc) that much lower: below the ROM
 RTAB = 0x9A00           # in bank 1: which of the head's bytes change for it
 KTMP = 0x7000           # boot: 8 KB behind our file, below the runtime (fe.asm, kpback)
@@ -256,6 +256,7 @@ KEPT = dict(KPSUM=2, KPID=3, KPUP=1, KPDEV=1, KPHOW=1, CURLEN=1, CURDEV=1, CURNM
 
 def variables(c, used):
     """comp.asm's variables (its last part) that the code names"""
+    used = re.sub(r'\.ifdef INCL\n.*?\.endif\n', '', used, flags=re.S)        # (FORTRAN's)
     out = []
     for m in re.finditer(r'^(\w+):\s+\.res (\d+)', c[c.index('; ---------------- not in the file'):], re.M):
         if m[1] not in KEPT and re.search(r'\b%s\b' % m[1], used):
@@ -471,7 +472,7 @@ HELP7 = '"OF BASIC 7: DO LOOP EXIT, ELSE, BEGIN",13,"BEND, GETKEY, HEX$ DEC INST
 
 
 def build128():
-    """CBASIC128 (docs/CBASIC.md, The C128): BASIC V2's language on a C128"""
+    """CBASIC128 (docs/languages/CBASIC.md, The C128): BASIC V2's language on a C128"""
     fbuild.setup(True)
     a, c, b, d, e = core(True)
     size = len(c)

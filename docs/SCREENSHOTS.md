@@ -83,24 +83,24 @@ Every program of run64 on its screen, taken in VICE (`make screenshots`, `tools/
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/fortran.png"><img src="img/programs/fortran.png" alt="FORTRAN: compiled, with REAL and COMPLEX" width="400"></a><br><b><a href="FORTRAN.md">FORTRAN</a></b>: compiled, with REAL and COMPLEX</td>
+<td width="50%" valign="top"><a href="img/programs/fortran.png"><img src="img/programs/fortran.png" alt="FORTRAN: compiled, with REAL and COMPLEX" width="400"></a><br><b><a href="languages/FORTRAN.md">FORTRAN</a></b>: compiled, with REAL and COMPLEX</td>
 <td width="50%" valign="top"><a href="img/programs/cobol.png"><img src="img/programs/cobol.png" alt="COBOL: compiled, with files and pictures" width="400"></a><br><b><a href="../languages/cobol/README.md">COBOL</a></b>: compiled, with files and pictures</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/xbase.png"><img src="img/programs/xbase.png" alt="XBASE: tables, as in dBASE" width="400"></a><br><b><a href="XBASE.md">XBASE</a></b>: tables, as in dBASE</td>
-<td width="50%" valign="top"><a href="img/programs/cbasic.png"><img src="img/programs/cbasic.png" alt="CBASIC: BASIC V2, compiled" width="400"></a><br><b><a href="CBASIC.md">CBASIC</a></b>: BASIC V2, compiled</td>
+<td width="50%" valign="top"><a href="img/programs/xbase.png"><img src="img/programs/xbase.png" alt="XBASE: tables, as in dBASE" width="400"></a><br><b><a href="languages/XBASE.md">XBASE</a></b>: tables, as in dBASE</td>
+<td width="50%" valign="top"><a href="img/programs/cbasic.png"><img src="img/programs/cbasic.png" alt="CBASIC: BASIC V2, compiled" width="400"></a><br><b><a href="languages/CBASIC.md">CBASIC</a></b>: BASIC V2, compiled</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="img/programs/apl.png"><img src="img/programs/apl.png" alt="APL: with its own characters" width="400"></a><br><b><a href="../languages/apl/README.md">APL</a></b>: with its own characters</td>
-<td width="50%" valign="top"><a href="img/programs/aljabr.png"><img src="img/programs/aljabr.png" alt="ALJABR64: algebra: solves, derives, factors" width="400"></a><br><b><a href="ALJABR64.md">ALJABR64</a></b>: algebra: solves, derives, factors</td>
+<td width="50%" valign="top"><a href="img/programs/aljabr.png"><img src="img/programs/aljabr.png" alt="ALJABR64: algebra: solves, derives, factors" width="400"></a><br><b><a href="languages/ALJABR64.md">ALJABR64</a></b>: algebra: solves, derives, factors</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/forth.png"><img src="img/programs/forth.png" alt="FORTH: interactive, and compiled to machine code" width="400"></a><br><b><a href="FORTH.md">FORTH</a></b>: interactive, and compiled to machine code</td>
-<td width="50%" valign="top"><a href="img/programs/masm64.png"><img src="img/programs/masm64.png" alt="MASM64: an assembler that knows every name" width="400"></a><br><b><a href="ASSEMBLER.md">MASM64</a></b>: an assembler that knows every name</td>
+<td width="50%" valign="top"><a href="img/programs/forth.png"><img src="img/programs/forth.png" alt="FORTH: interactive, and compiled to machine code" width="400"></a><br><b><a href="languages/FORTH.md">FORTH</a></b>: interactive, and compiled to machine code</td>
+<td width="50%" valign="top"><a href="img/programs/masm64.png"><img src="img/programs/masm64.png" alt="MASM64: an assembler that knows every name" width="400"></a><br><b><a href="languages/ASSEMBLER.md">MASM64</a></b>: an assembler that knows every name</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/snobol.png"><img src="img/programs/snobol.png" alt="SNOBOL: patterns in text" width="400"></a><br><b><a href="SNOBOL.md">SNOBOL</a></b>: patterns in text</td>
-<td width="50%" valign="top"><a href="img/programs/prolog.png"><img src="img/programs/prolog.png" alt="PROLOG: facts, rules and questions" width="400"></a><br><b><a href="PROLOG.md">PROLOG</a></b>: facts, rules and questions</td>
+<td width="50%" valign="top"><a href="img/programs/snobol.png"><img src="img/programs/snobol.png" alt="SNOBOL: patterns in text" width="400"></a><br><b><a href="languages/SNOBOL.md">SNOBOL</a></b>: patterns in text</td>
+<td width="50%" valign="top"><a href="img/programs/prolog.png"><img src="img/programs/prolog.png" alt="PROLOG: facts, rules and questions" width="400"></a><br><b><a href="languages/PROLOG.md">PROLOG</a></b>: facts, rules and questions</td>
 </tr>
 </table>
 
@@ -108,12 +108,12 @@ Every program of run64 on its screen, taken in VICE (`make screenshots`, `tools/
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/mandel.png"><img src="img/programs/mandel.png" alt="MANDEL: in FORTRAN" width="400"></a><br><b><a href="FORTRAN.md">MANDEL</a></b>: in FORTRAN</td>
-<td width="50%" valign="top"><a href="img/programs/breakout.png"><img src="img/programs/breakout.png" alt="BREAKOUT: in FORTRAN" width="400"></a><br><b><a href="FORTRAN.md">BREAKOUT</a></b>: in FORTRAN</td>
+<td width="50%" valign="top"><a href="img/programs/mandel.png"><img src="img/programs/mandel.png" alt="MANDEL: in FORTRAN" width="400"></a><br><b><a href="languages/FORTRAN.md">MANDEL</a></b>: in FORTRAN</td>
+<td width="50%" valign="top"><a href="img/programs/breakout.png"><img src="img/programs/breakout.png" alt="BREAKOUT: in FORTRAN" width="400"></a><br><b><a href="languages/FORTRAN.md">BREAKOUT</a></b>: in FORTRAN</td>
 </tr>
 <tr>
-<td width="50%" valign="top"><a href="img/programs/lander.png"><img src="img/programs/lander.png" alt="LANDER: in FORTH" width="400"></a><br><b><a href="FORTH.md">LANDER</a></b>: in FORTH</td>
-<td width="50%" valign="top"><a href="img/programs/logo.png"><img src="img/programs/logo.png" alt="LOGO: in FORTH, after Commodore's" width="400"></a><br><b><a href="FORTH.md#logo">LOGO</a></b>: in FORTH, after Commodore's</td>
+<td width="50%" valign="top"><a href="img/programs/lander.png"><img src="img/programs/lander.png" alt="LANDER: in FORTH" width="400"></a><br><b><a href="languages/FORTH.md">LANDER</a></b>: in FORTH</td>
+<td width="50%" valign="top"><a href="img/programs/logo.png"><img src="img/programs/logo.png" alt="LOGO: in FORTH, after Commodore's" width="400"></a><br><b><a href="languages/FORTH.md#logo">LOGO</a></b>: in FORTH, after Commodore's</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><a href="img/programs/sky.png"><img src="img/programs/sky.png" alt="SKY: in APL" width="400"></a><br><b><a href="../languages/apl/README.md">SKY</a></b>: in APL</td>

@@ -1,6 +1,6 @@
 # RUN64 MASM64, MASM128 0.02
 
-An assembler and a small monitor for the C64, a run64 app and shell (`MASM64.R64`): for small programs and for learning. The editor of the other languages; `RUN` assembles into memory and starts the program; `.ASM` text files. How to use it: [manual.md](manual.md). The design, what is built and what comes next: [docs/ASSEMBLER.md](../../docs/ASSEMBLER.md).
+An assembler and a small monitor for the C64, a run64 app and shell (`MASM64.R64`): for small programs and for learning. The editor of the other languages; `RUN` assembles into memory and starts the program; `.ASM` text files. How to use it: [manual.md](manual.md). The design, what is built and what comes next: [docs/languages/ASSEMBLER.md](../../docs/languages/ASSEMBLER.md).
 
 | File | |
 | --- | --- |
@@ -8,7 +8,7 @@ An assembler and a small monitor for the C64, a run64 app and shell (`MASM64.R64
 | `masm2.asm` | step 2: the C64's names, `@` names, `.INCLUDE`, `MAKE`, `SYM`, `G` |
 | `mbuild.py` | builds `masm.r64` and `build.lbl` with `../rt.asm`, `../editor.asm`'s editor (both read, not changed) and the table of instructions made from `../asm6502.py`; `python3 mbuild.py FILE` keeps the joined source |
 | `python3 mbuild.py c128` | `masm128.prg`, for the C128's own mode: the same source with `C128` ([below](#masm128)) |
-| `tnames.py` | the test of `common/names.inc` ([docs/NAMES.md](../../docs/NAMES.md)) |
+| `tnames.py` | the test of `common/names.inc` ([docs/languages/NAMES.md](../../docs/languages/NAMES.md)) |
 | `mtest.py`, `tests.py`, `tests_run64.py` | the simulator's harness (BRK and RUN/STOP as interrupts); the tests, by part (`python3 tests.py ops sums`; all of them take some minutes, so run the parts side by side; `C128=1` before it: MASM128's); what is given back at EXIT |
 | `examples/` | HELLO, COLOURS, RASTER, TUNE, SPRITE, HEX (a CLI command: `MAKE"HEX"`); `examples128/`: RASTER, SPRITE and HEX as the C128 needs them |
 
@@ -53,4 +53,4 @@ The same program in C128 mode, on the 40 or 80 columns it is started on.
 - **The names in bank 1** are read and written through the common RAM's zero page (`farset`, `symf`); `mbuild.py`'s `far()` turns each such `(NM_P),Y` in the source into the call, and stops if one is left.
 - **A program runs with the MMU at $0E**: RAM to $BFFF, the KERNAL in, BASIC's ROM out. A made program started from BASIC 7 has the ROM in: HEX calls its `LINPRT`.
 - **The interrupt is the VIC's** (a raster line), not a timer's. After a program MASM128 puts it back, with `GRAPHM` and `VM1`. A program with raster lines of its own writes 255 to `GRAPHM` (RASTER); one that moves sprites turns BASIC's part off, bit 0 of `INIT_STA`, or its sprites go to BASIC's places 60 times a second (SPRITE).
-- **The names** are `C128.SYM` ([NAMES.md](../../docs/NAMES.md#the-c128s)).
+- **The names** are `C128.SYM` ([NAMES.md](../../docs/languages/NAMES.md#the-c128s)).

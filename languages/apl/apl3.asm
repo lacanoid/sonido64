@@ -44,7 +44,7 @@ f_iota: JSR argint
         BPL fi1
         JMP domerr
 fi1:    STA NCNT+1
-        LDA RA
+        LDA RR
         STA NCNT
         LDA #0
         STA NT
@@ -1122,19 +1122,19 @@ frs11b: DEC FIK
 frs12:  RTS
 ; A , B: one after the other (vectors and scalars)
 f_cat:  JSR rank2no
-        LDA AL
-        PHA
-        LDA AL+1
-        PHA
         LDA AR
-        STA AL
+        PHA
         LDA AR+1
-        STA AL+1
+        PHA
+        LDA AL
+        STA AR
+        LDA AL+1
+        STA AR+1
         JSR rank2no
         PLA
-        STA AL+1
+        STA AR+1
         PLA
-        STA AL
+        STA AR
         JSR cntal
         JSR cntar
         ; the type: both the same (an empty one takes the other's)
@@ -1457,12 +1457,11 @@ f_deal: LDA AR
         JSR argint
         STA DLR
         STX DLR+1
-        LDA NCNT                ; A <= B, both whole and not negative
-        CMP DLR
-        LDA NCNT+1
-        SBC DLR+1
-        BCC fdl1
-        BEQ fdl1
+        LDA DLR                 ; A <= B, both whole and not negative
+        CMP NCNT
+        LDA DLR+1
+        SBC NCNT+1
+        BCS fdl1
         JMP domerr
 fdl1:   LDA NCNT+1
         BPL lb_4
@@ -2882,11 +2881,21 @@ m_sys:  STA SYSAD               ; QUAD-SYS ADDRESS A X Y -> A X Y P
         STA SYSR+1
         LDA IA+6
         STA SYSR+2
+.ifdef C128
+        JSR m_sysk              ; (the KERNAL's ROM in meanwhile)
+.else
         JSR rt_sys
+.endif
         LDA #4
         LDX #<SYSR
         LDY #>SYSR
         JMP bytvec
+.ifdef C128
+m_sysk: PHA
+        JSR kgin
+        JSR rt_sys
+        JMP kgout
+.endif
 m_scr:  LDA IA+1                ; QUAD-SCREEN X Y -> the screen code, its colour
         ORA IA+3
         BEQ lb_25

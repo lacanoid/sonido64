@@ -14,23 +14,23 @@
 
 So each language carries about 4 KB that does what CEDIT does in 2.5 (6.1-6.3 KB with its tables, texts and the mouse, by the 0.86 builds), and a fix in one is not in the other (APL has a third).
 
-**The keys**, the same in every client: C= + F1, F3, F5, F7 the pages; C= + CRSR DOWN, RIGHT the bottom row, the line's end; **C= + HOME** (the user, 2026-12-31: "for CEDIT and future language editor") back to where the input in hand began, after the prompt. The core notes that row when it begins to wait, and moves it with the screen. Built in CEDIT 0.03 ([CEDIT.md](CEDIT.md#using-it)) and, in 0.87, in the languages.
+**The keys**, the same in every client: C= + F1, F3, F5, F7 the pages; C= + CRSR DOWN, RIGHT the bottom row, the line's end; **HOME** (first C= + HOME; swapped 2027-01-01) back to where the input in hand began, after the prompt. The core notes that row when it begins to wait, and moves it with the screen. Built in CEDIT 0.03 ([CEDIT.md](../CEDIT.md#using-it)) and, in 0.87, in the languages.
 
 Built in 0.86:
 
 - **`common/edpage.inc`**: the pages (C= + F1, F3, F5, F7) for CEDIT, `comp.asm` and APL: one source for both assemblers, 140 bytes. What a line is, the editor around it says (`ed_first`, `ed_next`, `ed_prev`, `ed_top`, `ed_bot`, `ed_show`).
-- **CEDIT's parts swapped in** ([CEDIT.md](CEDIT.md#memory-and-hooks)): a core of 1.4 KB and a slot of 512 bytes, its parts in the RAM under the I/O.
+- **CEDIT's parts swapped in** ([CEDIT.md](../CEDIT.md#memory-and-hooks)): a core of 1.4 KB and a slot of 512 bytes, its parts in the RAM under the I/O.
 
 ## The plan for 0.87: one source, built in
 
-Instead of the resident core below: five of ten languages have tables at $C000 now, and the languages' editor is twice what fits there ([PROPOSALS.md](PROPOSALS.md), 1).
+Instead of the resident core below: five of ten languages have tables at $C000 now, and the languages' editor is twice what fits there ([PROPOSALS.md](../PROPOSALS.md), 1).
 
 **As it was** (measured 2026-12-31). One source existed already: 2,835 lines in the middle of FORTRAN's compiler, `languages/comp.asm`. The other languages' builds cut pieces out of it and exchanged lines of its text, each build 10 to 32 times. So a fix did reach them, but a changed line could break another language's build, and what differs between them was written nowhere. In the programs it is 5,100 to 5,500 bytes (CBASIC, SNOBOL, MASM64, PROLOG, FORTH; XBASE takes 1,800): the listing and its scrolling 1,040, LOAD and SAVE 790, the shell's part 470, DIR 250, RENUM up to 680.
 
 | Step | What | Gives | How it is checked |
 | --- | --- | --- | --- |
 | 1, **built** | the editor in a file of its own, `languages/editor.asm`; what a language wants different is marked there, `;@IF SNOBOL* PROLOG` ... `;@ELSE` ... `;@FI`, in about 60 places (`languages/editor.py` says how) | no change for users; safe to work on | all 15 programs, the C128's too, are **the same to the byte** |
-| 2, **built** | C= + HOME in every language, the C128's too; 92 bytes. CEDIT's other keys were there already, except in XBASE, at ALJABR64's `>` and at FORTH's `OK`: no listing there to scroll, so no pages, and no C= + CRSR DOWN, RIGHT (to decide: these two would make sense there too) | the same keys everywhere | VICE, every language |
+| 2, **built** | HOME back to the input in every language, the C128's too; 92 bytes. CEDIT's other keys were there already, except in XBASE, at ALJABR64's `>` and at FORTH's `OK`: no listing there to scroll, so no pages, and no C= + CRSR DOWN, RIGHT (to decide: these two would make sense there too) | the same keys everywhere | VICE, every language |
 | 3 | DIR and RENUM as parts (`languages/parts.py`) | up to 900 bytes more for programs in each | tests, VICE |
 | 4 | `/B`, `NAMES` in more languages (when wanted) | from the prototype, once instead of ten times | the CLI batch test: languages one after another |
 | 5 | with an REU: the editor out of the way while a program runs, 6 ms each way | about 5 KB more data for COBOL, PROLOG, SNOBOL | measured first |
@@ -39,7 +39,7 @@ Instead of the resident core below: five of ten languages have tables at $C000 n
 
 - **It fits**: CEDIT's 1.4 KB and its slot of 512 bytes go to $1300-$1BFF, the C128's free low memory (2,304 bytes), its parts to bank 1's top, kept from BASIC by its limit there. BASIC 7 has the same vectors at $0302-$0309.
 - **No RENUM in it** (the user, 2027-01-01): BASIC 7 has `RENUMBER`.
-- **What is there already**: `RENUMBER`, `DELETE`, `AUTO`, `DLOAD`; the C128's own ESC keys (the line's end, scrolling). What is missing: the listing that scrolls under CRSR UP and DOWN, the pages, C= + HOME, text mode, `MERGE`.
+- **What is there already**: `RENUMBER`, `DELETE`, `AUTO`, `DLOAD`; the C128's own ESC keys (the line's end, scrolling). What is missing: the listing that scrolls under CRSR UP and DOWN, the pages, HOME back to the input, text mode, `MERGE`.
 - **New work**: reading a row off the 80-column screen (the VDC; `rt_scrad` does it for the languages), tokens of two bytes, the ROM's addresses (`$AF00`'s table has `CRUNCH`, `FNDLIN`, `LINGET`).
 - **A limit**: MASM128's programs go to $1300 too, as MASM64's go over CEDIT at $C000: one or the other.
 - **With CBASIC128**: its editor is built in, as the others'. `READY.` with CEDIT128 is where the same program runs uncompiled.
@@ -55,6 +55,33 @@ Instead of the resident core below: five of ten languages have tables at $C000 n
 
 CBASIC's RENUM does it this way already, but for itself: two walks, the first only to see that all fits.
 
+**A byte of flags for the modes, hooks for the rest** (the user, 2027-01-01: "a byte of flags for editor modes"; clients "can provide hooks that editor can call to do these things, in case very special handling is required"). Not built. A flag for what several clients want and the editor can do itself; a hook where only the client knows how. As proposed:
+
+| Bit | Flag | On |
+| --- | --- | --- |
+| 0 | AUTO | after a line is put in, the next number stands on the new line: the last one and the step; RETURN on a bare number ends it and does not delete that line |
+| 1 | ZEROS | numbers are shown with zeros in front, 5 digits: `00100`. Output only: the line in memory is the same |
+| 2 | NUMBERS IN FILES | SAVE writes each line's number, LOAD takes it from the line; off: numbered 10, 20, 30 ... |
+| 3 | TEXT | files are text (SEQ, USR); off: a PRG, as BASIC's |
+| 4 | ASCII | cases swapped, LF line ends in files (txed64's) |
+| 5 | HEX | numbers in 4 hex digits (txed64's), for resource files |
+| 6, 7 | | 6 kept free; 7 the client's own |
+
+The client sets the byte when it starts (COBOL: ZEROS, TEXT); the user changes a flag with a command, `AUTO` or `ZEROS`, once to turn it on, again to turn it off.
+
+**Numbers typed**: up to 7 digits with zeros in front, the value as now (16 bits). Standard COBOL has 6 digits, in columns 1-6; column 7 is the mark for a comment or a continued line (`*`, `/`, `-`). So `000100*` is line 100 and its comment.
+
+| Hook | Called | If the client has none |
+| --- | --- | --- |
+| tokenize, list | a line put in; a line shown | text as typed |
+| number out, number in | a number shown; read | decimal, by the flags |
+| next number | AUTO | the last one and the step |
+| line to file, line from file | SAVE, LOAD as text | as listed; as typed |
+| line changed | after any change | nothing |
+| where is it defined | go to definition | the name at a line's start |
+
+A hook is an address in the client's table, 0 for none. The first table is in [The first plan](#the-first-plan-a-resident-core).
+
 **The editor's place, lent while it is not needed** (the user, 2027-01-01: clients "could swap it out when running / compiling a program to put other useful utilities there (debugger, libraries, drivers)"). Step 5, and more than room for data: one place, one guest at a time. To be designed with the shared libraries.
 
 | While | A guest |
@@ -65,7 +92,7 @@ CBASIC's RENUM does it this way already, but for itself: two walks, the first on
 
 - A guest has a fixed address and a table of entries at its start, as the [parts](#the-plan-for-087-one-source-built-in) have.
 - The editor must come back after an error, STOP and RESTORE too: from an REU, on the C128 from bank 1 (CBASIC128 does it so already), else from disk or not at all.
-- **The EDITOR area** ($C000-$C7FF, [MEMORY.md](MEMORY.md)) is this for the whole system. The user: "it hosts editors for differents things, but it actually quite good for many utilities which need to be resident". Its guests today: CEDIT, SCREEN's FULL or BITMAP part, FBLINE for a while, FORTRAN's `REAL`, CBASIC's runtime; planned: [MEMTOOL](ACCESSORIES.md#memtool-design), a debugger.
+- **The EDITOR area** ($C000-$C7FF, [MEMORY.md](../MEMORY.md)) is this for the whole system. The user: "it hosts editors for differents things, but it actually quite good for many utilities which need to be resident". Its guests today: CEDIT, SCREEN's FULL or BITMAP part, FBLINE for a while, FORTRAN's `REAL`, CBASIC's runtime; planned: [MEMTOOL](../ACCESSORIES.md#memtool-design), a debugger.
 - **imon** (the user: "special build of imon could maybe fit there"): yes, by its size: the whole program is 1,868 bytes, with its start; 2,048 are there. A resident build, entered by `SYS`, a key or BRK, would be the first debugger. Not built.
 - **Missing: one rule for taking turns.** CEDIT goes when a program has the letter E, FBLINE puts aside what was there, SCREEN and CEDIT refuse each other: three ways. Proposed: a guest begins with its name and an entry "leave"; who wants the place calls it, or with an REU puts the guest aside and brings it back.
 

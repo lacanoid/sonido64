@@ -1,5 +1,5 @@
 ; ===================================================================
-; REAL for RUN64 FORTRAN (docs/FORTRAN.md; the C64's build only, FREAL).
+; REAL for RUN64 FORTRAN (docs/languages/FORTRAN.md; the C64's build only, FREAL).
 ; At $C000 (EDITOR, docs/MEMORY.md): rl_..., what a program with REALs
 ; needs while it runs (MAKE puts RL0 to RLEND in the file, rmake), then the
 ; compiler's part, up to RREND, its variables after it. The build adds up
@@ -1662,7 +1662,10 @@ cneed:  JSR rneed
         LDA #>COVL
         STA KTOP+1
         STA KP+1
-        RTS
+        BIT XUSED               ; (comm.asm's part is lower)
+        BPL cne9
+        JMP xktop
+cne9:   RTS
 ; ioget: iotab's Y: from, to, pages
 ioget:  LDX #0
 iog1:   LDA iotab,Y
@@ -1696,3 +1699,5 @@ iotab:  .word IOOV,COVL
         .byte >CXEND-CXR+255
         .word $D000,LDBUF
         .byte >HLPEND-LDBUF+255
+        .word IOCM,COML
+        .byte >CMEND-COML+255

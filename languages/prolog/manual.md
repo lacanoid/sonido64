@@ -29,7 +29,7 @@ A line with a number goes into the program. A line without one is a question, an
 - `run"p"` runs another program, then comes back here.
 - `help`, `exit`.
 
-F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a search; if that does not help, RUN/STOP + RESTORE. C= + HOME puts the cursor back where you were typing.
+F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a search; if that does not help, RUN/STOP + RESTORE. HOME puts the cursor back where you were typing, C= + HOME at the top left.
 
 `run` reads the program, then asks `main` if there is one. It is not needed before a question: a changed program is read by itself.
 
@@ -51,7 +51,7 @@ A line that starts with a digit is always a program line. To ask about `1 = X` w
 
 A variable gets a value once, by matching. If the search has to go back, it loses it again.
 
-`only once: X in 40` when a program is read: that variable stands in one place only. Often a typing mistake; if not, write `_`.
+`ONLY ONCE: X IN 40` when a program is read: that variable stands in one place only. Often a typing mistake; if not, write `_`.
 
 ## What is built in
 
@@ -89,7 +89,7 @@ all.
 
 ## When it says no
 
-- `?no such rule: foo/1 in 40`: nothing is called `foo` with 1 part.
+- `?NO SUCH RULE: foo/1 IN 40`: nothing is called `foo` with 1 part.
 - `?a variable without a value`: a sum with an unknown in it.
 - `?out of memory`, `?too many choices`: often a rule that calls itself without an end. Put the case that ends it first.
 - `?syntax`: a bracket, a comma or the full stop.

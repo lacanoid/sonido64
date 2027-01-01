@@ -1,4 +1,4 @@
-# The C64's names: the source of C64.SYM (tools/names.py; docs/NAMES.md).
+# The C64's names: the source of C64.SYM (tools/names.py; docs/languages/NAMES.md).
 # A line: name, address (hex), kind, a remark. The kind: routine, byte,
 # word (low byte first), list N (N bytes), text N, write (a byte that is
 # only written), read (only read), name (no more known).

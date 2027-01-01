@@ -1,13 +1,13 @@
 # PROLOG: a language that finds the answers
 
-**Step 1 is built** (0.01, 2026-12-28; C64; 22 KB, 22 KB free), written in [CLAY64](CLAY64.md): [README](../languages/prolog/README.md), [manual](../languages/prolog/manual.md); steps 2 to 4 are a design. **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The speeds below are guesses, but for those measured in the README.
+**Step 1 is built** (0.01, 2026-12-28; C64; 22 KB, 22 KB free), written in [CLAY64](CLAY64.md): [README](../../languages/prolog/README.md), [manual](../../languages/prolog/manual.md); steps 2 to 4 are a design. **RUN64 PROLOG** (`PROLOG.R64`, files `.PL`): a small Edinburgh Prolog, a run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), with their editor, runtime and file API. Written by us from the language's definition; no code or examples taken over. The speeds below are guesses, but for those measured in the README.
 
 ## What it brings
 
 - **You say what is true, not what to do.** Facts and rules go in; a question comes back with every answer there is, found by trying.
 - **A program runs in several directions**: `append(A, B, [1,2,3])` lists every way to split a list; the rules that check a chord progression also make one.
 - **Trees and lists as they are written**, no DIM, no pointers.
-- **For us**: puzzles, families, adventures, small expert systems, reading simple sentences; harmony rules that ORGEL's and CARDS' songs can use; the questions behind a CARDS stack ([CARDS.md](CARDS.md#more-than-music-lessons)).
+- **For us**: puzzles, families, adventures, small expert systems, reading simple sentences; harmony rules that ORGEL's and CARDS' songs can use; the questions behind a CARDS stack ([CARDS.md](../CARDS.md#more-than-music-lessons)).
 
 ## A session
 
@@ -69,7 +69,7 @@ song(N, From, [From|Rest]) :- N > 1, next(From, L), member(To, L),
 
 - **A name nobody defined**: `?NO SUCH RULE: grandparant/2 IN 40`, not a silent `no`: the commonest mistake.
 - **A variable met only once in a rule**: `ONLY ONCE: Whoo IN 40`, a warning (`_Who` does not).
-- **Loops**: RUN/STOP is looked at every call; full memory: `?OUT OF MEMORY`, with the call it was in and how deep. `?NOT A NUMBER YET: X IN 70` for `is` with an empty variable.
+- **Loops**: RUN/STOP is looked at every call; full memory: `?OUT OF MEMORY`, with the call it was in and how deep. `?A VARIABLE WITHOUT A VALUE: X IN 70` for `is` with an empty variable.
 
 ## How it works
 
@@ -85,13 +85,13 @@ song(N, From, [From|Rest]) :- N > 1, next(From, L), member(To, L),
 | --- | --- |
 | the runtime, the editor (editor.asm's) and Prolog | $0801-$5EF4 |
 | its variables | to $6891 |
-| the source, its code and the atoms up; the heap; the stacks down | $6891-$BF00 (22,127 bytes) |
+| the source, its code and the atoms up; the heap; the stacks down | $678C-$BF00 (22,387 bytes) |
 
 That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the source in bank 1. **An REU**: big tables of facts, fetched by their first argument (later).
 
 ## Speed (guesses)
 
-**200-400 calls a second** at 1 MHz (measured in step 1: 496 calls in about 2 seconds, [README](../languages/prolog/README.md#how-it-works)): a family question at once; four countries under a second; six queens (all in Prolog) half a minute, eight minutes and more; an adventure's turn not felt. At the U64's 48 or 64 MHz all of it at once. The benchmarks: TEXT and MULT fit badly; a new one, QUEENS, which each language can do its own way.
+**200-400 calls a second** at 1 MHz (measured in step 1: 496 calls in about 2 seconds, [README](../../languages/prolog/README.md#how-it-works)): a family question at once; four countries under a second; six queens (all in Prolog) half a minute, eight minutes and more; an adventure's turn not felt. At the U64's 48 or 64 MHz all of it at once. The benchmarks: TEXT and MULT fit badly; a new one, QUEENS, which each language can do its own way.
 
 ## Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended)
 

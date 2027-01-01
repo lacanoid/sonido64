@@ -2,7 +2,7 @@
 """langchart.py: docs/img/speeds_lang.svg (each language's benchmarks, times
 as fast as BASIC V2), speeds_lang128.svg (in C128 mode, against BASIC 7) and
 speeds_cbasic.svg (CBASIC's), from the tables in
-docs/LANGUAGES.md (Benchmarks) and docs/CBASIC.md (Tried: the speed): change a
+docs/languages/LANGUAGES.md (Benchmarks) and docs/languages/CBASIC.md (Tried: the speed): change a
 table, then run it again."""
 import math, os, re
 DOCS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'docs')
@@ -44,7 +44,7 @@ def save(name, s):
 
 
 def languages(first, name, title, base):
-    t = table('LANGUAGES.md', first)
+    t = table('languages/LANGUAGES.md', first)
     names, rows = t[0][1:-1], [(r[0], [float(x) if x != '-' else 0 for x in r[1:]]) for r in t[1:]]
     n_l = len(names)
     names.sort(key=lambda n: -sum(r[t[0].index(n) - 1] and r[-1] / r[t[0].index(n) - 1] for _, r in rows))
@@ -74,7 +74,7 @@ def languages(first, name, title, base):
 def cbasic():
     rows = []
     for first, col in ((['', 'BASIC', 'CBASIC'], 2), (['', 'BASIC', 'as designed'], 3)):
-        for r in table('CBASIC.md', first)[1:]:
+        for r in table('languages/CBASIC.md', first)[1:]:
             rows.append((r[0].split(' (')[0], float(r[1]) / float(r[col])))
     rows.sort(key=lambda r: -r[1])
     W, L, step = 760, 100, 20

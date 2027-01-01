@@ -1,6 +1,6 @@
 ; ===========================================================================
 ; languages - the programming languages in a list, each started from where it
-; is (docs/INSTALL.md, One folder; docs/LANGUAGES.md)
+; is (docs/INSTALL.md, One folder; docs/languages/LANGUAGES.md)
 ;
 ;   LANGUAGES       the list until Q
 ;

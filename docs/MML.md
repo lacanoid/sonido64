@@ -1,6 +1,6 @@
 # MML: music as text (designed; built: `tools/mml.py`, for the lessons' phrases)
 
-**Since 2026-12-28**: tunes are to be written in [MULANG](MULANG.md); this grammar stays for `PLAY` strings and the lessons, the sounds and the player below serve both. No app of its own.
+**Since 2026-12-28**: tunes are to be written in [MULANG](languages/MULANG.md); this grammar stays for `PLAY` strings and the lessons, the sounds and the player below serve both. No app of its own.
 
 The user (2026-12-19): "MML is a good idea. please look into how this works in c128 basic 7 and also in gwbasic for IBM PC and do something better then that." MML (Music Macro Language) writes a tune as a line of text: `T120 L8 CDEFG`. Below: the two BASICs, what the other dialects add, then run64's MML: one text for every SID, played by MIDIPLAY's engine with KLANG's instruments.
 
@@ -174,7 +174,7 @@ Instruments need no escape: `@...` and `@{...}` become MIDIPLAY's program change
 
 | From | How |
 | --- | --- |
-| **the app** (dropped: [MULANG](MULANG.md)'s) | the editor and player: the MML at the left, 40 columns (txed64's keys); PLAY from the cursor or the start, STOP, the note being played lit in the text; a track a row at the right (its instrument, its note), MIDIPLAY's piano keyboard and staff; the C64's keys as a piano (KLANG's) typing notes at the cursor (step entry, the length L); OPEN, SAVE `.MML`, MIDI (saves `.MID`), LIB, QUIT; an error puts the cursor on its place. [GUI.md](GUI.md): the toggles (LOOP, SOLO a track) one lit button, SHIFT+RETURN the pop-up |
+| **the app** (dropped: [MULANG](languages/MULANG.md)'s) | the editor and player: the MML at the left, 40 columns (txed64's keys); PLAY from the cursor or the start, STOP, the note being played lit in the text; a track a row at the right (its instrument, its note), MIDIPLAY's piano keyboard and staff; the C64's keys as a piano (KLANG's) typing notes at the cursor (step entry, the length L); OPEN, SAVE `.MML`, MIDI (saves `.MID`), LIB, QUIT; an error puts the cursor on its place. [GUI.md](GUI.md): the toggles (LOOP, SOLO a track) one lit button, SHIFT+RETURN the pop-up |
 | **MIDIPLAY** | opens `.MML` as `.MID` (the compiler an overlay at $C000, where its chooser goes) |
 | **BASIC** | `SYS` to `MML64` once; then `PLAY "..."` (a wedge on IGONE) in the background; `PLAY STOP`, `PLAY WAIT`; `PLAY(0)`: still playing? `!G` and `!7` strings |
 | **the languages** | FORTRAN `CALL PLAY('T100 CDE')`, COBOL `CALL "PLAY" USING T`, APL `⎕PLAY 'CDE'`; `PLAY('')` stops; `MML64` loaded at the first call (they leave $C000 alone) |

@@ -280,7 +280,7 @@ def syntax():
 def vpush():
     """T, V onto the terms read"""
     if VSP > 90:
-        fail("TERM TOO DEEP")
+        fail("TERM TOO BIG")
     VS[VSP] = T
     VS[VSP + 1] = V.lo
     VS[VSP + 2] = V.hi
@@ -325,7 +325,7 @@ def mkterm(a: word, n: byte):
 def oopen(k: byte, pr: byte, w: word):
     """something begins: an operator, a ( or a list; how many terms there were before"""
     if OSP > 154:
-        fail("TERM TOO DEEP")
+        fail("TERM TOO BIG")
     OS[OSP] = k
     OS[OSP + 1] = pr
     OS[OSP + 2] = w.lo
@@ -548,7 +548,7 @@ def term() -> bool:
                         n -= 3
                         j += 1
                     if j > MOST:
-                        syntax()
+                        fail("TERM TOO BIG")
                     mkterm(word(OS[OSP + 2], OS[OSP + 3]), j)
                 else:
                     reduce(TOPP)
@@ -624,7 +624,7 @@ def emit(a: ptr, n: byte):
         else:
             if n > 1:
                 if sp > 92:
-                    fail("TERM TOO DEEP")
+                    fail("TERM TOO BIG")
                 a += 3
                 ES[sp] = a.lo
                 ES[sp + 1] = a.hi
@@ -743,7 +743,7 @@ def body():
         if GA == addr(A_COMMA) and GN == 2:
             q: ptr = V
             if sp > 57:
-                fail("TERM TOO DEEP")
+                fail("TERM TOO BIG")
             q += 3
             BS[sp] = q.lo
             BS[sp + 1] = q.hi

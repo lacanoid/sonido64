@@ -19,7 +19,7 @@ What does not go wrong much: algorithms, tables, talking to the hardware. And wh
 
 ## The language
 
-It is **Python's own grammar** (its `ast` reads it, so there is no parser to write or to get wrong), with a few words of ours. SNOBOL's `findvar`, 63 lines of assembler, is [clay/findvar.clay](../clay/findvar.clay); a piece of ASSIGN ([clay/assign.clay](../clay/assign.clay)):
+It is **Python's own grammar** (its `ast` reads it, so there is no parser to write or to get wrong), with a few words of ours. SNOBOL's `findvar`, 63 lines of assembler, is [clay/findvar.clay](../../clay/findvar.clay); a piece of ASSIGN ([clay/assign.clay](../../clay/assign.clay)):
 
 ```python
 pos: byte = reg("y")                    # the place in BUF, kept in Y
@@ -48,7 +48,7 @@ def same(e: byte) -> bool:
 
 - **Types**: `byte word long` (8, 16, 24 bits), `int` (signed), `bool`, `ptr T`, `text` (its length first), arrays, records. An array of records of up to 256 lies as a table a field (what X can reach), without being told.
 - **No stack for variables.** Each has a fixed place; those of routines that can never be active together share it. The compiler knows who calls whom; the interrupt's routines are kept apart. A routine that calls itself says `recursive`.
-- **Zero page** goes to the pointers and to what is used most in loops; a program says which bytes it may have ([MEMORY.md](MEMORY.md)).
+- **Zero page** goes to the pointers and to what is used most in loops; a program says which bytes it may have ([MEMORY.md](../MEMORY.md)).
 - **`asm` inside**, with the same names, saying what it takes and leaves (`asm in A = ch uses A, Y`): checked. For the raster, the drive code, the inner loops.
 - **What the project has**: `use rom.inc`: ROM routines by name with what they take and spoil, so `chrout(ch)`; `"text"` in font codes or PETSCII; `far` data in the REU or the C128's bank 1, fetched by the block; `when C128`, `when DEV`.
 - **Nothing hidden**: no memory taken at run time, no library that comes along unasked. What is not called is not there.
@@ -81,7 +81,7 @@ The user: "perhaps clay64 could benefit from some support for various runtime li
 
 Step 1 would be `use` and bignums, with SNOBOL as the first user. COBOL's and ALJABR64's stay until theirs need work.
 
-**A panel** (proposed): a program's screen written as a list of controls, kept as a resource, with CLAY64 only for what they do: [PANELS.md](PANELS.md).
+**A panel** (proposed): a program's screen written as a list of controls, kept as a resource, with CLAY64 only for what they do: [PANELS.md](../PANELS.md).
 
 ## Three ways to make a routine
 

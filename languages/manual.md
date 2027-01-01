@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-Under its name it shows the room for your program, as BASIC does: `7140 SOURCE, 15898 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `6517 SOURCE, 15882 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO
@@ -48,7 +48,7 @@ Commands:
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
 
-**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there. C= + HOME puts the cursor back where you were typing.
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there. HOME puts the cursor back where you were typing, C= + HOME at the top left.
 
 **RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves; a program not saved is asked about first: Y saves it, N leaves, RUN/STOP stays. EXIT does not ask. RESTORE alone does nothing.
 
@@ -239,8 +239,43 @@ RUN and MAKE read MYMATH.FOR from the disk and compile it as if its lines stood 
 - The way to work: `LOAD "MYMATH"`, change it, `SAVE`, `LOAD "SQUARES"`, `RUN`. RUN reads the parts from the disk, so SAVE first
 - An error says which part: `?SYNTAX ERROR IN 20 OF MYMATH.FOR`, line 20 when you LOAD it
 - Many programs can use the same part
-- A part cannot have an INCLUDE itself. A FORMAT is looked for in the same file. On the C64 the main program and one part must fit into the editor's room together
+- A part can have INCLUDEs itself, one level down: handy for a short file of COMMON and PARAMETER lines that every part needs (next section). A FORMAT is looked for in the same file. On the C64 the main program and one part must fit into the editor's room together
 - `LOAD "FAIR"` is an example, with the parts SHAPES and TUNES
+
+## Variables for all routines: COMMON and PARAMETER
+
+A subroutine has its own variables. COMMON makes some of them the same ones in every routine that names them:
+
+```
+PROGRAM GAME
+COMMON /STATE/ LIVES, MAP(10)
+LIVES = 3
+CALL HIT
+PRINT *, LIVES
+END
+SUBROUTINE HIT
+COMMON /STATE/ LIVES, MAP(10)
+LIVES = LIVES - 1
+END
+```
+
+- /STATE/ is the block's name; a block may also have none: COMMON A, B
+- What counts is the place in the list, not the name: write the same line in each routine. A different size or type says COMMON MISMATCH
+- COMMON comes first in a routine, before anything that does something. INTEGER, REAL and DIMENSION lines go before it
+- Room for 8 blocks and 48 variables (an array is one)
+
+PARAMETER gives a number a name, for the routine it stands in:
+
+```
+PARAMETER (W = 40, H = 25, N = W*H)
+INTEGER SCR(N)
+```
+
+- The name works wherever a number does: sizes, DATA, DO
+- Whole numbers can use + - * / and the names before; REAL: one number, PI = 3.14159
+- It cannot be changed: N = 5 is then a SYNTAX ERROR. Up to 16 in a routine
+
+In a program of several files, put these lines into a file of their own and start every routine with INCLUDE 'STATE'.
 
 ## Fun with the C64
 
@@ -325,7 +360,9 @@ The C64 says what and where, as BASIC does: `?SYNTAX ERROR IN 30` means line 30 
 - FORTRAN OVERWRITTEN: a program POKEd where REAL or COMPLEX lives; LOAD FORTRAN again
 - OUT OF MEMORY, TABLE FULL: the program is too big
 - FILE NOT FOUND: INCLUDE names a file that is not on the disk
-- INCLUDE IN A PART: only the main program can have parts
+- INCLUDE TOO DEEP: a part's part cannot have parts
+- COMMON MISMATCH: not the same size or type as in the routine before
+- COMMON TOO LATE: it goes first in the routine
 - Disk messages are the drive's own, like 62,FILE NOT FOUND,00,00
 
 ## Try these
@@ -392,4 +429,4 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 
 ## What it cannot do
 
-No lists with three dimensions, no FORMAT for READ, no text variables, no functions that call themselves. A program can be about 7 KB of text in one file (more with INCLUDE) and 15 KB once compiled with its variables (on the C128 17 KB each).
+No lists with three dimensions, no FORMAT for READ, no text variables, no functions that call themselves. A program can be about 6.5 KB of text in one file (more with INCLUDE) and 15 KB once compiled with its variables (on the C128 15 KB each).

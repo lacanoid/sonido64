@@ -6,8 +6,8 @@ What run64 can do that a C64 usually does not, the fanciest first. Each line lin
 
 1. **Freeze any program and carry on later.** CTRL + RESTORE puts the whole running machine into the REU and brings the shell back; TASKS resumes it exactly where it was. Needs xdos64 and an REU. [SUSPEND.md](SUSPEND.md)
 2. **Up to 24 voices.** The sound apps find every SID in the machine, up to eight, and play on all of them: MIDI files, layered and chained instruments, a live organ, the deep note. [SOUND.md](SOUND.md), [DEEPNOTE.md](DEEPNOTE.md)
-3. **Ten languages on the machine itself**, most behind one editor: FORTRAN, COBOL, APL, FORTH, SNOBOL, PROLOG, xBase, compiled BASIC, an assembler and symbolic math. Several make stand-alone programs. [LANGUAGES.md](LANGUAGES.md)
-4. **Algebra, not just arithmetic.** ALJABR64 expands, differentiates, integrates and solves on a worksheet, with exact numbers. [ALJABR64.md](ALJABR64.md)
+3. **Ten languages on the machine itself**, most behind one editor: FORTRAN, COBOL, APL, FORTH, SNOBOL, PROLOG, xBase, compiled BASIC, an assembler and symbolic math. Several make stand-alone programs. [LANGUAGES.md](languages/LANGUAGES.md)
+4. **Algebra, not just arithmetic.** ALJABR64 expands, differentiates, integrates and solves on a worksheet, with exact numbers. [ALJABR64.md](languages/ALJABR64.md)
 5. **The C64 as a live instrument.** ORGEL: a piano, an organ's two manuals, accordion basses or a Jankó keyboard under your fingers, with an arpeggiator, a sequencer, drums, and the chord you hold named and written on a staff. [ORGEL.md](ORGEL.md)
 6. **An additive synthesizer.** HARMONIX: sixteen harmonics as an organ's drawbars, each a SID voice with its own envelope, and 128 instruments. [HARMONIX.md](HARMONIX.md)
 7. **A music course as a game.** Forty lessons on stacks of cards, from pitch to writing a tune, with exercises, points, stars and best scores. [LESSONS.md](LESSONS.md), [CARDS.md](CARDS.md)
@@ -17,7 +17,7 @@ What run64 can do that a C64 usually does not, the fanciest first. Each line lin
 8. **MIDI files, played properly**: a library of instruments, seeking, a keyboard or staff per voice, the harmony named as it plays. Files stay in the REU, so they load again at once. [MIDI.md](MIDI.md)
 9. **A drum machine whose drums you design**, with 48 ready patterns in ten meters, random beats and kits, and songs. [DRUM.md](DRUM.md)
 10. **An instrument editor** (KLANG) and **a sound effect editor** (KLING), whose small sound driver a game can use as it is. [KLANG.md](KLANG.md), [SPEC.md](SPEC.md)
-11. **Music written as text**: MULANG turns it into MIDI files, on the PC. [MULANG.md](MULANG.md)
+11. **Music written as text**: MULANG turns it into MIDI files, on the PC. [MULANG.md](languages/MULANG.md)
 
 ## The desktop and the shells
 
@@ -60,6 +60,6 @@ What run64 can do that a C64 usually does not, the fanciest first. Each line lin
 
 34. **A core of about half a kilobyte** that stays while programs come and go; the rest lives under the KERNAL and in the REU. [XDOS.md](XDOS.md)
 35. **Reports from the real machine**: checklists ticked off on the C64 and one-line feedback with the screen, sent over the network. [CHECKLIST.md](CHECKLIST.md), [FEEDBACK.md](FEEDBACK.md)
-36. **A language of its own to write programs in**, CLAY64, measured against assembler. [CLAY64.md](CLAY64.md)
+36. **A language of its own to write programs in**, CLAY64, measured against assembler. [CLAY64.md](languages/CLAY64.md)
 
 What comes next is in [ROADMAP.md](ROADMAP.md).

@@ -1,4 +1,4 @@
-"""PROLOG's values, matching and the code of clauses (docs/PROLOG.md).
+"""PROLOG's values, matching and the code of clauses (docs/languages/PROLOG.md).
 
 A value is a cell of 3 bytes: what it is, and a word. The heap is nothing but
 cells, so the collector (heap.clay) needs to know no objects:
@@ -111,7 +111,7 @@ def upush():
     """the terms after these two, for later"""
     if un > 1:
         if usp > 154:
-            fail("TERM TOO DEEP")
+            fail("TERM TOO BIG")
         ua += 3
         ub += 3
         US[usp] = ua.lo
@@ -195,7 +195,7 @@ def dpush():
     """the values after this one, for later: first the parts of the one made now"""
     if dn > 1:
         if dsp > 156:
-            fail("TERM TOO DEEP")
+            fail("TERM TOO BIG")
         d += 3
         US[dsp] = d.lo
         US[dsp + 1] = d.hi
@@ -321,7 +321,7 @@ def match(n: byte) -> bool:
                     k = op & 31
                 if mn > 1:
                     if msp > 92:
-                        fail("TERM TOO DEEP")
+                        fail("TERM TOO BIG")
                     m += 3
                     MS[msp] = m.lo
                     MS[msp + 1] = m.hi

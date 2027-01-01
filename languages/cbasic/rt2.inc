@@ -1,4 +1,4 @@
-; CBASIC's runtime, step 2 (docs/CBASIC.md, Variables and strings): strings,
+; CBASIC's runtime, step 2 (docs/languages/CBASIC.md, Variables and strings): strings,
 ; DATA, INPUT, GET, DEF FN, arrays of more dimensions; below $9D00.
 ; A string is a descriptor: its length, its text's address. A text made while
 ; the program runs is in the strings' room (heap0 to heap, upwards), behind

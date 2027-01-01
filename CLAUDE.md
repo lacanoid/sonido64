@@ -67,8 +67,8 @@ mb/                       Bench (UBENCH, once Minibench), the shell with a file 
 imon/                     imon, the command-line shell, and CLI built from it (docs/CLI.md, docs/COMMANDS.md)
 xdos/                     xdos64, the core: the nucleus at $CF00, the library under the KERNAL, the REU (docs/XDOS.md)
 cmds/                     commands and apps: INFO, CHOOSE, PIP, PREFS, READ, INSTALLER, LANGUAGES, RUN64 (the boot program); sound: MIDIPLAY, KLANG, ORGEL, HARMONIX, DRUM; demos: BOXES, UILAB, PLANETS, LISSAJOUS, BALLS, PUZZLE
-languages/                the programming languages, FORTRAN to MASM64 (docs/LANGUAGES.md, languages/README.md)
-clay/                     programs in CLAY64, our own language for writing the system (docs/CLAY64.md)
+languages/                the programming languages, FORTRAN to MASM64 (docs/languages/README.md, languages/README.md)
+clay/                     programs in CLAY64, our own language for writing the system (docs/languages/CLAY64.md)
 lessons/                  the music lessons, stacks for CARDS (docs/LESSONS.md)
 cart/                     KICK64 and KICK128, the cartridges (docs/CARTRIDGE.md)
 c128/                     C128 mode (docs/C128.md)

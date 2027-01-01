@@ -39,8 +39,8 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 - **Memory**:
   - code $0801-$87B1, with the font at $3800-$3FFF
   - the names $87B1
-  - the workspace (global values) $8B55-$9900 (3498 bytes)
-  - the arena (values made while a line runs) $9900-$BE00 (9.25 KB)
+  - the workspace (global values) to $9A00 (3310 bytes)
+  - the arena (values made while a line runs) $9A00-$BE00 (9 KB)
   - tables $C000-$CB9F (0.24; BASIC's ROM is switched out while APL runs, made programs too)
 - **Values**:
   - A global's value is copied into the workspace, and the workspace is compacted between lines.
@@ -68,11 +68,11 @@ The tests run in `../sim.py`, a py65 6502 with a fake KERNAL and a fake 1541. `a
 
 ## C128 mode
 
-`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$A334 (the font's hole at $3800-$3FFF kept), the names $A334, the tables $A900-$AADE, the arena $AB00-$D000 (9.25 KB); the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
+`python3 abuild.py c128` makes `apl128.prg` for the 128's own mode (`../README.md`, C128 mode): code $1C01-$A4F3 (the font's hole at $3800-$3FFF kept), the names $A4F3, the tables $AB00-$ACDE, the arena $AD00-$D000 (8.75 KB); the stacks (`SPILL FRAMES ESTK SYMIX`) at $1300-$1C00.
 
 - **Bank 1** (0.17, the split in [docs/C128.md](../../docs/C128.md)): the globals' values go to bank 1 $0400-$C000 (48 KB, `⎕WA` 48128 at the start), flag 2 in the name's entry. A value is copied in and out a block at a time by a loop in the zero page ($31-$49, so in the RAM both banks share) that switches the MMU's configuration per byte (`fcopy`, about 31 cycles a byte); `farget` brings a far value into the arena, `farset` puts one out, `fcompact` closes the gaps. )MAKE copies bank 1's blocks after the workspace so they are saved with the program, and the made program puts them back. The benchmarks did not move (MULT 1077 to 1078 jiffies, SIEVE 4587 to 4667).
 - **Functions' texts in bank 1 too** (0.24; there had been about 250 bytes for them, too few for LIFE), flag 3. A call by name brings the text into the arena, below what the call makes, so it goes with the call. The function is known by its name's number + 1 (`CURFN`): one that calls itself last, by `∇` or its name, keeps its text and tokens; a jump to another brings that one in after the arguments (`tt8c`).
-- **The C64's REU**: not used yet. On the C64 the arena (9.25 KB, the values of one line) is the limit rather than the workspace, and the REU is xdos64's store; an REU arena would need a second path through every function. The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/LANGUAGES.md](../../docs/LANGUAGES.md).
+- **The C64's REU**: not used yet. On the C64 the arena (9 KB, the values of one line) is the limit rather than the workspace, and the REU is xdos64's store; an REU arena would need a second path through every function. The font: the VIC's charset at $3800 in bank 0, VM1 $1E; on 80 columns also copied into the VDC's character RAM (both sets, 16 bytes a character), the ROM's put back with `DLCHR` at the end. Compared with APL\360, ISO APL and APL2: [docs/languages/LANGUAGES.md](../../docs/languages/LANGUAGES.md).
 
 ## Not there
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 ALJABR64 into ALJABR.R64 (docs/ALJABR64.md, step 1: the
+"""Assemble RUN64 ALJABR64 into ALJABR.R64 (docs/languages/ALJABR64.md, step 1: the
 core): the program head (../build.py's), the runtime (../rt.asm, the parts
 used: start, end, the NMI, print), the shell's pieces of ../editor.asm (KEEP,
 BYE, the line typed, the F keys), then aljabr.asm. ../editor.asm and ../rt.asm
@@ -139,11 +139,10 @@ def borrowed():
 
 
 def tables():
-    """dividing by 100 a byte at a time: (r*256)/100 and its remainder"""
+    """dividing by 100 a byte at a time: (r*256)/100; its remainder, d100r, is
+    made by the start above the bitmap (memmap), 100 bytes less in the core"""
     q = [r * 256 // 100 for r in range(100)]
-    m = [r * 256 % 100 for r in range(100)]
-    return ('d100q:  .byte ' + ','.join(map(str, q)) + '\n' +
-            'd100r:  .byte ' + ','.join(map(str, m)) + '\n')
+    return 'd100q:  .byte ' + ','.join(map(str, q)) + '\n'
 
 
 def memmap(kend):
@@ -169,7 +168,8 @@ def memmap(kend):
     m['CELLPG'] = m['CELL0'] >> 8
     m['CELLPGS'] = 58                           # (at least; not n // 64: the map would move with it)
     assert n // 64 <= 58
-    assert m['MAPEND'] + 2 * m['CELLPGS'] <= TOP and m['CELLEND'] & 0xFF == 0
+    m['d100r'] = m['MAPEND'] + 2 * m['CELLPGS']
+    assert m['d100r'] <= TOP and m['CELLEND'] & 0xFF == 0
     return m
 
 
@@ -216,7 +216,7 @@ def assemble():
             code, src, syms, mp = fixmap(lambda mp: source(mp)[0] + source(mp)[2] + sq.unparse(items))
             if not sq.branches(items, syms):
                 break
-    assert memmap(syms['kernend']) == mp
+    assert memmap(syms['kernend']) == mp and mp['d100r'] + 100 <= TOP
     assert mp['CELL0'] & 0xFF == 0
     return bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code, src, syms, mp
 

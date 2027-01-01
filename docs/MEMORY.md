@@ -17,11 +17,11 @@ What is left in each area and program, and where to win more: [ROOM.md](ROOM.md)
 | $0334-$03ED | **LAUNCH**: the shells' launcher (8 unused bytes and the tape buffer): leave alone |
 | $03EE-$03FB | **HOME**: run64's folder on a big drive ([INSTALL.md](INSTALL.md#home-as-built-084)); on a disk image Bench's TURBO stub ($03EE-$03FF, while a program is loaded): leave alone |
 | TXTTAB - MEMSIZ ($0801-$9FFF) | the **TPA** (below) |
-| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program: [CEDIT](CEDIT.md) at $C000-$C7FF (2 KB, the DRIVERS left free; its hooks $0302-$0309); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY: its visualizers' overlay at $C200-$CB72 ([MIDI.md](MIDI.md)); FORTRAN: its REAL numbers, $C000-$CBC5 ([FORTRAN.md](FORTRAN.md#how)) |
+| $C000-$CBFF | **EDITOR**: free RAM, not used by BASIC, 3 KB: a resident program: [CEDIT](CEDIT.md) at $C000-$C7FF (2 KB, the DRIVERS left free; its hooks $0302-$0309); lent to FBLINE ($C100-$CBFF, [FEEDBACK.md](FEEDBACK.md)) while feedback is typed, what was there kept under the I/O ($D000-$DAFF); MIDIPLAY: its visualizers' overlay at $C200-$CB72 ([MIDI.md](MIDI.md)); FORTRAN: its REAL numbers, $C000-$CBC5 ([FORTRAN.md](languages/FORTRAN.md#how)) |
 | $CC00-$CEFF | **CORE**: the rest of the core, resident: 3 pages (below); xdos64 keeps the built-in driver's header ($CC00-$CC04, DRIVER4), the exchange area ($CC06-$CDD9) and the stub ($CDFE-$CEFF) there |
 | $CF00-$CFFF | **NUCLEUS**: the core's last page: xdos64 puts the launcher there |
 | $DD00-$DDFF | under the I/O: **the clipboard's RAM clip** (`MEM_CLIP`, [CLIPBOARD.md](CLIPBOARD.md)), a page: a reset keeps it, power-off loses it |
-| $DFA7-$DFFF | under the I/O: CLI's batch state (`MEM_BATKEEP`, [COMMANDS.md](COMMANDS.md#batch-files)); the rest of the RAM under the I/O: SCREEN's bitmap part, UILAB's bank 3, FBLINE's keep ($D000-$DAFF while the feedback line is open); MIDIPLAY parks its overlay at $D000 while its chooser runs; FORTRAN keeps COMPLEX and HELP's text at $D000-$D90E ([FORTRAN.md](FORTRAN.md#how)) |
+| $DFA7-$DFFF | under the I/O: CLI's batch state (`MEM_BATKEEP`, [COMMANDS.md](COMMANDS.md#batch-files)); the rest of the RAM under the I/O: SCREEN's bitmap part, UILAB's bank 3, FBLINE's keep ($D000-$DAFF while the feedback line is open); MIDIPLAY parks its overlay at $D000 while its chooser runs; FORTRAN keeps COMPLEX and HELP's text at $D000-$DCFC ([FORTRAN.md](languages/FORTRAN.md#how)) |
 
 ## Free zero page
 

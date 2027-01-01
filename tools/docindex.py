@@ -6,7 +6,7 @@
 Figures are the pictures (![alt](img/...)), named by their alt text;
 tables are the Markdown tables, named by the section they are in and
 their columns. Both numbered in reading order: the docs in the order
-docs/README.md links them, then any others; within one, top to bottom.
+docs/README.md links them, then any others (docs/languages too); within one, top to bottom.
 Run by make, so the list stays current.
 """
 import os, re, sys
@@ -20,11 +20,12 @@ def anchor(h):
     return h.replace(' ', '-')
 
 order = []
-for m in re.finditer(r'\]\(([A-Z]+\.md)', open(os.path.join(docs, 'README.md')).read()):
+for m in re.finditer(r'\]\(((?:[a-z]+/)*[A-Z0-9-]+\.md)', open(os.path.join(docs, 'README.md')).read()):
     if m.group(1) not in order:
         order.append(m.group(1))
 order = ['README.md'] + [f for f in order if f != 'README.md']
-order += sorted(f for f in os.listdir(docs) if f.endswith('.md') and f not in order)
+order += sorted(f for f in (os.path.relpath(os.path.join(d, n), docs) for d, _, ns in os.walk(docs) for n in ns)
+                if f.endswith('.md') and not f.startswith('img/') and f not in order)
 order = [f for f in order if f not in (OWN, 'GLOSSARY.md') and os.path.exists(os.path.join(docs, f))]
 
 figs, tabs = [], []
@@ -43,8 +44,8 @@ for f in order:
                 title = h
             sec, aid = h, anchor(h)
         elif not fence:
-            for m in re.finditer(r'!\[([^\]]*)\]\((img/[^)\s]+)\)', l):
-                figs.append((m.group(1) or os.path.basename(m.group(2)), f, sec, aid, m.group(2)))
+            for m in re.finditer(r'!\[([^\]]*)\]\(((?:\.\./)*img/[^)\s]+)\)', l):
+                figs.append((m.group(1) or os.path.basename(m.group(2)), f, sec, aid, os.path.normpath(os.path.join(os.path.dirname(f), m.group(2)))))
             if l.startswith('|') and i + 1 < len(lines) and re.match(r'^\|[\s:|-]+\|\s*$', lines[i + 1]):
                 cols = [c.strip().strip('*`') for c in l.strip().strip('|').split('|')]
                 n = 0

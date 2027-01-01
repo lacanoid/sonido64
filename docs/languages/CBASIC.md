@@ -1,6 +1,6 @@
 # CBASIC: Compiled BASIC
 
-**Steps 1 to 3 are built** (0.03, 2026-12-28, `CBASIC.R64` on the lang1 disk; 2027-01-01 `CBASIC128` for the C128's own mode, [below](#cbasic-for-basic-7-the-c128); [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md)): BASIC V2, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
+**Steps 1 to 3 are built** (0.03, 2026-12-28, `CBASIC.R64` on the lang1 disk; 2027-01-01 `CBASIC128` for the C128's own mode, [below](#cbasic-for-basic-7-the-c128); [README](../../languages/cbasic/README.md), [manual](../../languages/cbasic/manual.md)): BASIC V2, in an app like our other languages. `RUN` compiles, then runs: the same results as BASIC, faster.
 
 ```
 10 FOR I=$0400 TO $07E7
@@ -16,7 +16,7 @@ The user: "we should make it work like other languages alltogether and call it C
 - **FORTRAN's editor** (`languages/editor.asm`): numbered lines, the scrolling `LIST`, `RUN`, `LOAD`, `SAVE`, `DIR`, `RENUM`, the F-keys, RUN/STOP + RESTORE; not BASIC's `READY.` with direct commands.
 - **`.BAS` files**: PETSCII text with the line numbers (FORTRAN's have none; `GOTO` needs them). `CBASIC NAME`, `CBASIC NAME /R`; from Bench RETURN runs one. `LOAD` reads BASIC's own programs (tokenized PRGs), too, and makes them text; `SAVE` alone then asks for a name, so the original stays.
 - **An error** found when compiling is BASIC's message with the line, before anything has run (BASIC runs up to it).
-- **`MAKE "NAME"`** (0.03): a program of its own. **`RUN "NAME"`** (2026-12-28): any program, then back to the text, its name and its unsaved mark. The program and our own file load over the text, so it is kept in the REU, else under the BASIC ROM (8 KB); longer, it is loaded again from its file or asked about ([how](../languages/cbasic/README.md#how-it-works)).
+- **`MAKE "NAME"`** (0.03): a program of its own. **`RUN "NAME"`** (2026-12-28): any program, then back to the text, its name and its unsaved mark. The program and our own file load over the text, so it is kept in the REU, else under the BASIC ROM (8 KB); longer, it is loaded again from its file or asked about ([how](../../languages/cbasic/README.md#how-it-works)).
 
 ## What to expect
 
@@ -47,7 +47,7 @@ FORTRAN's compiled code runs the [benchmarks](LANGUAGES.md#benchmarks) 8 to 25 t
 | MANDEL | 383.7 | 38.3 | 10 |
 | PRIMES (to 2000, printing them) | 42.5 | 7.3 | 6 |
 
-![CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks; `tools/langchart.py` draws it](img/speeds_cbasic.svg)
+![CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks; `tools/langchart.py` draws it](../img/speeds_cbasic.svg)
 
 - **Fast enough**: over 5 times on LOOP, SIEVE and FILL, even as first designed. Fractions and large numbers gain little: the ROM does that work.
 - **Two additions, to keep**: `INT(A/B)` of whole numbers divided as integers; `POKE 55296+A` added as a 16-bit address (55296 is no signed integer, so it went through floating point).
@@ -73,10 +73,10 @@ Blitz!'s, so that programs written for it compile here (the user, 2026-12-27: "b
 | `REM ** FI A,B,C` (Blitz! 128's) | these variables are integers, as if written `A%`; most useful for loop counters and sums the compiler cannot be sure of |
 | `REM ** KF $3000-$3FFF,...` (ours) | keep free: code, variables and strings go round this memory (sprites, letters, a bitmap). The user's idea. The code stays in one piece: it goes to the first free stretch that holds it, the strings to the longest left |
 | `REM ** DL` (ours) | empty `FOR` loops from here on take BASIC's time (within 2%: 62 jiffies for 1000 turns, 80 with `NEXT I`). The user's idea |
-| `REM ** SE`, `REM ** SA` | RUN/STOP on, off. **On** at the start, as in BASIC (Blitz!: off) |
+| `REM ** SE`, `REM ** SA` | not built, a plain remark: RUN/STOP is always on, as in BASIC (Blitz!: off at the start, these switch it) |
 | `:: command` | the rest of the line is left to the BASIC interpreter when it runs ([below](#lines-for-the-interpreter)) |
 | `REM ** NE`, `IE`, `IA` | accepted, nothing done (Blitz!: no list of `::` lines; `INPUT` in the runtime or not, which the compiler sees by itself) |
-| `REM ** SP n`, `NG`, `RI` | not supported: a warning with the line (a dongle; the C128's graphics screen and input buffer) |
+| `REM ** SP n`, `NG`, `RI` | not supported, a plain remark (a dongle; the C128's graphics screen and input buffer) |
 
 - **`FOR I%=1 TO 100`**: allowed, as in Blitz!; `?SYNTAX ERROR` in BASIC.
 - **Integer variables hold -32768 to 32767**, as BASIC's `A%`; a result outside is `?ILLEGAL QUANTITY ERROR`, as there. **Addresses** (proposed): a hex number goes in as its 16 bits, and `POKE`, `PEEK`, `SYS` and `WAIT` take an integer's 16 bits as 0 to 65535. So `A%=$D020:POKE A%,0` works, though `PRINT A%` shows -12256. BASIC refuses negative addresses, so no working program changes.
@@ -89,7 +89,7 @@ The rest of a line after `::` stays in the program, tokenized, and the ROM runs 
 
 - **Variables**: the simple ones a line names are copied to BASIC's own before it and back after it, so both sides see the same A, A%, A$. Arrays and `DEF FN` are BASIC's own; a line that names one of the program's arrays is refused, not silently wrong.
 - **`REM ** FI`** variables are whole numbers again when the line is done, not within it.
-- **Refused** when compiling, with the line: what needs BASIC's program or ends it (`GOTO`, `GOSUB`, `READ`, `CLR`, `LIST`, `LOAD`...; [the list](../languages/cbasic/manual.md#lines-for-basic-itself)).
+- **Refused** when compiling, with the line: what needs BASIC's program or ends it (`GOTO`, `GOSUB`, `READ`, `CLR`, `LIST`, `LOAD`...; [the list](../../languages/cbasic/manual.md#lines-for-basic-itself)).
 - **`END`, `STOP`, an error, RUN/STOP** in it: as in the rest of the program.
 - **Cost**: 366 bytes and 1 KB of room for BASIC's variables once, about 25 bytes and 5 to 7 a variable for each line; a program without `::` is as long as before.
 - An old program with an empty statement (`A=1::B=2`) still gives BASIC's results; with a `GOTO` behind the `::` it is now refused: take one colon out.
@@ -110,7 +110,7 @@ The rest of a line after `::` stays in the program, tokenized, and the ROM runs 
 
 ## The BASIC ROM
 
-It stays in while a compiled program runs, so the program and its data are below $A000. All calls by name, each with the zero page it touches ([ROM.md](ROM.md)):
+It stays in while a compiled program runs, so the program and its data are below $A000. All calls by name, each with the zero page it touches ([ROM.md](../ROM.md)):
 
 | For | Routines | In rom.inc |
 | --- | --- | --- |
@@ -124,9 +124,9 @@ The compiled code's own zero page is outside what these write: $3B-$46 and $49-$
 
 ## How it compiles
 
-**Twice through the source.** The first pass finds the variables, the constants, the lines and every address; the second writes the code. Up to 255 variables, 255 constants and 64 arrays.
+**Twice through the source.** The first pass finds the variables, the constants, the lines and every address; the second writes the code. Up to 255 variables, 170 constants and 64 arrays.
 
-**Where it all goes** ([the map](../languages/cbasic/README.md#memory)): the compiler is under the BASIC ROM, the runtime at $C000 and at $9000, so the source and the compiled program share 21 KB. **With an REU** (and xdos64) `RUN` keeps source and editor there and the program has 32 KB; `MAKE` writes its file as it goes, so it needs no REU. Room for about 18 KB of text either way; `RUN` without an REU: about 8 KB.
+**Where it all goes** ([the map](../../languages/cbasic/README.md#memory)): the compiler is under the BASIC ROM, the runtime at $C000 and at $9000, so the source and the compiled program share 21 KB. **With an REU** (and xdos64) `RUN` keeps source and editor there and the program has 32 KB; `MAKE` writes its file as it goes, so it needs no REU. Room for about 18 KB of text either way; `RUN` without an REU: about 8 KB.
 
 The core is new, in ca65; the editor is the languages'.
 
@@ -148,7 +148,7 @@ It cannot see these, so the manual must tell:
 
 - **Made from CLI**: `CBASIC NAME [NEW] /M [/Dn]` makes the file (no second name: `NAME.CMP`) and comes back; an error stays in the editor with the text.
 - **`LOAD "NEXT",8`** in a made program ends it, and BASIC loads and runs the next one.
-- The made program starts and ends as FORTRAN's MAKE does: back to the shell that ran it, its arguments in BUF where a BASIC program finds them ([SHELL.md](SHELL.md#arguments)). REMX lines at its start are kept, so its letters and template stay.
+- The made program starts and ends as FORTRAN's MAKE does: back to the shell that ran it, its arguments in BUF where a BASIC program finds them ([SHELL.md](../SHELL.md#arguments)). REMX lines at its start are kept, so its letters and template stay.
 
 ## Our own extras
 
@@ -179,7 +179,7 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 
 ## CBASIC for BASIC 7, the C128
 
-**Step A is built** (0.04, 2027-01-01; the user: "Start CBASIC", "you can make it work on basic v2 programs first"): `CBASIC128` compiles BASIC V2 programs in the C128's own mode, 40 or 80 columns ([how](../languages/cbasic/README.md#cbasic128)). All the test programs give BASIC's results, but those with `::`, which is not in it yet.
+**Step A is built** (0.04, 2027-01-01; the user: "Start CBASIC", "you can make it work on basic v2 programs first"): `CBASIC128` compiles BASIC V2 programs in the C128's own mode, 40 or 80 columns ([how](../../languages/cbasic/README.md#cbasic128)). All the test programs give BASIC's results, but those with `::`, which came with step B.
 
 Jiffies, VICE 3.10, PAL, 40 columns, 1 MHz, the same program (`speed.bas`) in BASIC 7. At 2 MHz CBASIC128's are half.
 
@@ -257,7 +257,7 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 | The program | Its line | Made for |
 | --- | --- | --- |
 | draws | `GRAPHIC 1,1:BANK 0:SYS ...` | $4001 |
-| does not | `GRAPHIC CLR:SYS ...`, as [every C128 program](C128.md#the-head) | $1C01 |
+| does not | `GRAPHIC CLR:SYS ...`, as [every C128 program](../C128.md#the-head) | $1C01 |
 
 `BANK 0`, because at $4000 `SYS` would otherwise find the ROM; the program sets 15 again at its start.
 
@@ -279,4 +279,4 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 | --- | --- |
 | The made file's name | **built**: the one given to `MAKE` (an older file is replaced, as FORTRAN does); from CLI the second argument, else `NAME.CMP` (Blitz!'s `C/NAME` would look like a folder) |
 | `NAME.CMP` is there already | ask, as COPY's `/Q`; `/F` writes over it |
-| Stop at the first error, or list them all | `RUN`: the first, as BASIC; `MAKE`: all |
+| Stop at the first error, or list them all | `RUN`: the first, as BASIC; `MAKE`: up to ten (of lines that a `GOTO` does not find, only the first) |

@@ -1,4 +1,4 @@
-; CBASIC128: the core's names and its ways into BASIC 7's ROM (docs/CBASIC.md,
+; CBASIC128: the core's names and its ways into BASIC 7's ROM (docs/languages/CBASIC.md,
 ; The C128). The ROM covers $4000-$BFFF, where the program lies; so it is in
 ; only while one of its routines runs. What is here must stay below $4000.
 ; A number in memory goes to and from the FAC by our own routines: the ROM's

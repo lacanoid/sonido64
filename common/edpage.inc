@@ -1,5 +1,5 @@
 ; edpage.inc - C= + F1, F3, F5, F7 in a listing: top, page up, page down,
-; bottom (docs/GUI.md; docs/EDITORS.md). One file for ca65 (CEDIT) and
+; bottom (docs/GUI.md; docs/languages/EDITORS.md). One file for ca65 (CEDIT) and
 ; languages/asm6502.py (the languages), so: plain labels, no macros. The
 ; editor around it has the lines; what they are is its business:
 ;
@@ -58,14 +58,18 @@ epg3:   JSR ed_show
         BCS epg9
         JSR epcr
         JMP epg3
-epg9:   LDX #0                  ; the cursor: the top row, or the bottom
+epg9:   LDX #0                  ; the cursor: the top row, or the lowest
         LDA EPK                 ;  (CRSR goes on from there)
         LSR
         BEQ epg7
+        BCS epg6                ; (3: the bottom page)
         LDX #24
 epg7:   LDY #0
         CLC
         JSR PLOT
+        CLC
+        RTS
+epg6:   JSR epcr                ; an empty row below the last line, to write on
 epg8:   CLC
         RTS
 epcl:   LDA #0                  ; a clear screen (not in quotes)

@@ -2,7 +2,7 @@
 
 The user (2026-12-19): "another important language would be forth, indeed. perhaps we can start a design doc. some ideas: * start small * similar user interface as other interpreters * suport nice loading and saving of programs, from bench also... demo program suggestions, also for more elaborate ones?"
 
-**Steps 1 to 5 are built, and part of 6** (FORTH 0.08 and FORTH128; the code, its map and all the words: [languages/forth/README.md](../languages/forth/README.md); the versions: [CHANGELOG.md](CHANGELOG.md)). Still designs: [compiled files](#compiled-files-include-once-then-load-designed-for-after-086), [display lists](#display-lists-rasterfth-designed-for-after-086), steps 6 and 7. **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
+**Steps 1 to 5 are built, and part of 6** (FORTH 0.09 and FORTH128; the code, its map and all the words: [languages/forth/README.md](../../languages/forth/README.md); the versions: [CHANGELOG.md](../CHANGELOG.md)). Still designs: [compiled files](#compiled-files-include-once-then-load-designed-for-after-086), [display lists](#display-lists-rasterfth-designed-for-after-086), steps 6 and 7. **RUN64 FORTH** (`FORTH.R64`, C128 mode `FORTH128`): an interactive Forth, a run64 app and shell like FORTRAN, COBOL and APL ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the standard's word list; no other Forth's source or manual is copied. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -12,7 +12,7 @@ The user (2026-12-19): "another important language would be forth, indeed. perha
 
 ## The user interface: as the other languages
 
-Two prompts in one program, shown by their words: **`OK`**, where Forth lines run, and the **editor**, editor.asm's numbered lines exactly as in FORTRAN and COBOL ([languages/README.md](../languages/README.md#the-editor): a numbered line stored, the number alone deletes, CRSR up/down on the top or bottom row scrolls the listing, RENUM). Two prompts because at `OK` a line may start with a number (`10 EMIT`): a stored line and a Forth line cannot be told apart there.
+Two prompts in one program, shown by their words: **`OK`**, where Forth lines run, and the **editor**, editor.asm's numbered lines exactly as in FORTRAN and COBOL ([languages/README.md](../../languages/README.md#the-editor): a numbered line stored, the number alone deletes, CRSR up/down on the top or bottom row scrolls the listing, RENUM). Two prompts because at `OK` a line may start with a number (`10 EMIT`): a stored line and a Forth line cannot be told apart there.
 
 | At `OK` | Does |
 | --- | --- |
@@ -27,18 +27,18 @@ Two prompts in one program, shown by their words: **`OK`**, where Forth lines ru
 | `WORDS` (or `VLIST`, fig-FORTH's name), `SEE NAME`, `FORGET NAME`, `.S` | Forth's own: the dictionary's names (SPACE pauses, through `more`), a word decompiled (below), the word and all after it gone, the stack shown without changing it |
 | `BYE` (`EXIT`, `QUIT` too) | back to the shell (Forth's `EXIT` and `QUIT` mean other things inside a definition and should keep them: at the prompt only, `BYE` is the documented one) |
 
-In the editor: `LIST`, `RENUM`, `NEW`, `LOAD`, `SAVE`, `DIR` as FORTRAN's; `RUN` (F1) interprets and goes to `OK`; `OK` (F4) back without running. RUN/STOP at either prompt silences the SID (release 0.80's rule). C= V pastes into a line once the languages have the clipboard ([CLIPBOARD.md](CLIPBOARD.md)).
+In the editor: `LIST`, `RENUM`, `NEW`, `LOAD`, `SAVE`, `DIR` as FORTRAN's; `RUN` (F1) interprets and goes to `OK`; `OK` (F4) back without running. RUN/STOP at either prompt silences the SID (release 0.80's rule). C= V pastes into a line once the languages have the clipboard ([CLIPBOARD.md](../CLIPBOARD.md)).
 
 ## Loading and saving
 
-- **The source**: `LOAD`/`SAVE` through the file API ([FILEAPI.md](FILEAPI.md), step 1: `f_open`, `f_read`, `f_write`, `f_close` via `languages/rt.asm`, xdos64's library when there, else the stub), the free memory one buffer, as FORTRAN 0.22.
+- **The source**: `LOAD`/`SAVE` through the file API ([FILEAPI.md](../FILEAPI.md), step 1: `f_open`, `f_read`, `f_write`, `f_close` via `languages/rt.asm`, xdos64's library when there, else the stub), the free memory one buffer, as FORTRAN 0.22.
 - **INCLUDE**: `f_read` a block at a time into a 256-byte buffer, a line at a time to the interpreter; errors give the file's line (`?UNDEFINED WORD FOO IN TURTLE 12`). Nested 3 deep.
 - **Turnkey**: `SAVE-SYSTEM NAME` saves $0801 up to `HERE` with FORTH's own head (its letters, `21 REMX ?RUN64 FORTH, A SYSTEM SAVED`, no `.FTH/R`); loaded and RUN, it comes back to `OK` with the words as they were. `TURNKEY NAME WORD` the same with a program's head (`20 REMX +PNCEIOJKH #T`, `21 REMX ?MADE WITH RUN64 FORTH`, an icon in 4352, as MAKE's), starting at `WORD` and ending when it returns (no `OK`). Headers kept (`SEE` and `'` work); stripping them later.
-- **Bench**: `FORTH.R64`'s resource lines claim `.FTH/R` (`22 REMX .FTH/R`), so PREFS's SCAN or `UPDATEDB` put it in `-APPS` ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table)): RETURN and a double click (RUN) load the file into the editor and run it (`/R`), then `OK`; the menu's OPEN loads it without running. The name comes as the other languages': `FORTH NAME /R /Dn` from BUF+COUNT (editor.asm's argument code), the drive it came from.
+- **Bench**: `FORTH.R64`'s resource lines claim `.FTH/R` (`22 REMX .FTH/R`), so PREFS's SCAN or `UPDATEDB` put it in `-APPS` ([MINIBENCH.md](../MINIBENCH.md#opening-documents-the-apps-table)): RETURN and a double click (RUN) load the file into the editor and run it (`/R`), then `OK`; the menu's OPEN loads it without running. The name comes as the other languages': `FORTH NAME /R /Dn` from BUF+COUNT (editor.asm's argument code), the drive it came from.
 
 ## MAKE: one program, a runtime and its words
 
-The user: "forth could also offer some kind of compile mode, where it makes one binary containing a runtime and the program." A turnkey saves the whole system; **`MAKE NAME WORD`** saves only what `WORD` needs, as FORTRAN's MAKE saves its runtime and the compiled code ([languages/README.md](../languages/README.md#how-it-fits-into-run64)):
+The user: "forth could also offer some kind of compile mode, where it makes one binary containing a runtime and the program." A turnkey saves the whole system; **`MAKE NAME WORD`** saves only what `WORD` needs, as FORTRAN's MAKE saves its runtime and the compiled code ([languages/README.md](../../languages/README.md#how-it-fits-into-run64)):
 
 - **What goes in**: the runtime (the primitives the program calls, and the IRQ wedge, rt.asm's pieces it uses: files, sound, the mouse) and the program's words reached from `WORD`: a walk of the code from it, every `JSR`, `JMP` and compiled address followed (a `DOES>` word's code, a `VARIABLE`'s or `CREATE`'s body with its `ALLOT`ted room, `[']`'s targets). Words not reached are left out; so are all **headers** (names, links), the outer interpreter, the compiler, the editor and the source.
 - **Nothing moves**: each word goes back where it was, so no address changes ([as built](#as-built-step-4-forth-004)); the parts of the runtime a program does not use are left out too ([step 5](#as-built-step-5-forth-005)).
@@ -67,20 +67,20 @@ The languages' common extras ([LANGUAGES.md](LANGUAGES.md#our-own-extras)) in Fo
 | memory | `C@ C! @ ! +! FILL MOVE` (PEEK and POKE are `C@ C!`), `SYS ( a x y addr -- a x y p )` |
 | screen | `CLS`, `AT-XY ( col row -- )` (2012's, through PLOT), `COLOR ( border paper -- )`, `INK ( c -- )`, `REVERS ( f -- )`, `PLOT ( x y char colour -- )`, `TEXT ( x y addr len colour -- )` straight into the screen RAM, `SCREEN@ ( x y -- char colour )` |
 | keys | `KEY` (waits), `KEY? ( -- f )`, `GETKEY? ( -- c )` 0 for none (FORTRAN's KEY()), `JOY ( port -- bits )`, `MOUSE ( n -- v )` as FORTRAN's MOUSE(N), read in the IRQ |
-| sound | `SOUND ( hz jiffies -- )`, `NOTE ( hz -- )`, `QUIET`, `VOLUME VOICE WAVE`; **`SFX ( n -- )`** plays a KLING effect through xdos64's `sfx_play` (quiet when the library is not there), `SFX-TABLE ( addr -- )` a `.SN64` table's rows (`sfx_init`; 0 xdos64's own), read with the FILE words (JUKEBOX's `LOAD-SFX`, in Forth); `sfx_frame` from the same IRQ wedge as the mouse, `XFN` kept ([XDOS.md](XDOS.md#the-sound-driver)) |
+| sound | `SOUND ( hz jiffies -- )`, `NOTE ( hz -- )`, `QUIET`, `VOLUME VOICE WAVE`; **`SFX ( n -- )`** plays a KLING effect through xdos64's `sfx_play` (quiet when the library is not there), `SFX-TABLE ( addr -- )` a `.SN64` table's rows (`sfx_init`; 0 xdos64's own), read with the FILE words (JUKEBOX's `LOAD-SFX`, in Forth); `sfx_frame` from the same IRQ wedge as the mouse, `XFN` kept ([XDOS.md](../XDOS.md#the-sound-driver)) |
 | time | `MS ( n -- )` (2012's, by the jiffy clock: 1/60 s steps; the K-F1 ... K-F8 constants are the F keys' codes), `TICKS ( -- n )` jiffies since the start, `TIME&DATE` (the clock as BASIC's `TI$`, the date 0 without an Ultimate) |
 | system | `TURBO ( f -- )`, `TURBO? ( -- f )` through `common/turbo.inc`, disk I/O at 1 MHz anyway; `DOS" S0:OLD"`, `DS ( -- n )` the drive's error; `FREE ( -- n )`; `RANDOM ( n -- 0..n-1 )` |
 | files | 2012's FILE words, a few, on the file API: `R/O W/O R/W BIN OPEN-FILE CREATE-FILE CLOSE-FILE READ-FILE READ-LINE WRITE-FILE WRITE-LINE DELETE-FILE`; a fileid is its FCB's address, an ior the drive's error number (0 none) |
 
 ## Floating point: not yet
 
-No: start small. A later `F` word set (`F+ F* F. FSQRT FSIN`, its own stack of 5-byte numbers) on the BASIC ROM's FAC, as CALC does: the ROM switched in around each call; then each routine used (FADD, FSUB, FMULT, FDIV, FOUT, FIN, SQR, SIN, ...) is listed with its zero page in [ROM.md](ROM.md), as the project's rule for BASIC ROM calls requires.
+No: start small. A later `F` word set (`F+ F* F. FSQRT FSIN`, its own stack of 5-byte numbers) on the BASIC ROM's FAC, as CALC does: the ROM switched in around each call; then each routine used (FADD, FSUB, FMULT, FDIV, FOUT, FIN, SQR, SIN, ...) is listed with its zero page in [ROM.md](../ROM.md), as the project's rule for BASIC ROM calls requires.
 
 ## Memory
 
-The map as built, the C64's and FORTH128's: [languages/forth/README.md](../languages/forth/README.md#how-it-works). The dictionary grows up, the source lies above it and moves to give either the room: 19,728 bytes free for both on the C64, 13,326 in FORTH128. KEEP, $0300, the launcher and $CC00-$CFFF are left alone; the variables are at $C000.
+The map as built, the C64's and FORTH128's: [languages/forth/README.md](../../languages/forth/README.md#how-it-works). The dictionary grows up, the source lies above it and moves to give either the room: 19,728 bytes free for both on the C64, 13,326 in FORTH128. KEEP, $0300, the launcher and $CC00-$CFFF are left alone; the variables are at $C000.
 
-Later for FORTH128: the source in bank 1 while `RUN` reads it, as FORTRAN128 ([languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)); the dictionary's data (big `CREATE ... ALLOT` arrays) in bank 1 through `FAR@ FAR! FARC@ FARC!`.
+Later for FORTH128: the source in bank 1 while `RUN` reads it, as FORTRAN128 ([languages/README.md](../../languages/README.md#bank-1-fortran128-024-release-081)); the dictionary's data (big `CREATE ... ALLOT` arrays) in bank 1 through `FAR@ FAR! FARC@ FARC!`.
 
 ## Testing
 
@@ -102,7 +102,7 @@ Later for FORTH128: the source in bank 1 while `RUN` reads it, as FORTRAN128 ([l
 
 ## As built (step 1, FORTH 0.01)
 
-The sizes and the free room in these sections are each version's; today's are in the [README](../languages/forth/README.md).
+The sizes and the free room in these sections are each version's; today's are in the [README](../../languages/forth/README.md).
 
 - **FORTH.R64, 6005 bytes (24 blocks)**: rt.asm's start, end, NMI and print ($0801-$0C8F, the rest of it cut by `fthbuild.py`), the kernel and 102 words ($0C8F-$1F74, 4837 bytes); the dictionary $1F74-$BF00, **40844 bytes free**. rt.asm and editor.asm are read, not changed (FORTRAN's, COBOL's, APL's builds as they were).
 - **48 cells** of data stack ($30-$5F, $60-$8F): rt.asm's bytes are $22-$2A only. An overflow is seen after the word typed (`?STACK FULL`); more than 96 cells inside one word would reach $00-$01, as in any Forth on the 6502.
@@ -155,7 +155,7 @@ On the disk's FORTH folder as `.FTH`, each showing one thing:
 
 - **Small**: **HELLO** (`: HELLO ." HELLO!" CR ;` and a word typed at `OK`; built); **TABLES** (a times table: `DO` in `DO`, `.R`; built); **FIZZBUZZ** (`IF ELSE THEN`, `MOD`); **PRIMES** (the sieve below 1000: `CREATE ... ALLOT`, `C@ C!`, `+LOOP`; built, named so beside the SIEVE benchmark); **BASES** (a number in `HEX`, `DECIMAL`, binary: `BASE` is just a variable); **BOX** (a word that draws a box with `AT-XY` and PETSCII's lines: words as building blocks); **DICE** (`RANDOM` and `SFX` on each throw); all built.
 - **Medium**: **HANOI** (recursive, `RECURSE`, each move shown and the discs drawn); **LIFE** (on the text screen with `TEXT`: speed against FORTRAN's and APL's LIFE); **JUKEBOX** (a word set for the SID and KLING's effects: `C4 E4 G4 CHORD`, `SFX` by name); **RPN** (a calculator that extends Forth itself: new words for `SQRT`, `%`, a memory, the prompt as the display); **MANDEL** (a mandelbrot in text with 16-bit fixed point and `*/`); **SORT** (an insertion sort and a quicksort on an array, the steps drawn); all built (0.05).
-- **Elaborate**: **CAVE** (a text adventure, built: [below](#cave)); **LANDER** (a moon lander with sprites and sound, built: [below](#lander)); **LOGO** (a turtle language with its own prompt, built: [below](#logo)). Not built: **ASM** (a 6502 assembler vocabulary, `CODE ... END-CODE`, `LDA# STA,`: the classic Forth trick of an assembler in fifty words); **BLKED** (a block editor for 16 x 64 screens, step 7's `BLOCK` words on the REU); **SEQ** (a music sequencer DSL: patterns of notes as words, a song as a list of patterns with transposes, the tracker's idea in [ROADMAP.md](ROADMAP.md)); **SPRITED** (a sprite editor: 24 x 21 with the mouse, saved as words that rebuild it); **TASKS** (a cooperative multitasker, `PAUSE`: a clock in the corner and a tune playing while `OK` takes lines); **PEOPLE** (POLYSORT's `PEOPLE.DAT`, 150 records, read with `READ-LINE`, sorted and listed: the time against COBOL's POLYSORT, [cobol/README.md](../languages/cobol/README.md#polysort-a-polyphase-merge-sort-to-watch)).
+- **Elaborate**: **CAVE** (a text adventure, built: [below](#cave)); **LANDER** (a moon lander with sprites and sound, built: [below](#lander)); **LOGO** (a turtle language with its own prompt, built: [below](#logo)). Not built: **ASM** (a 6502 assembler vocabulary, `CODE ... END-CODE`, `LDA# STA,`: the classic Forth trick of an assembler in fifty words); **BLKED** (a block editor for 16 x 64 screens, step 7's `BLOCK` words on the REU); **SEQ** (a music sequencer DSL: patterns of notes as words, a song as a list of patterns with transposes, the tracker's idea in [ROADMAP.md](../ROADMAP.md)); **SPRITED** (a sprite editor: 24 x 21 with the mouse, saved as words that rebuild it); **TASKS** (a cooperative multitasker, `PAUSE`: a clock in the corner and a tune playing while `OK` takes lines); **PEOPLE** (POLYSORT's `PEOPLE.DAT`, 150 records, read with `READ-LINE`, sorted and listed: the time against COBOL's POLYSORT, [cobol/README.md](../../languages/cobol/README.md#polysort-a-polyphase-merge-sort-to-watch)).
 
 ### SKETCH
 
@@ -189,7 +189,7 @@ A moon lander, in one file, C64 only. Bring the ship down on a pad with speed an
 
 ### LOGO
 
-A turtle Logo after Commodore's, C64 only; its commands: [README](../languages/forth/README.md#logo). The source is LOGO-TURTLE and LOGO-WORDS in FORTH and `logo.asm`; `mkdemo.py logo logo` makes the ready program of them. `INCLUDE LOGO` on a C64 compiles the FORTH part only, to look at: without the machine code it does not run.
+A turtle Logo after Commodore's, C64 only; its commands: [README](../../languages/forth/README.md#logo). The source is LOGO-TURTLE and LOGO-WORDS in FORTH and `logo.asm`; `mkdemo.py logo logo` makes the ready program of them. `INCLUDE LOGO` on a C64 compiles the FORTH part only, to look at: without the machine code it does not run.
 
 - **Only a program**: its words take 18 KB and the picture 9 KB, which do not both fit beside FORTH. A made program has no interpreter, so LOGO uses that room: $2DC0-$717F for the turtle's shapes, the stacks, the picture ($4000, VIC bank 1), the player's words. Nothing outside FORTH's own memory is taken: xdos64's $CC00-$CFFF and the RAM under the KERNAL stay.
 - **A line becomes tokens** (a byte for a word it knows, 3 for a number or a name); `STEP` does one after another. What waits for its inputs, `REPEAT`, `IF` and the player's words lie on a stack of LOGO's own, not on the 6502's, so recursion goes about 60 deep, and a word that calls itself last goes on for ever.
@@ -238,7 +238,7 @@ The user (2026-12-29): "forth might make use of loadable modules, already compil
 
 ## Display lists: RASTER.FTH (designed, for after 0.86)
 
-The user (2026-12-29): FORTH could have [RASTER](RASTER.md) and "a nice safe way to switch display lists", "perhaps as a library of sorts". Not built. C64 first.
+The user (2026-12-29): FORTH could have [RASTER](../RASTER.md) and "a nice safe way to switch display lists", "perhaps as a library of sorts". Not built. C64 first.
 
 A file, `INCLUDE RASTER`: `common/raster.inc`'s driver (623 bytes) and the words that make its lists. FORTH does not grow by it, but for the hook below; a program without it pays nothing.
 
@@ -264,7 +264,7 @@ NORMAL         \ no list, the screen as before
 | `VALUE> ( list n -- addr )` | the byte of its nth store, to change it: in the list not shown, then `SHOW` |
 | `SPLIT ( row mode1 mode2 -- list )`, `EDGE ( row list -- )` | the common one ready made: a mode above the row, another below; the row moved |
 
-**What `;DLIST` does and checks**: the lines go down the frame (else `LINE ORDER`), 256 bytes at most (`LIST TOO LONG`), only $D000-$DFFF in `POKE,`. It adds the KERNAL's part and the end itself, so the keys and the clock cannot be forgotten: after the last line, at 251 at the latest, or NTSC would miss it. Lines nearer than 4 come late ([Timing](RASTER.md#timing)): said, not refused.
+**What `;DLIST` does and checks**: the lines go down the frame (else `LINE ORDER`), 256 bytes at most (`LIST TOO LONG`), only $D000-$DFFF in `POKE,`. It adds the KERNAL's part and the end itself, so the keys and the clock cannot be forgotten: after the last line, at 251 at the latest, or NTSC would miss it. Lines nearer than 4 come late ([Timing](../RASTER.md#timing)): said, not refused.
 
 **No FORTH word in a list.** The interrupt comes in the middle of any word, with its data stack and zero page in use; a word is also too slow for a line. Machine code only inside the ready-made effects (`SPLIT`).
 

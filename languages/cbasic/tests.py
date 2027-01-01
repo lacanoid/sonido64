@@ -11,13 +11,13 @@ sys.path.append(os.path.join(D, '..', 'aljabr'))
 import mpushim; mpushim.install()       # (py65's stand-in, when it is not installed)
 import sim
 M128 = bool(os.environ.get('C128'))
-DRAW = M128 and bool(os.environ.get('DRAW'))    # each program made as one that draws (docs/CBASIC.md, The bitmap): at $4001
+DRAW = M128 and bool(os.environ.get('DRAW'))    # each program made as one that draws (docs/languages/CBASIC.md, The bitmap): at $4001
 R64 = os.environ.get('CBASIC', os.path.join(D, 'cbasic128.prg' if M128 else 'cbasic.r64'))
 PETCAT = os.environ.get('PETCAT', '/Applications/vice-x86-64-sdl2-3.10/bin/petcat')
 ROM = sim.roms()
 SLOW = {'gc2', 'delay', 'efull', 'keep', 'gc'}       # (VICE)
 KEYS = {'ti', 'inp', 'file1', 'file2', 'file3', 'file4', 'file5', 'file6', 'zext'}
-OURS = {'ti', 'esyn', 'eund', 'hex', 'zren', 'zext', 'int3', 'eint2', 'eint3', 'eint6', 'eint7'}   # BASIC cannot, or says something else
+OURS = {'ti', 'esyn', 'eund', 'hex', 'zren', 'zext', 'int3', 'eint2', 'eint3', 'eint6', 'eint7', 'ecant', 'eword', 'eword2'}   # BASIC cannot, or says something else
 EXPECT = {      # (what they print; a part of it)
     'ti': '843\n 41\n 128\n 128\n 1',      # (only the C128's simulator has the clock)
     'esyn': '?SYNTAX ERROR IN 20',
@@ -25,11 +25,14 @@ EXPECT = {      # (what they print; a part of it)
     'int3': '33  96\nKEEP KEEP 1',
     'eint2': '?CBASIC CANNOT DO THIS IN 20',
     'eint3': '?CBASIC CANNOT DO THIS IN 20',
+    'ecant': '?CBASIC CANNOT DO THIS IN 20',     # (found when it runs; a made program does load X)
+    'eword': '?SYNTAX ERROR IN 20',              # (SCORE, TOTAL: with a word of BASIC's in them)
+    'eword2': '?SYNTAX ERROR IN 20',
     'eint6': '?ILLEGAL QUANTITY ERROR IN 20',
     'eint7': '?NEXT WITHOUT FOR ERROR IN 20',
 }
 B7 = {'b7do', 'b7fn', 'b7mix', 'b7sys', 'e7dec', 'b7own', 'b7rom', 'b7dsk', 'b7dsk2', 'e7rom', 'b7win'}       # BASIC 7's words: tests/NAME.txt is what BASIC 7 printed (VICE)
-E7 = {'e7loop': '?LOOP WITHOUT DO ERROR IN 20', 'e7exit': '?LOOP WITHOUT DO ERROR IN 20', 'e7do': '?LOOP NOT FOUND ERROR IN 20',
+E7 = {'e7er': '?CBASIC CANNOT DO THIS IN 20', 'e7loop': '?LOOP WITHOUT DO ERROR IN 20', 'e7exit': '?LOOP WITHOUT DO ERROR IN 20', 'e7do': '?LOOP NOT FOUND ERROR IN 20',
       'e7bend': '?BEND NOT FOUND ERROR IN 20', 'e7cant': '?CBASIC CANNOT DO THIS IN 20', 'e7def': '?CBASIC CANNOT DO THIS IN 20'}   # (ours, when compiling)
 EXPECT.update(E7)
 if DRAW:
@@ -179,7 +182,7 @@ if __name__ == '__main__':
                 t, size = str(e), 0
             if n in B7:
                 t = '\n'.join(' '.join(l.split()) for l in t.split('\n') if l.strip())
-            ok = EXPECT[n] in t if n in EXPECT else t == want if want is not None else True
+            ok = '?FILE NOT FOUND ERROR' in t if (n, how) == ('ecant', 1) else EXPECT[n] in t if n in EXPECT else t == want if want is not None else True
             check('%s, %s%s' % (n, 'MAKE' if how else 'RUN', ' (%d bytes)' % size if size else ''), ok, '\n--- %s\n--- %s' % (t, want or EXPECT.get(n)))
             if want is None and n not in EXPECT: print(t)
     print('%d failed' % fails)

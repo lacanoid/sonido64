@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 FORTH into FORTH.R64 (docs/FORTH.md, step 3): the program
+"""Assemble RUN64 FORTH into FORTH.R64 (docs/languages/FORTH.md, step 3): the program
 head (../build.py's), the runtime (../rt.asm, the parts used: the file API,
 the mouse's IRQ part, the clock, SYS), the shell's and the editor's pieces
 of ../editor.asm (KEEP, BYE, RUN "NAME", the arguments, the numbered lines,
@@ -229,7 +229,7 @@ def units(src, syms, asm, lo, hi):
 
 def mktable(src, syms, asm):
     """the runtime after the fixed part (fixend to rtend) in groups, for MAKE
-    (docs/FORTH.md, step 5): a unit joins the one before when it falls into
+    (docs/languages/FORTH.md, step 5): a unit joins the one before when it falls into
     it and is named nowhere else (not a word's code, nothing the compiler or
     the rest names); each group's dependencies (the groups its lines name;
     the next when it falls on; those reached anyway left out); headers are

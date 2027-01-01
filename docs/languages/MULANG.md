@@ -2,7 +2,7 @@
 
 **Step 1 built** (`tools/mulang.py`: `.MU` to `.MID`, on the PC; five tunes in `data/mulang`, on the MIDI disk). The user, 2026-12-28, of **[Tunecraft](https://github.com/zocky/tunecraft/blob/main/tunecraft.md)**, a music language by their friend zocky: "this could be a nice starting point for MML (maybe we should call it mulang, sort of like golang)"; "Write the design". Files `NAME.MU`.
 
-Its core, how notes and time are written, is **Tunecraft's**; the page there is its description, this one says what we take, what we add, and how it runs on a C64. The sounds, drums and the player are [MML.md](MML.md)'s, sections 4 (from Compiled) and 5. **zocky agreed** (the user, 2026-12-28; the repository names no licence). To be named on the start screen and in the manual: `AFTER TUNECRAFT BY ZOCKY`.
+Its core, how notes and time are written, is **Tunecraft's**; the page there is its description, this one says what we take, what we add, and how it runs on a C64. The sounds, drums and the player are [MML.md](../MML.md)'s, sections 4 (from Compiled) and 5. **zocky agreed** (the user, 2026-12-28; the repository names no licence). To be named on the start screen and in the manual: `AFTER TUNECRAFT BY ZOCKY`.
 
 ## The idea
 
@@ -47,7 +47,7 @@ $song = [ C | I $p | VI $p | IV $p | V $p ]
 | `Qn` | how much of each note sounds, eighths (8: all of it, as Tunecraft) | MML's gate |
 | `@swing 62` | the first of two halves of a beat takes 62 % | |
 | `@title "..."`, `@lib "GM.IN64"`, `@sfx "GAME.SN64"` | the tune's name, its libraries | |
-| `@inst "BLIP" from "SAW LEAD" SR=A4 PULSE=12%` | a sound of the tune's own, [KLANG's fields](MML.md#klangs-instruments), to the line's end | a tune and its sounds one file |
+| `@inst "BLIP" from "SAW LEAD" SR=A4 PULSE=12%` | a sound of the tune's own, [KLANG's fields](../MML.md#klangs-instruments), to the line's end | a tune and its sounds one file |
 | `@fx "ZAP" WAVE=NOI PITCH=1800 SLIDE=-300 LEN=4` | the same for a KLING effect; a track of it plays it as notes | |
 | `@track id = SOUND SID=2` | the track kept on one SID | |
 
@@ -71,7 +71,7 @@ $song = [ C | I $p | VI $p | IV $p | V $p ]
 
 ## How it works
 
-**Compiled, then played**, by MIDIPLAY's engine and in its compact form ([MIDI.md](MIDI.md)), 96 ticks a quarter: errors before a note sounds, and `.MID` at the end of it for nothing.
+**Compiled, then played**, by MIDIPLAY's engine and in its compact form ([MIDI.md](../MIDI.md)), 96 ticks a quarter: errors before a note sounds, and `.MID` at the end of it for nothing.
 
 - **No tree.** A sequence is read twice: once to add up its shares (a note, a group, a macro is one share and its `: ' .` and `4x`; the inside is not looked at), once to place its parts. So a group needs its start, its length, its shares and where it began: 14 bytes a level, 16 levels.
 - **Exact.** A part begins at `start + length × shares before it / all shares`, never by adding rounded lengths: sevenths and triplets in triplets end on the bar. The rounding, half a tick, is 2-3 ms.

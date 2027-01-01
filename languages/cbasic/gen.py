@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The patterns CBASIC would write, for the few statements speed.bas needs:
-a toy of its second pass (docs/CBASIC.md), to measure its speed.
+a toy of its second pass (docs/languages/CBASIC.md), to measure its speed.
   gen.py FASTDIV(0/1) speed.bas > speed.s     speed.bas: BASIC, one line each
 Build (here): python3 gen.py 1 speed.bas > /tmp/speed.s
   ca65 -I . -I ../../common -o /tmp/speed.o /tmp/speed.s

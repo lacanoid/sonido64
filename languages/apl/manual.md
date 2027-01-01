@@ -21,7 +21,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose APL and 
 - With a workspace: `APL TABLES` (loads TABLES.APL), `APL TABLES /R` (and runs it)
 - From BASIC: `LOAD"APL.R64",8` and `RUN`
 
-The screen changes to APL's own letters. Under APL's name is the room for your names' values, `3498 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)EXIT` (or `)OFF`) goes back to the shell (or BASIC), and the C64's own letters come back.
+The screen changes to APL's own letters. Under APL's name is the room for your names' values, `3310 WORKSPACE BYTES FREE`; `)CLEAR` shows it again. The C64 waits with the cursor six spaces in, as APL always did. `)EXIT` (or `)OFF`) goes back to the shell (or BASIC), and the C64's own letters come back.
 
 ## The keys
 
@@ -258,7 +258,7 @@ Your names and functions are your workspace.
 - `)LIST`: every name as `NAME←VALUE` lines, as )SAVE writes them; `)LIST FACT`: that one. A function's name alone shows it too: `FACT` prints `FACT←{⍵≤1:1 ⋄ ⍵×∇ ⍵-1}`
 - To change a function, move the cursor up onto its line, edit it and press RETURN: the new definition is taken. A line of up to 80 characters (two rows on 40 columns) can be edited so; a longer one is shown but must be typed again
 - On the top row, CRSR up shows the name listed before the first one on the screen; on the bottom row, CRSR down the one after the last. So you can walk through all your names and edit any of them without typing `)LIST` again. After the last name, CRSR down gives you empty rows to type in
-- C= + CRSR down: jump to the bottom row. C= + CRSR right: jump to the end of the line the cursor is on. C= + HOME: back to where you were typing
+- C= + CRSR down: an empty row below everything on the screen. C= + CRSR right: jump to the end of the line the cursor is on. HOME: back to where you were typing; C= + HOME: the top left
 - `)DIR`: your APL files on the disk (`)DIR *`: every file); `)DRIVE 9`: use drive 9
 - `)RUN`: run `⎕LX`; `)RUN NAME`: run the program NAME, then come back with the workspace
 - `)EXIT` (or `)QUIT`, `)OFF`): leave
@@ -281,8 +281,8 @@ APL says what went wrong and waits for the next line:
 - `LENGTH ERROR`: the lists are not the same length: `1 2+1 2 3`
 - `RANK ERROR`: a table where a list should be
 - `INDEX ERROR`: `X[9]` when X has 5 elements
-- `WS FULL`: the memory is full (the lists are too big)
-- `DEPTH ERROR`: a function called itself too many times without the call as the last step
+- `WS FULL`: the memory is full: lists too big, or a function that called itself too often (about 30 times) without the call as the last step
+- `DEPTH ERROR`: brackets too deep in each other
 
 ## Try these
 

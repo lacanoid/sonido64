@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 PROLOG into PROLOG.R64 (docs/PROLOG.md): the program head and
+"""Assemble RUN64 PROLOG into PROLOG.R64 (docs/languages/PROLOG.md): the program head and
 the runtime (../build.py, ../rt.asm), the editor (../editor.asm), prolog.asm
 between them, and Prolog itself: prolog.clay and its parts, compiled by
 ../../tools/clay.py. Its own atoms, operators and predicates are tables made

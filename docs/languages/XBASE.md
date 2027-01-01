@@ -1,10 +1,10 @@
 # xBase: a language with a dot prompt
 
-**Built: XBASE 0.02**, a simple version (release 0.85; the user: "make a simple version of xbase as well"): [As built](#as-built-001), [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). The rest of this page is the design it came from; where the two differ, As built is right.
+**Built: XBASE 0.02**, a simple version (release 0.85; the user: "make a simple version of xbase as well"): [As built](#as-built-001), [README](../../languages/xbase/README.md), [manual](../../languages/xbase/manual.md). The rest of this page is the design it came from; where the two differ, As built is right.
 
-The user (2026-12-19): "dbase language is a fun idea too, but do the preliminary design only for now". Below: what dBase II and III were, then run64's xBase: a small dBase III on the C64 (and the C128 in 40 or 80 columns), its tables in `.DBF` files shared with COBOL's `.DBF` support (built, release 0.80: [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080); the languages: [LANGUAGES.md](LANGUAGES.md)).
+The user (2026-12-19): "dbase language is a fun idea too, but do the preliminary design only for now". Below: what dBase II and III were, then run64's xBase: a small dBase III on the C64 (and the C128 in 40 or 80 columns), its tables in `.DBF` files shared with COBOL's `.DBF` support (built, release 0.80: [cobol/README.md](../../languages/cobol/README.md#dbf-files-release-080); the languages: [LANGUAGES.md](LANGUAGES.md)).
 
-Written from memory, as [MML.md](MML.md) was: items marked **(?)** are to be checked against the manuals and a real `.DBF` before the reader is coded.
+Written from memory, as [MML.md](../MML.md) was: items marked **(?)** are to be checked against the manuals and a real `.DBF` before the reader is coded.
 
 ## 1. dBase II and III
 
@@ -72,7 +72,7 @@ The dot prompt as the shell, **dBase III's language** (with II's STORE), the tab
 
 A CBM drive cannot seek in a sequential file (only REL files have records, and the 1541 has no position command for others), so GO 117, SKIP -1 and EDIT need the records at hand:
 
-- **USE** reads the whole `.DBF` through the file API ([FILEAPI.md](FILEAPI.md), `f_read` in blocks): into the free memory, or **into the REU** when there is one (xdos64's REU blocks, [XDOS.md](XDOS.md#the-reu)), the C64 keeping a window of 8-16 records.
+- **USE** reads the whole `.DBF` through the file API ([FILEAPI.md](../FILEAPI.md), `f_read` in blocks): into the free memory, or **into the REU** when there is one (xdos64's REU blocks, [XDOS.md](../XDOS.md#the-reu)), the C64 keeping a window of 8-16 records.
 - Changes mark the table changed; **CLOSE**, USE of another, QUIT and EXIT write it back whole (`f_write`), the header's count and date updated. A crash loses the session's changes, not the file: it is written as a new file, then the old one scratched and the new renamed (?).
 - Too big for memory without an REU: `?TABLE TOO BIG (REU)`; LIST and COUNT could stream it later (step 5).
 - Later: the Ultimate's file access can seek (its SD card and USB), so a big table there need not be loaded.
@@ -101,17 +101,17 @@ About 1.2 KB, the REU's window 0.3 KB more. COBOL's `.DBF` step (built) has `dbf
 
 ### BROWSE, EDIT and the forms
 
-- **BROWSE**: the table on the whole screen ([GUI.md](GUI.md#the-screen)): the title bar (the table, the record, `DEL` when marked), a header row of field names, a record a row, the status line; CRSR keys move the cell, RETURN edits it (the field editor below), columns wider than the screen scroll sideways (40 columns on the C64; 80 on the C128's VDC shows twice the fields); **the mouse**: a click picks a cell, a double click edits it, the scroll bar and the wheel move by records, a click on a column's name sorts the view by it (an index for the session). F-keys and the SHIFT+RETURN pop-up: APPEND, DELETE / RECALL (one toggle, lit when marked), GO, FIND, FILTER, QUIT. Deleted records shown dim.
+- **BROWSE**: the table on the whole screen ([GUI.md](../GUI.md#the-screen)): the title bar (the table, the record, `DEL` when marked), a header row of field names, a record a row, the status line; CRSR keys move the cell, RETURN edits it (the field editor below), columns wider than the screen scroll sideways (40 columns on the C64; 80 on the C128's VDC shows twice the fields); **the mouse**: a click picks a cell, a double click edits it, the scroll bar and the wheel move by records, a click on a column's name sorts the view by it (an index for the session). F-keys and the SHIFT+RETURN pop-up: APPEND, DELETE / RECALL (one toggle, lit when marked), GO, FIND, FILTER, QUIT. Deleted records shown dim.
 - **EDIT** and **APPEND**: a form of all the fields, one a line (or the `.FMT` file's `@ ... GET`s); PGUP/PGDN (F1/F2 (?)) to the record before and after.
-- **`@ r,c SAY ... GET ...`, `READ`**: the GETs are COBOL's `ACCEPT ... AT` fields: the same field editor, and dBase's PICTURE maps onto COBOL's PIC (`"999"`, `"XXXXX"`, `"!"` for capitals, `"99/99/99"`). So **one form module for both** (the field editor and a list of fields with their places and pictures, RETURN and CRSR up/down between them), in the runtime, from COBOL's SCREEN SECTION (built, [cobol/README.md](../languages/cobol/README.md#forms-020)).
+- **`@ r,c SAY ... GET ...`, `READ`**: the GETs are COBOL's `ACCEPT ... AT` fields: the same field editor, and dBase's PICTURE maps onto COBOL's PIC (`"999"`, `"XXXXX"`, `"!"` for capitals, `"99/99/99"`). So **one form module for both** (the field editor and a list of fields with their places and pictures, RETURN and CRSR up/down between them), in the runtime, from COBOL's SCREEN SECTION (built, [cobol/README.md](../../languages/cobol/README.md#forms-020)).
 
 ### Interpreted
 
-As built: read from the text each time, without tokens ([README](../languages/xbase/README.md#how-it-works)). Designed were lines tokenised once, as COBOL's, and expressions as postfix code: a way to faster loops, if they are missed. `&name` (later): the line read again with the text in.
+As built: read from the text each time, without tokens ([README](../../languages/xbase/README.md#how-it-works)). Designed were lines tokenised once, as COBOL's, and expressions as postfix code: a way to faster loops, if they are missed. `&name` (later): the line read again with the text in.
 
 ### Memory
 
-As built, XBASE ends at $61A7 and 18,740 bytes are for the table and the programs. No room is taken in xdos64 or in the shared areas. **XBASE128** (0.87): the table in bank 1, 47,872 bytes, 13,726 more for programs; 40 or 80 columns ([how](../languages/xbase/README.md#xbase128)).
+As built, XBASE ends at $61A7 and 18,740 bytes are for the table and the programs. No room is taken in xdos64 or in the shared areas. **XBASE128** (0.87): the table in bank 1, 47,872 bytes, 13,726 more for programs; 40 or 80 columns ([how](../../languages/xbase/README.md#xbase128)).
 
 ### The extras
 
@@ -186,14 +186,14 @@ RETURN
 
 | From | How |
 | --- | --- |
-| **Bench** | `.DBF/R` and `.XB64/R` claimed in XBASE's apps line ([MINIBENCH.md](MINIBENCH.md)): RETURN on a `.DBF` runs `USE` and `BROWSE`; on a `.XB64`, `DO` it; the menu's OPEN on a `.XB64` loads it to edit (`MODIFY COMMAND`), on a `.DBF` stops at the dot prompt with it in use |
+| **Bench** | `.DBF/R` and `.XB64/R` claimed in XBASE's apps line ([MINIBENCH.md](../MINIBENCH.md)): RETURN on a `.DBF` runs `USE` and `BROWSE`; on a `.XB64`, `DO` it; the menu's OPEN on a `.XB64` loads it to edit (`MODIFY COMMAND`), on a `.DBF` stops at the dot prompt with it in use |
 | **COBOL** | the same `.DBF` files through `dbf.inc`; a COBOL program and an xBase session share a table |
 | **txed64** | `MODIFY COMMAND NAME` runs txed64 on `NAME.XB64` and comes back (the languages are shells, [LANGUAGES.md](LANGUAGES.md#as-shells)); the dot prompt's own line editor for short ones |
 | **the PC** | `tools/dbf.py`: `.DBF` to and from CSV, the example tables built for the disk |
 
 ## As built (0.01)
 
-[README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md). Step 2 but for BROWSE's kind of screen, and most of step 3: the dot prompt, `USE CLOSE CREATE LIST DISPLAY GO SKIP LOCATE CONTINUE APPEND EDIT REPLACE DELETE RECALL PACK ZAP COUNT SUM AVERAGE`, variables, 39 functions, `.XB64` programs with `IF`, `DO WHILE`, `DO CASE`, `PROCEDURE`, `ACCEPT INPUT WAIT`, `@ SAY`. 76 blocks, 23,006 bytes for the table and the programs.
+[README](../../languages/xbase/README.md), [manual](../../languages/xbase/manual.md). Step 2 but for BROWSE's kind of screen, and most of step 3: the dot prompt, `USE CLOSE CREATE LIST DISPLAY GO SKIP LOCATE CONTINUE APPEND EDIT REPLACE DELETE RECALL PACK ZAP COUNT SUM AVERAGE`, variables, 39 functions, `.XB64` programs with `IF`, `DO WHILE`, `DO CASE`, `PROCEDURE`, `ACCEPT INPUT WAIT`, `@ SAY`. 76 blocks, 23,006 bytes for the table and the programs.
 
 **Since (0.02): `BROWSE`, `@ GET` and `READ`.** 93 blocks, 18,209 bytes for the table and the programs.
 
@@ -216,7 +216,7 @@ Other than designed:
 
 | Step | What | Size |
 | --- | --- | --- |
-| **1** | `tools/dbf.py` and `languages/dbf.inc`, first used by **COBOL's `.DBF` support** (`PEOPLE.DBF`, the forms example on it). **Built** (release 0.80, [cobol/README.md](../languages/cobol/README.md#dbf-files-release-080)): no `db_*` calls yet, COBOL's record walk does the fields; written via a temporary file at CLOSE, not memory; EDITDBF, POLYDBF | host; 1.7 KB in COBOL (dbf.inc 1570 bytes) |
+| **1** | `tools/dbf.py` and `languages/dbf.inc`, first used by **COBOL's `.DBF` support** (`PEOPLE.DBF`, the forms example on it). **Built** (release 0.80, [cobol/README.md](../../languages/cobol/README.md#dbf-files-release-080)): no `db_*` calls yet, COBOL's record walk does the fields; written via a temporary file at CLOSE, not memory; EDITDBF, POLYDBF | host; 1.7 KB in COBOL (dbf.inc 1570 bytes) |
 | **2** (**built**, 0.01) | XBASE: the dot prompt, USE/CLOSE, LIST/DISPLAY/`?`, GO/SKIP, APPEND/EDIT (plain forms), REPLACE, DELETE/RECALL/PACK, LOCATE/CONTINUE, COUNT/SUM/AVERAGE, variables, expressions and 25 functions, CREATE; the table in memory | 16 KB with the runtime |
 | **3** (**partly**, 0.01, GET and READ 0.02: not PARAMETERS, MODIFY COMMAND) | programs: `.XB64`, DO, IF, DO WHILE, DO CASE, PROCEDURE/PARAMETERS; `@ SAY GET`/READ; MODIFY COMMAND | 4 KB |
 | 4 (BROWSE **built**, 0.02, by keys) | BROWSE with the mouse; INDEX ON (`.IX64`), FIND/SEEK, SET FILTER, SORT; the REU for big tables | 3.5 KB |

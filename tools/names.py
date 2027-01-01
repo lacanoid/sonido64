@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A table of names for the C64's programs (docs/NAMES.md): C64.SYM from
+"""A table of names for the C64's programs (docs/languages/NAMES.md): C64.SYM from
 data/names/c64.names.
 
     names.py SOURCE.names OUT.sym [MACHINE]     build (MACHINE: 64, 128)

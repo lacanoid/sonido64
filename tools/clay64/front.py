@@ -1,4 +1,4 @@
-"""CLAY64's front end (docs/CLAY64.md): the text, in Python's own grammar,
+"""CLAY64's front end (docs/languages/CLAY64.md): the text, in Python's own grammar,
 to checked procedures. What both back ends (native.py, dense.py) work on."""
 import ast
 import os

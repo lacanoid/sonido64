@@ -1,5 +1,5 @@
 ; ===========================================================================
-; dbf.inc - dBase III .DBF files (docs/XBASE.md, step 1), COBOL's first:
+; dbf.inc - dBase III .DBF files (docs/languages/XBASE.md, step 1), COBOL's first:
 ; a SELECT whose name ends in .DBF. Through the file API (rt.asm's RTFCB,
 ; rt_fcb, rt_fdo, rt_fout's collector).
 ;

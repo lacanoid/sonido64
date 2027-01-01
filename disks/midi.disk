@@ -42,7 +42,7 @@ file data/midi/test/funinfinite.mid funinfinite.mid,u
 file edenelectro.mid edenelectro.mid,u
 each data/midi/test/%.mid %.mid,u rpgtitle elytra spacetune
 file spacetune.in64 spacetune.in64,u
-# written in MULANG (docs/MULANG.md; zocky's Tunecraft its core)
+# written in MULANG (docs/languages/MULANG.md; zocky's Tunecraft its core)
 folder mulang
 each %.mid %.mid,u fourchords sevens canon jacques minuet
 folder tools

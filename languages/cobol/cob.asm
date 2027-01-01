@@ -2140,8 +2140,13 @@ enocc:  JSR next
         BEQ zbqdsy2133
         JMP qdsyn
 zbqdsy2133:
+        LDA TOKV+1              ; (255 at most: one byte)
+        BNE enoc2
         LDA TOKV
-        STA EOCC
+        BNE enoc3
+enoc2:  JSR cerr
+        .byte "OCCURS SIZE",0
+enoc3:  STA EOCC
         JSR next
         LDA TOK
         CMP #T_ID
@@ -2270,6 +2275,8 @@ pr1:    CPX PICLEN
         SBC #48
         STA FCH
         LDA PRN
+        CMP #26                 ; (255 at most)
+        BCS ppbad
         ASL
         STA PRT
         ASL
@@ -2277,6 +2284,7 @@ pr1:    CPX PICLEN
         CLC
         ADC PRT
         ADC FCH
+        BCS ppbad
         STA PRN
         INX
         JMP pr1
@@ -2317,6 +2325,8 @@ qps1:    INC PDEC
         RTS
 qps2:    CMP #'Z'
         BNE qps3
+        LDA PAFT                ; (after the point: a 9)
+        BNE qps1
         INC PINT
         INC PZC
         RTS
@@ -2350,6 +2360,7 @@ ps6:    CMP #'X'
         CMP #'A'
         BNE ppbad
 ps7:    INC PLEN
+        BEQ ppbad
         RTS
 
 mkitem: LDA NITEMS
@@ -5651,16 +5662,18 @@ fopen1: LDX FX
         STA FMODE,X
         LDA #0
         STA FEOF,X
-        LDA FDBF,X
-        BEQ fo0a
-        JMP dbopen
-fo0a:   LDA FREL,X
+        LDA FREL,X
         BEQ fo0b
         JMP rlopen
 fo0b:   LDA FOM                 ; (I-O: a relative file only)
         CMP #4
-        BNE fo0c
+        BNE fo0a
         JMP synrt
+fo0a:   LDA FDBF,X
+        BEQ fo0c
+        JSR dbopen
+        LDA FERR                ; (FILE STATUS)
+        JMP stdos
 fo0c:   JSR fonm
         JSR fchan
         JSR rt_fopen
@@ -5857,6 +5870,11 @@ hrd0c:
         JMP hrd1b
 hrd0b:  JSR fchan
         JSR rt_fin
+        LDA #<RELBUF            ; (the file's bytes not in BUF: the line is made
+        STA RBP                 ;  there, and one over 88 is read in two)
+        LDA #>RELBUF
+        STA RBP+1
+        JSR rt_frst
         JSR rdline
         STX RLEN
         LDA RST

@@ -57,6 +57,7 @@ def t_ops():
         'LDA #LATE', 'LDA <HERE', 'LDA >HERE', 'LDA <LATE', 'LATE = $30', 'HERE: LDA LATE', 'LDA HERE', 'LDA HERE-$C000', 'NEXT = LATE+1', 'LDA NEXT'])
     same('a name given from a later one', ['A1 = B1', 'LDA A1', 'B1 = $20', 'LDA B1'])
     same('branches as far as they go', ['FIRST: NOP'] + ['.RES 125'] + ['BNE FIRST', 'BEQ LAST', '.RES 127', 'LAST: BCC *', 'BCS *+2', 'BMI LAST', 'BVC LAST+1'])
+    same('a sum that begins with a character', ['.BYTE "A"+1,"B" + 2,"C","D"', '.BYTE "E" ; E', '.BYTE "FG","H"-1', 'FOO:', 'BYTES NOP'], [".BYTE 'A'+1,'B'+2,'C','D'", ".BYTE 'E'", ".BYTE 'F','G','H'-1", 'FOO:', 'BYTES: NOP'])
     same('labels back and on', ['START: LDX #0', 'LOOP: LDA TEXT,X', 'BEQ DONE', 'STA $0400,X', 'INX', 'BNE LOOP', 'DONE: JMP START', 'TEXT: .BYTE "HELLO",0',
                                 '.WORD START,DONE,TEXT', '.BYTE <TEXT,>TEXT'])
     same('*= and .ORG', ['LDA #1', '.RES 5', '.RES 3,$EA', 'HERE: JMP HERE'])
@@ -205,6 +206,7 @@ ERRORS = [
     ('LDA FOO', 'NO SUCH NAME: FOO'), ('LDA #256', 'MORE THAN A BYTE: USE < OR >'), ('.BYTE $FFD2', 'MORE THAN A BYTE: USE < OR >'),
     ('.WORD 65535+1', 'MORE THAN 65535'), ('LDA $12345', 'NUMBER TOO BIG'), ('LDA 65536', 'NUMBER TOO BIG'), ('LDA 12AB', 'NOT A NUMBER'),
     ('LDA %102', 'NOT A NUMBER'), ('LDA $', 'A NUMBER OR A NAME IS MISSING'), ('INX #1', 'NOT WITH THIS INSTRUCTION'),
+    ('RTX', 'NO INSTRUCTION; A LABEL NEEDS A : AFTER'), ('FOO ; A SLIP', 'NO INSTRUCTION; A LABEL NEEDS A : AFTER'), ('.BYTE "AB"+1', 'TOO MUCH ON THE LINE'),
     ('STA #1', 'NOT WITH THIS INSTRUCTION'), ('LDX $1000,X', 'NOT WITH THIS INSTRUCTION'), ('LDA ($1000)', 'NOT WITH THIS INSTRUCTION'),
     ('STX $1000,Y', 'MUST BE 0 TO 255 (ZERO PAGE)'), ('LDA ($1000),Y', 'MUST BE 0 TO 255 (ZERO PAGE)'),
     ('LDA ($10),X', '(ADDRESS,X) OR (ADDRESS),Y ONLY'), ('LDA ($10,Y)', '(ADDRESS,X) OR (ADDRESS),Y ONLY'), ('LDA ($10', ') IS MISSING'),
@@ -233,7 +235,7 @@ def t_errors():
     for adr in ('$1000', '$9FFF+2+$1F00', '$CC00', '$0400', '$D000'):
         a, c = masm(['*= ' + adr, 'NOP', 'NOP'])
         check('*= ' + adr, a is None and re.search(r'\?MEMORY IN USE: \$[0-9A-F]{4} IN 20\n1 ERROR\nFREE: \$[0-9A-F]{4}-\$BEFF, \$C000-\$C[8B]FF', c.said), c.said)
-    a, c = masm(['LDA FOO', 'NOP', 'LDA #300', 'BAR', 'STA #1', 'JMP BAR'])
+    a, c = masm(['LDA FOO', 'NOP', 'LDA #300', 'BAR:', 'STA #1', 'JMP BAR'])
     check('all the errors in one go, each with its line', a is None and c.said.split('LINES')[1].split('\n\n')[0].strip('\n').split('\n')[:4] == [
         '?NO SUCH NAME: FOO IN 10', '?MORE THAN A BYTE: USE < OR > IN 30', '?NOT WITH THIS INSTRUCTION IN 50', '3 ERRORS'], c.said)
     a, c = masm(['LDA <LATE+$FF', 'HERE NOP', 'LATE NOP'])
@@ -431,7 +433,7 @@ def t_table():
     c = run(number(['LDA BORDER']) + ['RUN', 'RUN'] + ['SAVE "X"', 'LOAD "X"', 'EXIT'], disk=SYMD(), norun=True)
     check('kept through SAVE and LOAD', c.mem[SYM['TABIN']] == 1 and bytes((c.view.bank1 if M128 else c.mem)[SYM['TABAT']:SYM['TABAT'] + len(C64SYM) - 2]) == C64SYM[2:], c.text[-300:])
     c = run(number(['LDA BORDER']) + ['RUN', '20 *= $A300', '30 NOP', 'RUN', '30', '20', 'RUN', 'EXIT'], disk=SYMD(), norun=True)
-    check('a program in its room: it goes, and comes again', c.text.count('LINES, ') == 3 and c.mem[SYM['TABIN']] == 1, c.text[-500:])
+    check('a program in its room: it goes, and comes again', len(re.findall('LINES?, ', c.text)) == 3 and c.mem[SYM['TABIN']] == 1, c.text[-500:])
     c = run(['10 LDA #0', '20 LDX #0', '30 STA $A200,X', '40 INX', '50 BNE *-4', '60 LDA NDX', '70 RTS', 'RUN', '10 LDA #1', 'RUN', 'EXIT'], disk=SYMD())
     check('spoiled by a program: loaded again', c.halt == 'returned' and c.text.count('LINES, $C000-$C00C') == 2, c.text[-400:])
     c = run(['M BORDER', 'M SP0X SP0X', 'A C000 JSR CHROUT', '', 'D C000 C000', 'D CHROUX', 'EXIT'], disk=SYMD())

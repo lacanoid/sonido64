@@ -171,6 +171,9 @@ singles: .byte 40,41,43,44,45,58,61
 lexnum: LDA #0
         STA TOKV
         STA TOKV+1
+.ifdef INCL
+        STA PNEG
+.endif
 .ifdef FREAL
         STA LXOV
         JSR lxs
@@ -297,11 +300,22 @@ smk1:   LDA rsum,Y
 rnd8:   JSR cerr
         .byte "FORTRAN OVERWRITTEN: LOAD IT AGAIN",0
 rsum:   .word RREND,RL0,0       ; (the sums: build.py)
-        .word COVEND,COVL,0,CXEND,CXR,0
+        .word COVEND,COVL,0,CXEND,CXR,0,CMEND,COML,0
 rnd9:   RTS
 .endif
 
-lexid:  LDX #0
+lexid:
+.ifdef INCL
+        LDA NPAR                ; (0.29) the name before: it stays when this is
+        BEQ li0                 ;  a PARAMETER (A(N) is A's, as A(40) is)
+        LDX #5
+li0a:   LDA NAME,X
+        STA PNAME,X
+        DEX
+        BPL li0a
+li0:
+.endif
+        LDX #0
 li1:    LDY #0
         LDA (TP),Y
         JSR isletter
@@ -324,6 +338,12 @@ li10:   CPX #11
         BNE li10
 li11:   LDA #T_ID
         STA TOK
+.ifdef INCL
+        LDA NPAR                ; (0.29) PARAMETER's? the number
+        BEQ li12
+        JMP plook
+li12:
+.endif
         RTS
 
 lexstr: STA LXQ
@@ -470,7 +490,15 @@ oom:    JSR cerr
         .byte "OUT OF MEMORY",0
 toomany: JSR cerr
         .byte "TABLE FULL",0
-notarr: JSR cerr
+notarr:
+.ifdef INCL
+        JSR pfind               ; (0.29) a routine in itself: FACT = N*FACT(N-1)
+        BCC nta1
+        JSR cerr
+        .byte "NO RECURSION",0
+nta1:
+.endif
+        JSR cerr
         .byte "NOT AN ARRAY",0
 blkerr: JSR cerr
         .byte "BLOCK",0
@@ -715,6 +743,9 @@ jtrue:  JSR eseq
 ; ===================================================================
 clrunit: LDA #0
         STA NLOC
+.ifdef INCL
+        STA IMPN
+.endif
         STA NLAB
         STA NLFIX
         STA NCTL
@@ -782,9 +813,21 @@ adl2:   LDA NAME,Y
         LDY #9                  ; (0.18) a 2-D array's first dimension; 0: 1-D
         LDA #0
         STA (SYM),Y
+.ifdef INCL
+        JSR insize              ; (0.29)
+.endif
         INC NLOC
         RTS
 newvar:
+.ifdef INCL
+        LDA IMPN                ; (0.29) IMPLICIT NONE: declared, or not at all
+        BEQ nwv1
+        LDA DCLT
+        BNE nwv1
+        JSR cerr
+        .byte "NOT DECLARED",0
+nwv1:
+.endif
 .ifdef FREAL
         JSR ntype
         PHA
@@ -1427,6 +1470,11 @@ ep0:    LDY CP
         JSR e_ldc
         JSR knone
         STA CNEG
+.ifdef INCL
+        LDX PNEG                ; (0.29) a PARAMETER below 0
+        STX CNEG
+        STA PNEG
+.endif
         LDA #L_CONST
         STA LKIND
         JMP next
@@ -1992,6 +2040,14 @@ compile: TSX
         STA MAINSET
         STA NDATA
         STA NTAB2
+.ifdef INCL
+        STA NPAR
+        STA CMNB
+        STA CMNI
+.ifdef FREAL
+        STA XUSED
+.endif
+.endif
         STA INLIF
         STA ARGCTX
         STA CURLINE
@@ -2007,7 +2063,7 @@ compile: TSX
         STA KP+1
         STA KTOP+1
         LDA #$80                ; (0.29) the parts kept, if they fit
-        STA INKEEP
+cpk:    STA INKEEP              ; (0: again, they do not)
         JSR pinit
         JSR prescan
         LSR INKEEP               ; ($40: there; 0: read again)
@@ -2224,11 +2280,11 @@ psc2:   LDA (TP),Y              ; the first word (a label before it)
         CMP #32
         BEQ psc2
         CMP #48
-        BCC psc8
+        BCC psc8k
         CMP #58
         BCC psc2
         JSR isletter
-        BCC psc8
+        BCC psc8k
         JSR next
         LDA TOK
         CMP #T_NUM
@@ -2246,7 +2302,17 @@ psc3:   LDX #0
         BNE psc8
         JSR h_incl
         JMP psc8
-psc3a:  LDA #<s_impl
+psc3a:  LDA #<s_comm            ; (0.29) COMMON, PARAMETER: their part here
+        LDX #>s_comm
+        JSR chkname
+        BCS psc3b
+        LDA #<s_para
+        LDX #>s_para
+        JSR chkname
+        BCC psc3c
+psc3b:  JSR xneed
+psc8k:  JMP psc8
+psc3c:  LDA #<s_impl
         LDX #>s_impl
         JSR chkname
         BCC psc4
@@ -2429,6 +2495,9 @@ bm1:    LDA #1
         STA OBJ+8
         LDA CP+1
         STA OBJ+9
+.ifdef INCL
+        JMP inunit              ; (0.29)
+.endif
         RTS
 
 endunit: LDA NCTL
@@ -2461,6 +2530,9 @@ eu4:
 eu5:
 .endif
         LDA #0
+.ifdef INCL
+        STA NPAR
+.endif
         STA UNIT
         RTS
 emitret: LDA UNIT
@@ -2586,13 +2658,18 @@ lvid:   JSR n2sn
 h_cont: RTS
 h_impl:
 .ifdef FREAL
-        LDA RUSED               ; (no REAL: nothing to say)
-        BEQ him1
         LDA #<s_none
         LDX #>s_none
         JSR chkname
-        BCS him1
+        BCS himn
+        LDA RUSED               ; (no REAL: nothing to say)
+        BEQ him1
         JMP rimpl
+himn:
+.ifdef INCL
+        LDA #1
+        STA IMPN
+.endif
 .else
         LDA #<s_real
         LDX #>s_real
@@ -2747,7 +2824,11 @@ hp9:    LDA FPI
         JMP argerr
 hp10:   LDA NARGS
         STA (Z1),Y
-hp11:   RTS
+hp11:
+.ifdef INCL
+        JMP inunit              ; (0.29)
+.endif
+        RTS
 
 .ifdef FREAL
 h_cplx: JSR cneed
@@ -2855,6 +2936,21 @@ hda5:   LDA #0
         INC DNEG
         JSR next
 hda6:
+.ifdef INCL
+        LDA PNEG                ; (0.29) a PARAMETER below 0
+        BEQ hda6c
+        LDA TOKV
+        LDX TOKV+1
+        JSR rt_neg
+        STA TOKV
+        STX TOKV+1
+        LDA DNEG
+        EOR #1
+        STA DNEG
+        LDA #0
+        STA PNEG
+hda6c:
+.endif
 .ifdef FREAL
         LDA RUSED
         BEQ hda6a
@@ -4602,6 +4698,12 @@ s_cplx: .byte "COMPLEX",0
 s_incl: .byte "INCLUDE",0
         .word h_incl
         .byte 3
+s_comm: .byte "COMMON",0
+        .word h_comm
+        .byte 2
+s_para: .byte "PARAMETER",0
+        .word h_para
+        .byte 2
         .byte 0
 
 dottab: .byte "EQ",0,T_EQ,0,0
@@ -4845,6 +4947,7 @@ EXL:    .res 1
 ETYP:   .res 1                  ; the value's type: $80 a REAL, 0
 CNEG:   .res 1                  ; the integer constant's sign was changed
 ICA:    .res 2
+IMPN:   .res 1                  ; not 0: IMPLICIT NONE in this routine
 DCLT:   .res 1                  ; the type being declared: $80, 1, 0 none
 LVT:    .res 1
 ECTY:   .res 1                  ; a function's type, declared ($FF not)
@@ -4874,17 +4977,33 @@ LLY:    .res 1
 GLX:    .res 1
 FNLEN:  .res 1
 FNAME:  .res 20
-INNLEN:  .res 1                  ; (0.29) INCLUDE: incl.asm
+INNLEN: .res 1                   ; (0.29) INCLUDE: incl.asm
 INNAME:  .res 20
-INPART:    .res 1
-INCGO:   .res 1
-INKEEP:  .res 1
-INDEV:   .res 1
-INPST:    .res 2
-INPNX:    .res 2
-INTOP:   .res 2
-INPP:     .res 2
-INLP:    .res 2
+INPST:  .res 2
+INLP:   .res 2
+INEND:  .res 2                  ; (INNLEN to here: one part's, INSAV the one's around it)
+INSAV:  .res 27
+INPART: .res 1
+INCGO:  .res 1
+INKEEP: .res 1
+INDEV:  .res 1
+INPNX:  .res 2
+INTOP:  .res 2
+INPP:   .res 2
+CMNB:   .res 1                  ; (0.29) COMMON's blocks, its variables so far
+CMNI:   .res 1
+CMN:    .res 6
+CMB:    .res 1
+CMP0:   .res 1
+CMX:    .res 1
+CMS:    .res 2
+CMA:    .res 2
+CMV:    .res 5
+CMDP:   .res 2
+CMCP:   .res 2
+NPAR:   .res 1                  ; PARAMETER's names in this routine
+PNEG:   .res 1
+PNAME:  .res 6
 CURLEN: .res 1                  ; (0.17) the file worked on (setcur)
 CURDEV: .res 1
 CURNM:  .res 16
@@ -4934,6 +5053,13 @@ LABS   = PFIX+192
 LFIX   = LABS+256
 CTLS   = LFIX+256
 PROCN  = 15
+XUSED:  .res 1                  ; (0.29) $80: comm.asm's part is here; its tables
+LSZ    = CMEND
+CMBLK  = LSZ+128
+CMPOS  = CMBLK+48              ; (6 * CMBLKN)
+CITEMS = CMPOS+CMBLKN
+PARS   = CITEMS+336            ; (7 * CITEMN)
+CMTEND = PARS+192              ; (12 * PARN)
 .else
 LOCSYM: .res 640
 PROCS:  .res 320
@@ -4942,6 +5068,13 @@ LABS:   .res 256
 LFIX:   .res 256
 CTLS:   .res 256
 PROCN = 10
+.ifdef INCL
+LSZ    = RS232I                 ; (0.29) comm.asm's tables while compiling: in
+CMPOS  = LSZ+128                ;  the RS-232 buffers (512 bytes), two here
+CITEMS = CMPOS+CMBLKN
+CMBLK:  .res 48
+PARS:   .res 192
+.endif
 .endif
 .ifdef FBANK1
 FLBUF:  .res 96                 ; (0.24) a line from bank 1

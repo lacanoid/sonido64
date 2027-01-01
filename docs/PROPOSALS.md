@@ -6,7 +6,7 @@
 
 | | Question | Default | Tried |
 | --- | --- | --- | --- |
-| 1 | [One editor for all languages](#1-the-editor-shared-as-source-not-resident): resident at $C000 as [EDITORS.md](EDITORS.md) plans, or shared as source | **as source**; the plan changed | measured |
+| 1 | [One editor for all languages](#1-the-editor-shared-as-source-not-resident): resident at $C000 as [EDITORS.md](languages/EDITORS.md) plans, or shared as source | **as source**; the plan changed | measured |
 | 2 | [Parts loaded when wanted](#2-parts-loaded-when-wanted), so a feature costs no room | **yes**, in the RAM under the I/O, no REU needed | built: FORTRAN |
 | 3 | [`NAMES` and `LIST NAME`](#3-finding-a-place-names-and-list-name) | **yes** | built: five languages |
 | 4 | [`/B`: run, then back to the shell](#4-b-in-a-batch-file) | **yes** | built: nine languages |
@@ -102,7 +102,7 @@ Three commands with one meaning: `STOP AT 120`, `STEP`, `SHOW NAME`. First in CO
 | all of it: add, subtract, multiply, divide, compare, print, whole numbers of any length | 998 |
 | a program that only adds | 144 |
 
-A multiplication of two 12-digit numbers takes at most 0.05 s. Tested against Python: 200 random sums, none wrong (`tools/clay_lib_test.py`). `use NAME`, as [CLAY64.md](CLAY64.md#libraries-proposed-not-built) had it, is not needed: Python's own line does it.
+A multiplication of two 12-digit numbers takes at most 0.05 s. Tested against Python: 200 random sums, none wrong (`tools/clay_lib_test.py`). `use NAME`, as [CLAY64.md](languages/CLAY64.md#libraries-proposed-not-built) had it, is not needed: Python's own line does it.
 
 It also showed two traps in the compiler, now closed: an array handed over without `addr()` passed its first byte, and a name from `sys.inc` won over the program's own.
 

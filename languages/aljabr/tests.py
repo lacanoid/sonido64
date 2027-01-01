@@ -257,6 +257,8 @@ SESSIONS = [
     (['h(n) := n!/(n-2)!', 'h(100)'], ['', '9900']),
     # rules: conditions, the step limit, sets, trace
     (['rule f(?a) -> ?a^2 if integer(?a)', 'f(3)', 'f(y)'], ['', '9', 'f(y)']),
+    (['rule m(?a) -> even if rem(?a,2)=0', 'm(4)', 'm(5)', 'rule q(?a,?b) -> same if ?a^2=?b^2', 'q(x+1,1+x)', 'q(x,y)'], ['', 'even', 'm(5)', '', 'same', 'q(x,y)']),
+    (['sqrt(0)', 'sqrt(0)+1', '0^(3/2)', 'sqrt(4)', 'taylor(f(x),x,0,2)', 'taylor(x*g(x),x,1,1)'], ['0', '1', '0', '2', 'taylor(f(x),x,0,2)', 'taylor(x*g(x),x,1,1)']),
     (['rule g(?a) -> g(?a+1)', 'g(1)', 'steps(5)', 'g(1)'], ['', '?TOO MANY STEPS IN G', '5', '?TOO MANY STEPS IN G']),
     (['rule t: p(?a)+q(?a) -> 7', 'p(1)+q(1)+r', 'use t', 'p(1)+q(1)+r', 'use none', 'p(1)+q(1)'],
      ['', 'r+p(1)+q(1)', '', 'r+7', '', 'p(1)+q(1)']),

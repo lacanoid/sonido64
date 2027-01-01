@@ -135,8 +135,11 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Languages**
 
+- Faults found while writing the manuals
+- Reference manuals
+- FORTRAN: `COMMON` and `PARAMETER`
 - FORTRAN: programs in several files
-- C= + HOME in every language
+- HOME in every language
 - ALJABR64: a full memory is safe
 - CBASIC: `TI` is right after nine minutes
 - CBASIC: NAMES and LIST NAME
@@ -145,7 +148,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 **Commands and tools**
 
 - ISHOWSPEED 0.21: the Ultimate's drive past the serial bus
-- CEDIT 0.03: C= + HOME goes back to what you were typing
+- LOGO: the editing keys work
+- CEDIT and the languages' editor: C= + RETURN
+- CEDIT 0.03: HOME goes back to what you were typing
 - txed64 0.46: short names
 - The README on the disk
 
@@ -268,7 +273,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - TEXT, a sixth benchmark
 - ORDER, a benchmark APL does well
 - The languages' speed measured again
-- Speed graphs: of the languages in docs/LANGUAGES.md and docs/CBASIC.md
+- Speed graphs: of the languages in docs/languages/LANGUAGES.md and docs/languages/CBASIC.md
 - CBASIC's `NAMES` runs again
 - CBASIC: `RUN "NAME"` and `::`
 - CBASIC: `CBASIC NAME NEW /M`
@@ -304,7 +309,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - SNOBOL, step 4, the C64's half
 - SNOBOL, step 2
 - SNOBOL, step 3
-- SNOBOL 0.01: , a new language on LANG2 (step 1 of docs/SNOBOL.md): text and patterns, a subset of SNOBOL4, with the other languages' editor
+- SNOBOL 0.01: , a new language on LANG2 (step 1 of docs/languages/SNOBOL.md): text and patterns, a subset of SNOBOL4, with the other languages' editor
 - PROLOG: (new, 0.01, on LANG2
 - PROLOG designed
 - MASM64 0.01, new: an assembler
@@ -377,7 +382,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - docs/FEATURES.md: the features, the fanciest first
 - `make netspeed-run`
 - The disks:  VI128, PLANETS and RASTER are on the CLI disk now (VI128 on the C128 disk too), GROOVE, NOCTURNE and FAT on the MIDI disk (docs/BUILD.md)
-- Designed: one editor core for CEDIT and the languages (docs/EDITORS.md), the assembler MASM64 (docs/ASSEMBLER.md), a tracker (docs/TRACKER.md)
+- Designed: one editor core for CEDIT and the languages (docs/languages/EDITORS.md), the assembler MASM64 (docs/languages/ASSEMBLER.md), a tracker (docs/TRACKER.md)
 - The changelog by release
 - `make config`
 - `make` alone shows what can be made

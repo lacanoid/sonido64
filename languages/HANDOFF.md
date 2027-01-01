@@ -1,6 +1,6 @@
 # run64 languages: notes for developers
 
-What the languages are, their versions, memory and extras: [docs/LANGUAGES.md](../docs/LANGUAGES.md). Each one's README has its design and its run64 conventions ([README.md](README.md#how-it-fits-into-run64) for FORTRAN, [cobol/README.md](cobol/README.md), [apl/README.md](apl/README.md)); the changes, release by release, are in [docs/CHANGELOG.md](../docs/CHANGELOG.md).
+What the languages are, their versions, memory and extras: [docs/languages/LANGUAGES.md](../docs/languages/LANGUAGES.md). Each one's README has its design and its run64 conventions ([README.md](README.md#how-it-fits-into-run64) for FORTRAN, [cobol/README.md](cobol/README.md), [apl/README.md](apl/README.md)); the changes, release by release, are in [docs/CHANGELOG.md](../docs/CHANGELOG.md).
 
 ## The toolchain
 
@@ -17,7 +17,7 @@ What the languages are, their versions, memory and extras: [docs/LANGUAGES.md](.
 
 ## BASIC ROM routines called
 
-Two languages use them, with BASIC's ROM in while a program runs: FORTRAN's `REAL` (`real.asm`, [docs/FORTRAN.md](../docs/FORTRAN.md)) and CBASIC ([docs/CBASIC.md](../docs/CBASIC.md#the-basic-rom)). The others: **none**, only the KERNAL, and CLSR $E544, which is the KERNAL's; they run with BASIC's ROM switched out. [docs/ROM.md](../docs/ROM.md), made from the sources, lists them.
+Two languages use them, with BASIC's ROM in while a program runs: FORTRAN's `REAL` (`real.asm`, [docs/languages/FORTRAN.md](../docs/languages/FORTRAN.md)) and CBASIC ([docs/languages/CBASIC.md](../docs/languages/CBASIC.md#the-basic-rom)). The others: **none**, only the KERNAL, and CLSR $E544, which is the KERNAL's; they run with BASIC's ROM switched out. [docs/ROM.md](../docs/ROM.md), made from the sources, lists them.
 
 ## Traps
 
@@ -28,4 +28,4 @@ Two languages use them, with BASIC's ROM in while a program runs: FORTRAN's `REA
 
 1. Rerun the sim tests with py65 where it is installed.
 2. APL: more arena (5-byte booleans are heavy), cached tokens for faster calls; `⌿`, `¨`, indexed assignment; multi-line functions (an editor).
-3. Compare FORTRAN with Abacus FORTRAN, as COBOL is compared with Abacus COBOL ([docs/LANGUAGES.md](../docs/LANGUAGES.md#compared-with-abacus-cobol)).
+3. Compare FORTRAN with Abacus FORTRAN, as COBOL is compared with Abacus COBOL ([docs/languages/LANGUAGES.md](../docs/languages/LANGUAGES.md#compared-with-abacus-cobol)).

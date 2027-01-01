@@ -220,7 +220,7 @@ edscrl: STA EDK
         JSR srcin
 ;@FI
         JSR edpage
-        JMP inmark              ; (C= + HOME: here from now on)
+        JMP inmark              ; (HOME: here from now on)
 qspl:   SEC
         JSR PLOT                ; X the row, Y the column
         STY EDC
@@ -237,9 +237,7 @@ qspl:   SEC
         JMP edend
 qs2c:   CMP #17
         BNE qs3
-        LDX #24                 ; C= + CRSR down: the bottom row, column 0
-        LDY #0
-        JMP qs8a
+        JMP edbot
 qs3:    LDA EDK
         CMP #17                 ; CRSR down
         BEQ qs4
@@ -532,6 +530,23 @@ qn6:    TYA
         INX
 qn7:    TAY
         JMP qs8a
+; edbot: C= + CRSR down: an empty row below all there is on the screen (the
+; user, 2027-01-01: "in an empty line below the last line of the listing");
+; none free: the screen up. The input begins there
+edbot:  LDX #24
+edb1:   STX EDP
+        JSR edend               ; column 0: the row is empty
+        SEC
+        JSR PLOT
+        TYA
+        BNE edb2
+        LDX EDP
+        DEX
+        BPL edb1
+        BMI edb3                ; (an empty screen: the top)
+edb2:   LDA #13
+        JSR CHROUT
+edb3:   JMP inmark
 .ifdef C128
 ; edld: (128) A the character Y on from PTR (80 columns: the VDC's)
 edld:   BIT qu_80
@@ -744,7 +759,10 @@ qr5:    LDA EDN
 .ifndef C128
 ; edsdn: (C64) the screen and its colours a row down from the top, the top
 ; row blank in the ink's colour; the line links (LDTB1) moved with them
-edsdn:  LDX #23
+edsdn:  LDX #0                  ; the rows from the top on down a row; edsdx: from X on
+edsdx:  STX EDT
+        LDX #23
+        BNE qz1a
 qz1:    TXA
         PHA
         LDY #0
@@ -755,26 +773,37 @@ qz1:    TXA
         PLA
         TAX
         DEX
-        BPL qz1
-        LDY #39
-qz2:    LDA #32
-        STA SCREEN,Y
+        BMI qz1b
+qz1a:   CPX EDT
+        BCS qz1
+qz1b:   LDA EDT                 ; that row blank
+        LDY #0
+        JSR rt_scrad
+        LDA #32
+        JSR qz2
+        JSR rt_coladr
         LDA COLOR
-        STA COLRAM,Y
-        DEY
-        BPL qz2
+        JSR qz2
         LDX #24
-qz3:    LDA LDTB1-1,X           ; bit 7 from the row above, the rest its own
+qz3:    CPX EDT                 ; (row 24 alone: no row to take from)
+        BEQ qz4
+        LDA LDTB1-1,X           ; bit 7 from the row above, the rest its own
         EOR LDTB1,X
         AND #$80
         EOR LDTB1,X
         STA LDTB1,X
         DEX
-        BNE qz3
-        LDA LDTB1
+        BPL qz3
+qz4:    LDA LDTB1,X
         ORA #$80
-        STA LDTB1
+        STA LDTB1,X
         RTS
+qz2:    LDY #39
+qz2a:   STA (PTR),Y
+        DEY
+        BPL qz2a
+        RTS
+EDT:    .byte 0
 qzrow:  CLC
         LDA PTR
         ADC #40
@@ -1931,12 +1960,12 @@ lo_end: JSR rt_fend
         LDA CUTN
         BEQ lo_e1
         LDX #0
-        JSR rt_pri
+        JSR nlines
         JSR rt_prs
 ;@IF CBASIC*
-        .byte " LINES CUT TO 250",13,0
+        .byte " CUT TO 250",13,0
 ;@ELSE
-        .byte " LINES CUT TO 80",13,0
+        .byte " CUT TO 80",13,0
 ;@FI
 lo_e1:  LDA ZERN
         BEQ lo_e2
@@ -2022,9 +2051,29 @@ pgs2:   JSR CHROUT
         LDY PGY
         CLC
         JMP PLOT
-pglines: JSR pgnum
+pglines: LDA PGN
+        LDX PGN+1
+nlines: PHA                     ; A/X lines: "1 LINE", "57 LINES"
+        TXA
+        PHA
+        TSX
+        LDA $0102,X
+        PHA
+        LDA $0101,X
+        TAX
+        PLA
+        JSR rt_pri
         JSR rt_prs
-        .byte " LINES",0
+        .byte " LINE",0
+        PLA
+        TAX
+        PLA
+        CPX #0
+        BNE pgs8
+        CMP #1
+        BEQ pgs9
+pgs8:   LDA #'S'
+        JMP CHROUT
 pgs9:   RTS
 pgnum:  LDA PGN
         LDX PGN+1
@@ -2810,16 +2859,39 @@ hfknum:  .byte 0,2,4,6,1,3,5,7
 ; put at the start of its line). RUN/STOP: the sounds off (rt_hush; the
 ; user: "languages: if run/stop is pressed at the toplevel REPL silence
 ; the sounds."); CRSR up on the top row, down on the bottom one: edscrl
-; (FORTRAN and COBOL). C= + HOME (the user, 2026-12-31: a key "which goes
+; (FORTRAN and COBOL). HOME (the user, 2026-12-31: a key "which goes
 ; back to input field where current input started"): the cursor back to where
 ; this input began, after the prompt, also when the screen has scrolled
-; since; scrolled away: the bottom row. As CEDIT's
-edwait: JSR inmark
+; since; scrolled away: the bottom row. C= + HOME: the screen's top left,
+; as HOME was (the user, 2027-01-01: "swap" the two). As CEDIT's
+edwait:
+;@IFNOT APL ALJABR64 XBASE*
+        LDA EDOPN               ; C= + RETURN was it: a row opened here
+        BEQ edw9
+        JSR edopen
+edw9:
+;@FI
+        JSR inmark
 edw0:   JSR fkwait
         JSR curoff
         LDA KEYD
         CMP #13
+;@IF APL ALJABR64 XBASE*
         BEQ ewcr
+;@ELSE
+        BNE edwa
+        JMP ewcr
+edwa:   CMP #$8D                ; C= + RETURN (the user, 2027-01-01: "could input
+        BNE edwb                ;  and open a new line below"): a RETURN, and the
+        LDX SHFLAG              ;  next input on a row put in for it
+        CPX #2
+        BNE edwb
+        EOR #$80
+        STA KEYD
+        STA EDOPN
+        JMP ewcr
+edwb:
+;@FI
         JSR GETIN
         CMP #3
         BNE ew1
@@ -2829,17 +2901,25 @@ edw0:   JSR fkwait
         JSR rt_hush
         JMP edw0
 ;@FI
-ew1:    CMP #$93                ; HOME with SHIFT, or with C= (its table: CLR's too)
+ew1:    CMP #$13
+        BEQ ew1a
+        CMP #$93                ; HOME with SHIFT, or with C= (its table: CLR's too)
         BNE ew2
+ew1a:
         LDX QTSW                ; (in quotes, inserting: a character)
         BNE ew2
         LDX INSRT
         BNE ew2
+        CMP #$13
+        BEQ ewhm
         LDX SHFLAG
         CPX #2
-        BEQ ewhm
+        BEQ ew1b
         JSR CHROUT              ; CLR: the input begins at the top
         JMP edwait
+ew1b:   LDA #$13                ; C= + HOME: the top left
+        JSR CHROUT
+        JMP edw0
 ewhm:   LDX INROW
         LDY INCOL
         CPX #25
@@ -2861,7 +2941,7 @@ ew2:    JSR edscrl              ; C clear: scrolled
         BPL ew3                 ;  counted up: rows 0-2 only, no scroll there)
         ASL
 ew3:    CMP #2
-        BCS edw0
+        BCS ew4
         DEC INROW
 .else
         LDX #0
@@ -2872,7 +2952,26 @@ ew3:    CMP #2
         ADC INROW
         STA INROW
 .endif
-        JMP edw0
+ew4:    JMP edw0
+;@IFNOT APL ALJABR64 XBASE*
+; edopen: an empty row put in at the cursor's (in column 0), the rest down
+edopen: LDA #0
+        STA EDOPN
+        SEC
+        JSR PLOT
+        TYA
+        BNE edo9
+.ifdef C128
+        LDA #27                 ; (128: the editor's ESC I)
+        JSR CHROUT
+        LDA #'I'
+        JMP CHROUT
+.else
+        JMP edsdx
+.endif
+edo9:   RTS
+EDOPN:  .byte 0
+;@FI
 ; inmark: the input begins at the cursor (C clear, as edscrl's when done)
 inmark: SEC
         JSR PLOT
@@ -2986,7 +3085,7 @@ c_help: JSR rt_prs
         JMP cmdok
 .endif
 
-; the function keys (docs/LANGUAGES.md; the same in the three languages):
+; the function keys (docs/languages/LANGUAGES.md; the same in the three languages):
 ; what each types, F1-F8, and the line that names them
 keyhelp: JSR rt_prs
         .byte " F1 RUN F3 LIST F5 LOAD F7 HELP F8 SAVE",13,0

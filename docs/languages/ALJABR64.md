@@ -2,7 +2,7 @@
 
 The user (2026-12-19): "is there a nice symbolic math language which could be implemented?", then the name: ALJABR64.
 
-**Built** (0.05): steps 1 to 3, and of step 4 the worksheet and `integrate`; how it works and its map: [languages/aljabr/README.md](../languages/aljabr/README.md). **Not built**: the 2D printer, step 5, the C128's ALJABR128, and what is marked so below.
+**Built** (0.05): steps 1 to 3, and of step 4 the worksheet and `integrate`; how it works and its map: [languages/aljabr/README.md](../../languages/aljabr/README.md). **Not built**: the 2D printer, step 5, the C128's ALJABR128, and what is marked so below.
 
 **The name**: *al-jabr*, "restoring", from al-Khwarizmi's 9th-century book on solving equations (moving a subtracted term to the other side); the word *algebra* comes from it.
 
@@ -35,7 +35,7 @@ The last line is "can't do that": the expression comes back as it was, still tru
 
 ## The user interface: as the other languages
 
-Two screens: [the worksheet](#as-built-003), where it starts and where files are opened and saved, and the **`>`** prompt (F3), where lines are evaluated; `list`, `sheet`, `help`, `bye` (`exit`, `quit`) there. The editor with numbered lines first designed was not built: the worksheet is in its place. `use "TRIG"` evaluates a file straight from the disk (FORTH's `INCLUDE`). Errors in their style, RUN/STOP + RESTORE back to `>` with the definitions kept, RUN/STOP at the prompt silences the SID. Bench: `.ALJ/R` on line 22 ([MINIBENCH.md](MINIBENCH.md#opening-documents-the-apps-table)).
+Two screens: [the worksheet](#as-built-003), where it starts and where files are opened and saved, and the **`>`** prompt (F3), where lines are evaluated; `list`, `sheet`, `help`, `bye` (`exit`, `quit`) there. The editor with numbered lines first designed was not built: the worksheet is in its place. `use "TRIG"` evaluates a file straight from the disk (FORTH's `INCLUDE`). Errors in their style, RUN/STOP + RESTORE back to `>` with the definitions kept, RUN/STOP at the prompt silences the SID. Bench: `.ALJ/R` on line 22 ([MINIBENCH.md](../MINIBENCH.md#opening-documents-the-apps-table)).
 
 ## The core and the library
 
@@ -59,7 +59,7 @@ Two screens: [the worksheet](#as-built-003), where it starts and where files are
 - **`gcd(a,b)`**: whole numbers, fractions, polynomials in one letter (Euclid, the coefficients kept whole); in several letters only when one divides the other.
 - **`cancel(e)`**: one fraction, its common factor out: `cancel(1/x+1/(x+1))` is `(2*x+1)/(x^2+x)`; an equation, both sides. `simplify` does it too, so S on the worksheet turns `(x^2-1)/(x-1)` into `x+1`.
 - **Speed** at 1 MHz: `quo(x^10-1,x-1)` 1.2 s, a GCD of degrees 5 and 3 4.6 s.
-- **Room**: 134 blocks; 1,043 cells free. Every answer stays in the history, so some 70 long polynomials in one session fill it.
+- **Room**: 134 blocks; 1,039 cells free. Every answer stays in the history, so some 70 long polynomials in one session fill it.
 
 ### integrate and taylor (as built, 0.04)
 
@@ -88,7 +88,7 @@ Rules only, no new code.
 
 - **Exact**: small integers, bignums (sign and magnitude, base 256, up to 255 bytes: 614 digits; `?NUMBER TOO BIG`: 200! fits, 300! does not), fractions in lowest terms (`6/4` is `3/2`, the denominator positive). `^` with a whole exponent exact; `2^(1/2)` stays `sqrt(2)`.
 - **Speed at 1 MHz** (measured, 0.01: the simulator's cycles, VICE PAL's `time()` agreeing, the same with an REU): adding two 100-digit numbers 13 ms (the line's eval and boxing included; the guess was 1.5 ms); multiplying them 0.11 s; a GCD of 50-digit numbers 0.3 s (binary; fractions pay it on every operation); a 200-digit fraction over a 100-digit one reduced 1.6 s (the guess, 0.15 s, was for a division alone: the binary GCD dominates); printing 100 digits 0.1 s; 100! 0.21 s, 200! 0.93 s; `1/3+1/6` typed and printed 57 ms. `expand((x+1)^10)` 2.3 s, `expand((x+1)^20)` 9.5 s (0.03, `time()` in VICE PAL; 0.02 the same way 2.2 and 9.1 s). `diff(x^3-2*x,x)` 0.4 s, `solve(x^2-5*x+6=0,x)` 1.0 s, a cubic with three rational roots 2.2 s, `factor(2^32+1)` 1.5 s. The U64's turbo divides all of these by 20-40.
-- **Floats: later** (step 5): `approx(e)` on the BASIC ROM's FAC, as CALC ([CALC.md](CALC.md)): an exact number packed into the FAC by our own code, then MOVFM, MOVMF, FADD, FSUB, FMULT, FDIV, FPWRT, SQR, SIN, COS, TAN, ATN, LOG, EXP, PIVAL, and FIN for a typed `1.5`; the digits shown by CALC's exact conversion, not FOUT. The ROM switched in around each call, the FAC's zero page ($56-$73, BITS $68 kept 0) saved around it; each routine listed with its zero page in [ROM.md](ROM.md), the project's rule.
+- **Floats: later** (step 5): `approx(e)` on the BASIC ROM's FAC, as CALC ([CALC.md](../CALC.md)): an exact number packed into the FAC by our own code, then MOVFM, MOVMF, FADD, FSUB, FMULT, FDIV, FPWRT, SQR, SIN, COS, TAN, ATN, LOG, EXP, PIVAL, and FIN for a typed `1.5`; the digits shown by CALC's exact conversion, not FOUT. The ROM switched in around each call, the FAC's zero page ($56-$73, BITS $68 kept 0) saved around it; each routine listed with its zero page in [ROM.md](../ROM.md), the project's rule.
 
 ## The garbage collector
 
@@ -109,7 +109,7 @@ A **copying** collector (Cheney's) is simpler and compacts, but keeps half the h
 
 ## The worksheet: a GUI (decided: the start screen)
 
-The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebra program, worked on a list of numbered expressions and a menu of commands acting on the one highlighted. Ours takes that way of working, drawn by our own conventions ([GUI.md](GUI.md)); none of Derive's screens, names or keys are copied.
+The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebra program, worked on a list of numbered expressions and a menu of commands acting on the one highlighted. Ours takes that way of working, drawn by our own conventions ([GUI.md](../GUI.md)); none of Derive's screens, names or keys are copied.
 
     ALJABR64  CUBIC.ALJ ============================
      #1   (x+1)^3
@@ -126,7 +126,7 @@ The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebr
 
 - **The list** (rows 3-19): a line each, 32 characters, cut with `..`; the highlighted one whole, over more rows (17 at most). At the right how it was made, when it fits; always on the status line, with the cells free (a collection after each command, so it is exact). Definitions, rules and `use set` lines are in the list too, without a number. Moving past an end jumps half a screen.
 - **The commands**, a button and a letter each: **A**UTHOR (RETURN: a copy of the highlighted one to edit), **S**IMPLIFY (`simplify(#n,trig)`), **E**XPAND, **F**ACTOR, SOL**V**E, **D**IFF, **I**NTEG, SU**B**ST. The variable is asked for only when there is more than one, `x` offered first. Results are appended. An error on the status line, any key, and the line typed is there again.
-- **Keys**: CRSR up and down the highlight, left and right the button that RETURN presses, so the joystick (port 2; port 1 until a mouse has moved) reaches everything. F3 is the prompt (there F3, RUN/STOP or RUN/STOP + RESTORE comes back, whatever is on the line; RUN/STOP + RESTORE on the worksheet ends ALJABR64, unsaved lines not asked about), so page up and down are C= + F3 and C= + F5, top and bottom C= + F1 and C= + F7 (HOME, CLR), as [GUI.md](GUI.md) has them. F7 help (at the prompt). INST/DEL removes. C= + N O S Q; RUN/STOP leaves too; unsaved work asks. The 1351: click, twice to edit, the buttons, the close box, the arrows (a page).
+- **Keys**: CRSR up and down the highlight, left and right the button that RETURN presses, so the joystick (port 2; port 1 until a mouse has moved) reaches everything. F3 is the prompt (there F3, RUN/STOP or RUN/STOP + RESTORE comes back, whatever is on the line; RUN/STOP + RESTORE on the worksheet ends ALJABR64, after SAVE CHANGES? if there are any), so page up and down are C= + F3 and C= + F5, top and bottom C= + F1 and C= + F7 (HOME, CLR), as [GUI.md](../GUI.md) has them. F7 help (at the prompt). INST/DEL removes. C= + N O S Q; RUN/STOP leaves too; unsaved work asks. The 1351: click, twice to edit, the buttons, the close box, the arrows (a page).
 - **One history** with the `>` prompt (`list`, `sheet` there): 128 entries. `#n` the nth result, `#n := e` puts it there; a removed one's number stays taken. Each entry holds its value and its line's text, in the byte heap: a long session of long lines fills it (`?OUT OF MEMORY`: remove some, or C= + N).
 - **Files**: `#2 := expand(#1)` a line each, definitions as typed, at most 88 characters; a USR file, also for `use`. In a `use` `#n` counts from the file's first result. What was made from a removed entry is saved as its value; when that is too long for a line the entry is not removed (`A LONG ONE USES IT`). Removing a definition from the list does not undo it. `.ALJ/R` is claimed: Bench opens them.
 - **Not built**: 2D, the pop-up on the right button, a term inside an expression, a file chooser (names are typed), the wheel.
@@ -135,13 +135,13 @@ The user (2026-12-20): "think of a GUI like derive". Derive, the 1988 DOS algebr
 
 - **2D** in the list, when the printer is there; a pop-up of the commands that fit (an equation: SOLVE first).
 - **Later, a part of one**: CRSR left and right pick a term inside the highlighted expression, framed in the 2D layout; a command then acts on that term and the result is the whole expression with it replaced.
-- **Plots** (step 5): PLOT on the highlighted expression splits the screen, the bitmap over the list ([CONSOLE.md](CONSOLE.md#the-bitmap)).
+- **Plots** (step 5): PLOT on the highlighted expression splits the screen, the bitmap over the list ([CONSOLE.md](../CONSOLE.md#the-bitmap)).
 
 ## Memory
 
-The map as built: [languages/aljabr/README.md](../languages/aljabr/README.md#how-it-works): 2,112 cells, 1,043 of them free with the library.
+The map as built: [languages/aljabr/README.md](../../languages/aljabr/README.md#how-it-works): 2,112 cells, 1,043 of them free with the library.
 
-**The library built in**: the build runs `LIB.ALJ` through the simulator and saves the heap into the PRG, so ALJABR64 starts at once; the text is on the disk too. **C128 mode** (later): the same build at $1C01; then the cells in bank 1 (about 15,000), the core in bank 0 reaching them through the MMU (each access a bank switch: to measure). **The REU** (later): history and big results kept by name ([XDOS.md](XDOS.md#the-reu)), seldom-used rule sets (integrate's table) brought in when first called, and the compacting copy above.
+**The library built in**: the build runs `LIB.ALJ` through the simulator and saves the heap into the PRG, so ALJABR64 starts at once; the text is on the disk too. **C128 mode** (later): the same build at $1C01; then the cells in bank 1 (about 15,000), the core in bank 0 reaching them through the MMU (each access a bank switch: to measure). **The REU** (later): history and big results kept by name ([XDOS.md](../XDOS.md#the-reu)), seldom-used rule sets (integrate's table) brought in when first called, and the compacting copy above.
 
 ### Room (0.03)
 
@@ -178,11 +178,11 @@ The map as built: [languages/aljabr/README.md](../languages/aljabr/README.md#how
 
 | Step | What | Size |
 | --- | --- | --- |
-| 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB); **built** (0.01, [README](../languages/aljabr/README.md)): the core 10.2 KB, the runtime 1.2 KB, ALJABR.R64 45 blocks, 5,504 cells free |
+| 1 | the core: cells, the GC, small integers, bignums and fractions, symbols, the reader and the 1D printer, eval and `:=`, the prompt (`>`, `%`, errors, RUN/STOP + RESTORE, BYE) | 8 KB (the runtime 2 KB); **built** (0.01, [README](../../languages/aljabr/README.md)): the core 10.2 KB, the runtime 1.2 KB, ALJABR.R64 45 blocks, 5,504 cells free |
 | 2 | the canonical form, the rule engine (patterns, conditions, sets, the step limit, `trace`), `USE` through the file API; the library: `simplify`, `expand`, `subst` | 3 KB, the library 1 KB of text; **built** (0.02): the core 9.3 KB more (19.6 KB), the library 0.9 KB of text, its image 2.5 KB (in the file only), ALJABR.R64 93 blocks, 2,792 cells free with the library |
 | 3 | `diff`, `factor` (common factors, rational roots, quadratics), `solve` (linear, quadratic, exact roots), `taylor`; primitives for polynomials (degree, coefficients, division, GCD) | 1.5 KB, the library 3 KB; **built** (0.03; `taylor` 0.04); division and GCD in release 0.85: about 3.8 KB of code before squeezing, the library 2.4 KB of text, ALJABR.R64 98 blocks, 3,061 cells free |
 | 4 | `integrate` (polynomials, a table of basics, linearity, `a*x+b` inside), the 2D printer, the editor and files (`EDIT`, `LIST`, `RUN`, `LOAD`, `SAVE`), `.ALJ/R` from Bench | 4 KB, the library 2 KB; **built** (0.04 `integrate`; 0.03): the worksheet, its files, `.ALJ/R` (in place of an editor), 5 KB with its variables, ALJABR.R64 118 blocks, 1,973 cells free |
-| 5 | `plot(f,x,a,b)` on the hires bitmap ([CONSOLE.md](CONSOLE.md#the-bitmap)), `approx()` on the FAC, the REU, ALJABR128 and bank 1 | 2-3 KB |
+| 5 | `plot(f,x,a,b)` on the hires bitmap ([CONSOLE.md](../CONSOLE.md#the-bitmap)), `approx()` on the FAC, the REU, ALJABR128 and bank 1 | 2-3 KB |
 
 FORTH's step 2 came in at twice its guess, ALJABR64's at three times (the matcher and the canonical form's sorting), at the cells' cost: 5,504 free became 2,792. Step 3 fitted because the core was made smaller first ([Room](#room-003)).
 

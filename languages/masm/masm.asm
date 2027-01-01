@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 MASM64: an assembler and a small monitor (docs/ASSEMBLER.md, step
+; RUN64 MASM64: an assembler and a small monitor (docs/languages/ASSEMBLER.md, step
 ; 1; masm/README.md). Behind the languages' editor (../editor.asm, by
 ; mbuild.py). RUN reads the source twice: the first pass finds the names,
 ; the second writes the bytes where they go and tells all the errors. One
@@ -1120,9 +1120,13 @@ stmt:   TSX
         BEQ @equ
         JSR isop
         BCS @op
-        JSR @label
+        JSR skip                ; a label alone: three letters want a : (a slip
+        BEQ @one                ;  in an instruction: RTX)
+        CMP #$3B
+        BEQ @one
+@two:   JSR @label
         JSR skip
-        BEQ @r                  ; a label alone
+        BEQ @r
         CMP #$3B
         BEQ @r
         CMP #'*'
@@ -1137,6 +1141,10 @@ stmt:   TSX
         BCS @op
 @what:  JSR backnm
         .err "NOT AN INSTRUCTION:"
+@one:   LDA NLEN
+        CMP #3
+        BNE @two
+        .err "NO INSTRUCTION; A LABEL NEEDS A : AFTER"
 @op:    JSR instr
         JMP endst
 @long:  .err "NAME TOO LONG:"
@@ -1311,7 +1319,7 @@ ckbyte: LDA VAL+2
 d_byte: JSR skip
         CMP #34
         BEQ @str
-        JSR expr
+@ex:    JSR expr
         JSR ckbyte
         LDA VAL
         JSR emb
@@ -1321,7 +1329,25 @@ d_byte: JSR skip
         JSR inctp
         JMP d_byte
 @r:     RTS
-@str:   JSR inctp
+@str:   BIT SCRF                ; "A"+1: one character, and more of a sum
+        BMI @s0
+        LDY #1
+        LDA (TP),Y
+        BEQ @s0
+        INY
+        LDA (TP),Y
+        CMP #34
+        BNE @s0
+@s1:    INY
+        LDA (TP),Y
+        BEQ @s0
+        CMP #32
+        BEQ @s1
+        CMP #','
+        BEQ @s0
+        CMP #$3B
+        BNE @ex
+@s0:    JSR inctp
 @1:     LDY #0
         LDA (TP),Y
         BEQ @open

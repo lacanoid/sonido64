@@ -1,4 +1,4 @@
-; CBASIC's core (docs/CBASIC.md): the compiler, in the RAM under the BASIC
+; CBASIC's core (docs/languages/CBASIC.md): the compiler, in the RAM under the BASIC
 ; ROM ($A000), and the runtime at $C000 (to $CBFF: xdos64 is above) and
 ; below $9D00 (rt2.inc). The editor (fe.asm, the languages' own) calls it with the ROM
 ; out. The source is the editor's lines (length, number, text, 0), each
@@ -6,7 +6,7 @@
 ; the code, the constants, the variables, the arrays; the table of the lines
 ; (number, address) from BASTOP down. Twice through the source: the first
 ; pass only counts (the lines' addresses, the names), the second writes.
-.ifdef C128                     ; (-DC128: CBASIC128, docs/CBASIC.md)
+.ifdef C128                     ; (-DC128: CBASIC128, docs/languages/CBASIC.md)
         .include "c128.inc"
 .else
         .include "rom.inc"
@@ -398,11 +398,10 @@ herr:                           ; (C128: from gates.inc's herr0)
 @s:     inx
         cpx #$FE
         bcs @no
-        lda $0100,x
-        sta R
         lda $0101,x
         sta R+1
-        lda R
+        lda $0100,x
+        sta R
         cmp code
         lda R+1
         sbc code+1
@@ -412,9 +411,8 @@ herr:                           ; (C128: from gates.inc's herr0)
         lda R+1
         sbc codend+1
         bcs @s
-        sec                     ; behind a JSR?
-        lda R
-        sbc #2
+        lda R                   ; behind a JSR? (C clear: 2 less)
+        sbc #1
         sta P
         lda R+1
         sbc #0
@@ -462,6 +460,8 @@ c_err:  stx errx                ; the error X in the line CURLIN
         lda errx
         cmp #30
         beq @brk
+        cmp #31
+        beq @cant
 .ifdef C128
         lda #<B7_ERRTXT         ; one text behind the other
         sta P
@@ -490,19 +490,20 @@ c_err:  stx errx                ; the error X in the line CURLIN
         sta P+1
         lda #'?'
         jsr CHROUT
-@l2:    ldy #0
-        lda (P),y
+        ldy #0
+@l2:    lda (P),y
         pha
         and #$7F
-        jsr CHROUT
-        inc P
-        bne @2
-        inc P+1
-@2:     pla
+        jsr CHROUT              ; (it keeps Y)
+        iny
+        pla
         bpl @l2
 .endif
         jsr rt_ptxt
         .byte " ERROR", 0
+        jmp inline
+@cant:  jsr rt_ptxt
+        .byte "?CBASIC CANNOT DO THIS", 0
         jmp inline
 @brk:   jsr rt_ptxt
         .byte "BREAK", 0
@@ -522,10 +523,8 @@ inline: ldx CURLIN+1            ; ($FF: no line)
         jmp moreerr             ; (MAKE: the other lines too)
 @f:     jmp finish
 ; what this step does not know
-c_cant: jsr romon
-        jsr rt_ptxt
-        .byte 13, "?CBASIC CANNOT DO THIS", 0
-        jmp inline
+c_cant: ldx #31                 ; (our own number; herr finds the line)
+        jmp (IERROR)
 
 ; the line LNK tokenized into TOKB, as the ROM's CRUNCH does it (which works
 ; in BUF only, 88 characters; a listed line may be longer); TXTPTR for
@@ -1271,8 +1270,15 @@ dispatch:
         cmp #T_END              ; another of BASIC's words?
         bcc @sy
 .ifdef C128
+        cmp #$CB                ; (TO, NOT, OR ...: a name with one in it)
+        bcs :+
+        cmp #$A3
+        bcs @sy
+:
         jmp romst
 .else
+        cmp #$A3                ; (TO, NOT, OR ...: a name with one in it)
+        bcs @sy
         jmp c_cant
 .endif
 @sy:    jmp syntax
@@ -2240,7 +2246,15 @@ special:
         cmp #'S'+$80
         beq @y
         bne @n
-@s1:
+@s1:    cmp #'E'                ; ER, EL: TRAP's, and TRAP we do not have
+        bne @s2
+        lda NAM+1
+        cmp #'R'
+        beq @s3
+        cmp #'L'
+        bne @n
+@s3:    jmp c_cant
+@s2:
 .endif
         cmp #'S'
         bne @n

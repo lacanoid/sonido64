@@ -49,7 +49,7 @@ Known differences, told by an error: the order of sums (Turbo Assembler goes fro
 
 ## Memory
 
-As built: MASM64 $0801-$535E, 19.0 KB for the source and a program after it, the names under the BASIC ROM ([README](../languages/masm/README.md#how-it-works)). With an REU (step 3) the source is to wait there, and all from the editor's end up is free.
+As built: MASM64 $0801-$535E, 19.0 KB for the source and a program after it, the names under the BASIC ROM ([README](../../languages/masm/README.md#how-it-works)). With an REU (step 3) the source is to wait there, and all from the editor's end up is free.
 
 A program that would lie over MASM64 or its source is refused by `RUN`, not by `MAKE`.
 
@@ -64,7 +64,7 @@ Memory (`M`), registers (`R`), disassemble (`D`), assemble a line (`A`), step (`
 | 1 (built) | the monitor (`M R D A Z`, `BRK` stops in it); the instructions, labels, `*=`, `=`, `.BYTE .WORD .TEXT`, sums; `RUN`, errors with their lines. Test: the KERNAL-free parts of our own programs, the bytes compared with ca65's |
 | 2 (built) | `MAKE`, local labels, `.INCLUDE`, the ROM names, `SYM`; examples: a raster bar, a sprite, a tune player, a CLI command with its resource lines |
 | 3 | the source in the REU |
-| the C128 | **built**: MASM128 ([how](../languages/masm/README.md#masm128)) |
+| the C128 | **built**: MASM128 ([how](../../languages/masm/README.md#masm128)) |
 | 4 | perhaps: macros, `.IF` |
 
 ## Decided (the user, 2026-12-27)
@@ -78,7 +78,7 @@ Memory (`M`), registers (`R`), disassemble (`D`), assemble a line (`A`), step (`
 
 ## As built: step 1, MASM64 0.01
 
-[languages/masm](../languages/masm/README.md), its [manual](../languages/masm/manual.md). The editor, `RUN`, the errors, the monitor and the flavour's table above. What differs from the design, or was open in it:
+[languages/masm](../../languages/masm/README.md), its [manual](../../languages/masm/manual.md). The editor, `RUN`, the errors, the monitor and the flavour's table above. What differs from the design, or was open in it:
 
 - **Size**: 15.8 KB (63 blocks), not 11, with 22.6 KB for the source (step 2: below); about 500 names of up to 16 letters.
 - **A program goes** where there is room: from the source's end to the names (below $BF00), `$C000-$CBFF` (the default), `$02A7-$02FF`. Elsewhere `RUN` says `?MEMORY IN USE: $1000` and what is free.

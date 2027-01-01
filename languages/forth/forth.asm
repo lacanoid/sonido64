@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 FORTH - steps 1 to 3 (docs/FORTH.md): subroutine threaded,
+; RUN64 FORTH - steps 1 to 3 (docs/languages/FORTH.md): subroutine threaded,
 ; 16-bit cells. Written for run64 from Forth 2012's word list. Step 2: the
 ; control words, CREATE DOES>, strings, SEE FORGET, the editor (editor.asm's
 ; numbered lines: EDIT LIST RUN), LOAD SAVE INCLUDE through the file API.
@@ -113,7 +113,7 @@ spu9:   RTS
 .endif
 
 ; ---------------- step 5: a program MAKE made ----------------
-; MAKE's file (docs/FORTH.md, step 5): the head, a JMP mkgo, this part (it
+; MAKE's file (docs/languages/FORTH.md, step 5): the head, a JMP mkgo, this part (it
 ; stays where it was: fthbuild.py puts it first, ;@FIX to ;@FIXEND), the
 ; pieces kept (the runtime's MAKE chose, then the user's words, each as it
 ; was in memory: no header), then the table: each piece's address and
@@ -1391,6 +1391,19 @@ ubrk:   JSR errbeg
         JSR rt_prs
         .byte "BREAK",0
         JMP abort
+; rsck: before RECURSE's JSR: RUN/STOP, and room on the return stack
+rsck:   BIT STKEY
+        BPL ubrk
+        STX XS
+        TSX
+        CPX #$30
+        LDX XS
+        BCS rsck9
+        JSR errbeg
+        JSR rt_prs
+        .byte "RETURN STACK FULL",0
+        JMP abort
+rsck9:  RTS
 ; the strings after a JSR: their length, the text; R0 the JSR's last byte
 ; (its return address); sret goes on after the text
 pdotq:  PLA                     ; ." TEXT"
@@ -2682,7 +2695,15 @@ sh6:    INX
         LDA thelp-1,X
         BNE sh6
         BEQ sh1
-sh8:    LDA Z2
+sh8:    LDA Z2                  ; (RECURSE's check: not shown)
+        CMP #<rsck
+        BNE sh8a
+        LDA Z2+1
+        CMP #>rsck
+        BNE sh8a
+        LDA #3
+        RTS
+sh8a:   LDA Z2
         CMP SEEX
         BNE sh9
         LDA Z2+1
@@ -5975,6 +5996,13 @@ w_j:    STX XS
         RTS
 ;@ RECURSE I
 w_recurse: JSR conly
+        LDA #0
+        STA HFL
+        LDA #<rsck
+        STA W2
+        LDA #>rsck
+        STA W2+1
+        JSR compw
         LDA CURXT
         STA W2
         LDA CURXT+1
@@ -7683,7 +7711,7 @@ ssys:   STA MKHD
         JMP mkdone
 ;@ MAKE
 w_make: STX DSP                 ; MAKE NAME WORD: the runtime and the words
-        JSR mkfnm               ;  WORD reaches, a program (docs/FORTH.md)
+        JSR mkfnm               ;  WORD reaches, a program (docs/languages/FORTH.md)
         JSR mkword
         LDA DP
         STA MKDP

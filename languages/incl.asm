@@ -6,8 +6,8 @@
 ; LOAD reads it, its lines numbered 10, 20 ..., to behind the source: on the
 ; C128 in bank 1, on the C64 in what the editor has free. The C64 goes
 ; through the program twice (prescan): the parts that fit one behind the
-; other stay for the second time (INKEEP); when one does not, each has all of
-; the room for itself and is read twice. One deep.
+; other stay for the second time (INKEEP); when one does not, all begins again
+; and each is read when it is wanted, into the same room. Two deep.
 ; INPART: in a part (INPST its start, INNAME its name, INLP the line to go on
 ; after); INCGO: one to go into, after this line.
 h_incl: LDA TOK
@@ -16,8 +16,15 @@ h_incl: LDA TOK
         JMP synerr
 inc0:   LDA INPART
         BEQ inc1
+        CMP #2
+        BCC inc0a
         JSR cerr
-        .byte "INCLUDE IN A PART",0
+        .byte "INCLUDE TOO DEEP",0
+inc0a:  LDX #26                 ; the part around this one: kept
+inc0b:  LDA INNLEN,X
+        STA INSAV,X
+        DEX
+        BPL inc0b
 inc1:   JSR pswap               ; (MAKE's name kept)
         JSR takename
         JSR addext
@@ -29,29 +36,34 @@ inc1:   JSR pswap               ; (MAKE's name kept)
         STA DEV
 inc2:   INC INCGO
 .ifdef FREAL
-        LDA INPNX                 ; the next free place; there already?
+        LDA INPNX               ; the next free place; there already?
         LDX INPNX+1
         BIT INKEEP
-        BVS inc8
-        BMI inc3
-inc2a:  LDA INTOP
-        LDX INTOP+1
-.else
+        BVC inc2b
+        JMP inc8
+inc2b:  BMI inc3
+.endif
         LDA INTOP
         LDX INTOP+1
-.endif
+        LDY INPART
+        BEQ inc3
+        LDA INEND
+        LDX INEND+1
 inc3:   STA INPST
         STX INPST+1
         JSR pread
 .ifdef FREAL
         CMP #P_FULL
         BNE inc5
-        LDA INKEEP               ; no room behind the others: alone, then
-        BPL inc4
+        BIT INKEEP              ; no room for all: again from the first line,
+        BPL inc5                ;  each part read when it is wanted
+        LDA INDEV
+        STA DEV
+        JSR pswap
+        LDX CSP
+        TXS
         LDA #0
-        STA INKEEP
-        BEQ inc2a
-inc4:   LDA #P_FULL
+        JMP cpk
 .endif
 inc5:   TAX                     ; what went wrong: the drive and the name
         LDA INDEV                ;  back first
@@ -61,6 +73,13 @@ inc5:   TAX                     ; what went wrong: the drive and the name
         STA TOK
         DEX
         BMI inc9
+        TXA
+        PHA
+        LDA INPART              ; (the line is of the part around it)
+        BEQ inc5a
+        JSR inpop
+inc5a:  PLA
+        TAX
         BEQ incnf
         DEX
         BEQ incfu
@@ -76,10 +95,32 @@ incbr:  JSR cerr
 .ifdef FREAL
 inc8:   STA INPST
         STX INPST+1
+        STA Z2
+        STX Z2+1
+        JSR se1                 ; (to its end)
+        LDA Z2
+        STA INPP
+        LDA Z2+1
+        STA INPP+1
         LDA #0
         BEQ inc5
 .endif
-inc9:   RTS
+inc9:   CLC                     ; behind it: the next, one in it
+        LDA INPP
+        ADC #1
+        STA INEND
+        STA INPNX
+        LDA INPP+1
+        ADC #0
+        STA INEND+1
+        STA INPNX+1
+        RTS
+inpop:  LDX #26
+inp1:   LDA INSAV,X
+        STA INNLEN,X
+        DEX
+        BPL inp1
+        RTS
 ; the file's name and the part's change places
 pswap:  LDY #20
 psw1:   LDA FNLEN,Y
@@ -300,21 +341,14 @@ pgo9:   RTS
 ; the end at LP: a part's? C set: back behind its INCLUDE
 pback:  LDA INPART
         BEQ pbk9
-.ifdef FREAL
-        CLC
-        LDA LP
-        ADC #1
-        STA INPNX
-        LDA LP+1
-        ADC #0
-        STA INPNX+1
-.endif
         LDA INLP
         STA LP
         LDA INLP+1
         STA LP+1
         DEC INPART
-        SEC
+        BEQ pbk1
+        JSR inpop
+pbk1:   SEC
         RTS
 pbk9:   CLC
         RTS
@@ -333,3 +367,63 @@ inof1:   CPX INNLEN
         INX
         BNE inof1
 inof9:  RTS
+; (0.29) plook's end: the number's kind, the name before it back
+pfound: STA TOK
+        LDX #5
+pfo1:   LDA PNAME,X
+        STA NAME,X
+        DEX
+        BPL pfo1
+        RTS
+; (0.29) comm.asm's calls from the compiler: a routine begins; a name's size
+inunit:
+.ifdef FREAL
+        BIT XUSED
+        BPL inu9
+.endif
+        LDA DP
+        STA CMDP
+        LDA DP+1
+        STA CMDP+1
+        LDA CP
+        STA CMCP
+        LDA CP+1
+        STA CMCP+1
+        LDX #CMBLKN-1
+        LDA #0
+cmu1:   STA CMPOS,X
+        DEX
+        BPL cmu1
+        RTS
+insize:
+.ifdef FREAL
+        BIT XUSED
+        BPL inu9
+.endif
+        LDA NLOC
+        ASL
+        TAX
+        LDA TMPW2
+        STA LSZ,X
+        LDA TMPW2+1
+        STA LSZ+1,X
+        RTS
+.ifdef FREAL
+; (prescan) COMMON, PARAMETER: their part from under the I/O, the constants'
+; table below it
+xneed:  BIT XUSED
+        BMI inu9
+        LDY #15
+        JSR ioget
+        LDY #18
+        JSR sumck
+        LDA #$80
+        STA XUSED
+xktop:  LDA #<COML
+        STA KTOP
+        STA KP
+        LDA #>COML
+        STA KTOP+1
+        STA KP+1
+inu9:   RTS
+.endif

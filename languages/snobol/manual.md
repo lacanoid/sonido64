@@ -28,11 +28,11 @@ After the number and one blank comes the first column: a word there is a label, 
 - `RUN"P"` runs another program, then comes back here; `RUN"P" STORY` gives it STORY as its arguments.
 - `HELP`, `EXIT`.
 
-F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a program; if that does not help, RUN/STOP + RESTORE. C= + HOME puts the cursor back where you were typing.
+F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a program; if that does not help, RUN/STOP + RESTORE. HOME puts the cursor back where you were typing, C= + HOME at the top left.
 
 After a run or an error the variables are still there: `OUTPUT = N` shows how far it got. Changing the program clears them.
 
-On a C128 in its own mode: `SNOBOL128`, the same language, in 40 or 80 columns. There a program and its source do not share the memory: 13,540 bytes for each.
+On a C128 in its own mode: `SNOBOL128`, the same language, in 40 or 80 columns. There a program and its source do not share the memory: 13,312 bytes for each.
 
 ## A statement
 

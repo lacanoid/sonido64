@@ -1,6 +1,6 @@
 # RUN64 CBASIC V2, CBASIC128 0.04
 
-Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1.d81`): BASIC V2 behind the languages' editor; `RUN` compiles to 6502 code in memory and starts it, `MAKE` writes it as a program. How to use it: [manual.md](manual.md). The design, the speed, what is still to come: [docs/CBASIC.md](../../docs/CBASIC.md).
+Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1.d81`): BASIC V2 behind the languages' editor; `RUN` compiles to 6502 code in memory and starts it, `MAKE` writes it as a program. How to use it: [manual.md](manual.md). The design, the speed, what is still to come: [docs/languages/CBASIC.md](../../docs/languages/CBASIC.md).
 
 | File | |
 | --- | --- |
@@ -47,7 +47,7 @@ The BASIC ROM is out in the editor and the compiler, in while a program runs.
 
 ## CBASIC128
 
-The same language in C128 mode, on the 40 or 80 columns it is started on; the same `.BAS` files. What BASIC 7's own commands need: [docs/CBASIC.md](../../docs/CBASIC.md#cbasic-for-basic-7-the-c128).
+The same language in C128 mode, on the 40 or 80 columns it is started on; the same `.BAS` files. What BASIC 7's own commands need: [docs/languages/CBASIC.md](../../docs/languages/CBASIC.md#cbasic-for-basic-7-the-c128).
 
 | Memory | |
 | --- | --- |
@@ -69,6 +69,6 @@ The same language in C128 mode, on the 40 or 80 columns it is started on; the sa
 - **`RUN` keeps the text in bank 1**, always: what an REU does on the C64. So every program has the room, without one. `RUN "NAME"` too.
 - **BASIC 7's words** are read from the ROM's three tables, in its tokenizer's order: those behind $FE, behind $CE, then the others (`DOPEN` before `DO`).
 - **`DO`, `ELSE`, `BEGIN` are jumps to numbered labels**, up to 255: the first pass meets them in the same order as the second and notes their places. What is open is a stack of 24. `DO` notes how many `FOR`s are open in a variable of its own; behind `LOOP` it is put back, if there was a `FOR` inside: so `EXIT` drops those.
-- **The ROM's commands** (sprites, sound, windows, disk, `PRINT USING`) and `::`: `rom7.inc`, `rt7.inc`, [CBASIC.md](../../docs/CBASIC.md#cbasic-for-basic-7-the-c128).
-- **A program that draws** is made for $4001: the head's bytes are changed by a list while `MAKE` writes them (`fe.asm`, `gmhead`; `cbbuild.py`, `changes`), or in a copy when it is `RUN` (`grun.asm`, `gates.inc`): [CBASIC.md](../../docs/CBASIC.md#the-bitmap-step-d).
+- **The ROM's commands** (sprites, sound, windows, disk, `PRINT USING`) and `::`: `rom7.inc`, `rt7.inc`, [CBASIC.md](../../docs/languages/CBASIC.md#cbasic-for-basic-7-the-c128).
+- **A program that draws** is made for $4001: the head's bytes are changed by a list while `MAKE` writes them (`fe.asm`, `gmhead`; `cbbuild.py`, `changes`), or in a copy when it is `RUN` (`grun.asm`, `gates.inc`): [CBASIC.md](../../docs/languages/CBASIC.md#the-bitmap-step-d).
 - **80 columns**: `PLOT` and `PRINT @` go to the VDC, X to 79. A program that POKEs the screen at 1024 shows nothing there: start it on 40.

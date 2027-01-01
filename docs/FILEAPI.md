@@ -33,7 +33,7 @@ Until the Ultimate's source: xdos64 still hooks the KERNAL's ICHKIN, ICKOUT and 
 
 ## Its users
 
-- **FORTRAN, COBOL** (C64 and C128): lines and LOAD/SAVE through `f_read`/`f_write`, LOAD and SAVE the free memory as one buffer (about 550 bytes of runtime, [LANGUAGES.md](LANGUAGES.md)). **APL keeps its own KERNAL calls** (`KFILES`): its C128 build has no room.
+- **FORTRAN, COBOL** (C64 and C128): lines and LOAD/SAVE through `f_read`/`f_write`, LOAD and SAVE the free memory as one buffer (about 550 bytes of runtime, [LANGUAGES.md](languages/LANGUAGES.md)). **APL keeps its own KERNAL calls** (`KFILES`): its C128 build has no room.
 - **READ 0.11**: `f_read` straight into the text; no room for the stub, so without xdos64 its own `rd_kern`.
 - **txed64 0.40**: loads and saves through `fb_get`/`fb_put`; the stub, switch and blocks (499 bytes) copied at the start to EDITOR after its variables.
 - **MIDIPLAY 0.33**: the .MID, GM.IN64 and NAME.IN64 through `fb_get` with the library, CHRIN without.

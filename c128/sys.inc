@@ -111,6 +111,7 @@ LXSP    = $E8                   ; (128) the row the input began on, down by 1 at
 MODE    = $F7                   ; (128) LOCKS: bit 7 C=+SHIFT locked (the C64's
                                 ;  MODE, $0291)
 CINV    = $0314                 ; the IRQ vector, as on the C64
+RS232I  = $0C00                 ; the RS-232 buffers, to $0DFF: free with no such channel open
 NMINV   = $0318                 ; NMI, as on the C64
 CBINV   = $0316                 ; BRK
 SAL     = $AC                   ; the start of a LOAD or SAVE (2 bytes)

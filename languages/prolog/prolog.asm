@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 PROLOG (docs/PROLOG.md): what stands between the languages' editor
+; RUN64 PROLOG (docs/languages/PROLOG.md): what stands between the languages' editor
 ; (../editor.asm) and Prolog itself, which is written in CLAY64 (*.clay;
 ; pbuild.py joins them). Short forms: ../snobol/sbuild.py's.
 ; ===================================================================

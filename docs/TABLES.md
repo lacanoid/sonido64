@@ -4,7 +4,7 @@
 
 ## The idea
 
-**One format, `.DBF` (dBase III)**, which XBASE and COBOL read and write already ([XBASE.md](XBASE.md)), in **one place, `DAT:`** (folder DATA, [PLACES.md](PLACES.md)). A table made by one program is open to all: Bench shows it, XBASE edits it, COBOL prints it, a PC opens it.
+**One format, `.DBF` (dBase III)**, which XBASE and COBOL read and write already ([XBASE.md](languages/XBASE.md)), in **one place, `DAT:`** (folder DATA, [PLACES.md](PLACES.md)). A table made by one program is open to all: Bench shows it, XBASE edits it, COBOL prints it, a PC opens it.
 
 | Table | Fields | Written by |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ They stay where they are: a few bytes in memory and small texts, read at a start
 
 The user, 2026-12-31: "could we use commodore relative files to store DBF files better?" **Open, to be looked at again.** What is known so far:
 
-- **They fit**: records of one length, 254 bytes at most, which is XBASE's planned limit too ([XBASE.md](XBASE.md)).
+- **They fit**: records of one length, 254 bytes at most, which is XBASE's planned limit too ([XBASE.md](languages/XBASE.md)).
 - **For**: record n read without the rest; one record written, not the whole file; tables as big as the disk, without an REU.
 - **Against**: a PC does not open them; PIP does not copy them yet; going through all records is slower than in memory (not measured).
 - **There already**: COBOL's relative files (`languages/rel.inc`, [its README](../languages/cobol/README.md#relative-files-026)), with the remedy for the 1541's fault.

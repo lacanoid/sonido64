@@ -4,8 +4,11 @@ BASIC's editor made better, resident at $C000 (2 KB). Start it once; it stays ti
 
 - CRSR UP on the top row, CRSR DOWN on the bottom row: the line before or after, the screen scrolling (past the last line: empty rows)
 - C= + F1, F3, F5, F7: the first page, a page up, a page down, the last page
-- C= + HOME: back to where you were typing
-- C= + CRSR DOWN: the bottom row; C= + CRSR RIGHT: the end of the line
+- HOME: back to where you were typing
+- C= + HOME: the screen's top left
+- SHIFT + RETURN: the next row, the line does not go in
+- C= + RETURN: the line goes in, and an empty row opens below it
+- C= + CRSR DOWN: an empty row below it all; C= + CRSR RIGHT: the end of the line
 - `LOAD "NAME"[,8]` keeps the name and drive; a SEQ or USR file loads as text (lines 10, 20, ...)
 - `SAVE` saves over the file kept (it asks); `LOAD` alone loads it again
 - `MERGE "NAME"` a program's lines by number; a text after the last line

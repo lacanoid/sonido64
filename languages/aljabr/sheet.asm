@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 ALJABR64 - the worksheet (docs/ALJABR64.md, The worksheet), the
+; RUN64 ALJABR64 - the worksheet (docs/languages/ALJABR64.md, The worksheet), the
 ; start screen: the history as a list of numbered expressions, one
 ; highlighted, the commands (each makes a line for evbuf, the prompt's
 ; own), F3 to the > prompt and back. aljabr.asm's ;@SHEET is where this

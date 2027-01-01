@@ -4,12 +4,12 @@ A **table of names** is a file that says what the addresses are called: `C64.SYM
 
 | | |
 | --- | --- |
-| [data/names/c64.names](../data/names/c64.names) | the source, a line a name: name, address, kind, remark |
-| [tools/names.py](../tools/names.py) | builds the table; `names.py -l FILE.SYM` shows one |
-| [common/names.inc](../common/names.inc) | the reader, for ca65 and `languages/asm6502.py`: 273 bytes |
+| [data/names/c64.names](../../data/names/c64.names) | the source, a line a name: name, address, kind, remark |
+| [tools/names.py](../../tools/names.py) | builds the table; `names.py -l FILE.SYM` shows one |
+| [common/names.inc](../../common/names.inc) | the reader, for ca65 and `languages/asm6502.py`: 273 bytes |
 | `languages/masm/tnames.py` | its test: every name and address both ways |
 
-**The names**: the ROM's and the system's are [common/rom.inc](../common/rom.inc)'s, checked by `names.py`; the chips' are those C64 books use. Where two are common both are there, the first one is shown (`BORDER`, `EXTCOL`).
+**The names**: the ROM's and the system's are [common/rom.inc](../../common/rom.inc)'s, checked by `names.py`; the chips' are those C64 books use. Where two are common both are there, the first one is shown (`BORDER`, `EXTCOL`).
 
 ## The format, version 1
 

@@ -1917,7 +1917,7 @@ mp1:    LDA piconst,X
         DEX
         BPL mp1
         JMP opmul
-piconst: .byte $BF,$5A,$DF,$01,7  ; 31415871 / 10^7 ... (3.1415927)
+piconst: .byte $77,$5E,$DF,$01,7  ; 31415927 / 10^7
 ; RA is 0 or 1 -> A, else DOMAIN ERROR
 boolra: LDA RA+3
         ORA RA+2
@@ -2303,7 +2303,13 @@ cm1:    LDA RA,X
         BPL cm1
         JSR align
         JSR sub32
-        JSR sgnra
+        BVC cm1a                ; (past 32 bits: the other sign)
+        LDA RA+3
+        EOR #$80
+        STA RA+3
+        ORA #1                  ; (not 0)
+        STA RA
+cm1a:   JSR sgnra
         PHA
         LDX #4
 cm2:    LDA DA,X

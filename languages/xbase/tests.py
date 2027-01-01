@@ -35,6 +35,11 @@ def values():
 ? 1/3, 2/3, 10/4, 10/5, -1/3 => 0.3333 0.6667 2.5 2 -0.3333
 ? .5+.5, 1.10, 0.1*0.1, 1.005*100 => 1.0 1.10 0.01 100.500
 ? 1/0 => ?DIVISION BY ZERO
+? 2^3^2, 2^2.0, 2^0, -2^3 => 64 4 1 -8
+? 2^0.5 => ?A POWER IS A WHOLE NUMBER, 0 TO 255
+? 2^-1 => ?A POWER IS A WHOLE NUMBER, 0 TO 255
+? type(nosuch), type(1), type("a"), type( nosuch ) => U N C U
+? type(nosuch+1) => ?NO SUCH NAME
 ? 99999999999*99999999999 => ?NUMBER TOO BIG
 ? 140737488355327+1 => ?NUMBER TOO BIG
 ? 99999999999999 => 99999999999999
@@ -567,6 +572,18 @@ def dates():
         for (l, w), o in zip(L[k:k + 50], out):
             o = (o or '').strip()
             check(l, 'TOO BIG' if w is None and 'BIG' in o else o, 'TOO BIG' if w is None else w)
+    bad_ = [(y, m, d) for y in (1900, 2000, 2024, 2026, 2100) for m in range(1, 13) for d in (28, 29, 30, 31)]
+    def real(y, m, d):
+        try:
+            return str(datetime.date(y, m, d))
+        except ValueError:
+            return ''
+    out, c = answers(['? dtoc(ctod("%d-%02d-%02d"))' % t for t in bad_] + ['quit'], steps=200_000_000)
+    for t, o in zip(bad_, out):
+        check('CTOD %d-%02d-%02d' % t, ''.join(ch for ch in (o or '') if ch.isdigit()), real(*t).replace('-', ''))
+    t = dbf.write([('N', 'N', 5, 0)], [['3']])
+    c = run(['use t', 'sum n, n*2 for n > 9 to a, b', '? "S", a, b', 'average n for n > 9 to m', '? "A", m', 'display structure', 'quit'], disk={b'T.DBF': ('S', t)})
+    check('SUM, AVERAGE over nothing', [w in c.text for w in ('S 0 0', 'A 0', '1 RECORD OF')], [True] * 3)
     t = dbf.write([('D', 'D', 8, 0)], [['20261228'], ['']])
     c = run(['use t', 'replace all d with d + 14', 'close', 'quit'], disk={b'T.DBF': ('S', t)})
     check('REPLACE a date', [r for _, r in dbf.read(c.disk.files[b'T.DBF'][1])[1]], [['20270111'], ['']])

@@ -33,9 +33,10 @@ ARENA, ARENAEND = 0x9900, 0xBE00      # the arena and the tables run under BASIC
 # 0.16: $8D00, the workspace given back half of what 80 columns took;
 # 0.17: $8C00, the workspace near only for functions' texts: the data in
 # bank 1, $0400-$BFFF)
-C128_VEND = 0xA900                  # (0.20: the scrolling took a page; given back from the arena: the user, "Give it the page";
+C128_VEND = 0xAB00                  # (0.20: the scrolling took a page; given back from the arena: the user, "Give it the page";
                                     # 0.21: two more, the near room for functions' texts kept, LIFESND's 360 bytes;
-                                    # 0.24: one more, for the paging keys and the faster calls)
+                                    # 0.24: one more, for the paging keys and the faster calls;
+                                    # 0.25: two more, for the sums that notice a number too big)
 # (C128, 0.17) the stacks and the name index in $1300-$1BFF, the 128's free
 # low RAM (docs/C128.md), so the arena reaches $BB00, the tables after it
 C128_RS = ['LBUF', 'IBUF', 'IBUF2']    # (0.24) in the RS-232 buffers and the sprites, $0C00-$0FFF
@@ -43,11 +44,11 @@ C128_LOW = ['SPILL', 'FRAMES', 'ESTK', 'SYMIX', 'PWID', 'STBUF']
 # (0.24: the KERNAL's ROM is out while APL runs, in for each call of it
 # (gates()): the arena goes on to $D000, 9.25 KB; the tables,
 # which the KERNAL reads names from, below it)
-C128_ARENA, C128_ARENAEND = 0xAB00, 0xD000
+C128_ARENA, C128_ARENAEND = 0xAD00, 0xD000
 # (C64, 0.24: the tables from $B300 to $C000-$CBFF, the editor's region
 # (letter E; FORTRAN's REALs are there too), so the arena ends at $BE00:
 # room for the quick way's code (apl5.asm) and more workspace)
-C64_VEND, C64_ARENAEND = 0x9900, 0xBE00
+C64_VEND, C64_ARENAEND = 0x9A00, 0xBE00
 C64_TOP = ["LBUF", "IBUF", "IBUF2", "FNAME", "NUMBUF"]      # $BE00 up to SHKEEP
 C128 = False
 
@@ -125,6 +126,10 @@ def borrowed():
     m += section(cb, 'fmtlit: LDX #10', "; an item's value RA")
     m += section(cb, 'parsestr: JSR rzero', '; ====')
     m += section(cb, 'sgnra:', '; [IS] [NOT]')
+    # (0.26) these three are ours (arith.asm): numbers too big noticed
+    for x, y in (('align:  LDA RA+4', 'opdiv:'), ('parsestr: JSR rzero', 'sgnra:')):
+        m = m.replace(section(m, x, y), '')
+    m += open(os.path.join(D, 'arith.asm')).read()
     # sdiv10 is used by opmul
     if 'sdiv10:' not in m:
         m += section(cb, 'sdiv10:', '\n\n') + '\n'
@@ -226,12 +231,13 @@ ARENAEND = $%04X
 OBJ = autorun
 ''' % (MAXSYM, SPILLN, VEND, ARENA, ARENAEND)
     body = ''.join(chunks)
-    defined = labels(body + eq) | labels(rt) | {'VCOMPACT'}
+    defined = labels(body + eq) | labels(rt) | {'VCOMPACT'} | (set() if C128 else {'kgin', 'kgout'})
     used = ident_uses(body)
     need = sorted(u for u in used - defined if u not in MNEM and u not in c128names())
     low = [u for u in need if u != u.upper()]
     if low:
         raise SystemExit('undefined routines: ' + ' '.join(low))
+    assert SIZES['PWID'] == 81 + 1                  # (apl1.asm's PWIDN)
     bss = ''
     low = C128_LOW + C128_RS
     if C128:                            # (the larger ones of the rest there too, 240 bytes)

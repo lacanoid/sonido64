@@ -29,13 +29,13 @@ It is the one FORTRAN has. A line with a number goes into the program, a number 
 - DIR, DIR *: the .BAS files, all files; DRIVE 9
 - HELP, EXIT (QUIT, BYE)
 
-F1 RUN, F2 DIR, F3 LIST, F4 DIR *, F5 LOAD, F6 MAKE, F7 HELP, F8 SAVE. RUN/STOP stops a program; RUN/STOP + RESTORE brings back READY, and at READY leaves; a program not saved is asked about first (EXIT does not ask). C= + HOME puts the cursor back where you were typing.
+F1 RUN, F2 DIR, F3 LIST, F4 DIR *, F5 LOAD, F6 MAKE, F7 HELP, F8 SAVE. RUN/STOP stops a program; RUN/STOP + RESTORE brings back READY, and at READY leaves; a program not saved is asked about first (EXIT does not ask). HOME puts the cursor back where you were typing, C= + HOME at the top left.
 
 A mistake is shown with its line, before the program starts: `?SYNTAX ERROR IN 20`.
 
 ## What it knows
 
-All of BASIC V2 but SAVE and VERIFY:
+All of BASIC V2 but SAVE, VERIFY, LIST, CONT, NEW and `RUN 10` in a program, and on the C64 `SYS` with more than the address:
 
 - LET, IF THEN, GOTO, GOSUB, RETURN, ON, FOR TO STEP NEXT, DIM, PRINT, INPUT, GET, DATA, READ, RESTORE, DEF FN, POKE, SYS, CLR, RUN, REM, STOP, END
 - + - * / and the arrow up, = < >, AND OR NOT

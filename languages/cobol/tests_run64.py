@@ -83,7 +83,7 @@ check('LOAD of 60 lines: LOADING... 60 LINES', re.search(r'LOADING\.\.\.[^\n]* 6
 # --- LOAD keeps a dotted name; long lines cut and told
 d = Disk({b'A.TXT': ('S', b'PROCEDURE DIVISION.\r' + b'DISPLAY ' + b'1 ' * 50 + b'.\r')})
 t, c, pat = run(['LOAD "A.TXT"', 'LIST 10-10', 'BYE'], disk=d)
-check('LOAD "A.TXT": a name with a dot as typed; a long line cut, and said', '1 LINES CUT TO 80' in t, t[-300:])
+check('LOAD "A.TXT": a name with a dot as typed; a long line cut, and said', '1 LINE CUT TO 80' in t, t[-300:])
 # --- MAKE: a stand-alone program that fits in too
 d = Disk({})
 src = ['10 PROCEDURE DIVISION.', '20 DISPLAY "TEXT STAYS".', '30 STOP RUN.', 'MAKE "TXTPRG"',

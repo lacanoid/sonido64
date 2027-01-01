@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mulang.py: MULANG (docs/MULANG.md), music as text, to a MIDI file.
+"""mulang.py: MULANG (docs/languages/MULANG.md), music as text, to a MIDI file.
 
     python3 tools/mulang.py TUNE.mu OUT.mid
     python3 tools/mulang.py --list TUNE.mu      the notes: bar, tick, length, key

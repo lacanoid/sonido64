@@ -595,7 +595,7 @@ proghdr: PROGHDR_BYTES
         JMP mk_main
 lexdot: JMP synerr
 .ifdef C128
-; ---------------- a program that draws (docs/CBASIC.md, The bitmap) -------
+; ---------------- a program that draws (docs/languages/CBASIC.md, The bitmap) -------
 CGFX   = $C02C          ; (the compiler sets it)
 ; the head to the file, as it is for $4001: its own BASIC lines, then what the
 ; list in bank 1 says is higher (or lower, a gate): cbbuild.py, changes

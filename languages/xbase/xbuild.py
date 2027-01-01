@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 XBASE into XBASE.R64 (docs/XBASE.md): the program head
+"""Assemble RUN64 XBASE into XBASE.R64 (docs/languages/XBASE.md): the program head
 (../build.py's), the runtime (../rt.asm, the parts used: the file API, the
 clock, print), pieces of ../editor.asm (the arguments, DIR, the shell, the line
 typed), then xbase.asm. ../editor.asm and ../rt.asm are read, not changed.

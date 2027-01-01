@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""clay.py: CLAY64 (docs/CLAY64.md) to ca65's assembler.
+"""clay.py: CLAY64 (docs/languages/CLAY64.md) to ca65's assembler.
 
     python3 tools/clay.py [-d] [-m FIRST] NAME.clay OUT.s [INC ...]    constants from INC files too
 """

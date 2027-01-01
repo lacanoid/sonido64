@@ -5,8 +5,9 @@
 ;   CRSR UP on the top row, CRSR DOWN on the bottom row: the line before
 ;   or after the ones on the screen is listed there, the screen scrolling
 ;   (past the last line: an empty row); C= + CRSR DOWN: the bottom row;
-;   C= + CRSR RIGHT: the end of the logical line; C= + HOME: back to
-;   where this input began
+;   C= + CRSR RIGHT: the end of the logical line; HOME: back to where
+;   this input began; C= + HOME: the top left; C= + RETURN: the line in,
+;   an empty row opened below
 ;   LOAD"NAME"  the name and drive kept; a SEQ or USR file is read as text
 ;   SAVE        over the file kept (it asks); LOAD alone loads it again
 ;   MERGE"NAME" a PRG's lines put in by number; a text file's appended
@@ -229,6 +230,7 @@ REMTYPE: .res 1                 ;  type (a text's: S or U)
 REM:    .res NAMEMAX            ;  and name
 INROW:  .res 1                  ; where the input in hand began
 INCOL:  .res 1
+OPENF:  .res 1                  ; C= + RETURN: the next input on a row put in
 bss_end:
         .assert <omain <> $FF && <ocrnch <> $FF && <oqplop <> $FF && <ogone <> $FF, error, "JMP () at a page's end"
 WORK    = BUF                   ; the name in hand: "S:" NAME ",S,W", at
@@ -303,6 +305,9 @@ main:   lda MFLAG
 :       lda DFLTN               ; (the keyboard's)
         beq :+
         jmp (omain)
+:       lda OPENF
+        beq :+
+        jsr fkeys               ; (A 13)
 :       jsr mark                ; where this input begins
 @ml:    lda NDX                 ; wait, the cursor blinking
         sta BLNSW
@@ -319,7 +324,15 @@ main:   lda MFLAG
         lda #0
         sta BLNON
 @w1:    lda KEYD
-        cmp #13
+        cmp #$8D                ; C= + RETURN: RETURN, and a row opened then
+        bne @w2
+        ldy SHFLAG
+        cpy #2
+        bne @w2
+        eor #$80
+        sta KEYD
+        sta OPENF
+@w2:    cmp #13
         beq @ret
         cmp #$83                ; SHIFT + RUN/STOP: the KERNAL's
         beq @pass
@@ -330,6 +343,8 @@ main:   lda MFLAG
         jsr LP2                 ; the key out of the buffer
         ldx QTSW                ; (quote mode: the key a character)
         bne @prt
+        cmp #$13                ; HOME
+        beq @home
         ldy SHFLAG              ; C= alone (C= + SHIFT: the case switch)
         cpy #2
         bne @k
@@ -339,12 +354,15 @@ main:   lda MFLAG
         bcs @c
         sbc #$88                ; (C clear: $89)
         jmp page
-@c:     cmp #$93                ; C= + HOME (the C= table's CLR)
-        beq @home
+@c:     cmp #$93                ; C= + HOME (the C= table's CLR): the top left
+        beq @top
         cmp #$9D                ; C= + CRSR RIGHT (the C= table's $9D)
-        beq lnend
-        cmp #$91                ; C= + CRSR DOWN ($91): the bottom row
+        beq @fk
+        cmp #$91                ; C= + CRSR DOWN ($91)
         bne @k
+@fk:    jmp fkeys
+@top:   ldx #0
+        .byte $2C
 @bot:   ldx #24
         ldy #0
 @plot:  clc
@@ -392,28 +410,6 @@ chr:    ldx #0
         adc INROW
         sta INROW
         rts
-
-; lnend: the cursor after the last non-blank of its logical line (its
-; last column if full)
-lnend:  ldy LNMX
-:       lda (PNT),y
-        cmp #' '
-        bne :+
-        dey
-        bpl :-
-:       iny
-        cpy LNMX
-        bcc :+
-        ldy LNMX
-:       ldx #39                 ; TBLX: the line's first row, + 1 past 39
-        cpx PNTR
-        lda TBLX
-        sbc #0
-        cpy #40
-        adc #0
-        sta TBLX
-        sty PNTR
-lnrts:  rts
 
 ; prline: the line at P, as LIST prints it (text mode: as it is)
 prline: ldy #2
@@ -721,6 +717,9 @@ page:   ldx #OV_SCR             ; (A: C= + F's number)
         jsr ovl
         jsr edpage
         jmp mark                ; (the input's old place is gone)
+fkeys:  ldx #OV_FILE             ; A the key
+        jsr ovl
+        jmp o_keys
 tload:  ldx #OV_FILE
         jsr ovl
         jmp o_tload
@@ -1207,6 +1206,82 @@ ed_show = prline
         .res OV_SZ - (* - SLOT)
         .segment "OVFILE"
 SLOT1:
+; o_keys: A the key: C= + CRSR RIGHT lnend, C= + CRSR DOWN o_bot, else (C= +
+; RETURN was it) an empty row put in at the cursor's, the ones below down
+o_keys: cmp #$9D
+        beq lnend
+        cmp #$91
+        beq o_bot
+        ldx #24
+@l:     cpx TBLX
+        beq @e
+        jsr SETPNT              ; (as shdn)
+        lda LDTB2-1,x
+        sta SAL
+        lda LDTB1-1,x
+        jsr MOVLIN
+        lda LDTB1-1,x
+        eor LDTB1,x
+        and #$80
+        eor LDTB1,x
+        sta LDTB1,x
+        dex
+        bpl @l
+@e:     lda LDTB1,x
+        ora #$80
+        sta LDTB1,x
+        jsr CLRLN
+        ldx TBLX
+        ldy #0
+        sty OPENF
+        beq plotx
+
+; o_bot: an empty row below all there is on the screen; none free: the
+; screen up. The input begins there
+o_bot:  ldx #24
+@b:     jsr SETPNT
+        ldy #39
+@c:     lda (PNT),y
+        cmp #' '
+        bne @f
+        dey
+        bpl @c
+        dex
+        bpl @b
+        inx                     ; (an empty screen: the top)
+        iny
+        jsr plotx
+        jmp mark
+@f:     ldy #0
+        jsr plotx
+        lda #13
+        jsr CHROUT
+        jmp mark
+plotx:  clc
+        jmp PLOT
+
+; lnend: the cursor after the last non-blank of its logical line (its
+; last column if full)
+lnend:  ldy LNMX
+:       lda (PNT),y
+        cmp #' '
+        bne :+
+        dey
+        bpl :-
+:       iny
+        cpy LNMX
+        bcc :+
+        ldy LNMX
+:       ldx #39                 ; TBLX: the line's first row, + 1 past 39
+        cpx PNTR
+        lda TBLX
+        sbc #0
+        cpy #40
+        adc #0
+        sta TBLX
+        sty PNTR
+        rts
+
 ; mtext: MERGE in text mode: a text appended after the last line, numbered
 ; on from it, P to
 mtext:  jsr qtop0

@@ -20,15 +20,15 @@ It is a run64 app (`FORTRAN.R64`), so `FORTRAN` runs it from imon or CLI.
 
 ## Files
 
-The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)), XBASE in `xbase/` ([xbase/README.md](xbase/README.md)), CBASIC in `cbasic/` ([cbasic/README.md](cbasic/README.md)), MASM64 in `masm/` ([masm/README.md](masm/README.md)), SNOBOL in `snobol/` ([snobol/README.md](snobol/README.md)), PROLOG in `prolog/` ([prolog/README.md](prolog/README.md)); all of them: [docs/LANGUAGES.md](../docs/LANGUAGES.md). All are on the repo's `build/lang1.d81` and `build/lang2.d81` (`make languages`), which boot into Bench with READ, IMON, CLI, CHOOSE and INFO, and use run64's fake folders. `make_disks.py` fills `disk/`, what the disks hold from here.
+The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter with APL's symbols), are in `cobol/` and `apl/`, each with its own README and disk. RUN64 FORTH is in `forth/` ([forth/README.md](forth/README.md)), ALJABR64 in `aljabr/` ([aljabr/README.md](aljabr/README.md)), XBASE in `xbase/` ([xbase/README.md](xbase/README.md)), CBASIC in `cbasic/` ([cbasic/README.md](cbasic/README.md)), MASM64 in `masm/` ([masm/README.md](masm/README.md)), SNOBOL in `snobol/` ([snobol/README.md](snobol/README.md)), PROLOG in `prolog/` ([prolog/README.md](prolog/README.md)); all of them: [docs/languages/LANGUAGES.md](../docs/languages/LANGUAGES.md). All are on the repo's `build/lang1.d81` and `build/lang2.d81` (`make languages`), which boot into Bench with READ, IMON, CLI, CHOOSE and INFO, and use run64's fake folders. `make_disks.py` fills `disk/`, what the disks hold from here.
 
 | File | What |
 | --- | --- |
 | the disk | `build/lang1.d81` (FORTRAN, COBOL, XBASE, CBASIC) and `build/lang2.d81` (APL, ALJABR64, FORTH, SNOBOL, PROLOG, MASM64; `make languages` in the repo): the languages, their manuals and examples, Bench |
 | `manual.md` | the manual for kids, in Markdown; on the disk as `FORTRAN.MD` in TEXTS (PETSCII, SEQ: READ or txed64) |
 | `fortran.r64`, `fortran128.prg` | the compiler alone (110 blocks), and its C128-mode build (85 blocks) |
-| `benchmarks/` | the same 6 benchmarks in FORTRAN, COBOL, APL, FORTH, SNOBOL, MASM64 and BASIC V2 (the disk's BENCHMARKS folder; results in docs/LANGUAGES.md) |
-| `editor.asm`, `editor.py` | the editor of all the languages, and what puts it into each: where one differs is marked there, `;@IF COBOL*` ... `;@FI` ([docs/EDITORS.md](../docs/EDITORS.md)) |
+| `benchmarks/` | the same 6 benchmarks in FORTRAN, COBOL, APL, FORTH, SNOBOL, MASM64 and BASIC V2 (the disk's BENCHMARKS folder; results in docs/languages/LANGUAGES.md) |
+| `editor.asm`, `editor.py` | the editor of all the languages, and what puts it into each: where one differs is marked there, `;@IF COBOL*` ... `;@FI` ([docs/languages/EDITORS.md](../docs/languages/EDITORS.md)) |
 | `comp.asm`, `rt.asm`, `fmt.asm` | the compiler, the runtime library, FORMAT's part of it (6502 assembly) |
 | `asm6502.py`, `build.py` | a small two-pass 6502 assembler, and the build (`python3 build.py`) |
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
@@ -47,7 +47,7 @@ For the disks: `make all` in the repo, then `python3 run_examples.py` here and i
 These are also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On the languages' disks they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
 
 - **The build**: `asm6502.py` takes `.ifdef C128` and the names of the repo's `c128/sys.inc` (a name there replaces the C64 value of the same name: NDX, COUNT, COLOR, RVS, QTSW, INSRT, MODE, ...). At $1C01, with line 9 `IF PEEK(65534)<>23 THEN PRINT "C128 MODE ONLY":END` (`common/proginfo.inc`) first.
-- **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. FORTRAN128 (0.24) keeps the source in bank 1 while a program is compiled and runs, so the source and the program each get the room between the runtime and the compiler ([Bank 1](#bank-1-fortran128-024-release-081)); APL128 (0.17) keeps its globals' values in bank 1 at $0400-$BFFF ([apl/README.md](apl/README.md)) and COBOL128 (0.22) the source while RUN reads it ([cobol/README.md](cobol/README.md#bank-1-cobol128-022-release-081)), each through a small copy loop in the zero page that both banks see; $C000-$FFFF are the 128's ROMs (APL128, COBOL128 and SNOBOL128 use the RAM at $C000, the KERNAL's ROM in only for its calls: `gates.py`); everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/LANGUAGES.md](../docs/LANGUAGES.md#memory).
+- **Memory, one configuration**: `sys_init` sets the MMU to $0E (bank 0's RAM up to $BFFF, the I/O, the KERNAL and the editor's ROM) and `SETBNK` 0, 0; `sys_quit` (and a made program's end) put the 128's configuration back, so BASIC 7 and CLI128 work after. FORTRAN128 (0.24) keeps the source in bank 1 while a program is compiled and runs, so the source and the program each get the room between the runtime and the compiler ([Bank 1](#bank-1-fortran128-024-release-081)); APL128 (0.17) keeps its globals' values in bank 1 at $0400-$BFFF ([apl/README.md](apl/README.md)) and COBOL128 (0.22) the source while RUN reads it ([cobol/README.md](cobol/README.md#bank-1-cobol128-022-release-081)), each through a small copy loop in the zero page that both banks see; $C000-$FFFF are the 128's ROMs (APL128, COBOL128 and SNOBOL128 use the RAM at $C000, the KERNAL's ROM in only for its calls: `gates.py`); everything starts 5 KB later ($1C01): the tables, memory maps per build in [docs/languages/LANGUAGES.md](../docs/languages/LANGUAGES.md#memory).
 - **The screen it was started on** (0.16): 40 columns (the VIC) or 80 (the VDC), as `MODE80` ($D7) says; text through the editor's CHROUT on both, so lines wrap at the width. On 80 columns `PLOT`, `SCREEN()`, `SCOLOR()` (APL's ⎕PLOT, ⎕SCREEN) go to the VDC's RAM (row × 80 + column from its registers 12 and 20), colours as the VIC's 0-15 through the editor's VIC-to-VDC table; `COLOR`'s paper is also the VDC's register 26, `INK` the VDC's attribute in COLOR; the prompt's cursor is the VDC's (`vdccur`); the VDC's colours are put back at the end. APL's font goes into the VDC's character RAM too, both sets (`vdcfont`), and the ROM's back with the KERNAL's `DLCHR` at the end.
 - **What differs**: the IRQ is the 128's own (the VIC's raster: `sys_quit` leaves the CIA alone); the screen is cleared with CHR$(147), the editor keeping its own cursor; no R6510 switching. APL's font is at $3800 as on the C64, set through VM1 ($0A2C, which the editor's IRQ copies to $D018), the character ROM read through the MMU's bit 0.
 - **MAKE** writes C128-mode programs (the runtime's C128 build, at $1C01 with line 9).
@@ -56,7 +56,7 @@ These are also built for the 128's own mode, from the same sources: `python3 bui
 
 The user: "FORTRAN128, yes, second bank". FORTRAN128 0.23 had 7111 bytes for the source (above the compiler) and 14136 for a compiled program (below it).
 
-- **What moved**: the compiler and its tables to the top, and the source down to where the programs go (the addresses now: [LANGUAGES.md](../docs/LANGUAGES.md#memory)). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; editor.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
+- **What moved**: the compiler and its tables to the top, and the source down to where the programs go (the addresses now: [LANGUAGES.md](../docs/languages/LANGUAGES.md#memory)). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; editor.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
 - **Why this**: the editor, LOAD, SAVE and the KERNAL's file calls see the source in bank 0 as always (editor.asm's editor is COBOL's too), and the compiled program runs as fast as before; the source is read once per compile, in order. The source always in bank 1 (47 KB to type) would need far lines in the editor; a program's data in bank 1, far arrays: both later steps if programs grow.
 - **Room** in 0.31: the source 16831 bytes (with `INCLUDE`'s parts more), a program's code and data 16832 whatever the source's size (0.24: 20497 and 20498; the language has grown since).
 - **Checked** in VICE x128 PAL (40 and 80 columns): the examples, and a 13.7 KB source compiled to 17 KB of code and run; the source back byte for byte after RUN/STOP + RESTORE and `RUN "NAME"`.
@@ -94,19 +94,20 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | `DRIVE 9` | use another drive (it starts with the one it was loaded from) |
 | `HELP` | a short help |
 | `EXIT`, `QUIT`, `BYE` | back to the shell that started it (or BASIC) |
-| `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/LANGUAGES.md#as-shells)) |
+| `RUN "NAME"` | run a program and come back, the source kept (a shell: [LANGUAGES.md](../docs/languages/LANGUAGES.md#as-shells)) |
 | F1-F8 | `RUN`, `DIR`, `LIST`, `DIR *`, `LOAD"`, `MAKE"`, `HELP` (and the 128's HELP key), `SAVE` |
 | RUN/STOP + RESTORE | a running program stopped: back to READY, the source kept; at READY: out, a program not saved asked about first (0.26, `nmleave`; `EXIT` does not ask) |
 | CRSR up on the top row, CRSR down on the bottom row | (0.80, COBOL too) the listing scrolls: the line before the first program line on the screen comes in at the top, the one after the last at the bottom, as LIST prints them (RETURN on one edits it). A program line on the screen: a row that begins with digits and a space, that line in the program; none on the screen: the program's last line (up) or its first (down); at the start: nothing; past the end (0.23, COBOL 0.21): the screen up, an empty row at the bottom for a new line. A line LIST wraps over two rows comes in whole, the screen kept full |
-| C= + CRSR down, C= + CRSR right | (0.23, COBOL 0.21) the bottom row, column 0; the end of the cursor's line (after its last character, a line's two rows one: txed64's C= + CRSR right); APL 0.21 too. C= + CRSR up would need SHIFT, which with C= switches the character set: not given |
-| C= + HOME | (0.28, all the languages) back to where this input began (`INROW`, `INCOL`), after the prompt; the row goes with the screen when it scrolls. The KERNAL's own row (`LXSP`) counts the scrolls: from 0 on the C64; on the C128 from 2, since a cursor key there halves it and sets bit 7 |
+| C= + RETURN | (0.87; not APL, ALJABR64, XBASE) a RETURN, and the next input on an empty row put in at the cursor (`edopen`) |
+| C= + CRSR down, C= + CRSR right | (0.23, COBOL 0.21) an empty row below everything on the screen (`edbot`; 0.87); the end of the cursor's line (after its last character, a line's two rows one: txed64's C= + CRSR right); APL 0.21 too. C= + CRSR up would need SHIFT, which with C= switches the character set: not given |
+| HOME | (0.28, all the languages) back to where this input began (`INROW`, `INCOL`), after the prompt; the row goes with the screen when it scrolls. The KERNAL's own row (`LXSP`) counts the scrolls: from 0 on the C64; on the C128 from 2, since a cursor key there halves it and sets bit 7. C= + HOME: the screen's top left; SHIFT + HOME: clear |
 | RUN/STOP at READY | (0.80, COBOL and APL too) the sounds off: the SID's three gates, its volume (as at a program's end by RUN/STOP + RESTORE) |
 
 ## The language
 
 It's a subset of FORTRAN 77, with a little FORTRAN 90 and C64 extras.
 **An INTEGER has 16 bits** (-32768 to 32767); on the C64 there are `REAL` and `COMPLEX`
-too ([docs/FORTRAN.md](../docs/FORTRAN.md)). Variable names are significant to 6 letters,
+too ([docs/languages/FORTRAN.md](../docs/languages/FORTRAN.md)). Variable names are significant to 6 letters,
 as in old FORTRAN.
 
 ```
@@ -214,7 +215,7 @@ The conventions are from `docs/SHELL.md`, `APPS.md`, `MEMORY.md`, `DEVICES.md`,
 - **Memory**: the TPA and the RAM under BASIC's ROM, switched out while it
   runs (nothing calls BASIC; BYE puts it back). The runtime is at $0801-$1DE6,
   compiled programs (code and data) go up to $5C00, the compiler and its
-  tables are at $5C00-$9FB8, the source is up to $BF00, `REAL`'s part at $C000-$CBDE ([docs/LANGUAGES.md](../docs/LANGUAGES.md#memory));
+  tables are at $5C00-$9FB8, the source is up to $BF00, `REAL`'s part at $C000-$CBDE ([docs/languages/LANGUAGES.md](../docs/languages/LANGUAGES.md#memory));
   $BFF0-$BFFF keep the shell's sum while `RUN "NAME"` runs.
   KEEP, $0300, LAUNCH ($0334-$03FB) and $CC00-$CFFF are left alone.
   A program made by MAKE needs no RAM under the ROM.

@@ -1,5 +1,5 @@
 ; ===================================================================
-; COMPLEX for RUN64 FORTRAN (docs/FORTRAN.md; the C64's build only, FREAL).
+; COMPLEX for RUN64 FORTRAN (docs/languages/FORTRAN.md; the C64's build only, FREAL).
 ; Three parts, in the RAM under the I/O ($D000) while FORTRAN is there
 ; (boot), each brought to its place when it is wanted (ioget, comp.asm):
 ; HELP's text; the compiler's part, below its tables; and cx_..., what a
@@ -10,7 +10,34 @@
 ; ===================================================================
 payio:
         .org LDBUF
-        JSR rt_prs
+hlp1:   LDA #4                  ; a character: 6 bits (build.py, pack6)
+        STA hlpc
+hlp2:   ASL hlpb
+        BNE hlp4
+hlp3:   LDA hlpt                ; (the next byte, a 1 behind it: C is set)
+        INC hlp3+1
+        BNE hlp3a
+        INC hlp3+2
+hlp3a:  ROL
+        STA hlpb
+hlp4:   ROL hlpc
+        BCC hlp2
+        LDA hlpc
+        CMP #62                 ; the end
+        BEQ hlp9
+        CMP #60                 ; a RETURN
+        BNE hlp5
+        LDA #13-32
+hlp5:   CLC
+        ADC #32
+        JSR CHROUT
+        JMP hlp1
+hlp9:   JSR keyhelp
+        JMP cmdok
+hlpb:   .byte $80
+hlpc:   .byte 0
+hlpt:
+;@PACK
         .byte "EDIT: 10 TEXT (A LINE)  10 (DELETES IT)",13
         .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR [*]",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .FOR)",13
@@ -30,9 +57,10 @@ payio:
         .byte "  TEXT(X,Y,'HI',C) PLOTS(X,Y,A,N,C)",13
         .byte "DATA A /1,2,3/  INTEGER B(40,25)",13
         .byte "OPEN (2, FILE='F', STATUS='NEW')",13
-        .byte "  WRITE (2,*) X  READ (2,*) X  CLOSE(2)",13,0
-        JSR keyhelp
-        JMP cmdok
+        .byte "  WRITE (2,*) X  READ (2,*) X  CLOSE(2)",13
+        .byte "COMMON /N/ A,B  PARAMETER (W=40)",13
+        .byte "INCLUDE 'F' (A PART ON THE DISK)",13
+;@END
 HLPEND:
 IOOV   = $D000+HLPEND-LDBUF
 payov  = payio+HLPEND-LDBUF
@@ -611,4 +639,8 @@ CT     = 35
 CU     = 45
 CP0    = 55
 CXTOP  = CXV+65
-payload = payrt+CXEND-CXR
+IOCM   = IORT+CXEND-CXR
+paycm  = payrt+CXEND-CXR
+        .org COML
+COMMPART
+payload = paycm+CMEND-COML

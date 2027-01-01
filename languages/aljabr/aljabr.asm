@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 ALJABR64 - steps 1 to 3, the core (docs/ALJABR64.md): 16-bit values,
+; RUN64 ALJABR64 - steps 1 to 3, the core (docs/languages/ALJABR64.md): 16-bit values,
 ; cells and a mark-sweep GC, exact numbers (bignums, fractions), symbols,
 ; the infix reader, eval with :=, the 1D printer, the > prompt.
 ;
@@ -715,6 +715,7 @@ m_steps: .byte p"?TOO MANY STEPS",0
 m_set:  .byte p"?RULE NEEDS A SET",0
 m_nosol: .byte p"?NO REAL SOLUTION",0
 m_full: .byte p"?LIST FULL",0
+m_deep: .byte p"?TOO MANY USE",0
 m_line: .byte p"IN LINE ",0
 m_col:  .byte p" IN COLUMN ",0
 ; pdec16: T0/T1 unsigned in decimal through outch (rt.asm's tables)
@@ -5807,7 +5808,14 @@ hsqrt:  LDX #V1
         BNE hsq1
         LDA V0
         CMP #FIX0
-        BEQ hsqno
+        BNE hsq1
+        LDA NB+1                ; 0^(p/2), p > 0: 0
+        BMI hsqno
+        LDA #FIX0
+        STA RV
+        LDA #0
+        STA RV+1
+        RTS
 hsq1:   LDX #V0
         JSR getq
         JSR nkind
@@ -6568,7 +6576,9 @@ bx12:
         LDA RV+1
         STA V0+1
         JSR mgoals
-        BCC trno
+        BCS trgo
+        JMP trno
+trgo:
         JSR trrule              ; the condition
         JSR cdr0
         JSR cdr0
@@ -6582,10 +6592,30 @@ bx12:
         JSR eval
         LDA RV
         CMP #<s_true
-        BNE trno
+        BNE treq
         LDA RV+1
         CMP #>s_true
-        BNE trno
+        BEQ tryes
+treq:   LDX #RV                 ; a = b left: true when both are the same
+        JSR getq
+        LDA #<s_eq
+        LDY #>s_eq
+        JSR ishd
+        BCC trnoj
+        JSR cdr0                ; (a b), and (b) behind it
+        LDA Q0
+        STA CMA
+        LDA Q0+1
+        STA CMA+1
+        JSR cdr0
+        LDA Q0
+        STA CMB
+        LDA Q0+1
+        STA CMB+1
+        JSR cmcar
+        JSR equal
+        BCS tryes
+trnoj:  JMP trno
 tryes:  INC STEPS
         BNE ty1
         INC STEPS+1
@@ -8796,7 +8826,9 @@ h_usef: LDA ULEV
         STA UQ                  ; (the outermost: IN LINE not said yet)
 huf0:   CMP #3
         BCC huf1
-        JMP e_oom
+        LDA #<m_deep
+        LDX #>m_deep
+        JMP error
 huf1:   LDA #1
         JSR nthfr
         LDY #SY_LEN
@@ -10063,6 +10095,17 @@ co1:    STA SHSELF
         JSR shstart             ; KEEP: the shell to go back to
         JSR gensq
         JSR gcgen
+        LDX #0                  ; d100r: r*256 mod 100 (each 56 more)
+        TXA
+co4:    STA d100r,X
+        CLC
+        ADC #56
+        CMP #100
+        BCC co5
+        SBC #100
+co5:    INX
+        CPX #100
+        BNE co4
         LDA #0
         LDX #NVZ-1
 co2:    LDY vzero,X             ; (the variables that start at 0)

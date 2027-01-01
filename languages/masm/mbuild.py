@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 MASM64 into MASM64.R64 (docs/ASSEMBLER.md): the program
+"""Assemble RUN64 MASM64 into MASM64.R64 (docs/languages/ASSEMBLER.md): the program
 head (../build.py's), the runtime (../rt.asm, the parts used), the editor
 and its disk commands (../editor.asm), then masm.asm and the table of
 instructions, made from ../asm6502.py's. ../editor.asm and ../rt.asm are read,
@@ -292,10 +292,10 @@ CMDS = [('LIST', 'c_list'), ('RUN', 'c_run'), ('NEW', 'c_new'), ('SAVE', 'c_save
 # not in the file: the variables, then the source
 BSS = '''
         .bss
-KWH:    .res 2
 NAME:   .res 16
 NLEN:   .res 1                  ; (right after it: keepnm)
         .res 1
+KWH:    .res 2                  ; (JMP (KWH): not across a page, build checks)
 LNAME:  .res 17
 STRBUF: .res 81
 STRLEN: .res 1

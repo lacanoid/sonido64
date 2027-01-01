@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dBase III .DBF files on the host (docs/XBASE.md): to and from CSV, a
+"""dBase III .DBF files on the host (docs/languages/XBASE.md): to and from CSV, a
 check of the format, and the COBOL examples' tables.
 
     dbf.py tocsv FILE.DBF [OUT.CSV]      the records (and a DELETED column

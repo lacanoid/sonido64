@@ -1,6 +1,6 @@
 # SNOBOL: a language for text, with patterns
 
-**Steps 1 to 4 built** (0.01, SNOBOL128 too; [languages/snobol](../languages/snobol/README.md), its [manual](../languages/snobol/manual.md)). Not built: real numbers, tables in the REU. Where the design below differs, [As built](#as-built) is right. **RUN64 SNOBOL** (`SNOBOL.R64`; C128 mode: `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
+**Steps 1 to 4 built** (0.02, SNOBOL128 too; [languages/snobol](../../languages/snobol/README.md), its [manual](../../languages/snobol/manual.md)). Not built: real numbers, tables in the REU. Where the design below differs, [As built](#as-built) is right. **RUN64 SNOBOL** (`SNOBOL.R64`; C128 mode: `SNOBOL128`): a subset of SNOBOL4, the string language whose patterns are values, built and stored like numbers, with our REGEX engine as one more kind of pattern. A run64 app and shell like the other languages ([LANGUAGES.md](LANGUAGES.md)), sharing their editor, runtime and file API. Written by us from the language's features as commonly known; no SNOBOL4 implementation's source (SPITBOL, CSNOBOL4) or manual's text is copied, the examples are ours. "Should" is required, "could" a suggestion.
 
 ## What it is
 
@@ -22,7 +22,7 @@ OUTPUT = SIZE(X) * 2
 18
 ```
 
-**A word count** of a text file (`&LCASE`, `&UCASE`: PETSCII's two sets of letters, [REGEX.md](REGEX.md#the-syntax)):
+**A word count** of a text file (`&LCASE`, `&UCASE`: PETSCII's two sets of letters, [REGEX.md](../REGEX.md#the-syntax)):
 
 ```
 * WORDS.SNO: HOW MANY WORDS, AND EACH ONE HOW OFTEN
@@ -88,11 +88,11 @@ END
 
 **Added in step 4**: `CODE` and `EVAL` (a program made at run time), `DATA` (record types), `&ARG`.
 
-**Left out**: real numbers (later, on the BASIC ROM's FAC as CALC and FORTH's plan, each routine listed in [ROM.md](ROM.md)), `OPSYN`, `APPLY`, `LOAD`'s external functions, `NRETURN`, `TRACE`, the full keyword set (`&FULLSCAN` is always on, below), the binary `?` match operator, `SETEXIT`.
+**Left out**: real numbers (later, on the BASIC ROM's FAC as CALC and FORTH's plan, each routine listed in [ROM.md](../ROM.md)), `OPSYN`, `APPLY`, `LOAD`'s external functions, `NRETURN`, `TRACE`, the full keyword set (`&FULLSCAN` is always on, below), the binary `?` match operator, `SETEXIT`.
 
 ## The user interface: as the other languages
 
-- **The editor** is editor.asm's ([languages/README.md](../languages/README.md#the-editor)): a numbered line is stored, `LIST`, `RENUM`, `NEW`, `RUN` (F1), `LOAD`/`SAVE` (F5, F8; `.SNO` added, the file worked on remembered), `DIR` (F2), `DRIVE 9`, `HELP` (F7), `RUN "NAME"`, `BYE` (`EXIT`, `QUIT`). After the number and one blank comes column 1: `30 LOOP L = IN :F(END)` has the label `LOOP`, `30  L = IN` none. A line without a number runs at once as a statement (a calculator, a test of a pattern); the editor's commands are taken first only when the line is that command alone.
+- **The editor** is editor.asm's ([languages/README.md](../../languages/README.md#the-editor)): a numbered line is stored, `LIST`, `RENUM`, `NEW`, `RUN` (F1), `LOAD`/`SAVE` (F5, F8; `.SNO` added, the file worked on remembered), `DIR` (F2), `DRIVE 9`, `HELP` (F7), `RUN "NAME"`, `BYE` (`EXIT`, `QUIT`). After the number and one blank comes column 1: `30 LOOP L = IN :F(END)` has the label `LOOP`, `30  L = IN` none. A line without a number runs at once as a statement (a calculator, a test of a pattern); the editor's commands are taken first only when the line is that command alone.
 - **Errors**, BASIC-style with the line: `?UNDEFINED LABEL NEXT IN 70`, `?ILLEGAL TYPE IN 40` (an integer where a pattern goes is turned into its string; a table added to a number is not), `?NO SUCH FUNCTION`, `?OUT OF MEMORY`, `?MATCH TOO LONG IN 120`, `?STATEMENT LIMIT` (`&STLIMIT`). An error ends the run and goes to READY with the variables kept, so `OUTPUT = N` shows how far it got.
 - **RUN/STOP + RESTORE**: rt.asm's NMI, as the others: the screen, the SID, the IRQ put back, files closed, READY, the source and variables kept. RUN/STOP alone stops a run between statements and in long matches (the matcher tests it every 256 steps).
 - **Bench**: `22 REMX .SNO/R`: RETURN loads and runs, OPEN loads ([LANGUAGES.md](LANGUAGES.md#as-shells)). `SNOBOL NAME /R /Dn` as the others' arguments. A program that only filters files is run from CLI with its file names: `SNOBOL WORDS STORY.TXT` puts `STORY.TXT` in `&ARG` (ours).
@@ -107,7 +107,7 @@ A variable is **associated** with a file: each time the program reads it, a line
 | `OUTPUT(.L, 'NAME')`, `OUTPUT(.L, 'NAME', 'A')` | each value given to `L` written as a line (replacing the file: scratched first, as `SAVE`; `'A'` appends) |
 | `INPUT(.D, '$')`, `'$:*.SNO'` | the directory: a line a file, `NAME,TYPE,BLOCKS` (`common/fdir.inc`'s record, so the same on every drive) |
 | `ENDFILE(.L)`, `DETACH(.L)` | the file closed; the variable an ordinary one again |
-| `PROG:`, `9:NAME`, `MUSIC:` | names as the file API resolves them ([FILEAPI.md](FILEAPI.md#names-and-assigns)) |
+| `PROG:`, `9:NAME`, `MUSIC:` | names as the file API resolves them ([FILEAPI.md](../FILEAPI.md#names-and-assigns)) |
 
 Through the file API (`f_open`, `f_read` a 256-byte block at a time, `f_write`, `f_close`, `f_dir`; rt.asm's, xdos64's library when there, else the stub). Lines end at CR; an LF after it is dropped (a PC's text reads as well). Four files open at once (a 16-byte FCB and a 256-byte buffer each). `INPUT` and `OUTPUT` keep their screen meaning unless associated again.
 
@@ -125,7 +125,7 @@ Through the file API (`f_open`, `f_read` a 256-byte block at a time, `f_write`, 
 - **The cursor** is a place in the subject (0 to its length). Each node tries to move it on; `CAT` tries its left child, then its right from where the left ended.
 - **Backtracking with a stack**: a node with other ways to go (`ALT`'s right child, `ARB` one character longer, `ARBNO` once more, `SPAN` never: it takes the longest) pushes a choice point (the node, the cursor, its state); on failure the top one is popped and tried. `.` assignments are recorded on a list and made only when the whole match succeeds; `$` ones at once. `FENCE` and `ABORT` cut the stack.
 - **Unanchored** matches try every start from 0 on, unless `&ANCHOR` is 1. No "quick scan" heuristics (SNOBOL4's shortcuts that skip starts by counting lengths, and surprise with side effects): every start is tried, simple and predictable.
-- **The bound**: every node entered is a step; at `&MATCHLIMIT` (20000 by default, about 1-2 s) the statement ends with `?MATCH TOO LONG IN 120`, not a hang; the choice stack is 256 entries (1.5 KB): `?MATCH TOO DEEP`. A loop that matches nothing (`ARBNO('')`, `*X` calling itself at the same cursor) is stopped as REGEX stops `(a*)*` ([REGEX.md](REGEX.md#the-engine)).
+- **The bound**: every node entered is a step; at `&MATCHLIMIT` (20000 by default, about 1-2 s) the statement ends with `?MATCH TOO LONG IN 120`, not a hang; the choice stack is 256 entries (1.5 KB): `?MATCH TOO DEEP`. A loop that matches nothing (`ARBNO('')`, `*X` calling itself at the same cursor) is stopped as REGEX stops `(a*)*` ([REGEX.md](../REGEX.md#the-engine)).
 
 ### The regex bridge
 
@@ -139,16 +139,16 @@ Through the file API (`f_open`, `f_read` a 256-byte block at a time, `f_write`, 
 
 - **One heap** for everything made at run time: strings, pattern nodes, arrays, tables, the compiled statements below them. Objects carry a 4-byte header (type, length, and a word for the collector).
 - **Compacting mark-sweep** (recommended): mark from the roots (the variables, the descriptors on the evaluation stack, the choice stack, the open files' names), then slide every live object down (forwarding addresses in the header's word), then fix every pointer. No free lists, no fragmentation, allocation is a pointer moved up. A guess: 0.3-0.6 s for a full 20 KB heap at 1 MHz; a word count of a long text collects now and then, not each line.
-- **ALJABR64's collector** (built, step 1: [aljabr/README.md](../languages/aljabr/README.md)) is its own: 4-byte cells marked by pointer reversal, a byte heap slid together, no sweep. SNOBOL's objects vary in size, so its collector is written for them; what could be shared is the byte heap's compaction.
+- **ALJABR64's collector** (built, step 1: [aljabr/README.md](../../languages/aljabr/README.md)) is its own: 4-byte cells marked by pointer reversal, a byte heap slid together, no sweep. SNOBOL's objects vary in size, so its collector is written for them; what could be shared is the byte heap's compaction.
 
 ## Memory
 
-The map as built: [languages/snobol/README.md](../languages/snobol/README.md#how-it-works); there is no fixed split. BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the interpreter's pointers; KEEP, $0300, the launcher and $C000-$CFFF left alone ([MEMORY.md](MEMORY.md)). **C128 mode** (built, [SNOBOL128](../languages/snobol/README.md#snobol128)): the same build at $1C01; the source in bank 1 while `RUN` runs. **With an REU**: big tables or a whole file held there (later).
+The map as built: [languages/snobol/README.md](../../languages/snobol/README.md#how-it-works); there is no fixed split. BASIC's ROM out while it runs (R6510), so the zero page $02-$8F is free for the interpreter's pointers; KEEP, $0300, the launcher and $C000-$CFFF left alone ([MEMORY.md](../MEMORY.md)). **C128 mode** (built, [SNOBOL128](../../languages/snobol/README.md#snobol128)): the same build at $1C01; the source in bank 1 while `RUN` runs. **With an REU**: big tables or a whole file held there (later).
 
 ## Speed at 1 MHz (estimates)
 
 - A statement's dispatch about 1000 cycles (1 ms); a literal compared or a `SPAN` stepping 20-40 cycles a character; a table lookup (hash, compare) about 1 ms.
-- The word count above on a 10 KB text (about 2000 words, 250 lines): some 4 ms a word, 8-10 s, against perhaps 2 minutes in BASIC V2 with `MID$`. Reading the file: 30 s on a 1541 (3 ms a byte, [languages/README.md](../languages/README.md#the-editor)), a few with JiffyDOS: the disk is the slow part, as for FORTRAN.
+- The word count above on a 10 KB text (about 2000 words, 250 lines): some 4 ms a word, 8-10 s, against perhaps 2 minutes in BASIC V2 with `MID$`. Reading the file: 30 s on a 1541 (3 ms a byte, [languages/README.md](../../languages/README.md#the-editor)), a few with JiffyDOS: the disk is the slow part, as for FORTRAN.
 - Measured, when built, beside the others' benchmarks ([LANGUAGES.md](LANGUAGES.md#benchmarks)); a text benchmark (WORDS on a fixed file) added for all.
 
 ## Decisions (the user, 2026-12-19: "Take both")
@@ -170,7 +170,7 @@ The map as built: [languages/snobol/README.md](../languages/snobol/README.md#how
 
 ## As built
 
-- **Memory**: no fixed split. The source ($80EE up), its code and the heap grow up, the variables down from $BF00: 15,889 bytes for all of it. SNOBOL itself is 18 KB with regex.inc (guessed: 8-10), the editor and runtime 8.5 KB.
+- **Memory**: no fixed split. The source ($7F2D up), its code and the heap grow up, the variables down from $BF00: 16,338 bytes for all of it. SNOBOL itself is 18 KB with regex.inc (guessed: 8-10), the editor and runtime 8.5 KB.
 - **Step 2** took 2.2 KB, step 3 3.2 KB: regex.inc 2.0 KB of code (its single bytes in the zero page) and 0.5 KB of variables, `REGEX` and the directory 0.9 KB, less what was shortened elsewhere.
 - **`REGEX`**: regex.inc unchanged; its one-start flag (`RX_ONCE`) was there already, for VI128. It sees the whole subject up to 254 characters, so `^` and `\b` know what is before the cursor; of a longer one the 254 from one before the cursor on. The message is `?REGEX: ) MISSING AT 7`.
 - **Functions**: their frames are in the heap, so recursion goes as deep as there is memory. `NRETURN` is not built. `TIME()` (jiffies) is ours.
@@ -183,7 +183,7 @@ The map as built: [languages/snobol/README.md](../languages/snobol/README.md#how
   - A regex's groups (about 150): `REGEX(P, .G)`, the array `G` made as soon as the regex matches, as `$` does.
   - `&ARG` (about 195, 82 of them the text): `SNOBOL WORDS STORY.TXT` runs WORDS. A second word means that it is run, without `/R`; what follows the name is the program's own, options too, but `/R` and `/D9` right after the name are ours. `RUN"NAME" ARGS` gives them to a program in the same way.
   - Not built: real numbers, tables in the REU.
-- **Step 4, SNOBOL128**: 28,188 bytes; 13,540 bytes for the source and as much for the program and its data, one in bank 1 while the other is worked on ([how](../languages/snobol/README.md#snobol128)). The C64's has 15,889 for both together: a source of 8 KB that is out of memory there runs here. The variables stay after a run here too, which FORTRAN128 and COBOL128 do not need.
+- **Step 4, SNOBOL128**: 28,388 bytes; 13,312 bytes for the source and as much for the program and its data, one in bank 1 while the other is worked on ([how](../../languages/snobol/README.md#snobol128)). The C64's has 16,338 for both together: a source of 8 KB that is out of memory there runs here. The variables stay after a run here too, which FORTRAN128 and COBOL128 do not need.
 - **Demos**: of those below, CIPHER, DIRLIST, CHAT and CAVE, MAIL (the regex above), and TREE and DESK (`DATA`, `EVAL`). MAKECHK, REPORT, PRETTY and MDTXT are not written.
 - **A full collection** takes 1.0-1.5 s with 14 KB of small objects in use (guessed: 0.3-0.6).
 - The word count and the date examples above run as shown, but for the texts' case.
@@ -207,5 +207,5 @@ The map as built: [languages/snobol/README.md](../languages/snobol/README.md#how
 On the disk's SNOBOL folder as `.SNO`, small to elaborate, all our own text:
 
 - **Small**: **HELLO** (`OUTPUT = 'HELLO!'`); **WORDS** (the word count above); **ROT13** (`REPLACE` with two alphabets turned 13 places: a line typed comes back scrambled, and back again); **CIPHER** (a keyword cipher: the alphabet built from a word, `REPLACE` both ways); **PALIN** (palindromes in a list: `REVERSE`, punctuation dropped with a pattern).
-- **Medium**: **MAKECHK** (a list of program names into a `.CHK` checklist for CHECKLIST, [CHECKLIST.md](CHECKLIST.md)); **REPORT** (POLYSORT's `PEOPLE.DAT` read, totals by town in a table, printed padded); **DIRLIST** (the directory as a file, sizes added up by type); **DATES** (the date pattern above on a whole file, a regex for times beside it).
+- **Medium**: **MAKECHK** (a list of program names into a `.CHK` checklist for CHECKLIST, [CHECKLIST.md](../CHECKLIST.md)); **REPORT** (POLYSORT's `PEOPLE.DAT` read, totals by town in a table, printed padded); **DIRLIST** (the directory as a file, sizes added up by type); **DATES** (the date pattern above on a whole file, a regex for times beside it).
 - **Elaborate**: **PRETTY** (a BASIC listing, as text, indented under `FOR`/`NEXT` and `IF`, keywords spaced: patterns for each statement); **CAVE** (a text adventure's parser: `VERB NOUN` patterns with `|` lists of synonyms, rooms in a table); **ELIZA**-style **CHAT** (a few dozen patterns of the user's sentence, each with answers that reuse its parts: `'I FEEL ' REM . F` gives `'WHY DO YOU FEEL ' F '?'`); **CALC** (an expression parser with recursive patterns, `*EXPR`, computing as it matches); **MDTXT** (READ's little Markdown turned into plain text with underlines, or back).

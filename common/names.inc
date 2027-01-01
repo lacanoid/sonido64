@@ -1,5 +1,5 @@
 ; ===========================================================================
-; names.inc - the reader of a table of names (docs/NAMES.md): C64.SYM, or a
+; names.inc - the reader of a table of names (docs/languages/NAMES.md): C64.SYM, or a
 ; program's own, SYM "NAME" in MASM64. The table is wherever the program
 ; loaded it (LOAD with secondary address 0), in RAM.
 ;

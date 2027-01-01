@@ -793,7 +793,7 @@ edscrl: STA SKEY
         CMP #4
         BCS qxpl
         JSR edpage
-        JMP inmark              ; (C= + HOME: editor.asm)
+        JMP inmark              ; (HOME: editor.asm)
 qxpl:   SEC
         JSR PLOT                ; X the row, Y the column
         STY SCOL
@@ -810,9 +810,7 @@ qxc:    LDA SHFLAG              ; (0.21) C= held: the user's "a key
         JMP edend
 qxc1:   CMP #17
         BNE qx0
-        LDX #24                 ; C= + CRSR down: the bottom row, column 0
-        LDY #0
-        JMP qs8a
+        JMP edbot
 qx0:    LDY #1
         LDA SKEY
         CMP #17                 ; CRSR down: on the bottom row
@@ -876,7 +874,7 @@ qd3:
         JSR CHROUT
         SEC
         JSR PLOT                ; X: 25 - the rows gone
-qd4:    DEC INROW               ; (the input's row, C= + HOME's)
+qd4:    DEC INROW               ; (the input's row, HOME's)
         DEC SCUR
         DEC SFREE
         BPL qd4a

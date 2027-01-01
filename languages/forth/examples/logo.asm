@@ -617,6 +617,7 @@ rs    = VARS+38
 edit:   STX xs
         JSR paint
         JMP ed2
+ed0:    NOP            ; (ed1 - 1)
 ed1:    LDA NDX        ; (keys wait: the screen later)
         BNE ed2
         JSR paint
@@ -635,6 +636,10 @@ ed3:    CMP keys,X
         JMP ed1
 ed4:    CPX #3
         BCC ed5        ; 3, 7: the end
+        LDA #>ed0      ; (its RTS: to ed1)
+        PHA
+        LDA #<ed0
+        PHA
         LDA kh,X
         PHA
         LDA kl,X

@@ -32,7 +32,7 @@ Every page here, the most important first within each group and the groups in or
 - [CARDS.md](CARDS.md): CARDS, stacks of cards: the lessons' shell, how a stack is written, its actions.
 - [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer: an instrument's 16 bytes as a synth patch, with recipes.
 - [SOUND.md](SOUND.md): the sound layer the apps share: notes, the SIDs, the engine, layers and chains.
-- [MULANG.md](MULANG.md): MULANG, a language for music after Tunecraft; step 1 built.
+- [MULANG.md](languages/MULANG.md): MULANG, a language for music after Tunecraft; step 1 built.
 - [MML.md](MML.md): music as text, a design: BASIC 7's and GW-BASIC's PLAY, and run64's.
 - [FILES.md](FILES.md): KLING's files.
 - [DEEPNOTE.md](DEEPNOTE.md): DEEPNOTE, the deep note on every SID found.
@@ -69,7 +69,7 @@ Every page here, the most important first within each group and the groups in or
 - [PATCH64.md](PATCH64.md): PATCH64, the ROMs in RAM, patched by patch files.
 - [CLIPBOARD.md](CLIPBOARD.md): the clipboard shared by the apps, and CLIP.
 - [CEDIT.md](CEDIT.md): CEDIT, BASIC's editor made better, resident at $C000.
-- [EDITORS.md](EDITORS.md): one editor for BASIC, the languages and txed64: a design.
+- [EDITORS.md](languages/EDITORS.md): one editor for BASIC, the languages and txed64: a design.
 - [REGEX.md](REGEX.md): regular expressions (`common/regex.inc`) and their test app.
 - [CMDSETS.md](CMDSETS.md): AmigaDOS, CP/M, RT-11, MS-DOS, Unix and VMS commands side by side.
 
@@ -92,19 +92,8 @@ Every page here, the most important first within each group and the groups in or
 
 ### The languages
 
-- [LANGUAGES.md](LANGUAGES.md): FORTRAN, COBOL and APL on the machine itself, their editors and stand-alone programs; with [languages/README.md](../languages/README.md), the code.
-- [FORTH.md](FORTH.md): FORTH, an interactive Forth with `.FTH` files and MAKE.
-- [ALJABR64.md](ALJABR64.md): ALJABR64, symbolic math: a worksheet and a prompt, exact numbers, expand, diff, solve, rules.
-- [BASICWORDS.md](BASICWORDS.md): BASIC's screen, key and sound words (Sinclair's and V2's) in each language.
-- [XBASE.md](XBASE.md): xBase, a dot prompt and dBase III's language on `.DBF` tables; built (0.02): BROWSE, forms with GET and READ.
-- [SNOBOL.md](SNOBOL.md): SNOBOL, SNOBOL4's patterns as values; steps 1 to 4 built, SNOBOL128 too.
-- [CLAY64.md](CLAY64.md): CLAY64, a language to write run64's programs in instead of assembler; the trial's results.
+- **[languages/](languages/README.md)**: everything about the programming languages, in a folder of its own: the [manuals](languages/README.md#manuals), [how each is made](languages/README.md#how-they-are-made), and [LANGUAGES.md](languages/LANGUAGES.md), the overview with the benchmarks.
 - [PANELS.md](PANELS.md): a design: a program's screen described as a list of controls.
-- [PROLOG.md](PROLOG.md): PROLOG, facts, rules and questions; step 1 built.
-- [ASSEMBLER.md](ASSEMBLER.md): MASM64, an assembler behind the languages' editor, with a monitor.
-- [NAMES.md](NAMES.md): the names tables (`C64.SYM`): the C64's addresses by name, for MASM64 and others; `SET` and `SHOW` for CLI, designed.
-- [FORTRAN.md](FORTRAN.md): `REAL`, `COMPLEX` and the math functions in FORTRAN.
-- [CBASIC.md](CBASIC.md): CBASIC, Compiled BASIC: BASIC V2 behind the languages' editor, compiled by `RUN`; files and `MAKE` too; `CBASIC128`, and what BASIC 7's commands need.
 
 ### C128 mode
 
@@ -152,7 +141,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [**READ**](READ.md), the text reader, as `more` and `less` | `.TXT` and `.MD` texts, SEQ and USR files | 0.14 | [READ.md](READ.md) · pages, finds, a small Markdown (headings, bullets, bold, code, links between files); EDIT runs txed64 on the text |
 | [**txed64**](EDITOR.md), the text and BASIC editor | `.BAS .CFG .BAT .CMD` files, BASIC programs, resource files; any file with E in Minibench or EDIT in READ | 0.46 | [EDITOR.md](EDITOR.md) |
 | [**CHECKLIST**](CHECKLIST.md), a checklist to tick off: the build's release list, `RELEASE.CHK` | `.CHK` lists (text), `.ANS` answers | 0.35 | [CHECKLIST.md](CHECKLIST.md) · the wheel scrolls; runs an item's program and comes back (a shell); SEND to the Ultimate; `tools/checkread.py`, `make u64watch` read the results |
-| [**FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE, CBASIC, MASM64, SNOBOL, PROLOG**](LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF .XB64 .FTH .ALJ .BAS .ASM .SNO .PL` (RUN runs, OPEN loads) | FORTRAN 0.28 (C128 0.30; C64: `REAL`, `COMPLEX` and the math functions; `FORMAT`), COBOL 0.27 (C128 0.29) with .DBF, relative files, groups and REDEFINES, numbers to 36 digits, APL 0.25, FORTH 0.09 (CAVE, a text adventure; C64: the editor, .FTH files, our words, FILE words), ALJABR64 0.06 (C64: the worksheet, the `>` prompt: exact numbers, rules and sets, `use "FILE"`, expand, simplify, diff, solve, factor, polynomial division and GCD), XBASE 0.03 (C64: a dot prompt on `.DBF` tables, BROWSE, forms), CBASIC 0.04 (C128 0.04: BASIC V2 compiled by RUN; MAKE, files), MASM64 0.02 (C64: an assembler and monitor; MAKE, the C64's names), SNOBOL 0.02 (C128 0.02: text and patterns) , PROLOG 0.02| [LANGUAGES.md](LANGUAGES.md) |
+| [**FORTRAN, COBOL, APL, FORTH, ALJABR64, XBASE, CBASIC, MASM64, SNOBOL, PROLOG**](languages/LANGUAGES.md), the languages (C64 and C128 builds), shells of their own | `.FOR .CBL .APL .DBF .XB64 .FTH .ALJ .BAS .ASM .SNO .PL` (RUN runs, OPEN loads) | FORTRAN 0.28 (C128 0.30; C64: `REAL`, `COMPLEX` and the math functions; `FORMAT`), COBOL 0.27 (C128 0.29) with .DBF, relative files, groups and REDEFINES, numbers to 36 digits, APL 0.25, FORTH 0.09 (CAVE, a text adventure; C64: the editor, .FTH files, our words, FILE words), ALJABR64 0.06 (C64: the worksheet, the `>` prompt: exact numbers, rules and sets, `use "FILE"`, expand, simplify, diff, solve, factor, polynomial division and GCD), XBASE 0.03 (C64: a dot prompt on `.DBF` tables, BROWSE, forms), CBASIC 0.04 (C128 0.04: BASIC V2 compiled by RUN; MAKE, files), MASM64 0.02 (C64: an assembler and monitor; MAKE, the C64's names), SNOBOL 0.02 (C128 0.02: text and patterns) , PROLOG 0.02| [LANGUAGES.md](languages/LANGUAGES.md) |
 
 ### Shells: where programs are started
 
@@ -215,7 +204,7 @@ What each program is, its page, its version and state; the plans are in the [roa
 | [`BOOT [NAME] [/Dn] [/F]`](CLI.md#commands) | a program or a disk image booted on a freshly reset machine, as Bench's B; alone: the disk in drive 8; `BOOT 9:` in 9; `BOOT /F`: run64 again, nothing kept in the REU | 0.04 | [MINIBENCH.md](MINIBENCH.md#booting-a-program) |
 | [`PATCH64 [NAME ...]`](PATCH64.md) | the ROMs in RAM, patched by patch files; `/L` lists them; `/G` makes one | 0.03 | [PATCH64.md](PATCH64.md) |
 | [`CLIP ["TEXT"\|OFF\|SAVE\|LOAD]`](CLIPBOARD.md) | the clipboard: shows its flavours and text, puts a text, empties it, saves or loads `CLIPBOARD.CLP` | 0.03 | [CLIPBOARD.md](CLIPBOARD.md) |
-| [`LANGUAGES`](INSTALL.md#beside-the-images) | the programming languages in a list, each started from home, from the image beside it, or from a disk | 0.01 | [LANGUAGES.md](LANGUAGES.md) |
+| [`LANGUAGES`](INSTALL.md#beside-the-images) | the programming languages in a list, each started from home, from the image beside it, or from a disk | 0.01 | [LANGUAGES.md](languages/LANGUAGES.md) |
 | [`TASKS`](SUSPEND.md#the-list-tasks-bench-cli) | the programs suspended with CTRL + RESTORE (XDOS64, an REU): RESUME as it was, DROP (asked), INFO (its registers); kept in the REU's cache | 0.02 | [SUSPEND.md](SUSPEND.md) |
 | [`TXED64 "NAME",T`](EDITOR.md) | the editor, on a file | 0.45 | [EDITOR.md](EDITOR.md) |
 | [`READ "NAME",T`](READ.md) | the text reader, on a file (without one: the file chooser) | 0.14 | [READ.md](READ.md) |

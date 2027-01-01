@@ -27,7 +27,7 @@ A line with a number is kept, the number alone deletes it. The numbers are for t
 - `RUN"P"` runs another program, then comes back here.
 - `HELP`, `EXIT`.
 
-F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F6 MAKE, F8 SAVE. C= + HOME puts the cursor back where you were typing.
+F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F6 MAKE, F8 SAVE. HOME puts the cursor back where you were typing, C= + HOME at the top left.
 
 **Stopping a program**: RUN/STOP stops it and shows where. If it has turned the interrupt off or taken it over: RUN/STOP + RESTORE.
 

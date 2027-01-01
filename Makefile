@@ -622,11 +622,11 @@ SHOWCASE = tour groove nocturne
 SHOWCASE_2 = fat chain
 $(SHOWCASE:%=$(BUILD)/%.mid) $(SHOWCASE_2:%=$(BUILD)/%.mid): $(BUILD)/%.mid: tools/showcase_midi.py | $(BUILD)
 	python3 tools/showcase_midi.py $* $@
-# tunes written in MULANG (docs/MULANG.md): data/mulang/NAME.mu -> NAME.mid
+# tunes written in MULANG (docs/languages/MULANG.md): data/mulang/NAME.mu -> NAME.mid
 MULANG = fourchords sevens canon jacques minuet
 $(MULANG:%=$(BUILD)/%.mid): $(BUILD)/%.mid: data/mulang/%.mu tools/mulang.py | $(BUILD)
 	python3 tools/mulang.py $< $@
-# CLAY64's compiler (docs/CLAY64.md): random programs against Python, both ways
+# CLAY64's compiler (docs/languages/CLAY64.md): random programs against Python, both ways
 .PHONY: claytest
 claytest:
 	python3 tools/clay64_test.py 500
@@ -801,7 +801,7 @@ $(BUILD)/c128.sym: data/names/c128.names tools/names.py c128/sys.inc | $(BUILD)
 
 # BENCHMARKS (the user, 2026-12-13: "make more language demos. this time
 # in a folder "benchmarks""): each in FORTRAN, COBOL, APL and BASIC V2
-# (NAME, a PRG tokenized here; NAME.BAS its text, for CBASIC), docs/LANGUAGES.md
+# (NAME, a PRG tokenized here; NAME.BAS its text, for CBASIC), docs/languages/LANGUAGES.md
 $(BUILD)/bench_%.prg: languages/benchmarks/%.bas | $(BUILD)
 	$(PETCAT) -w2 -o $@ -- $<
 # CBASIC's programs: tokenized, so that BASIC runs the same file

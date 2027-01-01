@@ -1,4 +1,4 @@
-; CBASIC's runtime, the rest of step 1 (docs/CBASIC.md): on rt.inc's
+; CBASIC's runtime, the rest of step 1 (docs/languages/CBASIC.md): on rt.inc's
 ; numbers. The compiler (cbasic.s) writes calls to these.
 
 .ifndef C128

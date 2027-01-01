@@ -1,5 +1,5 @@
 ; ===================================================================
-; RUN64 XBASE: a small dBase III (docs/XBASE.md; xbase/README.md). The
+; RUN64 XBASE: a small dBase III (docs/languages/XBASE.md; xbase/README.md). The
 ; prompt, the statements and the expressions are read from the text each
 ; time (no tokens). All text inside is ASCII, as in the .DBF: turned at the
 ; keyboard, the screen and a program's load (p2a, a2p).
@@ -2097,7 +2097,7 @@ neednum: LDA VA
         BEQ tpt3
         JMP typerr
 epow:   JSR eneg
-        JSR skipsp
+epw0:   JSR skipsp
         CMP #'^'
         BEQ epw1
         CMP #'*'
@@ -2110,10 +2110,17 @@ epw1:   JSR inctp
         JSR neednum
         JSR push
         JSR eneg
-        JSR int16
+        JSR neednum
+        LDX #VA
+epw1a:  LDA VA+7                ; (2.0: 2)
+        BEQ epw1b
+        JSR div10
+        CMP #0
+        BEQ epw1a
+epwerr: .err "A POWER IS A WHOLE NUMBER, 0 TO 255"
+epw1b:  JSR int16
         CPX #0
-        BEQ epw2
-        JMP toobig              ; (whole exponents, 0-255)
+        BNE epwerr
 epw2:   STA PWN
         LDA #1
         LDX #0
@@ -2127,6 +2134,7 @@ epw3:   LDA PWN
         DEC PWN
         JMP epw3
 epw8:   JSR drop
+        JMP epw0                ; (2^3^2: from the left)
 epw9:   RTS
 eneg:   JSR skipsp
         CMP #'-'
@@ -2538,7 +2546,10 @@ efn2:   LDA (Z0),Y
         JSR skipsp
         CMP #')'
         BEQ efn4
-efn3:   JSR efsub
+efn3:   JSR tyname              ; TYPE(no such name): U
+        BCS efn3a
+        JSR efsub
+efn3a:
         JSR comma
         BCS efn3
 efn4:   LDA #')'
@@ -2570,6 +2581,42 @@ efn5:   JSR efcall
         RTS
 efn8:   .err "WRONG ARGUMENTS"
 efcall: JMP (JF)
+; tyname: TYPE( before a name that is no field and no variable, and a ) ?
+; C set: its argument, of type U, made
+tyname: TSX
+        LDA $0103,X
+        CMP #<f_type
+        BNE tyn9
+        LDA $0104,X
+        CMP #>f_type
+        BNE tyn9
+        LDA TP
+        PHA
+        LDA TP+1
+        PHA
+        JSR getname
+        BCC tyn8
+        JSR skipsp
+        CMP #')'
+        BNE tyn8
+        JSR findfld
+        BCS tyn8
+        JSR findvar
+        BCS tyn8
+        PLA
+        PLA
+        LDA #'U'
+        STA VA
+        INC ARGC
+        JSR push
+        SEC
+        RTS
+tyn8:   PLA
+        STA TP+1
+        PLA
+        STA TP
+tyn9:   CLC
+        RTS
 efsub:  LDA ABASE               ; (an argument: ours kept)
         PHA
         LDA ARGC
@@ -3004,12 +3051,35 @@ ctd3:   LDA B0
         BEQ ctd8
         CMP #13
         BCS ctd8
+        STA B0
         LDX #6
         JSR two10
         BEQ ctd8
         CMP #32
         BCS ctd8
-        LDY #7
+        CMP #29                 ; 29, 30, 31: does the month have it?
+        BCC ctd6
+        TAY
+        LDA B0
+        CMP #2
+        BEQ ctd5
+        CPY #31
+        BCC ctd6
+        CMP #8                  ; (31 days: 1 3 5 7, 8 10 12)
+        ADC #0
+        LSR
+        BCC ctd8
+        BCS ctd6
+ctd5:   CPY #30
+        BCS ctd8
+        LDX #2                  ; 29 February: every 4th year, of the
+        JSR two10               ;  hundreds every 4th
+        BNE ctd5a
+        LDX #0
+        JSR two10
+ctd5a:  AND #3
+        BNE ctd8
+ctd6:   LDY #7
 ctd4:   LDA DIG,Y
         STA (Z2),Y
         DEY
@@ -4013,10 +4083,8 @@ lsr10:  SEC
 strucy: JSR needtab
         JSR tname
         .prs ": "
-        LDA NR
-        LDX NR+1
-        JSR rt_pru
-        .prs " RECORDS OF "
+        JSR outnr
+        .prs " OF "
         LDA RL
         LDX RL+1
         JSR rt_pru
@@ -4152,14 +4220,28 @@ cct1:   LDA CNT
         JMP tovar
 eacnop: CLC
         RTS
+outnr:  LDA NR                  ; the table's records: "1 RECORD", "12 RECORDS"
+        LDX NR+1
+        JMP outrec
 outcnt: LDA CNT
         LDX CNT+1
+outrec: PHA                     ; (not 1: an S)
+        TXA
+        PHA
+        TSX
+        LDA $0102,X
+        PHA
+        LDA $0101,X
+        TAX
+        PLA
         JSR rt_pru
         .prs " RECORD"
-        LDA CNT
-        CMP #1
+        PLA
+        TAX
+        PLA
+        CPX #0
         BNE otc1
-        LDA CNT+1
+        CMP #1
         BEQ otc9
 otc1:   .prs "S"
 otc9:   RTS
@@ -4187,7 +4269,15 @@ csm2:   LDA #0
         LDA #<sumrec
         LDX #>sumrec
         JSR each
-        LDX #0
+        LDA NSUM                ; no record: as many 0s as there are sums
+        BNE csm3a
+        JSR sumrec
+        LDX #63
+        LDA #0
+csm2a:  STA SUMS,X
+        DEX
+        BPL csm2a
+csm3a:  LDX #0
         STX B3
 csm3:   LDA B3
         CMP NSUM
@@ -4198,7 +4288,10 @@ csm3:   LDA B3
         BPL csm4
         LDA CNT
         LDX CNT+1
-        JSR vbu16
+        BNE csm3b
+        CMP #0
+        BEQ csm4                ; (none: 0)
+csm3b:  JSR vbu16
         JSR ndiv
 csm4:   JSR push
         JSR talk
@@ -4512,10 +4605,8 @@ pak5:   .movw W1,NR
         JSR totop
         JSR talk
         BCC pak9
-        LDA NR
-        LDX NR+1
-        JSR rt_pru
-        .prs " RECORDS LEFT|"
+        JSR outnr
+        .prs " LEFT|"
 pak9:   RTS
 mkblank:
 .ifdef C128
@@ -7613,10 +7704,9 @@ tabend: .movw NR,W0
         BCC tbe9
         JSR tname
         .prs ": "
-        LDA NR
-        LDX NR+1
-        JSR rt_pru
-        .prs " RECORDS|"
+        JSR outnr
+        LDA #13
+        JSR CHROUT
 tbe9:   RTS
 settnm: LDX FNLEN
         STX TNLEN

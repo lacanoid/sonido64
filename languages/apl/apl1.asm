@@ -427,34 +427,31 @@ li1:    LDA #0
         STA RA+2
         STA RA+3
         RTS
-; RA as a whole number 0..32767 (or -32768..) -> A/X; C set when it has a fraction or is too big
+; RA as a whole number 0..32767 (or -32768..) -> A/X; C set when it has a
+; fraction (RNI 1) or is too big; RA kept, RR its whole part
 rint:   LDA #0
         STA RNI
-        LDA RA+4
-        STA TSC2
         LDX #4
-ari1:    LDA RA,X
+ari1:   LDA RA,X
         STA RT,X
         DEX
         BPL ari1
-        JSR toint
-        LDA RA+4
-        PHA
-        LDX #4
-ari2:    LDA RA,X
+ari2:   LDA RA+4                ; its decimals away: each a 0?
+        BEQ ari3
+        JSR sdiv10
+        DEC RA+4
+        LDA DREM
+        BEQ ari2
+        INC RNI
+ari3:   LDX #4
+ari3a:  LDA RA,X
         STA RR,X
+        LDA RT,X
+        STA RA,X
         DEX
-        BPL ari2
-        LDA TSC2
-        STA TSC
-        JSR setscale
-        LDX #3
-ari3:    LDA RA,X
-        CMP RT,X
-        BNE ari8
-        DEX
-        BPL ari3
-        PLA
+        BPL ari3a
+        LDA RNI
+        BNE ari8b
         LDA RR+3
         CMP #$FF
         BEQ ari4
@@ -474,8 +471,6 @@ ari5:    LDA RR
         LDX RR+1
         CLC
         RTS
-ari8:    PLA
-        INC RNI
 ari8b:   SEC
         RTS
 ; a whole number 0-65535 (an address) -> A/X, else DOMAIN ERROR
@@ -1309,6 +1304,11 @@ tkm1:   INY
         JSR isdig
         BCS tkm1
 tkm2:   STY XI
+        TYA                     ; (15 characters at most)
+        CLC
+        SBC TKS
+        CMP #15
+        BCS tkbad
         LDA #TT_NAME
         JMP tkrun
 tkquad: LDY XI                  ; QUAD, or a system name
@@ -1844,9 +1844,13 @@ pvc3:   DEC PCNT
         JMP pvc1
 pvc9:   RTS
 ; a matrix: rows; numbers in columns as wide as their widest
+PWIDN = 81
 pvmat:  LDY #2
         LDA (PV),Y
         STA PROWS
+        INY
+        LDA (PV),Y
+        STA PROWS+1
         LDY #4
         LDA (PV),Y
         STA PCOLS
@@ -1855,9 +1859,9 @@ pvmat:  LDY #2
         BEQ pvm1
         ; characters: a row a line
         JSR pvdata
-        LDA PROWS
-        STA PRI
+        JSR pvrow0
 pvmc1:  LDA PRI
+        ORA PRI+1
         BEQ pvm9
         LDX PCOLS
 pvmc2:  CPX #0
@@ -1872,18 +1876,18 @@ pvmc2a: DEX
         JMP pvmc2
 pvmc3:  LDA #13
         JSR CHROUT
-        DEC PRI
+        JSR pvrowd
         JMP pvmc1
 pvm9:   RTS
-pvm1:   LDX PCOLS               ; the widths
+pvm1:   LDX #PWIDN              ; the widths (the columns from there on: one for all)
         LDA #0
 pvm1a:  STA PWID,X
         DEX
         BPL pvm1a
         JSR pvdata
-        LDA PROWS
-        STA PRI
+        JSR pvrow0
 pvm2:   LDA PRI
+        ORA PRI+1
         BEQ pvm4
         LDA #0
         STA PCI
@@ -1892,19 +1896,19 @@ pvm3:   LDA PCI
         BEQ pvm3b
         JSR pvnum
         JSR fmtnum
-        LDX PCI
+        JSR pvcol
         LDA NUMLEN
         CMP PWID,X
         BCC pvm3a
         STA PWID,X
 pvm3a:  INC PCI
         JMP pvm3
-pvm3b:  DEC PRI
+pvm3b:  JSR pvrowd
         JMP pvm2
 pvm4:   JSR pvdata
-        LDA PROWS
-        STA PRI
+        JSR pvrow0
 pvm5:   LDA PRI
+        ORA PRI+1
         BEQ pvm9
         LDA #0
         STA PCI
@@ -1913,7 +1917,7 @@ pvm6:   LDA PCI
         BEQ pvm8
         JSR pvnum
         JSR fmtnum
-        LDX PCI
+        JSR pvcol
         SEC
         LDA PWID,X
         SBC NUMLEN
@@ -1934,5 +1938,20 @@ pvm6b:  JSR prbuf
         JMP pvm6
 pvm8:   LDA #13
         JSR CHROUT
-        DEC PRI
+        JSR pvrowd
         JMP pvm5
+pvrow0: LDA PROWS               ; PRI: all the rows
+        STA PRI
+        LDA PROWS+1
+        STA PRI+1
+        RTS
+pvrowd: LDA PRI                 ; one less
+        BNE pvrd1
+        DEC PRI+1
+pvrd1:  DEC PRI
+        RTS
+pvcol:  LDX PCI                 ; X: the column's width in PWID
+        CPX #PWIDN
+        BCC pvco9
+        LDX #PWIDN
+pvco9:  RTS

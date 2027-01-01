@@ -1,6 +1,6 @@
-# RUN64 SNOBOL 0.01
+# RUN64 SNOBOL 0.02
 
-A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`; for the C128's own mode `SNOBOL128`): text and patterns. The editor of the other languages; `.SNO` text files. How to use it: [manual.md](manual.md). The design, what is built and what comes next: [docs/SNOBOL.md](../../docs/SNOBOL.md).
+A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`; for the C128's own mode `SNOBOL128`): text and patterns. The editor of the other languages; `.SNO` text files. How to use it: [manual.md](manual.md). The design, what is built and what comes next: [docs/languages/SNOBOL.md](../../docs/languages/SNOBOL.md).
 
 | File | |
 | --- | --- |
@@ -34,7 +34,7 @@ A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`; for the C128'
 | the runtime and the editor | $0801-$2953 |
 | SNOBOL | $2953-$715C (regex 2.0 KB) |
 | variables, the two stacks | to $80EB |
-| the source, its code, the heap, up; the variables, down | $80EE-$BF00, 15,889 bytes |
+| the source, its code, the heap, up; the variables, down | $7F2D-$BF00, 16,338 bytes |
 | LOAD's buffer | $B000-$BEFF (the variables go) |
 
 ## SNOBOL128
@@ -45,7 +45,7 @@ The same source for the C128's own mode ([../README.md](../README.md), "C128 mod
 | --- | --- |
 | the runtime and the editor | $1C01-$3FAD |
 | SNOBOL | to $8A1B |
-| the source, or the program: its code, the heap, the variables | $8A1B-$BF00, 13,540 bytes for each |
+| the source, or the program: its code, the heap, the variables | $8AFF-$BF00, 13,312 bytes for each |
 | the matcher's stack; LOAD's and SAVE's buffer; the part of the source being compiled; names | $1300-$1BDD |
 | the other variables | $C000-$C6E5, the KERNAL's ROM out but in its calls (`../gates.py`) |
 | bank 1 | the source $4000-, what the source covers of the program $8000- |

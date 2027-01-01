@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble RUN64 SNOBOL into SNOBOL.R64 (docs/SNOBOL.md): the program head
+"""Assemble RUN64 SNOBOL into SNOBOL.R64 (docs/languages/SNOBOL.md): the program head
 (../build.py's), the runtime (../rt.asm, the parts used), the editor and its
 disk commands (../editor.asm), then snobol.asm and the tables made here (the
 codes, the functions, the commands). ../editor.asm and ../rt.asm are read, not

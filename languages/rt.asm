@@ -646,6 +646,8 @@ rt_peek: STA PTR
         RTS
 rt_rnd: STA ARG
         STX ARG+1
+        ORA ARG+1               ; (1 to 0: 0)
+        BEQ rn1
         LDA SEED+1
         LSR
         LDA SEED
@@ -2221,6 +2223,8 @@ ff_open: STA FLFN               ; A = the unit; the name follows the JSR
         LDA FLFN
         JSR rt_fopen
         STA FERR
+        LDA #0                  ; (the error channel's end: not the file's)
+        STA STATUS
         RTS
 ff_dos: JSR ffstr               ; CALL DOS('...'): the command follows the JSR
         JSR rt_dos

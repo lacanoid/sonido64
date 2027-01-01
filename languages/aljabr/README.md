@@ -1,6 +1,6 @@
 # RUN64 ALJABR64 0.06
 
-Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/lang2.d81`): exact numbers, symbols, definitions, on a worksheet (the start screen) and at a `>` prompt (F3), in the lowercase character set. The design and the steps still to come: [docs/ALJABR64.md](../../docs/ALJABR64.md). Built: **step 3** (the core, the canonical form, rules and rule sets, `USE`, the library: `expand`, `subst`, `simplify`, `diff`, `solve`, `integrate`, `taylor`; `factor`) and of step 4 the worksheet and `integrate`; not its 2D printer.
+Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/lang2.d81`): exact numbers, symbols, definitions, on a worksheet (the start screen) and at a `>` prompt (F3), in the lowercase character set. The design and the steps still to come: [docs/languages/ALJABR64.md](../../docs/languages/ALJABR64.md). Built: **step 3** (the core, the canonical form, rules and rule sets, `USE`, the library: `expand`, `subst`, `simplify`, `diff`, `solve`, `integrate`, `taylor`; `factor`) and of step 4 the worksheet and `integrate`; not its 2D printer.
 
 ## The worksheet
 
@@ -12,7 +12,7 @@ Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/lang2.
  #5   [x=5/3,x=-1]        solve(#4,x)
 ```
 
-A types an expression (`#3` in it is the third); S E F V D I B simplify, expand, factor, solve, differentiate, integrate, substitute the highlighted one; RETURN edits a copy; DEL removes; C= + N O S Q new, open, save, quit; C= + F1 F3 F5 F7 top, page up, page down, bottom; F3 the prompt and back. The mouse and the joystick work too. All of it: [ALJABR64.md](../../docs/ALJABR64.md#as-built-003).
+A types an expression (`#3` in it is the third); S E F V D I B simplify, expand, factor, solve, differentiate, integrate, substitute the highlighted one; RETURN edits a copy; DEL removes; C= + N O S Q new, open, save, quit; C= + F1 F3 F5 F7 top, page up, page down, bottom; F3 the prompt and back. The mouse and the joystick work too. All of it: [ALJABR64.md](../../docs/languages/ALJABR64.md#as-built-003).
 
 ## The prompt
 
@@ -56,14 +56,14 @@ A types an expression (`#3` in it is the third); S E F V D I B simplify, expand,
 
 - **Numbers**: small integers (-16384..16383) and bignums (sign and magnitude, base 256, up to 255 bytes: 614 digits, else `?NUMBER TOO BIG`; 200! fits, 300! does not), fractions in lowest terms with the denominator positive. `+ - * /` and `^` with a whole exponent are exact; `!` of a small integer. A sum or product of numbers is folded (`2+a+3` is `a+5`, `x*2*y*3` is `6*x*y`), `+` and `*` flattened, 0 and 1 dropped; anything else comes back as it was (`n!`).
 - **The canonical form** (0.02): the terms of a sum sorted (by their factors' bases, the higher power first, numbers last), a product's factors by their bases, like terms collected (`3*x-x` is `2*x`, `x*x^2` is `x^3`, `x/x` is 1), `(a*b)^2` is `a^2*b^2`, `(x^2)^3` is `x^6`, `sqrt(12)` is `2*sqrt(3)`. A result is marked done (a bit a cell) and not evaluated again on that line.
-- **Rules** (0.02): `rule f(?a,?b) -> R if C`, kept on the head's name, newest first, tried before its definition; `?a` a pattern variable (twice: equal), `?f(?a)` matches any call; sums and products matched in any order, a variable term taking the rest (none: 0 or 1). Rules headed `+ * ^` only in a set (`rule trig: ...`, else `?RULE NEEDS A SET`; a hidden `?_` takes the other terms), used by `simplify(e,set)` or `use set` (`use none`). Conditions: `free(e,x)`, `integer`, `number`, `<`, `>`, `=`, anything giving `true`. `steps(n)` (1000 at the start) rules a line may fire, then `?TOO MANY STEPS IN NAME`; `trace on` shows each as it fires.
+- **Rules** (0.02): `rule f(?a,?b) -> R if C`, kept on the head's name, newest first, tried before its definition; `?a` a pattern variable (twice: equal), `?f(?a)` matches any call; sums and products matched in any order, a variable term taking the rest (none: 0 or 1). Rules headed `+ * ^` only in a set (`rule trig: ...`, else `?RULE NEEDS A SET`; a hidden `?_` takes the other terms), used by `simplify(e,set)` or `use set` (`use none`). Conditions: `free(e,x)`, `integer`, `number`, `<`, `>`, `=` (both sides the same once worked out, 0.06), anything giving `true`. `steps(n)` (1000 at the start) rules a line may fire, then `?TOO MANY STEPS IN NAME`; `trace on` shows each as it fires.
 - **The library** (`lib.alj`, built in as a heap image, its text on the disk): `expand` (through `distrib`), `subst(e,x,v)`, `simplify(e,set)` (through `rewrite`), the set `trig` (sin²+cos²); 0.03: `diff(e,x)`, `diff(e,x,n)`, `solve(e,x)`.
-- **0.03**: `factor`, `coeffs`, `join`, `hold`, square roots by the primes; what each does and does not: [ALJABR64.md](../../docs/ALJABR64.md#diff-solve-factor-as-built-003). `?NO REAL SOLUTION`.
-- **0.04**: `integrate(e,x)`, `integrate(e,x,a,b)`, `taylor(e,x,a,n)`: [ALJABR64.md](../../docs/ALJABR64.md#integrate-and-taylor-as-built-004).
-- **`use "NAME"`**: NAME.ALJ (`.ALJ` added when no dot; a USR file too) from the drive ALJABR64 came from, its lines as typed, results printed; an error ends it with `IN LINE n`; 3 deep. `;` starts a comment.
+- **0.03**: `factor`, `coeffs`, `join`, `hold`, square roots by the primes; what each does and does not: [ALJABR64.md](../../docs/languages/ALJABR64.md#diff-solve-factor-as-built-003). `?NO REAL SOLUTION`.
+- **0.04**: `integrate(e,x)`, `integrate(e,x,a,b)`, `taylor(e,x,a,n)`: [ALJABR64.md](../../docs/languages/ALJABR64.md#integrate-and-taylor-as-built-004).
+- **`use "NAME"`**: NAME.ALJ (`.ALJ` added when no dot; a USR file too) from the drive ALJABR64 came from, its lines as typed, results printed; an error ends it with `IN LINE n`; 3 deep, else `?TOO MANY USE`. `;` starts a comment.
 - **The language**: names (letters, then digits; case matters), `f(a,b)` calls, `[a,b]` lists, `a=b` equations, `x := e`, `f(x,y) := e` (arguments bound for the body, given back after), `%` and `%n`, `#n` (128 lines kept; then, at the prompt, no more are).
 - **Output is input**: the printer writes what the reader reads back, the fewest parentheses (`a-b`, `x/y^2`, `-2*x/3`, `(a+b)^2`); RETURN on a result line enters it again.
-- **Errors** (BASIC's style): `?SYNTAX ERROR IN COLUMN n`, `?DIVISION BY ZERO`, `?NUMBER TOO BIG`, `?OUT OF MEMORY` (after a collection; also an expression nested deeper than 16 parentheses or 11 calls), `?NO SUCH RESULT`, `?BUILT-IN FUNCTION` (defining `gc`, `time`, `+`...). RUN/STOP + RESTORE in a long line: `BREAK`, back at `>`, the definitions kept; at the prompt: the worksheet, all kept; on the worksheet: back to the shell, nothing asked.
+- **Errors** (BASIC's style): `?SYNTAX ERROR IN COLUMN n`, `?DIVISION BY ZERO`, `?NUMBER TOO BIG`, `?OUT OF MEMORY` (after a collection; also an expression nested deeper than 16 parentheses or 11 calls), `?NO SUCH RESULT`, `?BUILT-IN FUNCTION` (defining `gc`, `time`, `+`...). RUN/STOP + RESTORE in a long line: `BREAK`, back at `>`, the definitions kept; at the prompt: the worksheet, all kept; on the worksheet: back to the shell, after SAVE CHANGES? if there are any.
 - **F keys**: F3 the worksheet, F7 `help`.
 - **Demos** (`examples/`, the disk's ALJABR folder, `use "pascal"`): FRACTIONS (the harmonic numbers, a continued fraction), FACTORIAL (100!, 200!, binomials, 2^128-1), PASCAL (`expand((x+1)^n)`, n to 12), DERIV (derivatives as seven rules), ALGEBRA (the canonical form, the library, a rule set of the user's), CALCULUS, SOLVE, FACTOR (0.03), OPENBOX (a worksheet: the biggest open box from a sheet), AREA (integrals and series, 0.04). Bench opens them on the worksheet.
 - **Speed** (`time()`, VICE PAL): `expand((x+1)^10)` 2.3 s, `expand((x+1)^20)` 9.5 s, `solve(x^2-5*x+6=0,x)` 1.0 s, `diff(x*sin(x),x)` 0.3 s.
@@ -81,10 +81,10 @@ A value is 16 bits: bit 0 set a small integer, else a pointer to a 4-byte cell, 
 | C64 | |
 | --- | --- |
 | the runtime (../rt.asm's start, end, NMI, print; editor.asm's line and F keys) | $0801-$0BD0 |
-| the core and the worksheet (the file API's stub, the library's image in the file after it) | $0BD0-$74F0 |
+| the core and the worksheet (the file API's stub, the library's image in the file after it) | $0BD0-$74F8 |
 | the registers, the squares, the eval stack, the bindings, the history, the digits | $7500-$8700 |
 | the byte heap (up), the symbols (down) | $8700-$9B00 (5 KB) |
-| 2,112 cells (1,043 free with the library), their mark and done bitmaps, the GC's page table | $9B00-$BE84 |
+| 2,112 cells (1,039 free with the library), their mark and done bitmaps, the GC's page table, 100 bytes for dividing (`d100r`, made by the start) | $9B00-$BEE8 |
 | the pointer's picture | $02C0-$02FE |
 | zero page | $02-$8E ($02-$8F kept and given back) |
 

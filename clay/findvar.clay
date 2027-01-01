@@ -1,5 +1,5 @@
 """findvar: SNOBOL's look-up of a name (languages/snobol/snobol.asm) written
-again in CLAY64, for the trial (docs/CLAY64.md)."""
+again in CLAY64, for the trial (docs/languages/CLAY64.md)."""
 
 VE_N = 11                               # an entry: the next one, its value ..., the name's length,
 VE_NM = 12                              # the name

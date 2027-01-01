@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `15543 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `15543 BYTES FREE, 14839 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `15222 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `15222 BYTES FREE, 14975 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
@@ -50,7 +50,7 @@ Commands:
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
 
-**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there. C= + HOME puts the cursor back where you were typing.
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there. HOME puts the cursor back where you were typing, C= + HOME at the top left.
 
 **RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves; a program not saved is asked about first: Y saves it, N leaves, RUN/STOP stays. EXIT does not ask. RESTORE alone does nothing.
 
@@ -279,7 +279,7 @@ Some words now belong to COBOL and cannot be names: SCREEN, LINE, COL, COLUMN, B
 
 ## Programs that run by themselves
 
-`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 122 blocks, because the interpreter comes along.
+`MAKE "SHOPPER"` saves your program with the COBOL system inside it as SHOPPER. Type SHOPPER in imon or CLI, or `LOAD"SHOPPER",8` and `RUN` in BASIC, and it runs without run64 COBOL. It is about 119 blocks, because the interpreter comes along.
 
 ## When something goes wrong
 
@@ -287,7 +287,7 @@ The C64 says what and where: `?SYNTAX ERROR IN 70` means line 70 has a mistake (
 
 - SYNTAX: a typing mistake, a missing period or word
 - PICTURE: a PIC it cannot understand
-- UNDEFINED NAME: PERFORM or GO TO a paragraph that is not there, or a name used but not in WORKING-STORAGE
+- ?UNDEFINED and the name: PERFORM or GO TO a paragraph that is not there, or a name used but not in WORKING-STORAGE
 - SUBSCRIPT: SCORE(6) when there are only 5, or NAME(5:9) past its end
 - DIVIDE BY ZERO: something was divided by 0
 - NO PROCEDURE DIVISION: the program has no PROCEDURE DIVISION line

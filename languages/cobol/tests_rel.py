@@ -54,4 +54,36 @@ rel('one after the other', 'SEQUENTIAL', """ OPEN I-O F.
  READ F. READ F. ADD 100 TO QTY. REWRITE R. DISPLAY K " " ST. READ F. DELETE F. CLOSE F.
  OPEN INPUT F. PERFORM UNTIL E = 1 READ F AT END MOVE 1 TO E NOT AT END DISPLAY K " " QTY END-READ END-PERFORM. CLOSE F. STOP RUN.""",
  '00003 00\n00001 001\n00003 103\n00005 005\n03341 -099', d)
+# (0.27) a file's lines longer than 80, and than the 88 bytes read at once; FILE STATUS of a .DBF
+def one(name, expect, src, disk):
+    global fails
+    out, c = run(src, disk=disk, max_steps=60_000_000)
+    ok = '\n'.join(l.rstrip() for l in out.strip().split('\n')) == expect
+    fails += not ok
+    print('%-26s %s' % (name, 'ok' if ok else 'FAIL'))
+    if not ok: print('  expected %r\n  got      %r' % (expect, out))
+FILE = """IDENTIFICATION DIVISION.
+PROGRAM-ID. L.
+ENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.
+ SELECT F ASSIGN TO "%s" FILE STATUS IS ST.
+DATA DIVISION.
+FILE SECTION.
+FD F. 01 R. 05 N PIC 99. 05 T PIC X(74).
+WORKING-STORAGE SECTION.
+01 ST PIC XX VALUE "??". 01 E PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+"""
+text = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' * 12
+lines = ['%02d %s' % (i, text[:n]) for i, n in enumerate((20, 77, 84, 85, 86, 97, 173, 174, 260, 5), 1)]
+one('long lines read', '\n'.join(('%02d  AB %s' % (i, l[59:62])).rstrip() for i, l in enumerate(lines, 1)),
+    FILE % 'LONG' + """ OPEN INPUT F.
+ PERFORM UNTIL E = 1
+  READ F AT END MOVE 1 TO E
+   NOT AT END DISPLAY N " " T(1:3) " " T(58:3)
+  END-READ
+ END-PERFORM.
+ CLOSE F. STOP RUN.""", Disk({b'LONG': ('S', ('\r'.join(lines) + '\r').encode())}))
+one('no such .DBF', '35', FILE % 'NONE.DBF' + ' OPEN INPUT F. DISPLAY ST. STOP RUN.', Disk())
+one('a new .DBF', '00', FILE % 'NEW.DBF' + ' OPEN OUTPUT F. DISPLAY ST. CLOSE F. STOP RUN.', Disk())
+one('I-O of a .DBF', '?SYNTAX ERROR IN 110', FILE % 'NEW.DBF' + ' OPEN I-O F. DISPLAY ST. STOP RUN.', Disk())
 print('FAILURES:', fails)

@@ -1,6 +1,6 @@
 # RUN64 PROLOG
 
-A small Edinburgh Prolog behind the languages' editor: facts, rules, questions ([the design](../../docs/PROLOG.md), [the manual](manual.md)). 0.01, step 1, C64. The first program written in [CLAY64](../../docs/CLAY64.md).
+A small Edinburgh Prolog behind the languages' editor: facts, rules, questions ([the design](../../docs/languages/PROLOG.md), [the manual](manual.md)). 0.02, step 1, C64. The first program written in [CLAY64](../../docs/languages/CLAY64.md).
 
 | File | What |
 | --- | --- |

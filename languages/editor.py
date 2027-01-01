@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The languages' editor (editor.asm), one source built into each of them:
 the prompt, the numbered lines, LIST and its scrolling, RENUM, LOAD, SAVE,
-DIR, the shell (docs/EDITORS.md).
+DIR, the shell (docs/languages/EDITORS.md).
 
 A build calls take('SNOBOL', EXT='".SNO"', ...) and gets comp.asm with the
 editor in it, as that language wants it. What it wants different is marked in

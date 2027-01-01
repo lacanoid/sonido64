@@ -388,7 +388,7 @@ def eval(q: ptr) -> word:
     while True:
         if T == INT:
             if xp > 62:
-                fail("TERM TOO DEEP")
+                fail("TERM TOO BIG")
             XS[xp] = V.lo
             XS[xp + 1] = V.hi
             xp += 2
@@ -407,7 +407,7 @@ def eval(q: ptr) -> word:
                 GN = n
                 fail("NOT A SUM:")
             if sp > 90:
-                fail("TERM TOO DEEP")
+                fail("TERM TOO BIG")
             NS[sp] = 0xFF
             NS[sp + 1] = c
             NS[sp + 2] = n
