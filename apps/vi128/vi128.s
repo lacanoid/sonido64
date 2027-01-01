@@ -143,6 +143,7 @@ rxz:    .res 2                  ; (regex.inc's)
         .segment "LOADADDR"
         .word $1C01             ; (BASIC 7's start)
 
+        .include "vi128.r64.inc"        ; its title
         .segment "EXEHDR"
         prog_info "+PNCEIDAFKLH !CV"
 

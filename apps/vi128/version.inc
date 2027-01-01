@@ -1,1 +1,1 @@
-.define VI128_VERSION "0.04"
+.define VI128_VERSION "0.05"

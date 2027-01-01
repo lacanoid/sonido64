@@ -63,7 +63,7 @@ PI_START = $0801 + 15 + .strlen(letters) + PI_R64 + PI_T
         .word l10, 9
         .byte $8B, $C2, "(65534)", $B3, $B1, "23", $A7, $99, $22, "C128 MODE ONLY", $22, ":", $80, 0
 l10:
-PI_G128 = 4 + 34
+PI_G128 = 4 + 34 + 3            ; (3: line 10's GRAPHIC CLR:)
 .endif
 .ifnblank template
         .word l11
@@ -73,6 +73,12 @@ PI_G128 = 4 + 34
         .word next
 .endif
         .word 10
+.ifdef C128
+; With the bitmap's memory made (GRAPHIC 1), BASIC 7 starts at $4001 and has
+; loaded us there: its ROM moves us to $1C01, where we are made for, and goes
+; on behind the colon (docs/C128.md, The head; the user, 2027-01-01)
+        .byte $DE, $9C, ":"     ; GRAPHIC CLR:
+.endif
         .byte $9E
         .byte .sprintf("%d", PI_START)
         .byte 0

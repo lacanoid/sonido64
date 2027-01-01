@@ -33,6 +33,8 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### The C128
 
+- **Fixed: C128 programs after `GRAPHIC 1`** (the user's idea). BASIC then loads them at $4001, and each ended in the monitor. Their first lines now let BASIC move them back: CLI128 0.11, PREFS128 0.06, VI128 0.05, all languages and what they make ([docs/C128.md](C128.md#the-head)). The commands have their titles in the file too. **LOAD and MAKE again** what CBASIC128 or MASM128's HEX made before.
+- **Tried for CBASIC128's drawing commands**: a program that draws can be moved to $4001 by its own first line; the design is ready ([docs/CBASIC.md](CBASIC.md#the-bitmap-step-d)).
 - **CBASIC128: sprites, sound, windows, `PRINT USING`, disk commands**: BASIC 7's ROM runs them with the compiled program's values; `JOY BUMP RSPPOS DS$` and the like too, and `::`. Example FISH, a small game.
 - **CBASIC128 knows BASIC 7's control**: `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND`, 26 to 30 times as fast as BASIC 7; `GETKEY SLEEP SCNCLR FAST SLOW`, `RESTORE n`, `SYS` with registers, `HEX$ DEC INSTR XOR`. All BASIC 7 programs load and list; drawing (`GRAPHIC`) is refused with its line, for now. An example: `HEXVIEW.BAS`.
 - **CBASIC128** (new, 0.04; the user: "make it work on basic v2 programs first"): Compiled BASIC in C128 mode, 40 or 80 columns, for programs in BASIC V2's language. 9 to 38 times as fast as BASIC 7 in loops, `GOSUB`, `PEEK` and `POKE`, 1.7 times with fractions. The text waits in the second bank while a program runs, no REU needed ([how](../languages/cbasic/README.md#cbasic128)).

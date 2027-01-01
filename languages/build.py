@@ -127,7 +127,8 @@ def header(letters, lines, entry):
             + b'C128 MODE ONLY' + bytes([0x22]) + b':' + bytes([0x80, 0])
         nxt = addr + 4 + len(g)
         out += bytes([nxt & 255, nxt >> 8, 9, 0]) + g
-    sysline = bytes([0x9E]) + str(entry).encode() + b'\0'
+    # 10 GRAPHIC CLR:SYS (C128; common/proginfo.inc: loaded at $4001, moved here)
+    sysline = (b'\xDE\x9C:' if C128 else b'') + bytes([0x9E]) + str(entry).encode() + b'\0'
     nxt = addr + len(out) + 4 + len(sysline)
     out += bytes([nxt & 255, nxt >> 8, 10, 0]) + sysline
     for num, text in allines:

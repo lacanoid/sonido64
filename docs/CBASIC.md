@@ -236,7 +236,7 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 
 **Two things stand in the way**, both about memory:
 
-- **The bitmap is $1C00-$3FFF**, where the runtime is now ($2900-$4500). A program with `GRAPHIC` needs the runtime elsewhere: under the ROM at the top of the 48 KB, with only the ways into the ROM (and what they need) at $1300-$1BFF, which stays free of both. The runtime already calls the ROM only through these. It costs such a program about 7 KB; the others stay as they are. `GRAPHIC` must also be told that the bitmap is there already ($76), or it moves what it takes for BASIC's program, 9 KB up, over ours.
+- **The bitmap is $1C00-$3FFF**, where the program and its runtime are now ($1C01-$4700): [the bitmap](#the-bitmap-step-d), below.
 - **The compiler** was $A000-$BFF0 and full; since step C it begins at $9A00, which took 1.5 KB from programs.
 
 **The ROM's own memory at $1100-$12FF** stays BASIC's: the runtime keeps out of it already. Our zero page is saved round each such line, as `::` does. BASIC's interrupt (sprites that move, `PLAY`, `SOUND`) goes on while our code runs; when a program ends, sprites and sound must be stopped.
@@ -246,9 +246,32 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 | A, **done** | V2's language on the C128 | the test programs, compared with BASIC |
 | B, **done** | 1, 2 and 3 | new test programs, compared with BASIC 7; its speed in `DO` and `ELSE` |
 | C, **done** | 4 without the bitmap: sprites, sound, windows, disk, `PRINT USING`; `::` with it, the same mechanism | programs that move sprites and play, seen in VICE |
-| D | the bitmap: the runtime at the top | a program that draws |
+| D | the bitmap: the program made for $4001 | a program that draws |
 
 **Next: D.**
+
+### The bitmap (step D)
+
+Designed, not built. The user's idea (2027-01-01): compile a program with graphics for $4000, and let its `RUN` line move it there; a program without them that was loaded at $4000 does `GRAPHIC CLR`. "this makes the compiled program allways run at the right address." It replaces the earlier plan (the runtime under the ROM).
+
+**BASIC's ROM does both moves**, from the line itself, and goes on in the line at its new place:
+
+| The program | Its line | Made for |
+| --- | --- | --- |
+| uses the bitmap | `GRAPHIC 1,1:BANK 0:SYS ...` | $4001 |
+| does not, **built** | `GRAPHIC CLR:SYS ...`, as [every C128 program](C128.md#the-head) | $1C01 |
+
+Tried in x128 with 20 KB of code behind the line, every byte added up: each of the two lines, with and without graphics before it, ran right, four of four. If the program is at the right place already, the ROM moves nothing. `BANK 0` for the first, because at $4000 `SYS` would otherwise find the ROM.
+
+- **The ways into the ROM** (`gates.inc`, about 710 bytes) cannot be above $4000, where the ROM is then: such a program copies them to $1300-$19FF, free while it runs.
+- **The runtime is made for $2400 higher**, from a list of the places in it that hold addresses. All else is as it is now: one layout, moved.
+- **It costs such a program 9 KB**; the others nothing.
+- **After the move** BASIC believes that the program ends behind its line ($1210): our code puts the true end back, or a second `RUN` after a `GRAPHIC CLR` would move only the line.
+- **The display mode is one byte**, `GRAPHM` ($D8), the interrupt does the rest (the user; tried: 0 text, $20 the bitmap, the VIC follows; VDC64 does the same on the C64, with its own `graphm` and `split`). So `GRAPHIC 0` to `4` without clearing can be a few bytes of ours. 5, the 80 columns, switches the screen and stays the ROM's.
+- **`GRAPHIC CLR` in a program** cannot give the memory back, it would move the program away under itself: it shows the text, no more. The user: "perhaps we can live with that."
+- **EDT**, from Commodore's C128 developer's kit, does a part of this (the first run64's disk, `c1571/edt`): `GRAPHIC 1,1` in its starter reserves the 9 KB, then its machine code is loaded there, at $2000.
+
+**`RUN` in CBASIC128** itself: the editor's program and the compiler are in the way. Proposed: $1C00-$BFFF is put aside in bank 1, which has the room, and comes back when the program ends. `MAKE` needs nothing of this.
 
 ## To decide
 

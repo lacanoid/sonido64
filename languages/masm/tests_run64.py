@@ -39,6 +39,7 @@ while True:
     p = nxt - BASE + 2
 if M128:
     check('the guard line', b'C128 MODE ONLY' in lines.pop(0)[1])
+    check('line 10: GRAPHIC CLR:SYS', lines[0][1].startswith(b'\xde\x9c:\x9e'), lines[0])
 check('BASIC lines 10 SYS, 20 letters, 21 title, 22 .ASM/R', [n for n, _ in lines] == [10, 20, 21, 22], lines)
 check('line 20', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TEB', lines[1])
 check('line 21', lines[2][1] == b'\x8fX ?RUN64 MASM64, AN ASSEMBLER', lines[2])

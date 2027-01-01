@@ -40,6 +40,7 @@ while True:
     p = nxt - BASE + 2
 if M128:
     check('the guard line', b'C128 MODE ONLY' in lines.pop(0))
+    check('line 10: GRAPHIC CLR:SYS', lines[0].startswith(b'\xde\x9c:\x9e'), lines[0]); lines[0] = lines[0][3:]
 check('the head: SYS, REMX lines', lines[0][:1] == b'\x9e' and all(l.startswith(b'\x8fX') for l in lines[1:]), lines)
 check('its extension', any(b'.DBF/R' in l for l in lines), lines)
 for q in ('quit', 'bye', 'exit'):

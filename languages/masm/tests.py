@@ -388,7 +388,7 @@ def t_examples():
         a, c = masm(src, 'MAKE "X"' if n == 'hex.asm' else 'RUN', disk=d)
         if n == 'hex.asm':
             a = b'X' in d.files and bytes(d.files[b'X'][1][2:]) or None
-            check(n + ': SYS where START is', a and int(a[5:9]) == BASE + a.index(b'\xAD\0\2'), a and a[:12])
+            check(n + ': SYS where START is', a and int(a[a.index(b'\x9e') + 1:a.index(b'\x9e') + 5]) == BASE + a.index(b'\xAD\0\2'), a and a[:12])
         check(n + ' assembles', a is not None, c.said)
         if n == 'hello.asm':
             c = run(number(src) + ['RUN', 'EXIT'])

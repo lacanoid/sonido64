@@ -271,6 +271,7 @@ sln:    .res 1
 slp:    .res 2
 gbl:    .res 2
 xct:    .res 1
+grs:    .res 1                  ; B7_GRAPHIC as it was
         .popseg
 b7new:  ldx #ZN3+13             ; a program starts: BASIC has no variables
 @l:     lda b7p0,x
@@ -551,6 +552,8 @@ rt_rom: tsx
         iny
         lda (P),y
         sta B7_CURLIN+1
+        lda B7_GRAPHIC          ; (given back: the next program's GRAPHIC CLR
+        sta grs                 ;  would move it, docs/C128.md, The head)
         lda #1
         sta B7_GRAPHIC          ; (GRAPHIC: nothing is moved)
         sta rused
@@ -572,6 +575,8 @@ rt_rom: tsx
 @x:     rts
 ; our zero page again, BASIC's pointers kept (X kept)
 b7zp:   stx xct
+        lda grs
+        sta B7_GRAPHIC
         dec running
         ldx #13
 @4:     lda B7_PTRS,x

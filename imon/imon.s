@@ -67,6 +67,13 @@ CW_N       = CW_MAX+2           ;  (its drive, a 0)
         .word $0801
 .endif
 
+.ifdef C128                    ; its title
+ .ifdef AMON
+        .include "cli128.r64.inc"
+ .else
+        .include "imon128.r64.inc"
+ .endif
+.endif
         .segment "EXEHDR"
 .ifdef AMON
         prog_info "+PNCEIODAXTKLH #TKLCNHR"

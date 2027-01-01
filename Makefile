@@ -167,7 +167,7 @@ nettest: $(BUILD)/netspeed.prg $(BUILD)/ishowspeed.prg $(BUILD)/mount.prg
 # VI128's patterns against Python's re, each of the three sizes (docs/VI128.md)
 vi128test:
 	for v in 0 1 2; do \
-	  $(AS) -I c128 -I apps/vi128 -I common -D C128=1 -D VI_RX=$$v -g -o $(BUILD)/vit$$v.o apps/vi128/vi128.s && \
+	  $(AS) -I c128 -I apps/vi128 -I common -I $(BUILD) -D C128=1 -D VI_RX=$$v -g -o $(BUILD)/vit$$v.o apps/vi128/vi128.s && \
 	  $(LD) -C apps/vi128/vi128.cfg -Ln $(BUILD)/vit$$v.lbl -o $(BUILD)/vit$$v.prg $(BUILD)/vit$$v.o && \
 	  python3 tools/vi128_test.py $(BUILD)/vit$$v.prg $(BUILD)/vit$$v.lbl $$v || exit 1; done
 
@@ -374,14 +374,18 @@ $(KICK128_CRT): $(BUILD)/kick128.bin tools/crt.py
 # first on the include path), IMON128; make c128 also the C128 disk,
 # build/c128.d81 (below, after the languages' disk)
 c128: $(BUILD)/imon128.prg $(BUILD)/c128.d81
+C128_INCS = $(patsubst %,$(BUILD)/%.r64.inc,cli128 imon128 prefs128 vi128)
+$(C128_INCS): $(BUILD)/%.r64.inc: data/apps/%.r64.txt tools/lines.py | $(BUILD)
+	python3 tools/lines.py --rem $< $@
+$(BUILD)/cli128.o $(BUILD)/imon128.o $(BUILD)/prefs128.o $(BUILD)/vi128.o: $(C128_INCS)
 $(BUILD)/imon128.o: imon/imon.s $(UM_INCS) c128/sys.inc | $(BUILD)
-	$(AS) -I c128 -I imon -I common -D C128=1 -g -o $@ -l $(BUILD)/imon128.lst $<
+	$(AS) -I c128 -I imon -I common -I $(BUILD) -D C128=1 -g -o $@ -l $(BUILD)/imon128.lst $<
 $(BUILD)/imon128.prg: $(BUILD)/imon128.o c128/imon.cfg
 	$(LD) -C c128/imon.cfg -m $(BUILD)/imon128.map -Ln $(BUILD)/imon128.lbl -o $@ $<
 # PREFS128: PREFS in C128 mode (text only, the tiny preferences)
 PREFS128_PRG = $(BUILD)/prefs128.prg
 $(BUILD)/prefs128.o: c128/prefs128.s c128/sys.inc common/prefs.inc common/proginfo.inc | $(BUILD)
-	$(AS) -I c128 -I common -D C128=1 -g -o $@ -l $(BUILD)/prefs128.lst $<
+	$(AS) -I c128 -I common -I $(BUILD) -D C128=1 -g -o $@ -l $(BUILD)/prefs128.lst $<
 $(PREFS128_PRG): $(BUILD)/prefs128.o c128/prefs128.cfg
 	$(LD) -C c128/prefs128.cfg -m $(BUILD)/prefs128.map -Ln $(BUILD)/prefs128.lbl -o $@ $<
 # VI128: a small vi for C128 mode, 80 columns (docs/VI128.md)
@@ -390,7 +394,7 @@ VI128_PRG = $(BUILD)/vi128.prg
 VI128_SEARCH ?= 1
 VI_INC := $(shell python3 tools/setdef.py $(BUILD)/viset.inc VI_RX "$(VI128_SEARCH)")
 $(BUILD)/vi128.o: apps/vi128/vi128.s apps/vi128/match.inc common/regex.inc apps/vi128/version.inc c128/sys.inc common/proginfo.inc $(VI_INC) | $(BUILD)
-	$(AS) -I c128 -I apps/vi128 -I common -D C128=1 -D VI_RX=$(VI128_SEARCH) -g -o $@ -l $(BUILD)/vi128.lst $<
+	$(AS) -I c128 -I apps/vi128 -I common -I $(BUILD) -D C128=1 -D VI_RX=$(VI128_SEARCH) -g -o $@ -l $(BUILD)/vi128.lst $<
 $(VI128_PRG): $(BUILD)/vi128.o apps/vi128/vi128.cfg
 	$(LD) -C apps/vi128/vi128.cfg -m $(BUILD)/vi128.map -Ln $(BUILD)/vi128.lbl -o $@ $<
 # CLI128: CLI in C128 mode (imon.s with CLI and C128; no xdos64 part)

@@ -20,7 +20,7 @@
 PREFS_SECTOR = sector           ; (prefs.inc: bb_read, bb_write)
 PREFS_WRITE = 1                 ; (prefs.inc: included after the code)
 
-.define P128_VERSION "0.05"
+.define P128_VERSION "0.06"
 
 KEY_RETURN = $0D
 KEY_DOWN   = $11
@@ -40,6 +40,7 @@ FK_DRIVE = 2                    ; a drive: 8 + the value
         .segment "LOADADDR"
         .word $1C01             ; (BASIC 7's start)
 
+        .include "prefs128.r64.inc"     ; its title
         .segment "EXEHDR"
         prog_info "+PNCEIDKH"
 
