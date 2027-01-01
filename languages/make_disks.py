@@ -101,6 +101,14 @@ OWN = {     # made programs with a title and an icon of their own
 }
 
 
+def parts():
+    """disk/fortran/: a program in several files (INCLUDE; examples/parts/*.for), its
+    made program by tests_include.py make"""
+    for f in sorted(glob.glob(os.path.join(D, 'examples', 'parts', '*.for'))):
+        lines = open(f, encoding='ascii').read().strip('\n').split('\n')
+        open(os.path.join(DISK, 'fortran', os.path.basename(f)), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
+
+
 def made():
     """the made programs' titles, icons and letters as the compilers write them now"""
     import build as fbuild
@@ -226,5 +234,6 @@ prolog()
 aljabr()
 xbase()
 cbasic()
+parts()
 made()
 print('disk/: the manuals, sources and made programs')

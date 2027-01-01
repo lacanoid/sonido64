@@ -519,6 +519,9 @@ ce3:    JSR rt_prs
         LDA CURLINE
         LDX CURLINE+1
         JSR rt_pru
+.ifdef INCL
+        JSR inof                ; (0.29) IN 30 OF PART.FOR
+.endif
 ce4:    LDA #13
         JSR CHROUT
         LDX CSP
@@ -2003,8 +2006,13 @@ compile: TSX
         LDA #>CTABS
         STA KP+1
         STA KTOP+1
+        LDA #$80                ; (0.29) the parts kept, if they fit
+        STA INKEEP
+        JSR pinit
         JSR prescan
+        LSR INKEEP               ; ($40: there; 0: read again)
 .endif
+        JSR pinit
         JSR clrunit
         LDA #<OBJ
         STA CP
@@ -2042,8 +2050,11 @@ cp0:
         STA LP+1
 cp1:    JSR s1line
         LDA FLBUF
-        BEQ cp9
-        LDA FLBUF+1
+        BNE cp1a
+        JSR pback
+        BCS cp1
+        BCC cp9
+cp1a:   LDA FLBUF+1
         STA CURLINE
         LDA FLBUF+2
         STA CURLINE+1
@@ -2056,16 +2067,25 @@ cp1:    JSR s1line
         LDA LP
         ADC FLBUF
         STA LP
-        BCC cp1
+        BCC cp1b
         INC LP+1
+cp1b:   JSR pgoin
         JMP cp1
 .else
         JSR lpfirst
-cp1:    JSR lpline
+cp1:    JSR lpget
         BEQ cp9
         JSR cline
-        JSR lpnext
+        JSR lpadv
         JMP cp1
+lpget:  JSR lpline              ; a line, of a part too
+        BNE lpg9
+        JSR pback
+        BCS lpget
+        LDA #0
+lpg9:   RTS
+lpadv:  JSR lpnext
+        JMP pgoin
 .endif
 cp9:    LDA UNIT
         BEQ cp10
@@ -2158,11 +2178,15 @@ cpt3:   INX
 
 .ifdef FREAL
 ; lpfirst, lpnext: LP the program's first line, the next one; lpline: that
-; line's number (CURLINE) and text (TP); Z set: none
+; line's number (CURLINE) and text (TP); Z set: none. In a part: the part's
 lpfirst: LDA #<SRC
-        STA LP
-        LDA #>SRC
-        STA LP+1
+        LDX #>SRC
+        LDY INPART
+        BEQ lpf1
+        LDA INPST
+        LDX INPST+1
+lpf1:   STA LP
+        STX LP+1
         RTS
 lpnext: LDY #0
         CLC
@@ -2192,7 +2216,7 @@ lpline: LDY #0
 ; prescan: before the first line: is REAL declared anywhere (rneed), and the
 ; functions of the program, REAL FUNCTION F's type known where F is called
 prescan: JSR lpfirst
-psc1:   JSR lpline
+psc1:   JSR lpget
         BEQ lpl9
         LDY #0
 psc2:   LDA (TP),Y              ; the first word (a label before it)
@@ -2212,7 +2236,17 @@ psc2:   LDA (TP),Y              ; the first word (a label before it)
         JSR next
 psc3:   LDX #0
         STX DCLT
-        LDA #<s_impl
+        LDA #<s_incl            ; (0.29) a part: read now
+        LDX #>s_incl
+        JSR chkname
+        BCC psc3a
+        JSR next
+        LDA TOK
+        CMP #T_STR
+        BNE psc8
+        JSR h_incl
+        JMP psc8
+psc3a:  LDA #<s_impl
         LDX #>s_impl
         JSR chkname
         BCC psc4
@@ -2243,7 +2277,7 @@ psc7:   LDA #<s_func
         LDA DCLT
         LDY #10
         STA (Z1),Y
-psc8:   JSR lpnext
+psc8:   JSR lpadv
         LDA #0
         STA DCLT
         JMP psc1
@@ -3715,9 +3749,13 @@ fsl:    LDA TOKV                ; the label looked for in the whole program:
         STA FPAST
 .ifdef FBANK1
         LDA #<SRC1
-        STA LP
-        LDA #>SRC1
-        STA LP+1
+        LDX #>SRC1
+        LDY INPART                 ; (0.29: in a part, the part's)
+        BEQ fsl0
+        LDA INPST
+        LDX INPST+1
+fsl0:   STA LP
+        STX LP+1
 fsl1:   JSR s1line
         LDA FLBUF
         BEQ fsl9j
@@ -4561,6 +4599,9 @@ s_cplx: .byte "COMPLEX",0
         .byte "FUNCTION",0
         .word h_func
         .byte 3
+s_incl: .byte "INCLUDE",0
+        .word h_incl
+        .byte 3
         .byte 0
 
 dottab: .byte "EQ",0,T_EQ,0,0
@@ -4703,6 +4744,8 @@ cmdtab: .byte "LIST",0
         .byte 0
         .byte 0
 proghdr: PROGHDR_BYTES
+inclbeg:                        ; (last: it may lie under BASIC's ROM, build.py)
+;@INCL
 compend:
 ; ---------------- not in the file: tables, variables, the source ----------------
         .bss
@@ -4831,6 +4874,17 @@ LLY:    .res 1
 GLX:    .res 1
 FNLEN:  .res 1
 FNAME:  .res 20
+INNLEN:  .res 1                  ; (0.29) INCLUDE: incl.asm
+INNAME:  .res 20
+INPART:    .res 1
+INCGO:   .res 1
+INKEEP:  .res 1
+INDEV:   .res 1
+INPST:    .res 2
+INPNX:    .res 2
+INTOP:   .res 2
+INPP:     .res 2
+INLP:    .res 2
 CURLEN: .res 1                  ; (0.17) the file worked on (setcur)
 CURDEV: .res 1
 CURNM:  .res 16
@@ -4897,9 +4951,12 @@ SRC = OBJ                       ; the source where the programs go (s1out)
 SRCTOP = DATATOP                ; (page-aligned: el6's check)
 SRCM1 = SRC-1
 SRCMAX = SRCTOP-SRC
+PLIMIT = SRC1H+$7EFF             ; (0.29) INCLUDE's parts in bank 1 end here
 .else
 SRC:                            ; (0.17: not page-aligned, 256 bytes more)
 SRCTOP = SHKEEP-$F0                  ; (SHKEEP above: the shell's, rt.asm)
+PBUF   = SRCTOP-256             ; (0.29) INCLUDE's buffer, the room's last page
+PLIMIT = PBUF-1
 .endif
 FREETOP = SRCTOP
 CODEFREE = DATATOP-OBJ

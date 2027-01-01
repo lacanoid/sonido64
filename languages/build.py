@@ -13,8 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names, expand
 import editor as edit
 
-VERSION = '0.28'                     # (0.23: a long line's two rows in the scrolled listing; empty rows past the end; C= + CRSR down, right)
-VERSION128 = '0.30'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1; 0.25: as 0.23)
+VERSION = '0.29'                     # (0.23: a long line's two rows in the scrolled listing; empty rows past the end; C= + CRSR down, right)
+VERSION128 = '0.31'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1; 0.25: as 0.23)
 COMPBASE = 0x5C00
 COVL = 0x51D0                       # COMPLEX's part of the compiler, below its tables (cplx.asm)
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
@@ -218,6 +218,8 @@ boot:   JSR sys_init            ; first thing: what we change is kept
     comp = edit.take('FORTRAN128' if C128 else 'FORTRAN', EXT='".FOR"', FILE='"FORTRAN128"' if C128 else '"FORTRAN.R64"',
                      BANNER='"     **** RUN64 FORTRAN%s V%s ****"' % (('128', VERSION128) if C128 else ('', VERSION)),
                      TITLE='" A TOY FORMULA TRANSLATOR FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if C128 else '64'))
+    assert comp.count(';@INCL\n') == 1
+    comp = comp.replace(';@INCL\n', open(os.path.join(d, 'incl.asm')).read())
     comp = comp.replace('REALMAIN\n', '' if C128 else main)
     e1 = ph.index(b'#T ') + 2           # (MAKE writes an E there, #TE, for a program with REALs)
     head += 'PHE1 = %d\nPHE2 = %d\n' % (e1, ph.index(b'#T ', e1) + 2)
@@ -239,9 +241,9 @@ def setup(c128):
 def assemble():
     src, entry = source()
     if C128:
-        asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE', 'MKEYS', 'FBANK1'}, names=c128names())
+        asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE', 'MKEYS', 'INCL', 'FBANK1'}, names=c128names())
     else:
-        asm = Assembler(BASE, defines={'FORTRAN', 'FMOUSE', 'MKEYS', 'FREAL'})
+        asm = Assembler(BASE, defines={'FORTRAN', 'FMOUSE', 'MKEYS', 'INCL', 'FREAL'})
     return asm.assemble(src)
 
 
@@ -294,4 +296,4 @@ if __name__ == '__main__':
     assert s['IORT'] + s['CXEND'] - s['CXR'] <= 0xDD00, "under the I/O: the clipboard's page"
     assert s['SRC'] < 0xB000, "no room for source"
     assert s['RVEND'] <= 0xCC00, "REAL reaches xdos64's memory"
-    assert s['compend'] <= 0xA000, "the compiler under BASIC's ROM"
+    assert s['inclbeg'] <= 0xA000, "the compiler under BASIC's ROM"    # (INCLUDE's part never has it in)

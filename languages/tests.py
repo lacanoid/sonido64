@@ -4,6 +4,7 @@ import sys
 import math
 from sim import session, roms
 ROM = roms()
+PART, OF = map(int, sys.argv[1:3]) if sys.argv[2:] else (0, 1)   # (PART OF: some of them, side by side)
 
 def prog(src):
     lines = []
@@ -267,14 +268,14 @@ ERRS = [
 ]
 
 fails = 0
-for name, src, expect, inp in TESTS:
+for name, src, expect, inp in TESTS[PART::OF]:
     out, c = run(src, inp)
     ok = out.strip('\n') == expect.strip('\n')
     fails += not ok
     print('%-28s %s  (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
     if not ok:
         print('  expected:', repr(expect)); print('  got:     ', repr(out))
-for name, src, expect in ERRS:
+for name, src, expect in ERRS[PART::OF]:
     out, c = run(src)
     ok = expect in out
     fails += not ok
@@ -593,14 +594,14 @@ def near(out, want):
 if not ROM:
     print('REAL: not tested, no BASIC ROM (sim.py, ROMDIR)')
     REALS = ERRS2 = []
-for name, src, expect, inp in REALS:
+for name, src, expect, inp in REALS[PART::OF]:
     out, c = run(src, inp, rom=ROM)
     ok = near(out, expect) if isinstance(expect, list) else out.strip('\n') == expect.strip('\n')
     fails += not ok
     print('%-28s %s  (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
     if not ok:
         print('  expected:', expect); print('  got:     ', repr(out))
-for name, src, expect in ERRS2:
+for name, src, expect in ERRS2[PART::OF]:
     out, c = run(src, rom=ROM)
     out += '\n'
     ok = expect in out and 'returned' != c.halt and c.mem[1] & 1 == 0 and c.mem[0x300] == 0
@@ -802,14 +803,14 @@ def nearz(out, want):
     return not got
 if not ROM:
     CPLX = ERRS3 = []
-for name, src, expect, inp in CPLX:
+for name, src, expect, inp in CPLX[PART::OF]:
     out, c = run(src, inp, rom=ROM)
     ok = nearz(out, expect)
     fails += not ok
     print('%-28s %s  (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))
     if not ok:
         print('  expected:', expect); print('  got:     ', repr(out))
-for name, src, expect in ERRS3:
+for name, src, expect in ERRS3[PART::OF]:
     out, c = run(src, rom=ROM)
     ok = expect in out + '\n' and c.mem[1] & 1 == 0
     fails += not ok

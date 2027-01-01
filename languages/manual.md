@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-Under its name it shows the room for your program, as BASIC does: `7911 SOURCE, 15898 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `7140 SOURCE, 15898 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO
@@ -222,6 +222,26 @@ END
 
 A function gives back its value by setting its own name. A subroutine is run with CALL, and it can change the variables it is given. Each has its own variables, up to 8 arguments, and none calls itself.
 
+## A program in several files
+
+A long program is easier to work on in parts. Put subroutines into a file of their own, and name it in the main program, after its END:
+
+```
+PROGRAM SQUARES
+PRINT *, SQ(7)
+END
+INCLUDE 'MYMATH'
+```
+
+RUN and MAKE read MYMATH.FOR from the disk and compile it as if its lines stood there.
+
+- Only the part you work on is in the editor: it loads and saves fast, and all parts together can be far longer than the editor's room
+- The way to work: `LOAD "MYMATH"`, change it, `SAVE`, `LOAD "SQUARES"`, `RUN`. RUN reads the parts from the disk, so SAVE first
+- An error says which part: `?SYNTAX ERROR IN 20 OF MYMATH.FOR`, line 20 when you LOAD it
+- Many programs can use the same part
+- A part cannot have an INCLUDE itself. A FORMAT is looked for in the same file. On the C64 the main program and one part must fit into the editor's room together
+- `LOAD "FAIR"` is an example, with the parts SHAPES and TUNES
+
 ## Fun with the C64
 
 - `CALL CLS`: clear the screen
@@ -304,6 +324,8 @@ The C64 says what and where, as BASIC does: `?SYNTAX ERROR IN 30` means line 30 
 - OVERFLOW, TOO BIG FOR AN INTEGER: a number got too big
 - FORTRAN OVERWRITTEN: a program POKEd where REAL or COMPLEX lives; LOAD FORTRAN again
 - OUT OF MEMORY, TABLE FULL: the program is too big
+- FILE NOT FOUND: INCLUDE names a file that is not on the disk
+- INCLUDE IN A PART: only the main program can have parts
 - Disk messages are the drive's own, like 62,FILE NOT FOUND,00,00
 
 ## Try these
@@ -366,7 +388,8 @@ Each example is there as a text (NAME.FOR, for LOAD) and as a ready program (NAM
 - CURVE, ROOTS: with REAL numbers, a sine wave and a quadratic equation
 - SAVINGS: money in a bank, in neat columns with FORMAT
 - MANDEL: the Mandelbrot set with COMPLEX numbers
+- FAIR: shapes and sounds, a program in three files with SHAPES and TUNES
 
 ## What it cannot do
 
-No lists with three dimensions, no FORMAT for READ, no text variables, no functions that call themselves. A program can be about 8 KB of text and 15 KB once compiled with its variables (on the C128 17 KB each).
+No lists with three dimensions, no FORMAT for READ, no text variables, no functions that call themselves. A program can be about 7 KB of text in one file (more with INCLUDE) and 15 KB once compiled with its variables (on the C128 17 KB each).

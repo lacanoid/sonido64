@@ -374,7 +374,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 293 | Compared with the IBM 1401's | IBM 1401 (1959), ours (C64) | 6 | [LANGUAGES](LANGUAGES.md#compared-with-the-ibm-1401s) |
 | 294 | Benchmarks | C64, MASM64, CLAY64, FORTH, FORTRAN, CBASIC, SNOBOL, APL, COBOL, BASIC V2 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
 | 295 | Benchmarks | C128 mode, FORTH128, FORTRAN128, CBASIC128, SNOBOL128, APL128, COBOL128, BASIC 7 | 6 | [LANGUAGES](LANGUAGES.md#benchmarks) |
-| 296 | Programs in several files | Language, The main file says | 8 | [LANGUAGES](LANGUAGES.md#programs-in-several-files) |
+| 296 | Programs in several files | Language, The main file says | 7 | [LANGUAGES](LANGUAGES.md#programs-in-several-files) |
 | 297 | The user interface: as the other languages | At `OK, Does | 10 | [FORTH](FORTH.md#the-user-interface-as-the-other-languages) |
 | 298 | Our words | Kind, Words | 7 | [FORTH](FORTH.md#our-words) |
 | 299 | In order | Step, What, Size | 7 | [FORTH](FORTH.md#in-order) |

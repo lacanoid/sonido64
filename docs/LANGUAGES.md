@@ -4,7 +4,7 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.28 (C128 0.30) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT` | FORTRAN.R64, 110 blocks | FORTRAN128, 85 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 FORTRAN 0.29 (C128 0.31) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT`; `INCLUDE` | FORTRAN.R64, 113 blocks | FORTRAN128, 88 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
 | RUN64 COBOL 0.27 (C128 0.29) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files | COBOL.R64, 119 blocks | COBOL128, 123 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.25 (C128 0.25) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 134 blocks | APL128, 142 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 | RUN64 FORTH 0.09 (C128 0.09) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 212 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 107 blocks | FORTH128, 109 blocks | [README](../languages/forth/README.md) |
@@ -31,10 +31,10 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
-| the runtime | $0801-$1DE6 | $1C01-$3230 |
-| a compiled program, its code and data | $1DE6-$5C00 (15898 bytes; 0.27) | $3230-$7600 (17360) |
-| the source | $A018-$BF00 (7911 free) | $3230-$7600 too (17359); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)) |
-| the compiler, its tables | $5C00-$A018; `REAL`'s part $C000-$CBDE | $7600-$BE18; LOAD's and SAVE's buffer $1300-$1C00 |
+| the runtime | $0801-$1DE6 | $1C01-$3240 |
+| a compiled program, its code and data | $1DE6-$5C00 (15898 bytes) | $3240-$7400 (16832) |
+| the source | $A31B-$BF00 (7140 free) | $3240-$7400 too (16831); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)) |
+| the compiler, its tables | $5C00-$A31B; `REAL`'s part $C000-$CBDE | $7400-$BEAB; LOAD's and SAVE's buffer $1300-$1C00 |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
@@ -275,7 +275,7 @@ After MASM64 and SNOBOL, perhaps:
 
 ## Programs in several files
 
-The user (2027-01-01): "split big programs into smaller parts stored in separate files": less memory while editing, easier to manage, faster LOAD and SAVE; "have one of the parts (main file) specify other parts"; the editor goes to a name in another file; parts compiled from disk, the result kept in a file and "loaded (linked, maybe relocated as well)". **A proposal, not built**, but for FORTH's `INCLUDE` and MASM64's `.INCLUDE`.
+The user (2027-01-01): "split big programs into smaller parts stored in separate files": less memory while editing, easier to manage, faster LOAD and SAVE; "have one of the parts (main file) specify other parts"; the editor goes to a name in another file; parts compiled from disk, the result kept in a file and "loaded (linked, maybe relocated as well)". Built: FORTH's `INCLUDE`, MASM64's `.INCLUDE`, and since 2027-01-01 [FORTRAN's](FORTRAN.md#include). The rest is a proposal.
 
 It changes the limit: today text and program share the memory, and the text in the editor must be the whole program. With parts only the one being edited is there.
 
@@ -283,8 +283,7 @@ It changes the limit: today text and program share the memory, and the text in t
 
 | Language | The main file says |
 | --- | --- |
-| FORTH, MASM64 | `INCLUDE NAME`, `.INCLUDE "NAME"`: there |
-| FORTRAN | `INCLUDE 'NAME'` |
+| FORTH, MASM64, FORTRAN | `INCLUDE NAME`, `.INCLUDE "NAME"`, `INCLUDE 'NAME'`: there |
 | COBOL | `COPY NAME.`, in the standard for this |
 | SNOBOL | `-INCLUDE "NAME"` |
 | XBASE | `SET PROCEDURE TO NAME`, dBase's |
@@ -301,7 +300,7 @@ An error names the file and its line (MASM64: `IN 30 OF PARTS`).
 - **Same place, first**: a part is good for the address it was made at; a part before it that grows makes it anew. No linker.
 - **Moved, later**: CBASIC128 does it already for its runtime: built for two addresses, and a list of the bytes that differ, 1 KB for 11.5 KB of code ([CBASIC.md](CBASIC.md#the-bitmap-step-d)). The same way would make any compiled part movable.
 - **Linked**: a part also lists the names it defines and the ones it needs. That list is the tags file for the editor and the debugger's table too.
-- **FORTRAN fits best**: `SUBROUTINE` and `FUNCTION` stand alone and share only arguments and `COMMON`.
+- **FORTRAN fits best**: `SUBROUTINE` and `FUNCTION` stand alone and share only their arguments: there is no `COMMON` yet, which programs in parts will want first.
 
 **To watch**
 
@@ -309,4 +308,4 @@ An error names the file and its line (MASM64: `IN 30 OF PARTS`).
 - The names' tables grow with the whole program, not with the part: to measure, language by language.
 - One letter's difference in a part compiled long ago must be seen: size in blocks is not enough; a sum of the text, kept in the compiled file.
 
-**Order proposed**: step 1 in FORTRAN and COBOL, where programs get long; then step 2 in the shared editor, so all languages get it at once; step 3 in FORTH (designed) and FORTRAN.
+**Order proposed**: step 1 in FORTRAN (done) and COBOL, where programs get long; then step 2 in the shared editor, so all languages get it at once; step 3 in FORTH (designed) and FORTRAN.

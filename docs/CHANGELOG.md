@@ -18,6 +18,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Languages
 
+- **FORTRAN: programs in several files** (the user: "split big programs into smaller parts stored in separate files"): `INCLUDE 'NAME'` in the main program compiles NAME.FOR from the disk as if it stood there. Only the part you work on is in the editor, and all together can be far longer than its room: 37,000 characters in the tests, 7,140 fit in the editor. Errors name the part: `?SYNTAX ERROR IN 20 OF SQ.FOR`. Example FAIR, in three files. FORTRAN 0.29 (C128 0.31); the editor's own room is 771 bytes smaller (C128: 528) ([docs/FORTRAN.md](FORTRAN.md#include)).
 - **C= + HOME in every language**: the cursor back to where your input began, after the prompt, also after the screen has scrolled; as in CEDIT ([languages/README.md](../languages/README.md#the-editor)). It takes 92 bytes. FORTRAN 0.28 (C128 0.30), COBOL for the C128 0.29, ALJABR64 0.06, the others as below.
 - **ALJABR64: a full memory is safe**: after `?OUT OF MEMORY` the next answers could be wrong (`x+expand(?b)`), and in the end it crashed: the allocator went on past the end of its bitmap. In 0.86 too.
 - **CBASIC: `TI` is right after nine minutes**: from 32768 on, `TI` gave wrong numbers. In 0.86 too, and in programs its `MAKE` wrote: make them again.
