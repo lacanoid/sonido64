@@ -4,6 +4,7 @@ name:   sta MMU_LCRC
         jsr adr
         jmp romx
 .endmacro
+gates0:
 romx:   pha
         lda #CR_RAM0
         sta MMU_CR
@@ -189,6 +190,14 @@ rdp:    ldy #0
 kwrd:   sta MMU_LCRC
         lda (WP),y
         jmp romx
+; IERROR's way to us, and RESTORE's in a program at $4001 (mk_main): the ROM is
+; in, and may be where the rest of us is
+herr0:  lda #CR_RAM0
+        sta MMU_CR
+        jmp herr
+nmi0:   lda #CR_RAM0
+        sta MMU_CR
+        jmp $FFFF               ; (rt_nmi)
 ; BASIC's statements from its TXTPTR on (rt7.inc, rt_rom). No RTS from there:
 ; an assignment leaves bank 1 in. Behind the line stands the end of a program
 ; (0 0 0), so BASIC comes to READY, IERROR's way, with Y 2: herr ends it with RTS
@@ -319,3 +328,4 @@ rline:  lda #<LINEB
         rts
 rnmi:   jsr rback
         jmp (nmiv)
+gates9:

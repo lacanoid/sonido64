@@ -16,6 +16,9 @@ import parts
 
 VERSION = '0.04'
 RUNB = 0x2900           # (C128) the core's runtime: behind rt.asm, a page's start
+UP = 0x2400             # a program that draws is that much higher, at $4001 (docs/CBASIC.md, The bitmap);
+DOWN = 0x1600           # its gates (gates.inc) that much lower: below the ROM
+RTAB = 0x9A00           # in bank 1: which of the head's bytes change for it
 KTMP = 0x7000           # boot: 8 KB behind our file, below the runtime (fe.asm, kpback)
 LETTERS = '+PNCEIODAJKLTH #TB'
 LINES = [(21, '?RUN64 CBASIC, A COMPILED BASIC'), (22, '.BAS/R')]
@@ -45,6 +48,32 @@ MKMAIN = '''
 ; to $9000 and $C000 (from the file's end down: the last page first), then
 ; the program. It ends as a text command does: what it printed stays
 mk_main: JSR sys_init
+.ifdef C128
+        LDA $C02C               ; made for $4001: the gates below the ROM,
+        BEQ mg9                 ;  RESTORE's way too; the text first
+        LDY #GATEN
+        LDX #0
+mg1:    LDA GATEU,X
+        STA GATED,X
+        INX
+        BNE mg1
+        INC mg1+2
+        INC mg1+5
+        DEY
+        BNE mg1
+        LDA #<rt_nmi
+        STA NMI0+6
+        LDA #>rt_nmi
+        STA NMI0+7
+        LDA #<NMI0
+        STA NMINV
+        LDA #>NMI0
+        STA NMINV+1
+        STX GRAPHM
+        LDA #15                 ; BANK 15 again, for the next program's SYS
+        STA B7_BANK
+mg9:
+.endif
         LDA #<mk_quit           ; RUN/STOP + RESTORE
         STA NMIQUIT
         LDA #>mk_quit
@@ -118,6 +147,10 @@ mm4:    LDY qu_regs,X
         BNE mm5
         RTS
 mm5:    TAX
+.ifdef C128
+        LDA #CR_RAM0            ; (started in BANK 0: the KERNAL is out)
+        STA MMU_CR
+.endif
         LDA #1
         LDY #0
         JSR SETLFS
@@ -188,14 +221,23 @@ def section(text, a, b):
     return text[i:text.index(b, i)]
 
 
-def core(c128=False):
+def core(c128=False, up=None):
     """cbasic.s: the compiler's bytes, the runtime's two parts"""
     inc = os.path.join(D, '..', '..', 'common')
     with tempfile.TemporaryDirectory() as t:
         o = os.path.join(t, 'core')
         subprocess.run(['ca65', '-g', '-I', D] + (['-DC128=1', '-I', os.path.join(D, '..', '..', 'c128')] if c128 else ['-I', inc])
                        + ['-o', o + '.o', os.path.join(D, 'cbasic.s')], check=True)
-        subprocess.run(['ld65', '-C', os.path.join(D, 'cbasic%s.cfg' % ('128' * c128)), '-Ln', os.path.join(D, 'core%s.lbl' % ('128' * c128)),
+        cfg = os.path.join(D, 'cbasic%s.cfg' % ('128' * c128))
+        if up:                          # the runtime for $4001: RUNB, the gates' place
+            t1 = open(cfg).read()
+            for x, y in (('value = $2900', 'value = $%04X' % (RUNB + UP)), ('GATES:    load = RUNT,', 'GATES:    load = RUNT, run = GLO,'),
+                         ('GLO:      start = $1300', 'GLO:      start = $%04X' % up)):
+                assert t1.count(x) == 1
+                t1 = t1.replace(x, y)
+            cfg = os.path.join(t, 'up.cfg')
+            open(cfg, 'w').write(t1)
+        subprocess.run(['ld65', '-C', cfg, '-Ln', os.path.join(D, 'core%s.lbl' % ('128' * c128)),
                         '-o', o, o + '.o'], check=True)
         a, c, b, d = (open(o + x, 'rb').read() if x != '.b' or not c128 else b'' for x in ('.a', '.c', '.b', '.d'))
         return a, c, b, d, b''.join(open(o + x, 'rb').read() for x in (('.e',) if c128 else ('.e', '.f', '.g', '.h', '.i')))   # (fini.inc, ilin.inc's)
@@ -219,8 +261,11 @@ def source(a, c, b, d, e, pad=0):
     c128 = fbuild.C128
     fbuild.FORT_LETTERS, fbuild.FORT_LINES = LETTERS, LINES
     fbuild.PROG_LETTERS, fbuild.PROG_TITLE = PROG_LETTERS, PROG_TITLE
+    base = fbuild.BASE
+    if c128:
+        fbuild.BASE = 0x1C01            # (the build for $4001: its head as long)
     fh, ph, entry = fbuild.headers()
-    head = 'PRGSTART = $%04X\n        .byte ' % fbuild.BASE + ','.join('$%02X' % b for b in fh) + '\nentry:  JMP boot\n'
+    head = 'PRGSTART = $%04X\n        .byte ' % base + ','.join('$%02X' % b for b in fh) + '\nentry:  JMP boot\n'
     rt = expand(open(os.path.join(D, '..', 'rt.asm')).read())
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')      # $02-$8F: BASIC's, given back
     for x, y in RT_CUT:
@@ -294,10 +339,29 @@ btpag:  .byte %d,%d,%d
     mkmain = MKMAIN
     names = ('rout', 'rfind', 'reuout', 'reupg', 'reubk')
     if c128:                            # the core's calls are at RUNB; its runtime behind rt.asm
-        names = ('rout', 'rfetch', 'kwrd')
+        names = ('rout', 'rfetch', 'kwrd', 'cpages', 'nmi0', 'gates0')
         head += 'TEXT_TOP = $1210\nJRUN_A_PROGRAM = $AF99\n'        # (c128/sys.inc's)
         sys_ = open(os.path.join(D, '..', '..', 'c128', 'sys.inc')).read()
-        for n in ('B7_RESLST', 'B7_WORDS1', 'B7_WORDS2'):
+        rt = rt.replace('''        PLA
+        STA MMU_CR
+.endif
+        PLA
+        TAY
+        PLA
+        TAX
+        PLA
+        RTI
+''', '''        JMP INTRET              ; (the ROM may come in: not from here)
+.endif
+''')
+        assert rt.count('JMP INTRET') == 1
+        x = '        STA SID+18\n        STA VIC_IMR\n'        # RESTORE: the text again, no sprites
+        assert rt.count(x) == 1
+        rt = rt.replace(x, x + '        STA GRAPHM\n        STA VIC+$15\n')
+        x = '        LDA #0\n        STA NDX\n        CLI\n        LDA #147\n'
+        assert rt.count(x) == 1                             # (STOP is let go of: BASIC must not see it once more)
+        rt = rt.replace(x, '        LDA #$FF\n        STA STKEY\n' + x)
+        for n in ('B7_RESLST', 'B7_WORDS1', 'B7_WORDS2', 'INDFET', 'INTRET', 'GRAPHM', 'B7_BANK', 'STKEY'):
             head += re.search(r'^%s\s+= \$\w+' % n, sys_, re.M)[0] + '\n'
         head += re.search(r'^WP\s+= \$\w+', open(os.path.join(D, 'c128.inc')).read(), re.M)[0].replace('WP', 'KWP') + '\n'
         comp, mkmain = (re.sub(r'\$C0([0-2][0-9A-F])\b', lambda m: '$%04X' % (RUNB + int(m[1], 16)), x) for x in (comp, mkmain))
@@ -309,12 +373,61 @@ btpag:  .byte %d,%d,%d
     else:
         head += re.search(r'^RESLST\s+= \$\w+', rom, re.M)[0] + '\n'
     head += 'KTMP = $%04X\n' % KTMP + ''.join('%s = $%s\n' % (n.upper(), lbl[n]) for n in names)
+    if c128:
+        ph2 = draw_header(ph)
+        fbuild.BASE = base
+        comp += 'proghdr2: .byte ' + ','.join('$%02X' % b for b in ph2) + '\n'
+        head += 'KLNP2 = $71\nRTABN = %d\nRTABS = %d\nGATEN = %d\nRTAB = $%04X\nCLENP = %d\n' % (len(TAB) // 256, sum(TAB) & 255, GATEN, RTAB, len(a))
+        head += 'GATEU = GATES0%s\nGATED = $%04X\n' % ('' if fbuild.BASE == 0x1C01 else '+$%04X' % (UP + DOWN), GATED)
     kept = ('        .align 256\n' if c128 else '') + ''.join('%s: .res %d\n' % x for x in KEPT.items())
     return head + 'HDRLEN = %d\n' % len(fh) + zp + mkmain + rt + boot + comp + variables(cs, comp) + kept + 'payload:\nSRC:\n'
 
 
+TAB, GATEN, GATED = bytes(256), 3, 0    # (build128 sets them)
+
+
+def draw_header(ph):
+    """the head of a program that draws, as long as the other"""
+    plet = PROG_LETTERS
+    for n in range(1, 60):
+        t = PROG_TITLE.ljust(n)
+        h = fbuild.header(plet, [(21, t)], 0x4001 + len(ph), True)
+        if len(h) == len(ph) and t.strip() == PROG_TITLE:
+            return h
+    raise AssertionError('no head of %d bytes' % len(ph))
+
+
+def changes(low, high):
+    """what MAKE adds to the head's bytes for $4001, as gaps: 1 to 127 bytes to the
+    next, +$80: it is a gate's, $EA is added, else $24; 0: 127 bytes, nothing"""
+    out, last = bytearray(), -1
+    for i, (x, y) in enumerate(zip(low, high)):
+        if x != y:
+            k = y - x & 255
+            assert k in (UP >> 8, 256 - (DOWN >> 8)), (hex(i + 0x1C01), x, y)
+            n = i - last
+            while n > 127:
+                out.append(0)
+                n -= 127
+            out.append(n | 128 * (k != UP >> 8))
+            last = i
+    out += bytes((len(low) - last) // 127 + 1)
+    return bytes(out) + bytes(-len(out) % 256), sum(x != y for x, y in zip(low, high))
+
+
 BOOT128 = '''
 boot:   JSR sys_init
+        LDA #<payload           ; the changes for $4001: to bank 1, before the
+        STA PTR                 ;  compiler comes over them
+        LDA #>payload+CLENP
+        STA PTR+1
+        LDA #0
+        STA KLNP2
+        LDA #>RTAB
+        STA KLNP2+1
+        LDA #RTABN
+        SEC
+        JSR CPAGES
         LDA #<payload           ; the compiler
         STA PTR
         LDA #>payload
@@ -355,14 +468,30 @@ def build128():
     a, c = a + bytes(-len(a) % 256), c + bytes(-len(c) % 256)
     ours = ':: COMMAND: LEFT TO BASIC ITSELF",13,0'      # HELP's last line: BASIC 7's words before it
     assert source(a, c, b, d, e, 0).count('"' + ours) == 1
-    asm = lambda pad: Assembler(fbuild.BASE, defines={'C128'}, names=c128names()).assemble(
-        source(a, c, b, d, e, pad).replace('"' + ours, HELP7))
-    pad = RUNB - asm(0)[1]['rt_low']
+    global TAB, GATEN, GATED, RUNB
+    gl = {n: int(v, 16) for v, n in re.findall(r'^al 00(\w+) \.(gates[09])$', open(os.path.join(D, 'core128.lbl')).read(), re.M)}
+    GATED = gl['gates0'] - DOWN                         # the gates below the ROM: $1300 to $19FF
+    GATEN = (gl['gates9'] - gl['gates0'] + 255) // 256
+    assert GATED >= 0x1300 and GATED + GATEN * 256 <= 0x1A00
+    asm = lambda x, pad: Assembler(fbuild.BASE, defines={'C128'}, names=c128names()).assemble(
+        source(*x, pad).replace('"' + ours, HELP7))
+    low = (a, c, b, d, e)
+    pad = RUNB - asm(low, 0)[1]['rt_low']
     assert pad >= 0, 'rt.asm runs %d bytes into RUNB' % -pad
-    code, syms = asm(pad)
+    code, syms = asm(low, pad)
+    a2, c2, b2, d2, e2 = core(True, GATED)              # all once more, for $4001: what differs
+    fbuild.BASE, RUNB = 0x4001, RUNB + UP
+    high, sy2 = asm((a2 + bytes(-len(a2) % 256), c2 + bytes(-len(c2) % 256), b2, d2, e2), pad)
+    fbuild.BASE, RUNB = 0x1C01, RUNB - UP
+    assert sy2['rt_end'] == syms['rt_end'] + UP and sy2['rt_core'] == RUNB + UP
+    core(True)                                          # (core128.lbl: the real one's)
+    n, h = syms['rt_end'] - fbuild.BASE, syms['HDRLEN']
+    TAB, count = changes(code[h:n], high[h:n])
+    code, syms = asm(low, pad)
     assert syms['rt_core'] == RUNB and syms['rt_end'] & 255 == 0 and syms['boot'] < 0x4000
     assert syms['payload'] + len(a) <= 0xC000 and syms['payload'] < 0x9A00
-    prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a
+    print('for $4001: %d of the %d bytes change, %d bytes to say so' % (count, n, len(TAB)))
+    prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + TAB
     open(os.path.join(D, 'cbasic128.prg'), 'wb').write(prg)
     open(os.path.join(D, 'build128.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

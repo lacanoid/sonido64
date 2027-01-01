@@ -92,7 +92,11 @@ PC      = $3B                   ; where the code goes (at the address it runs at
 .endif
 
 ; ======================================================================
+.ifdef C128
+        .segment "RVEC"
+.else
         .segment "RSEG"
+.endif
         jmp start               ; $C000: compile and run (the editor's calls:
         jmp restore             ; $C003: put back what a run changes
 srca:   .word 0                 ; $C006: the source, its end (the last 0),
@@ -113,6 +117,9 @@ ct0:    .word 0                 ; $C026: the time when it started
 chain:  .byte 0                 ; $C028: LOAD in a made program: the drive of the
 made:   .byte 0                 ;  next one (mk_main sets made)
 htop0:  .word 0                 ; the strings' room ends
+.ifdef C128
+gfx:    .byte 0                 ; $C02C: MAKE for $4001: the pages higher ($24)
+.endif
 NTST    = 10                    ; the strings' temporaries,
 NSS     = 16                    ; strings, numbers waiting (rt2.inc)
         .pushseg
@@ -127,7 +134,9 @@ ix_h:   .res NSS
 tf2:    .res 5
         .popseg
 .ifdef C128
+        .segment "GATES"
         .include "gates.inc"
+        .segment "RSEG"
 USRPOK  = USR7
 .endif
         .include "rt.inc"
@@ -202,6 +211,11 @@ nerr    = passp+1  ;  how many
 makec:  lda #1
         sta making
 start:  jsr hook
+.ifdef C128
+        lda #0
+        sta gfx
+        sta draws
+.endif
         lda making
         bne @src
         jsr rout                ; RUN: all of the memory, if the REU has room
@@ -347,14 +361,10 @@ rt_ret: tsx
 
 .ifdef C128
 errj:   sta MMU_LCRC
-        jmp herr
+        jmp herr0
 .endif
 ; an error: the compiled program's has its line looked up
-herr:
-.ifdef C128
-        lda #CR_RAM0            ; (from the ROM: it is in)
-        sta MMU_CR
-.endif
+herr:                           ; (C128: from gates.inc's herr0)
         cpx #$80
         bcs @old
         lda running
@@ -706,6 +716,9 @@ TMPN    = $41                   ; temporaries in use
 QP      = $49                   ; where it is written: PC + delta (MAKE)
 .endif
 
+.ifdef C128
+        .import RUNB
+.endif
 .macro  JSRTO adr               ; write JSR adr
         lda #<(adr)
         ldx #>(adr)
@@ -759,7 +772,21 @@ again2: ldx #>$1000             ; (the first pass: only different places)
         cmp srca+1
         bne @prog
         jmp finish
+.ifndef C128
 @prog:  jsr pass
+.else
+@prog:  jsr pass
+        lda draws               ; (MAKE) it draws: once more, for $4001
+        beq @nd
+        eor gfx
+        beq @nd
+        sta gfx
+        clc
+        adc morg+1
+        sta morg+1
+        jmp again
+@nd:
+.endif
         lda kplace              ; keep.inc: where all goes
         sta WP
         lda kplace+1
@@ -1295,6 +1322,25 @@ ejsr:   pha                     ; JSR A/X
 ejmp:   pha
         lda #$4C
 ej:     jsr emit
+.ifdef C128
+        cpx #>RUNB+$20          ; the runtime: higher in a program that draws
+        bcs @r
+        lda gfx
+        beq @r
+        pla
+        pha
+        cmp #<gates9
+        txa
+        sbc #>gates9
+        txa
+        bcs @u
+        adc #$EA                ; (a gate: lower, below the ROM)
+        bne @t                  ; (always)
+@u:     clc
+        adc gfx
+@t:     tax
+@r:
+.endif
         pla
         jsr emit
         txa

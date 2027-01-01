@@ -132,10 +132,11 @@ In the CBASIC folder: PHONE (a phone book in a file), WORDS (guess the word), NA
 - Of BASIC 7's own words it has: `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND`, `GETKEY`, `SLEEP`, `SCNCLR`, `FAST SLOW`, `RESTORE 100`, `SYS A,X,Y,Z`, `HEX$ DEC INSTR XOR`; `BANK 0` and `BANK 15` change nothing. They work as in BASIC 7.
 - BASIC itself does these, with your values: `SPRITE MOVSPR SPRCOLOR SPRSAV`, `COLOR CHAR WINDOW WIDTH`, `VOL SOUND PLAY ENVELOPE TEMPO FILTER`, `PRINT USING`, `PUDEF`, `STASH FETCH SWAP`, `RREG`, the disk commands (`DOPEN DCLOSE APPEND RECORD DIRECTORY CATALOG SCRATCH RENAME COPY CONCAT COLLECT HEADER BACKUP BLOAD BSAVE DCLEAR`), and `JOY BUMP POT PEN RSPRITE RSPPOS RSPCOLOR RWINDOW RCLR RGR RDOT ERR$ DS DS$`.
 - When a program ends, its sprites go, sound stops and the window is the whole screen again.
-- Not there: `GRAPHIC` and what draws, `TRAP`, `RESUME`, `COLLISION`, `POINTER`, `DLOAD`, `DSAVE`, `DVERIFY`, `BOOT`. `RUN` says `?CBASIC CANNOT DO THIS`.
+- **Drawing**: `GRAPHIC DRAW BOX CIRCLE PAINT LOCATE SCALE SSHAPE GSHAPE`, `CHAR` too, in a program written by `MAKE`: `MAKE"KAL"`, `BYE`, then `RUN"KAL"`. `RUN` in CBASIC128 says `?DRAWING NEEDS MAKE`. Such a program has 10,752 bytes for itself and its data; `GRAPHIC CLR` in it shows the text, but gives no memory back. The pictures are BASIC 7's, and it draws them: `KALEIDO` is 1.7 times as fast.
+- Not there: `TRAP`, `RESUME`, `COLLISION`, `POINTER`, `DLOAD`, `DSAVE`, `DVERIFY`, `BOOT`. `RUN` says `?CBASIC CANNOT DO THIS`.
 - A `LOOP` without `DO`, a `DO` without `LOOP` or a `BEGIN` without `BEND` is said before the program starts.
-- `LOAD"FISH"`: a game with sprites and sound (40 columns); `LOAD"HEXVIEW"`: memory in hex.
+- `LOAD"FISH"`: a game with sprites and sound (40 columns); `LOAD"HEXVIEW"`: memory in hex; `LOAD"KALEIDO"`: lines in eight mirrors, for `MAKE`.
 - After `::` you have BASIC 7's language, with up to 16 of your variables in the line; `DEF FN` there may use its own variable only.
-- Text up to 9,700 characters; RUN needs no REU.
+- Text up to 9,180 characters; RUN needs no REU.
 - In 80 columns PLOT and PRINT @ go to column 79. POKEs to the screen at 1024 show only in 40 columns.
 - `POKE 53296,1` is the C128's 2 MHz: twice as fast, for 80 columns (the 40-column screen is unreadable until `POKE 53296,0`).

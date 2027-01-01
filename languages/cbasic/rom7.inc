@@ -14,21 +14,25 @@ vn1     = vn0+NSLOT
 vmn     = vn1+NSLOT
 vdf     = vmn+1                 ; in a DEF: 1, its variable is known: 2,
 vdn     = vdf+1                 ;  that one
-lbuf    = vdn+2
+draws   = vdn+2                 ; $24: it draws
+lbuf    = draws+1
 LBN     = <(TOKB+$300-lbuf)
 ; the statements: a token, or the second byte of $FE's; how they are read
 MA      = 0                     ; values, commas between
 MD      = 1                     ; the disk's: values only behind # and in ()
 MV      = 2                     ; as ::, variables that may be written
 romt:   .byte $DA, $DB, $DD, $E7, $E0, 3, 4, 5, 6, 7, 8, 10, 18, 26, 28, 31, 33, 35
-ROMA    = * - romt              ; SOUND VOL PUDEF COLOR CHAR FILTER PLAY TEMPO
+                                ; SOUND VOL PUDEF COLOR CHAR FILTER PLAY TEMPO
                                 ; MOVSPR SPRITE SPRCOLOR ENVELOPE RECORD WINDOW
                                 ; WIDTH STASH FETCH SWAP
+ROMG    = * - romt
+        .byte $DE, $DF, $E1, $E2, $E3, $E5, $E6, $E9
+ROMA    = * - romt              ; GRAPHIC PAINT BOX CIRCLE GSHAPE DRAW LOCATE SCALE
         .byte $EE, $F1, $F2, $F3, $F4, $F5, $F6, 12, 13, 14, 15, 16, 17, 19, 21
 ROMD    = * - romt              ; DIRECTORY HEADER SCRATCH COLLECT COPY RENAME
                                 ; BACKUP CATALOG DOPEN APPEND DCLOSE BSAVE BLOAD
                                 ; CONCAT DCLEAR
-        .byte 9, 22             ; RREG SPRSAV
+        .byte 9, 22, $E4        ; RREG SPRSAV SSHAPE
 NROM    = * - romt
 rominit: ldx #0
         stx lbp
@@ -57,8 +61,27 @@ romst:  ldx #NROM-1
         txa                     ; (X: lbput keeps it)
         pha
         jsr CHRGET
+        tay
         pla
-        cmp #ROMD
+        cmp #ROMG               ; does it draw? Not GRAPHIC 0, 5, CLR
+        bcc @nd
+        bne @1b
+        cpy #'0'
+        beq @nd
+        cpy #'5'
+        beq @nd
+        cpy #T_CLR
+        beq @nd
+@1b:    cmp #ROMA
+        bcc @d
+        cmp #NROM-1
+        bne @nd
+@d:     ldy making
+        bne *+5
+        jmp c_draw              ; (the editor is where the bitmap would be)
+        ldy #$24
+        sty draws
+@nd:    cmp #ROMD
         bcc *+7
         lda #0
         jmp vmode
@@ -96,6 +119,9 @@ emitln: pha
         jsr emit
         lda #0
         jmp emit
+c_draw: jsr rt_ptxt
+        .byte 13, "?DRAWING NEEDS MAKE", 0
+        jmp inline
 lbput:  sty VX                  ; A to the line (A, X, Y kept)
         ldy lbp
         cpy #LBN
@@ -112,7 +138,12 @@ amode:  jsr CHRGOT
         beq @x
         cmp #')'
         beq @x
-        ldx #NSEPA-1
+        cmp #T_CLR              ; GRAPHIC CLR: the text; its memory stays ours
+        bne @0
+        lda #'0'
+        jsr lbnext
+        jmp amode
+@0:     ldx #NSEPA-1
 @s:     cmp sepa,x
         beq @raw
         dex

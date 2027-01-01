@@ -55,6 +55,19 @@ Instead of the resident core below: five of ten languages have tables at $C000 n
 
 CBASIC's RENUM does it this way already, but for itself: two walks, the first only to see that all fits.
 
+**The editor's place, lent while it is not needed** (the user, 2027-01-01: clients "could swap it out when running / compiling a program to put other useful utilities there (debugger, libraries, drivers)"). Step 5, and more than room for data: one place, one guest at a time. To be designed with the shared libraries.
+
+| While | A guest |
+| --- | --- |
+| compiling | the compiler's second half, its tables |
+| running | a library (`REAL`, big numbers, `.DBF`), a driver, or the program's data |
+| debugging | a monitor for the language's own variables and lines |
+
+- A guest has a fixed address and a table of entries at its start, as the [parts](#the-plan-for-087-one-source-built-in) have.
+- The editor must come back after an error, STOP and RESTORE too: from an REU, on the C128 from bank 1 (CBASIC128 does it so already), else from disk or not at all.
+- **The EDITOR area** ($C000-$C7FF, [MEMORY.md](MEMORY.md)) is this for the whole system. The user: "it hosts editors for differents things, but it actually quite good for many utilities which need to be resident". Its guests today: CEDIT, SCREEN's FULL or BITMAP part, FBLINE for a while, FORTRAN's `REAL`, CBASIC's runtime; planned: [MEMTOOL](ACCESSORIES.md#memtool-design), a debugger.
+- **Missing: one rule for taking turns.** CEDIT goes when a program has the letter E, FBLINE puts aside what was there, SCREEN and CEDIT refuse each other: three ways. Proposed: a guest begins with its name and an entry "leave"; who wants the place calls it, or with an REU puts the guest aside and brings it back.
+
 LOAD and SAVE stay in the program: a part runs in LOAD's own buffer. **CEDIT** stays BASIC's, with its own lines and tokens; it shares pieces such as `edpage.inc`. **txed64** can take the line and file routines after step 1; its screen is its own. The C128 builds go along in step 1, the parts are for the C64.
 
 ## The first plan: a resident core

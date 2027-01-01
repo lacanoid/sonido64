@@ -617,6 +617,8 @@ b7end:  lda rused
         sta rused
         sta VIC_SPREN
         jsr b7quiet
+        lda #0                  ; the text
+        sta GRAPHM
         lda PNTR              ; no window; the cursor stays
         pha
         lda TBLX

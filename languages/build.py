@@ -117,8 +117,9 @@ BOOTCPLX
 '''
 
 
-def header(letters, lines, entry):
-    """BASIC lines at $0801 as prog_info writes them; returns bytes."""
+def header(letters, lines, entry, draw=False):
+    """BASIC lines at $0801 as prog_info writes them; returns bytes. draw: (C128) a
+    program made for $4001, behind the bitmap (docs/CBASIC.md, The bitmap)"""
     allines = [(20, letters)] + lines
     out = bytearray()
     addr = BASE
@@ -129,6 +130,8 @@ def header(letters, lines, entry):
         out += bytes([nxt & 255, nxt >> 8, 9, 0]) + g
     # 10 GRAPHIC CLR:SYS (C128; common/proginfo.inc: loaded at $4001, moved here)
     sysline = (b'\xDE\x9C:' if C128 else b'') + bytes([0x9E]) + str(entry).encode() + b'\0'
+    if draw:                            # 10 GRAPHIC 1,1:BANK 0:SYS ...
+        sysline = b'\xDE1,1:\xFE\x020:\x9E' + str(entry).encode() + b'\0'
     nxt = addr + len(out) + 4 + len(sysline)
     out += bytes([nxt & 255, nxt >> 8, 10, 0]) + sysline
     for num, text in allines:

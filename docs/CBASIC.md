@@ -175,7 +175,7 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | 3, **done** (0.03) | **larger programs**: the REU, `MAKE` straight to disk, stubs; `REM ** KF`, `DL`; the lines done and the time shown | programs of 5, 12 and 18 KB with BASIC's results, by `RUN` and `MAKE`; the tests again in three ways (plain, stubs, REU) |
 | 3, **done** (0.03) | `LOAD` of the next program, `/M` from CLI | made programs that chain, run from CLI |
 | 3, **done** (0.03, 2026-12-28) | `RUN "NAME"`; `::` | 10 more test programs, compared with BASIC's ROM where BASIC can run them; `RUN "NAME"` and back from CLI, with and without an REU |
-| 4, steps A to C **done** (0.04) | `CBASIC128`; BASIC 7's control and small words, its sprites, sound, windows and disk commands; its graphics next | [below](#cbasic-for-basic-7-the-c128) |
+| 4 **done** (0.04) | `CBASIC128`; BASIC 7's control and small words, its sprites, sound, windows and disk commands; its graphics with `MAKE` | [below](#cbasic-for-basic-7-the-c128) |
 
 ## CBASIC for BASIC 7, the C128
 
@@ -231,12 +231,12 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 | **1. Reading them**, built | all | the words' two other tables and their two-byte tokens ($CE, $FE): in the tokenizer, `LIST`, `LOAD` |
 | **2. Control**, built | `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND` | The compiler proper: jumps known when compiling, `DO` on `FOR`'s stack. **Here is the speed.** |
 | **3. Small ones**, most built | `HEX$ DEC INSTR XOR`, `GETKEY SLEEP SCNCLR FAST SLOW BANK`, `TRAP`'s `ER` and `EL` | our own code, 10 to 60 bytes each |
-| **4. The ROM's**, built but for the bitmap | graphics, sprites, sound, `WINDOW`, `PRINT USING`, the disk commands; `RGR RDOT JOY POT PEN BUMP RSPRITE` ... | one mechanism for all: our code works out the values and puts them into a few BASIC variables in bank 1; the line in the program names those: `DRAW 1,A TO B,C`. No number is turned into text and back |
+| **4. The ROM's**, built | graphics, sprites, sound, `WINDOW`, `PRINT USING`, the disk commands; `RGR RDOT JOY POT PEN BUMP RSPRITE` ... | one mechanism for all: our code works out the values and puts them into a few BASIC variables in bank 1; the line in the program names those: `DRAW 1,A TO B,C`. No number is turned into text and back |
 | **5. Later or not** | `TRAP RESUME COLLISION` (an error's place in compiled code); never `AUTO DELETE RENUMBER KEY HELP TRON MONITOR SPRDEF` | said at the line |
 
 **Two things stand in the way**, both about memory:
 
-- **The bitmap is $1C00-$3FFF**, where the program and its runtime are now ($1C01-$4700): [the bitmap](#the-bitmap-step-d), below.
+- **The bitmap is $1C00-$3FFF**, where the program and its runtime are now ($1C01-$4700): [moved for a program that draws](#the-bitmap-step-d), below.
 - **The compiler** was $A000-$BFF0 and full; since step C it begins at $9A00, which took 1.5 KB from programs.
 
 **The ROM's own memory at $1100-$12FF** stays BASIC's: the runtime keeps out of it already. Our zero page is saved round each such line, as `::` does. BASIC's interrupt (sprites that move, `PLAY`, `SOUND`) goes on while our code runs; when a program ends, sprites and sound must be stopped.
@@ -246,32 +246,34 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 | A, **done** | V2's language on the C128 | the test programs, compared with BASIC |
 | B, **done** | 1, 2 and 3 | new test programs, compared with BASIC 7; its speed in `DO` and `ELSE` |
 | C, **done** | 4 without the bitmap: sprites, sound, windows, disk, `PRINT USING`; `::` with it, the same mechanism | programs that move sprites and play, seen in VICE |
-| D | the bitmap: the program made for $4001 | a program that draws |
+| D, **done for `MAKE`** | the bitmap: the program made for $4001 | `KALEIDO.BAS`; the bitmap compared with BASIC 7's |
 
-**Next: D.**
+**Next: `RUN` for programs that draw.**
 
 ### The bitmap (step D)
 
-Designed, not built. The user's idea (2027-01-01): compile a program with graphics for $4000, and let its `RUN` line move it there; a program without them that was loaded at $4000 does `GRAPHIC CLR`. "this makes the compiled program allways run at the right address." It replaces the earlier plan (the runtime under the ROM).
+**Built for `MAKE`** (2027-01-01); `RUN` is next. The user's idea: compile a program with graphics for $4000, and let its `RUN` line move it there; a program without them that was loaded at $4000 does `GRAPHIC CLR`. "this makes the compiled program allways run at the right address."
 
 **BASIC's ROM does both moves**, from the line itself, and goes on in the line at its new place:
 
 | The program | Its line | Made for |
 | --- | --- | --- |
-| uses the bitmap | `GRAPHIC 1,1:BANK 0:SYS ...` | $4001 |
-| does not, **built** | `GRAPHIC CLR:SYS ...`, as [every C128 program](C128.md#the-head) | $1C01 |
+| draws | `GRAPHIC 1,1:BANK 0:SYS ...` | $4001 |
+| does not | `GRAPHIC CLR:SYS ...`, as [every C128 program](C128.md#the-head) | $1C01 |
 
-Tried in x128 with 20 KB of code behind the line, every byte added up: each of the two lines, with and without graphics before it, ran right, four of four. If the program is at the right place already, the ROM moves nothing. `BANK 0` for the first, because at $4000 `SYS` would otherwise find the ROM.
+`BANK 0`, because at $4000 `SYS` would otherwise find the ROM; the program sets 15 again at its start.
 
-- **The ways into the ROM** (`gates.inc`, about 710 bytes) cannot be above $4000, where the ROM is then: such a program copies them to $1300-$19FF, free while it runs.
-- **The runtime is made for $2400 higher**, from a list of the places in it that hold addresses. All else is as it is now: one layout, moved.
+- **The compiler sees it**: `DRAW BOX CIRCLE PAINT LOCATE SCALE SSHAPE GSHAPE`, or `GRAPHIC` with anything but 0, 5 and `CLR`; then it compiles once more, $2400 higher.
+- **The runtime is made for $2400 higher** by a list of the 1,005 bytes in it that hold addresses: `cbbuild.py` builds it twice and writes down what differs (1 KB, in bank 1 while CBASIC128 runs). One layout, moved.
+- **The ways into the ROM** (`gates.inc`) cannot be above $4000, where the ROM is then: such a program copies them to $1300-$19FF, free while it runs; the ways for errors and RESTORE with them.
 - **It costs such a program 9 KB**; the others nothing.
-- **After the move** BASIC believes that the program ends behind its line ($1210): our code puts the true end back, or a second `RUN` after a `GRAPHIC CLR` would move only the line.
-- **The display mode is one byte**, `GRAPHM` ($D8), the interrupt does the rest (the user; tried: 0 text, $20 the bitmap, the VIC follows; VDC64 does the same on the C64, with its own `graphm` and `split`). So `GRAPHIC 0` to `4` without clearing can be a few bytes of ours. 5, the 80 columns, switches the screen and stays the ROM's.
 - **`GRAPHIC CLR` in a program** cannot give the memory back, it would move the program away under itself: it shows the text, no more. The user: "perhaps we can live with that."
-- **EDT**, from Commodore's C128 developer's kit, does a part of this (the first run64's disk, `c1571/edt`): `GRAPHIC 1,1` in its starter reserves the 9 KB, then its machine code is loaded there, at $2000.
+- **The display mode is one byte**, `GRAPHM` ($D8), the interrupt does the rest (the user). The program's end and RESTORE set it to the text. `GRAPHIC` itself is still the ROM's.
+- **After `GRAPHIC CLR` typed in BASIC** the program must be loaded again: the ROM takes the end of its lines for its end. `RUN` again without it is fine.
 
-**`RUN` in CBASIC128** itself: the editor's program and the compiler are in the way. Proposed: $1C00-$BFFF is put aside in bank 1, which has the room, and comes back when the program ends. `MAKE` needs nothing of this.
+**Checked** in x128 against BASIC 7: a program with every drawing word, all 8,000 bytes of the bitmap the same, in `GRAPHIC 1` and 3. All of CBASIC128's tests run as such a program too (`DRAW=1`).
+
+**`RUN` in CBASIC128** itself: the editor's program and the compiler are in the way, so it says `?DRAWING NEEDS MAKE`. Proposed: $1C00-$BFFF is put aside in bank 1, which has the room, and comes back when the program ends.
 
 ## To decide
 

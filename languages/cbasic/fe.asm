@@ -473,8 +473,15 @@ cm2:    JSR open15
         LDA #>PRGSTART
         JSR CHROUT
         LDX #0
+.ifdef C128
+        LDA CGFX
+        BEQ cm2b
+        JSR gmhead
+        JMP cm2c
+cm2b:
+.endif
         JSR cmpart
-        JSR hswap
+cm2c:   JSR hswap
         LDA CSP
         PHA
         JSR CMAKE2
@@ -587,6 +594,68 @@ hs1:    LDA PRGSTART,X
 proghdr: PROGHDR_BYTES
         JMP mk_main
 lexdot: JMP synerr
+.ifdef C128
+; ---------------- a program that draws (docs/CBASIC.md, The bitmap) -------
+CGFX   = $C02C          ; (the compiler sets it)
+; the head to the file, as it is for $4001: its own BASIC lines, then what the
+; list in bank 1 says is higher (or lower, a gate): cbbuild.py, changes
+gmhead: LDX #0
+gm1:    LDA proghdr2,X
+        JSR CHROUT
+        INX
+        CPX #HDRLEN
+        BNE gm1
+        LDA #<PRGSTART+HDRLEN
+        STA PTR
+        LDA #>PRGSTART+HDRLEN
+        STA PTR+1
+        LDA #<RTAB
+        STA ARG
+        LDA #>RTAB
+        STA ARG+1
+        JSR gmnext
+gm2:    LDY #0
+        LDA (PTR),Y
+        DEC GMN
+        BNE gm3
+        CLC
+        ADC GMD
+        PHA
+        JSR gmnext
+        PLA
+gm3:    JSR CHROUT
+        INC PTR
+        BNE gm4
+        INC PTR+1
+gm4:    LDA PTR+1
+        CMP #>rt_end
+        BNE gm2
+        RTS
+gmnext: JSR gmget
+        TAY
+        AND #$7F
+        BNE gn1
+        LDA #127                ; none so far
+        LDX #0
+        BEQ gn3
+gn1:    LDX #$24
+        CPY #$80
+        BCC gn3
+        LDX #$EA
+gn3:    STA GMN
+        STX GMD
+        RTS
+gmget:  LDY #0                  ; the list's next byte, from bank 1
+        LDX #1
+        LDA #ARG
+        JSR INDFET
+        INC ARG
+        BNE gg1
+        INC ARG+1
+gg1:    RTS
+GMN:    .byte 0
+GMD:    .byte 0
+.endif
 
 c_bye:  JMP shquit
 

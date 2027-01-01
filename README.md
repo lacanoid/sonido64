@@ -151,7 +151,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 **The C128**
 
 - Fixed: C128 programs after `GRAPHIC 1`
-- Tried for CBASIC128's drawing commands
+- CBASIC128 draws
 - CBASIC128: sprites, sound, windows, `PRINT USING`, disk commands
 - CBASIC128 knows BASIC 7's control
 - CBASIC128:  Compiled BASIC in C128 mode, 40 or 80 columns, for programs in BASIC V2's language

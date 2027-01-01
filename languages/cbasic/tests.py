@@ -11,6 +11,7 @@ sys.path.append(os.path.join(D, '..', 'aljabr'))
 import mpushim; mpushim.install()       # (py65's stand-in, when it is not installed)
 import sim
 M128 = bool(os.environ.get('C128'))
+DRAW = M128 and bool(os.environ.get('DRAW'))    # each program made as one that draws (docs/CBASIC.md, The bitmap): at $4001
 R64 = os.environ.get('CBASIC', os.path.join(D, 'cbasic128.prg' if M128 else 'cbasic.r64'))
 PETCAT = os.environ.get('PETCAT', '/Applications/vice-x86-64-sdl2-3.10/bin/petcat')
 ROM = sim.roms()
@@ -31,6 +32,8 @@ B7 = {'b7do', 'b7fn', 'b7mix', 'b7sys', 'e7dec', 'b7own', 'b7rom', 'b7dsk', 'b7d
 E7 = {'e7loop': '?LOOP WITHOUT DO ERROR IN 20', 'e7exit': '?LOOP WITHOUT DO ERROR IN 20', 'e7do': '?LOOP NOT FOUND ERROR IN 20',
       'e7bend': '?BEND NOT FOUND ERROR IN 20', 'e7cant': '?CBASIC CANNOT DO THIS IN 20', 'e7def': '?CBASIC CANNOT DO THIS IN 20'}   # (ours, when compiling)
 EXPECT.update(E7)
+if DRAW:
+    EXPECT['int3'] = '?ILLEGAL QUANTITY ERROR IN 20'  # (the memory it keeps free is the runtime's then)
 NOTYET = {'int1'} if M128 else B7 | set(E7)    # (int1: a function with our variable in it; int4: without)
 VICE7 = {'b7sys', 'b7rom', 'b7dsk', 'b7dsk2', 'e7rom', 'b7win'}   # (the clock, sprites, sound, the disk)
 VEC = {0x300: 0xE38B, 0x302: 0xA483, 0x304: 0xA57C, 0x306: 0xA71A, 0x308: 0xA7E4, 0x30A: 0xAE86}
@@ -38,7 +41,7 @@ fails = 0
 
 
 def sysaddr(prg):
-    return int(re.search(rb'\x9E(\d+)\0', prg)[1])
+    return int(re.search(rb'\x9E(\d+)[\0:]', prg)[1])
 
 
 def check(name, cond, info=''):
@@ -142,7 +145,7 @@ def compiled(path, make):
 
 
 def compiled1(path, make):
-    disk = {b'X.BAS': ('S', bas(path))}
+    disk = {b'X.BAS': ('S', bas(path) + (b'63998 END\r63999 DRAW\r' if DRAW else b''))}
     t, c = editor(['LOAD "X"', 'MAKE "Y"' if make else 'RUN'], disk)
     if not make:
         t = t.split('\nRUN\n', 1)[-1].split('\nREADY.', 1)[0]
@@ -152,6 +155,13 @@ def compiled1(path, make):
     y = c.disk.files[b'Y'][1]
     c = (machine128 if M128 else machine)(disk=c.disk, args='')
     c.load_prg(y)
+    if b'\xDE1,1:\xFE\x020:\x9E' in y[:120]:  # GRAPHIC 1,1:BANK 0:SYS: BASIC moves it; a wrong opcode all over the bitmap
+        for i, b in enumerate(y[2:]):
+            c.mem[0x4001 + i] = b
+        c.mem[0x1C00:0x4000] = b'\x02' * 0x2400
+        c.mem[0x76], c.view.cr = 255, 0x3F
+    elif DRAW:
+        return 'not made for $4001', len(y)
     return clean(c.run(sysaddr(y))), len(y)
 
 
@@ -162,7 +172,7 @@ if __name__ == '__main__':
         want = open(p[:-4] + '.txt').read().strip() if n in B7 else None if n in OURS or n in E7 else basic(p)[0]
         if M128 and n == 'arr':
             want = want.replace('3\n 0\n', '3\n 65303\n')       # (PEEK of the IRQ's vector: its own)
-        for how in (0, 1):
+        for how in (0, 1)[DRAW:]:
             try:
                 t, size = compiled(p, how)
             except RuntimeError as e:
