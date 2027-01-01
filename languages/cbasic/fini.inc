@@ -82,4 +82,8 @@ fini:   jsr ptime
         lda WP+1
         cmp #>BASTOP
         bne @mt
+.ifdef C128
+        jmp off
+.else
         jmp go
+.endif

@@ -265,9 +265,48 @@ After MASM64 and SNOBOL, perhaps:
 - **Smaller languages, in pieces loaded as needed**: a core, and optional parts brought in when a program uses them: at its start (one pass over the source tells which), or paged from the REU or the drive. COBOL 0.26 as the example: big numbers 2.2 KB, relative files 1.8 KB, groups 1.4 KB, in every program's way now, used or not. Also the editor while a program runs, and MAKE leaving out what is not used. With the resident drivers' free slots (`docs/XDOS.md`). Compiled code kept on the disk and used when it fits, designed for FORTH: [FORTH.md](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).
 - **Symbol tables**: one format for names and addresses (MASM64 step 2 makes it: the ROM's names, a program's own labels), read by MASM64, the monitors and CLI (`SET`, `SHOW`); could the compilers write their variables and line numbers in it too?
 - **Going to a name in the editor** (the user, 2026-12-28; as Unix tags): finding a place in a long source takes too much time now. A key lists the names a program defines (FORTRAN's `SUBROUTINE` and `FUNCTION`, COBOL's paragraphs and sections, FORTH's `:` words, APL's `∇` functions, XBASE's `PROCEDURE`, SNOBOL's and MASM64's labels, CBASIC's `REM` headings and `GOSUB` targets); typing narrows it, RETURN goes to the line; on a name in the text, a key goes to where it is defined, and one goes back. Proposed: **no table kept**: each language gives the shared editor one small routine, "does this line define a name, and which?", and the editor reads the source when asked, so the list is never out of date and works before a compile. The table a compile makes (names, addresses, lines) is for the debugger, and for names in other files: a tags file for a program in several parts. FORTH's compiled files can be that as they are ([FORTH.md](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086)).
+- **Programs in several files** (the user, 2027-01-01): [below](#programs-in-several-files).
 - **Debugging**: MASM64 has its monitor; what do the others get? Stopping at a line, one line at a time, seeing and changing variables, a trace. An interpreter (COBOL, APL) can do it itself, compiled code (FORTRAN, CBASIC) needs its line numbers and symbols. The same commands and keys in all.
 - **More languages?** (the user, 2026-12-28: Prolog? "we tend to like ones which bring something new and interesting".) By what each would bring: **Prolog** (facts and rules, questions answered by search; recommended first; step 1 built: [PROLOG.md](PROLOG.md)), **a Lisp** (ALJABR64's core opened: programs that are lists), **MML or a small music language** (closest to the sound apps), **Smalltalk-like objects** (too big for 64 KB, perhaps with the REU). Pascal, C, Comal: good, but nothing new beside FORTRAN and CBASIC.
 - **A real test: the languages one after another** (the user, 2026-12-29): a CLI batch file that runs a program in each language in turn. Does each one start, end and come back to CLI by itself, leave the memory, the REU, the assigns, the screen and the SID as the next one needs them, and does an error stop the batch? First to settle: how a language runs a program given on the line and ends (`FORTRAN PRIMES /R`?).
 - **Languages kept in the REU** (the user, 2026-12-29): a language, or parts of it (the editor, the compiler, the runtime, the tables), stays there after its first start, so it is back at once; with the pieces above, only what is not there comes from the disk. To settle: how much room each may take, what goes first when it is full, how an old copy is known.
 - **The ROMs' room** (the user, 2026-12-29): what of ours could live in ROM areas nobody needs, once the ROMs are in RAM. PATCH64 has mapped them ([where patches can go](PATCH64.md#where-patches-can-go)): the tape's 1.4 KB and RS-232's 0.7 KB with the stock KERNAL; JiffyDOS uses the tape's itself. To weigh: that RAM is xdos64's library and the languages' now, and a KICK64 or an Ultimate's own KERNAL image could carry ours without it.
 - **Languages mixed in one program**, where it makes sense: MASM64 for a function of another language's.
+
+## Programs in several files
+
+The user (2027-01-01): "split big programs into smaller parts stored in separate files": less memory while editing, easier to manage, faster LOAD and SAVE; "have one of the parts (main file) specify other parts"; the editor goes to a name in another file; parts compiled from disk, the result kept in a file and "loaded (linked, maybe relocated as well)". **A proposal, not built**, but for FORTH's `INCLUDE` and MASM64's `.INCLUDE`.
+
+It changes the limit: today text and program share the memory, and the text in the editor must be the whole program. With parts only the one being edited is there.
+
+**1. The compiler reads parts from disk.** Each language in its own way:
+
+| Language | The main file says |
+| --- | --- |
+| FORTH, MASM64 | `INCLUDE NAME`, `.INCLUDE "NAME"`: there |
+| FORTRAN | `INCLUDE 'NAME'` |
+| COBOL | `COPY NAME.`, in the standard for this |
+| SNOBOL | `-INCLUDE "NAME"` |
+| XBASE | `SET PROCEDURE TO NAME`, dBase's |
+| PROLOG | `:- include(name).` |
+| APL | a list of files with functions |
+| CBASIC | `REM ** IN NAME`: BASIC itself skips it. Hardest: line numbers and variables are common to all parts |
+
+An error names the file and its line (MASM64: `IN 30 OF PARTS`).
+
+**2. The editor knows the main file.** `RUN` and `MAKE` compile that one, whatever part is in the editor, saving the part first if it was changed. Going to a name looks here, then in the parts, loads the right one and goes to the line; one key goes back. With an REU the parts stay there, and changing between them is instant.
+
+**3. Compiled parts**, kept beside the source and made again when it changed, as designed for [FORTH](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).
+
+- **Same place, first**: a part is good for the address it was made at; a part before it that grows makes it anew. No linker.
+- **Moved, later**: CBASIC128 does it already for its runtime: built for two addresses, and a list of the bytes that differ, 1 KB for 11.5 KB of code ([CBASIC.md](CBASIC.md#the-bitmap-step-d)). The same way would make any compiled part movable.
+- **Linked**: a part also lists the names it defines and the ones it needs. That list is the tags file for the editor and the debugger's table too.
+- **FORTRAN fits best**: `SUBROUTINE` and `FUNCTION` stand alone and share only arguments and `COMMON`.
+
+**To watch**
+
+- A compiler with two passes reads each part twice: slow on a 1541 without an REU. Read once and kept as tokens, or compiled parts.
+- The names' tables grow with the whole program, not with the part: to measure, language by language.
+- One letter's difference in a part compiled long ago must be seen: size in blocks is not enough; a sum of the text, kept in the compiled file.
+
+**Order proposed**: step 1 in FORTRAN and COBOL, where programs get long; then step 2 in the shared editor, so all languages get it at once; step 3 in FORTH (designed) and FORTRAN.

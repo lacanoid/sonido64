@@ -49,29 +49,9 @@ MKMAIN = '''
 ; the program. It ends as a text command does: what it printed stays
 mk_main: JSR sys_init
 .ifdef C128
-        LDA $C02C               ; made for $4001: the gates below the ROM,
-        BEQ mg9                 ;  RESTORE's way too; the text first
-        LDY #GATEN
-        LDX #0
-mg1:    LDA GATEU,X
-        STA GATED,X
-        INX
-        BNE mg1
-        INC mg1+2
-        INC mg1+5
-        DEY
-        BNE mg1
-        LDA #<rt_nmi
-        STA NMI0+6
-        LDA #>rt_nmi
-        STA NMI0+7
-        LDA #<NMI0
-        STA NMINV
-        LDA #>NMI0
-        STA NMINV+1
-        STX GRAPHM
-        LDA #15                 ; BANK 15 again, for the next program's SYS
-        STA B7_BANK
+        LDA $C02C               ; made for $4001
+        BEQ mg9
+        JSR mkgate
 mg9:
 .endif
         LDA #<mk_quit           ; RUN/STOP + RESTORE
@@ -192,6 +172,32 @@ mk_sl:  .byte 0,0,0
 mk_sh:  .byte 0,0,0
 mk_dh:  .byte $CB,$9C,$8F
 mk_n:   .byte $0C,$0D,0
+.ifdef C128
+; the gates to their place below the ROM, RESTORE's way too; the text first
+; (RUN's too: grun.asm)
+mkgate: LDY #GATEN
+        LDX #0
+mg1:    LDA GATEU,X
+        STA GATED,X
+        INX
+        BNE mg1
+        INC mg1+2
+        INC mg1+5
+        DEY
+        BNE mg1
+        LDA #<rt_nmi
+        STA NMI0+6
+        LDA #>rt_nmi
+        STA NMI0+7
+        LDA #<NMI0
+        STA NMINV
+        LDA #>NMI0
+        STA NMINV+1
+        STX GRAPHM
+        LDA #15                 ; BANK 15 again, for the next program's SYS
+        STA B7_BANK
+        RTS
+.endif
 '''
 VARS = '''
 RNP: .res 1
@@ -278,9 +284,13 @@ def source(a, c, b, d, e, pad=0):
     assert zp.count("SH_ID = 'F'") == 1
     zp = zp.replace("SH_ID = 'F'", "SH_ID = 'B'")
     comp += open(os.path.join(D, 'fe.asm')).read().replace('PROGHDR_BYTES', '.byte ' + ','.join('$%02X' % b for b in ph)) + VARS
+    if c128:
+        e = e + bytes(256 - len(e))
     for n, x in (('placer', d), ('finish2', e)):
         comp += n + ':\n' + ''.join(
             '        .byte ' + ','.join('$%02X' % y for y in x[i:i + 16]) + '\n' for i in range(0, len(x), 16))
+    if c128:                                            # (the page behind fini.inc: cbasic.s, off)
+        comp += open(os.path.join(D, 'grun.asm')).read()
     boot = BOOT128 % (len(a) // 256) if c128 else '''
 CLEN = %d
 RLEN = %d
@@ -339,7 +349,7 @@ btpag:  .byte %d,%d,%d
     mkmain = MKMAIN
     names = ('rout', 'rfind', 'reuout', 'reupg', 'reubk')
     if c128:                            # the core's calls are at RUNB; its runtime behind rt.asm
-        names = ('rout', 'rfetch', 'kwrd', 'cpages', 'nmi0', 'gates0')
+        names = ('rout', 'rfetch', 'kwrd', 'cpages', 'nmi0', 'gates0', 'go', 'errj', 'gon', 'g76', 'gnmi', 'cgcode', 'cgend')
         head += 'TEXT_TOP = $1210\nJRUN_A_PROGRAM = $AF99\n'        # (c128/sys.inc's)
         sys_ = open(os.path.join(D, '..', '..', 'c128', 'sys.inc')).read()
         rt = rt.replace('''        PLA
@@ -361,7 +371,7 @@ btpag:  .byte %d,%d,%d
         x = '        LDA #0\n        STA NDX\n        CLI\n        LDA #147\n'
         assert rt.count(x) == 1                             # (STOP is let go of: BASIC must not see it once more)
         rt = rt.replace(x, '        LDA #$FF\n        STA STKEY\n' + x)
-        for n in ('B7_RESLST', 'B7_WORDS1', 'B7_WORDS2', 'INDFET', 'INTRET', 'GRAPHM', 'B7_BANK', 'STKEY'):
+        for n in ('B7_RESLST', 'B7_WORDS1', 'B7_WORDS2', 'INDFET', 'INTRET', 'GRAPHM', 'B7_BANK', 'B7_GRAPHIC', 'B7_FGBG', 'STKEY'):
             head += re.search(r'^%s\s+= \$\w+' % n, sys_, re.M)[0] + '\n'
         head += re.search(r'^WP\s+= \$\w+', open(os.path.join(D, 'c128.inc')).read(), re.M)[0].replace('WP', 'KWP') + '\n'
         comp, mkmain = (re.sub(r'\$C0([0-2][0-9A-F])\b', lambda m: '$%04X' % (RUNB + int(m[1], 16)), x) for x in (comp, mkmain))
@@ -378,6 +388,7 @@ btpag:  .byte %d,%d,%d
         fbuild.BASE = base
         comp += 'proghdr2: .byte ' + ','.join('$%02X' % b for b in ph2) + '\n'
         head += 'KLNP2 = $71\nRTABN = %d\nRTABS = %d\nGATEN = %d\nRTAB = $%04X\nCLENP = %d\n' % (len(TAB) // 256, sum(TAB) & 255, GATEN, RTAB, len(a))
+        head += 'GPAGES = $%02X\nGHEAD = PRGSTART+HDRLEN+$%04X\nERRJMP = $03E4\nCGN = CGEND-CGCODE\nCGOT = $7A\n' % ((RUNB + 0x2000 >> 8) - 0x1C, UP - 1)
         head += 'GATEU = GATES0%s\nGATED = $%04X\n' % ('' if fbuild.BASE == 0x1C01 else '+$%04X' % (UP + DOWN), GATED)
     kept = ('        .align 256\n' if c128 else '') + ''.join('%s: .res %d\n' % x for x in KEPT.items())
     return head + 'HDRLEN = %d\n' % len(fh) + zp + mkmain + rt + boot + comp + variables(cs, comp) + kept + 'payload:\nSRC:\n'

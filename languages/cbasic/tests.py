@@ -172,7 +172,7 @@ if __name__ == '__main__':
         want = open(p[:-4] + '.txt').read().strip() if n in B7 else None if n in OURS or n in E7 else basic(p)[0]
         if M128 and n == 'arr':
             want = want.replace('3\n 0\n', '3\n 65303\n')       # (PEEK of the IRQ's vector: its own)
-        for how in (0, 1)[DRAW:]:
+        for how in (0, 1):
             try:
                 t, size = compiled(p, how)
             except RuntimeError as e:

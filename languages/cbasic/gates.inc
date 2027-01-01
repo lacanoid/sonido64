@@ -268,7 +268,9 @@ rout:   sec
         sta reuout
         clc
         rts
-rback:  lda reuout
+rback:  lda gon
+        bne gback
+        lda reuout
         beq rbx
         lda #0
         sta reuout
@@ -326,6 +328,40 @@ rline:  lda #<LINEB
         lda #>LINEB
         sta LNK+1
         rts
+; RUN in the editor, a program that draws: the runtime is at $4001 (grun.asm
+; ), this its copy below $4000. $1C00 to rt_end from bank 1, then on in
+; rback at its own place, for who called us there. (Only the copy comes here)
+gback:  lda #0
+        sta GRAPHM
+        sta LNK
+        sta LNP2
+        lda #$1C
+        sta LNK+1
+        sta LNP2+1
+        lda #>RUNB+$20-$1C-$24  ; (RUNB is the moved one's)
+        clc
+        jsr cpages
+        lda gnmi
+        sta NMINV
+        lda gnmi+1
+        sta NMINV+1
+        lda g76
+        sta B7_GRAPHIC
+        pla
+        tax
+        pla
+        cmp #$20                ; (a gate: $1600 higher at its own place)
+        bcs @u
+        adc #$16
+        bne @p
+@u:     sbc #$24
+@p:     pha
+        txa
+        pha
+        jmp rback+$1600
+gon:    .byte 0                 ; 1: so it is
+g76:    .byte 0
+gnmi:   .word 0
 rnmi:   jsr rback
         jmp (nmiv)
 gates9:

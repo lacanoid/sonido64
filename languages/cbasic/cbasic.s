@@ -776,14 +776,20 @@ again2: ldx #>$1000             ; (the first pass: only different places)
 @prog:  jsr pass
 .else
 @prog:  jsr pass
-        lda draws               ; (MAKE) it draws: once more, for $4001
+        lda draws               ; it draws: once more, for $4001
         beq @nd
         eor gfx
         beq @nd
         sta gfx
+        ldx making
+        beq @up
         clc
         adc morg+1
         sta morg+1
+        jmp again
+@up:    clc                     ; (RUN: morg stays, the source is put aside from it)
+        adc VARTAB+1
+        sta VARTAB+1
         jmp again
 @nd:
 .endif
@@ -838,6 +844,22 @@ again2: ldx #>$1000             ; (the first pass: only different places)
         tax
         jsr ovget
         jmp LINEB
+
+; fini.inc is done: off; a program that draws first moves the runtime up
+; (grun.asm: the page behind it; it takes the program's address, R)
+.ifdef C128
+off:    lda gfx
+        bne *+5
+        jmp go
+        lda R
+        pha
+        lda R+1
+        pha
+        lda #0
+        ldx #1
+        jsr ovget
+        jmp LINEB
+.endif
 
 ; 256 bytes to LINEB, from fini.inc's place + A/X: the REU, or the editor
 ovget:  clc

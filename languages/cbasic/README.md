@@ -54,13 +54,14 @@ The same language in C128 mode, on the 40 or 80 columns it is started on; the sa
 | the compiler's tables: labels; BASIC's words (first letters, places), blocks, variables, constants | $0C00-$0DFF; $1300-$1BFF |
 | a program's head: start, end, what the shell needs | $1C01-$28FF |
 | the runtime, with the ways into the ROM | $2900-$4900 |
-| the editor; while a program runs, the program | $4900-$731B |
-| the source (9,188 bytes); while a program runs, the program and its data (19,968 bytes in all) | $731B-$9700 |
+| the editor; while a program runs, the program | $4900-$741B |
+| the source (8,932 bytes); while a program runs, the program and its data (19,968 bytes in all) | $741B-$9700 |
 | the running program's tables; the line being compiled; LOAD's and SAVE's buffer | $9700-$9A00 |
-| the compiler (99 bytes free) | $9A00-$BFF0 |
+| the compiler (97 bytes free) | $9A00-$BFF0 |
 | BASIC's variables for its own commands, 16 (`rt7.inc`) | bank 1, $0400-$0470; their texts $EE00-$FE20 |
 | bank 1, $4900-$9700 | editor and source, while a program is compiled and runs |
-| bank 1, $9A00-$9E00 | what `MAKE` changes in the head of a program that draws |
+| bank 1, $9A00-$9E00 | what changes in the head of a program that draws |
+| bank 1, $1C00-$4900 | the head and the runtime, while a program that draws runs |
 
 - **The ROM is out** (MMU $0E) but in the calls: BASIC 7's ROM covers $4000-$BFFF, where the program is. `gates.inc` has a way in for each routine: the ROM in, the call, the RAM back. It must be below $4000, and so is all the runtime.
 - **Numbers are fetched and stored by our own code**: the ROM's `CONUPK` reads its operand from bank 1, and its `LINPRT` makes a string there first.
@@ -69,5 +70,5 @@ The same language in C128 mode, on the 40 or 80 columns it is started on; the sa
 - **BASIC 7's words** are read from the ROM's three tables, in its tokenizer's order: those behind $FE, behind $CE, then the others (`DOPEN` before `DO`).
 - **`DO`, `ELSE`, `BEGIN` are jumps to numbered labels**, up to 255: the first pass meets them in the same order as the second and notes their places. What is open is a stack of 24. `DO` notes how many `FOR`s are open in a variable of its own; behind `LOOP` it is put back, if there was a `FOR` inside: so `EXIT` drops those.
 - **The ROM's commands** (sprites, sound, windows, disk, `PRINT USING`) and `::`: `rom7.inc`, `rt7.inc`, [CBASIC.md](../../docs/CBASIC.md#cbasic-for-basic-7-the-c128).
-- **A program that draws** is made for $4001: the head's bytes are changed by a list while `MAKE` writes them (`fe.asm`, `gmhead`; `cbbuild.py`, `changes`): [CBASIC.md](../../docs/CBASIC.md#the-bitmap-step-d).
+- **A program that draws** is made for $4001: the head's bytes are changed by a list while `MAKE` writes them (`fe.asm`, `gmhead`; `cbbuild.py`, `changes`), or in a copy when it is `RUN` (`grun.asm`, `gates.inc`): [CBASIC.md](../../docs/CBASIC.md#the-bitmap-step-d).
 - **80 columns**: `PLOT` and `PRINT @` go to the VDC, X to 79. A program that POKEs the screen at 1024 shows nothing there: start it on 40.

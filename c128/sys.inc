@@ -111,6 +111,7 @@ LXSP    = $E8                   ; (128) the row the input began on, down by 1 at
 MODE    = $F7                   ; (128) LOCKS: bit 7 C=+SHIFT locked (the C64's
                                 ;  MODE, $0291)
 CINV    = $0314                 ; the IRQ vector, as on the C64
+NMINV   = $0318                 ; NMI, as on the C64
 CBINV   = $0316                 ; BRK
 SAL     = $AC                   ; the start of a LOAD or SAVE (2 bytes)
 EAL     = $AE                   ; the end of a LOAD (2 bytes: the byte after it)
@@ -186,6 +187,7 @@ B7_SUBFLG = $12
 B7_PTRS   = $2D                 ; TXTTAB VARTAB ARYTAB STREND FRETOP FRESPC
                                 ;  MEMSIZ (bank 1's), as V2's
 B7_CURLIN = $3B
+B7_FGBG = $03E2                 ; GRAPHIC 1's two colours, as its $1C00 has them
 B7_GRAPHIC = $76                ; not 0: the bitmap's memory is made
 B7_DSDESC = $7A                 ; DS$: length, address
 B7_STACK  = $7D                 ; BASIC's own stack's pointer ($0800-$09FF)

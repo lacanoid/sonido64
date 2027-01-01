@@ -76,10 +76,7 @@ romst:  ldx #NROM-1
         bcc @d
         cmp #NROM-1
         bne @nd
-@d:     ldy making
-        bne *+5
-        jmp c_draw              ; (the editor is where the bitmap would be)
-        ldy #$24
+@d:     ldy #$24
         sty draws
 @nd:    cmp #ROMD
         bcc *+7
@@ -119,9 +116,6 @@ emitln: pha
         jsr emit
         lda #0
         jmp emit
-c_draw: jsr rt_ptxt
-        .byte 13, "?DRAWING NEEDS MAKE", 0
-        jmp inline
 lbput:  sty VX                  ; A to the line (A, X, Y kept)
         ldy lbp
         cpy #LBN

@@ -1,5 +1,5 @@
-10 rem kaleido: a line wanders, seven mirrors follow. a drawing program:
-20 rem make "kal", bye, run"kal. space: new picture, q: the end
+10 rem kaleido: a line wanders, seven mirrors follow
+20 rem space: a new picture, q: the end
 30 dim x(47),y(47),u(47),v(47)
 40 color 0,1:color 4,1:color 1,8:graphic 1,1
 50 x=20:y=70:u=95:v=10:a=3:b=2:c=-2:d=-3:p=0:n=0

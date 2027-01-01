@@ -175,7 +175,7 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | 3, **done** (0.03) | **larger programs**: the REU, `MAKE` straight to disk, stubs; `REM ** KF`, `DL`; the lines done and the time shown | programs of 5, 12 and 18 KB with BASIC's results, by `RUN` and `MAKE`; the tests again in three ways (plain, stubs, REU) |
 | 3, **done** (0.03) | `LOAD` of the next program, `/M` from CLI | made programs that chain, run from CLI |
 | 3, **done** (0.03, 2026-12-28) | `RUN "NAME"`; `::` | 10 more test programs, compared with BASIC's ROM where BASIC can run them; `RUN "NAME"` and back from CLI, with and without an REU |
-| 4 **done** (0.04) | `CBASIC128`; BASIC 7's control and small words, its sprites, sound, windows and disk commands; its graphics with `MAKE` | [below](#cbasic-for-basic-7-the-c128) |
+| 4 **done** (0.04) | `CBASIC128`; BASIC 7's control and small words, its sprites, sound, windows and disk commands; its graphics | [below](#cbasic-for-basic-7-the-c128) |
 
 ## CBASIC for BASIC 7, the C128
 
@@ -246,13 +246,11 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 | A, **done** | V2's language on the C128 | the test programs, compared with BASIC |
 | B, **done** | 1, 2 and 3 | new test programs, compared with BASIC 7; its speed in `DO` and `ELSE` |
 | C, **done** | 4 without the bitmap: sprites, sound, windows, disk, `PRINT USING`; `::` with it, the same mechanism | programs that move sprites and play, seen in VICE |
-| D, **done for `MAKE`** | the bitmap: the program made for $4001 | `KALEIDO.BAS`; the bitmap compared with BASIC 7's |
-
-**Next: `RUN` for programs that draw.**
+| D, **done** | the bitmap: the program made for $4001 | `KALEIDO.BAS`; the bitmap compared with BASIC 7's |
 
 ### The bitmap (step D)
 
-**Built for `MAKE`** (2027-01-01); `RUN` is next. The user's idea: compile a program with graphics for $4000, and let its `RUN` line move it there; a program without them that was loaded at $4000 does `GRAPHIC CLR`. "this makes the compiled program allways run at the right address."
+**Built** (2027-01-01), for `MAKE` and `RUN`. The user's idea: compile a program with graphics for $4000, and let its `RUN` line move it there; a program without them that was loaded at $4000 does `GRAPHIC CLR`. "this makes the compiled program allways run at the right address."
 
 **BASIC's ROM does both moves**, from the line itself, and goes on in the line at its new place:
 
@@ -273,7 +271,7 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 
 **Checked** in x128 against BASIC 7: a program with every drawing word, all 8,000 bytes of the bitmap the same, in `GRAPHIC 1` and 3. All of CBASIC128's tests run as such a program too (`DRAW=1`).
 
-**`RUN` in CBASIC128** itself: the editor's program and the compiler are in the way, so it says `?DRAWING NEEDS MAKE`. Proposed: $1C00-$BFFF is put aside in bank 1, which has the room, and comes back when the program ends.
+**`RUN` in CBASIC128**: the editor's text is in bank 1 by then, as always. $1C00-$48FF goes there too, the runtime is copied $2400 higher and changed by `MAKE`'s list (`grun.asm`), and the program starts as a made one does. At its end, an error or RESTORE the copy of the gates below the ROM brings all back (`gates.inc`, `gback`). The compiler at $9A00 stays where it is: no program uses that memory. Checked in x128 as above: the same bitmaps, a second `RUN`, the text whole after an error and after RESTORE.
 
 ## To decide
 
