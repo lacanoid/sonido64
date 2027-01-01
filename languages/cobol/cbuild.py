@@ -68,6 +68,9 @@ def editor():
     look = section(c, '; lookup NAME in table at Z0', 'chkname:')    # (0.21) not chkname, expect: FORTRAN's
     errs = section(c, 'synerr: JSR cerr', '; ===================================================================\n; code emission')
     cmdtab = section(c, 'cmdtab: .byte "LIST",0', 'proghdr: PROGHDR_BYTES')
+    for a, b in (('.ifdef INCL\n        JSR inof', '.ifndef KFILES\n        JSR inof'), ('        JSR CLALL\n', '        JSR cpab\n        JSR CLALL\n')):   # COPY (cpy.inc)
+        assert errs.count(a) == 1, a
+        errs = errs.replace(a, b)
     return ed + lex + look + errs + cmdtab
 
 LOW128 = '''
@@ -116,6 +119,18 @@ FPL:    .res 5
 FPH:    .res 5
 FRW:    .res 5
 RLSB:   .res 2
+INNLEN: .res 1                  ; COPY (cpy.inc): the part's name
+INNAME: .res 20
+INPART: .res 1
+CPLP:   .res 2                  ; where to go on after it: the line, in it
+CPTP:   .res 2
+CPST:   .res 2                  ; its tokens' begin
+CPNX:   .res 2                  ; the next one behind the source
+CPPT:   .res 2                  ; MAKE: where the next goes
+CPLST:  .res 2                  ; the notes for runtime errors
+CPNO:   .res 2                  ; the line's number, its length; 1: no more
+CPN:    .res 1
+CPEND:  .res 1
 RNX:    .res 1
 RLX:    .res 1
 RBL:    .res 1                  ; where recio reads: IBUF, or RELBUF

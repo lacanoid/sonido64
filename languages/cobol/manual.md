@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `15222 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `15222 BYTES FREE, 14975 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `14172 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `15222 BYTES FREE, 14975 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
@@ -253,6 +253,10 @@ A relative file is like a box of numbered cards: card 37 is found at once, and c
 
 A file whose name ends in `.DBF` is a dBase III table, the kind PCs have read since 1984 (LibreOffice and Excel still open them): `SELECT PEOPLE ASSIGN TO "PEOPLE.DBF".` and nothing else changes. Each item of the record is a field (FILLER is not): a PIC X is a text field, a PIC 9 a number field. READ fills each item from the field of the same name (`CITY` from CITY), or from the field in the same place when no name matches; records marked deleted are skipped. WRITE adds a record, and CLOSE writes the whole file (with a helper file, DBFTMP0 ... DBFTMP4, while it is open for writing). The letters are stored as a PC has them, so a name typed with SHIFT comes back as a small letter there.
 
+## A program in several files
+
+`COPY NAME.` puts in the lines of NAME.CBL from the disk, as if they stood there. Write what two programs share once, or split a long program: only the part you LOAD takes memory. SAVE a part before you RUN the main program. LOAD "SIGN", RUN it, then LOAD "GUESTS": both COPY GUESTREC.
+
 ## Forms on the screen
 
 A form is a screen with words and fields to fill in, like a card in a card box. `AT` puts things where you want them; LINE 1 is the top line, COL 1 the left edge:
@@ -335,7 +339,7 @@ RUN
 
 ## On the disk
 
-Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, CALENDAR, FACTOR, STOCK, POLYSORT, POLYBIG and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF). SHOP is also there as a ready program.
+Each example is there as a text (NAME.CBL, for LOAD): HELLO, TABLES, SHOP, PIGGY, GRADES, TEMPS, GUESS, QUIZ, COUNTDOWN, STARS, HISCORE, CALENDAR, FACTOR, STOCK, POLYSORT, POLYBIG and EDITDAT (with their PEOPLE.DAT), POLYDBF and EDITDBF (with PEOPLE.DBF), SIGN and GUESTS (with GUESTREC). SHOP is also there as a ready program.
 
 ## What it cannot do
 

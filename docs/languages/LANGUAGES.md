@@ -5,7 +5,7 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.29 (C128 0.31) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT`; `INCLUDE`, `COMMON`, `PARAMETER` | FORTRAN.R64, 118 blocks | FORTRAN128, 93 blocks | [README](../../languages/README.md), [manual](../../languages/manual.md) |
-| RUN64 COBOL 0.27 (C128 0.29) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files | COBOL.R64, 119 blocks | COBOL128, 123 blocks | [README](../../languages/cobol/README.md), [manual](../../languages/cobol/manual.md) |
+| RUN64 COBOL 0.27 (C128 0.29) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files, `COPY` | COBOL.R64, 125 blocks | COBOL128, 128 blocks | [README](../../languages/cobol/README.md), [manual](../../languages/cobol/manual.md) |
 | RUN64 APL 0.25 (C128 0.25) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 134 blocks | APL128, 142 blocks | [README](../../languages/apl/README.md), [manual](../../languages/apl/manual.md) |
 | RUN64 FORTH 0.09 (C128 0.09) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 212 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 107 blocks | FORTH128, 109 blocks | [README](../../languages/forth/README.md) |
 | RUN64 ALJABR64 0.06 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../../languages/aljabr/README.md) |
@@ -276,7 +276,7 @@ After MASM64 and SNOBOL, perhaps:
 
 ## Programs in several files
 
-The user (2027-01-01): "split big programs into smaller parts stored in separate files": less memory while editing, easier to manage, faster LOAD and SAVE; "have one of the parts (main file) specify other parts"; the editor goes to a name in another file; parts compiled from disk, the result kept in a file and "loaded (linked, maybe relocated as well)". Built: FORTH's `INCLUDE`, MASM64's `.INCLUDE`, and since 2027-01-01 [FORTRAN's](FORTRAN.md#include). The rest is a proposal.
+The user (2027-01-01): "split big programs into smaller parts stored in separate files": less memory while editing, easier to manage, faster LOAD and SAVE; "have one of the parts (main file) specify other parts"; the editor goes to a name in another file; parts compiled from disk, the result kept in a file and "loaded (linked, maybe relocated as well)". Built: FORTH's `INCLUDE`, MASM64's `.INCLUDE`, and since 2027-01-01 [FORTRAN's](FORTRAN.md#include) and [COBOL's `COPY`](manuals/COBOL.md#copy). The rest is a proposal.
 
 It changes the limit: today text and program share the memory, and the text in the editor must be the whole program. With parts only the one being edited is there.
 
@@ -285,7 +285,7 @@ It changes the limit: today text and program share the memory, and the text in t
 | Language | The main file says |
 | --- | --- |
 | FORTH, MASM64, FORTRAN | `INCLUDE NAME`, `.INCLUDE "NAME"`, `INCLUDE 'NAME'`: there |
-| COBOL | `COPY NAME.`, in the standard for this |
+| COBOL | `COPY NAME.`: there |
 | SNOBOL | `-INCLUDE "NAME"` |
 | XBASE | `SET PROCEDURE TO NAME`, dBase's |
 | PROLOG | `:- include(name).` |
@@ -309,4 +309,4 @@ An error names the file and its line (MASM64: `IN 30 OF PARTS`).
 - The names' tables grow with the whole program, not with the part: to measure, language by language.
 - One letter's difference in a part compiled long ago must be seen: size in blocks is not enough; a sum of the text, kept in the compiled file.
 
-**Order proposed**: step 1 in FORTRAN (done) and COBOL, where programs get long; then step 2 in the shared editor, so all languages get it at once; step 3 in FORTH (designed) and FORTRAN.
+**Order proposed**: step 1 in FORTRAN and COBOL, where programs get long (done); then step 2 in the shared editor, so all languages get it at once; step 3 in FORTH (designed) and FORTRAN.

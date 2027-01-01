@@ -579,7 +579,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 498 | Keys, time, chance | Call, Does | 7 | [languages/manuals/COBOL](languages/manuals/COBOL.md#keys-time-chance) |
 | 499 | Memory | Call, Does | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#memory) |
 | 500 | The disk | Call, Does | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#the-disk) |
-| 501 | Error messages | Message, Means | 21 | [languages/manuals/COBOL](languages/manuals/COBOL.md#error-messages) |
+| 501 | Error messages | Message, Means | 23 | [languages/manuals/COBOL](languages/manuals/COBOL.md#error-messages) |
 | 502 | Limits |  | 14 | [languages/manuals/COBOL](languages/manuals/COBOL.md#limits) |
 | 503 | Limits | C64, C64 with REU and xdos64, C128 | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#limits) |
 | 504 | Starting | From, How | 4 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#starting) |

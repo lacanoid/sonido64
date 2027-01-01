@@ -79,13 +79,17 @@ F_RES   = 19
 ; the lexer: a command line (LXMODE 0) or the program (1, across lines)
 ; ===================================================================
 .ifdef C128
-lxinit: JSR srcout              ; (0.22) the source read from bank 1
+lxinit: JSR cpinit
+        JSR srcout              ; (0.22) the source read from bank 1
+lxstart:
         LDA #<SRC1
         STA LP
         LDA #>SRC1
         STA LP+1
 .else
-lxinit: JSR srcout              ; (0.22) the source to the REU, if it can
+lxinit: JSR cpinit
+        JSR srcout              ; (0.22) the source to the REU, if it can
+lxstart:
         LDA #<SRC
         STA LP
         LDA #>SRC
@@ -97,9 +101,16 @@ lxinit: JSR srcout              ; (0.22) the source to the REU, if it can
         STA PUSHED
         STA LXEOF
 .ifdef C128
-lxline: JSR farline             ; (0.22) the line at LP, in bank 1, to LBUF
+lxline: BIT INPART              ; (COPY: cpy.inc)
+        BPL lxl5
+        JMP cpline
+lxl5:   JSR farline             ; (0.22) the line at LP, in bank 1, to LBUF
         LDA LBUF
         BNE lxl1
+        LDA INPART
+        BEQ lxl6
+        JMP cppop
+lxl6:
         LDA #1
         STA LXEOF
         RTS
@@ -112,7 +123,10 @@ lxl1:   LDA LBUF+1
         LDA #>LBUF+3
         STA TP+1
 .else
-lxline: LDA LP                  ; (0.22) the line where it is, or from
+lxline: BIT INPART              ; (COPY: cpy.inc)
+        BPL lxl5
+        JMP cpline
+lxl5:   LDA LP                  ; (0.22) the line where it is, or from
         LDX LP+1                ;  the REU to LBUF (farline)
         LDY SRCOUT
         BEQ rulx
@@ -124,7 +138,10 @@ rulx:   STA TP
         LDY #0
         LDA (TP),Y
         BNE lxl1
-        LDA #1
+        LDA INPART
+        BEQ lxl6
+        JMP cppop
+lxl6:   LDA #1
         STA LXEOF
         RTS
 lxl1:   STA LXLEN
@@ -150,7 +167,9 @@ lxl2:   LDA (TP),Y
 lxl3:   CMP #'*'
         BEQ lxnl
         RTS
-lxnl:   LDY #0
+lxnl:   BIT INPART
+        BMI lxline
+        LDY #0
         CLC
         LDA LP
 .ifdef C128
@@ -223,7 +242,7 @@ fzsrc:  STA FZS                 ; FZS = A/X, FZD = SRC1 or SRC
 srcout: JSR fzinit
         LDA SRCOUT
         BNE so9                 ; (out already: bank 0 has tokens)
-        JSR srcend              ; its length, the last 0 too
+        JSR srctail             ; its length, the last 0 too
         SEC
         LDA Z2
         SBC #<SRC-1
@@ -243,7 +262,11 @@ srcout: JSR fzinit
         JSR b1copy
         INC SRCOUT
 so9:    RTS
-srcback: LDA SRCOUT
+srcback: LDA #0                 ; (COPY: no parts behind it, in none)
+        STA PARTN
+        STA CPMODE
+        STA INPART
+        LDA SRCOUT
         BEQ sb9
         JSR fzinit
         LDA #<SRC1
@@ -380,7 +403,11 @@ ruo3:   TXA
         BCC ruo1
 ; srcback: the source back from the REU (rx_get); not there (the EBR
 ; spoilt meanwhile): no source, rather than a broken one
-srcback: LDA SRCOUT
+srcback: LDA #0                 ; (COPY: no parts behind it, in none)
+        STA PARTN
+        STA CPMODE
+        STA INPART
+        LDA SRCOUT
         BEQ sb9
         JSR rxname
         LDA #UF_RXGET
@@ -619,6 +646,18 @@ lw9:    STX NLEN
         STA NAME,X
         LDA #T_ID
         STA TOK
+        CPX #4                  ; COPY in a program: cpy.inc
+        BNE lwx
+        LDY LXMODE
+        BEQ lwx
+        DEX
+lwc:    LDA NAME,X
+        CMP s_copy,X
+        BNE lwx
+        DEX
+        BPL lwc
+        JMP copy
+lwx:    LDA #T_ID
         RTS
 
 lexnum: LDA #0
@@ -1978,7 +2017,7 @@ prep:   JSR lxinit
         LDA #>SRC+LBUFN
         STA CP+1
         BNE rup2
-rup1:   JSR srcend
+rup1:   JSR srctail
         CLC
         LDA Z2
         ADC #1
@@ -3030,6 +3069,7 @@ re3:    JSR rt_prs
         LDA CURLINE
         LDX CURLINE+1
         JSR rt_pru
+        JSR cpwho               ; (COPY: OF NAME)
         LDA #13
         JSR CHROUT
         JMP rt_stop
@@ -6149,6 +6189,7 @@ fw9:    RTS
         .include "dbf.inc"
         .include "rel.inc"
         .include "grp.inc"
+        .include "cpy.inc"
 
 ; ---------------- the 0.15 CALLs that read their own USING ----------------
 ; CALL "DOS" USING "S0:OLD"

@@ -125,6 +125,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **The system**
 
+- COBOL: programs in several files, `COPY`
 - One piece for short names
 
 **Bench, CLI and DESK**

@@ -8,6 +8,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### The system
 
+- **COBOL: programs in several files, `COPY`**: `COPY NAME.` puts in NAME.CBL from the disk, anywhere in a program. Programs can share a record's description, and a long one can be split: a part is never kept in memory, only its translation. Errors name the part, also while the program runs: `?SUBSCRIPT ERROR IN 30 OF OOPS.CBL`. `MAKE` puts the parts into the program. Examples SIGN and GUESTS. The room is 1,050 bytes smaller (C128: 1,060) ([the manual](languages/manuals/COBOL.md#copy)).
 - **One piece for short names** (`common/asname.inc`): CLI, PIP, BOOT, txed64 and the search for programs ask xdos64 in the same way ([docs/PLACES.md](PLACES.md#who-knows-the-short-names-today)).
 
 ### Bench, CLI and DESK

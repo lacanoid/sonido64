@@ -9,6 +9,7 @@ COBOL (COmmon Business-Oriented Language, 1959) was made for shops, banks and of
 - [A first program](#a-first-program)
 - [How a program is written](#how-a-program-is-written): lines, names, texts, numbers, periods
 - [The four divisions](#the-four-divisions)
+- [A program in several files](#a-program-in-several-files): COPY
 - [Data](#data): [level numbers](#level-numbers), [PICTURE](#picture), [VALUE](#value), [OCCURS](#occurs), [groups](#groups), [FILLER](#filler), [REDEFINES](#redefines), [a piece of a text](#a-piece-of-a-text)
 - [Moving and working out](#moving-and-working-out): [MOVE](#move), [ADD](#add), [SUBTRACT](#subtract), [MULTIPLY](#multiply), [DIVIDE](#divide), [COMPUTE](#compute), [how numbers behave](#how-numbers-behave)
 - [Deciding](#deciding): [IF](#if), [conditions](#conditions)
@@ -100,6 +101,46 @@ TOTAL:   7.50
 ```
 
 Do not leave out `WORKING-STORAGE SECTION.`: without it the items after `DATA DIVISION.` are passed over, and their names are then `?UNDEFINED`. A `SCREEN SECTION` comes after it (or after an `FD`).
+
+## A program in several files
+
+### COPY
+
+`COPY NAME.` puts in the lines of `NAME.CBL` from the disk, as if they stood there. So a long program can be several files, and programs that use the same file can share its description.
+
+The file PRICES.CBL:
+
+<!-- file: PRICES -->
+```cobol
+01 TEA    PIC 9V99 VALUE 1.20.
+01 COFFEE PIC 9V99 VALUE 2.50.
+```
+
+The program:
+
+```cobol
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY PRICES.
+01 BILL PIC ZZ9.99.
+PROCEDURE DIVISION.
+    COMPUTE BILL = TEA * 2 + COFFEE.
+    DISPLAY BILL.
+    STOP RUN.
+```
+```text
+  4.90
+```
+
+- It may stand anywhere, also inside a record or a paragraph. The period belongs to it: the text goes on behind it.
+- A name with a character other than letters, digits and `-`, or with an ending of its own, goes in quotes: `COPY "PRICES.TXT".`
+- `RUN` reads the files from the drive the program came from, so `SAVE` a part before you RUN the main program.
+- Only the part you work on must fit into memory. A file that is copied is not kept there, only its translation: it can be longer than the free memory shown.
+- A mistake names its file, while the program runs, too: `?SUBSCRIPT ERROR IN 30 OF PRICES.CBL`.
+- A copied file cannot copy another one (`?COPY IN A COPY`), as in the standard. `REPLACING` is not there.
+- `MAKE` puts all of them into the program it writes, so that one needs no other file. Here they must fit together with the program's own text; an error in it says the line only.
+
+On the disk: SIGN writes a guest book and GUESTS shows it; both copy GUESTREC.
 
 ## Data
 
@@ -1224,6 +1265,8 @@ The program stops with the message and the line: `?SYNTAX ERROR IN 70`.
 | SYNTAX | a mistake in a statement: a word missing, a period missing or too much, a [reserved word](#reserved-words) as a name, a statement COBOL does not have |
 | UNDEFINED NAME | `?UNDEFINED TOTL`, without a line. A name that is neither an item nor a paragraph: mostly a typing mistake, or a word of bigger COBOLs, as in `?UNDEFINED EVALUATE` |
 | REDEFINED | the same name twice |
+| FILE NOT FOUND | the file of a [COPY](#copy) is not on the disk |
+| COPY IN A COPY | a copied file has a [COPY](#copy) itself |
 | NO PROCEDURE DIVISION | that line is missing |
 | STRING | a text without its second quote on the same line |
 | OCCURS SIZE | `OCCURS` with 0 or more than 255 |
@@ -1291,11 +1334,11 @@ An item with such a name gives no error where it is declared, but a `?SYNTAX ERR
 
 | | C64 | C64 with REU and xdos64 | C128 |
 | --- | --- | --- | --- |
-| free | about 15,300 bytes | 15,300 | 10,000 |
-| the text may be | about 13,200 | 13,200 | 10,000 |
-| room while it runs | what the text leaves | about 15,000 | 10,000 |
+| free | about 14,200 bytes | 14,200 | 8,900 |
+| the text may be | about 12,100 | 12,100 | 8,900 |
+| room while it runs | what the text leaves | about 13,900 | 8,900 |
 
-With an REU and on the C128, the text waits elsewhere while the program runs, so its data gets the whole room.
+With an REU and on the C128, the text waits elsewhere while the program runs, so its data gets the whole room. A longer program: in parts, with [COPY](#copy).
 
 ## The C64 and the C128
 
@@ -1307,7 +1350,7 @@ Not here:
 
 - **Statements**: `EVALUATE`, `INITIALIZE`, `SET`, `SEARCH`, `SORT`, `STRING`, `UNSTRING`, `INSPECT`, `NEXT SENTENCE`, `EXIT PARAGRAPH`, `EXIT PERFORM`, `ALTER`, `MOVE CORRESPONDING`, `END PROGRAM`
 - **In statements**: `ON SIZE ERROR`, real rounding with `ROUNDED`, `WITH TEST AFTER`, `VARYING ... AFTER`, `WRITE ... ADVANCING`, `END-COMPUTE`, `END-ADD` and the like, `ACCEPT ... FROM DATE`
-- **Data**: condition names (88), `USAGE`, `COMP`, `SIGN`, `JUSTIFIED`, `INDEXED BY`, tables of two dimensions, `VALUE ALL`, `HIGH-VALUES`, `LOW-VALUES`, names with `OF`, `LINKAGE SECTION`, `COPY`; commas and money signs in pictures
+- **Data**: condition names (88), `USAGE`, `COMP`, `SIGN`, `JUSTIFIED`, `INDEXED BY`, tables of two dimensions, `VALUE ALL`, `HIGH-VALUES`, `LOW-VALUES`, names with `OF`, `LINKAGE SECTION`, `COPY ... REPLACING`; commas and money signs in pictures
 - **Files**: `ORGANIZATION IS INDEXED`, two records for one file, `USE`, file names from an item
 - **Programs**: `CALL` of other COBOL programs, paragraphs that perform themselves, intrinsic functions (`FUNCTION ...`)
 - **Forms**: `LINE PLUS`, `BACKGROUND-COLOR`, `UNDERLINE`, `BLINK`, `REQUIRED`, `CRT STATUS`

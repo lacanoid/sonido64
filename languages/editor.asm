@@ -2329,7 +2329,8 @@ qlk1:   JSR GETIN
 c_make: JSR takename
 ;@IF COBOL*
         JSR prep                ; RUN's first two steps: the program checked
-        JSR srcback             ; (0.22) the source back from bank 1 or the REU
+        JSR cpmake              ; (0.22) the source back from bank 1 or the REU;
+                                ;  the parts COPY names behind it (cpy.inc)
 ;@ELSE
         LDA CSP
         PHA
@@ -2382,7 +2383,7 @@ cm4a:
         LDA #>PRGSTART
         STA MS+1
 ;@IF COBOL*
-        JSR srcend
+        JSR srctail
         INC Z2
         BNE cm6
         INC Z2+1
