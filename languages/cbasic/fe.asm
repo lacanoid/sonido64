@@ -616,9 +616,6 @@ svnum:  LDY #2
 ; LOAD of a tokenized file: it starts with $01 (a text never does). Each
 ; line made text again; the words are the ROM's (RESLST)
 lotok:
-.ifdef C128
-        JSR KWCOPY              ; (RESLST: a copy)
-.endif
         LDA TLEN
         ORA SRC
         BEQ tk0
@@ -629,7 +626,13 @@ tk0:    JSR tkget               ; ($08)
         STA TKE
 tk1:    JSR tkget               ; the next line's address: 0, the end
         JSR tkget
+.ifdef C128
+        BNE tk1a
+        JMP tk9
+tk1a:
+.else
         BEQ tk9
+.endif
         JSR tkget
         STA LNUM
         JSR tkget
@@ -654,14 +657,42 @@ tk3:    TAX
         BNE tk4
         CPX #$FF
         BEQ tk4
+.ifdef C128
+        LDA #<B7_RESLST
+        LDY #>B7_RESLST
+        CPX #$CE
+        BEQ tk3c
+        CPX #$FE
+        BNE tk3d
+        LDA #<B7_WORDS2
+        LDY #>B7_WORDS2
+        BNE tk3e
+tk3c:   LDA #<B7_WORDS1
+        LDY #>B7_WORDS1
+tk3e:   PHA                     ; its second byte: from 2
+        TYA
+        PHA
+        JSR tkget
+        CLC
+        ADC #$80-2
+        TAX
+        PLA
+        TAY
+        PLA
+tk3d:   STA PTR
+        STY PTR+1
+.else
         CPX #$CC
         BCS tk3a
+.endif
         CPX #$8F                ; REM: the rest as it is
         BNE tk3b
         STX TKR
 tk3b:   JSR tkword
         JMP tk2
+.ifndef C128
 tk3a:   LDX #91                 ; (another BASIC's word: a syntax error there)
+.endif
 tk4:
 tk5:    TXA
         JSR tkput
@@ -672,7 +703,13 @@ tk6:    LDA CUTF
         LDA #0
         STA CUTF
 tk7:    LDA TLEN
+.ifdef C128
+        BNE tk7a
+        JMP tk1
+tk7a:
+.else
         BEQ tk1
+.endif
         LDA #<LNBUF
         STA TP
         LDA #>LNBUF
@@ -718,10 +755,13 @@ tkp1:   STA LNBUF,X
         INC TLEN
         RTS
 ; the word X; a space first when a letter is before it (T OR, not TOR)
-tkword: LDA #<RESLST
+tkword:
+.ifndef C128
+        LDA #<RESLST
         STA PTR
         LDA #>RESLST
         STA PTR+1
+.endif
         LDY #0
 tkw1:   CPX #$80
         BEQ tkw3
@@ -755,7 +795,21 @@ tkw5:   JSR tkput
 tkw6:   RTS
 tkrom:
 .ifdef C128
-        LDA (PTR),Y
+        LDA KWP                 ; (the core's pointer: lent)
+        PHA
+        LDA KWP+1
+        PHA
+        LDA PTR
+        STA KWP
+        LDA PTR+1
+        STA KWP+1
+        JSR KWRD
+        STA RNK
+        PLA
+        STA KWP+1
+        PLA
+        STA KWP
+        LDA RNK
 .else
         INC R6510               ; a byte of the ROM's table, the flags its
         LDA (PTR),Y
@@ -929,6 +983,12 @@ rnwrd:  .byte 4,1,"GOTO"
         .byte 5,1,"GOSUB"
         .byte 4,1,"THEN"
         .byte 3,0,"REM"
+.ifdef C128
+        .byte 4,1,"ELSE"
+        .byte 7,1,"RESTORE"
+        .byte 2,1,$45,$CC
+        .byte 3,1,$52,$45,$D3
+.endif
         .byte 2,1,$47,$CF       ; (BASIC's short forms)
         .byte 3,1,$47,$4F,$D3
         .byte 2,1,$54,$C8

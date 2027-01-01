@@ -14,8 +14,9 @@ Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1
 | `keep.inc` | between the two passes: where code, variables, strings and the lines' table go, round `REM ** KF`'s memory; runs at $9D00 |
 | `fini.inc` | after the second: the time, off to the program; runs at $9E00. Both wait in the editor's part |
 | `ilin.inc` | `::`, lines left to the BASIC interpreter: compiling them (three parts, each at $9E00 while it is needed), and the code a program with `::` gets |
+| `v7.inc`, `rt7.inc` | CBASIC128's: BASIC 7's words in the compiler, and their runtime |
 | `examples/`, `tests/` | the disk's programs; the tests (each run in BASIC and here, the screens compared; `hex.bas`, `zren.bas`, `zext.bas`, `int3.bas`, `eint2.bas`, `eint3.bas`, `eint6.bas`, `eint7.bas` here only) |
-| `tests.py` | runs them in the simulator, by `RUN` and as `MAKE`'s program, against BASIC's own ROM (it needs VICE's ROM images and petcat; slow: name a few). Those with files, keys or long runs are for VICE. `C128=1` before it: CBASIC128's, compared with BASIC V2's results |
+| `tests.py` | runs them in the simulator, by `RUN` and as `MAKE`'s program, against BASIC's own ROM (it needs VICE's ROM images and petcat; slow: name a few). Those with files, keys or long runs are for VICE. `C128=1` before it: CBASIC128's, compared with BASIC V2's results; `b7*.bas`, `e7*.bas` with what BASIC 7 itself printed (`.txt`) |
 | `names.asm`, `tests_names.py` | `NAMES` and `LIST NAME`, a part under the I/O ([parts.py](../parts.py)), and their tests |
 | `gen.py`, `check.s`, `speed.bas`, `bas.cfg` | the speed trial that came first |
 
@@ -50,18 +51,20 @@ The same language in C128 mode, on the 40 or 80 columns it is started on; the sa
 
 | Memory | |
 | --- | --- |
-| BASIC's words, copied from the ROM | $1B00-$1BFF |
+| the compiler's tables: labels; BASIC's words (first letters, places), blocks, variables, constants | $0C00-$0DFF; $1300-$1BFF |
 | a program's head: start, end, what the shell needs | $1C01-$28FF |
-| the runtime, with the ways into the ROM | $2900-$4500 |
-| the editor; while a program runs, the program | $4500-$6D1B |
-| the source (12,260 bytes); while a program runs, the program and its data (22,528 bytes in all) | $6D1B-$9D00 |
+| the runtime, with the ways into the ROM | $2900-$4600 |
+| the editor; while a program runs, the program | $4600-$6E1B |
+| the source (12,004 bytes); while a program runs, the program and its data (22,272 bytes in all) | $6E1B-$9D00 |
 | the running program's tables; the line being compiled; LOAD's and SAVE's buffer | $9D00-$A000 |
-| the compiler and its tables | $A000-$BFF0 |
-| bank 1, $4500-$9D00 | editor and source, while a program is compiled and runs |
+| the compiler (full: under 20 bytes free) | $A000-$BFF0 |
+| bank 1, $4600-$9D00 | editor and source, while a program is compiled and runs |
 
 - **The ROM is out** (MMU $0E) but in the calls: BASIC 7's ROM covers $4000-$BFFF, where the program is. `gates.inc` has a way in for each routine: the ROM in, the call, the RAM back. It must be below $4000, and so is all the runtime.
 - **Numbers are fetched and stored by our own code**: the ROM's `CONUPK` reads its operand from bank 1, and its `LINPRT` makes a string there first.
 - **CHRGET's first part is not in the zero page** as on the C64: BASIC 7's `FIN` writes $79, in the middle of it. Only `CHRGOT` is there ($7A).
 - **`RUN` keeps the text in bank 1**, always: what an REU does on the C64. So every program has the room, without one. `RUN "NAME"` too.
+- **BASIC 7's words** are read from the ROM's three tables, in its tokenizer's order: those behind $FE, behind $CE, then the others (`DOPEN` before `DO`).
+- **`DO`, `ELSE`, `BEGIN` are jumps to numbered labels**, up to 255: the first pass meets them in the same order as the second and notes their places. What is open is a stack of 24. `DO` notes how many `FOR`s are open in a variable of its own; behind `LOOP` it is put back, if there was a `FOR` inside: so `EXIT` drops those.
 - **Not there yet**: `::` (refused, with its line).
 - **80 columns**: `PLOT` and `PRINT @` go to the VDC, X to 79. A program that POKEs the screen at 1024 shows nothing there: start it on 40.

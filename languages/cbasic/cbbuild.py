@@ -294,9 +294,12 @@ btpag:  .byte %d,%d,%d
     mkmain = MKMAIN
     names = ('rout', 'rfind', 'reuout', 'reupg', 'reubk')
     if c128:                            # the core's calls are at RUNB; its runtime behind rt.asm
-        names = ('rout', 'rfetch', 'kwcopy')
+        names = ('rout', 'rfetch', 'kwrd')
         head += 'TEXT_TOP = $1210\nJRUN_A_PROGRAM = $AF99\n'        # (c128/sys.inc's)
-        head += re.search(r'^KWT\s+= \$\w+', open(os.path.join(D, 'c128.inc')).read(), re.M)[0].replace('KWT', 'RESLST') + '\n'
+        sys_ = open(os.path.join(D, '..', '..', 'c128', 'sys.inc')).read()
+        for n in ('B7_RESLST', 'B7_WORDS1', 'B7_WORDS2'):
+            head += re.search(r'^%s\s+= \$\w+' % n, sys_, re.M)[0] + '\n'
+        head += re.search(r'^WP\s+= \$\w+', open(os.path.join(D, 'c128.inc')).read(), re.M)[0].replace('WP', 'KWP') + '\n'
         comp, mkmain = (re.sub(r'\$C0([0-2][0-9A-F])\b', lambda m: '$%04X' % (RUNB + int(m[1], 16)), x) for x in (comp, mkmain))
         comp += open(os.path.join(D, 'names.asm')).read().replace('        JMP nmall  ', '; ')
         x = ''.join('        .byte ' + ','.join('$%02X' % y for y in (c + b)[i:i + 16]) + '\n' for i in range(0, len(c + b), 16))
@@ -324,7 +327,12 @@ boot:   JSR sys_init
 bt1:    LDA (PTR),Y
         STA (ARG),Y
         INY
+        BEQ bt2
+        CPY #$F0                ; (the last page: not into SHKEEP)
         BNE bt1
+        CPX #1
+        BNE bt1
+bt2:
         INC PTR+1
         INC ARG+1
         DEX
@@ -335,21 +343,25 @@ warm:   JSR sys_init            ; (RUN again: the BASIC ROM is in until then)
 '''
 
 
+HELP7 = '"OF BASIC 7: DO LOOP EXIT, ELSE, BEGIN",13,"BEND, GETKEY, HEX$ DEC INSTR XOR, SLEEP",13,0'
+
+
 def build128():
     """CBASIC128 (docs/CBASIC.md, The C128): BASIC V2's language on a C128"""
     fbuild.setup(True)
     a, c, b, d, e = core(True)
     size = len(c)
+    assert len(a) <= 0x1FF0
     a, c = a + bytes(-len(a) % 256), c + bytes(-len(c) % 256)
-    ours = ':: COMMAND: LEFT TO BASIC ITSELF",13,0'      # HELP's last line: not here yet
+    ours = ':: COMMAND: LEFT TO BASIC ITSELF",13,0'      # HELP's last line: not here yet; BASIC 7's words instead
     assert source(a, c, b, d, e, 0).count('"' + ours) == 1
     asm = lambda pad: Assembler(fbuild.BASE, defines={'C128'}, names=c128names()).assemble(
-        source(a, c, b, d, e, pad).replace('"' + ours, '0'))
+        source(a, c, b, d, e, pad).replace('"' + ours, HELP7))
     pad = RUNB - asm(0)[1]['rt_low']
     assert pad >= 0, 'rt.asm runs %d bytes into RUNB' % -pad
     code, syms = asm(pad)
     assert syms['rt_core'] == RUNB and syms['rt_end'] & 255 == 0 and syms['boot'] < 0x4000
-    assert syms['payload'] + len(a) <= 0xA000 and 0xA000 + len(a) <= 0xBFF0
+    assert syms['payload'] + len(a) <= 0xA000
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a
     open(os.path.join(D, 'cbasic128.prg'), 'wb').write(prg)
     open(os.path.join(D, 'build128.lbl'), 'w').write(''.join(

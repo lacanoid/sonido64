@@ -24,6 +24,8 @@ file c128.sym c128.sym
 folder help
 each help_%.pet %.md,s help cli128 cli commands imon vi128
 each languages/disk/%.md %.md,s fortran cobol apl xbase snobol masm cbasic
+folder cbasic128
+each c7_%.prg %.bas languages/cbasic/examples128/*.bas
 include lang1.group
 include lang2.group
 folder benchmarks

@@ -805,6 +805,10 @@ $(BUILD)/bench_%.prg: languages/benchmarks/%.bas | $(BUILD)
 $(BUILD)/cbas_%.prg: languages/cbasic/examples/%.bas | $(BUILD)
 	@! grep -n '[A-Z]' $< || { echo "$<: capitals: write it in small letters"; false; }
 	$(PETCAT) -w2 -o $@ -- $<
+# CBASIC128's own, in BASIC 7
+$(BUILD)/c7_%.prg: languages/cbasic/examples128/%.bas | $(BUILD)
+	@! grep -n '[A-Z]' $< || { echo "$<: capitals: write it in small letters"; false; }
+	$(PETCAT) -w70 -o $@ -- $<
 languages: $(LANG_D81)
 # make u64 uploads them too
 U64_DISKS += $(LANG_D81)

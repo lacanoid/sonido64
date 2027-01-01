@@ -68,7 +68,7 @@ Designed, partly built or ideas:
 | **SNOBOL** | steps 1 to 4 built, SNOBOL128 too ([SNOBOL.md](SNOBOL.md)) | |
 | **MASM64**, an assembler and monitor: Turbo Assembler's flavour with ca65's simple forms | steps 1 and 2 built, 0.01 ([ASSEMBLER.md](ASSEMBLER.md)) | step 3: the source in the REU |
 | **FORTRAN: `REAL`, `COMPLEX`, the math functions** (the user: "so that it is not so feeble anymore") | built: `REAL`, `COMPLEX` and the functions, on the C64 ([FORTRAN.md](FORTRAN.md)) | `FORMAT` built (0.27); left: an FFT with COMPLEX, FORTRAN128's `REAL` |
-| **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one, CLI's `/M`, `RUN "NAME"` and `::` built; `CBASIC128` for V2's language; next: BASIC 7's words |
+| **CBASIC**, Compiled BASIC | 0.03: `MAKE`, files, BASIC's own programs read, programs of 18 KB, `REM ** KF`, `DL` ([CBASIC.md](CBASIC.md#steps)) | `LOAD` of the next one, CLI's `/M`, `RUN "NAME"` and `::` built; `CBASIC128` for V2's language and BASIC 7's control; next: BASIC 7's graphics, sprites, sound |
 | **The languages and the REU** | optional, never required (a plain C64 stays): with one, more room, as CBASIC's `RUN` | FORTRAN and COBOL the same way; big arrays there |
 | **Assigns: one that names another; one name, several places** (the user's ideas) | built ([FILEAPI.md](FILEAPI.md#as-built-086-the-table)) | several places in `f_open` too |
 | **APL and COBOL faster** | built: COBOL 0.26, APL 0.24 ([Benchmarks](LANGUAGES.md#benchmarks)) | |

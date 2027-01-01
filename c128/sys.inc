@@ -147,6 +147,8 @@ SPR7_IMAGE = $0FC0              ; (128) sprite 7's shape in BASIC 7's sprite
 ; what takes a number in memory reads bank 1 (FADD, FMULT ...) or the ROM's
 ; own side (MOVFM, FCOMP), so the ..T entries are called, ARG filled before
 B7_RESLST = $4417               ; the words, as V2's RESLST; V2's first
+B7_WORDS2 = $4609               ;  those of two bytes: $FE,
+B7_WORDS1 = $46C9               ;  $CE
 B7_ERRTXT = $484B               ; the error texts, 1 on, each ending with bit 7
 B7_GIVAYF = $793C
 B7_RND    = $8434

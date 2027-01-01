@@ -27,7 +27,12 @@ EXPECT = {      # (what they print; a part of it)
     'eint6': '?ILLEGAL QUANTITY ERROR IN 20',
     'eint7': '?NEXT WITHOUT FOR ERROR IN 20',
 }
-NOTYET = {'int1', 'int2', 'int3', 'eint1', 'eint4', 'eint5', 'eint6', 'eint7'} if M128 else set()     # (:: lines)
+B7 = {'b7do', 'b7fn', 'b7mix', 'b7sys', 'e7dec'}       # BASIC 7's words: tests/NAME.txt is what BASIC 7 printed (VICE)
+E7 = {'e7loop': '?LOOP WITHOUT DO ERROR IN 20', 'e7exit': '?LOOP WITHOUT DO ERROR IN 20', 'e7do': '?LOOP NOT FOUND ERROR IN 20',
+      'e7bend': '?BEND NOT FOUND ERROR IN 20', 'e7cant': '?CBASIC CANNOT DO THIS IN 20'}   # (ours, when compiling)
+EXPECT.update(E7)
+NOTYET = {'int1', 'int2', 'int3', 'eint1', 'eint4', 'eint5', 'eint6', 'eint7'} if M128 else B7 | set(E7)     # (:: lines)
+VICE7 = {'b7sys'}       # (SLEEP: the clock)
 VEC = {0x300: 0xE38B, 0x302: 0xA483, 0x304: 0xA57C, 0x306: 0xA71A, 0x308: 0xA7E4, 0x30A: 0xAE86}
 fails = 0
 
@@ -146,10 +151,10 @@ def compiled1(path, make):
 
 
 if __name__ == '__main__':
-    names = sys.argv[1:] or sorted(n for n in (os.path.basename(f)[:-4] for f in glob.glob(os.path.join(D, 'tests', '*.bas'))) if n not in SLOW | KEYS - ({'ti'} if M128 else set()) | NOTYET)
+    names = sys.argv[1:] or sorted(n for n in (os.path.basename(f)[:-4] for f in glob.glob(os.path.join(D, 'tests', '*.bas'))) if n not in SLOW | KEYS - ({'ti'} if M128 else set()) | NOTYET | VICE7)
     for n in names:
         p = os.path.join(D, 'tests', n + '.bas')
-        want = None if n in OURS else basic(p)[0]
+        want = open(p[:-4] + '.txt').read().strip() if n in B7 else None if n in OURS or n in E7 else basic(p)[0]
         if M128 and n == 'arr':
             want = want.replace('3\n 0\n', '3\n 65303\n')       # (PEEK of the IRQ's vector: its own)
         for how in (0, 1):
@@ -157,6 +162,8 @@ if __name__ == '__main__':
                 t, size = compiled(p, how)
             except RuntimeError as e:
                 t, size = str(e), 0
+            if n in B7:
+                t = '\n'.join(' '.join(l.split()) for l in t.split('\n') if l.strip())
             ok = EXPECT[n] in t if n in EXPECT else t == want if want is not None else True
             check('%s, %s%s' % (n, 'MAKE' if how else 'RUN', ' (%d bytes)' % size if size else ''), ok, '\n--- %s\n--- %s' % (t, want or EXPECT.get(n)))
             if want is None and n not in EXPECT: print(t)

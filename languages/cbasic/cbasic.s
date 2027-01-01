@@ -135,6 +135,10 @@ USRPOK  = USR7
         .pushseg
         .segment "RSEG2"
         .include "rt2.inc"
+.ifdef C128
+        .segment "RSEG2"
+        .include "rt7.inc"
+.endif
         .popseg
         .pushseg
         .segment "OVER"
@@ -160,12 +164,20 @@ BASTOP  = $9000                 ; (rt2.inc above it)
 TOKB    = $9D00                 ; the line compiled (256 bytes; the tables here
                                 ; are the running program's)
 LINEB   = $9E00                 ; the source's line from the REU (256 bytes)
+.ifdef C128
+NKW     = 37+9+126               ; (v7.inc; its tables are low)
+.else
 KW1     = $9F00                 ; BASIC's words: their first letters,
 KWL     = KW1+NKW               ;  where they are (kwinit)
 KWH     = KWL+NKW
 NKW     = T_GO - $80 + 1
+.endif
 ; what one pass alone uses (keep.inc comes over it between the two)
+.ifdef C128
+NAM     = $9F00
+.else
 NAM     = KWH+NKW
+.endif
 UV      = NAM+2
 UVF     = UV+2
 AC      = UVF+1
@@ -262,6 +274,11 @@ restore:
         sta hooked
         sta running
         sta making
+.ifdef C128
+        bit MODE80              ; (FAST: nothing to be seen on 40 columns)
+        bmi romoff
+        jsr rt_slow
+.endif
 romoff:
 .ifndef C128
         lda R6510
@@ -466,6 +483,7 @@ c_cant: jsr romon
 ; the line LNK tokenized into TOKB, as the ROM's CRUNCH does it (which works
 ; in BUF only, 88 characters; a listed line may be longer); TXTPTR for
 ; CHRGET. The keywords are the ROM's (RESLST)
+.ifndef C128                    ; (C128: v7.inc)
 rom_cru:
         BASIN
         ldy #3
@@ -575,9 +593,6 @@ incwp:  inc WP
 @1:     rts
 ; the words' first letters and places, for it
 kwinit: BASIN
-.ifdef C128
-        jsr kwcopy
-.endif
         lda #<RESLST
         sta WP
         lda #>RESLST
@@ -606,6 +621,8 @@ si:     .byte 0
 sj:     .byte 0
 di:     .byte 0
 tokn:   .byte 0
+
+.endif
 
 rom_lin: BASIN
         jsr LINPRT
@@ -920,6 +937,9 @@ pass:   tsx                     ; (moreerr's)
         stx passp
         lda #0
         sta nerr
+.ifdef C128
+        jsr v7init
+.endif
         lda code
         sta PC
         lda code+1
@@ -985,6 +1005,9 @@ line:   lda SRP
         tay
         lda (LNK),y
         bne @l
+.ifdef C128
+        jsr v7end
+.endif
         lda #$FF                ; the end: a last entry, and END
         sta CURLIN
         sta CURLIN+1
@@ -1044,7 +1067,11 @@ colon:  ldy #1                  ; :: the rest of the line is BASIC's own
         pla
         sta LINEB
 .endif
-endln:  ldy #0
+endln:
+.ifdef C128
+        jsr v7line
+.endif
+        ldy #0
         lda (LNK),y
         clc
         adc SRP
@@ -1168,12 +1195,24 @@ dispatch:
         pha
         rts
 .define STMS s_end-1, s_for-1, s_next-1, s_dim-1, s_letw-1, s_goto-1, s_if-1, s_gosub-1, s_ret-1, s_rem-1, s_stop-1, s_poke-1, s_print-1, s_go-1, s_input-1, s_read-1, s_rest1-1, s_on-1, s_clr-1, s_sys-1, s_get-1, s_data-1, s_def-1, s_run-1, s_open-1, s_close-1, s_cmd-1, s_printn-1, s_inputn-1, s_wait-1, s_load-1
+.ifdef C128
+.define STM7 s_else-1, s_do-1, s_loop-1, s_exit-1, s_scnclr-1, s_x2-1
+.endif
 stmtok: .byte T_END, T_FOR, T_NEXT, T_DIM, T_LET, T_GOTO, T_IF, T_GOSUB, T_RETURN, T_REM, T_STOP, T_POKE, T_PRINT, T_GO
         .byte T_INPUT, T_READ, T_RESTORE, T_ON, T_CLR, T_SYS, T_GET, T_DATA, T_DEF, T_RUN
         .byte T_OPEN, T_CLOSE, T_CMD, T_PRINTN, T_INPUTN, T_WAIT, T_LOAD
+.ifdef C128
+        .byte T_ELSE, T_DO, T_LOOP, T_EXIT, T_SCNCLR, T_X2
+.endif
 NSTM    = * - stmtok
 stmlo:  .lobytes STMS
+.ifdef C128
+        .lobytes STM7
+.endif
 stmhi:  .hibytes STMS
+.ifdef C128
+        .hibytes STM7
+.endif
 
 ; ---- what is written --------------------------------------------------
 emit:   ldy PASS
@@ -1620,6 +1659,10 @@ number: jsr CHRGOT
         bpl @d
 @a:     cmp #T_DEF              ; BASIC made a word of it
         beq @def
+.ifdef C128
+        cmp #T_DEC
+        beq @dec
+.endif
         cmp #'A'
         bcc @end
         cmp #'G'
@@ -1627,6 +1670,14 @@ number: jsr CHRGOT
         sbc #'A'-10-1
 @d:     jsr hexdig
         jmp @h
+.ifdef C128
+@dec:   lda #13
+        jsr hexdig
+        lda #14
+        jsr hexdig
+        lda #12
+        bne @d
+.endif
 @def:   lda #13
         jsr hexdig
         lda #14
@@ -2382,6 +2433,14 @@ fncall: jsr fnname
 ; a function
 func:   cmp #T_FN
         beq fncall
+.ifdef C128
+        cmp #T_PI
+        bcs @f7
+        cmp #T_GO+1
+        bcc @f7
+        jmp func7
+@f7:
+.endif
         cmp #T_SGN
         bcs *+5
         jmp synt4
@@ -2681,6 +2740,7 @@ toline: jsr emit
         lda WP+1
         jmp emit
 
+.ifndef C128                    ; (C128: v7.inc)
 s_if:   jsr CHRGET
         jsr exprf
         lda PC                  ; a comparison leaves the flag
@@ -2718,6 +2778,7 @@ s_if:   jsr CHRGET
         jsr CHRGET
         bcs ifstm
         jsr togo                ; what is behind THEN 100 is never reached
+.endif
 s_rest: ldy #0
 @s:     lda (TXTPTR),y
         beq @x
@@ -2734,6 +2795,9 @@ ifstm:   cmp #0
 @e:     rts
 
 s_for:  jsr CHRGET
+.ifdef C128
+        inc forc
+.endif
         jsr lval
         lda LVX
         cmp #3
@@ -3064,6 +3128,14 @@ s_get:  lda #0
 s_read: lda #1
         sta VOP
         jsr CHRGET
+.ifdef C128
+        ldx #0                  ; GETKEY
+        cmp #T_KEY
+        bne @nk
+        jsr CHRGET
+        ldx #1
+@nk:    stx gkey
+.endif
         cmp #'#'
         bne varlst
         jsr CHRGET              ; GET#
@@ -3077,6 +3149,14 @@ filein: jsr exprf
         rts
 varlst:
 @l:     jsr lval
+.ifdef C128
+        lda VOP
+        bne @ng
+        lda gkey
+        beq @ng
+        JSRTO rt_key
+@ng:
+.endif
         lda LVT
         lsr a                   ; (C: a string)
         lda VOP
@@ -3216,10 +3296,12 @@ adconst:                        ; behind addr: a constant's address to AD
         jsr eay
         JSRTO rt_adk
 @x:     rts
+.ifndef C128                    ; (C128: v7.inc)
 s_rest1:
         jsr CHRGET
         JSRTO rt_rset
         rts
+.endif
 s_clr:  jsr CHRGET
         JSRTO rt_clr
         rts
@@ -3236,7 +3318,11 @@ s_sys:  jsr CHRGET
         jsr CHRGOT
         cmp #','
         bne *+5
+.ifdef C128
+        jmp sysarg
+.else
         jmp c_cant
+.endif
         JSRTO rt_sys
         rts
 
@@ -3468,9 +3554,16 @@ kfnum:  jsr CHRGET              ; an address's page, X = nkf
 
 .ifndef C128
         .include "ilin.inc"
+.else
+        .include "v7.inc"
 .endif
 ; ---- its variables and tables (RAM under the ROM) ---------------------
+.ifdef C128
+        .assert * <= $BFF0, error, "the compiler runs into SHKEEP"
+        .segment "LOWB"               ; (the tables: low)
+.else
         .segment "CBSS"
+.endif
 nk:     .res 1
 delta:  .res 2
 na:     .res 1

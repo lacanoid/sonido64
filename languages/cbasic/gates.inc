@@ -185,16 +185,10 @@ rdp:    ldy #0
         sta MMU_CR
         pla
         rts
-kwcopy: ldx #0
-        sta MMU_LCRC
-@l:     lda B7_RESLST,x
-        sta KWT,x
-        inx
-        bne @l
-        beq @o
-@o:     lda #CR_RAM0
-        sta MMU_CR
-        rts
+; the ROM's byte at WP + Y (the words): A; N, Z
+kwrd:   sta MMU_LCRC
+        lda (WP),y
+        jmp romx
 CHRGET: inc TXTPTR
         bne *+4
         inc TXTPTR+1

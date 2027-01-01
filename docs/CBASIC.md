@@ -175,7 +175,7 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | 3, **done** (0.03) | **larger programs**: the REU, `MAKE` straight to disk, stubs; `REM ** KF`, `DL`; the lines done and the time shown | programs of 5, 12 and 18 KB with BASIC's results, by `RUN` and `MAKE`; the tests again in three ways (plain, stubs, REU) |
 | 3, **done** (0.03) | `LOAD` of the next program, `/M` from CLI | made programs that chain, run from CLI |
 | 3, **done** (0.03, 2026-12-28) | `RUN "NAME"`; `::` | 10 more test programs, compared with BASIC's ROM where BASIC can run them; `RUN "NAME"` and back from CLI, with and without an REU |
-| 4, step A **done** (0.04) | `CBASIC128`; BASIC 7's own words next | [below](#cbasic-for-basic-7-the-c128) |
+| 4, steps A, B **done** (0.04) | `CBASIC128`; BASIC 7's control and small words; its graphics, sprites and sound next | [below](#cbasic-for-basic-7-the-c128) |
 
 ## CBASIC for BASIC 7, the C128
 
@@ -193,6 +193,18 @@ Jiffies, VICE 3.10, PAL, 40 columns, 1 MHz, the same program (`speed.bas`) in BA
 | THIRDS | 535 | 321 | 1.7 |
 | SQUARES | 482 | 268 | 1.8 |
 
+**Step B is built** (0.04, 2027-01-01): BASIC 7's words are read, loaded and listed; `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND`, `GETKEY SLEEP SCNCLR FAST SLOW`, `BANK 0` and `15`, `RESTORE n`, `SYS` with registers, `HEX$ DEC INSTR XOR` compiled. Five test programs print what BASIC 7 itself prints, by `RUN` and `MAKE`. Measured the same way:
+
+| | BASIC 7 | CBASIC128 | times as fast |
+| --- | ---: | ---: | ---: |
+| DO ... LOOP UNTIL, 3000 times | 1888 | 71 | 27 |
+| DO WHILE, IF ... ELSE, 3000 | 3615 | 121 | 30 |
+| IF ... BEGIN ... BEND: ELSE BEGIN ... BEND, 1000 | 851 | 33 | 26 |
+| HEX$, 500 | 179 | 42 | 4.3 |
+| INSTR, 500 | 300 | 77 | 3.9 |
+
+Not as BASIC 7: `LOOP` without `DO` and the like are found when compiling, and a `DO` must have a `LOOP`. Left for later: `ERR$`, `TRAP` with `ER` and `EL`, `MID$(A$,2)="X"`.
+
 ### What BASIC 7's own programs need
 
 The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words more than V2.
@@ -201,27 +213,27 @@ The user: "then asses what you need to run v7 stuff." BASIC 7 has some 90 words 
 
 | | Words | What it takes |
 | --- | --- | --- |
-| **1. Reading them** | all | The words' two other tables and their two-byte tokens ($CE, $FE): in the tokenizer, `LIST`, `LOAD`. Now they show as `[` and are refused. About 300 bytes, some under the I/O or in bank 1 |
-| **2. Control** | `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND` | The compiler proper: jumps known when compiling, `DO` on `FOR`'s stack. **Here is the speed.** |
-| **3. Small ones** | `HEX$ DEC INSTR XOR ERR$`, `GETKEY SLEEP SCNCLR FAST SLOW BANK`, `TRAP`'s `ER` and `EL` | our own code, 10 to 60 bytes each |
+| **1. Reading them**, built | all | the words' two other tables and their two-byte tokens ($CE, $FE): in the tokenizer, `LIST`, `LOAD` |
+| **2. Control**, built | `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND` | The compiler proper: jumps known when compiling, `DO` on `FOR`'s stack. **Here is the speed.** |
+| **3. Small ones**, most built | `HEX$ DEC INSTR XOR ERR$`, `GETKEY SLEEP SCNCLR FAST SLOW BANK`, `TRAP`'s `ER` and `EL` | our own code, 10 to 60 bytes each |
 | **4. The ROM's** | graphics, sprites, sound, `WINDOW`, `PRINT USING`, the disk commands; `RGR RDOT JOY POT PEN BUMP RSPRITE` ... | one mechanism for all: our code works out the values and puts them into a few BASIC variables in bank 1; the line in the program names those: `DRAW 1,A TO B,C`. No number is turned into text and back |
 | **5. Later or not** | `TRAP RESUME COLLISION` (an error's place in compiled code); never `AUTO DELETE RENUMBER KEY HELP TRON MONITOR SPRDEF` | said at the line |
 
 **Two things stand in the way**, both about memory:
 
 - **The bitmap is $1C00-$3FFF**, where the runtime is now ($2900-$4500). A program with `GRAPHIC` needs the runtime elsewhere: under the ROM at the top of the 48 KB, with only the ways into the ROM (and what they need) at $1300-$1BFF, which stays free of both. The runtime already calls the ROM only through these. It costs such a program about 7 KB; the others stay as they are. `GRAPHIC` must also be told that the bitmap is there already ($76), or it moves what it takes for BASIC's program, 9 KB up, over ours.
-- **The compiler is $A000-$BFF0** and has 1,500 bytes left: enough for 1 to 3, tight with 4. If short, it goes to bank 1 while the editor has the computer, as the source does while a program runs.
+- **The compiler is $A000-$BFF0** and full since step B (under 20 bytes left; its tables are at $0C00 and $1300 already). For 4 a part of it must go to bank 1 while the editor has the computer, as the source does while a program runs.
 
 **The ROM's own memory at $1100-$12FF** stays BASIC's: the runtime keeps out of it already. Our zero page is saved round each such line, as `::` does. BASIC's interrupt (sprites that move, `PLAY`, `SOUND`) goes on while our code runs; when a program ends, sprites and sound must be stopped.
 
 | Step | What | Shown by |
 | --- | --- | --- |
 | A, **done** | V2's language on the C128 | the test programs, compared with BASIC |
-| B | 1, 2 and 3 | new test programs, compared with BASIC 7; its speed in `DO` and `ELSE` |
+| B, **done** | 1, 2 and 3 | new test programs, compared with BASIC 7; its speed in `DO` and `ELSE` |
 | C | 4 without the bitmap: sprites, sound, windows, disk, `PRINT USING`; `::` with it, the same mechanism | programs that move sprites and play, seen in VICE |
 | D | the bitmap: the runtime at the top | a program that draws |
 
-**Proposed order: B, C, D.** B alone runs most programs people type in from books of the time that have no graphics.
+**Proposed order: C, D.** B runs most programs people type in from books of the time that have no graphics.
 
 ## To decide
 

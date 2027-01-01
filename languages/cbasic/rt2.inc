@@ -1744,6 +1744,7 @@ rt_sys: lda AD                  ; the address in AD
         sta AP
         lda AD+1
         sta AP+1
+rt_sys1:
         lda SPREG
         pha
         lda SAREG
