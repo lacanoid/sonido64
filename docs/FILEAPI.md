@@ -97,7 +97,7 @@ The user's ideas (2026-12-27): entries of variable length, an assign that names 
 
 ## Next
 
-**Decided: fast access in the core** (the user, 2027-01-01: "we'll need to implement fast i/o (u64 stuff used in installer) in the core"). So `f_open`, `f_read`, `f_write` go to the Ultimate's storage themselves when the drive is its own, for every program, and over the bus otherwise; `cmds/instult.inc` has the parts (the file's place, 512 bytes a command, all at 1 MHz, reading back). To settle first: where the code goes (RXLIB is full; a library of its own in the REU, as SULIB), and `LOAD`, which most programs and Bench use and which is not in this API.
+**Decided: fast access in the core** (the user, 2027-01-01: "we'll need to implement fast i/o (u64 stuff used in installer) in the core"). The proposal, with `LOAD` and `SAVE` first and where the code goes: [FASTDISK.md](FASTDISK.md).
 
 The Ultimate's own file access (`common/uci.inc`: its SD card and USB, 512 bytes a transfer; or `LOAD_REU`, a file straight into the REU), if ULTSPEED's figures are worth its memory; then the REU RAM disk ([XDOS.md](XDOS.md#planned)), then the cartridge as a drive ([CARTRIDGE.md](CARTRIDGE.md)).
 

@@ -26,8 +26,15 @@ TESTS = ['DIR FULL', 'DIR NONE', 'DIR ONE', 'OPEN FIRST', 'OPEN LAST',
          'OPEN FOLDER', 'OPEN IMAGE', 'FIND DIR', 'FIND OPEN', 'PATCH', 'REWRITE',
          'REU FETCH', 'REU STASH', 'CPU COPY',
          'ULT WRITE', 'ULT OPEN', 'ULT READ', 'ULT READ TURBO', 'ULT TO REU',
+         'DIRECT LOAD', 'DIRECT LOAD*50', 'LOAD*50 TURBO', 'DIRECT SAVE', 'SAVE OVER IT',
+         'DIRECT FOLDER', 'DIRECT IMAGE', 'DIRECT P*', 'DIRECT $', 'DIRECT NO FILE',
+         'DIRECT TO D800', 'DIRECT TO F100', 'DIRECT READ', 'READ ON FROM', 'DIRECT WRITE',
          'NET CONNECT', 'NET THERE+BACK', 'NET 1 KB', 'NET READ 256',
          'NET READ 512', 'NET READ 880', 'NET READ TURBO', 'NET SEND']
+
+# those with figures: the table's columns (known_of leaves out the others)
+GAP = TESTS.index('LOAD FOLDER'), TESTS.index('REU FETCH'), TESTS.index('ULT WRITE')
+KNOWN = TESTS[:GAP[0]] + TESTS[GAP[1]:GAP[2]]
 
 # the drive's kind as ISHOWSPEED tells it (K_... in ishowspeed.s)
 KIND = {'1541': 1, '1571': 2, '1581': 3, 'sd2iec': 4, 'udos': 5}
@@ -88,15 +95,23 @@ def main(path):
                 pool.append(txt.encode() + b'\0')
     size = sum(len(p) for p in pool)
     assert size <= 256, f'sk_pool is {size} bytes: more than a byte can reach'
+    # the rows with more than the chart's five first (SK_F of them), whole;
+    # the others the five alone (SK_5 the first: they stand together)
+    five = TESTS.index('SAVE')
+    FIVE = TESTS[five:five + 5]
+    assert sorted(FIVE) == sorted(CHART)
+    full = [k for k in rows if set(rows[k]) - set(FIVE)]
+    keys = full + [k for k in rows if k not in full]
     w = ['; made by tools/speedknown.py from tools/speedchart.py and its MORE:',
          '; what is known already, by setup (do not edit)',
-         f'SK_NTESTS = {len(TESTS)}', f'SK_N = {len(rows)}']
-    keys = list(rows)
+         f'SK_NTESTS = {len(TESTS)}', 'SK_A = %d\nSK_B = %d\nSK_C = %d' % GAP,
+         f'SK_F = {len(full)}', f'SK_5 = {five}', f'SK_N = {len(rows)}']
     w.append('sk_key: .byte ' + ', '.join(f'${k:02X}' for k in keys))
     w.append('sk_lo:  .byte ' + ', '.join(f'<sk_{i}' for i in range(len(keys))))
     w.append('sk_hi:  .byte ' + ', '.join(f'>sk_{i}' for i in range(len(keys))))
     for i, k in enumerate(keys):
-        w.append(f'sk_{i}:   .byte ' + ', '.join(str(at.get(rows[k].get(t), 0)) for t in TESTS)
+        assert all(t in KNOWN for t in rows[k]), rows[k]
+        w.append(f'sk_{i}:   .byte ' + ', '.join(str(at.get(rows[k].get(t), 0)) for t in (KNOWN if k in full else FIVE))
                  + f'   ; ${k:02X}')
     w.append('sk_pool:')
     for p in pool:

@@ -143,6 +143,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Commands and tools**
 
+- ISHOWSPEED 0.21: the Ultimate's drive past the serial bus
 - CEDIT 0.03: C= + HOME goes back to what you were typing
 - txed64 0.46: short names
 - The README on the disk

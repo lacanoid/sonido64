@@ -71,6 +71,28 @@ FIG = re.compile(r'^(?P<name>.+?)\s{2,}(?:(?P<bytes>\d+) B\s+)?(?P<sec>[\d.]+) S
                  r'(?:(?P<rate>\d+) B/S\s+)?(?P<cyc>\d+) CYC\s*(?P<note>.*)$')
 WORD = re.compile(r'^(?P<name>.+?)\s{2,}(?P<word>ERROR \d+(?:  .*)?|SKIPPED|STOPPED|NO REU|NO FILE|N/A)\s*$')
 
+def detail(name, h):
+    """ISHOWSPEED 0.21's twelve bytes after a test of the Ultimate's drive
+    (cmds/ishowspeed_d.inc), in words"""
+    b = [int(x, 16) for x in h.split()]
+    w = lambda i: b[i] | b[i + 1] << 8
+    out = []
+    if b[0]:
+        out.append('no status' if b[0] == 255 else f'status {b[0]}')
+    if b[1]:
+        out.append(f'then {b[1]}')
+    if w(2):
+        out.append(f'to ${w(2):04X}')
+    out.append(f'{b[4]} jiffies')
+    if b[5]:
+        out.append({1: 'into the RAM', 2: 'into the I/O', 3: 'into both'}.get(b[5], '?') if ' TO ' in name and 'REU' not in name
+                   else f'{b[5]} packets' if name.startswith('READ ON') or name == 'DIRECT READ' else f'{b[5]} of 50 wrong')
+    if w(10):
+        out.append(f'{w(10)} bytes wrong, the first at {w(6)}: ${b[8]:02X}, not ${b[9]:02X}')
+    elif w(6):
+        out.append(f'the bus: to ${w(6):04X}')
+    return ', '.join(out)
+
 def runs(text):
     """the runs: dicts with build, machine, jiffy, drive, results [(test,
     cell)]"""
@@ -88,6 +110,9 @@ def runs(text):
             run['jiffy'] = 'JIFFYDOS YES' in line
         elif line.startswith('DRIVE '):
             run['drive'] = ' '.join(line[6:].split())
+        elif line.startswith('= ') and run['results']:
+            n, c = run['results'][-1]
+            run['results'][-1] = n, c + '; ' + detail(n, line[2:])
         elif line == 'END':
             run = None
         else:

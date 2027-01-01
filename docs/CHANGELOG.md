@@ -26,6 +26,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Commands and tools
 
+- **ISHOWSPEED 0.21: the Ultimate's drive past the serial bus** (key D), the first step to fast loading for every program ([docs/FASTDISK.md](FASTDISK.md)): 15 tests of its own LOAD, SAVE, read and write commands, every byte checked. One button, **TEST**, does all of it and sends the results (the user) ([docs/ISHOWSPEED.md](ISHOWSPEED.md#d-the-ultimates-drive-past-the-bus)). To run on the U64.
 - **CEDIT 0.03: C= + HOME goes back to what you were typing** (the user): the cursor returns to where this input began, after a HOME by mistake or a walk about the screen, also when the screen has scrolled ([docs/CEDIT.md](CEDIT.md)). It cleared the screen before.
 - **txed64 0.46: short names** in the name asked for and on the command line: `TXED64 DOC:NOTES`, save as `DOC:PLAN`; also a name with a path, `//TEXTS/:PLAN`, over an old file.
 - **The README on the disk** describes run64 as it is now; it still spoke of Minibench's first disk.

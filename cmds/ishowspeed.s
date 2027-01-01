@@ -30,6 +30,8 @@
 ; test alone, A runs the checked ones; 8 9 0 1 the drive (8 9 10 11);
 ; I run64's folder against its disk image, U the Ultimate's file access, N
 ; its network (0.20, ishowspeed_x.inc: ULTSPEED and NETSPEED were these);
+; T, TEST: all we want to know of the Ultimate's drive, then sent (k_test);
+; D the Ultimate's drive past the serial bus (0.21, ishowspeed_d.inc);
 ; P the drive's next partition (0.17: its RAMDISK; ishowspeed_pt.inc);
 ; S saves the results; Q, RUN/STOP, C= + Q or the close box quit (asking
 ; when the results are not saved). RUN/STOP stops a run.
@@ -37,6 +39,7 @@
 
         .include "sys.inc"
         .import __BSS_RUN__, __BSS_SIZE__
+        .import __DCODE_LOAD__, __DCODE_RUN__, __DCODE_SIZE__
         .include "proginfo.inc"
 THEME_MODES = 3                 ; light and dark (theme.inc)
         .include "theme.inc"
@@ -45,7 +48,7 @@ GLYPHS_FONT = 0                 ; chars14_mac (docs/FONT.md), the gui64 look
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 QUIT_HOOK = 1                   ; CIA 2's timers and MSGFLG given back
 
-.define IS_VERSION "0.20"
+.define IS_VERSION "0.21"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -138,15 +141,30 @@ T_UOP    = 29
 T_URD    = 30
 T_URT    = 31
 T_URE    = 32
-T_NCON   = 33
-T_NECHO  = 34
-T_NSCR   = 35
-T_N256   = 36
-T_N512   = 37
-T_N880   = 38
-T_NTUR   = 39
-T_NSEND  = 40
-NTESTS   = 41
+T_DLD    = 33                   ; the drive past the bus (ishowspeed_d.inc)
+T_DLD50  = 34
+T_DLDT   = 35
+T_DSAV   = 36
+T_DOVER  = 37
+T_DFOLD  = 38
+T_DIMG   = 39
+T_DPAT   = 40
+T_DDIR   = 41
+T_DMISS  = 42
+T_DAT    = 43
+T_DATK   = 44
+T_DREAD  = 45
+T_DMID   = 46
+T_DWR    = 47
+T_NCON   = 48
+T_NECHO  = 49
+T_NSCR   = 50
+T_N256   = 51
+T_N512   = 52
+T_N880   = 53
+T_NTUR   = 54
+T_NSEND  = 55
+NTESTS   = 56
 VIS      = 16                   ; the tests shown at once (rows 5-20)
 SB_COL   = 39                   ; the scroll bar (rows 5-20)
 SB_TRACK = VIS-2
@@ -199,7 +217,8 @@ wp_:    .res 2                  ; (spare)
 
         .segment "CODE"
 
-start:  lda #<__BSS_RUN__       ; the variables 0
+start:  jsr d_init              ; (ishowspeed_d.inc to $C000)
+        lda #<__BSS_RUN__       ; the variables 0
         sta cp
         lda #>__BSS_RUN__
         sta cp+1
@@ -301,13 +320,13 @@ do_key: ldx #NKEYS-1
 
 keys:   .byte KEY_DOWN, KEY_UP, KEY_HOME, ' ', KEY_RETURN, 'R', 'A'
         .byte 'S', 'Q', KEY_STOP, KEY_CBM_Q, KEY_CLOSE
-        .byte '8', '9', '0', '1', 'E', 'P', 'I', 'U', 'N'
+        .byte '8', '9', '0', '1', 'E', 'P', 'I', 'U', 'N', 'D', 'T'
 NKEYS = * - keys
 key_acts:
         .word k_down-1, k_up-1, k_home-1, k_check-1, k_run-1, k_run-1
         .word k_all-1, k_save-1, k_quit-1, k_quit-1, k_quit-1, k_quit-1
         .word k_d8-1, k_d9-1, k_d10-1, k_d11-1, k_send-1, k_part-1
-        .word k_img-1, k_ult-1, k_net-1
+        .word k_img-1, k_ult-1, k_net-1, k_dir-1, k_test-1
 
 k_down: ldx cur
         inx
@@ -375,7 +394,7 @@ k_d9:   lda #9
 k_d10:  lda #10
         .byte $2C
 k_d11:  lda #11
-        cmp drive
+k_dsel: cmp drive               ; (k_test: drive A)
         bne :+
         rts
 :       sta nd
@@ -2685,6 +2704,7 @@ write_res:
         beq @n
         jsr test_line
         jsr ln_out
+        jsr d_line
 @n:     inc wr_i
         lda wr_i
         cmp #NTESTS
@@ -3625,11 +3645,11 @@ scr_rev:
 
 txt_title:   fcode "ISHOWSPEED  V", IS_VERSION, " "
              .byte 0
-bar:         .byte " {RRUN  {AALL  {SSAVE  ~ES{EEND  {QQUIT  ~88 ~99 ~010 ~111", 0
+bar:         .byte " {TTEST {RRUN {AALL {SSAVE ~ES{EEND {QQUIT ~88 ~99 ~010 ~111", 0
 drv_keys:    .byte "8901"
 txt_head:    fcode "TEST            TIME S  BYTES/S NOTE"
              .byte 0
-txt_help:    fcode "RETURN ONE  I IMAGE  U ULT  N NETWORK"
+txt_help:    fcode "RET ONE  I IMAGE  U ULT  D DRV  N NET"
              .byte 0
 txt_reading: fcode "ASKING THE DRIVES"
              .byte 0
@@ -3765,6 +3785,7 @@ tn_12:  .byte "SAVE @0: PRG", 0
 tn_13:  .byte "REU FETCH 64K", 0
 tn_14:  .byte "REU STASH 64K", 0
 tn_15:  .byte "CPU COPY 16K", 0
+        .segment "DCODE"            ; (no room here)
 tn_f1:  .byte "FIND DIR", 0
 tn_f2:  .byte "FIND OPEN M-R", 0
 tn_f3:  .byte "PATCH 8 BYTES", 0
@@ -3790,19 +3811,42 @@ tn_i1:  .byte "LOAD FOLDER", 0
 tn_i2:  .byte "LOAD IMAGE", 0
 tn_i3:  .byte "OPEN FOLDER", 0
 tn_i4:  .byte "OPEN IMAGE", 0
+tn_d0:  .byte "DIRECT LOAD", 0
+tn_d1:  .byte "DIRECT LOAD*50", 0
+tn_d2:  .byte "LOAD*50 TURBO", 0
+tn_d3:  .byte "DIRECT SAVE", 0
+tn_d4:  .byte "SAVE OVER IT", 0
+tn_d5:  .byte "DIRECT FOLDER", 0
+tn_d6:  .byte "DIRECT IMAGE", 0
+tn_d7:  .byte "DIRECT P*", 0
+tn_d8:  .byte "DIRECT $", 0
+tn_d9:  .byte "DIRECT NO FILE", 0
+tn_d10:  .byte "DIRECT TO D800", 0
+tn_d11:  .byte "DIRECT TO F100", 0
+tn_d12:  .byte "DIRECT READ", 0
+tn_d13:  .byte "READ ON FROM", 0
+tn_d14:  .byte "DIRECT WRITE", 0
+        .segment "RODATA"
 tn_lo:  .byte <tn_0, <tn_1, <tn_2, <tn_3, <tn_4, <tn_5, <tn_6, <tn_7
         .byte <tn_8, <tn_9, <tn_10, <tn_11, <tn_b1, <tn_b2, <tn_b3, <tn_b4
         .byte <tn_12, <tn_i1, <tn_i2, <tn_i3, <tn_i4, <tn_f1, <tn_f2, <tn_f3, <tn_f4, <tn_13, <tn_14, <tn_15
-        .byte <tn_x0, <tn_x1, <tn_x2, <tn_x3, <tn_x4, <tn_x5, <tn_x6, <tn_x7, <tn_x8, <tn_x9, <tn_x10, <tn_x11, <tn_x12
+        .byte <tn_x0, <tn_x1, <tn_x2, <tn_x3, <tn_x4
+        .byte <tn_d0, <tn_d1, <tn_d2, <tn_d3, <tn_d4, <tn_d5, <tn_d6, <tn_d7, <tn_d8, <tn_d9, <tn_d10, <tn_d11, <tn_d12, <tn_d13, <tn_d14
+        .byte <tn_x5, <tn_x6, <tn_x7, <tn_x8, <tn_x9, <tn_x10, <tn_x11, <tn_x12
 tn_hi:  .byte >tn_0, >tn_1, >tn_2, >tn_3, >tn_4, >tn_5, >tn_6, >tn_7
         .byte >tn_8, >tn_9, >tn_10, >tn_11, >tn_b1, >tn_b2, >tn_b3, >tn_b4
         .byte >tn_12, >tn_i1, >tn_i2, >tn_i3, >tn_i4, >tn_f1, >tn_f2, >tn_f3, >tn_f4, >tn_13, >tn_14, >tn_15
-        .byte >tn_x0, >tn_x1, >tn_x2, >tn_x3, >tn_x4, >tn_x5, >tn_x6, >tn_x7, >tn_x8, >tn_x9, >tn_x10, >tn_x11, >tn_x12
+        .byte >tn_x0, >tn_x1, >tn_x2, >tn_x3, >tn_x4
+        .byte >tn_d0, >tn_d1, >tn_d2, >tn_d3, >tn_d4, >tn_d5, >tn_d6, >tn_d7, >tn_d8, >tn_d9, >tn_d10, >tn_d11, >tn_d12, >tn_d13, >tn_d14
+        .byte >tn_x5, >tn_x6, >tn_x7, >tn_x8, >tn_x9, >tn_x10, >tn_x11, >tn_x12
 t_need: .byte 0, 0, 0, 0, 0
         .byte N_WRITE, N_PRG, N_PRG, N_WRITE, N_SEQ, N_WRITE, N_USR
         .byte N_SEQ, N_SEQ, N_SEQ, N_WRITE
         .byte N_PRG, 0, 0, 0, 0, N_SEQ, N_SEQ, N_SEQ, N_SEQ, 0, 0, 0
-        .res 13, 0
+        .res 5, 0
+        .byte N_PRG, N_PRG, N_PRG, N_WRITE, N_WRITE, 0, 0, N_PRG, N_PRG, 0
+        .byte N_WRITE, N_WRITE, N_PRG, N_PRG, N_WRITE
+        .res 8, 0
         .assert * - t_need = NTESTS, error, "t_need"
 t_acts: .word t_dfull-1, t_dnone-1, t_done-1, t_ofirst-1, t_olast-1
         .word t_save-1, t_load-1, t_rprg-1, t_wseq-1, t_rseq-1
@@ -3811,7 +3855,11 @@ t_acts: .word t_dfull-1, t_dnone-1, t_done-1, t_ofirst-1, t_olast-1
         .word t_lfold-1, t_limg-1, t_ofold-1, t_oimg-1
         .word t_fdir-1, t_fopen-1, t_patch-1, t_rewr-1
         .word t_reuf-1, t_reus-1, t_cpu-1
-        .word t_uwr-1, t_uop-1, t_urd-1, t_urt-1, t_ure-1, t_ncon-1, t_necho-1
+        .word t_uwr-1, t_uop-1, t_urd-1, t_urt-1, d_run-1
+        .repeat T_NCON-T_DLD
+        .word d_run-1
+        .endrepeat
+        .word t_ncon-1, t_necho-1
         .word t_nscr-1, t_n256-1, t_n512-1, t_n880-1, t_ntur-1, t_nsend-1
 
 
@@ -4438,11 +4486,28 @@ set_checks:
 
 ; known_of: test X's known figure: A its place in sk_pool, 0 none (X kept)
 known_of:
-        lda sk_i
-        bmi :+
-kn_ld:  lda $FFFF,x             ; (the setup's row: set_checks)
+        ldy sk_i
+        bmi kn_no
+        txa                     ; (its column: SK_A to SK_B have none)
+        cmp #SK_C
+        bcs kn_no
+        cpy #SK_F               ; (a short row: LOAD, SAVE ... alone)
+        bcc @f
+        cmp #SK_5
+        bcc kn_no
+        cmp #SK_5+5
+        bcs kn_no
+        sbc #SK_5-1             ; (carry clear: -1 more)
+        bcs :+
+@f:     cmp #SK_A
+        bcc :+
+        sbc #SK_B-SK_A
+        cmp #SK_A
+        bcc kn_no
+:       tay
+kn_ld:  lda $FFFF,y             ; (the setup's row: set_checks)
         rts
-:       lda #0
+kn_no:  lda #0
         rts
 
 ; known_msg: all known here: said
@@ -4684,7 +4749,8 @@ NKIND = 5
 ; SEND: a file into the Ultimate's file system (the library built in)
 uci_ptr = wp_
         .include "usave.inc"
-        .include "ishowspeed_x.inc"     ; image, the Ultimate's files, the network
+        .include "ishowspeed_x.inc"
+        .include "ishowspeed_d.inc"     ; image, the Ultimate's files, the network
 
         .segment "CODE"
 PORTS_JOY = 1                   ; joy_keys: fire is RETURN
@@ -4759,12 +4825,13 @@ t_ofirst:
 ; dt_ofn, ln_ofn: OPEN FIRST's note: NAME (opened by its name), on the
 ; screen and in the results
 dt_ofn: cpx #T_OFIRST
-        bne @r
+        bne @d
         lda res_xl,x
         beq @r
         lda #<txt_name
         ldy #>txt_name
         jmp dt_txt
+@d:     jmp d_note
 @r:     rts
 ln_ofn: cpx #T_OFIRST
         bne @r

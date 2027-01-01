@@ -27,7 +27,10 @@ k_ult:  ldx #T_UWR
         bne k_grp
 k_net:  ldx #T_NCON
         lda #NTESTS
-k_grp:  stx xg0
+k_grp:  jsr k_mask
+        jmp run
+; k_mask: tests X to before A, those alone, in rmask; the cursor there
+k_mask: stx xg0
         sta xg1
         ldx #NTESTS-1
 :       lda #0
@@ -46,8 +49,7 @@ k_grp:  stx xg0
 :       tax
         jsr set_cur
         ldx xg0
-        jsr set_cur
-        jmp run
+        jmp set_cur
 
 ; x_off: is test X left unchecked at the start (carry set)? Save with
 ; replace and the network always; the folder and the image but on the
@@ -57,7 +59,7 @@ x_off:  cpx #T_REPL
         bcc @on
         cpx #T_OIMG+1
         bcs :+
-        lda dkind
+@ud:    lda dkind
         cmp #K_UDOS
         beq @on
 @off:   sec
@@ -66,6 +68,8 @@ x_off:  cpx #T_REPL
         bcc @on
         cpx #T_NCON
         bcs @off
+        cpx #T_DLD
+        bcs @ud
         lda is_ult
         beq @off
 @on:    clc
@@ -999,6 +1003,7 @@ xg1:     .res 1
 xt:      .res 1                 ; 15: this test at the turbo
 xt0:     .res 1                 ;  the speed as it was
 ld_end:  .res 2                 ; (load_buf) LOAD's end
+d_s:     .res 2                 ;  (d_sum) the sum of what it loaded
 u_have:  .res 1                 ; 1: SPEEDTEST.TMP is there
 n_on:    .res 1                 ; 1: connected
 n_sock:  .res 1

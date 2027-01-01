@@ -21,9 +21,12 @@ where instead, for example
 S saves your answers, E sends them to
 the Ultimate, for make u64get.
 
-MEASURE  ISHOWSPEED  the disks; keys: I
+MEASURE  ISHOWSPEED  the disks. TEST: all
+                     of the Ultimate's,
+                     sent. Keys: I
                      folder or image,
                      U Ultimate files,
+                     D its fast LOAD,
                      N its network
          SYSINFO     the machine
 TESTS    SCRTEST, HELLO, OOPS, TBUF,
