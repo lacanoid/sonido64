@@ -1334,9 +1334,9 @@ An item with such a name gives no error where it is declared, but a `?SYNTAX ERR
 
 | | C64 | C64 with REU and xdos64 | C128 |
 | --- | --- | --- | --- |
-| free | about 14,200 bytes | 14,200 | 8,900 |
-| the text may be | about 12,100 | 12,100 | 8,900 |
-| room while it runs | what the text leaves | about 13,900 | 8,900 |
+| free | about 13,600 bytes | 13,600 | 8,800 |
+| the text may be | about 11,500 | 11,500 | 8,800 |
+| room while it runs | what the text leaves | about 13,400 | 8,800 |
 
 With an REU and on the C128, the text waits elsewhere while the program runs, so its data gets the whole room. A longer program: in parts, with [COPY](#copy).
 

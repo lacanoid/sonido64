@@ -1,83 +1,9 @@
-; NAMES and LIST NAME for CBASIC: a part (../parts.py). It lies under the I/O
-; and runs in LOAD's buffer, LDBUF, so nothing of it stays in the programs' room.
+; nmtest for CBASIC (../editor.asm, NAMES and LIST NAME).
 ; BASIC has no names of places; these lines stand for them:
 ;   REM DRAW THE SCREEN     a remark alone in its line, found by any word of it
 ;   DEF FNA(X) = ...        found as FNA or A
 ;   DIM NAME$(20), B(5)     each array of it
 ; The CBASIC options, REM ** FI A, are none.
-        JMP nmall               ; NAMES [X]
-; LIST NAME (at LDBUF+3): LISTLO = the first line with that name
-nmlst:  JSR nmset
-nmf1:   JSR nmtest
-        BCS nmf2
-        JSR nmnext
-        BNE nmf1
-        JSR cerr
-        .byte "NO SUCH NAME",0
-nmf2:   LDY #1
-        LDA (Z1),Y
-        STA LISTLO
-        INY
-        LDA (Z1),Y
-        STA LISTLO+1
-        RTS
-
-nmall:  JSR nmset
-nma1:   JSR nmtest
-        BCC nma2
-        JSR prline
-        LDA #13
-        JSR CHROUT
-        JSR more                ; RUN/STOP, SPC
-        BEQ nma9
-nma2:   JSR nmnext
-        BNE nma1
-nma9:   JMP cmdok
-
-; Z1 = the source; NMA = where in IBUF the name asked for begins (at the 0: any)
-nmset:  LDA #<SRC
-        STA Z1
-        LDA #>SRC
-        STA Z1+1
-        LDY #$FF
-nms1:   INY                     ; blanks,
-        LDA IBUF,Y
-        CMP #32
-        BEQ nms1
-nms2:   LDA IBUF,Y              ; the command,
-        JSR nmlet
-        BCC nms3
-        INY
-        BNE nms2
-nms3:   LDA IBUF,Y              ; blanks
-        CMP #32
-        BNE nms4
-        INY
-        BNE nms3
-nms4:   STY NMA
-        RTS
-
-; the next line; Z set: the end
-nmnext: LDY #0
-        CLC
-        LDA Z1
-        ADC (Z1),Y
-        STA Z1
-        BCC nmn1
-        INC Z1+1
-nmn1:   LDA (Z1),Y
-        RTS
-
-; C set: A is a letter
-nmlet:  CMP #'A'
-        BCC nml9
-        CMP #91
-        BCC nml8
-        CLC
-        RTS
-nml8:   SEC
-nml9:   RTS
-
 ; C set: the line at Z1 has the name asked for
 nmtest: LDY #0
         LDA (Z1),Y
@@ -226,7 +152,6 @@ nmc8:   SEC
 
 nmtab:  .byte "REMDIMDEF"
 nmopt:  .byte "** "
-NMA:    .byte 0                 ; the name in IBUF
 NMN:    .byte 0
 NMY:    .byte 0                 ; the statement's place
 NMM:    .byte 0                 ; which of the three

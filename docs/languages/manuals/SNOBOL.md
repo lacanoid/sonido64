@@ -806,7 +806,7 @@ NOT AT THE START
 
 Typing programs, `LIST`, `RUN`, `LOAD`, `SAVE`, `NEW`, `RENUM`, `DIR`, `DRIVE`, `HELP`, `EXIT` and the keys are those of [the editor](EDITOR.md). Here it is different in this:
 
-- **A line that is no command is a statement and done at once**, with the variables the program has. After a run, or after an error, `OUTPUT = N` shows how far it got. Changing the program, `LOAD` and `RUN` clear the variables.
+- **A line that is no command is a statement and done at once**, with the variables the program has. After a run, or after an error, `OUTPUT = N` shows how far it got. Changing the program, `LOAD` and `RUN` clear the variables; on the C64, with a big program or much data, `DIR`, `NAMES`, `RENUM`, `AUTO`, `ZEROS`, `NUMBERS` and CTRL + G do so too.
 - **There is no `MAKE`**: a SNOBOL program needs SNOBOL to run. F6 types `SAVE"`. To start a program from CLI: `SNOBOL NAME /R`, or `SNOBOL NAME` and what it should find in `&ARG`.
 - `RUN "NAME" TEXT` runs another program, TEXT in its `&ARG`, and comes back.
 - Programs end in `.SNO`; you need not type that.
@@ -867,7 +867,7 @@ From the commands: `?NO NAME ERROR` (`SAVE`, and it has none yet), `?NO SHELL` (
 
 | | C64 | C128 |
 | --- | --- | --- |
-| memory | about 16,300 bytes for source, program and values | about 13,300 for the source, and as much for program and values |
+| memory | about 16,100 bytes for source, program and values | about 13,800 for the source, and as much for program and values |
 | a line in the editor | 80 characters | 80 |
 | a text | 8192 characters (`&MAXLNGTH`) | 8192 |
 | a line read from a file | 1000 characters, then in pieces | 1000 |

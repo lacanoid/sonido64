@@ -9,6 +9,7 @@ MEM_UNDERBASIC = $A000  ; (the RAM under BASIC's ROM)
 SRCTOP = MEM_UNDERBASIC+$1000   ; the source at most to here
 LDBUF  = MEM_UNDERBASIC+$1000   ; LOAD's buffer (the stacks' place)
 LDBUFN = TOPMEM-LDBUF
+EDPAT  = LDBUF                  ; the editor's parts run here (../parts.py)
 ; the zero page from $23 is CLAY64's (prolog.clay)
 ;@CODE
 plstart:
@@ -133,7 +134,10 @@ repl:   LDY #0
         CMP #'0'
         BCC @st
         CMP #$3A
-        BCS @st
+        BCC @5
+        LDX #8                  ; (a word: LIST NAME)
+        CMP #'A'
+        BCC @st
 @5:     TXA
         AND KWF
         BEQ @st

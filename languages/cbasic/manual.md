@@ -24,6 +24,8 @@ It is the one FORTRAN has. A line with a number goes into the program, a number 
 - RUN "NAME": runs a program from the disk, one of MAKE's or any other, then comes back to your text (below)
 - NEW, NEW "NAME"
 - RENUM: 10, 20, 30 ...; GOTO, GOSUB and THEN follow
+- AUTO, AUTO 100: the next number is offered after each line (RETURN alone ends it, AUTO again turns it off). ZEROS: numbers as 00100
+- CTRL + G: to the line whose number is under the cursor (GOSUB 1000), or that defines the name there; again: back
 - MAKE "NAME": a program of its own on the disk (below)
 - LOAD "NAME", SAVE "NAME", SAVE: .BAS files, text with the line numbers. LOAD reads BASIC's own programs, too; SAVE "NAME" then writes a .BAS file
 - DIR, DIR *: the .BAS files, all files; DRIVE 9

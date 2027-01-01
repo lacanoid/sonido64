@@ -19,6 +19,9 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Languages
 
+- **Going to a name, in six languages** (the user): with the cursor on a name, CTRL + G shows the line that defines it: a routine, a paragraph, a label; again: back. In FORTRAN, COBOL and MASM64 also in the program's other files, which it loads (a changed text is saved first), and `RUN` and `MAKE` use the main file whatever part is in the editor. `NAMES` lists the names and `LIST NAME` shows the place, as in CBASIC ([docs/languages/manuals/EDITOR.md](languages/manuals/EDITOR.md#going-to-a-name)). FORTRAN, COBOL, CBASIC, MASM64, SNOBOL, PROLOG.
+- **Line numbers: `AUTO`, `ZEROS`, `NUMBERS`** (the user: "a byte of flags for editor modes"), in the same six: the next number offered after each line; `00100` instead of `100`, COBOL's from the start; files with the numbers in them. A number typed may have up to seven digits with zeros in front.
+- **The C128's languages have more room**: HELP's text and the seldom-used parts of the editor wait in the second bank. FORTRAN 256 bytes more, CBASIC 768, SNOBOL 513; COBOL has 103 less. On the C64 the new commands take 8 to 190 bytes of a program's room in CBASIC, PROLOG and SNOBOL, about 500 in FORTRAN, COBOL and MASM64.
 - **Faults found while writing the manuals**, all with a test now:
   - **APL**: a result too big is a `DOMAIN ERROR` instead of a wrong number, `1.2.3`, `⍳2.5` and names over 15 letters are errors, `6?5` too; tables of more than 255 rows or wider than 81 columns print right (a wide one wrote over memory); `○` uses pi to all its digits; `⎕SYS` works on the C128.
   - **COBOL**: a `READ` of a line over 87 characters spoilt its beginning; `OCCURS` and `PIC` over 255 are errors; `ZZZ.ZZ` has two decimals; `OPEN` of a .DBF sets the FILE STATUS; `RANDOM` of 0 is 0.

@@ -436,7 +436,9 @@ incload: LDX INCK
         BCC @open
 @bad:   JSR close15
         JMP @done
-@open:  LDA #2
+@open:  LDA #0
+        STA INUMS
+        LDA #2
         JSR rt_fin
         LDA LP2                 ; read where it stays, up to the names' room
         STA RBP
@@ -472,7 +474,26 @@ incload: LDX INCK
 @2:     CMP #10                 ; (a PC's line ends)
         BNE @3
         LDA #32
-@3:     LDY #0
+@3:     TAX
+        LDA EDM                 ; NUMBERS (the editor's): a line's number off,
+        AND #EDM_NUMS           ;  and the space behind it
+        BEQ @3b
+        TXA
+        BEQ @3a
+        LDA INUMS
+        BNE @3b
+        CPX #'0'
+        BCC @3c
+        CPX #'9'+1
+        BCC @3d
+@3c:    INC INUMS
+        CPX #32
+        BNE @3b
+@3d:    TXA
+        BNE @4
+@3a:    STA INUMS
+@3b:    TXA
+        LDY #0
         STA (LP2),Y
         INC LP2
         BNE @4
@@ -542,7 +563,8 @@ linecnt: LDA PASS
 ; collected in the window WINAT and written, WINN at a time, pass 2 done
 ; again for each: so *= may go up and down as it likes. No *= before the
 ; first byte: at $080D, the line 10 SYS 2061 before it
-c_make: JSR takename            ; (its form looked at; taken again below)
+c_make: JSR tomain              ; (a part is in the editor: the main file)
+        JSR takename            ; (its form looked at; taken again below)
         LDX qu_sp
         TXS
         JSR unstop

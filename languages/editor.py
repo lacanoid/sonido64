@@ -14,7 +14,7 @@ editor.asm:
     ;@FI
 
 and a @NAME@ is a value the build gives: BANNER, TITLE, FILE (what the shell
-starts again), EXT, HELP, MINUS. One that is not given stays as it is, and the
+starts again), EXT, HELP, MINUS, EDMODE (the modes set at the start). One that is not given stays as it is, and the
 assembler stops at it. Blocks may be one in another."""
 import os, re
 
@@ -57,15 +57,80 @@ def options(text, lang):
     return '\n'.join(out)
 
 
+# what is seldom used lies under the I/O on the C64 (parts.py): a block between
+# ;@PART n and ;@ENDPART goes there, all of one number together, and runs at
+# EDPAT. Its first labels are called from outside: each gets a stub
+PARTED = {'FORTRAN': 'names.asm', 'COBOL': 'cobol/names.asm', 'CBASIC': 'cbasic/names.asm', 'MASM64': 'masm/names.asm',
+          'SNOBOL': 'snobol/names.asm', 'PROLOG': 'prolog/names.asm'}
+ENTRIES = {1: 'c_names c_lname c_go', 2: 'c_dir c_auto c_zero c_nums c_renum'}
+NAMECH = {'FORTRAN': '_', 'COBOL': '-', 'CBASIC': '$%', 'MASM64': '_', 'SNOBOL': '._', 'PROLOG': '_'}
+PARTS = {}                              # the last take()'s: {1: text, 2: text}
+
+
+def parts():
+    return [PARTS[n] for n in sorted(PARTS)]
+
+
+def base(lang):
+    return {'MASM128': 'MASM64'}.get(lang, lang.replace('128', ''))
+
+
+def partout(ed, lang):
+    """the ;@PART blocks: out, with stubs"""
+    PARTS.clear()
+    out, n = [], 0
+    for ln in ed.split('\n'):
+        m = re.match(r';@PART (\d)$', ln)
+        if m:
+            n = int(m[1])
+            if base(lang) in PARTED and n not in PARTS:
+                PARTS[n] = ''
+                out.append(';@STUB %d' % n)
+        elif ln == ';@ENDPART':
+            n = 0
+        elif n and base(lang) in PARTED:
+            PARTS[n] += ln + '\n'
+        else:
+            out.append(ln)
+    for n in PARTS:
+        es = [e for e in ENTRIES[n].split() if re.search(r'^%s:' % e, PARTS[n], re.M)]
+        for e in es:                    # (c_dir outside, p_dir in the part)
+            PARTS[n] = re.sub(r'^%s:' % e, 'p' + e[1:] + ':', PARTS[n], flags=re.M)
+        PARTS[n] = ''.join('        CPX #%d\n        BNE p%dx%d\n        JMP %s\np%dx%d:\n' % (i, n, i, 'p' + e[1:], n, i) if i < len(es) - 1
+                           else '        JMP p%s\n' % e[1:] for i, e in enumerate(es)) + PARTS[n]
+        stub = '; (parts.py) part %d, from under the I/O\n' % n
+        for i, e in enumerate(es):
+            stub += '%-7s LDX #%d\n' % (e + ':', i) + ('        .byte $2C\n' if i < len(es) - 1 else '')
+        if lang == 'FORTRAN':           # (its own ioget: real.asm's iotab, comp.asm's rsum)
+            stub += '        STX EDPX\n        LDY #24\n        JSR sumck\n        LDX EDPX\n        JMP HLPEND\n' if n == 1 else '        LDY #15\n        LDA #30\n        JMP edpart\n'
+        else:
+            stub += '        LDY #%d\n        JMP edpart\n' % (n - 1)
+        if n == min(PARTS):
+            stub += """edpart: STX EDPX
+@IO@        LDX EDPX
+        JMP EDPAT
+EDPX:   .byte 0
+""".replace('@IO@', '        PHA\n        JSR ioget\n        PLA\n        TAY\n        JSR sumck\n' if lang == 'FORTRAN' else '        JSR ioget\n')
+        out[out.index(';@STUB %d' % n)] = stub.rstrip('\n')
+    return '\n'.join(out)
+
+
 def take(lang, **values):
     """comp.asm with the editor of this language in it"""
     assert lang in LANGS, lang
     comp = open(os.path.join(D, 'comp.asm')).read()
     assert comp.count(';@EDITOR\n') == 1
     ed = options(open(os.path.join(D, 'editor.asm')).read(), lang)
-    for k, v in dict(dict(MINUS="'-'"), **values).items():
+    inc = '        .include "edpage.inc"\n'        # (in the text, so a build sees its calls of the KERNAL: gates.py)
+    assert ed.count(inc) <= 1
+    ed = ed.replace(inc, open(os.path.join(D, '..', 'common', 'edpage.inc')).read())
+    b = base(lang)
+    if b in PARTED:
+        values.update(NAMETEST=open(os.path.join(D, PARTED[b])).read(),
+                      NAMECH=''.join("        CMP #%d\n        BEQ ngc8\n" % {'_': 164}.get(c, ord(c)) for c in NAMECH[b]))
+    for k, v in dict(dict(MINUS="'-'", EDMODE='0'), **values).items():
         ed = ed.replace('@%s@' % k, v)
-    return comp.replace(';@EDITOR\n', ed)
+    return comp.replace(';@EDITOR\n', partout(ed, lang))
 
 
 def text(lang, **values):

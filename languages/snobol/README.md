@@ -33,19 +33,19 @@ A SNOBOL4 subset for the C64, a run64 app and shell (`SNOBOL.R64`; for the C128'
 | --- | --- |
 | the runtime and the editor | $0801-$2953 |
 | SNOBOL | $2953-$715C (regex 2.0 KB) |
-| variables, the two stacks | to $80EB |
-| the source, its code, the heap, up; the variables, down | $7F2D-$BF00, 16,338 bytes |
+| variables, the two stacks | to $7FE9 |
+| the source, its code, the heap, up; the variables, down | $7FE9-$BF00, 16,150 bytes |
 | LOAD's buffer | $B000-$BEFF (the variables go) |
 
 ## SNOBOL128
 
-The same source for the C128's own mode ([../README.md](../README.md), "C128 mode"), on the screen it is started on, 40 or 80 columns. 28,188 bytes, 111 blocks.
+The same source for the C128's own mode ([../README.md](../README.md), "C128 mode"), on the screen it is started on, 40 or 80 columns. 29,761 bytes, 118 blocks.
 
 | Memory | |
 | --- | --- |
-| the runtime and the editor | $1C01-$3FAD |
-| SNOBOL | to $8A1B |
-| the source, or the program: its code, the heap, the variables | $8AFF-$BF00, 13,312 bytes for each |
+| the runtime and the editor | $1C01-$3E65 |
+| SNOBOL | to $88FE |
+| the source, or the program: its code, the heap, the variables | $88FE-$BF00, 13,825 bytes for each |
 | the matcher's stack; LOAD's and SAVE's buffer; the part of the source being compiled; names | $1300-$1BDD |
 | the other variables | $C000-$C6E5, the KERNAL's ROM out but in its calls (`../gates.py`) |
 | bank 1 | the source $4000-, what the source covers of the program $8000- |

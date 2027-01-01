@@ -70,6 +70,7 @@ TABAT  = SRCTOP         ; the table of names, C64.SYM, at most
 TABMAX = $0A00
 LDBUF  = $AF00          ; LOAD's and SAVE's buffer (the names go: ldbuf)
 LDBUFN = SYMTOP-LDBUF
+EDPAT  = $9C00          ; the editor's parts run here (../parts.py): the source's last four pages
 WINAT  = $C000          ; MAKE's window
 WINN   = $0C00
 INCMAX = 8              ; .INCLUDEs at most
@@ -96,7 +97,7 @@ NM_LEN = NLEN
 
 # the C128's (.ifdef C128): the names, C128.SYM and MAKE's window in bank 1, read and written by a
 # few routines in the zero page (FZP: both banks see it); source and programs up to $BEFF in bank 0
-CONST128 = {'ORG0': '$1300', 'SRCTOP': '$BF00', 'TABAT': '$0400', 'TABMAX': '$0C00', 'LDBUF': '$1300', 'LDBUFN': '$0900', 'WINAT': '$1000',
+CONST128 = {'ORG0': '$1300', 'SRCTOP': '$BF00', 'TABAT': '$0400', 'TABMAX': '$0C00', 'LDBUF': '$1300', 'EDPAT': '$1300', 'LDBUFN': '$0900', 'WINAT': '$1000',
             'WINN': '$2000', 'ZPN': '142', 'NAMLO': '$3000', 'ROMAT': '$C0'}
 BOOT128 = '''
 PRGTOP = SRCTOP         ; programs up to here
@@ -270,6 +271,7 @@ CMDS: LIST [A-B] RUN NEW RENUM DIR [*]
       LOAD"F" SAVE["F"] (TEXT, .ASM)
       RUN NAME (START THERE)  MAKE"P"
       RUN"P"  DRIVE N  EXIT (QUIT, BYE)
+      NAMES AUTO ZEROS NUMBERS  CTRL+G
       SYM [NAME] [*] THE NAMES  SYM"F"
 SOURCE: LOOP LDA #1  NAME = 5  ; NOTE
  *= $C000  .BYTE 1,"A"  .WORD LOOP
@@ -286,7 +288,7 @@ MONITOR (HEX, OR A NAME):
 '''
 
 CMDS = [('LIST', 'c_list'), ('RUN', 'c_run'), ('NEW', 'c_new'), ('SAVE', 'c_save'), ('LOAD', 'c_load'), ('DIR', 'c_dir'),
-        ('BYE', 'c_bye'), ('EXIT', 'c_bye'), ('QUIT', 'c_bye'), ('HELP', 'c_help'), ('DRIVE', 'c_drive'), ('RENUM', 'c_renum'),
+        ('BYE', 'c_bye'), ('EXIT', 'c_bye'), ('QUIT', 'c_bye'), ('HELP', 'c_help'), ('DRIVE', 'c_drive'), ('RENUM', 'c_renum'), ('NAMES', 'c_names'), ('AUTO', 'c_auto'), ('ZEROS', 'c_zero'), ('NUMBERS', 'c_nums'),
         ('M', 'c_m'), ('R', 'c_r'), ('D', 'c_d'), ('A', 'c_a'), ('Z', 'c_z'), ('G', 'c_g'), ('MAKE', 'c_make'), ('SYM', 'c_sym')]
 
 # not in the file: the variables, then the source
@@ -375,6 +377,7 @@ DEV:    .res 1
 RUNF:   .res 1
 GAD:    .res 1
 GAT:    .res 1
+INUMS:  .res 1                  ; (incload) 1: behind a line's number
 EXTF:   .res 1
 MKL:    .res 1
 MKX:    .res 1
@@ -473,11 +476,14 @@ def assemble(src):
         src = '\n'.join(lines)
 
 
+# a part comes to EDPAT: not over the source
+ROOM = '        JSR srcend\n        LDA Z2+1\n        CMP #>EDPAT\n        BCC iogm\n        JMP oom\niogm:\n'
+
+
 def build(c128=False):
     fbuild.setup(c128)
     src = source()
-    if not c128:
-        src, text = parts.take(src, 'M')
+    src, text = parts.take(src, 'M', 2, '' if c128 else ROOM, pages=4, c128=c128)
     code, syms, n, src = assemble(src)
     syms['_FARS'] = n
     for v in ('RPC', 'KWH', 'RUNA', 'OLDIRQ'):          # (JMP (v): not across a page)
@@ -486,8 +492,7 @@ def build(c128=False):
     if c128:
         assert syms['cold'] < 0x4000                    # (pgirq and OLDIRQ are before it)
         prg = prg[:2 + syms['codeend'] - fbuild.BASE]
-    else:
-        prg = parts.finish(prg, syms, text, 'M')
+    prg = parts.finish(prg, syms, text, 'M', edit.parts(), pages=4, c128=c128)
     open(os.path.join(D, 'masm128.prg' if c128 else 'masm.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build128.lbl' if c128 else 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

@@ -216,6 +216,7 @@ A menu opened by a key is open to click in whatever the rule. In `popup.inc`: `P
 | RETURN | open, run, play with the chain |
 | HOME | the first item |
 | C= + CRSR ↓ | in CEDIT and the languages: an empty row below everything on the screen; C= + F7 (the last page) ends on one too |
+| CTRL + G | in the languages: to where the name under the cursor is defined, and back ([their editor](languages/manuals/EDITOR.md#going-to-a-name)) |
 | SHIFT + RETURN, C= + RETURN | there: to the next row, nothing goes in; the line goes in and an empty row opens below it |
 | C= + CRSR → | in an editor (txed64): the end of the line, as a PC's END (the C64 has none; the KERNAL gives plain CRSR right, the program reads C= held) |
 | HOME, in CEDIT and the languages | back to where this input began, after the prompt, as in a field; C= + HOME: the screen's top left (0.87; the user: swapped, "as it should be") |

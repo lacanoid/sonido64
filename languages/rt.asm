@@ -383,8 +383,8 @@ rt_pri: PHA
         JSR rt_neg
 rt_pru: STA M0
         STX M1
-        LDA #0
-        STA M2
+        LDA #0                  ; rt_prz: M0/M1; A not 0: all five digits
+rt_prz: STA M2
         LDY #0
 pu1:    LDX #48
 pu2:    SEC

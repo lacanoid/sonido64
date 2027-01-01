@@ -49,17 +49,18 @@ FUNCS = [('SIZE', 1), ('DUPL', 2), ('REPLACE', 3), ('TRIM', 1), ('REVERSE', 1), 
          ('LEN', 1), ('POS', 1), ('RPOS', 1), ('TAB', 1), ('RTAB', 1), ('ANY', 1), ('NOTANY', 1), ('SPAN', 1), ('BREAK', 1), ('REGEX', 2),
          ('TABLE', 1), ('ARRAY', 2), ('CONVERT', 2), ('ARBNO', 1), ('DEFINE', 2), ('TIME', 1), ('EVAL', 1), ('CODE', 1), ('DATA', 1)]
 # what may follow a command (else the line is a statement): 1 "NAME", 2 numbers, 4 *
-CMDS = [('LIST', 'c_list', 2), ('RUN', 'c_run', 1), ('NEW', 'c_new', 1), ('SAVE', 'c_save', 1), ('LOAD', 'c_load', 1),
+CMDS = [('LIST', 'c_list', 10), ('RUN', 'c_run', 1), ('NEW', 'c_new', 1), ('SAVE', 'c_save', 1), ('LOAD', 'c_load', 1),
         ('DIR', 'c_dir', 4), ('BYE', 'c_bye', 0), ('EXIT', 'c_bye', 0), ('QUIT', 'c_bye', 0), ('HELP', 'c_help', 0),
-        ('DRIVE', 'c_drive', 2), ('RENUM', 'c_renum', 0)]
+        ('DRIVE', 'c_drive', 2), ('RENUM', 'c_renum', 0), ('NAMES', 'c_names', 8), ('AUTO', 'c_auto', 2),
+        ('ZEROS', 'c_zero', 0), ('NUMBERS', 'c_nums', 0)]
 KEYWORDS = ['ANCHOR', 'TRIM', 'STLIMIT', 'STCOUNT', 'MAXLNGTH', 'MATCHLIMIT', 'UCASE', 'LCASE', 'ALPHABET', 'ARG']
 NODES = 'cat alt asg len pos rpos tab rtab rem any notany span break arb bal fail abort fence succeed more iasg at defv expr regex'.split()
 
 HELP = '''
 EDIT: 10 LOOP L = INPUT :F(END)
 CMDS: LIST [A-B] RUN NEW RENUM DIR [*]
-      LOAD"F" SAVE["F"] (TEXT, .SNO)
-      RUN"P"  DRIVE N  EXIT (QUIT, BYE)
+ LOAD"F" SAVE["F"] RUN"P" DRIVE N EXIT
+ NAMES AUTO ZEROS NUMBERS  CTRL+G
 LABEL SUBJECT PATTERN = NEW :S(Y)F(N)
    X = 'CAT'   X 'A' = 'U'   OUTPUT = X
 OPERATORS: A B (JOINED) + - * / **
@@ -276,7 +277,7 @@ def source():
               editor() + macros(code) + 'rxcode:\n' + rxc + 'rxend:\n' + tabs + 'codeend:\n']
     if fbuild.C128:
         chunks[0] = rep(chunks[0], 'CR_RAM0 = $0E ', 'CR_RAM0 = $3E ')
-        return ''.join(gates(chunks)) + bss128(bss, rxv)
+        return ''.join(gates(chunks, edit.PARTS)) + bss128(bss, rxv)
     return ''.join(chunks) + bss.replace('SRC:\n', rxv + 'SRC:\n')
 
 
@@ -302,8 +303,11 @@ def assemble(src):
 def build(c128=False):
     fbuild.setup(c128)
     src = source()
-    if not c128:
-        src, text = parts.take(src, 'S')
+    # a part lies over the heap's room on the C64: the variables go only if they
+    # reach there; on the C128 over the matcher's stacks, so they stay
+    room = '' if c128 else ('        LDA HTOP+1\n        CMP #>EDPAT\n        BCS iogst\n        LDA VBOT+1\n        CMP #>EDPAT+%d\n        BCS iogok\n'
+                            'iogst:  LDA #1\n        STA STALE\niogok:\n') % parts.PAGES
+    src, text = parts.take(src, 'S', 2, room, c128=c128)
     code, syms, n, src = assemble(src)
     syms['_FARS'] = n
     if c128:
@@ -311,8 +315,7 @@ def build(c128=False):
         assert syms['boot'] < 0x4000 and max(v for k, v in syms.items() if k.startswith('kg')) < 0x4000    # (BASIC's ROM there at the SYS)
         assert syms['LOWEND'] <= 0x1C00 and syms['HIGHEND'] <= 0xC800 and syms['LOW1N'] >= syms['WINN'] and TOP - syms['SRC'] <= 0x3F00
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
-    if not c128:
-        prg = parts.finish(prg, syms, text, 'S')
+    prg = parts.finish(prg, syms, text, 'S', edit.parts(), c128=c128)
     open(os.path.join(D, 'snobol128.prg' if c128 else 'snobol.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build128.lbl' if c128 else 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

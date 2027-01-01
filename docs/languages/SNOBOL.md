@@ -170,7 +170,7 @@ The map as built: [languages/snobol/README.md](../../languages/snobol/README.md#
 
 ## As built
 
-- **Memory**: no fixed split. The source ($7F2D up), its code and the heap grow up, the variables down from $BF00: 16,338 bytes for all of it. SNOBOL itself is 18 KB with regex.inc (guessed: 8-10), the editor and runtime 8.5 KB.
+- **Memory**: no fixed split. The source ($7FE9 up), its code and the heap grow up, the variables down from $BF00: 16,150 bytes for all of it. SNOBOL itself is 18 KB with regex.inc (guessed: 8-10), the editor and runtime 8.5 KB.
 - **Step 2** took 2.2 KB, step 3 3.2 KB: regex.inc 2.0 KB of code (its single bytes in the zero page) and 0.5 KB of variables, `REGEX` and the directory 0.9 KB, less what was shortened elsewhere.
 - **`REGEX`**: regex.inc unchanged; its one-start flag (`RX_ONCE`) was there already, for VI128. It sees the whole subject up to 254 characters, so `^` and `\b` know what is before the cursor; of a longer one the 254 from one before the cursor on. The message is `?REGEX: ) MISSING AT 7`.
 - **Functions**: their frames are in the heap, so recursion goes as deep as there is memory. `NRETURN` is not built. `TIME()` (jiffies) is ours.
@@ -183,7 +183,7 @@ The map as built: [languages/snobol/README.md](../../languages/snobol/README.md#
   - A regex's groups (about 150): `REGEX(P, .G)`, the array `G` made as soon as the regex matches, as `$` does.
   - `&ARG` (about 195, 82 of them the text): `SNOBOL WORDS STORY.TXT` runs WORDS. A second word means that it is run, without `/R`; what follows the name is the program's own, options too, but `/R` and `/D9` right after the name are ours. `RUN"NAME" ARGS` gives them to a program in the same way.
   - Not built: real numbers, tables in the REU.
-- **Step 4, SNOBOL128**: 28,388 bytes; 13,312 bytes for the source and as much for the program and its data, one in bank 1 while the other is worked on ([how](../../languages/snobol/README.md#snobol128)). The C64's has 16,338 for both together: a source of 8 KB that is out of memory there runs here. The variables stay after a run here too, which FORTRAN128 and COBOL128 do not need.
+- **Step 4, SNOBOL128**: 29,761 bytes; 13,825 bytes for the source and as much for the program and its data, one in bank 1 while the other is worked on ([how](../../languages/snobol/README.md#snobol128)). The C64's has 16,150 for both together: a source of 8 KB that is out of memory there runs here. The variables stay after a run here too, which FORTRAN128 and COBOL128 do not need.
 - **Demos**: of those below, CIPHER, DIRLIST, CHAT and CAVE, MAIL (the regex above), and TREE and DESK (`DATA`, `EVAL`). MAKECHK, REPORT, PRETTY and MDTXT are not written.
 - **A full collection** takes 1.0-1.5 s with 14 KB of small objects in use (guessed: 0.3-0.6).
 - The word count and the date examples above run as shown, but for the texts' case.

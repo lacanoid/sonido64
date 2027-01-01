@@ -880,8 +880,8 @@ While the program runs:
 
 | | C64 | C128 |
 | --- | --- | --- |
-| source in the editor | 6,517 characters | 15,039 |
-| the program with its variables | 15,882 bytes; with REAL, COMPLEX, COMMON or PARAMETER somewhat less | 15,040 |
+| source in the editor | 6,053 characters | 15,295 |
+| the program with its variables | 15,882 bytes; with REAL, COMPLEX, COMMON or PARAMETER somewhat less | 15,296 |
 | a line | 80 characters | 80 |
 | variables in a routine | 64 | 64 |
 | labels in a routine | 64 | 64 |

@@ -35,7 +35,7 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
           ('rt_poke: JSR took', 'sndinit: LDA #15'),
           (".ifdef FORTRAN\n; ---------------- FORTRAN's (0.15)", '; rt_hush:'),
           ('; a program made by MAKE starts here', '; ---------------- variables')]
-COMP_PARTS = [('; the arguments (run64', 'edline: JSR next'), ('movf:   LDY #0', 'insgap:'),
+COMP_PARTS = [('; the arguments (run64', 'edline: JSR ednum'), ('movf:   LDY #0', 'insgap:'),
               ('; the drive\'s error channel: DSC', '; open FNAME for reading as file 2'),
               ('c_dir1: JSR open15', '; ---------------- the shell'),
               ('; shstart: KEEP', '; shrun:'), ('; shquit:', '; shadd:'),

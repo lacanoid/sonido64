@@ -2,14 +2,17 @@
 ; COMPLEX for RUN64 FORTRAN (docs/languages/FORTRAN.md; the C64's build only, FREAL).
 ; Three parts, in the RAM under the I/O ($D000) while FORTRAN is there
 ; (boot), each brought to its place when it is wanted (ioget, comp.asm):
-; HELP's text; the compiler's part, below its tables; and cx_..., what a
-; program with COMPLEX needs while it runs, at the start of its code.
+; the compiler's part, below its tables; and cx_..., what a
+; program with COMPLEX needs while it runs, at the start of its code. Behind
+; them comm.asm's part and the editor's DIR and modes. HELP's text and the
+; editor's NAMES lie at the top of the programs' room (HLPAT): a program that
+; needs that place has it, and they say so then (sumck).
 ;
 ; A COMPLEX is two REALs, 10 bytes. The value while it is worked out is in
 ; CXA, an operand in memory at A/Y, as with a REAL's FAC. ETYP $C0.
 ; ===================================================================
 payio:
-        .org LDBUF
+        .org HLPAT
 hlp1:   LDA #4                  ; a character: 6 bits (build.py, pack6)
         STA hlpc
 hlp2:   ASL hlpb
@@ -32,7 +35,15 @@ hlp5:   CLC
         ADC #32
         JSR CHROUT
         JMP hlp1
-hlp9:   JSR keyhelp
+hlp9:   LDA #$80                ; (as it was: its sum, and the next time)
+        STA hlpb
+        LDA #0
+        STA hlpc
+        LDA #<hlpt
+        STA hlp3+1
+        LDA #>hlpt
+        STA hlp3+2
+        JSR keyhelp
         JMP cmdok
 hlpb:   .byte $80
 hlpc:   .byte 0
@@ -40,9 +51,9 @@ hlpt:
 ;@PACK
         .byte "EDIT: 10 TEXT (A LINE)  10 (DELETES IT)",13
         .byte "CMDS: LIST [A-B] RUN NEW RENUM DIR [*]",13
-        .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .FOR)",13
-        .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
+        .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (.FOR) MAKE",34,"F",34,13
         .byte "      RUN",34,"P",34," (A PROGRAM) DRIVE N  EXIT",13
+        .byte "      NAMES AUTO ZEROS NUMBERS  CTRL+G",13
         .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
         .byte "  ITIME() FRE() STATUS() IDOS() IREG(N)",13
         .byte "  ICLOCK(N) SCREEN(X,Y) SCOLOR MOUSE(N)",13
@@ -55,15 +66,18 @@ hlpt:
         .byte "  VOICE(N) WAVE(W) REVERS SYS(AD,A,X,Y)",13
         .byte "  CLOCK(H,M,S) DOS('CMD')",13
         .byte "  TEXT(X,Y,'HI',C) PLOTS(X,Y,A,N,C)",13
-        .byte "DATA A /1,2,3/  INTEGER B(40,25)",13
+        .byte "DATA A /1,2/ INTEGER B(9) INCLUDE 'F'",13
         .byte "OPEN (2, FILE='F', STATUS='NEW')",13
         .byte "  WRITE (2,*) X  READ (2,*) X  CLOSE(2)",13
         .byte "COMMON /N/ A,B  PARAMETER (W=40)",13
-        .byte "INCLUDE 'F' (A PART ON THE DISK)",13
 ;@END
 HLPEND:
-IOOV   = $D000+HLPEND-LDBUF
-payov  = payio+HLPEND-LDBUF
+; NAMES, LIST NAME, CTRL + G (editor.asm): there too
+EDPART1
+ED1END:
+IOOV   = $D000
+payhl  = payio+HLPEND-HLPAT
+payov  = payio+ED1END-HLPAT
 
 ; ===================================================================
 ; the compiler's part, from COVL up to its tables
@@ -643,4 +657,10 @@ IOCM   = IORT+CXEND-CXR
 paycm  = payrt+CXEND-CXR
         .org COML
 COMMPART
-payload = paycm+CMEND-COML
+; the editor's seldom used commands (editor.asm's ;@PART 2)
+IOED2  = IOCM+CMEND-COML
+payed2 = paycm+CMEND-COML
+        .org EDPAT
+EDPART2
+ED2END:
+payload = payed2+ED2END-EDPAT

@@ -31,9 +31,10 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
           (".ifdef FORTRAN\n; ---------------- FORTRAN's (0.15)", '; rt_hush:'),
           ('; a program made by MAKE starts here', '; ---------------- variables')]
 # what may follow a command (else the line is a question): 1 "NAME", 2 numbers, 4 *
-CMDS = [('LIST', 'c_list', 2), ('RUN', 'c_run', 1), ('NEW', 'c_new', 1), ('SAVE', 'c_save', 1), ('LOAD', 'c_load', 1),
+CMDS = [('LIST', 'c_list', 10), ('RUN', 'c_run', 1), ('NEW', 'c_new', 1), ('SAVE', 'c_save', 1), ('LOAD', 'c_load', 1),
         ('DIR', 'c_dir', 4), ('BYE', 'c_bye', 0), ('EXIT', 'c_bye', 0), ('QUIT', 'c_bye', 0), ('HELP', 'c_help', 0),
-        ('DRIVE', 'c_drive', 2), ('RENUM', 'c_renum', 0)]
+        ('DRIVE', 'c_drive', 2), ('RENUM', 'c_renum', 0), ('NAMES', 'c_names', 8), ('AUTO', 'c_auto', 2),
+        ('ZEROS', 'c_zero', 0), ('NUMBERS', 'c_nums', 0)]
 # the built-in predicates, in the order of solve.clay's select()
 OWN = '=/2 \\=/2 ==/2 \\==/2 is/2 =:=/2 =\\=/2 </2 >/2 =</2 >=/2 true/0 fail/0 write/1 nl/0 tab/1 halt/0 var/1 nonvar/1 atom/1 integer/1 !/0 ,/2'.split()
 SAME = {'false/0': 'fail/0', 'number/1': 'integer/1'}
@@ -50,6 +51,7 @@ Commands: list [a-b] run new renum
       load"f" save["f"] (text, .PL)
       run"p"  dir [*]  drive n
       exit (quit, bye)
+      names auto zeros numbers  Ctrl+g
 A line without a number is a question:
    parent(Who, eva).
       ; or SPACE: the next answer
@@ -203,13 +205,13 @@ def assemble(src):
 
 def build(keep=None):
     fbuild.setup(False)
-    src, text = parts.take(source(), 'P')
+    src, text = parts.take(source(), 'P', 2)
     if keep:                            # the joined source, to look into
         open(keep, 'w').write(src)
     code, syms, n, src = assemble(src)
     syms['_FARS'] = n
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
-    prg = parts.finish(prg, syms, text, 'P')
+    prg = parts.finish(prg, syms, text, 'P', edit.parts())
     open(os.path.join(D, 'prolog.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))

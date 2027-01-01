@@ -4,10 +4,11 @@ not be read by the KERNAL (names, buffers)."""
 import re
 from asm6502 import c128names
 
-def gates(chunks):
+def gates(chunks, more={}):
     """(C128) each JSR and JMP to the KERNAL goes through a gate: its ROM
     switched in, what was there before (in a routine the KERNAL calls: the
-    ROM) put back; A, X, Y and the flags as they are, both ways"""
+    ROM) put back; A, X, Y and the flags as they are, both ways. more: the
+    editor's parts (editor.PARTS), changed where they are"""
     names = {k for k, v in c128names().items() if 0xC000 <= v != 0xFF00}
     alias = {}                          # fk_open = OPEN (fstub.inc's)
     for c in chunks:
@@ -22,7 +23,9 @@ def gates(chunks):
         used.add(n)
         return m.group(1) + m.group(2) + ' kg_' + n
     out = [re.sub(r'^((?:\w+:)?[ \t]*)(JSR|JMP)[ \t]+(\w+)(?=[ \t]*(?:;.*)?$)', gate, c, flags=re.M) for c in chunks]
-    left = [ln for c in out for ln in c.split('\n')     # none past its gate
+    for k in more:
+        more[k] = re.sub(r'^((?:\w+:)?[ \t]*)(JSR|JMP)[ \t]+(\w+)(?=[ \t]*(?:;.*)?$)', gate, more[k], flags=re.M)
+    left = [ln for c in out + list(more.values()) for ln in c.split('\n')     # none past its gate
             for m in [re.match(r'^(?:\w+:)?[ \t]*(?:JSR|JMP)[ \t]+(\w+)', ln)]
             if m and (m.group(1) in names or m.group(1) in alias)]
     assert not left, left

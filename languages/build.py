@@ -12,11 +12,13 @@ import re, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm6502 import Assembler, c128names, expand
 import editor as edit
+import parts
 
 VERSION = '0.29'                     # (0.23: a long line's two rows in the scrolled listing; empty rows past the end; C= + CRSR down, right)
 VERSION128 = '0.31'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1; 0.25: as 0.23)
 COMPBASE = 0x5C00
 COVL = 0x51D0                       # COMPLEX's part of the compiler, below its tables (cplx.asm)
+HLPAT = 0x4400                      # HELP's text, below that (cplx.asm)
 COML = 0x4A80                       # COMMON's and PARAMETER's, with its tables, below that (comm.asm)
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
@@ -52,15 +54,15 @@ def pack6(src):
 # reaches past COMPBASE); real.asm's part before it to $C000
 BOOT_COPY = '''
 .ifdef FREAL
-        LDA #<payio             ; cplx.asm's parts under the I/O
+        LDA #<payov             ; cplx.asm's parts under the I/O
         STA PTR
-        LDA #>payio
+        LDA #>payov
         STA PTR+1
         LDA #0
         STA ARG
         LDA #$D0
         STA ARG+1
-        LDX #>payload-payio+255
+        LDX #>payload-payov+255
         LDY #0
         SEI
         LDA R6510
@@ -121,6 +123,17 @@ bt2:    DEY
         DEC ARG+1
         DEX
         BNE bt2
+.ifdef FREAL
+        LDX #>ED1END-HLPAT+255  ; HELP's text
+bt3:    LDA payio,Y
+bt4:    STA HLPAT,Y
+        INY
+        BNE bt3
+        INC bt3+2
+        INC bt4+2
+        DEX
+        BNE bt3
+.endif
 '''
 REAL = '''
 payreal:
@@ -129,6 +142,7 @@ BOOTREAL
         .org payreal+RREND-RL0
 COVL = $%04X
 COML = $%04X
+HLPAT = $%04X
 BOOTCPLX
 '''
 
@@ -225,17 +239,26 @@ CSIZE = compend-$%04X
 boot:   JSR sys_init            ; first thing: what we change is kept
 %s        JMP cold
 %s        .org $%04X
-''' % (("LDBUF = $1300                   ; (0.24) LOAD's and SAVE's buffer: the 128's free low RAM\nLDBUFN = $0900"
-        if C128 else "LDBUF = rt_end                  ; (0.80) LOAD's and SAVE's buffer: the programs' room\nLDBUFN = $%04X-rt_end" % COMPBASE),
-       len(fh), COMPBASE, BOOT_COPY.replace('COMPBASE', '$%04X' % COMPBASE), 'payload:\n' if C128 else REAL % (COVL, COML), COMPBASE)
+''' % (("LDBUF = $1300                   ; (0.24) LOAD's and SAVE's buffer: the 128's free low RAM\nLDBUFN = $0900\nEDPAT = LDBUF"
+        if C128 else "LDBUF = rt_end                  ; (0.80) LOAD's and SAVE's buffer: the programs' room\nEDPAT = rt_end\nLDBUFN = $%04X-rt_end" % COMPBASE),
+       len(fh), COMPBASE, BOOT_COPY.replace('COMPBASE', '$%04X' % COMPBASE), 'payload:\n' if C128 else REAL % (COVL, COML, HLPAT), COMPBASE)
     if not C128:
         real, main = open(os.path.join(d, 'real.asm')).read().split(';@MAIN\n')
         boot = boot.replace('BOOTREAL', real).replace('BOOTCPLX', pack6(open(os.path.join(d, 'cplx.asm')).read()).replace('COMMPART\n', open(os.path.join(d, 'comm.asm')).read()))
     comp = edit.take('FORTRAN128' if C128 else 'FORTRAN', EXT='".FOR"', FILE='"FORTRAN128"' if C128 else '"FORTRAN.R64"',
                      BANNER='"     **** RUN64 FORTRAN%s V%s ****"' % (('128', VERSION128) if C128 else ('', VERSION)),
                      TITLE='" A TOY FORMULA TRANSLATOR FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if C128 else '64'))
+    if not C128:
+        for n in (1, 2):
+            boot = boot.replace('EDPART%d\n' % n, edit.PARTS[n])
     assert comp.count(';@INCL\n') == 1
-    comp = comp.replace(';@INCL\n', open(os.path.join(d, 'incl.asm')).read() + (open(os.path.join(d, 'comm.asm')).read() if C128 else ''))
+    i = comp.index('; ---------------- a program in several files')     # (never run with BASIC's ROM in)
+    j = comp.index('; ----------------\n', i)
+    files, comp = comp[i:j], comp[:i] + comp[j:]
+    i = comp.index('lsnum:  LDA EDM')
+    j = comp.index('lsn5:   JMP el5\n') + len('lsn5:   JMP el5\n')
+    files, comp = files + comp[i:j], comp[:i] + comp[j:]
+    comp = comp.replace(';@INCL\n', files + open(os.path.join(d, 'incl.asm')).read() + (open(os.path.join(d, 'comm.asm')).read() if C128 else ''))
     comp = comp.replace('REALMAIN\n', '' if C128 else main)
     e1 = ph.index(b'#T ') + 2           # (MAKE writes an E there, #TE, for a program with REALs)
     head += 'PHE1 = %d\nPHE2 = %d\n' % (e1, ph.index(b'#T ', e1) + 2)
@@ -255,8 +278,10 @@ def setup(c128):
 
 
 def assemble():
+    global TEXT
     src, entry = source()
     if C128:
+        src, TEXT = parts.take(src, 'F', 2, pages=4, c128=True)
         asm = Assembler(BASE, defines={'C128', 'FORTRAN', 'FMOUSE', 'MKEYS', 'INCL', 'FBANK1'}, names=c128names())
     else:
         asm = Assembler(BASE, defines={'FORTRAN', 'FMOUSE', 'MKEYS', 'INCL', 'FREAL'})
@@ -275,7 +300,7 @@ def build(outdir='.', c128=False):
         code = bytearray(code)
         at = syms['payload'] - BASE + syms['rsum'] - COMPBASE + 4
         for f, n in (('payreal', syms['RREND'] - syms['RL0']), ('payov', syms['COVEND'] - COVL),
-                     ('payrt', syms['CXEND'] - syms['CXR']), ('paycm', syms['CMEND'] - COML)):
+                     ('payrt', syms['CXEND'] - syms['CXR']), ('paycm', syms['CMEND'] - COML), ('payhl', syms['NGVARS'] - syms['HLPEND']), ('payed2', syms['ED2END'] - syms['EDPAT']), ('payio', syms['HLPEND'] - HLPAT)):
             a = b = 0
             for x in code[syms[f] - BASE:syms[f] - BASE + n]:
                 a = (a + x) & 255
@@ -284,6 +309,9 @@ def build(outdir='.', c128=False):
             at += 6
         code = bytes(code)
     prg = bytes([BASE & 255, BASE >> 8]) + code
+    if C128:
+        prg = parts.finish(prg, syms, TEXT, 'F', edit.parts(), pages=4, c128=True,
+                           where=lambda a: a - COMPBASE + syms['payload'] if a >= COMPBASE else a)
     open(os.path.join(outdir, 'fortran128.prg' if C128 else 'fortran.r64'), 'wb').write(prg)
     return prg, syms
 
@@ -310,9 +338,11 @@ if __name__ == '__main__':
           s['IOCM']))
     print("  COMMON, PARAMETER: $%04X-$%04X (%d bytes), tables to $%04X; under the I/O to $%04X" % (
           COML, s['CMEND'], s['CMEND'] - COML, s['CMTEND'], s['IOCM'] + s['CMEND'] - COML))
+    assert s['ED1END'] <= COML, "HELP reaches COMMON's part"
     assert s['CMTEND'] <= COVL, "COMMON's tables reach COMPLEX's part"
     assert s['COVEND'] <= s['CTABS'], "COMPLEX's part reaches the compiler's tables"
-    assert s['IOCM'] + s['CMEND'] - COML <= 0xDD00, "under the I/O: the clipboard's page"
+    print('  under the I/O to $%04X: COMMON to $%04X, the editor: %d, %d bytes' % (s['IOED2'] + s['ED2END'] - s['EDPAT'], s['IOED2'], s['ED1END'] - s['HLPEND'], s['ED2END'] - s['EDPAT']))
+    assert s['IOED2'] + s['ED2END'] - s['EDPAT'] <= 0xDD00, "under the I/O: the clipboard's page"
     assert s['SRC'] < 0xB000, "no room for source"
     assert s['RVEND'] <= 0xCC00, "REAL reaches xdos64's memory"
     assert s['inclbeg'] <= 0xA000, "the compiler under BASIC's ROM"    # (INCLUDE's part never has it in)

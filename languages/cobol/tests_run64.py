@@ -61,7 +61,7 @@ check('KEEP, $0300, LAUNCH, $CC00-$CFFF, zero page $02-$8F untouched/given back'
 # --- Minibench's form: "NAME",U /D8 ; a SEQ text from txed64
 d = Disk({b'GUESS TXT': ('S', b'PROCEDURE DIVISION.\rDISPLAY "SEQ OK".\r')})
 t, c, pat = run(['LIST', 'RUN', 'BYE'], args='"GUESS TXT",S /D8', disk=d)
-check('args: "NAME",S /D8 (Minibench\'s form) loads a SEQ text', '10 PROCEDURE DIVISION.\n20 DISPLAY "SEQ OK".' in t and 'SEQ OK\n' in t, t[-200:])
+check('args: "NAME",S /D8 (Minibench\'s form) loads a SEQ text', '00010 PROCEDURE DIVISION.\n00020 DISPLAY "SEQ OK".' in t and 'SEQ OK\n' in t, t[-200:])
 # --- run from BASIC: no arguments
 t, c, pat = run(['BYE'], args=None, disk=Disk({}))
 check('RUN from BASIC (token in BUF): no arguments, starts empty', 'READY.' in t and 'ERROR' not in t, t[-200:])

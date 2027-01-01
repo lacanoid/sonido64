@@ -48,6 +48,10 @@ co1:    STA DEV
         STA FNLEN
 .ifdef FREAL
         STA RUSED
+        STA XUSED               ; (looked at by every word typed)
+.endif
+.ifdef INCL
+        STA NPAR                ; (so is this)
 .endif
         JSR shstart             ; KEEP: back from a program we ran?
         CMP #1
@@ -73,6 +77,10 @@ co2:
         STA SRC
         STA CHGD
         STA CURLEN              ; (0.17) no file yet
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        STA NMF
+        STA NMF+17
+;@FI
         JSR getargs             ; BUF and COUNT, before anything uses them
 ;@IF COBOL*
         JSR cmdmode
@@ -111,6 +119,10 @@ mready:
 .endif
         JSR rt_prs
         .byte 13,"READY.",13,0
+;@IFNOT APL ALJABR64 XBASE* FORTH
+        LDA #$FF                ; (AUTO: a number only after a line)
+        STA EDNX+1
+;@FI
 mloop:  LDA #0
         STA NMIRUN
         JSR getline
@@ -172,7 +184,11 @@ prline: LDY #2
         TAX
         DEY
         LDA (Z1),Y
+;@IFNOT APL ALJABR64 XBASE* FORTH
+        JSR prnum
+;@ELSE
         JSR rt_pru
+;@FI
         LDA #32
         JSR CHROUT
         LDY #3
@@ -621,14 +637,20 @@ qe1:    LDA (Z1),Y
 qe2:    DEY                     ; the text's length + 2, a digit more for
         STY EDG                 ;  each of 10 100 1000 10000 the number
         LDX #3                  ;  reaches: its characters
-qe3:    LDY #1
+qe3:
+;@IFNOT APL ALJABR64 XBASE* FORTH
+        LDA EDM                 ; (ZEROS: all five digits)
+        AND #EDM_ZERO
+        BNE qe3a
+;@FI
+        LDY #1
         LDA (Z1),Y
         CMP p10lo,X
         INY
         LDA (Z1),Y
         SBC p10hi,X
         BCC qe4
-        INC EDG
+qe3a:   INC EDG
 qe4:    DEX
         BPL qe3
         LDA EDG
@@ -717,6 +739,9 @@ qr1:
         SBC #'0'
         CMP #10
         BCS qr9
+;@IFNOT APL ALJABR64 XBASE* FORTH
+        JSR edmul
+;@ELSE
         PHA
         LDA LNUM                ; LNUM * 10 + the digit
         LDX LNUM+1
@@ -738,6 +763,7 @@ qr1:
         STA LNUM
         BCC qr2
         INC LNUM+1
+;@FI
 qr2:    INC PTR
         BNE qr3
         INC PTR+1
@@ -1053,26 +1079,17 @@ mo9:    RTS
 
 ;@IF SNOBOL
 edline: JSR dropf
-        JSR next
+        JSR ednum
 ;@ELIF SNOBOL128
 edline: JSR dropf
         JSR srcin
-        JSR next
+        JSR ednum
 ;@ELSE
-edline: JSR next
+edline: JSR ednum
 ;@FI
-;@IF COBOL*
-        LDA TOK
-        CMP #T_NUM
-        BEQ edl0
+        BCC edl0                ; (over 65535)
         JMP synerr
-edl0:   LDA TOKV
-;@ELSE
-        LDA TOKV
-;@FI
-        STA LNUM
-        LDA TOKV+1
-        STA LNUM+1
+edl0:
         LDY #0
         LDA (TP),Y
         CMP #32
@@ -1151,9 +1168,174 @@ el8:    CPY TLEN
         JMP el8
 el9:    LDA #0
         STA (Z2),Y
+;@IFNOT APL ALJABR64 XBASE* FORTH
+elok:   LDA TLEN
+        BEQ elo1                ; (a line gone, or nothing typed after AUTO's
+        JSR ednxt               ;  number: none offered)
+        .byte $2C               ; (BIT abs: the LDA skipped)
+elo1:   LDA #$FF
+        STA EDNX+1
+        CLC
+        LDA #0
+        RTS
+; ---------------- the modes (docs/languages/EDITORS.md) ----------------
+; EDM, a bit each; a command turns it over
+EDM_AUTO = 1                    ; the next line's number is offered
+EDM_ZERO = 2                    ; numbers are shown with five digits
+EDM_NUMS = 4                    ; SAVE writes them, LOAD takes them
+EDM:    .byte @EDMODE@
+EDNX:   .word $FFFF             ; the number to offer; $FFxx: none
+; ednxt: EDNX = the line after LNUM (A its high byte)
+ednxt:  CLC
+        LDA LNUM
+        ADC #10
+        STA EDNX
+        LDA LNUM+1
+        ADC #0
+        RTS
+; edoffr: the number at the cursor, if no such line is there and the row
+; does not begin with one
+edoffr: LDA EDM
+        LSR
+        BCC eof9
+        LDX EDNX+1
+        INX
+        BEQ eof9
+        SEC
+        JSR PLOT
+        TXA
+        JSR edrow
+        BCS eof9
+        LDA EDNX
+        STA LNUM
+        LDA EDNX+1
+        STA LNUM+1
+        JSR findline
+        BCS eof9
+        LDA EDNX
+        LDX EDNX+1
+        JSR prnum
+        LDA #32
+        JMP CHROUT
+eof9:   RTS
+; prnum: A/X, as rt_pru, with zeros before it or not
+prnum:  STA M0
+        STX M1
+        LDA EDM
+        AND #EDM_ZERO
+        JMP rt_prz
+;@PART 2
+; AUTO [first number]; ZEROS; NUMBERS
+c_auto: LDA TOK
+        CMP #T_NUM
+        BEQ cau2
+        LDA #EDM_AUTO
+        JSR edtog
+        LDA EDM
+        LSR
+        BCC cau9
+        JSR ed_end              ; from the last line on
+        LDA #0
+        STA LNUM
+        STA LNUM+1
+        JSR ed_prev
+        BCS cau1
+        LDY #1
+        LDA (Z1),Y
+        STA LNUM
+        INY
+        LDA (Z1),Y
+        STA LNUM+1
+cau1:   JSR ednxt
+        JMP cau3
+cau2:   LDA EDM
+        ORA #EDM_AUTO
+        STA EDM
+        LDA TOKV
+        STA EDNX
+        LDA TOKV+1
+cau3:   STA EDNX+1
+cau9:   CLC
+        LDA #0
+        RTS
+c_zero: LDA #EDM_ZERO
+;@IFNOT CBASIC*
+        .byte $2C               ; (BIT abs: the LDA skipped)
+c_nums: LDA #EDM_NUMS
+;@FI
+        JSR edtog
+        JMP cmdok
+edtog:  PHA
+        EOR EDM
+        STA EDM
+        JSR rt_prs
+        .byte "O",0
+        PLA
+        AND EDM
+        BEQ etg1
+        JSR rt_prs
+        .byte "N",13,0
+        RTS
+etg1:   JSR rt_prs
+        .byte "FF",13,0
+        RTS
+;@ENDPART
+; ednum: LNUM = the number at TP, seven digits at most, TP behind it; C set:
+; over 65535
+ednum:  LDY #0
+        STY LNUM
+        STY LNUM+1
+enu1:   LDA (TP),Y
+        SEC
+        SBC #'0'
+        CMP #10
+        BCS enu8
+        LDX LNUM+1
+        CPX #$1A                ; (6656 * 10)
+        BCS enu9
+        JSR edmul
+        BCS enu9
+        INY
+        CPY #7
+        BCC enu1
+enu8:   TYA
+        CLC
+        ADC TP
+        STA TP
+        BCC enu9
+        INC TP+1
+        CLC
+enu9:   RTS
+; edmul: LNUM * 10 + the digit A; C set: more than 65535
+edmul:  PHA
+        LDA LNUM
+        LDX LNUM+1
+        ASL LNUM
+        ROL LNUM+1
+        ASL LNUM
+        ROL LNUM+1
+        CLC
+        ADC LNUM
+        STA LNUM
+        TXA
+        ADC LNUM+1
+        STA LNUM+1
+        ASL LNUM
+        ROL LNUM+1
+        PLA
+        BCS emu9
+        ADC LNUM
+        STA LNUM
+        BCC emu9
+        INC LNUM+1
+        BEQ emu9                ; (C set)
+        CLC
+emu9:   RTS
+;@ELSE
 elok:   CLC
         LDA #0
         RTS
+;@FI
 
 ;@IF SNOBOL128
 findline: JSR srcin
@@ -1308,6 +1490,10 @@ c_new:  LDA #0
         STA SRC
         STA CHGD
         STA CURLEN              ; NEW forgets the file's name,
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        STA NMF
+        STA NMF+17
+;@FI
         LDA TOK                 ; NEW "NAME" names the new one
         BEQ cnw1
         JSR takename
@@ -1374,14 +1560,18 @@ c_list: LDA #0
         STA LISTHI
         STA LISTHI+1
         LDA TOK
-;@IF CBASIC*
-        CMP #T_ID
-        BNE ll0
-        JMP nmlist
-ll0:    CMP #T_NUM
+;@IF SNOBOL* PROLOG
+        CMP #'A'                ; LIST NAME: from its place on
+        BCC ll0
+;@ELIF APL ALJABR64 XBASE* FORTH
+        JMP ll0
 ;@ELSE
-        CMP #T_NUM
+        CMP #T_ID               ; LIST NAME: from its place on
+        BNE ll0
 ;@FI
+        JSR c_lname
+        JMP ll3
+ll0:    CMP #T_NUM
         BNE ll1
         LDA TOKV
         STA LISTLO
@@ -1445,6 +1635,618 @@ llnext: LDY #0
         INC Z1+1
         JMP ll4
 llend:  JMP cmdok
+;@IFNOT APL ALJABR64 XBASE* FORTH
+;@PART 1
+; ---------------- names: NAMES, LIST NAME, CTRL + G ----------------
+; (docs/languages/EDITORS.md, Going to a name) No table is kept: the lines are
+; asked, each time. What a name is, is the language's business, nmtest in
+; its names.asm: C set: the line at Z1 defines the name that begins at NMA in
+; IBUF (a 0 there: any name)
+; NAMES [X]: the lines that define one
+c_names: JSR nmset
+nma1:   JSR nmtest
+        BCC nma2
+        JSR prline
+        LDA #13
+        JSR CHROUT
+        JSR more                ; RUN/STOP, SPC
+        BEQ nma9
+nma2:   JSR nmnext
+        BNE nma1
+nma9:   JMP cmdok
+; LIST NAME: LISTLO = the first line with that name
+c_lname: JSR nmset
+        JSR nmfind
+        BCS nmf2
+        JSR cerr
+        .byte "NO SUCH NAME",0
+nmf2:   LDY #1
+        LDA (Z1),Y
+        STA LISTLO
+        INY
+        LDA (Z1),Y
+        STA LISTLO+1
+        RTS
+; CTRL + G: to the name under the cursor; on its own line, or on none: back
+; to where it was asked
+c_go:
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        LDA GOST                ; (a file it wanted is here)
+        BEQ ngo0
+        JMP ngk0
+ngo0:
+;@FI
+        SEC
+        JSR PLOT
+        STX NGR
+        STY NGC
+        LDA #$FF                ; the line the cursor is in
+        STA NGL+1
+ngo1:   JSR edcont              ; (its first row)
+        BCC ngo2
+        DEX
+        BPL ngo1
+        INX
+ngo2:   STX NGF
+        TXA
+        JSR edrow
+        BCC ngo3
+        LDA LNUM
+        STA NGL
+        LDA LNUM+1
+        STA NGL+1
+ngo3:   LDA NGR
+        LDY #0
+        JSR rt_scrad
+        LDY NGC                 ; the word's start
+        JSR ngch
+        BCC ngback
+ngo4:   DEY
+        BMI ngo5
+        JSR ngch
+        BCS ngo4
+ngo5:   INY
+        BNE ngo6                ; (the line's number: none)
+        LDA NGR
+        CMP NGF
+        BNE ngo6
+        BIT NGL+1
+        BPL ngback
+ngo6:   LDX #0                  ; the word to IBUF
+ngo7:   JSR ngch
+        BCC ngo8
+        STA IBUF,X
+        INY
+        INX
+        CPX #40
+        BCC ngo7
+ngo8:   LDA #0
+        STA IBUF,X
+        STA NMA
+;@IF CBASIC*
+        LDA IBUF                ; a number: that line
+        CMP #'9'+1
+        BCS ngo9
+        LDA #<IBUF
+        STA TP
+        LDA #>IBUF
+        STA TP+1
+        JSR ednum
+        JSR findline
+        BCS ngo10
+        RTS
+ngo9:
+;@FI
+        JSR nmfirst
+        JSR nmfind
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        BCC ngfar
+;@ELSE
+        BCC ngx
+;@FI
+ngo10:  LDY #1                  ; its own line: back
+        LDA (Z1),Y
+        CMP NGL
+        BNE ngo11
+        INY
+        LDA (Z1),Y
+        CMP NGL+1
+        BEQ ngback
+ngo11:
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        LDA #0                  ; (in this file)
+        STA NMF+17
+;@FI
+        JSR ngsav
+ngshow: LDA #0                  ; a page from there, the cursor on it
+        STA LISTLO+1            ; (EPK: edpage.inc's)
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        JSR epg2
+        CLC
+        RTS
+;@ELSE
+        JMP epg2
+;@FI
+ngsav:  LDA NGL
+        STA NGB
+        LDA NGL+1
+        STA NGB+1
+        RTS
+ngback: LDX NGB+1
+        INX
+        BEQ ngx
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        LDA NMF+17              ; asked in another file: that one first
+        BEQ ngbk
+        LDX #17
+        JSR isfile
+        BEQ ngbk
+        LDA #$80
+        STA GOST
+        SEC
+        RTS
+ngbk0:  LDX NGB+1               ; (it was asked on no line: the first)
+        INX
+        BNE ngbk
+        JSR nmfirst
+        JMP ngshow
+ngbk:
+;@FI
+        LDA NGB
+        STA LNUM
+        LDA NGB+1
+        STA LNUM+1
+        LDA #$FF
+        STA NGB+1
+        JSR findline
+        BCS ngshow
+;@IF FORTRAN* COBOL* MASM64 MASM128
+ngx:    CLC
+        RTS
+; not in this file: the word, then the names of the files to look in, to
+; STRBUF, a 0 behind each and another behind all
+ngfar:  LDX #$FF
+ngf1:   INX
+        LDA IBUF,X
+        STA STRBUF,X
+        BNE ngf1
+        INX
+        STX NGI
+        LDA NMF
+        BEQ ngf3
+        LDX #0
+        JSR isfile
+        BEQ ngf3
+        LDX NGI                 ; a part: the main file, its names later
+        LDY #0
+ngf2:   LDA NMF+1,Y
+        STA STRBUF,X
+        INX
+        INY
+        CPY NMF
+        BCC ngf2
+        JSR ngi9
+        BEQ ngf4
+ngf3:   LDX NGI                 ; the main file: does it name any?
+        JSR nginc
+        LDX NGI
+        LDA STRBUF,X
+        BEQ ngx
+ngf4:   JSR ngsav
+        SEC
+        RTS
+; a file is here: look again
+ngk0:   BMI ngbk0
+        LDX #$FF
+ngk1:   INX
+        LDA STRBUF,X
+        STA IBUF,X
+        BNE ngk1
+        STA NMA
+        INX
+        STX NGI
+        JSR nmfirst
+        JSR nmfind
+        BCC ngk2
+        JMP ngshow
+ngk2:   LDA GOST                ; the next file: the list's first,
+        LSR
+        BNE ngk3
+        LDA NGI
+        STA GOST
+ngk3:   LDX #0
+        JSR isfile
+        BNE ngk4
+        LDX GOST                ; (the main file is here: the names in it)
+        JSR nginc
+ngk4:   LDX GOST
+        LDY #0
+ngk5:   LDA STRBUF,X
+        BEQ ngk6
+        CPY #16
+        BCS ngk5a
+        STA FNAME,Y
+        INY
+ngk5a:  INX
+        BNE ngk5
+ngk6:   INX
+        STX GOST
+        STY FNLEN
+        TYA
+        BEQ ngk8                ; none left: back to where it was asked
+ngk7:   LDA FNAME-1,Y           ; (not the one it was asked in)
+        CMP NMF+17,Y
+        BNE ngk9
+        DEY
+        BNE ngk7
+        LDY FNLEN
+        CPY NMF+17
+        BEQ ngk4
+        LDA NMF+18,Y
+        CMP #'.'
+        BEQ ngk4
+ngk9:   SEC
+        RTS
+ngk8:   LDA #$80
+        STA GOST
+        SEC
+        RTS
+; the names the text's lines give, to STRBUF,X on
+nginc:  STX NGX2
+        JSR nmfirst
+ngi1:   LDY #0
+        LDA (Z1),Y
+        BEQ ngi8
+        LDY #3                  ; the word,
+        JSR nmblk
+        LDX #0
+ngi2:   LDA nminw,X
+        BEQ ngi3
+        CMP (Z1),Y
+        BNE ngi7
+        INX
+        INY
+        BNE ngi2
+ngi3:   JSR nmblk               ; the name, in quotes or not
+        LDX NGX2
+        CPX #60
+        BCS ngi8
+        CMP #34
+        BEQ ngi4
+        CMP #39
+        BNE ngi5
+ngi4:   INY
+ngi5:   LDA (Z1),Y
+        BEQ ngi6
+        CMP #34
+        BEQ ngi6
+        CMP #39
+        BEQ ngi6
+        CMP #32
+        BEQ ngi6
+;@IF COBOL*
+        CMP #'.'                ; the period at the end
+        BNE ngi5a
+        INY
+        LDA (Z1),Y
+        DEY
+        CMP #33
+        BCC ngi6
+        LDA #'.'
+ngi5a:
+;@FI
+        STA STRBUF,X
+        INX
+        CPX #78
+        BCC ngi4
+ngi6:   LDA #0
+        STA STRBUF,X
+        INX
+        STX NGX2
+ngi7:   JSR nmnext
+        JMP ngi1
+ngi8:   LDX NGX2
+ngi9:   LDA #0
+        STA STRBUF,X
+        STA STRBUF+1,X
+        RTS
+;@ELSE
+ngx:    RTS
+;@FI
+; ngch: A = the character Y on in the cursor's row, as PETSCII; C set: a
+; name's
+ngch:
+.ifdef C128
+        STX NGX                 ; (80 columns: the VDC's reading takes X)
+        JSR edld
+        LDX NGX
+.else
+        LDA (PTR),Y
+.endif
+        AND #$7F
+        CMP #32
+        BCC ngc1
+        CMP #64
+        BCC nmch
+        CMP #96
+        BCS ngc1
+        ORA #$80                ; (64-95: $C0-$DF)
+        BNE nmch
+ngc1:   CLC
+        ADC #64
+; nmch: C set: A is a name's character
+nmch:   CMP #'0'
+        BCC ngc5
+        CMP #'9'+1
+        BCC ngc8
+nmlet:  CMP #'A'                ; nmlet: a letter
+        BCC ngc5
+        CMP #$5B
+        BCC ngc8
+        CMP #$C1
+        BCC ngc5
+        CMP #$DB
+        BCC ngc8
+ngc5:
+@NAMECH@
+        CLC
+        RTS
+ngc8:   SEC
+        RTS
+; Z1 = the source; NMA = where in IBUF the name asked for begins (at the 0: any)
+nmset:  LDY #$FF
+ngs1:   INY                     ; blanks,
+        LDA IBUF,Y
+        CMP #32
+        BEQ ngs1
+ngs2:   LDA IBUF,Y              ; the command,
+        JSR nmlet
+        BCC ngs3
+        INY
+        BNE ngs2
+ngs3:   LDA IBUF,Y              ; blanks
+        CMP #32
+        BNE ngs4
+        INY
+        BNE ngs3
+ngs4:   STY NMA
+nmfirst: LDA #<SRC
+        STA Z1
+        LDA #>SRC
+        STA Z1+1
+        RTS
+; the first line from Z1 on that defines it (C set)
+nmfind: JSR nmtest
+        BCS ngn2
+        JSR nmnext
+        BNE nmfind
+        CLC
+ngn2:   RTS
+; the next line; Z set: the end
+nmnext: LDY #0
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC ngn1
+        INC Z1+1
+ngn1:   LDA (Z1),Y
+        RTS
+;@IFNOT CBASIC*
+; nmcmp: C set: the name at Y is the one asked for (none: any); Y kept
+nmcmp:  STY NMN
+        LDX NMA
+        LDA IBUF,X
+        BEQ nmq8
+nmq1:   LDA IBUF,X
+        JSR nmch
+        BCC nmq2                ; (the asked one's end: this one's too?)
+        EOR (Z1),Y
+        AND #$7F                ; (capitals of either kind)
+        BNE nmq7
+        INX
+        INY
+        BNE nmq1
+nmq2:   LDA (Z1),Y
+        JSR nmch
+        BCC nmq8
+nmq7:   CLC
+        .byte $24               ; (BIT: over the SEC)
+nmq8:   SEC
+        LDY NMN
+        RTS
+; nmblk: Y past blanks; A the character there
+nmblk:  LDA (Z1),Y
+        CMP #32
+        BNE nmb9
+        INY
+        BNE nmblk
+nmb9:   RTS
+; nmskip: Y past the name there
+nmskip: LDA (Z1),Y
+        JSR nmch
+        BCC nmb9
+        INY
+        BNE nmskip
+;@FI
+@NAMETEST@
+NGVARS:                         ; (FORTRAN's sum goes to here)
+;@IFNOT CBASIC*
+NMN:    .byte 0
+NMY:    .byte 0                 ; (nmtest's)
+;@FI
+NMA:    .byte 0                 ; the name in IBUF
+NGR:    .byte 0                 ; the cursor's row, column; its line's first row
+NGC:    .byte 0
+NGF:    .byte 0
+NGL:    .word 0                 ; that line's number
+;@IF FORTRAN* COBOL* MASM64 MASM128
+NGI:    .byte 0                 ; where the files' names begin
+NGX2:   .byte 0                 ; (nginc's)
+;@FI
+.ifdef C128
+NGX:    .byte 0
+.endif
+;@ENDPART
+NGB:    .word $FFFF             ; where CTRL + G was asked last; $FFxx: nowhere
+;@IF FORTRAN* COBOL* MASM64 MASM128
+; ---------------- a program in several files (docs/languages/EDITORS.md) ----------------
+; (to the next dashes: FORTRAN's build puts it where BASIC's ROM would be)
+; The main file names the others (INCLUDE, COPY, .INCLUDE). NMF: its name's
+; length and name, 0: the text here is it; NMF+17: the file CTRL + G was asked
+; in, 0: this one. All on the drive the text came from.
+NMF:    .res 34
+GOST:   .byte 0                 ; 0 asked; $80 back; else the next name's place in STRBUF
+; CTRL + G: part 1 looks through the text. C set from there: a file is wanted
+; first (GOST says which), then it looks again. C set from here: an error, told
+gogo:   LDA #0
+        STA GOST
+gog1:   TSX                     ; (an error while loading comes back from here)
+        STX CSP
+        JSR c_go
+        BCC gog9
+        LDA GOST
+        BMI gog3
+        BNE gog4
+        LDA #147                ; begins: the text goes, so it is saved first
+        JSR CHROUT
+        JSR saveq
+        INC GOST
+        LDX #17
+        JSR setf
+        LDA NMF
+        BNE gog1
+        TAX                     ; (the text here is the main file)
+        JSR setf
+        JMP gog1
+gog3:   LDA #147
+        JSR CHROUT
+        JSR saveq
+        TSX
+        STX CSP
+        LDX #17
+        JSR getf
+        JMP gog5
+gog4:   JSR loadf
+gog5:   BCS gog9
+        LDA CURLEN              ; (stopped: no more)
+        BNE gog1
+        SEC
+gog9:   RTS
+; saveq: back only if nothing would be lost
+saveq:  LDA CHGD
+        BEQ svq9
+        JSR qlask
+        CMP #'N'
+        BNE svq9
+        JMP qlstop
+svq9:   RTS
+; setf: NMF,X = the file here
+setf:   LDY #0
+        LDA CURLEN
+stf1:   STA NMF,X
+        LDA CURNM,Y
+        INX
+        INY
+        CPY #17
+        BCC stf1
+        RTS
+; isfile: Z set: NMF,X is the file here
+isfile: LDY #0
+        LDA CURLEN
+isf1:   CMP NMF,X
+        BNE isf9
+        CPY CURLEN
+        BEQ isf9
+        LDA CURNM,Y
+        INX
+        INY
+        BNE isf1
+isf9:   RTS
+; getf: the file NMF,X into the editor; loadf: the one in FNAME. C set: an error
+getf:   LDY #0
+        LDA NMF,X
+        STA FNLEN
+gtf1:   INX
+        LDA NMF,X
+        STA FNAME,Y
+        INY
+        CPY #16
+        BCC gtf1
+loadf:  LDA DEV
+        PHA
+        LDA CURDEV
+        STA DEV
+        JSR lnamed
+        PLA
+        STA DEV
+        LDA #0                  ; (C as it is)
+        RTS
+; tomain: RUN, MAKE: another file of the program is here: the main one in, and
+; the command again from its start
+tomain: LDA NMF
+        BEQ tom9
+        LDX #0
+        JSR isfile
+        BEQ tom9
+        JSR saveq
+        JSR tomx                ; (the line typed: LOAD needs its place)
+        TSX
+        INX
+        INX
+        STX CSP
+        LDX #0
+        JSR getf
+        JSR tomx
+        PLA
+        PLA
+        LDA #<IBUF
+        STA TP
+        LDA #>IBUF
+        STA TP+1
+        JMP docmd
+;@IFNOT MASM64 MASM128
+; numoff: NUMBERS: the number before a part's line at IBUF+3 (a 0 behind it)
+; off; X its length, before and after
+numoff: LDA EDM
+        AND #EDM_NUMS
+        BEQ nof9
+        LDY #0
+nof1:   LDA IBUF+3,Y
+        SEC
+        SBC #'0'
+        CMP #10
+        BCS nof2
+        INY
+        CPY #7
+        BCC nof1
+nof2:   TYA
+        BEQ nof9
+        LDA IBUF+3,Y
+        CMP #32
+        BNE nof3
+        INY
+nof3:   LDX #0
+nof4:   LDA IBUF+3,Y
+        STA IBUF+3,X
+        BEQ nof9
+        INY
+        INX
+        BNE nof4
+nof9:   RTS
+;@FI
+tomx:   LDX #79                 ; IBUF and STRBUF change places
+tom1:   LDA IBUF,X
+        LDY STRBUF,X
+        STA STRBUF,X
+        TYA
+        STA IBUF,X
+        DEX
+        BPL tom1
+tom9:   RTS
+; ----------------
+;@FI
+;@FI
 ;@IFNOT SNOBOL* MASM64 MASM128 PROLOG
 
 c_run:  LDA TOK                 ; RUN "NAME": a program, and back
@@ -1453,11 +2255,16 @@ c_run:  LDA TOK                 ; RUN "NAME": a program, and back
         JSR takename
         JMP shrun
 ;@IF COBOL*
-crs:    JSR prep
+crs:    JSR tomain
+        JSR prep
         JSR cobrun
         JSR rt_fclall           ; its files closed (and CLRCHN)
 ;@ELSE
-crs:    LDA CSP
+crs:
+;@IF FORTRAN*
+        JSR tomain
+;@FI
+        LDA CSP
         PHA
         JSR compile
         PLA
@@ -1492,9 +2299,6 @@ cdv9:   JMP synerr
 
 ;@IF CBASIC*
 renhdr: LDA #<SRC
-;@ELSE
-c_renum: LDA #<SRC
-;@FI
         STA Z1
         LDA #>SRC
         STA Z1+1
@@ -1528,6 +2332,44 @@ rnm2:    LDY #0
 rnm9:    LDA #1
         STA CHGD
         JMP cmdok
+;@ELSE
+;@PART 2
+c_renum: LDA #<SRC
+        STA Z1
+        LDA #>SRC
+        STA Z1+1
+        LDA #10
+        STA LNUM
+        LDA #0
+        STA LNUM+1
+rnm1:    LDY #0
+        LDA (Z1),Y
+        BEQ rnm9
+        INY
+        LDA LNUM
+        STA (Z1),Y
+        INY
+        LDA LNUM+1
+        STA (Z1),Y
+        CLC
+        LDA LNUM
+        ADC #10
+        STA LNUM
+        BCC rnm2
+        INC LNUM+1
+rnm2:    LDY #0
+        CLC
+        LDA Z1
+        ADC (Z1),Y
+        STA Z1
+        BCC rnm1
+        INC Z1+1
+        JMP rnm1
+rnm9:    LDA #1
+        STA CHGD
+        JMP cmdok
+;@ENDPART
+;@FI
 
 ; ---------------- files (docs/DEVICES.md) ----------------
 takename: LDA TOK
@@ -1857,6 +2699,11 @@ ldbuf:  LDA #<LDBUF
 
 ; LOAD "NAME": a PETSCII text file, numbered 10, 20, 30 ...
 c_load: JSR takename
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        LDA #0                  ; (a program of its own: no other's part)
+        STA NMF
+        STA NMF+17
+;@FI
 lnamed: JSR rt_prs              ; (0.21; the user: "languages should display
         .byte "LOADING...",0    ;  a message when loading a program as this
         JSR pginit              ;  tends to take long"; how far: pgstep)
@@ -2004,8 +2851,10 @@ lsl1:   LDA #<IBUF
         STA TP+1
 ;@IF CBASIC*
         JSR lsnum
-;@ELSE
+;@ELIF APL ALJABR64 XBASE* FORTH
         JSR el5
+;@ELSE
+        JSR lsnum
 ;@FI
         CLC
         LDA LNUM
@@ -2013,6 +2862,47 @@ lsl1:   LDA #<IBUF
         STA LNUM
         BCC lsl2
         INC LNUM+1
+;@IFNOT APL ALJABR64 XBASE* FORTH
+;@IFNOT CBASIC*
+        JMP lsl2
+; lsnum: NUMBERS: the line's own number, if it has one
+lsnum:  LDA EDM
+        AND #EDM_NUMS
+        BEQ lsn5
+        LDA LNUM
+        PHA
+        LDA LNUM+1
+        PHA
+        LDY TLEN
+        LDA #0
+        STA IBUF,Y
+        JSR ednum
+        PLA
+        TAX
+        PLA
+        BCS lsn2
+        LDY TP                  ; (none: TP has not moved)
+        CPY #<IBUF
+        BNE lsn3
+lsn2:   STA LNUM
+        STX LNUM+1
+lsn3:   LDY #0                  ; the space behind it, and the text's length
+        LDA (TP),Y
+        BEQ lsn4                ; (nothing: an empty line, one space)
+        CMP #32
+        BNE lsn6
+        JSR inctp
+        LDA (TP),Y
+        BEQ lsn4
+lsn6:   JMP el4
+lsn4:   LDA #32
+        STA (TP),Y
+        INY
+        TYA
+        STA TLEN
+lsn5:   JMP el5
+;@FI
+;@FI
 lsl2:   LDA #0
         STA TLEN
 ; how far (0.86; the user: "something distinctive petscii ... that works in
@@ -2165,6 +3055,13 @@ sv3:    LDY #0
         BEQ sv6
 ;@IF CBASIC*
         JSR svnum
+;@ELIF APL ALJABR64 XBASE* FORTH
+;@ELSE
+        LDA EDM
+        AND #EDM_NUMS
+        BEQ sv3a
+        JSR svnum
+sv3a:
 ;@FI
         LDY #3
         LDA (Z1),Y
@@ -2207,6 +3104,37 @@ sv7:    JSR setcur
         STA DEV
         JMP cmdok
 
+;@IFNOT APL ALJABR64 XBASE* FORTH
+;@IFNOT CBASIC*
+; svnum: NUMBERS: the line Z1's number and a space
+svnum:
+;@IF COBOL*
+        LDA #'0'                ; (standard COBOL: six digits, then column 7)
+        JSR CHROUT
+;@FI
+        LDY #2
+        LDA (Z1),Y
+        TAX
+        DEY
+        LDA (Z1),Y
+;@IF COBOL*
+        STA M0
+        STX M1
+        LDA #1
+        JSR rt_prz
+        LDY #3                  ; (a remark's * goes there itself)
+        LDA (Z1),Y
+        CMP #'*'
+        BEQ svn9
+;@ELSE
+        JSR prnum
+;@FI
+        LDA #32
+        JSR CHROUT
+svn9:   RTS
+;@FI
+;@FI
+
 ; nmleave: RUN/STOP + RESTORE at the prompt: out, as EXIT, but a program
 ; changed since it was loaded or saved can be saved first (0.86, the user:
 ; "ask to save first", "instead of just quitting and losing it"; EXIT
@@ -2230,12 +3158,22 @@ ql0:    JSR basout
         JSR fontinit
         JSR rt_prs
 ;@ELSE
-ql0:    JSR rt_prs
+ql0:
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        JSR qlask
+        JMP shquit
+qlask:
+;@FI
+        JSR rt_prs
 ;@FI
         .byte "NOT SAVED. SAVE IT FIRST? Y/N ",0
 ql1:    JSR qlkey
         CMP #'N'
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        BEQ qla9
+;@ELSE
         BEQ qlq
+;@FI
         CMP #3
         BEQ qlstop
         CMP #'Y'
@@ -2251,7 +3189,12 @@ ql1:    JSR qlkey
 ;@ELSE
         LDA CHGD                ; (an error, or not saved after all: the prompt)
 ;@FI
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        BNE qlback
+qla9:   RTS
+;@ELSE
         BEQ qlq
+;@FI
 qlback: JMP nmrepl
 qlstop: LDA #13
         JSR CHROUT
@@ -2326,7 +3269,11 @@ qlk1:   JSR GETIN
 
 ; MAKE "NAME": compile, then save PRGSTART ($0801, C128 $1C01) up to the code's end as a program
 ; that runs by itself (its own header, entry rt_main)
-c_make: JSR takename
+c_make:
+;@IF FORTRAN* COBOL*
+        JSR tomain
+;@FI
+        JSR takename
 ;@IF COBOL*
         JSR prep                ; RUN's first two steps: the program checked
         JSR cpmake              ; (0.22) the source back from bank 1 or the REU;
@@ -2419,6 +3366,7 @@ hs1:     LDA PRGSTART,X
 ;@FI
 
 ; DIR: the language's own files (s_ext), with the disk's name and the blocks
+;@PART 2
 ; free; DIR *: every file (0.84; the user: "should by default show only disk
 ; files for that language (ext)"). EXTF 0: all
 ;@IF APL
@@ -2549,6 +3497,8 @@ dow8:   SEC
         RTS
 dow7:   CLC
 dow9:   RTS
+
+;@ENDPART
 
 ; ---------------- the shell (docs/SHELL.md; 0.14) ----------------
 ; The language is a shell, as imon and CLI are: RUN "NAME" runs a program
@@ -2872,6 +3822,9 @@ edwait:
         JSR edopen
 edw9:
 ;@FI
+;@IFNOT APL ALJABR64 XBASE* FORTH
+        JSR edoffr              ; AUTO: the next line's number
+;@FI
         JSR inmark
 edw0:   JSR fkwait
         JSR curoff
@@ -2902,7 +3855,23 @@ edwb:
         JSR rt_hush
         JMP edw0
 ;@FI
+;@IFNOT APL ALJABR64 XBASE* FORTH
+ew1:    CMP #7                  ; CTRL + G: to where the name here is defined
+        BNE ew1g
+;@IF FORTRAN* COBOL* MASM64 MASM128
+        JSR gogo
+        BCC ew1f
+        JMP nmrepl              ; (a file could not be read: READY.)
+ew1f:
+;@ELSE
+        JSR c_go
+;@FI
+        JSR inmark
+        JMP edw0
+ew1g:   CMP #$13
+;@ELSE
 ew1:    CMP #$13
+;@FI
         BEQ ew1a
         CMP #$93                ; HOME with SHIFT, or with C= (its table: CLR's too)
         BNE ew2
@@ -2931,7 +3900,9 @@ ewh1:   CLC
         JSR PLOT
         JMP edw0
 ew2:    JSR edscrl              ; C clear: scrolled
-        BCC edw0
+        BCS ew2a
+        JMP edw0
+ew2a:
                                 ; the KERNAL counts LXSP down for each row the
                                 ;  screen goes up: INROW goes with it
 .ifdef C128
@@ -3053,9 +4024,9 @@ ewc9:   RTS
 c_bye:  JMP shquit
 
 .ifdef FREAL
-c_help: LDY #10                 ; (its text and what follows: cplx.asm)
-        JSR ioget
-        JMP LDBUF
+c_help: LDY #36                 ; (its text and what follows: cplx.asm)
+        JSR sumck
+        JMP hlp1
 .else
 c_help: JSR rt_prs
 ;@IF SNOBOL* MASM64 MASM128 PROLOG COBOL*
@@ -3068,6 +4039,7 @@ c_help: JSR rt_prs
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "      DRIVE N  EXIT (QUIT, BYE)",13
+        .byte "      NAMES AUTO ZEROS NUMBERS  CTRL+G",13
         .byte "FUNCS: ABS MOD MIN MAX PEEK RND KEY JOY",13
         .byte "  ITIME() FRE() STATUS() IDOS() IREG(N)",13
         .byte "  ICLOCK(N) SCREEN(X,Y) SCOLOR MOUSE(N)",13

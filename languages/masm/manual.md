@@ -21,7 +21,9 @@ A line with a number is kept, the number alone deletes it. The numbers are for t
 
 - `RUN` assembles, then starts at the program's first byte. `RUN NAME` starts at that name (or address).
 - `MAKE"P"` writes the program to the disk instead. Without `*=` it goes to $0801 with the line `10 SYS 2061` before it, so LOAD and RUN start it; else it goes where `*=` says, also where `RUN` cannot put it.
-- `LIST`, `LIST 10-50`, `NEW`, `RENUM`: the source.
+- `LIST`, `LIST 10-50`, `NEW`, `RENUM`: the source. `NAMES`: the lines that define a name; `LIST SHOW`: from SHOW on.
+- CTRL + G: to where the name under the cursor is defined, also in an `.INCLUDE`d file; again: back. `RUN` and `MAKE` use the main file, whatever part is in the editor.
+- `AUTO`, `AUTO 100`: the next number after each line (RETURN alone ends it). `ZEROS`: `00100`. `NUMBERS`: files with the numbers in them.
 - `LOAD"F"`, `SAVE"F"`, `SAVE`, `DIR`, `DIR *`, `DRIVE 9`: files, `.ASM`.
 - `SYM` lists the source's names after a `RUN`; `SYM NAME` tells one; `SYM *` lists the C64's names; `SYM"F"` writes yours to `F.SYM`, for other programs.
 - `RUN"P"` runs another program, then comes back here.

@@ -109,7 +109,7 @@ def big(k, n):
     return f, sum(map(len, f.values()))
 
 
-for k, n in ((3, 20), (6, 40), (7, 80)) if not C128 else ((6, 40), (3, 100)):
+for k, n in ((3, 20), (6, 40), (7, 72)) if not C128 else ((6, 40), (3, 100)):
     if sys.argv[-1].isdigit() and k != int(sys.argv[-1]):
         continue
     f, size = big(k, n)

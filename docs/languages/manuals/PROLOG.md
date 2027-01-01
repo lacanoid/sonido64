@@ -677,7 +677,7 @@ A mistake in the program stops its reading, and is told again at every question 
 
 | | |
 | --- | --- |
-| memory for the source, what is made of it, and the search | about 22,400 bytes; the first screen tells |
+| memory for the source, what is made of it, and the search | about 22,200 bytes; the first screen tells |
 | a line in the editor, with its number; a question | 80 characters |
 | a name | 60 letters |
 | parts of a term; variables in a clause | 31 (more parts: `?TERM TOO BIG`) |

@@ -1697,7 +1697,7 @@ iotab:  .word IOOV,COVL
         .byte >COVEND-COVL+255
         .word IORT,CXR
         .byte >CXEND-CXR+255
-        .word $D000,LDBUF
-        .byte >HLPEND-LDBUF+255
         .word IOCM,COML
         .byte >CMEND-COML+255
+        .word IOED2,EDPAT
+        .byte >ED2END-EDPAT+255

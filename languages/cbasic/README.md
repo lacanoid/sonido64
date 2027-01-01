@@ -54,8 +54,8 @@ The same language in C128 mode, on the 40 or 80 columns it is started on; the sa
 | the compiler's tables: labels; BASIC's words (first letters, places), blocks, variables, constants | $0C00-$0DFF; $1300-$1BFF |
 | a program's head: start, end, what the shell needs | $1C01-$28FF |
 | the runtime, with the ways into the ROM | $2900-$4900 |
-| the editor; while a program runs, the program | $4900-$741B |
-| the source (8,932 bytes); while a program runs, the program and its data (19,968 bytes in all) | $741B-$9700 |
+| the editor; while a program runs, the program | $4900-$711B |
+| the source (9,700 bytes); while a program runs, the program and its data (19,968 bytes in all) | $711B-$9700 |
 | the running program's tables; the line being compiled; LOAD's and SAVE's buffer | $9700-$9A00 |
 | the compiler (97 bytes free) | $9A00-$BFF0 |
 | BASIC's variables for its own commands, 16 (`rt7.inc`) | bank 1, $0400-$0470; their texts $EE00-$FE20 |

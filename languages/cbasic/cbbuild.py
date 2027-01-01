@@ -376,7 +376,6 @@ btpag:  .byte %d,%d,%d
             head += re.search(r'^%s\s+= \$\w+' % n, sys_, re.M)[0] + '\n'
         head += re.search(r'^WP\s+= \$\w+', open(os.path.join(D, 'c128.inc')).read(), re.M)[0].replace('WP', 'KWP') + '\n'
         comp, mkmain = (re.sub(r'\$C0([0-2][0-9A-F])\b', lambda m: '$%04X' % (RUNB + int(m[1], 16)), x) for x in (comp, mkmain))
-        comp += open(os.path.join(D, 'names.asm')).read().replace('        JMP nmall  ', '; ')
         x = ''.join('        .byte ' + ','.join('$%02X' % y for y in (c + b)[i:i + 16]) + '\n' for i in range(0, len(c + b), 16))
         assert rt.count('\nrt_end:') == 1
         rt = rt.replace('\nrt_end:', boot + 'rt_low: .res %d\nrt_core:\n%srt_end:' % (pad, x))
@@ -485,8 +484,8 @@ def build128():
     GATED = gl['gates0'] - DOWN                         # the gates below the ROM: $1300 to $19FF
     GATEN = (gl['gates9'] - gl['gates0'] + 255) // 256
     assert GATED >= 0x1300 and GATED + GATEN * 256 <= 0x1A00
-    asm = lambda x, pad: Assembler(fbuild.BASE, defines={'C128'}, names=c128names()).assemble(
-        source(*x, pad).replace('"' + ours, HELP7))
+    take = lambda x, pad: parts.take(source(*x, pad).replace('"' + ours, HELP7), 'B', 2, c128=True)
+    asm = lambda x, pad: Assembler(fbuild.BASE, defines={'C128'}, names=c128names()).assemble(take(x, pad)[0])
     low = (a, c, b, d, e)
     pad = RUNB - asm(low, 0)[1]['rt_low']
     assert pad >= 0, 'rt.asm runs %d bytes into RUNB' % -pad
@@ -504,6 +503,7 @@ def build128():
     assert syms['payload'] + len(a) <= 0xC000 and syms['payload'] < 0x9A00
     print('for $4001: %d of the %d bytes change, %d bytes to say so' % (count, n, len(TAB)))
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + TAB
+    prg = parts.finish(prg, syms, take(low, pad)[1], 'B', edit.parts(), c128=True)
     open(os.path.join(D, 'cbasic128.prg'), 'wb').write(prg)
     open(os.path.join(D, 'build128.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))
@@ -516,11 +516,11 @@ def build():
     fbuild.setup(False)
     a, c, b, d, e = core()
     a, c, b = a + bytes(-len(a) % 256), c.ljust(0xC00, b'\0'), b.ljust(0xD00, b'\0')
-    src, text = parts.take(source(a, c, b, d, e), 'B', True)
+    src, text = parts.take(source(a, c, b, d, e), 'B', 2)
     code, syms = Assembler(fbuild.BASE).assemble(src)
     assert (len(c), len(b)) == (0xC00, 0xD00), 'MAKE counts on these'
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a + c + b
-    prg = parts.finish(prg, syms, text, 'B', open(os.path.join(D, 'names.asm')).read())
+    prg = parts.finish(prg, syms, text, 'B', edit.parts())
     assert syms['payload'] + len(a) + len(c) + len(b) <= KTMP, 'boot would write over the copy'
     open(os.path.join(D, 'cbasic.r64'), 'wb').write(prg)
     open(os.path.join(D, 'build.lbl'), 'w').write(''.join(

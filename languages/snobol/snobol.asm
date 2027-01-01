@@ -43,10 +43,12 @@ MEM_UNDERBASIC = $A000         ; (the RAM under BASIC's ROM)
 SRCTOP = TOPMEM
 LDBUF  = LOW1                   ; (over the matcher's stacks)
 LDBUFN = LOW1N
+EDPAT  = LOW1                   ; the editor's parts run here (../parts.py)
 .else
 SRCTOP = MEM_UNDERBASIC+$1000          ; the source at most to here
 LDBUF  = MEM_UNDERBASIC+$1000          ; LOAD's buffer (the variables go: STALE)
 LDBUFN = TOPMEM-LDBUF
+EDPAT  = LDBUF                  ; the editor's parts run here (../parts.py)
 .endif
 ; keywords: their places in KV
 K_ANCH = 0
@@ -407,6 +409,9 @@ repl:   LDA TP
         CMP #'-'
         BEQ @5
         JSR isdig
+        BCS @5
+        LDX #8                  ; (a word: LIST NAME)
+        CMP #'A'
         BCC @st
 @5:     TXA
         AND T0

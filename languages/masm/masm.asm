@@ -1841,7 +1841,8 @@ c_run:  LDA TOK
         BNE @1
         JSR takename
         JMP shrun
-@1:     LDA ATP
+@1:     JSR tomain              ; (a part is in the editor: the main file)
+        LDA ATP
         STA RTP
         LDA ATP+1
         STA RTP+1

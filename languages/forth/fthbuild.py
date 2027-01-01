@@ -51,7 +51,7 @@ RT_CUT = [('rt_add: CLC', 'rt_neg:'), ('rt_mul: STA M0', '; ---------------- out
 # editor.asm's: the listing and its scrolling, the arguments and more, the
 # numbered lines, RENUM, LIST's loop, the files (LOAD, SAVE, DIR), the shell
 COMP_PARTS = [('; prline: the line at Z1', 'docmd:  TSX'),
-              ('; the arguments (run64', 'edline: JSR next'),
+              ('; the arguments (run64', 'edline: JSR ednum'),
               ('el1:    LDY #0', '; ---------------- commands'),
               ('ll3:    LDA #<SRC', 'c_run:  LDA TOK'),
               ('c_renum: LDA #<SRC', '; ---------------- files'),

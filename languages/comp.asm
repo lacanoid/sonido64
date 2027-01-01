@@ -296,12 +296,13 @@ smk1:   LDA rsum,Y
         BNE rnd8
         LDA SHS2
         CMP rsum+1,Y
-        BEQ rnd9
+        BNE rnd8
+rnd9:   RTS
 rnd8:   JSR cerr
         .byte "FORTRAN OVERWRITTEN: LOAD IT AGAIN",0
 rsum:   .word RREND,RL0,0       ; (the sums: build.py)
         .word COVEND,COVL,0,CXEND,CXR,0,CMEND,COML,0
-rnd9:   RTS
+        .word NGVARS,HLPEND,0,ED2END,EDPAT,0,HLPEND,HLPAT,0
 .endif
 
 lexid:
@@ -4843,6 +4844,18 @@ cmdtab: .byte "LIST",0
         .byte 0
         .byte "RENUM",0
         .word c_renum
+        .byte 0
+        .byte "NAMES",0
+        .word c_names
+        .byte 0
+        .byte "AUTO",0
+        .word c_auto
+        .byte 0
+        .byte "ZEROS",0
+        .word c_zero
+        .byte 0
+        .byte "NUMBERS",0
+        .word c_nums
         .byte 0
         .byte 0
 proghdr: PROGHDR_BYTES

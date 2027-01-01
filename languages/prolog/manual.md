@@ -25,6 +25,8 @@ A line with a number goes into the program. A line without one is a question, an
 ## Commands
 
 - `run`, `list`, `list 10-50`, `new`, `renum`.
+- `names`: where each predicate begins; `list old`: from `old` on; CTRL + G: to the name under the cursor, again: back.
+- `auto`, `auto 100`: the next number after each line (RETURN alone ends it). `zeros`: `00100`. `numbers`: files with the numbers in them.
 - `load"f"`, `save"f"`, `save`, `dir`, `dir *`, `drive 9`: files, `.PL`.
 - `run"p"` runs another program, then comes back here.
 - `help`, `exit`.

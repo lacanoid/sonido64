@@ -27,6 +27,7 @@ LDBUF  = $9D00          ; LOAD's and SAVE's buffer: the temporaries' room
 .endif
 FREETOP = SRCTOP
 LDBUFN = $0200
+EDPAT  = LDBUF          ; the editor's parts run here (../parts.py)
 LNBUF  = LDBUF+LDBUFN   ; LOAD's line, up to 250 characters
 
 ; the bytes free: source and compiled program share them
@@ -1155,7 +1156,7 @@ c_help: JSR rt_prs
         .byte "      10 (ALONE) DELETES LINE 10",13
         .byte "CMDS: LIST [A-B] RUN [N] NEW RENUM",13
         .byte "      NAMES [X]  LIST X (REM, DIM, FN)",13
-        .byte "      DIR [*] DRIVE N",13
+        .byte "      DIR [*] DRIVE N AUTO ZEROS CTRL+G",13
         .byte "      LOAD",34,"F",34," SAVE[",34,"F",34,"] (TEXT, .BAS)",13
         .byte "      MAKE",34,"F",34," (A PROGRAM)  EXIT (QUIT)",13
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
@@ -1167,19 +1168,6 @@ c_help: JSR rt_prs
         .byte ":: COMMAND: LEFT TO BASIC ITSELF",13,0
         JSR keyhelp
         JMP cmdok
-
-; NAMES, LIST NAME: names.asm, a part (../parts.py)
-.ifdef C128
-c_names: JMP nmall
-nmlist: JSR nmlst
-        JMP ll3
-.else
-c_names: JSR ioget
-        JMP LDBUF
-nmlist: JSR ioget
-        JSR LDBUF+3
-        JMP ll3
-.endif
 
 cmdtab: .byte "NAMES",0
         .word c_names
@@ -1222,5 +1210,11 @@ cmdtab: .byte "NAMES",0
         .byte 0
         .byte "RENUM",0
         .word c_renum
+        .byte 0
+        .byte "AUTO",0
+        .word c_auto
+        .byte 0
+        .byte "ZEROS",0
+        .word c_zero
         .byte 0
         .byte 0

@@ -31,7 +31,7 @@ Instead of the resident core below: five of ten languages have tables at $C000 n
 | --- | --- | --- | --- |
 | 1, **built** | the editor in a file of its own, `languages/editor.asm`; what a language wants different is marked there, `;@IF SNOBOL* PROLOG` ... `;@ELSE` ... `;@FI`, in about 60 places (`languages/editor.py` says how) | no change for users; safe to work on | all 15 programs, the C128's too, are **the same to the byte** |
 | 2, **built** | HOME back to the input in every language, the C128's too; 92 bytes. CEDIT's other keys were there already, except in XBASE, at ALJABR64's `>` and at FORTH's `OK`: no listing there to scroll, so no pages, and no C= + CRSR DOWN, RIGHT (to decide: these two would make sense there too) | the same keys everywhere | VICE, every language |
-| 3 | DIR and RENUM as parts (`languages/parts.py`) | up to 900 bytes more for programs in each | tests, VICE |
+| 3, **built** | DIR, RENUM and the new commands as parts (`languages/parts.py`), on the C128 too | pays for most of the modes and CTRL + G (below) | `tests_modes.py`, `tests_files.py`, VICE |
 | 4 | `/B`, `NAMES` in more languages (when wanted) | from the prototype, once instead of ten times | the CLI batch test: languages one after another |
 | 5 | with an REU: the editor out of the way while a program runs, 6 ms each way | about 5 KB more data for COBOL, PROLOG, SNOBOL | measured first |
 
@@ -55,32 +55,44 @@ Instead of the resident core below: five of ten languages have tables at $C000 n
 
 CBASIC's RENUM does it this way already, but for itself: two walks, the first only to see that all fits.
 
-**A byte of flags for the modes, hooks for the rest** (the user, 2027-01-01: "a byte of flags for editor modes"; clients "can provide hooks that editor can call to do these things, in case very special handling is required"). Not built. A flag for what several clients want and the editor can do itself; a hook where only the client knows how. As proposed:
+**A byte of flags for the modes, hooks for the rest** (the user, 2027-01-01: "a byte of flags for editor modes"; clients "can provide hooks that editor can call to do these things, in case very special handling is required"). A flag for what several languages want and the editor can do itself; a hook where only the language knows how. **Built** in FORTRAN, COBOL, CBASIC, MASM64, SNOBOL and PROLOG, on the C128 too; how they are used: [the manual](manuals/EDITOR.md#numbers).
 
-| Bit | Flag | On |
+| Bit of `EDM` | Flag | Command | |
+| --- | --- | --- | --- |
+| 0 | AUTO | `AUTO [n]` | the number is offered only after a line went in, and only if there is no such line |
+| 1 | ZEROS | `ZEROS` | output only; on from the start in COBOL (the build's `EDMODE`) |
+| 2 | NUMBERS IN FILES | `NUMBERS` | not in CBASIC, whose files have them always |
+| 3-7 | free | | TEXT, ASCII, HEX (txed64's) when the editor serves those files |
+
+**Numbers typed** have up to 7 digits with zeros in front, to 65535. Standard COBOL has 6, in columns 1-6; column 7 marks a remark, so `000100*` is line 100 and its remark.
+
+**The hooks** are labels the language gives when it is built, not a table of addresses: the editor is assembled into each program, so a call costs 3 bytes and one not wanted nothing.
+
+| Hook | In | What |
 | --- | --- | --- |
-| 0 | AUTO | after a line is put in, the next number stands on the new line: the last one and the step; RETURN on a bare number ends it and does not delete that line |
-| 1 | ZEROS | numbers are shown with zeros in front, 5 digits: `00100`. Output only: the line in memory is the same |
-| 2 | NUMBERS IN FILES | SAVE writes each line's number, LOAD takes it from the line; off: numbered 10, 20, 30 ... |
-| 3 | TEXT | files are text (SEQ, USR); off: a PRG, as BASIC's |
-| 4 | ASCII | cases swapped, LF line ends in files (txed64's) |
-| 5 | HEX | numbers in 4 hex digits (txed64's), for resource files |
-| 6, 7 | | 6 kept free; 7 the client's own |
+| `nmtest` | `languages/names.asm`, `cobol/names.asm` ... | does the line at Z1 define the name asked for, or any? |
+| `nminw` | the same | the word that names another file (`INCLUDE`, `COPY`, `.INCLUDE`) |
+| `NAMECH` | `editor.py` | what besides letters and digits belongs to a name |
+| `svnum` | `editor.asm`, `;@IF` | a number in a file (COBOL: six digits) |
 
-The client sets the byte when it starts (COBOL: ZEROS, TEXT); the user changes a flag with a command, `AUTO` or `ZEROS`, once to turn it on, again to turn it off.
+**CTRL + G in a program of several files**: nothing is kept about the files; the main one is asked for the names of the others each time. They are loaded into the editor one after another until one has the name, so a name far down costs a LOAD for each; the editor remembers two file names (the main file, and where it was asked), 34 bytes.
 
-**Numbers typed**: up to 7 digits with zeros in front, the value as now (16 bits). Standard COBOL has 6 digits, in columns 1-6; column 7 is the mark for a comment or a continued line (`*`, `/`, `-`). So `000100*` is line 100 and its comment.
+**Parts**: what is seldom used runs in LOAD's buffer and waits elsewhere (`;@PART`; `languages/parts.py`): on the C64 under the I/O, on the C128 in bank 1 at $E000, HELP's text with it. Each has a sum, since a program may have written there; then it says `HELP, NAMES GONE: START ME AGAIN`. FORTRAN's NAMES and HELP lie at the top of the programs' room, as the I/O's RAM is full. SNOBOL's variables go only if they reach the buffer a part runs in.
 
-| Hook | Called | If the client has none |
+**What it costs** (bytes free for a program, before and after all of it: modes, NAMES, CTRL + G, files, HELP's line):
+
+| | C64 | C128 |
 | --- | --- | --- |
-| tokenize, list | a line put in; a line shown | text as typed |
-| number out, number in | a number shown; read | decimal, by the flags |
-| next number | AUTO | the last one and the step |
-| line to file, line from file | SAVE, LOAD as text | as listed; as typed |
-| line changed | after any change | nothing |
-| where is it defined | go to definition | the name at a line's start |
+| FORTRAN (source) | 6,517 → 6,053; the program's room as before, 15,882 | 15,039 → 15,295 |
+| COBOL | 14,172 → 13,629 | 8,866 → 8,763 |
+| MASM64 | 19,276 → 18,740 | 20,915 → 20,946 |
+| CBASIC | 21,412 → 21,404 | 8,932 → 9,700 |
+| SNOBOL | 16,338 → 16,150 | 13,312 → 13,825 |
+| PROLOG | 22,387 → 22,216 | |
 
-A hook is an address in the client's table, 0 for none. The first table is in [The first plan](#the-first-plan-a-resident-core).
+About 350 of the first three's are the work across files. The program files grow by 700 to 2,300 bytes, for what waits under the I/O or in bank 1.
+
+**CEDIT** has none of this yet: its resident part has 13 bytes left. To decide: CTRL + G and `AUTO` as a part of its own, loaded from the disk as its others.
 
 **The editor's place, lent while it is not needed** (the user, 2027-01-01: clients "could swap it out when running / compiling a program to put other useful utilities there (debugger, libraries, drivers)"). Step 5, and more than room for data: one place, one guest at a time. To be designed with the shared libraries.
 

@@ -235,6 +235,7 @@ pline:  LDX TLEN
 pln1:   LDA #0
         STA IBUF+3,X
         STA TLEN
+        JSR numoff              ; (its number, NUMBERS)
         TXA
         CLC
         ADC #4
@@ -413,7 +414,7 @@ insize:
 ; table below it
 xneed:  BIT XUSED
         BMI inu9
-        LDY #15
+        LDY #10
         JSR ioget
         LDY #18
         JSR sumck

@@ -196,6 +196,8 @@ cpg3:   BIT RST
 cpg4:   LDX CPN
         LDA #0
         STA IBUF+3,X
+        JSR numoff              ; (its number, NUMBERS: editor.asm)
+        STX CPN
         CLC
         LDA CPNO
         ADC #10

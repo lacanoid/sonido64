@@ -83,9 +83,9 @@ song(N, From, [From|Rest]) :- N > 1, next(From, L), member(To, L),
 
 | C64 (as built, step 1) | |
 | --- | --- |
-| the runtime, the editor (editor.asm's) and Prolog | $0801-$5EF4 |
-| its variables | to $6891 |
-| the source, its code and the atoms up; the heap; the stacks down | $678C-$BF00 (22,387 bytes) |
+| the runtime, the editor (editor.asm's) and Prolog | $0801-$5E9A |
+| its variables | to $6837 |
+| the source, its code and the atoms up; the heap; the stacks down | $6837-$BF00 (22,216 bytes) |
 
 That is about 100 facts and 40 rules with 12 KB left to think in. **C128**: the source in bank 1. **An REU**: big tables of facts, fetched by their first argument (later).
 

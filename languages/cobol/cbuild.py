@@ -48,6 +48,7 @@ HELP = '''        .byte 13,"EDIT: 10 DISPLAY 'HI'.  (10=LINE NO.)",13
         .byte "      MAKE",34,"F",34," (STAND-ALONE PROGRAM)",13
         .byte "      RUN",34,"P",34," (A PROGRAM, THEN BACK)",13
         .byte "      DRIVE N  EXIT (QUIT, BYE)",13
+        .byte "      NAMES AUTO ZEROS NUMBERS  CTRL+G",13
         .byte "VERBS: DISPLAY ACCEPT MOVE ADD SUBTRACT",13
         .byte " MULTIPLY DIVIDE COMPUTE IF PERFORM GO",13
         .byte " STOP CALL OPEN READ WRITE CLOSE",13
@@ -59,7 +60,7 @@ HELP = '''        .byte 13,"EDIT: 10 DISPLAY 'HI'.  (10=LINE NO.)",13
 
 def editor():
     """the languages' editor (../editor.asm) as COBOL wants it, and FORTRAN's words for the commands"""
-    c = edit.take('COBOL128' if fbuild.C128 else 'COBOL', EXT='".CBL"', FILE='"COBOL128"' if fbuild.C128 else '"COBOL.R64"', MINUS='TK_MINUS',
+    c = edit.take('COBOL128' if fbuild.C128 else 'COBOL', EXT='".CBL"', FILE='"COBOL128"' if fbuild.C128 else '"COBOL.R64"', MINUS='TK_MINUS', EDMODE='EDM_ZERO',
                   BANNER='"    **** RUN64 COBOL128 V%s ****"' % VERSION128 if fbuild.C128 else '"      **** RUN64 COBOL V%s ****"' % VERSION,
                   TITLE='" A TOY COBOL FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if fbuild.C128 else '64'), HELP=HELP)
     ed = "SH_ID = 'O'             ; the shell's letter (KEEP's k_id)\n"
@@ -84,6 +85,7 @@ LBUF:   .res 128                 ; (0.22) the source's line being read, from ban
 LOWEND:
 LBUFN = 128
 LDBUF = LOW1
+EDPAT = LOW1
 LDBUFN = LOWEND-LOW1
 '''
 
@@ -435,12 +437,12 @@ boot:   JSR sys_init
         tail += 'codeend:\nSRC:\nDATAEND = $%04X\nSRCTOP = DATAEND\nFREETOP = DATAEND\n' % dataend()
     else:
         tail += 'codeend:\nSRC:\nSRCTOP = $%04X\nDATAEND = $%04X\nFREETOP = DATAEND\n' % (dataend() - 0x800, dataend())
-        tail += 'LDBUF = SRCTOP\nLDBUFN = DATAEND-SRCTOP\n'      # (0.80) LOAD's and SAVE's buffer: the items' room
+        tail += 'LDBUF = SRCTOP\nEDPAT = LDBUF\nLDBUFN = DATAEND-SRCTOP\n'      # (0.80) LOAD's and SAVE's buffer: the items' room
     chunks = [head + kw + rt + boot, editor(), cob, kwtab]
     if fbuild.C128:                     # (0.26)
         assert 'CR_RAM0 = $0E ' in chunks[0]
         chunks[0] = chunks[0].replace('CR_RAM0 = $0E ', 'CR_RAM0 = $3E ')
-        chunks = gates(chunks)
+        chunks = gates(chunks, edit.PARTS)
     return ''.join(chunks) + tail + 'OBJ = autorun\n' + bss(), entry
 
 def build(outdir=D, c128=False):
@@ -449,15 +451,13 @@ def build(outdir=D, c128=False):
     fbuild.setup(c128)
     base = fbuild.BASE
     src, entry = source()
-    if not c128:
-        src, text = parts.take(src, 'C')
+    src, text = parts.take(src, 'C', 2, pages=4, c128=c128)
     open(os.path.join(D, 'build128.asm' if c128 else 'build.asm'), 'w').write(src)
     # FORTRAN: rt.asm's 0.15 extras (ff_st, ff_scr ... ff_sys), COBOL's CALLs too
     asm = Assembler(base, defines={'C128', 'FORTRAN', 'BIGNUM'}, names=c128names()) if c128 else Assembler(base, defines={'FORTRAN', 'BIGNUM'})
     code, syms = asm.assemble(src)
     prg = bytes([base & 255, base >> 8]) + code[:syms['SRC'] - base]
-    if not c128:
-        prg = parts.finish(prg, syms, text, 'C')
+    prg = parts.finish(prg, syms, text, 'C', edit.parts(), pages=4, c128=c128)
     open(os.path.join(outdir, 'cobol128.prg' if c128 else 'cobol.r64'), 'wb').write(prg)
     return prg, syms
 

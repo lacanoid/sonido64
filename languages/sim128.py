@@ -4,7 +4,7 @@ test's own from it); a program's SYS address: sys_address(prg)"""
 import os
 import sim
 
-sim.K['SETBNK'] = 0xFF68
+sim.K.update(SETBNK=0xFF68, INDFET=0xFF74, INDSTA=0xFF77)
 ROMDIR = os.path.join(os.path.dirname(sim.ROMDIR), 'C128')
 
 
@@ -89,6 +89,15 @@ def machine(Base):
                 a = self.mem[0xBB] | self.mem[0xBC] << 8
                 assert a + self.mem[0xB7] <= 0xC000, 'a name at %04X' % a
             self.mem[0xD0] = 1
+            if pc in (sim.K['INDFET'], sim.K['INDSTA']):        # (X: the bank; 15, BASIC 7's own, as 0)
+                m = self.mpu
+                z = m.a if pc == sim.K['INDFET'] else self.mem[0x02B9]
+                at, ram = (self.mem[z] | self.mem[z + 1] << 8) + m.y & 0xFFFF, (self.view.bank1 if m.x == 1 else self.mem)
+                if pc == sim.K['INDSTA']:
+                    ram[at] = m.a
+                else:
+                    m.a = ram[at]
+                m.x = 0x7F
             if pc == sim.K['SETBNK']:
                 self.bank = self.mpu.a
             if pc == 0xFFD5 and self.bank:

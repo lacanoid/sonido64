@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-Under its name it shows the room for your program, as BASIC does: `6517 SOURCE, 15882 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `6053 SOURCE, 15882 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO
@@ -39,6 +39,7 @@ Commands:
 - `RUN`: compile it and run it
 - `NEW`: forget it (save it first!); `NEW "NAME"`: a new program called NAME
 - `RENUM`: number the lines 10, 20, 30 again
+- `NAMES`, `LIST NAME`, CTRL + G: find where a name is defined; `AUTO`, `ZEROS`, `NUMBERS`: line numbers (below)
 - `SAVE "NAME"`: save it as NAME.FOR, a text file (txed64 opens it too)
 - `SAVE`: save it again, under the name it was loaded or saved with (also a file opened from Bench); after `NEW`: `?NO NAME ERROR`
 - `LOAD "NAME"`: load NAME.FOR; its lines are numbered 10, 20, 30 (`LOADING...` while it reads, a dot more every 25 lines or so: a long program takes a while)
@@ -47,6 +48,10 @@ Commands:
 - `DRIVE 9`: use drive 9 (it starts with the drive it came from)
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
+
+**Finding a name**: with the cursor on a name press CTRL + G: the page begins where it is defined, also in a file of an `INCLUDE`. Again: back. `LIST NAME` does the same by name, `NAMES` lists all of them. The main program stays the one that `RUN` and `MAKE` use, whatever part is in the editor.
+
+**Line numbers**: `AUTO` offers the next number after each line (`AUTO 100` from there; RETURN alone ends it, `AUTO` again turns it off). `ZEROS` shows `00100`. `NUMBERS`: files have the numbers in them.
 
 **Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there. HOME puts the cursor back where you were typing, C= + HOME at the top left.
 

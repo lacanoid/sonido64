@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `14172 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `15222 BYTES FREE, 14975 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `13629 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `13629 BYTES FREE, 13382 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
@@ -41,6 +41,7 @@ Commands:
 - `RUN`: run it
 - `NEW`: forget it (save it first!); `NEW "NAME"`: a new program called NAME
 - `RENUM`: number the lines 10, 20, 30 again
+- `NAMES`, `LIST NAME`, CTRL + G: find where a name is defined; `AUTO`, `ZEROS`, `NUMBERS`: line numbers (below)
 - `SAVE "NAME"`: save it as NAME.CBL, a text file (txed64 opens it too)
 - `SAVE`: save it again, under the name it was loaded or saved with (also a file opened from Bench); after `NEW`: `?NO NAME ERROR`
 - `LOAD "NAME"`: load NAME.CBL; its lines are numbered 10, 20, 30 (`LOADING...` while it reads, a dot more every 25 lines or so: a long program takes a while)
@@ -49,6 +50,10 @@ Commands:
 - `DRIVE 9`: use drive 9 (it starts with the drive it came from)
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
+
+**Finding a name**: with the cursor on a name press CTRL + G: the page begins where it is defined, also in a file of a `COPY`. Again: back. `LIST NAME` does the same by name, `NAMES` lists all of them. The main program stays the one that `RUN` and `MAKE` use, whatever part is in the editor.
+
+**Line numbers**: `AUTO` offers the next number after each line (`AUTO 100` from there; RETURN alone ends it, `AUTO` again turns it off). `ZEROS` shows `00100`. `NUMBERS`: files have the numbers in them.
 
 **Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there. HOME puts the cursor back where you were typing, C= + HOME at the top left.
 

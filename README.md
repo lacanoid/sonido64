@@ -136,6 +136,9 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Languages**
 
+- Going to a name, in six languages
+- Line numbers: `AUTO`, `ZEROS`, `NUMBERS`
+- The C128's languages have more room
 - Faults found while writing the manuals
 - Reference manuals
 - FORTRAN: `COMMON` and `PARAMETER`

@@ -29,7 +29,7 @@ The sources are `languages/real.asm` and `languages/cplx.asm`, in the C64 build 
 - **COMPLEX's parts are copied only for a program that has it** (`cneed`, before its first line): the compiler's, 519 bytes, below the tables; the program's, 1029 bytes, at the start of its code, so `MAKE` saves it without more. The value is in memory (`CXA`), an operand at A/Y as with a REAL's FAC. Most routines are lists of ROM calls (`cxrun`).
 - **The BASIC ROM does the work**, and stays in for the whole run of a program with REALs (`rl_begin` to `rl_end`): code and data end at $5C00. Its routines and zero page: [ROM.md](../ROM.md); besides those SQR, EXP, SIN, COS and TAN, called through a table. IERROR and RUN/STOP + RESTORE are hooked while it runs.
 - **$C000 and COMPLEX's parts are checked** (sums) before a program uses them: another may have POKEd there.
-- **Room**: 6517 bytes of source in one file (0.29); code and variables together 15.5 KB (17 before `FORMAT`).
+- **Room**: 6053 bytes of source in one file (0.29); code and variables together 15.5 KB (17 before `FORMAT`).
 
 | 1000 times `S = S + X*1.5 - X/3` | Jiffies (PAL, VICE) |
 | --- | ---: |
@@ -50,7 +50,7 @@ Checked: 3,000 random COMPLEX and 3,920 REAL expressions against Python's result
 - **A `FORMAT`'s label** is looked for in the same file only.
 - **The names stay**: 32 routines in all, as before. That is the next limit of a big program, with the 15.5 KB for its code.
 - Its code lies last, partly under BASIC's ROM, which is never in while it runs.
-- Tests: `languages/tests_include.py [c128]`, the largest 37,358 characters in eight files.
+- Tests: `languages/tests_include.py [c128]`, the largest 33,662 characters in eight files.
 
 ## COMMON and PARAMETER
 
@@ -60,7 +60,7 @@ Checked: 3,000 random COMPLEX and 3,920 REAL expressions against Python's result
 - **Room given back**: with `INTEGER A(500)` before `COMMON A` the second routine has made an array of its own by then. `giveup` frees it and moves what lies below; so no code may exist yet (`COMMON TOO LATE`).
 - **PARAMETER is the lexer's**: a name it knows is read as its number (`plook`), so it works wherever a number does and costs the program nothing. An own small evaluator, as the compiler does not fold constants.
 - **On the C64 only for programs that use them**: kept under the I/O beside COMPLEX's parts, brought to $4A80 when `prescan` sees one (the program then has about 2,300 bytes less). HELP's text is packed to 6 bits a character to make the room; 3 bytes are left there below the clipboard's page.
-- **On the C128** in the compiler: 1.8 KB less for a program (15,040 bytes); two of the tables in the RS-232 buffers.
+- **On the C128** in the compiler: 1.8 KB less for a program (15,296 bytes); two of the tables in the RS-232 buffers.
 - Tests: `languages/tests_include.py [c128] common`.
 
 ## Still to do
