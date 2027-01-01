@@ -149,6 +149,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **The C128**
 
+- CBASIC128: sprites, sound, windows, `PRINT USING`, disk commands
 - CBASIC128 knows BASIC 7's control
 - CBASIC128:  Compiled BASIC in C128 mode, 40 or 80 columns, for programs in BASIC V2's language
 - Found out: BASIC 7's own commands (graphics, sprites, sound) can be done by its ROM for a compiled program, without touching it

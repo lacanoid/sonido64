@@ -173,6 +173,21 @@ B7_TAN    = $9459
 B7_ATN    = $94B3
 B7_INDEX2 = $26                 ; its work pointer
 B7_TXTPTR = $3D
+B7_GONE   = $4AA2               ; statements from its TXTPTR on, to the end
+B7_TRAPNO = $120C               ; TRAP's line, high ($FF none): with one, RUN/
+                                ;  STOP is error 30
+B7_SNDINI = $4112               ; the SID and PLAY, SOUND as at the start
+B7_SPRINI = $418D               ; no sprite moves
+B7_TEMPPT = $18
+B7_SUBFLG = $12
+B7_PTRS   = $2D                 ; TXTTAB VARTAB ARYTAB STREND FRETOP FRESPC
+                                ;  MEMSIZ (bank 1's), as V2's
+B7_CURLIN = $3B
+B7_GRAPHIC = $76                ; not 0: the bitmap's memory is made
+B7_DSDESC = $7A                 ; DS$: length, address
+B7_STACK  = $7D                 ; BASIC's own stack's pointer ($0800-$09FF)
+B7_RUNMODE = $7F                ; bit 7: a program runs
+TBLX     = $EB                 ; the cursor's row, on the whole screen
 B7_USRPOK = $1218               ; USR's JMP
 VM3     = $0A2E                 ; (128) the VDC's text screen's page,
 VM4     = $0A2F                 ;  its attributes' page

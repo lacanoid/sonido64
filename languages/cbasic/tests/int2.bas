@@ -10,4 +10,4 @@
 100 x=1/3::y=x*3:x=-x
 110 print x;y;y=1:w%=-5::w%=w%*w%
 120 print w%:ti$="123456"::t$=left$(ti$,2):print len(ti$)
-130 print t$
+130 print len(t$)

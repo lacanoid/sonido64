@@ -229,7 +229,8 @@ di:     .byte 0
 tokn:   .byte 0
 
 ; ---- labels -----------------------------------------------------------
-v7init: lda #0                  ; a pass begins
+v7init: jsr rominit             ; a pass begins
+        lda #0
         sta bsp
         sta nlab
         sta npe
@@ -263,7 +264,8 @@ jmplab: lda LABL,x              ; JMP to it
         pla
         jmp ejmp
 ; the line ends: what waited for its end is here
-v7line: jsr placepe
+v7line: jsr rominit
+        jsr placepe
         ldx npx
 @l:     beq @d
         dex
@@ -670,7 +672,7 @@ s_x2:   jsr CHRGET
         beq @f
         cmp #X2_SLOW
         beq *+5
-@cant:  jmp c_cant
+        jmp romst
         JSRTO rt_slow
         jmp CHRGET
 @f:     JSRTO rt_fast
@@ -683,8 +685,9 @@ s_x2:   jsr CHRGET
 @bk:    jsr getc                ; BANK 0, 15: what we have
         beq @x
         cmp #15
-        bne @cant
+        bne cant7
 @x:     rts
+cant7:  jmp c_cant
 ; the next is a constant: A (Z)
 getc:   jsr CHRGET
         bcs @no
@@ -753,11 +756,11 @@ func7:  cmp #T_HEX
         cmp #T_INSTR
         beq @ins
         cmp #T_X1
-        bne @cant
+        bne @rom
         jsr CHRGET
         cmp #X1_XOR
         beq @xor
-@cant:  jmp c_cant
+@rom:   jmp romfun
 @hex:   jsr CHRGET
         cmp #'('
         beq *+5

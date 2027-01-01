@@ -1,0 +1,3 @@
+10 A=1:PRINT "A"
+20 :: DEF FN Q(Z)=Z*A
+30 PRINT "B"

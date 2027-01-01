@@ -6,6 +6,7 @@
         .include "sys.inc"
 CR_RAM0 = $0E                   ; the MMU: RAM 0 to $BFFF, the I/O, the KERNAL
 .define LINPRT linprt7          ; (ours: gates.inc)
+ERRJMP  = $03E4                 ; in RAM both banks see (6 bytes): IERROR's way to us
 CPLOOP  = $5E                   ; the banks' copy loop (the FAC's place)
 
 ; the zero page: none that the arithmetic writes ($0F $14 $24-$2B $49-$54

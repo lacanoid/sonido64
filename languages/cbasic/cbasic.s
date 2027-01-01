@@ -157,13 +157,14 @@ ilv:    .res 2
 ile:    .res 2                  ;  the line's end
         .popseg
 .ifdef C128
-BASTOP  = $9D00
+BASTOP  = $9700                 ; (the compiler: from $9A00)
+TOKB    = $9700
 .else
 BASTOP  = $9000                 ; (rt2.inc above it)
-.endif
 TOKB    = $9D00                 ; the line compiled (256 bytes; the tables here
                                 ; are the running program's)
-LINEB   = $9E00                 ; the source's line from the REU (256 bytes)
+.endif
+LINEB   = TOKB+$100             ; the source's line from the REU (256 bytes)
 .ifdef C128
 NKW     = 37+9+126               ; (v7.inc; its tables are low)
 .else
@@ -174,7 +175,7 @@ NKW     = T_GO - $80 + 1
 .endif
 ; what one pass alone uses (keep.inc comes over it between the two)
 .ifdef C128
-NAM     = $9F00
+NAM     = TOKB+$200
 .else
 NAM     = KWH+NKW
 .endif
@@ -196,7 +197,7 @@ FW      = VOP+1
 FWA     = FW+2
 passp   = FWA+2  ; MAKE's errors: the stack,
 nerr    = passp+1  ;  how many
-        .assert nerr+1 <= $A000, error, "the pass's variables"
+        .assert nerr+1 <= TOKB+$300, error, "the pass's variables"
 
 makec:  lda #1
         sta making
@@ -240,10 +241,22 @@ hook:   tsx                     ; (the stack as our caller's caller has it)
         sta olderr,x
         dex
         bpl @v
+.ifdef C128
+        ldx #5                  ; (BASIC may come with bank 1 in)
+@j:     lda errj,x
+        sta ERRJMP,x
+        dex
+        bpl @j
+        lda #<ERRJMP
+        sta IERROR
+        lda #>ERRJMP
+        sta IERROR+1
+.else
         lda #<herr
         sta IERROR
         lda #>herr
         sta IERROR+1
+.endif
         inc hooked
         lda #<BASTOP
         sta MEMSIZ
@@ -263,6 +276,9 @@ finish: ldx spsave
         txs
         jsr CLRCHN              ; (CMD)
 restore:
+.ifdef C128
+        jsr b7end
+.endif
         jsr rback
         lda hooked
         beq @x
@@ -329,6 +345,10 @@ rt_ret: tsx
 @no:    ldx #12
         jmp (IERROR)
 
+.ifdef C128
+errj:   sta MMU_LCRC
+        jmp herr
+.endif
 ; an error: the compiled program's has its line looked up
 herr:
 .ifdef C128
@@ -340,11 +360,28 @@ herr:
         lda running
         bne @ours
         jmp c_err               ; (a number too big, when compiling)
+.ifndef C128
 @old:   lda running             ; READY: 2, a :: line's END, STOP: the end
         lsr a
         bne finish
+.else
+@old:   lda running             ; READY: 2, the ROM's: its line is done (Y 2),
+        lsr a                   ;  or an END, STOP
+        beq @of
+        cpy #2
+        beq @ol
+        jsr b7zp
+@of:    jmp finish
+@ol:    rts
+.endif
         jmp (olderr)
-@ours:  stx errx
+@ours:
+.ifdef C128
+        lsr a                   ; (in a line of the ROM's)
+        beq *+5
+        jsr b7zp
+.endif
+        stx errx
         lda #$FF
         sta CURLIN+1
         tsx                     ; the innermost return address in the code
@@ -729,15 +766,15 @@ again2: ldx #>$1000             ; (the first pass: only different places)
         sta WP+1
         ldy #0
 @kc:    lda (WP),y
-@kd1:   sta $9D00,y
+@kd1:   sta TOKB,y
         iny
         bne @kc
         inc WP+1
         inc @kd1+2
         lda @kd1+2
-        cmp #>$A000
+        cmp #>(TOKB+$300)
         bne @kc
-        lda #>$9D00
+        lda #>TOKB
         sta @kd1+2
         jsr places
         pha
@@ -1055,7 +1092,8 @@ colon:  ldy #1                  ; :: the rest of the line is BASIC's own
         cmp #':'
         bne next
 .ifdef C128
-        jmp c_cant              ; (not yet)
+        jsr CHRGET
+        jsr vline
 .else
         jsr CHRGET
         lda LINEB               ; (the line's length, with the REU)
@@ -1183,7 +1221,11 @@ dispatch:
         bcs @name
         cmp #T_END              ; another of BASIC's words?
         bcc @sy
+.ifdef C128
+        jmp romst
+.else
         jmp c_cant
+.endif
 @sy:    jmp syntax
 @name:  jsr isplot
         bne @let
@@ -2118,7 +2160,21 @@ special:
         beq @y
 @n:     clc
         rts
-@s:     cmp #'S'
+@s:
+.ifdef C128
+        cmp #'D'                ; DS (4), DS$ (5)
+        bne @s1
+        lda NAM+1
+        ldx #4
+        cmp #'S'
+        beq @y
+        inx
+        cmp #'S'+$80
+        beq @y
+        bne @n
+@s1:
+.endif
+        cmp #'S'
         bne @n
         lda NAM+1
         cmp #'T'
@@ -2218,7 +2274,17 @@ name:   jsr getname
 @str:   jsr eopa
         JSRTO rt_sl
         jmp instr
-@sp:    cmp #2
+@sp:
+.ifdef C128
+        ldx #0
+        cmp #4
+        bcc @s2
+        beq *+3
+        inx
+        jmp romds
+@s2:
+.endif
+        cmp #2
         beq nst
         bcs @tis
         JSRTO rt_ti
@@ -2963,6 +3029,16 @@ s_print:
         sta sep
         jsr CHRGET
 item:   jsr CHRGOT
+.ifdef C128
+        cmp #T_USING
+        bne @nu
+        jsr rominit
+        lda #T_PRINT
+        jsr lbput
+        jsr amode
+        jmp emit0
+@nu:
+.endif
         cmp #0
         beq @end
         cmp #':'
@@ -3556,6 +3632,7 @@ kfnum:  jsr CHRGET              ; an address's page, X = nkf
         .include "ilin.inc"
 .else
         .include "v7.inc"
+        .include "rom7.inc"
 .endif
 ; ---- its variables and tables (RAM under the ROM) ---------------------
 .ifdef C128

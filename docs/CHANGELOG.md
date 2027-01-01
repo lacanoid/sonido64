@@ -32,7 +32,8 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### The C128
 
-- **CBASIC128 knows BASIC 7's control**: `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND`, 26 to 30 times as fast as BASIC 7; `GETKEY SLEEP SCNCLR FAST SLOW`, `RESTORE n`, `SYS` with registers, `HEX$ DEC INSTR XOR`. All BASIC 7 programs load and list; graphics, sprites and sound are refused with their line, for now. An example: `HEXVIEW.BAS`.
+- **CBASIC128: sprites, sound, windows, `PRINT USING`, disk commands**: BASIC 7's ROM runs them with the compiled program's values; `JOY BUMP RSPPOS DS$` and the like too, and `::`. Example FISH, a small game.
+- **CBASIC128 knows BASIC 7's control**: `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND`, 26 to 30 times as fast as BASIC 7; `GETKEY SLEEP SCNCLR FAST SLOW`, `RESTORE n`, `SYS` with registers, `HEX$ DEC INSTR XOR`. All BASIC 7 programs load and list; drawing (`GRAPHIC`) is refused with its line, for now. An example: `HEXVIEW.BAS`.
 - **CBASIC128** (new, 0.04; the user: "make it work on basic v2 programs first"): Compiled BASIC in C128 mode, 40 or 80 columns, for programs in BASIC V2's language. 9 to 38 times as fast as BASIC 7 in loops, `GOSUB`, `PEEK` and `POKE`, 1.7 times with fractions. The text waits in the second bank while a program runs, no REU needed ([how](../languages/cbasic/README.md#cbasic128)).
 - **Found out**: BASIC 7's own commands (graphics, sprites, sound) can be done by its ROM for a compiled program, without touching it; what they need: [CBASIC.md](CBASIC.md#what-basic-7s-own-programs-need).
 - **XBASE128** (new, 0.03; the user: "do xbase for c128"): dBase tables in the C128's own mode, 40 or 80 columns. The table has the second bank to itself: 47,872 bytes, two and a half times the C64's ([how](../languages/xbase/README.md#xbase128)).

@@ -48,6 +48,9 @@ name:   .res 5
 .endmacro
 
 rt_init:
+.ifdef C128
+        jsr b7new
+.endif
         jsr noch
         lda #0
         sta BITS

@@ -27,12 +27,12 @@ EXPECT = {      # (what they print; a part of it)
     'eint6': '?ILLEGAL QUANTITY ERROR IN 20',
     'eint7': '?NEXT WITHOUT FOR ERROR IN 20',
 }
-B7 = {'b7do', 'b7fn', 'b7mix', 'b7sys', 'e7dec'}       # BASIC 7's words: tests/NAME.txt is what BASIC 7 printed (VICE)
+B7 = {'b7do', 'b7fn', 'b7mix', 'b7sys', 'e7dec', 'b7own', 'b7rom', 'b7dsk', 'b7dsk2', 'e7rom', 'b7win'}       # BASIC 7's words: tests/NAME.txt is what BASIC 7 printed (VICE)
 E7 = {'e7loop': '?LOOP WITHOUT DO ERROR IN 20', 'e7exit': '?LOOP WITHOUT DO ERROR IN 20', 'e7do': '?LOOP NOT FOUND ERROR IN 20',
-      'e7bend': '?BEND NOT FOUND ERROR IN 20', 'e7cant': '?CBASIC CANNOT DO THIS IN 20'}   # (ours, when compiling)
+      'e7bend': '?BEND NOT FOUND ERROR IN 20', 'e7cant': '?CBASIC CANNOT DO THIS IN 20', 'e7def': '?CBASIC CANNOT DO THIS IN 20'}   # (ours, when compiling)
 EXPECT.update(E7)
-NOTYET = {'int1', 'int2', 'int3', 'eint1', 'eint4', 'eint5', 'eint6', 'eint7'} if M128 else B7 | set(E7)     # (:: lines)
-VICE7 = {'b7sys'}       # (SLEEP: the clock)
+NOTYET = {'int1'} if M128 else B7 | set(E7)    # (int1: a function with our variable in it; int4: without)
+VICE7 = {'b7sys', 'b7rom', 'b7dsk', 'b7dsk2', 'e7rom', 'b7win'}   # (the clock, sprites, sound, the disk)
 VEC = {0x300: 0xE38B, 0x302: 0xA483, 0x304: 0xA57C, 0x306: 0xA71A, 0x308: 0xA7E4, 0x30A: 0xAE86}
 fails = 0
 
@@ -53,7 +53,12 @@ def machine128(lines=(), disk=None, args=None, steps=60_000_000):
     c = sim128.machine(sim.C64)(list(lines), disk=disk, args=args, max_steps=steps)
     c.view.rom = rom = sim128.roms()
     c.mem[0x380:0x3DF] = rom[0x279:0x279 + 0x5F]    # CHRGET and the like
-    c.mem[0x300], c.mem[0x301] = 0x3F, 0x4D
+    c.mem[0x300:0x312] = rom[0x267:0x279]           # BASIC's vectors
+    i = rom.find(bytes.fromhex('AD00FF8E00FFAAB1')) # the KERNAL's ways to the other bank ($02A2)
+    c.mem[0x2A2:0x2E3] = rom[i:i + 0x41]
+    c.mem[0x56], c.mem[0x3D5] = 0x4C, 15            # JMPER, BANK
+    c.mem[0x1204:0x1208] = b' ,.$'                  # PUDEF's
+    c.mem[0x1219], c.mem[0x121A] = 0x28, 0x7D
     c.mem[0x91], c.mem[0xA3B], c.mem[0xA2F] = 0xFF, 4, 8
     return writes(c)
 
@@ -98,7 +103,7 @@ def machine(lines=(), disk=None, args=None, steps=60_000_000):
 
 
 def clean(t):
-    t = t.replace('<CLR>', '').replace('{29}', ' ').replace('{10}', '').replace('  ERROR', ' ERROR')
+    t = t.replace('<CLR>', '').replace('{19}', '').replace('{29}', ' ').replace('{10}', '').replace('  ERROR', ' ERROR')
     return re.sub(r'[ \n]+\n', '\n', t.replace('READY.', '')).strip()
 
 

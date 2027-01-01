@@ -38,10 +38,22 @@ Instead of the resident core below: five of ten languages have tables at $C000 n
 **CEDIT128** (the user, 2027-01-01: "i guess we will need cedit128 if we are to integrate it well with languages"): not built; what was found. The languages for the C128 have the editor already (`editor.asm` is one source for both), so it is for `READY.`, with BASIC 7.
 
 - **It fits**: CEDIT's 1.4 KB and its slot of 512 bytes go to $1300-$1BFF, the C128's free low memory (2,304 bytes), its parts to bank 1's top, kept from BASIC by its limit there. BASIC 7 has the same vectors at $0302-$0309.
+- **No RENUM in it** (the user, 2027-01-01): BASIC 7 has `RENUMBER`.
 - **What is there already**: `RENUMBER`, `DELETE`, `AUTO`, `DLOAD`; the C128's own ESC keys (the line's end, scrolling). What is missing: the listing that scrolls under CRSR UP and DOWN, the pages, C= + HOME, text mode, `MERGE`.
 - **New work**: reading a row off the 80-column screen (the VDC; `rt_scrad` does it for the languages), tokens of two bytes, the ROM's addresses (`$AF00`'s table has `CRUNCH`, `FNDLIN`, `LINGET`).
 - **A limit**: MASM128's programs go to $1300 too, as MASM64's go over CEDIT at $C000: one or the other.
 - **With CBASIC128**: its editor is built in, as the others'. `READY.` with CEDIT128 is where the same program runs uncompiled.
+
+**One walk over all lines, for clients** (the user, 2027-01-01: CEDIT could have a function for clients which goes through all the lines; "this could be used to do linkprg, renumber, etc... individual languages/clients could provide functions to change source code to fix GOSUBs and such"). To be designed with step 3, where RENUM becomes a part. As proposed: the editor calls the client for each line with its number and text; the client answers *go on*, *changed* (a new text in the editor's buffer, perhaps of another length: the editor moves what is behind and links again) or *stop*.
+
+| Who | What its routine does |
+| --- | --- |
+| RENUM | one walk for the new numbers, one in which the client changes those in its line: `GOTO`, `GOSUB`, `THEN` in BASIC, `GO TO` and `DO` in FORTRAN, paragraphs need none in COBOL |
+| relinking (LINKPRG) | the links only; BASIC's format |
+| `NAMES`, `LIST NAME`, FIND, later replace | reads only |
+| SAVE as text | each line written as the client spells it |
+
+CBASIC's RENUM does it this way already, but for itself: two walks, the first only to see that all fits.
 
 LOAD and SAVE stay in the program: a part runs in LOAD's own buffer. **CEDIT** stays BASIC's, with its own lines and tokens; it shares pieces such as `edpage.inc`. **txed64** can take the line and file routines after step 1; its screen is its own. The C128 builds go along in step 1, the parts are for the C64.
 

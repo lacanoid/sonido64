@@ -12,19 +12,20 @@ CMEND  = $C014
 CMTAB  = $C016
 CLTOP  = $C020          ; the lines' table's end when the program runs
 CFINI  = $C024          ; fini.inc: after the second pass; the time it prints
-PTIME  = $9E03
+PTIME  = LDBUF+$103
 CT0    = $C026          ; the jiffy clock when the compiler starts
 CPLACE = $C022          ; keep.inc, for REM ** KF
 CMAKE2 = $C018          ; MAKE's second pass, to the file (CHROUT)
 CNMI   = $C01B          ; RUN/STOP + RESTORE: the editor back from the REU, then
 CNMIV  = $C01E          ;  there
 .ifdef C128
-SRCTOP = $9D00          ; (the compiler alone above it)
+SRCTOP = $9700          ; (the temporaries' room and the compiler above it)
+LDBUF  = $9700          ; LOAD's and SAVE's buffer: that room
 .else
 SRCTOP = $9000          ; the core's second part above, the line table down
+LDBUF  = $9D00          ; LOAD's and SAVE's buffer: the temporaries' room
 .endif
 FREETOP = SRCTOP
-LDBUF  = $9D00          ; LOAD's and SAVE's buffer: the temporaries' room
 LDBUFN = $0200
 LNBUF  = LDBUF+LDBUFN   ; LOAD's line, up to 250 characters
 
@@ -500,7 +501,7 @@ cmcl:   LDA #2
         JSR close15
         LDX #0                  ; the time
 cmo1:   LDA finish2,X
-        STA $9E00,X
+        STA LDBUF+$100,X
         INX
         BNE cmo1
         JSR PTIME

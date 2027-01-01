@@ -189,6 +189,16 @@ rdp:    ldy #0
 kwrd:   sta MMU_LCRC
         lda (WP),y
         jmp romx
+; BASIC's statements from its TXTPTR on (rt7.inc, rt_rom). No RTS from there:
+; an assignment leaves bank 1 in. Behind the line stands the end of a program
+; (0 0 0), so BASIC comes to READY, IERROR's way, with Y 2: herr ends it with RTS
+b7run:  sta MMU_LCRC
+        jmp B7_GONE
+b7quiet: lda #0                 ; (the I/O in)
+        sta MMU_CR
+        jsr B7_SNDINI
+        jsr B7_SPRINI
+        jmp romx
 CHRGET: inc TXTPTR
         bne *+4
         inc TXTPTR+1
@@ -219,17 +229,8 @@ cplpe:
 LNP2    = $71                   ; (behind the loop)
 ; A pages from LNK to LNP2; C: bank 0 to 1, else 1 to 0
 cpages: pha
-        ldx #cplpe-cplp-1
-@c:     lda cplp,x
-        sta CPLOOP,x
-        dex
-        bpl @c
-        bcs @o
-        lda #<MMU_LCRB
-        sta CPLOOP+1
-        lda #<MMU_LCRA
-        sta CPLOOP+6
-@o:     pla
+        jsr cpinst
+        pla
         tax
         ldy #0
 @p:     jsr CPLOOP
@@ -240,6 +241,17 @@ cpages: pha
         lda #CR_RAM0
         sta MMU_CR
         rts
+cpinst: ldx #cplpe-cplp-1       ; (the loop to its place)
+@c:     lda cplp,x
+        sta CPLOOP,x
+        dex
+        bpl @c
+        bcs @o
+        lda #<MMU_LCRB
+        sta CPLOOP+1
+        lda #<MMU_LCRA
+        sta CPLOOP+6
+@o:     rts
 ; all from morg to the source's end
 rout:   sec
         jsr rall

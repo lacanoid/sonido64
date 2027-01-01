@@ -319,7 +319,7 @@ boot:   JSR sys_init
         STA PTR
         LDA #>payload
         STA PTR+1
-        LDA #$A0
+        LDA #$9A
         STA ARG+1
         LDY #0
         STY ARG
@@ -343,7 +343,7 @@ warm:   JSR sys_init            ; (RUN again: the BASIC ROM is in until then)
 '''
 
 
-HELP7 = '"OF BASIC 7: DO LOOP EXIT, ELSE, BEGIN",13,"BEND, GETKEY, HEX$ DEC INSTR XOR, SLEEP",13,0'
+HELP7 = '"OF BASIC 7: DO LOOP EXIT, ELSE, BEGIN",13,"BEND, GETKEY, HEX$ DEC INSTR XOR, SLEEP;",13,"SPRITES SOUND WINDOWS DISK PRINT USING",13,":: COMMAND: LEFT TO BASIC ITSELF",13,0'
 
 
 def build128():
@@ -351,9 +351,9 @@ def build128():
     fbuild.setup(True)
     a, c, b, d, e = core(True)
     size = len(c)
-    assert len(a) <= 0x1FF0
+    assert len(a) <= 0x25F0
     a, c = a + bytes(-len(a) % 256), c + bytes(-len(c) % 256)
-    ours = ':: COMMAND: LEFT TO BASIC ITSELF",13,0'      # HELP's last line: not here yet; BASIC 7's words instead
+    ours = ':: COMMAND: LEFT TO BASIC ITSELF",13,0'      # HELP's last line: BASIC 7's words before it
     assert source(a, c, b, d, e, 0).count('"' + ours) == 1
     asm = lambda pad: Assembler(fbuild.BASE, defines={'C128'}, names=c128names()).assemble(
         source(a, c, b, d, e, pad).replace('"' + ours, HELP7))
@@ -361,7 +361,7 @@ def build128():
     assert pad >= 0, 'rt.asm runs %d bytes into RUNB' % -pad
     code, syms = asm(pad)
     assert syms['rt_core'] == RUNB and syms['rt_end'] & 255 == 0 and syms['boot'] < 0x4000
-    assert syms['payload'] + len(a) <= 0xA000
+    assert syms['payload'] + len(a) <= 0xC000 and syms['payload'] < 0x9A00
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code + a
     open(os.path.join(D, 'cbasic128.prg'), 'wb').write(prg)
     open(os.path.join(D, 'build128.lbl'), 'w').write(''.join(

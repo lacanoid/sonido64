@@ -2,7 +2,7 @@
 ; program's tables, BASIC's words: not in use then); it waits in the editor's
 ; part (cbbuild.py). C: it does not fit. A 1: the code starts elsewhere, once
 ; more
-        .assert * = $9D00, error
+        .assert * = TOKB, error
 places: jsr places1
         bcs @x
         tay
