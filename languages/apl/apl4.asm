@@ -792,7 +792,8 @@ edscrl: STA SKEY
         SBC #$89                ; C= + F1, F3, F5, F7 (fkwait's: $89-$8C)
         CMP #4
         BCS qxpl
-        JMP edpage
+        JSR edpage
+        JMP inmark              ; (C= + HOME: editor.asm)
 qxpl:   SEC
         JSR PLOT                ; X the row, Y the column
         STY SCOL
@@ -875,7 +876,8 @@ qd3:
         JSR CHROUT
         SEC
         JSR PLOT                ; X: 25 - the rows gone
-qd4:    DEC SCUR
+qd4:    DEC INROW               ; (the input's row, C= + HOME's)
+        DEC SCUR
         DEC SFREE
         BPL qd4a
         INC SFREE
@@ -959,7 +961,11 @@ qu4:    JSR sdown
         LDA #24                 ; none: the row blank
         JSR blrow
 .endif
-qu8:    LDX SFREE               ; the cursor: the row above the old top one
+qu8:    CLC                     ; the input's row went down with the rest
+        LDA INROW
+        ADC SFREE
+        STA INROW
+        LDX SFREE               ; the cursor: the row above the old top one
         DEX
         CPX #25
         BCC qx7

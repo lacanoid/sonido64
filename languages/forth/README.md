@@ -72,12 +72,12 @@ Subroutine threaded: a colon word is `JSR`s ending in `RTS` (a `JSR` last become
 | mkgo's part (`;@FIX`), first: a made program's loader | $0801-$0976 |
 | the runtime, what a program MAKE made may keep: ../rt.asm's (start, end, NMI, print, files, the clock, `SYS`, the joystick, the mouse), every primitive and word a program can call, editor.asm's file helpers, up to `rtend` | $0976-$2D92 |
 | the rest of the kernel: the interpreter, the compiler, the editor, `SEE`, the defining and file-level words, MAKE itself and its table of the runtime's groups; its variables from $C000 (0.08), not in the file | $2D92-$6F69 |
-| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $6F69-$BF00 (20374 bytes free) |
+| the dictionary, up from `HERE`, and the source (the editor's lines) above it: the source moves to give either the room | $6FC5-$BF00 (20282 bytes free) |
 | free | $BF00-$BFEF |
 | the line typed (TIB) | $0200 (88 characters) |
 | zero page | $02-$2E FORTH's and the editor's, $30-$8F the data stack ($02-$8F kept and given back) |
 
-FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4329, the kernel to $8AF1, **13326 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64); `COLOR` sets the VDC's background on 80 columns. The source stays in bank 0 (bank 1, as COBOL128's: later).
+FORTH128: the same at $1C01 (line 9, the guard), the runtime $1C01-$4329, the kernel to $8B4F, **13232 bytes free** to $BF00; `boot` and `warm0` right after the head, below $4000 (BASIC 7's ROM is there until `sys_init`). 40 or 80 columns, the screen it starts on (`PLOT TEXT SCREEN@ INK` through rt.asm's `scr_st col_st ink_set`, `WORDS` 80 wide). `SFX` is quiet (no xdos64); `COLOR` sets the VDC's background on 80 columns. The source stays in bank 0 (bank 1, as COBOL128's: later).
 
 **A made program** ([FORTH.md](../../docs/FORTH.md#as-built-step-5-forth-005)): the head and mkgo's part, the runtime's groups the program needs (fthbuild.py's table: 602 groups and what each needs), the code of each word kept (no headers), then a table (each piece's address and length). `mkgo` puts each piece back where it was (no relocation: the last first, each from its end), then runs the word. Ends as INFO when it only printed, through `sys_quit` when it used the screen, the SID or the mouse.
 

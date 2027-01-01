@@ -37,6 +37,7 @@ RVS    = $C7
 BLNSW  = $CC
 QTSW   = $D4
 INSRT  = $D8
+LXSP   = $C9          ; the row the KERNAL's input began on: down by 1 at a scroll
 TIME   = $A0
 BUF    = $0200
 CINV   = $0314

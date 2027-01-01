@@ -11,7 +11,7 @@ import build as fbuild
 import parts
 
 VERSION = '0.27'                    # (0.20: forms, AT and the SCREEN SECTION; 0.21: a .DBF's buffer as long as needed; 0.22: the source in the REU while it runs)
-VERSION128 = '0.28'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms, .DBF; 0.22: the source in bank 1 while it runs; 0.23: as 0.21; 0.24: as 0.22)
+VERSION128 = '0.29'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms, .DBF; 0.22: the source in bank 1 while it runs; 0.23: as 0.21; 0.24: as 0.22)
 DBF_DATE = (2026, 12, 19)           # a new .DBF's date when none was read (dbf.inc): this version's, kept so the build is the same every day
 LETTERS = '+PNCEIODAJKLTH #TEB'
 LINES = [(21, '?RUN64 COBOL, A TOY COBOL INTERPRETER'), (22, '.CBL/R')]

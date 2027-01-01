@@ -4,11 +4,13 @@ head (../build.py's), the runtime (../rt.asm, the parts used), the editor
 and its disk commands (../editor.asm), then masm.asm and the table of
 instructions, made from ../asm6502.py's. ../editor.asm and ../rt.asm are read,
 not changed. masm.asm's short forms: @NAME, .soft, .err, .prs (its head);
-a branch out of range becomes a jump by itself."""
+a branch out of range becomes a jump by itself.
+    python3 mbuild.py [FILE]        masm.r64, build.lbl (FILE: the joined source)
+    python3 mbuild.py c128 [FILE]   masm128.prg, build128.lbl: the C128's own mode"""
 import sys, os, re
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
-from asm6502 import Assembler, AsmError, OPS, expand
+from asm6502 import Assembler, AsmError, OPS, expand, c128names
 import editor as edit
 import build as fbuild
 import parts
@@ -62,6 +64,8 @@ ORG0   = $C000          ; where a program goes without *=
 SRCTOP = $A000          ; the source at most to here; then the names, down
 SYMTOP = $BF00          ;  from here (SHKEEP is above)
 FREETOP = SRCTOP
+NAMLO  = SRCTOP
+ROMAT  = $E0            ; (a page) the KERNAL from here
 TABAT  = SRCTOP         ; the table of names, C64.SYM, at most
 TABMAX = $0A00
 LDBUF  = $AF00          ; LOAD's and SAVE's buffer (the names go: ldbuf)
@@ -88,6 +92,123 @@ LP2    = $3A            ; .INCLUDE's text, its name
 NM_NAME = NAME
 NM_LEN = NLEN
 ''' % sum(len(v) for v in OPS.values())
+
+
+# the C128's (.ifdef C128): the names, C128.SYM and MAKE's window in bank 1, read and written by a
+# few routines in the zero page (FZP: both banks see it); source and programs up to $BEFF in bank 0
+CONST128 = {'ORG0': '$1300', 'SRCTOP': '$BF00', 'TABAT': '$0400', 'TABMAX': '$0C00', 'LDBUF': '$1300', 'LDBUFN': '$0900', 'WINAT': '$1000',
+            'WINN': '$2000', 'ZPN': '142', 'NAMLO': '$3000', 'ROMAT': '$C0'}
+BOOT128 = '''
+PRGTOP = SRCTOP         ; programs up to here
+CR_RAM1 = $4E           ; RAM 1 up to $BFFF, the I/O, the KERNAL's ROMs
+FZP    = $40
+FZLD   = FZP
+FZLDP  = FZP+fzldp+1-fzcode
+FZST   = FZP+fzst-fzcode
+FZSTP  = FZP+fzstp+1-fzcode
+FZCH   = FZP+fzch-fzcode
+FZLEN  = FZP+fzlen+1-fzcode
+FZLET  = FZP+fzlet+1-fzcode
+; the 128's KERNAL comes to these with its ROMs in, BASIC's over $4000: they
+; are below it. Under A X Y it pushed the configuration
+pgirq:  LDA STKEY
+        CMP #$7F
+        BEQ pgi1
+        JMP (OLDIRQ)
+pgi1:   LDX #0
+        BEQ pgi2
+pgbrk:  LDX #2
+pgi2:   PLA
+        LDA #CR_RAM0
+        STA MMU_CR
+        JMP pgstop
+        .byte 0
+OLDIRQ: .word 0
+; far: the byte at (SP0),Y or (NM_P),Y of bank 1. farsp, farnm: A it, its
+; flags; farspk, farnmk: in FARB, A and C kept; stasp, stanm: A there. X, Y kept
+farset: LDX #fzend-fzcode-1
+fas1:   LDA fzcode,X
+        STA FZP,X
+        DEX
+        BPL fas1
+        RTS
+fzcode: LDX #CR_RAM1
+        STX MMU_CR
+fzldp:  LDA (SP0),Y
+        LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+fzst:   LDX #CR_RAM1
+        STX MMU_CR
+fzstp:  STA (SP0),Y
+        LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+; fzch: SP0 on along its chain to an entry with this length and first
+; letter (SP0+1 0: none)
+fzch:   LDX #CR_RAM1
+        STX MMU_CR
+fzc1:   LDY #3
+        LDA (SP0),Y
+fzlen:  CMP #0
+        BNE fzc2
+        LDY #7
+        LDA (SP0),Y
+fzlet:  CMP #0
+        BEQ fzc3
+fzc2:   LDY #0
+        LDA (SP0),Y
+        TAX
+        INY
+        LDA (SP0),Y
+        STX SP0
+        STA SP0+1
+        BNE fzc1
+fzc3:   LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+fzend:
+farsp:  STX FARX
+        LDX #SP0
+        BNE fbyt
+farnm:  STX FARX
+        LDX #NM_P
+fbyt:   STX FZLDP
+        JSR FZLD
+        STA FARB
+        LDX FARX
+        LDA FARB
+        RTS
+farspk: STA FARA
+        JSR farsp
+        LDA FARA
+        RTS
+farnmk: STA FARA
+        JSR farnm
+        LDA FARA
+        RTS
+stasp:  STX FARX
+        LDX #SP0
+        BNE sta1
+stanm:  STX FARX
+        LDX #NM_P
+sta1:   STX FZSTP
+        JSR FZST
+        LDX FARX
+        RTS
+'''
+
+
+def far(src):
+    """(C128) what goes through SP0 and NM_P is in bank 1"""
+    def f(m):
+        lab, op, p = m[1] or '', m[2], m[3]
+        n = 'sp' if p == 'SP0' else 'nm'
+        return '%s JSR %s%s' % (lab, 'far' if op == 'LDA' else 'sta', n) if op in ('LDA', 'STA') else '%s JSR far%sk\n        %s FARB' % (lab, n, op)
+    out = re.sub(r'^(@?\w+::?)?[ \t]+(LDA|STA|CMP|ADC|SBC) \((SP0|NM_P)\),Y', f, src, flags=re.M)
+    left = re.findall(r'^[^;\n]*\((?:SP0|NM_P)\),Y.*', out, re.M)
+    assert not left, left                # (each must be one of these five)
+    return out
 
 
 def macros(src):
@@ -130,12 +251,13 @@ def rep(s, a, b):
 
 def editor():
     """the languages' editor (../editor.asm), as this one wants it"""
-    c = edit.take('MASM64', EXT='".ASM"', FILE='"MASM64.R64"',
-                  BANNER='"     **** RUN64 MASM64 V%s ****"' % VERSION,
-                  TITLE='" AN ASSEMBLER FOR THE C64",13," TYPE HELP FOR HELP"',
+    help_ = HELP.replace('C0FF', '13FF').replace('C000', '1300') if fbuild.C128 else HELP
+    c = edit.take('MASM128' if fbuild.C128 else 'MASM64', EXT='".ASM"', FILE='"MASM128"' if fbuild.C128 else '"MASM64.R64"',
+                  BANNER='"     **** RUN64 MASM%s V%s ****"' % ('128' if fbuild.C128 else '64', VERSION),
+                  TITLE='" AN ASSEMBLER FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if fbuild.C128 else '64'),
                   HELP=''.join('        .byte %s,13\n' % ','.join(
         x for i, p in enumerate(l.split('"')) for x in ((['34'] if i else []) + (["\"%s\"" % p] if p else []))) if l else '        .byte 13\n'
-        for l in HELP.strip('\n').split('\n')).replace('~', '",$DD,"') + '        .byte 0')
+        for l in help_.strip('\n').split('\n')).replace('~', '",$DD,"') + '        .byte 0')
     ed = section(c, 'cold:   JSR basout', '; ===================================================================\n; lexer')
     look = section(c, '; lookup NAME in table at Z0', 'chkname:')
     err = section(c, '; print ?MSG ERROR [IN line]', '; ===================================================================\n; code emission')
@@ -320,9 +442,16 @@ def source():
     rt = rep(rt, 'sys_back: JSR io_fast', 'sys_back: JSR brkoff\n        JSR io_fast')
     zp = section(open(os.path.join(D, '..', 'comp.asm')).read(), 'TP   = $02', 'KP   = MD')
     cmd = 'cmdtab:\n' + ''.join('        .byte "%s",0\n        .word %s\n        .byte 0\n' % c for c in CMDS) + '        .byte 0\n'
-    return (head + zp + CONST + rt + '\nboot:   JSR sys_init\n        JMP cold\n' + editor()
-            + macros(open(os.path.join(D, 'masm.asm')).read() + open(os.path.join(D, 'masm2.asm')).read())
-            + expand('.include "names.inc"\n') + tables() + cmd + 'codeend:\n' + BSS)
+    main = open(os.path.join(D, 'masm.asm')).read() + open(os.path.join(D, 'masm2.asm')).read()
+    names, const, bss, boot = expand('.include "names.inc"\n'), CONST, BSS, '\nboot:   JSR sys_init\n        JMP cold\n'
+    if fbuild.C128:
+        for k, v in CONST128.items():
+            const, n = re.subn(r'^(%s\s*=) *[^\s;]+' % k, r'\1 ' + v, const, flags=re.M)
+            assert n == 1, k
+        main = far(main.replace('C64.SYM', 'C128.SYM').replace('(C64 NAMES)', '(C128 NAMES)').replace('MASM64 IS THERE', 'MASM128 IS THERE'))
+        names, boot = far(names), '\nboot:   JSR sys_init\n        JSR farset\n        JMP cold\n' + BOOT128
+        bss = rep(rep(bss, 'OLDIRQ: .res 2\n', ''), 'ZPSAV:  .res 66\n', 'ZPSAV:  .res ZPN+4\nFARX:   .res 1\nFARA:   .res 1\nFARB:   .res 1\nCHX:    .res 1\n')
+    return head + zp + const + rt + boot + editor() + macros(main) + names + tables() + cmd + 'codeend:\n' + bss
 
 
 def assemble(src):
@@ -330,7 +459,7 @@ def assemble(src):
     n = 0
     while True:                         # a branch out of range: the other way round a JMP
         try:
-            code, syms = Assembler(fbuild.BASE).assemble(src)
+            code, syms = (Assembler(fbuild.BASE, defines={'C128'}, names=c128names()) if fbuild.C128 else Assembler(fbuild.BASE)).assemble(src)
             return code, syms, n, src
         except AsmError as e:
             bad = re.findall(r'^line (\d+) \((?:[^\n]*)\): branch out of range', str(e), re.M)
@@ -344,26 +473,34 @@ def assemble(src):
         src = '\n'.join(lines)
 
 
-def build():
-    fbuild.setup(False)
-    src, text = parts.take(source(), 'M')
+def build(c128=False):
+    fbuild.setup(c128)
+    src = source()
+    if not c128:
+        src, text = parts.take(src, 'M')
     code, syms, n, src = assemble(src)
     syms['_FARS'] = n
     for v in ('RPC', 'KWH', 'RUNA', 'OLDIRQ'):          # (JMP (v): not across a page)
         assert syms[v] & 255 != 255, v
     prg = bytes([fbuild.BASE & 255, fbuild.BASE >> 8]) + code
-    prg = parts.finish(prg, syms, text, 'M')
-    open(os.path.join(D, 'masm.r64'), 'wb').write(prg)
-    open(os.path.join(D, 'build.lbl'), 'w').write(''.join(
+    if c128:
+        assert syms['cold'] < 0x4000                    # (pgirq and OLDIRQ are before it)
+        prg = prg[:2 + syms['codeend'] - fbuild.BASE]
+    else:
+        prg = parts.finish(prg, syms, text, 'M')
+    open(os.path.join(D, 'masm128.prg' if c128 else 'masm.r64'), 'wb').write(prg)
+    open(os.path.join(D, 'build128.lbl' if c128 else 'build.lbl'), 'w').write(''.join(
         'al %06X .%s\n' % (v, k) for k, v in sorted(syms.items()) if isinstance(v, int) and 0 <= v < 0x10000))
     return prg, syms, src
 
 
 if __name__ == '__main__':
-    prg, s, src = build()
-    if len(sys.argv) > 1:               # the joined source, to look into
-        open(sys.argv[1], 'w').write(src)
-    print('MASM64.R64: %d bytes (%d blocks); the runtime to $%04X, the editor to $%04X, the assembler and the monitor'
+    args = sys.argv[1:]
+    c128 = args[:1] == ['c128']
+    prg, s, src = build(c128)
+    if args[c128:]:                     # the joined source, to look into
+        open(args[c128], 'w').write(src)
+    print('%s: %d bytes (%d blocks); the runtime to $%04X, the editor to $%04X, the assembler and the monitor'
           ' $%04X-$%04X (%d bytes); variables to $%04X; the source to $%04X: %d bytes free (%d far branches)' % (
-              len(prg), (len(prg) + 253) // 254, s['boot'], s['inctp'], s['inctp'], s['codeend'], s['codeend'] - s['inctp'],
+              'MASM128' if c128 else 'MASM64.R64', len(prg), (len(prg) + 253) // 254, s['boot'], s['inctp'], s['inctp'], s['codeend'], s['codeend'] - s['inctp'],
               s['SRC'], s['SRCTOP'], s['SRCTOP'] - s['SRC'] - 1, s['_FARS']))

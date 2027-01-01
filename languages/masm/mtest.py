@@ -1,20 +1,26 @@
 """MASM64 in the simulator (../sim.py): lines typed, the text back; BRK and
 RUN/STOP as the KERNAL's interrupt passes them on; ca65's bytes of the same
-source to compare with."""
-import os, sys, subprocess, tempfile
+source to compare with. With C128=1 in the environment: MASM128, in a C128's
+memory (../sim128.py); the tests' programs, at $C000-$CBFF, go to $1300 then
+(here: $C0 to $13 on the way in, back on the way out)."""
+import os, re, sys, subprocess, tempfile
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '..'))
 sys.path.append(os.path.join(D, '..', 'aljabr'))
 import mpushim
 mpushim.install()                       # (py65's stand-in, when it is not installed)
 import sim
-from sim import C64, Disk, sys_address
-PRG = open(os.path.join(D, 'masm.r64'), 'rb').read()
+from sim import C64, Disk
+from sim128 import machine, sys_address
+M128 = os.environ.get('C128') == '1'
+BASE = 0x1C01 if M128 else 0x0801
+PRG = open(os.path.join(D, 'masm128.prg' if M128 else 'masm.r64'), 'rb').read()
 sys.path.append(os.path.join(D, '..', '..', 'tools'))
 import names
-NAMES = names.read(os.path.join(D, '..', '..', 'data', 'names', 'c64.names'))
-C64SYM = names.make(NAMES, 64)
-SYM = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(os.path.join(D, 'build.lbl'))}
+NAMES = names.read(os.path.join(D, '..', '..', 'data', 'names', 'c128.names' if M128 else 'c64.names'))
+C64SYM = names.make(NAMES, 128 if M128 else 64)
+SYM = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(os.path.join(D, 'build128.lbl' if M128 else 'build.lbl'))}
+AT = 0x1300 if M128 else 0xC000        # where a program goes without *=
 
 
 class Machine(C64):
@@ -42,6 +48,8 @@ class Machine(C64):
             mem[0x100 + m.sp] = v & 255
             m.sp = (m.sp - 1) & 255
         def irq(pc, p, vec):
+            if M128:
+                return self.interrupt(pc, p, vec)
             for v in (pc >> 8, pc, p, m.a, m.x, m.y):
                 push(v)
             m.setp(m.getp() | 4)
@@ -53,7 +61,7 @@ class Machine(C64):
                 return
             if pc == SYM['pgstop_key']:
                 mem[0x91] = 0xFF
-            if self.stop and 0xC000 <= pc < 0xCC00:
+            if self.stop and AT <= pc < AT + 0x900:
                 self.stop -= 1
                 if not self.stop:
                     self.stop = self.again
@@ -69,23 +77,36 @@ class Machine(C64):
         return C64.run(self, start)
 
 
+if M128:
+    Machine = machine(Machine)
+
+
+def to128(s):
+    """$C0xx, C0xx as an address: $13xx"""
+    return re.sub(r'(?<![0-9A-Z_])C([0-8])([0-9A-F]{2})(?![0-9A-Z_])', lambda m: '1%X%s' % (3 + int(m[1]), m[2]), s) if M128 else s
+
+
+def from128(s):
+    return re.sub(r'(?<=[$.:=])1([3-9AB])([0-9A-F]{2})(?![0-9A-F])', lambda m: 'C%d%s' % (int(m[1], 16) - 3, m[2]), s) if M128 else s
+
+
 def run(lines, keys=(), disk=None, args=None, steps=40_000_000, norun=False, stop=0, before=None):
     d = disk if isinstance(disk, Disk) else Disk({} if disk is None else disk)
-    c = Machine(lines, keys, d, args, max_steps=steps)
+    c = Machine([to128(l) if isinstance(l, str) else l for l in lines], keys, d, args, max_steps=steps)
     c.norun, c.stop, c.again = norun, stop, stop
     c.load_prg(PRG)
-    end = 0x801 + len(PRG) - 2          # what is in memory at the start: junk, as on a C64
+    end = BASE + len(PRG) - 2          # what is in memory at the start: junk, as on a C64
     c.mem[end:0xBF00] = bytes((i * 167 + 91) & 255 for i in range(0xBF00 - end))
     c.mem[0x91] = 0xFF
     if before:
         before(c)
     try:
-        c.text = c.run(sys_address(PRG))
+        c.text = from128(c.run(sys_address(PRG)))
     except RuntimeError as e:
         import bisect
         lb = sorted((v, k) for k, v in SYM.items())
         c.halt = '%s (after %s)' % (e, lb[bisect.bisect_right(lb, (c.mpu.pc, '~')) - 1][1])
-        c.text = ''.join(sim.petscii_to_text(b) for b in c.out)
+        c.text = from128(''.join(sim.petscii_to_text(b) for b in c.out))
     return c
 
 
@@ -116,7 +137,7 @@ def ca65(src):
     """ca65's bytes of the same source, from its first .org on (None: its errors in ca65.err)"""
     with tempfile.TemporaryDirectory() as t:
         f = lambda n: os.path.join(t, n)
-        open(f('a.s'), 'w').write('.setcpu "6502"\n.org $C000\n' + '\n'.join(src) + '\n')
+        open(f('a.s'), 'w').write(to128('.setcpu "6502"\n.org $C000\n' + '\n'.join(src) + '\n'))
         open(f('a.cfg'), 'w').write(CFG)
         r = subprocess.run(['ca65', '-o', f('a.o'), f('a.s')], capture_output=True, text=True)
         if r.returncode == 0:

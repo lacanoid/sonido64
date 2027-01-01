@@ -199,8 +199,8 @@ create u (a c 0) => ?WIDTH: C 1-254, N 1-14
     session('use junk => ?NOT A .DBF FILE', disk={b'JUNK.DBF': ('S', b'hello, this is no table at all' * 4)})
     session('use cut => ?NOT A .DBF FILE\nlist => ?NO TABLE IN USE', disk={b'CUT.DBF': ('S', dbf.write(FIELDS, rows)[:240])})
     # as much as fits, and one more
-    lb = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(os.path.join(D, 'build.lbl'))}
-    n = (lb['TOPMEM'] - lb['TAB']) // 34 - 1            # (a blank record after them)
+    lb = {l.split()[2][1:]: int(l.split()[1], 16) for l in open(LBL)}
+    n = (lb['FSIZE'] if M128 else lb['TOPMEM'] - lb['TAB']) // 34 - 1            # (a blank record after them)
     big = [['N%d' % i, 'X', i % 100, '', 'T'] for i in range(n + 1)]
     c = session('use big => big.dbf: %d RECORDS\nsum score => %s.0\ngo bottom => RECORD %d\n? name => N%d' % (n, sum(r[2] for r in big[:n]), n, n - 1),
                 disk={b'BIG.DBF': ('S', dbf.write(FIELDS, big[:n]))}, steps=300_000_000)
@@ -251,6 +251,44 @@ def random_table():
     c = run(lines + ['quit'], disk=disk, steps=400_000_000)
     check('random changes', [(d, [k, int(n)]) for d, (k, n) in dbf.read(c.disk.files[b'T.DBF'][1])[1]], [(d, [k, n]) for d, k, n in rows])
     check('no errors', [l for l in c.text.split('\n') if l.startswith('?')], [])
+
+
+def bank():
+    """(C128) the table in bank 1, filled to its top: changes in its middle and at
+    its end, PACK, a program and a wide record beside it; the same in Python"""
+    if not M128:
+        return
+    full = 0xBB00 // 34 - 1
+    rows = [[False, 'N%d' % i, 'C%d' % (i % 7), i * 7 % 1000, '', 'T'] for i in range(full - 2)]
+    wide = [('W%d' % i, 'C', 254, 0) for i in range(8)]
+    wrows = [['%d-%d' % (i, j) * 40 for j in range(8)] for i in range(20)]
+    wrows = [[x[:254].rstrip() for x in w] for w in wrows]
+    prog = 'go top\ndo while .not. eof()\nif mod(score,3)=0\nreplace city with "three"\nendif\nskip\nenddo\n'
+    disk = {b'BIG.DBF': ('S', dbf.write(FIELDS, [(d, x) for d, *x in rows])), b'WIDE.DBF': ('S', dbf.write(wide, wrows)),
+            b'P.XB64': P(prog)}
+    L = ['use big', 'append blank', 'replace name with "last", score with 5', 'append blank', 'append blank', 'go %d' % (full // 2),
+         'replace name with "middle"', 'delete', 'delete for score > 800', 'do p', 'pack', 'append blank', 'replace name with "new", score with 1.5',
+         'go 1', 'replace name with "first"', 'skip 3', 'skip -2', 'replace city with "two"', 'use wide', 'go 20', 'replace w7 with "x"+left(w6,9)', 'skip -19', '? left(w0,6)', 'quit']
+    c = run(L, disk=disk, steps=1_500_000_000)
+    rows += [[False, 'last', '', 5, '', ''], [False, '', '', '', '', '']]
+    rows[full // 2 - 1][1] = 'middle'
+    rows[full // 2 - 1][0] = True
+    for x in rows:
+        x[0] = x[0] or x[3] != '' and x[3] > 800
+        if x[3] == '' or x[3] % 3 == 0:
+            x[2] = 'three'
+    rows = [x for x in rows if not x[0]] + [[False, 'new', '', 1.5, '', '']]
+    rows[0][1], rows[1][2] = 'first', 'two'
+    f = lambda v: '' if v == '' else '%.1f' % v
+    check('one record too many', [x for x in c.text.split('\n') if x.startswith('?')], ['?NO ROOM FOR A RECORD'])
+    got = [(d, x[0], x[1], x[2].strip()) for d, x in dbf.read(c.disk.files[b'BIG.DBF'][1])[1]]
+    want = [(d, a, b, f(n)) for d, a, b, n, *_ in rows]
+    check('the big table: how many', len(got), len(want))
+    check('the big table: what differs', [(i, g, w) for i, (g, w) in enumerate(zip(got, want)) if g != w][:3], [])
+    wrows[19][7] = 'x' + wrows[19][6][:9]
+    check('a record of 2 KB', [x for _, x in dbf.read(c.disk.files[b'WIDE.DBF'][1])[1]], wrows)
+    check('back at its first', '0-00-0' in c.text, True)
+    check('nothing outside $0400-$BEFF in bank 1', [hex(a) for a in range(0xBF00, 0x10000) if c.view.bank1[a]] + [hex(a) for a in range(0x400) if c.view.bank1[a]], [])
 
 
 PROG = '''* a test
@@ -562,7 +600,7 @@ def examples():
 
 
 def main():
-    fs = (values, arithmetic, tables, random_table, programs, forms, browse, gets, dates, examples)
+    fs = (values, arithmetic, tables, random_table, bank, programs, forms, browse, gets, dates, examples)
     named = [f for f in fs if f.__name__ in sys.argv]       # (python3 tests.py browse gets: only these)
     for f in named or fs:
         f()

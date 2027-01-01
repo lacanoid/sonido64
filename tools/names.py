@@ -8,7 +8,8 @@ data/names/c64.names.
 
 The source: a line a name: name, address (hex), kind, remark; # a comment.
 Checked: a name in common/rom.inc has its address there; one that is not
-there must be a chip's register, the screen or the colours."""
+there must be a chip's register, the screen or the colours. The C128's:
+against c128/sys.inc, which has only the names run64 uses."""
 import os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 KINDS = ['name', 'routine', 'byte', 'word', 'list', 'text', 'write', 'read']
@@ -35,8 +36,9 @@ def read(path):
     return out
 
 
-def check(names):
-    rom = dict(re.findall(r'^(\w+)\s*=\s*\$([0-9A-F]+)', open(os.path.join(D, '..', 'common', 'rom.inc')).read(), re.M))
+def check(names, machine=64):
+    lib = 'c128/sys.inc' if machine == 128 else 'common/rom.inc'
+    rom = dict(re.findall(r'^(\w+)\s*=\s*\$([0-9A-F]+)', open(os.path.join(D, '..', *lib.split('/'))).read(), re.M))
     bad = []
     seen = set()
     for name, at, kind, n, _ in names:
@@ -45,8 +47,8 @@ def check(names):
         seen.add(name)
         if name in rom:
             if int(rom[name], 16) != at:
-                bad.append('%s: $%04X here, $%s in common/rom.inc' % (name, at, rom[name]))
-        elif not any(a <= at <= b for a, b in OWN):
+                bad.append('%s: $%04X here, $%s in %s' % (name, at, rom[name], lib))
+        elif machine != 128 and not any(a <= at <= b for a, b in OWN):
             bad.append('%s: not in common/rom.inc' % name)
     if bad:
         raise SystemExit('names.py: ' + '; '.join(bad))
@@ -87,9 +89,9 @@ if __name__ == '__main__':
         for name, at, k, n in parse(open(a[1], 'rb').read())[2]:
             print('%-16s %04X %s%s' % (name, at, k, ' %d' % n if k in ('list', 'text') else ''))
     elif len(a) in (2, 3):
-        names = read(a[0])
-        check(names)
-        b = make(names, int(a[2]) if len(a) == 3 else 64)
+        names, machine = read(a[0]), int(a[2]) if len(a) == 3 else 64
+        check(names, machine)
+        b = make(names, machine)
         open(a[1], 'wb').write(b)
         print('%s: %d names, %d bytes (%d blocks)' % (os.path.basename(a[1]), len(names), len(b), (len(b) + 253) // 254))
     else:

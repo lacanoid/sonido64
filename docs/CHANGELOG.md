@@ -18,6 +18,8 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Languages
 
+- **C= + HOME in every language**: the cursor back to where your input began, after the prompt, also after the screen has scrolled; as in CEDIT ([languages/README.md](../languages/README.md#the-editor)). It takes 92 bytes. FORTRAN 0.28 (C128 0.30), COBOL for the C128 0.29, ALJABR64 0.06, the others as below.
+- **ALJABR64: a full memory is safe**: after `?OUT OF MEMORY` the next answers could be wrong (`x+expand(?b)`), and in the end it crashed: the allocator went on past the end of its bitmap. In 0.86 too.
 - **CBASIC: NAMES and LIST NAME**: `NAMES` lists the lines that name a place, a `REM` alone in its line, `DIM` and `DEF FN`; `LIST DRAW` lists from `1000 REM DRAW THE SCREEN` on. The first part that is code: it is loaded from under the I/O when you type it ([languages/cbasic/manual.md](../languages/cbasic/manual.md)).
 - **More room for your programs** (the user: parts first): the text of HELP moved out of their room into the RAM under the I/O. SNOBOL 701 bytes more, FORTH 646, XBASE 606, MASM64 572, COBOL 457, CBASIC and APL about 350, PROLOG about 260; no REU needed ([docs/LANGUAGES.md](LANGUAGES.md#memory)). COBOL 0.27, APL 0.25, FORTH 0.09, XBASE 0.03, CBASIC 0.04, MASM64, SNOBOL and PROLOG 0.02.
 
@@ -26,6 +28,13 @@ By release, newest first; within a release by component (`### The system`, `### 
 - **CEDIT 0.03: C= + HOME goes back to what you were typing** (the user): the cursor returns to where this input began, after a HOME by mistake or a walk about the screen, also when the screen has scrolled ([docs/CEDIT.md](CEDIT.md)). It cleared the screen before.
 - **txed64 0.46: short names** in the name asked for and on the command line: `TXED64 DOC:NOTES`, save as `DOC:PLAN`; also a name with a path, `//TEXTS/:PLAN`, over an old file.
 - **The README on the disk** describes run64 as it is now; it still spoke of Minibench's first disk.
+
+### The C128
+
+- **XBASE128** (new, 0.03; the user: "do xbase for c128"): dBase tables in the C128's own mode, 40 or 80 columns. The table has the second bank to itself: 47,872 bytes, two and a half times the C64's ([how](../languages/xbase/README.md#xbase128)).
+- **MASM128** (new, 0.02; the user: "and masm as well"): the assembler and its monitor in C128 mode, 40 or 80 columns, with the C128's names (`C128.SYM`, 285 of them). Names are kept in the second bank, so there is 21 KB for the source and room for over a thousand names. RASTER, SPRITE and HEX have C128 versions ([how](../languages/masm/README.md#masm128)).
+- **The C128 disk** has both, their examples and manuals, and SNOBOL's examples, which were missing.
+- **Designed**: CBASIC for BASIC 7 ([CBASIC.md](CBASIC.md#cbasic-for-basic-7-the-c128)), and what CEDIT128 would take ([EDITORS.md](EDITORS.md#the-plan-for-087-one-source-built-in)).
 
 ### Disks, building and documentation
 

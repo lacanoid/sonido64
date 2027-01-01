@@ -258,7 +258,7 @@ Your names and functions are your workspace.
 - `)LIST`: every name as `NAME←VALUE` lines, as )SAVE writes them; `)LIST FACT`: that one. A function's name alone shows it too: `FACT` prints `FACT←{⍵≤1:1 ⋄ ⍵×∇ ⍵-1}`
 - To change a function, move the cursor up onto its line, edit it and press RETURN: the new definition is taken. A line of up to 80 characters (two rows on 40 columns) can be edited so; a longer one is shown but must be typed again
 - On the top row, CRSR up shows the name listed before the first one on the screen; on the bottom row, CRSR down the one after the last. So you can walk through all your names and edit any of them without typing `)LIST` again. After the last name, CRSR down gives you empty rows to type in
-- C= + CRSR down: jump to the bottom row. C= + CRSR right: jump to the end of the line the cursor is on
+- C= + CRSR down: jump to the bottom row. C= + CRSR right: jump to the end of the line the cursor is on. C= + HOME: back to where you were typing
 - `)DIR`: your APL files on the disk (`)DIR *`: every file); `)DRIVE 9`: use drive 9
 - `)RUN`: run `⎕LX`; `)RUN NAME`: run the program NAME, then come back with the workspace
 - `)EXIT` (or `)QUIT`, `)OFF`): leave

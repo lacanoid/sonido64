@@ -9,6 +9,13 @@ sys.path.insert(0, D)
 from mtest import *
 from asm6502 import OPS
 fails = count = 0
+PROG, TABLE, FARAT = ('MASM128', 'C128.SYM', '9000') if M128 else ('MASM64', 'C64.SYM', 'C000')
+FREEAT, SPRAT = ('9000', '0E00') if M128 else ('6400', '02C0')     # free between the source and the names; a sprite's place
+
+
+def hx(s):
+    """bytes in hex: the program's page $C0, $C1 where it is"""
+    return ''.join({'C0': '13', 'C1': '14'}.get(b, b) for b in re.findall('..', s)) if M128 else s
 
 
 def check(name, cond, info=''):
@@ -158,9 +165,9 @@ def t_fuzz():
 
 
 OWN = [                                 # (Turbo Assembler's forms, and what ca65 spells otherwise)
-    ('labels without a colon', ['LOOP LDA #1', ' BNE LOOP', 'ALONE', 'JMP ALONE'], 'A901D0FC4C04C0'),
-    ('*= before the first byte', ['*= $C100', 'HERE JMP HERE'], '4C00C1'),
-    ('* = with spaces', ['* = $C100', 'HERE: JMP HERE'], '4C00C1'),
+    ('labels without a colon', ['LOOP LDA #1', ' BNE LOOP', 'ALONE', 'JMP ALONE'], hx('A901D0FC4C04C0')),
+    ('*= before the first byte', ['*= $C100', 'HERE JMP HERE'], hx('4C00C1')),
+    ('* = with spaces', ['* = $C100', 'HERE: JMP HERE'], hx('4C00C1')),
     ('*=*+N: room', ['LDA #1', 'BUF *= *+3', 'RTS', '.WORD BUF'], None),
     ('.ORG', ['.ORG $C200', 'NOP'], 'EA'),
     ('.TEXT .BYT .BYTE', ['.TEXT "HI",13,"A"', '.BYT 1,2', '.BYTE "X;Y" ; NOTE'], '48490D410102583B59'),
@@ -182,13 +189,13 @@ def t_own():
     for name, src, want in OWN:
         a, c = masm(src)
         if want is None:                # (the room keeps what was there)
-            check(name, a and a[:2].hex() == 'a901' and a[5:].hex() == '6002c0', (a, c.said))
+            check(name, a and a[:2].hex() == 'a901' and a[5:].hex() == hx('6002C0').lower(), (a, c.said))
         else:
             check(name, a == bytes.fromhex(want), (a and a.hex(), c.said))
-    a, c = masm(['*= $6400', 'NOP'])
-    check('a program between the source and the names', a == b'\xEA' and '$6400-$6400' in c.said, c.said)
-    a, c = masm(['*= $02C0', '.RES 63,1'])
-    check('a sprite at $02C0', a == b'\1' * 63, c.said)
+    a, c = masm(['*= $%s' % FREEAT, 'NOP'])
+    check('a program between the source and the names', a == b'\xEA' and '$%s-$%s' % (FREEAT, FREEAT) in c.said, c.said)
+    a, c = masm(['*= $%s' % SPRAT, '.RES 63,1'])
+    check('a sprite at $' + SPRAT, a == b'\1' * 63, c.said)
     c = run(number(['LDA #1', 'STA $C100', 'RTS', 'SECOND LDA #2', 'STA $C100', 'RTS']) + ['RUN', 'M C100 C100', 'RUN SECOND', 'M C100 C100', 'EXIT'])
     check('RUN NAME', ':C100 01' in c.text and ':C100 02' in c.text and c.halt == 'returned', c.text[-400:])
 
@@ -225,7 +232,7 @@ def t_errors():
         check(line, a is None and got.startswith(want), repr(c.said))
     for adr in ('$1000', '$9FFF+2+$1F00', '$CC00', '$0400', '$D000'):
         a, c = masm(['*= ' + adr, 'NOP', 'NOP'])
-        check('*= ' + adr, a is None and re.search(r'\?MEMORY IN USE: \$[0-9A-F]{4} IN 20\n1 ERROR\nFREE: \$[0-9A-F]{4}-\$BEFF, \$C000-\$CBFF', c.said), c.said)
+        check('*= ' + adr, a is None and re.search(r'\?MEMORY IN USE: \$[0-9A-F]{4} IN 20\n1 ERROR\nFREE: \$[0-9A-F]{4}-\$BEFF, \$C000-\$C[8B]FF', c.said), c.said)
     a, c = masm(['LDA FOO', 'NOP', 'LDA #300', 'BAR', 'STA #1', 'JMP BAR'])
     check('all the errors in one go, each with its line', a is None and c.said.split('LINES')[1].split('\n\n')[0].strip('\n').split('\n')[:4] == [
         '?NO SUCH NAME: FOO IN 10', '?MORE THAN A BYTE: USE < OR > IN 30', '?NOT WITH THIS INSTRUCTION IN 50', '3 ERRORS'], c.said)
@@ -247,7 +254,7 @@ def t_names():
     check('500 names', a == b'\0\0\x11\0\xff\0\0\1\xf3\1', (a, c.said[-200:], c.halt))
     src = ['LONGNAME%d = %d' % (i, i) for i in range(560)]
     a, c = masm(src, steps=600_000_000)
-    check('too many names', a is None and re.search(r'\?TOO MANY NAMES ERROR IN \d+', c.said) and 'READY' in c.said, (c.said[-200:], c.halt))
+    check('too many names' if not M128 else '560 names: room', a == b'' or '560 LINES: NO BYTES' in c.said if M128 else a is None and re.search(r'\?TOO MANY NAMES ERROR IN \d+', c.said) and 'READY' in c.said, (c.said[-200:], c.halt))
 
 
 def t_disasm():
@@ -283,23 +290,25 @@ def t_disasm():
 
 
 def t_line():
+    q = lambda s: re.sub(r'(?<![0-9A-F])C([234][0-9A-F]{2})(?![0-9A-F])', r'9\1', s).replace('0900', '2900') if M128 else s     # (free there)
+    hi = 0x9000 if M128 else 0xC000
     ins = [m + ARG[k] for m in sorted(OPS) for k in OPS[m] if k != 'rel']
-    b = ca65(['.org $C400'] + ins)
-    a, lines = 0xC400, []
+    b = ca65([q('.org $C400')] + ins)
+    a, lines = hi + 0x400, []
     lens = dict(imp=1, acc=1, abs=3, absx=3, absy=3, ind=3)
     for i in ins:
         lines.append('A %X %s' % (a, i))
         m, k = i.split(' ')[0], next(k for k in ARG if ARG[k] == i[3:])
         a += lens.get(k, 2)
-    c = run(lines + ['A C300 BNE C2F0', 'A C300 BNE $C2F0', 'A C310 .BYTE 1,2,"A"', 'A C320', 'A 0900 NOP', 'A C330 LDA #300',
-                     ':C340 01 02 FF', 'M C340 C340', '.C350  A9 00     LDA #$42', ':0900 11', 'EXIT'])
-    check('A: all but the branches', bytes(c.mem[0xC400:0xC400 + len(b)]) == b, c.text[-300:])
-    check('A: a branch', bytes(c.mem[0xC300:0xC302]).hex() == 'd0ee', bytes(c.mem[0xC300:0xC302]).hex())
-    check('A: .BYTE', bytes(c.mem[0xC310:0xC313]) == b'\1\2A')
-    check('A: not over MASM64', c.text.count('?MASM64 IS THERE\n') == 2, c.text[-600:])
+    c = run(lines + list(map(q, ['A C300 BNE C2F0', 'A C300 BNE $C2F0', 'A C310 .BYTE 1,2,"A"', 'A C320', 'A 0900 NOP', 'A C330 LDA #300',
+                     ':C340 01 02 FF', 'M C340 C340', '.C350  A9 00     LDA #$42', ':0900 11', 'EXIT'])))
+    check('A: all but the branches', bytes(c.mem[hi + 0x400:hi + 0x400 + len(b)]) == b, c.text[-300:])
+    check('A: a branch', bytes(c.mem[hi + 0x300:hi + 0x302]).hex() == 'd0ee', bytes(c.mem[hi + 0x300:hi + 0x302]).hex())
+    check('A: .BYTE', bytes(c.mem[hi + 0x310:hi + 0x313]) == b'\1\2A')
+    check('A: not over MASM64', c.text.count('?%s IS THERE\n' % PROG) == 2, c.text[-600:])
     check('A: an error', '?MORE THAN A BYTE: USE < OR >\n' in c.text)
-    check(': puts bytes', ':C340 01 02 FF' in c.text.split('M C340 C340')[1])
-    check('. a row of D\'s typed over', bytes(c.mem[0xC350:0xC352]).hex() == 'a942', c.text[-300:])
+    check(': puts bytes', q(':C340 01 02 FF') in c.text.split(q('M C340 C340'))[1])
+    check('. a row of D\'s typed over', bytes(c.mem[hi + 0x350:hi + 0x352]).hex() == 'a942', c.text[-300:])
     check('and out', c.halt == 'returned', c.halt)
 
 
@@ -320,15 +329,15 @@ def t_step():
     c = run(number(STEP) + ['RUN', 'M C100 C100'] + ['Z'] * 6 + ['M C100 C107', 'R', 'EXIT'])
     t = c.text
     check('Z on after a BRK to the end', "THE PROGRAM'S END" in t and 'NO PROGRAM STOPPED' in t, t[-700:])
-    got = bytes(c.mem[0xC100:0xC106])
+    got = bytes(c.mem[AT + 0x100:AT + 0x106])
     check('what it did', got == want + bytes([11, 7, 7]), got.hex())
     # from the start, every step; the registers as the CPU has them
     def clear(c):
-        c.mem[0xC100:0xC108] = bytes(8)
+        c.mem[AT + 0x100:AT + 0x108] = bytes(8)
     lines = number(STEP) + ['RUN'] + ['Z'] * 70 + ['EXIT']
     c = run(lines, before=clear, norun=True)
     t = c.text
-    got = bytes(c.mem[0xC100:0xC106])
+    got = bytes(c.mem[AT + 0x100:AT + 0x106])
     check('the whole program by Z', "THE PROGRAM'S END" in t and got == want + bytes([11, 7, 7]), (got.hex(), t[-900:]))
     n = t.split("THE PROGRAM'S END")[0]
     seq = re.findall(r'PC=([0-9A-F]{4}) A=(..) X=(..) Y=(..) S=(..) (\S+)', n)
@@ -370,6 +379,8 @@ def t_examples():
     """each assembles; HELLO runs, the others until a key"""
     import glob
     for f in sorted(glob.glob(os.path.join(D, 'examples', '*.asm'))):
+        own = f.replace('/examples/', '/examples128/')     # (the C128's own, where it differs)
+        f = own if M128 and os.path.exists(own) else f
         src = open(f, encoding='ascii').read().strip('\n').split('\n')
         n = os.path.basename(f)
         check(n + ': lines of 72 at most, upper case', max(map(len, src)) <= 72 and all(l == l.upper() for l in src), max(src, key=len))
@@ -377,7 +388,7 @@ def t_examples():
         a, c = masm(src, 'MAKE "X"' if n == 'hex.asm' else 'RUN', disk=d)
         if n == 'hex.asm':
             a = b'X' in d.files and bytes(d.files[b'X'][1][2:]) or None
-            check(n + ': SYS where START is', a and int(a[5:9]) == 0x801 + a.index(b'\xAD\0\2'), a and a[:12])
+            check(n + ': SYS where START is', a and int(a[5:9]) == BASE + a.index(b'\xAD\0\2'), a and a[:12])
         check(n + ' assembles', a is not None, c.said)
         if n == 'hello.asm':
             c = run(number(src) + ['RUN', 'EXIT'])
@@ -394,7 +405,7 @@ def eq(xs):
 
 def SYMD(**kw):
     """a disk with C64.SYM and the sources given (NAME_EXT)"""
-    return Disk(dict({b'C64.SYM': ('P', C64SYM)}, **{}) | {k.replace('_', '.').encode(): ('U', text(v)) for k, v in kw.items()})
+    return Disk(dict({TABLE.encode(): ('P', C64SYM)}, **{}) | {k.replace('_', '.').encode(): ('U', text(v)) for k, v in kw.items()})
 
 
 def t_table():
@@ -406,19 +417,19 @@ def t_table():
         b = ca65(eq(xs) + src)
         check('names %d on, as ca65 with their values given' % i, a == b, (c.said[-300:], ca65.err[:200]))
     a, c = masm(['LDA BORDER', 'JSR CHROUT', 'LDA NDX', 'BORDER = 5'], disk=SYMD())
-    check('your own name wins, given late', a and a.hex() == 'ad0500' + '20d2ff' + 'a5c6', (a and a.hex(), c.said))
+    check('your own name wins, given late', a and a.hex() == 'ad0500' + '20d2ff' + ('a5d0' if M128 else 'a5c6'), (a and a.hex(), c.said))
     a, c = masm(['BORDER = 5', 'LDA BORDER', 'STA EXTCOL'], disk=SYMD())
     check('and given first', a and a.hex() == 'a5058d20d0', c.said)
     a, c = masm(['BUFR = TBUFFR+1', '*= BUFR+$BF00', 'HERE LDA #<CHROUT', 'STA BUFR', 'BNE HERE'], disk=SYMD())
     check('in *= and =', a is None and 'MEMORY IN USE: $C23D' not in c.said or a.hex() == 'a9d28d3d03d0f9', (a and a.hex(), c.said))
     a, c = masm(['LDA BORDER'])
-    check('no table on the disk: said', a is None and "?NO SUCH NAME: BORDER IN 10\n1 ERROR\nC64.SYM (C64 NAMES): NOT ON DRIVE 8\n" in c.said, c.said)
+    check('no table on the disk: said', a is None and "?NO SUCH NAME: BORDER IN 10\n1 ERROR\n%s (%s NAMES): NOT ON DRIVE 8\n" % (TABLE, TABLE[:-4]) in c.said, c.said)
     a, c = masm(['LDA #1'])
     check('not looked for without need', 'C64' not in c.said and c.mem[SYM['TABIN']] == 0)
     a, c = masm(['LDA BORDERS'], disk=SYMD())
     check('not in the table either', '?NO SUCH NAME: BORDERS IN 10\n1 ERROR\n\n' in c.said, c.said)
     c = run(number(['LDA BORDER']) + ['RUN', 'RUN'] + ['SAVE "X"', 'LOAD "X"', 'EXIT'], disk=SYMD(), norun=True)
-    check('kept through SAVE and LOAD', c.mem[SYM['TABIN']] == 1 and bytes(c.mem[0xA000:0xA000 + len(C64SYM) - 2]) == C64SYM[2:], c.text[-300:])
+    check('kept through SAVE and LOAD', c.mem[SYM['TABIN']] == 1 and bytes((c.view.bank1 if M128 else c.mem)[SYM['TABAT']:SYM['TABAT'] + len(C64SYM) - 2]) == C64SYM[2:], c.text[-300:])
     c = run(number(['LDA BORDER']) + ['RUN', '20 *= $A300', '30 NOP', 'RUN', '30', '20', 'RUN', 'EXIT'], disk=SYMD(), norun=True)
     check('a program in its room: it goes, and comes again', c.text.count('LINES, ') == 3 and c.mem[SYM['TABIN']] == 1, c.text[-500:])
     c = run(['10 LDA #0', '20 LDX #0', '30 STA $A200,X', '40 INX', '50 BNE *-4', '60 LDA NDX', '70 RTS', 'RUN', '10 LDA #1', 'RUN', 'EXIT'], disk=SYMD())
@@ -426,15 +437,27 @@ def t_table():
     c = run(['M BORDER', 'M SP0X SP0X', 'A C000 JSR CHROUT', '', 'D C000 C000', 'D CHROUX', 'EXIT'], disk=SYMD())
     check('in the monitor', ':D020' in c.text and ':D000' in c.text and '.C000  20 D2 FF  JSR $FFD2   ;CHROUT\n' in c.text and '?NO SUCH NAME: CHROUX' in c.text, c.text[-900:])
     c = run(['M BORDER', 'EXIT'])
-    check('and without a table', "?NO SUCH NAME: BORDER\nC64.SYM (C64 NAMES): NOT ON DRIVE 8\n" in c.text, c.text)
+    check('and without a table', "?NO SUCH NAME: BORDER\n%s (%s NAMES): NOT ON DRIVE 8\n" % (TABLE, TABLE[:-4]) in c.text, c.text)
     c = run(number(['A%d = %d' % (i, i) for i in range(560)] + ['LDA A559', 'LDA NDX']) + ['RUN', 'EXIT'], disk=SYMD(), norun=True, steps=900_000_000)
+    if M128:                            # (bank 1: room for both)
+        check('560 names, and the table', '562 LINES' in c.text and '?' not in after(c, 'RUN'), (c.text[-300:], c.halt))
+        return
     check('no room for it: said', "NO ROOM FOR C64.SYM (C64 NAMES)" in c.text and '?NO SUCH NAME: NDX' in c.text, (c.text[-300:], c.halt))
 
 
 def t_dnames():
+    at = 0x9000 if M128 else 0x6000     # (free on both)
+
+    def P(s):
+        return re.sub(r'(?<![0-9A-F])60([01][0-9A-F])(?![0-9A-F])', r'90\1', s).replace('AD 00 60', 'AD 00 90').replace(';ZP_FREE', ';ZP_FREE+1') if M128 else s
+
+    def run(lines, **kw):
+        return globals()['run'](list(map(P, lines)), **kw)
+
     def put(c):
         b = bytes.fromhex('a5a1' 'ea' 'ad2804' '8d20d0' 'a209' 'b1fb' '0a' 'd0f3' 'bd0104' 'a930' '20c0ff' 'ad0060')
-        c.mem[0x6000:0x6000 + len(b)] = b
+        b = b[:-1] + bytes([at >> 8])
+        c.mem[at:at + len(b)] = b
     c = run(number(['LDA NDX', 'MYPLACE = $6000', 'A_LONG_NAME_OF16 = $6002']) + ['RUN', 'D 6000 6018', 'EXIT'], disk=SYMD(), before=put, norun=True)
     want = """.6000  A5 A1     LDA $A1     ;TIME+1
 .6002  EA        NOP
@@ -449,12 +472,12 @@ def t_dnames():
 .6015  20 C0 FF  JSR $FFC0   ;OPEN
 .6018  AD 00 60  LDA $6000   ;MYPLACE
 """
-    check('D', want in c.text, c.text[-900:])
+    check('D', P(want) in c.text, c.text[-900:])
     rows = want.strip().split('\n')
     c = run(number(['LDA NDX', 'A_LONG_NAME_OF16 = $6003']) + ['RUN', rows[3].replace('D020', 'D021'), rows[7].replace('6003', '6000'), 'D 600E 600E', 'EXIT'], disk=SYMD(), before=put, norun=True)
-    check('a row with its name typed over', c.mem[0x6007] == 0x21 and c.mem[0x600F] == 0xF0, c.text[-300:])
+    check('a row with its name typed over', c.mem[at + 7] == 0x21 and c.mem[at + 15] == 0xF0, c.text[-300:])
     c = run(number(['A_LONG_NAME_OF16 = $6003', 'NOP']) + ['RUN', 'D 600E 6012', 'EXIT'], before=put, norun=True)
-    check('a long name, no table', '.600E  D0 F3     BNE $6003 ;A_LONG_NAME\n.6010  BD 01 04  LDA $0401,X\n' in c.text, c.text[-300:])
+    check('a long name, no table', P('.600E  D0 F3     BNE $6003 ;A_LONG_NAME\n.6010  BD 01 04  LDA $0401,X\n') in c.text, c.text[-300:])
 
 
 def t_local():
@@ -502,23 +525,23 @@ def t_make():
         b = d.files.get(b'P', (None, None))[1]
         return b if b is None else bytes(b), c
     b, c = made(['LDA #65', 'JSR CHROUT', 'RTS'])
-    head = bytes.fromhex('01080b080a009e32303631000000')
-    check('no *=: 10 SYS 2061 first', b == head + bytes.fromhex('a94120d2ff60') and '$0801-$0812' in c.text, (b, c.text[-300:]))
+    head = bytes.fromhex('011c0b1c0a009e37313831000000' if M128 else '01080b080a009e32303631000000')
+    check('no *=: 10 SYS %d first' % (BASE + 12), b == head + bytes.fromhex('a94120d2ff60') and '$%04X-$%04X' % (BASE, BASE + 17) in c.text, (b, c.text[-300:]))
     m = Machine([], [], Disk({}), None, max_steps=100000)
     m.load_prg(b)
-    check('  it runs', 'A' in m.run(2061))
+    check('  it runs', 'A' in m.run(BASE + 12))
     b, c = made(['*= $1000', 'START LDA #1', 'JMP LATER', '*= $1010', 'LATER STA BORDER', 'RTS', '*= $1008', '.BYTE 1,2'])
     a = bytes.fromhex('a9014c1010') + b'\0\0\0\1\2' + bytes(6) + bytes.fromhex('8d20d060')
     check('*= up and down, the holes 0', b == b'\0\x10' + a, (b, c.text[-300:]))
     r = random.Random(5)
     data = [b for _ in range(700) for b in [r.randrange(256)] * 10]
-    big = ['*= $0801', '.WORD LAST'] + ['.RES 10,%d' % b for b in data[::10]] + ['LAST RTS']
+    big = ['*= $%04X' % BASE, '.WORD LAST'] + ['.RES 10,%d' % b for b in data[::10]] + ['LAST RTS']
     b, c = made(big, steps=900_000_000)
-    check('over MASM64 itself, 7 KB, three windows', b == bytes([1, 8, 0x5B, 0x23]) + bytes(data) + b'\x60', (b and len(b), c.text[-300:], c.halt))
+    check('over MASM64 itself, 7 KB, three windows', b == bytes([1, BASE >> 8, 0x5B, (BASE + 7002) >> 8]) + bytes(data) + b'\x60', (b and len(b), c.text[-300:], c.halt))
     b, c = made(['*= $C000', '.RES 3072,5'])
-    check('one window full', b == b'\0\xC0' + b'\5' * 3072, b and len(b))
-    b, c = made(['*= $02C0', '.BYTE 1', '*= $C000', 'NOP'])
-    check('parts far apart: refused', b is None and '?ITS PARTS ARE TOO FAR APART: $02C0-$C000\n' in c.text, c.text[-300:])
+    check('one window full', b == bytes([0, AT >> 8]) + b'\5' * 3072, b and len(b))
+    b, c = made(['*= $%s' % SPRAT, '.BYTE 1', '*= $%s' % FARAT, 'NOP'])
+    check('parts far apart: refused', b is None and '?ITS PARTS ARE TOO FAR APART: $%s-$%s\n' % (SPRAT, FARAT) in c.text, c.text[-300:])
     b, c = made(['LDA #300'])
     check('an error: no file', b is None and '1 ERROR' in c.text)
     b, c = made(['NOP'], more=['MAKE "P"', 'Z', 'SYM'])
@@ -540,9 +563,10 @@ def t_sym():
     check('SYM NAME', 'SYM LOOP\n$C002\n' in c.text and 'SYM BORDER\n$D020\n' in c.text, c.text[-500:])
     f = d.files.get(b'OUT.SYM')
     got = f and names.parse(bytes(f[1]))
-    check('SYM "OUT": a table', got == (1, 0, [('BIG_NAME_OF_16_L', 0x1234, 'name', 1), ('START', 0xC000, 'name', 1), ('ALSO', 0xC000, 'name', 1), ('LOOP', 0xC002, 'name', 1), ('BORD', 0xD020, 'name', 1)]), got)
+    check('SYM "OUT": a table', got == (1, 0, [('BIG_NAME_OF_16_L', 0x1234, 'name', 1), ('START', AT, 'name', 1), ('ALSO', AT, 'name', 1), ('LOOP', AT + 2, 'name', 1), ('BORD', 0xD020, 'name', 1)]), got)
     c = run(['SYM *', 'EXIT'], disk=SYMD())
     rows = re.findall(r'\$([0-9A-F]{4}) (\w+)', c.text.split('SYM *')[1])
+    rows = [(a.replace('C000', '1300') if M128 else a, n) for a, n in rows]
     check('SYM *: the table', rows == [('%04X' % a, n) for n, a, *_ in sorted(NAMES, key=lambda x: x[1])], rows[:4])
 
 
@@ -551,7 +575,7 @@ def t_go():
     t = c.text
     check('G on after BRK, to the end', re.search(r'BRK AT \$C002 IN 20\n.*?G\nBRK AT \$C007 IN 50\nPC=C007 A=00 X=06.*?:C100 06.*?G\n!\n?\nREADY\.\nR\nNO PROGRAM', t, re.S), t[-1500:])
     check('G after the end: from the start', re.search(r'STOPPED\n\nREADY\.\nG\nBRK AT \$C002', t), t[-900:])
-    check('G ADDRESS', re.search(r'G C003\nBRK AT \$C007', t), t[-900:])
+    check('G ADDRESS', re.search(r'G (?:C0|13)03\nBRK AT \$C007', t), t[-900:])
     check('and out', c.halt == 'returned', c.halt)
     c = run(number(['LDX #3', 'HERE INC $C100', 'JMP HERE']) + ['RUN', 'G', 'EXIT'], stop=100)
     check('RUN/STOP after G', c.text.count('BREAK AT') == 2, c.text[-400:])

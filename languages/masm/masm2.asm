@@ -12,21 +12,24 @@
 ; tabok: C set: it is there, whole
 tabok:  LDA TABIN
         BEQ @no
+.ifndef C128                    ; (bank 1: no program of ours writes there)
         JSR tabsum
         CMP TABS
         BNE tabdrop
         CPX TABS+1
         BNE tabdrop
+.endif
         SEC
         RTS
 @no:    CLC
         RTS
 tabdrop: LDA #0
         STA TABIN
-        LDA #>SRCTOP
+        LDA #>NAMLO
         STA SYMLIM
         CLC
         RTS
+.ifndef C128
 ; tabsum: A/X the sum of its bytes, to TABEND
 tabsum: LDA #<TABAT
         STA NM_P
@@ -50,6 +53,7 @@ tabsum: LDA #<TABAT
 @3:     LDY #0
         BEQ @1
 @9:     RTS
+.endif
 ; tabget: C set: the table is there, loaded if need be. TABNO: 1 it is not
 ; on the disk, 2 no room for it (told by tabmsg, not tried again until then)
 tabget: JSR tabok
@@ -71,10 +75,28 @@ tabget: JSR tabok
         LDX SHSELF
         LDY #0
         JSR SETLFS
+.ifdef C128
+        LDA #1                  ; into bank 1, the name in bank 0
+        LDX #0
+        JSR SETBNK
+.endif
         LDA #0
         LDX #<TABAT
         LDY #>TABAT
         JSR LOAD
+.ifdef C128
+        PHP
+        PHA
+        TXA
+        PHA
+        LDA #0
+        TAX
+        JSR SETBNK
+        PLA
+        TAX
+        PLA
+        PLP
+.endif
         BCS @err
         STX TABEND
         STY TABEND+1
@@ -82,12 +104,14 @@ tabget: JSR tabok
         LDX #>TABAT
         JSR nm_open
         BCS @err
+.ifndef C128
         LDX TABEND+1
         INX
         STX SYMLIM
         JSR tabsum
         STA TABS
         STX TABS+1
+.endif
         INC TABIN
         LDA #0
         STA TABNO
@@ -105,7 +129,8 @@ tabget: JSR tabok
 @no:    CLC
         RTS
 s_tab:  .byte "C64.SYM"
-TABNL  = 7
+s_tabe:
+TABNL  = s_tabe-s_tab
 ; tabfind: C set: NAME is in it, its address in VAL
 tabfind: LDA NAME
         CMP #'@'
@@ -622,14 +647,30 @@ winfst: SEC
         JSR winclr
         LDA HEADF               ; the SYS line
         BEQ @2
+.ifdef C128
+        LDA #<WINAT
+        STA NM_P
+        LDA #>WINAT
+        STA NM_P+1
+        LDY #11
+@3:     LDA syslin,Y
+        STA (NM_P),Y
+        DEY
+        BPL @3
+.else
         LDX #11
 @3:     LDA syslin,X
         STA WINAT,X
         DEX
         BPL @3
+.endif
 @2:     CLC
 @r:     RTS
+.ifdef C128
+syslin: .byte $0B,$1C,10,0,$9E,"7181",0,0,0
+.else
 syslin: .byte $0B,$08,10,0,$9E,"2061",0,0,0
+.endif
 winclr: LDA #<WINAT
         STA NM_P
         LDA #>WINAT

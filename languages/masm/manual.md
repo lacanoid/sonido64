@@ -27,7 +27,7 @@ A line with a number is kept, the number alone deletes it. The numbers are for t
 - `RUN"P"` runs another program, then comes back here.
 - `HELP`, `EXIT`.
 
-F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F6 MAKE, F8 SAVE.
+F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F6 MAKE, F8 SAVE. C= + HOME puts the cursor back where you were typing.
 
 **Stopping a program**: RUN/STOP stops it and shows where. If it has turned the interrupt off or taken it over: RUN/STOP + RESTORE.
 
@@ -81,3 +81,12 @@ Addresses in hex, `$` or not, or a name of the program's or the C64's. (A name t
 - BASIC's ROM is switched out; the KERNAL is there.
 
 The examples: HELLO, COLOURS, RASTER (an interrupt of its own), TUNE, SPRITE (a joystick in port 2), HEX (a command for CLI: `MAKE"HEX"`, then `HEX 53280` there).
+
+## On a C128
+
+`MASM128` is the same in the C128's own mode, in 40 or 80 columns. What differs:
+
+- Without `*=` a program goes to $1300; it has to $1BFF. Also free: $0C00-$0FFF (a sprite at $0E00: `SPRITES`), and the memory between the source and $BF00. $C000 is the KERNAL there.
+- `MAKE` without `*=`: to $1C01, with the line `10 SYS 7181`.
+- The names come from C128.SYM: the C128's addresses, and its own, such as `MMU_CR`, `GRAPHM`, `D8502`.
+- A program that moves sprites turns BASIC's interrupt off first, one with raster lines sets `GRAPHM` to 255: see SPRITE.ASM and RASTER.ASM on the C128 disk.

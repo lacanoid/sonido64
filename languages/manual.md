@@ -11,7 +11,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose FORTRAN 
 - Load it and run it: `FORTRAN GUESS /R`
 - From BASIC: `LOAD"FORTRAN.R64",8` and `RUN`
 
-Under its name it shows the room for your program, as BASIC does: `8007 SOURCE, 15898 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program, as BASIC does: `7911 SOURCE, 15898 CODE BYTES FREE` (the text you type, and the machine code RUN makes from it; FORTRAN128 has more); NEW shows it again. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 PROGRAM HELLO
@@ -48,7 +48,7 @@ Commands:
 - `HELP`: a short help; `EXIT` (or `QUIT`, `BYE`): leave
 - `RUN "NAME"`: run the program NAME, then come back
 
-**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there.
+**Keys**: F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP` (the C128's HELP key too), F8 `SAVE` (save again), F2 `DIR`, F4 `DIR *` (every file), F6 `MAKE"` (the line under the banner shows the first five). `RUN "NAME"` runs a program (one MAKE made) and comes back here with your source still there. C= + HOME puts the cursor back where you were typing.
 
 **RUN/STOP + RESTORE**: stops a running program and comes back here, the source kept; at the READY prompt it leaves; a program not saved is asked about first: Y saves it, N leaves, RUN/STOP stays. EXIT does not ask. RESTORE alone does nothing.
 

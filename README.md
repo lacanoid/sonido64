@@ -135,6 +135,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Languages**
 
+- C= + HOME in every language
+- ALJABR64: a full memory is safe
 - CBASIC: NAMES and LIST NAME
 - More room for your programs
 
@@ -143,6 +145,13 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 - CEDIT 0.03: C= + HOME goes back to what you were typing
 - txed64 0.46: short names
 - The README on the disk
+
+**The C128**
+
+- XBASE128:  dBase tables in the C128's own mode, 40 or 80 columns
+- MASM128:  the assembler and its monitor in C128 mode, 40 or 80 columns, with the C128's names (`C128.SYM`, 285 of them)
+- The C128 disk
+- Designed: CBASIC for BASIC 7 (CBASIC.md), and what CEDIT128 would take (EDITORS.md)
 
 **Disks, building and documentation**
 

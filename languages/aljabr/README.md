@@ -1,4 +1,4 @@
-# RUN64 ALJABR64 0.05
+# RUN64 ALJABR64 0.06
 
 Symbolic math for the C64, a run64 app and shell (`ALJABR.R64`, on `build/lang2.d81`): exact numbers, symbols, definitions, on a worksheet (the start screen) and at a `>` prompt (F3), in the lowercase character set. The design and the steps still to come: [docs/ALJABR64.md](../../docs/ALJABR64.md). Built: **step 3** (the core, the canonical form, rules and rule sets, `USE`, the library: `expand`, `subst`, `simplify`, `diff`, `solve`, `integrate`, `taylor`; `factor`) and of step 4 the worksheet and `integrate`; not its 2D printer.
 

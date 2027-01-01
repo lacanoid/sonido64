@@ -43,7 +43,7 @@ A reader takes version 1 only (`nm_open`: carry set for any other): a new versio
 
 ## The C128's
 
-`C128.SYM`, the same way from `data/names/c128.names` (names as in `c128/sys.inc`): not made yet. `names.py` checks against `common/rom.inc` only and would need the other list.
+`C128.SYM`, the same way from `data/names/c128.names`: 285 names, for MASM128, on the C128 disk. A place that does the same as on the C64 has the same name. `names.py NAMES OUT 128` checks those `c128/sys.inc` has against it.
 
 ## CLI's SET and SHOW: a design, not built
 

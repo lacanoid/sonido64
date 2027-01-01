@@ -5,7 +5,8 @@
 ; keyboard, the screen and a program's load (p2a, a2p).
 ; The open table is whole in memory from TAB up, a blank record after its
 ; last (EOF's, and the next APPEND's); the programs running from TOPMEM
-; down. xbuild.py: .err "X", .prs "X", .movw A,B, .nil A, JEQ ... far.
+; down. On the C128 the table is in bank 1, and the current record comes to
+; TAB and goes back (rcget, rcput). xbuild.py: .err "X", .prs "X", .movw A,B, .nil A, JEQ ... far.
 ; ===================================================================
 SH_ID  = 'X'
 TP     = $02          ; the text being read
@@ -56,6 +57,18 @@ FE_O   = 14
 VSTKN  = 208
 TBUFN  = 1024
 VARSN  = 1536                   ; (TOPMEM, the end of our RAM: xbuild.py)
+.ifdef C128
+FTAB   = $0400                  ; bank 1: the table, from here
+                                ;  up to FTOP (xbuild.py)
+FSIZE  = FTOP-FTAB
+FZ     = $30                    ; the copy loop, its bytes kept meanwhile: FZ+1
+FZS    = $4A                    ;  the source's configuration, FZ+8 the
+FZD    = $4C                    ;  destination's
+FZN    = $4E
+FZC    = $4F
+FZEND  = $50
+CR_RAM1 = $4E                   ; RAM 1 up to $BFFF, the I/O, the KERNAL's ROMs
+.endif
 
 ; ---------------- start, prompt ----------------
 cold:   JSR basout
@@ -87,6 +100,21 @@ co1:    STA DEV
         STA NGET
         STA GPN
         STA MSGF
+.ifdef C128
+        STA ZSF
+        STA WINV
+        LDX #40                 ; the screen's columns
+        BIT qu_80
+        BPL co0
+        LDX #80
+co0:    STX SCW
+        DEX
+        STX SCW1
+        DEX
+        STX SCW2
+        DEX
+        STX SCW3
+.endif
         LDX #7
 co2:    LDA date0,X
         STA TODAY,X
@@ -104,7 +132,11 @@ co2:    LDA date0,X
         LDA #147
         JSR CHROUT
         JSR rt_prs
+.ifdef C128
+        .byte 13,p"     **** RUN64 XBASE128 V0.01 ****",13,13,0
+.else
         .byte 13,p"       **** RUN64 XBASE V0.01 ****",13,13,0
+.endif
         JSR pfree
         .prs " A TOY DBASE. TYPE HELP FOR HELP|"
         JSR keyhelp
@@ -123,6 +155,12 @@ warm:   JSR sys_init
         JSR CHROUT
 reset:  LDX qu_sp
         TXS
+.ifdef C128
+        LDA ZSF                 ; (a copy cut short: its zero page back)
+        BEQ rst1
+        JSR zback
+rst1:
+.endif
         JSR rt_fclall
         JSR progoff
 mready: LDX qu_sp
@@ -202,6 +240,39 @@ newln:  SEC
 nwl9:   RTS
 pfree:  LDA #32
         JSR CHROUT
+.ifdef C128
+        JSR troom
+        LDA W0
+        LDX W0+1
+        JSR rt_pru
+        .prs " FOR THE TABLE, "
+        JSR room
+        LDA W0
+        LDX W0+1
+        JSR rt_pru
+        .prs " MORE FREE|"
+        RTS
+; troom: W0 = the bytes for more records (bank 1)
+troom:  .movi FSIZE,W0
+        LDA NF
+        BEQ tro9
+        SEC
+        LDA #<FTOP
+        SBC TEND
+        STA W0
+        LDA #>FTOP
+        SBC TEND+1
+        STA W0+1
+        SEC
+        LDA W0
+        SBC RL
+        STA W0
+        LDA W0+1
+        SBC RL+1
+        STA W0+1
+tro9:   RTS
+; room: W0 = the bytes from the current record's end to PTOP; W1 that end
+.else
         JSR room
         LDA W0
         LDX W0+1
@@ -209,16 +280,26 @@ pfree:  LDA #32
         .prs " BYTES FREE|"
         RTS
 ; room: W0 = the bytes from the blank record's end to PTOP; W1 that end
+.endif
 room:   .movi TAB,W1
         LDA NF
         BEQ roo1
         CLC
+.ifdef C128
+        LDA #<TAB
+        ADC RL
+        STA W1
+        LDA #>TAB
+        ADC RL+1
+        STA W1+1
+.else
         LDA TEND
         ADC RL
         STA W1
         LDA TEND+1
         ADC RL+1
         STA W1+1
+.endif
 roo1:   SEC
         LDA PTOP
         SBC W1
@@ -3289,7 +3370,11 @@ setrec: LDA #0
         ORA RN+1
         BNE str1
         INC RN
-str1:   SEC
+str1:
+.ifdef C128
+        JSR rcput
+.endif
+        SEC
         LDA RN
         SBC #1
         STA W0
@@ -3299,6 +3384,171 @@ str1:   SEC
         .movw RL,W1
         JSR mul16
         CLC
+.ifdef C128
+        LDA W0
+        ADC #<FTAB
+        STA RECF
+        LDA W0+1
+        ADC #>FTAB
+        STA RECF+1
+        JMP rcget
+nextrec: .incw RN
+        JSR rcput
+        CLC
+        LDA RECF
+        ADC RL
+        STA RECF
+        LDA RECF+1
+        ADC RL+1
+        STA RECF+1
+        BCC rcget
+        LDA #$FF                ; (past everything)
+        STA RECF+1
+; rcget: the record at RECF in bank 1 -> TAB, where REC points; rcput: back
+; there, when the table was changed. Past the blank record at the end
+; (BROWSE goes there): neither. WINV 0: nothing of bank 1's at TAB
+rcget:  .movi TAB,REC
+        LDA #0
+        STA WINV
+        LDA TEND
+        CMP RECF
+        LDA TEND+1
+        SBC RECF+1
+        BCC rcg9
+        INC WINV
+        .movw RECF,XS
+        .movi TAB,XD
+        .movw RL,XN
+        LDA #1
+        JMP bcopy
+rcput:  LDA CHG
+        BEQ rcg9
+        LDA WINV
+        BEQ rcg9
+        .movw RECF,XD
+rcto:   .movi TAB,XS            ; (rcto: to XD)
+        .movw RL,XN
+        LDA #0
+        JMP bcopy
+rcg9:   RTS
+; bcopy: XN bytes from XS to XD. A 0: into bank 1, else out of it
+fzcode: LDX #CR_RAM0
+        STX MMU_CR
+        LDA (FZS),Y
+        LDX #CR_RAM0
+        STX MMU_CR
+        STA (FZD),Y
+        INY
+        CPY FZN
+        BNE fzcode
+        LDX #CR_RAM0
+        STX MMU_CR
+        RTS
+fzend:
+bcopy:  PHA
+        LDX #FZEND-FZ
+bcp1:   LDA FZ,X
+        STA ZSV,X
+        DEX
+        BPL bcp1
+        LDA #1
+        STA ZSF
+        LDX #fzend-fzcode-1
+bcp2:   LDA fzcode,X
+        STA FZ,X
+        DEX
+        BPL bcp2
+        LDX #0
+        PLA
+        BNE bcp3
+        LDX #7
+bcp3:   LDA #CR_RAM1
+        STA FZ+1,X
+        .movw XS,FZS
+        .movw XD,FZD
+        .movw XN,FZC
+        LDY #0
+        LDA FZC+1
+        BEQ bcp5
+        STY FZN
+bcp4:   JSR FZ
+        INC FZS+1
+        INC FZD+1
+        DEC FZC+1
+        BNE bcp4
+bcp5:   LDA FZC
+        BEQ zback
+        STA FZN
+        JSR FZ
+zback:  LDX #FZEND-FZ
+zbk1:   LDA ZSV,X
+        STA FZ,X
+        DEX
+        BPL zbk1
+        LDA #0
+        STA ZSF
+        RTS
+; the whole table: rdfar W2 bytes of the file to FTAB (C clear: short),
+; wrfar RBN bytes of it into the file; a KB at a time, through TBUF
+farbeg: .movi FTAB,XF
+        RTS
+rdfar:  .movw W2,XL
+        JSR farbeg
+rdf1:   JSR farn
+        BEQ rdf8
+        .movw XN,W2
+        .movi TBUF,W1
+        JSR rdall
+        BCC rdf9
+        .movi TBUF,XS
+        .movw XF,XD
+        LDA #0
+        JSR bcopy
+        JSR farnxt
+        JMP rdf1
+rdf8:   SEC
+rdf9:   RTS
+wrfar:  .movw RBN,XL
+        JSR farbeg
+wrf1:   JSR farn
+        BEQ rdf8
+        .movw XF,XS
+        .movi TBUF,XD
+        LDA #1
+        JSR bcopy
+        .movw XN,RBN
+        LDA #<TBUF
+        LDX #>TBUF
+        JSR wrbuf
+        JSR farnxt
+        JMP wrf1
+; farn: XN = the next piece's length, XL less it (Z set: none)
+farn:   .movi TBUFN,XN
+        LDA XL
+        CMP #<TBUFN
+        LDA XL+1
+        SBC #>TBUFN
+        BCS frn1
+        .movw XL,XN
+frn1:   SEC
+        LDA XL
+        SBC XN
+        STA XL
+        LDA XL+1
+        SBC XN+1
+        STA XL+1
+        LDA XN
+        ORA XN+1
+        RTS
+farnxt: CLC
+        LDA XF
+        ADC XN
+        STA XF
+        LDA XF+1
+        ADC XN+1
+        STA XF+1
+        RTS
+.else
         LDA W0
         ADC #<TAB
         STA REC
@@ -3315,6 +3565,7 @@ nextrec: .incw RN
         ADC RL+1
         STA REC+1
         RTS
+.endif
 c_go:   JSR needtab
         LDA #<kto               ; (GO TO n, GOTO n)
         LDX #>kto
@@ -3634,7 +3885,7 @@ lsg1:   SEC
         LDA LCOL
         ADC B3
         BCS lsg2
-        CMP #40
+        CMP #WID
         BCS lsg2
         JSR outspc
         INC LCOL
@@ -4207,7 +4458,11 @@ delrec: LDA DELC
 c_pack: JSR needtab
         JSR needend
         JSR totop
+.ifdef C128
+        .movi FTAB,W0
+.else
         .movi TAB,W0            ; where the next one kept goes
+.endif
         .nil W1                 ; how many
 pak1:   JSR ateof
         BCS pak5
@@ -4217,6 +4472,15 @@ pak1:   JSR ateof
         BEQ pak4
         .incw W1
         LDA W0
+.ifdef C128
+        CMP RECF
+        BNE pak2
+        LDA W0+1
+        CMP RECF+1
+        BEQ pak3
+pak2:   .movw W0,XD
+        JSR rcto
+.else
         CMP REC
         BNE pak2
         LDA W0+1
@@ -4226,6 +4490,7 @@ pak2:   .movw REC,MS
         .movw W0,MD
         .movw RL,MC
         JSR movf
+.endif
 pak3:   CLC
         LDA W0
         ADC RL
@@ -4237,6 +4502,10 @@ pak4:   JSR nextrec
         JMP pak1
 pak5:   .movw W1,NR
         .movw W0,TEND
+.ifdef C128
+        LDA #0
+        STA WINV
+.endif
         LDA #1
         STA CHG
         JSR mkblank
@@ -4248,7 +4517,20 @@ pak5:   .movw W1,NR
         JSR rt_pru
         .prs " RECORDS LEFT|"
 pak9:   RTS
-mkblank: .movw TEND,Z2
+mkblank:
+.ifdef C128
+        JSR rcput               ; made at TAB, the current record there again
+        .movi TAB,REC
+        JSR mkblnk
+        .movw TEND,XD
+        JSR rcto
+        LDA WINV
+        BEQ mkb9
+        JMP rcget
+mkblnk: .movw REC,Z2
+.else
+        .movw TEND,Z2
+.endif
         .movw RL,W0
 mkb1:   LDY #0
         LDA #32
@@ -4261,7 +4543,7 @@ mkb2:   DEC W0
         LDA W0
         ORA W0+1
         BNE mkb1
-        RTS
+mkb9:   RTS
 c_zap:  JSR needtab
         JSR needend
         .prs "ALL THE RECORDS GONE? Y/N "
@@ -4271,7 +4553,13 @@ zap1:   JSR GETIN
         CMP #'Y'
         BNE zap9
         .nil NR
+.ifdef C128
+        .movi FTAB,TEND
+        LDA #0
+        STA WINV
+.else
         .movi TAB,TEND
+.endif
         LDA #1
         STA CHG
         JSR mkblank
@@ -4279,7 +4567,12 @@ zap1:   JSR GETIN
 zap9:   LDA #13
         JMP CHROUT
 ; addrec: one more record, blank, the current one
-addrec: JSR room
+addrec:
+.ifdef C128
+        JSR troom
+.else
+        JSR room
+.endif
         LDA W0
         CMP RL
         LDA W0+1
@@ -4288,7 +4581,14 @@ addrec: JSR room
         .err "NO ROOM FOR A RECORD"
 adr1:   .incw NR
         .movw NR,RN
+.ifdef C128
+        JSR rcput
+        .movw TEND,RECF
+        LDA #0
+        STA WINV
+.else
         .movw TEND,REC
+.endif
         CLC
         LDA TEND
         ADC RL
@@ -4300,7 +4600,12 @@ adr1:   .incw NR
         STA CHG
         LDA #0
         STA BOFF
+.ifdef C128
+        JSR mkblank
+        JMP rcget
+.else
         JMP mkblank
+.endif
 c_app:  JSR needtab
         LDA #<kblank
         LDX #>kblank
@@ -4415,7 +4720,11 @@ frmq:   JSR stopup
         BPL frmq9
         JSR recempty
         BCC frmq9
+.ifdef C128
+        .movw RECF,TEND
+.else
         .movw REC,TEND          ; the blank one off again
+.endif
         LDA NR
         BNE frmq1
         DEC NR+1
@@ -4538,7 +4847,12 @@ frw1:   CLC
         STA EROW
         LDA #FCOL
         STA ECOL
+.ifdef C128
+        LDA SCW                 ; (80 columns: longer)
+        SBC #40-FWID
+.else
         LDA #FWID
+.endif
         STA EWID
         RTS
 ; ebload: field FP0's text -> EB, EW its width (a date's 10, with -)
@@ -4592,7 +4906,7 @@ ebd1:   CPX EW
         CPX EPOS
         BNE ebd2
         EOR #$80
-ebd2:   STA (PTR),Y
+ebd2:   .stp
         INX
         INY
         CPY EWID
@@ -4928,14 +5242,18 @@ eky1:   JSR GETIN
         BEQ eky1
         LDX MSGF
         BEQ eky4
-        LDY #39
-eky2:   LDX MSAV,Y
         PHA
-        TXA
-        STA SCREEN+960,Y
-        PLA
+.ifdef C128
+        LDA #24
+        LDY #0
+        JSR rt_scrad
+.endif
+        LDY #WID1
+eky2:   LDA MSAV,Y
+        .stl
         DEY
         BPL eky2
+        PLA
 eky3:   LDX #0
         STX EPRE
         STX MSGF
@@ -5069,8 +5387,14 @@ fdlbad: JSR badmsg
         JMP fde1b
 fdlb1:  JMP fde1
 ; badmsg: why, on row 24, until the next key
-badmsg: LDY #39
-bdm1:   LDA SCREEN+960,Y
+badmsg:
+.ifdef C128
+        LDA #24
+        LDY #0
+        JSR rt_scrad
+.endif
+        LDY #WID1
+bdm1:   .ldl
         STA MSAV,Y
         DEY
         BPL bdm1
@@ -5113,7 +5437,7 @@ bdm3:   JSR mputs
         TAX
         JSR rgget
         JSR mnumv
-bdm9:   LDA #40
+bdm9:   LDA #WID
 ; a row written straight into the screen: mbeg row A, X $80 reversed, and a
 ; space; mput a character (ASCII); mputs the text A/X (0 ends it); mnum
 ; A/X as a number, mnumv VA; mfill spaces up to column A
@@ -5129,12 +5453,12 @@ mbeg:   STX MRV
         JSR rt_scrad
 mspc:   LDA #32
 mput:   LDY MX
-        CPY #40
+        CPY #WID
         BCS mpt9
         JSR a2p
         JSR p2scr
         ORA MRV
-        STA (PTR),Y
+        .stp
         INC MX
 mpt9:   RTS
 mnum:   JSR u16
@@ -5590,14 +5914,14 @@ brc3:   CPY B3
         BCC brc4
         STY B3
 brc4:   LDA B3
-        CMP #BWID+1
+        CMP #WID2+1
         BCC brc5
-        LDA #BWID
+        LDA #WID2
 brc5:   LDX FJ
         STA BCT,X
         CLC
         ADC LCOL
-        CMP #40
+        CMP #WID
         BCS brc6
         TAY
         LDA LCOL
@@ -5617,13 +5941,13 @@ brpage: LDA #BROW0-1
         LDA BFF                 ; < and >: more fields that way
         BEQ brp1
         LDA #'<'
-        STA (PTR),Y
+        .stp
 brp1:   LDA BFL
         CMP NF
         BCS brp2
-        LDY #39
+        LDY #WID1
         LDA #'>'
-        STA (PTR),Y
+        .stp
 brp2:   LDX BFF
 brp3:   STX FJ
         JSR setfj
@@ -5694,7 +6018,7 @@ brline: LDA BROWI
         BCS brn9
         LDY #0
         LDA (REC),Y
-        STA (PTR),Y
+        .stp
         LDX BFF
 brn1:   JSR brcol
         JSR ebload
@@ -5709,9 +6033,9 @@ brn9:   RTS
 ; brblnk: row A emptied, PTR it, Y = 0
 brblnk: LDY #0
         JSR rt_scrad
-        LDY #39
+        LDY #WID1
         LDA #32
-brb1:   STA (PTR),Y
+brb1:   .stp
         DEY
         BPL brb1
         INY
@@ -5723,12 +6047,71 @@ brcopy: STX B3
         .movw PTR,W0
         LDA B3
         JSR rt_scrad
-        LDY #39
+        LDY #WID1
+.ifdef C128
+        BIT qu_80
+        BMI bry8
+.endif
 bry1:   LDA (W0),Y
         STA (PTR),Y
         DEY
         BPL bry1
         RTS
+.ifdef C128
+bry8:   LDA PTR                 ; (80 columns: a byte at a time)
+        PHA
+        LDA PTR+1
+        PHA
+        .movw W0,PTR
+        JSR xld
+        STA B3
+        PLA
+        STA PTR+1
+        PLA
+        STA PTR
+        LDA B3
+        JSR xst
+        DEY
+        BPL bry8
+        RTS
+; xst: A at PTR,Y on the screen, 40 columns or 80; xld: A from there. X, Y
+; and xst's A kept
+xst:    BIT qu_80
+        BMI xst8
+        STA (PTR),Y
+        RTS
+xst8:   STX XSX
+        PHA
+        JSR xat
+        PLA
+        PHA
+        LDX #31
+        JSR vdc_set
+        PLA
+        LDX XSX
+        RTS
+xld:    BIT qu_80
+        BMI xld8
+        LDA (PTR),Y
+        RTS
+xld8:   STX XSX
+        JSR xat
+        LDX #31
+        JSR vdc_get
+        LDX XSX
+        RTS
+xat:    TYA
+        CLC
+        ADC PTR
+        PHA
+        LDA PTR+1
+        ADC #0
+        LDX #18
+        JSR vdc_set
+        PLA
+        INX
+        JMP vdc_set
+.endif
 ; brhead: the title: the table, the field, its type and width
 brhead: LDA #0
         LDX #$80
@@ -5760,7 +6143,7 @@ brh0:   STX B0                  ; (its name is in PETSCII)
         LDA (FP0),Y
         BEQ brh3
         JSR brnum
-brh3:   LDA #40
+brh3:   LDA #WID
         JMP mfill
 brnum:  LDA (FP0),Y
         PHA
@@ -5792,7 +6175,7 @@ brsta1: PHA
         TAX
         PLA
         JSR mputs
-        LDA #40
+        LDA #WID
         JMP mfill
 m_of:   .byte " OF ",0
 m_keys: .byte "RETURN EDIT  DEL *  STOP",0
@@ -5943,7 +6326,7 @@ c_at:   JSR inctp
         JSR int16
         CPX #0
         BNE cat8
-        CMP #40
+        CMP #WID
         BCS cat8
         STA ATC
         LDA #<ksay
@@ -5980,9 +6363,9 @@ cat3:   SEC                     ; a GET: a space after it
         JSR PLOT
         STX ATR
         TYA
-        CMP #40
+        CMP #WID
         BCC cat3a
-        SBC #40
+        SBC #WID
 cat3a:  CLC
         ADC #1
         STA ATC
@@ -5992,7 +6375,7 @@ cat4:   LDA #<kget
         BCS cat5
         JMP needend
 cat5:   LDA ATC
-        CMP #40
+        CMP #WID
         BCS cat8
         STA GE+G_C
         LDA ATR
@@ -6238,7 +6621,7 @@ gload:  LDA GE+G_R
         LDA GE+G_C
         STA ECOL
         SEC
-        LDA #40
+        LDA #WID
         SBC ECOL
         STA EWID
         LDA GE+G_P
@@ -6457,13 +6840,27 @@ scolr:  JSR isto
         JSR expr
         JSR int16
         AND #15
+.ifdef C128
+        JSR ink_set
+.else
         STA COLOR
+.endif
         JSR comma
         BCC stk9
         JSR xprend
         JSR int16
         STA PF_BG
         STA PF_BORDER
+.ifdef C128
+        BIT qu_80               ; the VDC's paper
+        BPL scl9
+        AND #15
+        TAX
+        LDA vdctab,X
+        LDX #26
+        JMP vdc_set
+scl9:
+.endif
         RTS
 sdflt:  JSR isto
 c_drive: JSR xprend
@@ -7136,8 +7533,14 @@ usf7:   LDA NFN                 ; the widths make a record?
         .movw W0,W2
         LDA #0
         STA NF
+.ifdef C128
+        JSR recroom             ; (a record at TAB)
+        BCC ustoo
+        JSR troom
+.else
         .movi TAB,W1
         JSR room
+.endif
         SEC
         LDA W0
         SBC RL
@@ -7153,7 +7556,11 @@ usf7:   LDA NFN                 ; the widths make a record?
         LDA W2
         ORA W2+1
         BEQ usf8
+.ifdef C128
+        JSR rdfar
+.else
         JSR rdall
+.endif
         BCC notdbf
 usf8:   JSR rdclose
         LDA NFN
@@ -7163,17 +7570,43 @@ usf8:   JSR rdclose
         STA LOCB
         STA FNDF
         JSR settnm
+.ifdef C128
+        JMP tabend
+; recroom: C set: a record fits at TAB, under the programs
+recroom: LDA NF
+        PHA
+        LDA #0
+        STA NF
+        JSR room
+        PLA
+        STA NF
+        LDA W0
+        CMP RL
+        LDA W0+1
+        SBC RL+1
+        RTS
+.endif
 ; tabend: TEND from NR, the blank record, the first one current
 tabend: .movw NR,W0
         .movw RL,W1
         JSR mul16
         CLC
         LDA W0
+.ifdef C128
+        ADC #<FTAB
+        STA TEND
+        LDA W0+1
+        ADC #>FTAB
+        STA TEND+1
+        LDA #0
+        STA WINV
+.else
         ADC #<TAB
         STA TEND
         LDA W0+1
         ADC #>TAB
         STA TEND+1
+.endif
         JSR mkblank
         JSR totop
         JSR talk
@@ -7241,7 +7674,11 @@ tcl1:   LDA #0
 tcl9:   RTS
 ; twrite: the table into DBFTMP, then the old file scratched, DBFTMP named
 ; as it was (a disk full, an error: the old file is there)
-twrite: LDA DEV
+twrite:
+.ifdef C128
+        JSR rcput
+.endif
+        LDA DEV
         PHA
         LDA TDEV
         STA DEV
@@ -7318,6 +7755,14 @@ twr8:   LDA (FP0),Y
         JSR wrbyte
         SEC
         LDA TEND
+.ifdef C128
+        SBC #<FTAB
+        STA RBN
+        LDA TEND+1
+        SBC #>FTAB
+        STA RBN+1
+        JSR wrfar
+.else
         SBC #<TAB
         STA RBN
         LDA TEND+1
@@ -7328,6 +7773,7 @@ twr8:   LDA (FP0),Y
         LDA #<TAB
         LDX #>TAB
         JSR wrbuf
+.endif
 twr9:   LDA #$1A
         JSR wrbyte
         LDA #2
@@ -7519,6 +7965,15 @@ ccr8:   LDA NFN
         STA RL
         LDA FOFF+1
         STA RL+1
+.ifdef C128
+        LDA #0
+        STA NF
+        JSR recroom
+        BCS ccr8a
+        JMP ustoo
+ccr8a:  LDA NFN
+        STA NF
+.endif
         .nil NR
         LDA #1
         STA CHG
@@ -7985,9 +8440,28 @@ VSTK:   .res VSTKN
 FLD:    .res 512
 GETS:   .res 384
 GPIC:   .res GPICN
+.ifdef C128
+RECF:   .res 2                  ; the current record's place in bank 1
+WINV:   .res 1
+XS:     .res 2                  ; bcopy's: from, to, how many
+XD:     .res 2
+XN:     .res 2
+XF:     .res 2                  ; the whole table's: the place, what is left
+XL:     .res 2
+ZSF:    .res 1                  ; 1: ZSV has the zero page's bytes
+ZSV:    .res FZEND-FZ+1
+XSX:    .res 1
+SCW:    .res 1                  ; the screen's columns, one less
+SCW1:   .res 1
+SCW2:   .res 1                  ; (a column's most in BROWSE, one more)
+SCW3:   .res 1
+MSAV:   .res 80
+.endif
 TBUF:   .res TBUFN
 VARS:   .res VARSN
 TAB:
 BCX    = SUMS                   ; BROWSE's columns: where, how wide (SUM does
 BCT    = SUMS+32                ;  not run with it)
+.ifndef C128
 MSAV   = OPNBUF
+.endif

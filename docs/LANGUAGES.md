@@ -4,13 +4,13 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.27 (C128 0.29) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT` | FORTRAN.R64, 110 blocks | FORTRAN128, 85 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
-| RUN64 COBOL 0.27 (C128 0.28) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files | COBOL.R64, 119 blocks | COBOL128, 123 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
+| RUN64 FORTRAN 0.28 (C128 0.30) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT` | FORTRAN.R64, 110 blocks | FORTRAN128, 85 blocks | [README](../languages/README.md), [manual](../languages/manual.md) |
+| RUN64 COBOL 0.27 (C128 0.29) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files | COBOL.R64, 119 blocks | COBOL128, 123 blocks | [README](../languages/cobol/README.md), [manual](../languages/cobol/manual.md) |
 | RUN64 APL 0.25 (C128 0.25) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 134 blocks | APL128, 142 blocks | [README](../languages/apl/README.md), [manual](../languages/apl/manual.md) |
 | RUN64 FORTH 0.09 (C128 0.09) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 212 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 107 blocks | FORTH128, 109 blocks | [README](../languages/forth/README.md) |
-| RUN64 ALJABR64 0.05 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
-| RUN64 XBASE 0.03 | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs, `BROWSE`, forms (`@ GET`, `READ`), dates and days ([XBASE.md](XBASE.md)) | XBASE.R64, 93 blocks | – | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
-| RUN64 MASM64 0.02 | a two-pass assembler and a monitor, for small programs and learning; the C64's names from a table ([ASSEMBLER.md](ASSEMBLER.md), [NAMES.md](NAMES.md)) | MASM64.R64, 76 blocks | – | [README](../languages/masm/README.md), [manual](../languages/masm/manual.md) |
+| RUN64 ALJABR64 0.06 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../languages/aljabr/README.md) |
+| RUN64 XBASE 0.03 (C128 0.03) | a small dBase III: a dot prompt, `.DBF` tables, `.XB64` programs, `BROWSE`, forms (`@ GET`, `READ`), dates and days ([XBASE.md](XBASE.md)) | XBASE.R64, 94 blocks | XBASE128, 98 blocks | [README](../languages/xbase/README.md), [manual](../languages/xbase/manual.md) |
+| RUN64 MASM64 0.02 (C128 0.02) | a two-pass assembler and a monitor, for small programs and learning; the C64's names from a table ([ASSEMBLER.md](ASSEMBLER.md), [NAMES.md](NAMES.md)) | MASM64.R64, 77 blocks | MASM128, 79 blocks | [README](../languages/masm/README.md), [manual](../languages/masm/manual.md) |
 | RUN64 SNOBOL 0.02 | text and patterns, a SNOBOL4 subset: patterns are values, a statement succeeds or fails; tables, records (`DATA`), files, functions, `EVAL` and `CODE`, REGEX, the directory as a file ([SNOBOL.md](SNOBOL.md)) | SNOBOL.R64, 107 blocks | SNOBOL128, 111 blocks | [README](../languages/snobol/README.md), [manual](../languages/snobol/manual.md) |
 | RUN64 PROLOG 0.02 | facts, rules and questions: a small Edinburgh Prolog, step 1 of [PROLOG.md](PROLOG.md): lists, going back, the cut, whole numbers; written in [CLAY64](CLAY64.md) | PROLOG.R64, 88 blocks | – | [README](../languages/prolog/README.md), [manual](../languages/prolog/manual.md) |
 | RUN64 CBASIC V2 (0.04) | Compiled BASIC: BASIC V2, compiled by `RUN` or, a program of its own, `MAKE`; reads BASIC's own programs; hex numbers `$D020`, `PRINT @X,Y`, `PLOT`; `RUN "NAME"`, and `::` leaves the rest of a line to the BASIC interpreter ([CBASIC.md](CBASIC.md)) | CBASIC.R64, 105 blocks | – | [README](../languages/cbasic/README.md), [manual](../languages/cbasic/manual.md) |
@@ -19,7 +19,7 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 
 **To start one**: the app `LANGUAGES` on the main disk, or in an installed run64 ([INSTALL.md](INSTALL.md#beside-the-images)); or the language's own disk.
 
-**The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64, FORTH, SNOBOL and PROLOG, and MASM64. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128 and COBOL128, APL128, FORTH128 and SNOBOL128, with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
+**The disks** (`make languages`; two since 0.86): `build/lang1.d81` has FORTRAN, COBOL, XBASE and CBASIC, `build/lang2.d81` the interactive ones, APL, ALJABR64, FORTH, SNOBOL and PROLOG, and MASM64. Each boots into Bench (C64 mode) and has the apps, the manuals in TEXTS (READ), a folder per language (examples, made programs), BENCHMARKS and C128 (FORTRAN128 and COBOL128, APL128, FORTH128 and SNOBOL128; XBASE128 and MASM128 are on the C128 disk only; with CLI128, PREFS128, IMON128: in C128 mode `RUN"CLI128"`, then `FORTRAN128`).
 
 **C128 mode**: the same sources built with `C128` ([languages/README.md](../languages/README.md#c128-mode-fortran128-cobol128-apl128)); one MMU configuration while they run, $0E: bank 0's RAM to $BFFF with the I/O and the KERNAL in (APL128, COBOL128 and SNOBOL128 use the RAM at $C000 too, the KERNAL's ROM in only for its calls); the screen they were started on, 40 or 80 columns (0.16); bank 1 for FORTRAN128's source, COBOL128's source while RUN runs and APL128's globals.
 
@@ -32,9 +32,9 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
 | the runtime | $0801-$1DE6 | $1C01-$3230 |
-| a compiled program, its code and data | $1DE6-$5C00 (15898 bytes; 0.27) | $3230-$7700 (17616) |
-| the source | $9FB8-$BF00 (8007 free) | $3230-$7700 too (17615); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)) |
-| the compiler, its tables | $5C00-$9FB8; `REAL`'s part $C000-$CBDE | $7700-$BEB8; LOAD's and SAVE's buffer $1300-$1C00 |
+| a compiled program, its code and data | $1DE6-$5C00 (15898 bytes; 0.27) | $3230-$7600 (17360) |
+| the source | $A018-$BF00 (7911 free) | $3230-$7600 too (17359); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../languages/README.md#bank-1-fortran128-024-release-081)) |
+| the compiler, its tables | $5C00-$A018; `REAL`'s part $C000-$CBDE | $7600-$BE18; LOAD's and SAVE's buffer $1300-$1C00 |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
@@ -54,8 +54,10 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 | --- | --- | --- |
 | the runtime (what MAKE's programs keep) | $0801-$2D92 | $1C01-$4329 |
 | the rest of the kernel, 212 words | $2D92-$6F69, its variables from $C000 | $4329-$8AF1 |
-| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $6F69-$BF00 (20374 free) | $8AF1-$BF00 (13326) |
+| the dictionary, up from `HERE`, and the source above it (it moves to give either the room) | $6FC5-$BF00 (20282 free) | $8B4F-$BF00 (13232) |
 | the data stack (48 cells, split lo/hi) | $30-$5F, $60-$8F; the return stack the 6502's |
+
+XBASE and XBASE128: [their map](../languages/xbase/README.md#xbase128), the table in bank 1, 47,872 bytes. MASM64 and MASM128: [theirs](../languages/masm/README.md#masm128), the names in bank 1.
 
 On the C64, BASIC's ROM is switched out while they run (R6510); in C128 mode the MMU's $0E does the same for BASIC 7's ROMs.
 
@@ -95,6 +97,7 @@ The same set in each, spelt as the language spells things:
 | **the file worked on** (FORTRAN 0.17, COBOL 0.16) | set by `LOAD`, `SAVE "NAME"`, `NEW "NAME"`, a file from Bench; `SAVE` alone saves it there, on its drive; `NEW` forgets it | the same | - |
 | **function keys** (0.14; a help line under the banner and in HELP; 0.15: F7 HELP, also the 128's HELP key) | F1 `RUN`, F3 `LIST`, F5 `LOAD"`, F7 `HELP`, F2 `DIR`, F4 `DIR *` (0.25), F6 `MAKE"`, F8 `SAVE` (0.17, COBOL 0.16: the file worked on) | the same | F1 `)RUN` (`⎕LX`), F3 `)FNS`, F5 `)LOAD `, F7 `)HELP`, F2 `)DIR`, F4 `)VARS`, F6 `)MAKE `, F8 `)SAVE` (0.23: at once) |
 | **C= + F1, F3, F5, F7** (0.86) | the first page, a page up, a page down, the last page (APL: of the names); `common/edpage.inc` |
+| **C= + HOME** (0.87, all of them) | the cursor back to where this input began, after the prompt, also when the screen has scrolled since; scrolled away: the bottom row. As CEDIT's |
 | **RUN/STOP + RESTORE** (0.15) | a running program: back to READY, the source kept (the screen, the SID, the IRQ as at the start, files closed); at READY: out, but a program not saved is asked about first (0.86: Y saves it, N leaves, RUN/STOP stays; `EXIT` does not ask). A made program: its end. RESTORE alone: nothing | the same | the same, back to the session, the workspace kept; at its prompt: `)OFF` |
 | **scrolling the listing** (FORTRAN 0.22, COBOL 0.20, release 0.80) | CRSR up on the top row, down on the bottom row: the line before or after the ones on the screen, a long line's two rows always; past the end, empty rows (FORTRAN 0.23, COBOL 0.21); C= + CRSR down: the bottom row; C= + CRSR right: the line's end ([README.md](../languages/README.md#the-editor)) | the same | APL 0.20 (release 0.81): a name's lines as `)LIST` prints them, `NAME←...` at a row's start; 0.21: as FORTRAN's, the empty rows and C= keys too ([apl/README.md](../languages/apl/README.md#how-it-works)) |
 | **RUN/STOP at the prompt** (release 0.80, APL 0.19) | the sounds off: the three gates, the volume | the same | the same |

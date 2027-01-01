@@ -6,6 +6,8 @@ A table is a list with columns: people, records, plants. XBASE keeps it in a .DB
 
 ## Starting
 
+On a C128 in its own mode it is `XBASE128`: the same, in 40 or 80 columns, with room for a table of 47,872 bytes.
+
 Choose XBASE in Bench and press RETURN, or a .DBF file to open it in XBASE. In CLI or imon: `XBASE`, `XBASE FRIENDS` (uses FRIENDS.DBF) or `XBASE DECADES.XB64` (runs a program).
 
 A dot appears. Type this, with RETURN after each line:
@@ -17,7 +19,7 @@ list name, city for city = "Kranj"
 ? 2+2
 ```
 
-CRSR up to a line and RETURN gives it again. F1 DO, F2 DIR, F3 LIST, F4 DIR *, F5 USE, F6 EDIT, F7 HELP, F8 CLOSE. RUN/STOP stops a list or a program; RUN/STOP + RESTORE brings the dot back.
+CRSR up to a line and RETURN gives it again. F1 DO, F2 DIR, F3 LIST, F4 DIR *, F5 USE, F6 EDIT, F7 HELP, F8 CLOSE. RUN/STOP stops a list or a program; RUN/STOP + RESTORE brings the dot back. C= + HOME puts the cursor back where you were typing.
 
 ## A table of your own
 

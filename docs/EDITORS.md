@@ -14,7 +14,7 @@
 
 So each language carries about 4 KB that does what CEDIT does in 2.5 (6.1-6.3 KB with its tables, texts and the mouse, by the 0.86 builds), and a fix in one is not in the other (APL has a third).
 
-**The keys**, the same in every client: C= + F1, F3, F5, F7 the pages; C= + CRSR DOWN, RIGHT the bottom row, the line's end; **C= + HOME** (the user, 2026-12-31: "for CEDIT and future language editor") back to where the input in hand began, after the prompt. The core notes that row when it begins to wait, and moves it with the screen. Built in CEDIT 0.03 ([CEDIT.md](CEDIT.md#using-it)).
+**The keys**, the same in every client: C= + F1, F3, F5, F7 the pages; C= + CRSR DOWN, RIGHT the bottom row, the line's end; **C= + HOME** (the user, 2026-12-31: "for CEDIT and future language editor") back to where the input in hand began, after the prompt. The core notes that row when it begins to wait, and moves it with the screen. Built in CEDIT 0.03 ([CEDIT.md](CEDIT.md#using-it)) and, in 0.87, in the languages.
 
 Built in 0.86:
 
@@ -30,10 +30,18 @@ Instead of the resident core below: five of ten languages have tables at $C000 n
 | Step | What | Gives | How it is checked |
 | --- | --- | --- | --- |
 | 1, **built** | the editor in a file of its own, `languages/editor.asm`; what a language wants different is marked there, `;@IF SNOBOL* PROLOG` ... `;@ELSE` ... `;@FI`, in about 60 places (`languages/editor.py` says how) | no change for users; safe to work on | all 15 programs, the C128's too, are **the same to the byte** |
-| 2 | C= + HOME, and other keys CEDIT has and the languages do not | the same keys everywhere | tests, VICE |
+| 2, **built** | C= + HOME in every language, the C128's too; 92 bytes. CEDIT's other keys were there already, except in XBASE, at ALJABR64's `>` and at FORTH's `OK`: no listing there to scroll, so no pages, and no C= + CRSR DOWN, RIGHT (to decide: these two would make sense there too) | the same keys everywhere | VICE, every language |
 | 3 | DIR and RENUM as parts (`languages/parts.py`) | up to 900 bytes more for programs in each | tests, VICE |
 | 4 | `/B`, `NAMES` in more languages (when wanted) | from the prototype, once instead of ten times | the CLI batch test: languages one after another |
 | 5 | with an REU: the editor out of the way while a program runs, 6 ms each way | about 5 KB more data for COBOL, PROLOG, SNOBOL | measured first |
+
+**CEDIT128** (the user, 2027-01-01: "i guess we will need cedit128 if we are to integrate it well with languages"): not built; what was found. The languages for the C128 have the editor already (`editor.asm` is one source for both), so it is for `READY.`, with BASIC 7.
+
+- **It fits**: CEDIT's 1.4 KB and its slot of 512 bytes go to $1300-$1BFF, the C128's free low memory (2,304 bytes), its parts to bank 1's top, kept from BASIC by its limit there. BASIC 7 has the same vectors at $0302-$0309.
+- **What is there already**: `RENUMBER`, `DELETE`, `AUTO`, `DLOAD`; the C128's own ESC keys (the line's end, scrolling). What is missing: the listing that scrolls under CRSR UP and DOWN, the pages, C= + HOME, text mode, `MERGE`.
+- **New work**: reading a row off the 80-column screen (the VDC; `rt_scrad` does it for the languages), tokens of two bytes, the ROM's addresses (`$AF00`'s table has `CRUNCH`, `FNDLIN`, `LINGET`).
+- **A limit**: MASM128's programs go to $1300 too, as MASM64's go over CEDIT at $C000: one or the other.
+- **With CBASIC128**: its editor is built in, as the others'. `READY.` with CEDIT128 is where the same program runs uncompiled.
 
 LOAD and SAVE stay in the program: a part runs in LOAD's own buffer. **CEDIT** stays BASIC's, with its own lines and tokens; it shares pieces such as `edpage.inc`. **txed64** can take the line and file routines after step 1; its screen is its own. The C128 builds go along in step 1, the parts are for the C64.
 

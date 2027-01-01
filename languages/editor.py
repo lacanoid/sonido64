@@ -19,7 +19,7 @@ assembler stops at it. Blocks may be one in another."""
 import os, re
 
 D = os.path.dirname(os.path.abspath(__file__))
-LANGS = ('FORTRAN', 'FORTRAN128', 'COBOL', 'COBOL128', 'APL', 'FORTH', 'ALJABR64', 'XBASE', 'CBASIC', 'MASM64', 'SNOBOL', 'SNOBOL128', 'PROLOG')
+LANGS = ('FORTRAN', 'FORTRAN128', 'COBOL', 'COBOL128', 'APL', 'FORTH', 'ALJABR64', 'XBASE', 'XBASE128', 'CBASIC', 'MASM64', 'MASM128', 'SNOBOL', 'SNOBOL128', 'PROLOG')
 
 
 def options(text, lang):

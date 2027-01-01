@@ -14,9 +14,11 @@ file languages/disk/cobol/people.dat people.dat,s
 file languages/disk/cobol/people.dbf people.dbf,s
 if DISK=lang1
 file languages/disk/cobol/shop.prg shop.r64
+end
 folder xbase
 glob languages/disk/xbase/*.xb64 %.xb64,u
 glob languages/disk/xbase/*.dbf %.dbf,s
+if DISK=lang1
 folder cbasic
 each cbas_%.prg %.bas languages/cbasic/examples/*.bas
 end

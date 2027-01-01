@@ -29,7 +29,7 @@ A line with a number goes into the program. A line without one is a question, an
 - `run"p"` runs another program, then comes back here.
 - `help`, `exit`.
 
-F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a search; if that does not help, RUN/STOP + RESTORE.
+F1 RUN, F3 LIST, F5 LOAD, F7 HELP, F2 DIR, F4 DIR *, F8 SAVE. RUN/STOP stops a search; if that does not help, RUN/STOP + RESTORE. C= + HOME puts the cursor back where you were typing.
 
 `run` reads the program, then asks `main` if there is one. It is not needed before a question: a changed program is read by itself.
 

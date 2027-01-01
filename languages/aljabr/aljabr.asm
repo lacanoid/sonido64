@@ -832,12 +832,15 @@ alcell: JSR getcell
         BCS ac1
         JSR gc
         JSR getcell
-        BCC hn8
+        BCC ac8
 ac1:    LDA NFREE
         BNE ac2
         DEC NFREE+1
 ac2:    DEC NFREE
         RTS
+ac8:    JSR gd9                 ; (0.06) none: the allocator from the first cell
+        JMP e_oom               ;  again (left past the bitmap's end it would
+                                ;  give out cells there, in the bitmap)
 getcell: LDY #0
 gx0:    LDA (ABP),Y
         CMP #$FF
@@ -952,6 +955,19 @@ cdrx:   JSR getq
 getq:   LDA 0,X
         STA Q0
         LDA 1,X
+        STA Q0+1
+        RTS
+; these are not in the zero page (LDX #MWP would take half the address):
+qmwe:   LDX #MWE-LRP
+        .byte $2C
+qmpk:   LDX #MPK-LRP
+        .byte $2C
+qmwp:   LDX #MWP-LRP
+        .byte $2C
+qlrp:   LDX #0
+        LDA LRP,X
+        STA Q0
+        LDA LRP+1,X
         STA Q0+1
         RTS
 getca:  LDA 0,X
@@ -2539,17 +2555,11 @@ ldrat:  STA LRN
         INY
         LDA (Q1),Y
         STA LRP+1
-        LDA LRP
-        STA Q0
-        LDA LRP+1
-        STA Q0+1
+        JSR qlrp
         JSR car0
         LDA LRN
         JSR rload
-        LDA LRP
-        STA Q0
-        LDA LRP+1
-        STA Q0+1
+        JSR qlrp
         JSR cdr0
         LDA LRD
         JMP rload
@@ -3871,11 +3881,8 @@ apply:  LDA Q0
         INY
         LDA (Q0),Y
         STA Q2+1
-        LDA Q2                  ; Q2 the parameters, Q3 the arguments
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR car0
+        LDX #Q2                 ; Q2 the parameters, Q3 the arguments
+        JSR carx
         LDA Q0
         STA Q2
         LDA Q0+1
@@ -4051,11 +4058,8 @@ ha3:    LDA Q2                  ; f(x, ...) := e
         BNE ha8
         LDA Q2+1
         BEQ ha8
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR car0
+        LDX #Q2
+        JSR carx
         JSR issym
         BCC ha8
         LDY #SY_HND+1
@@ -4070,11 +4074,8 @@ ha4:    LDA Q0
         STA Q3
         LDA Q2+1
         STA Q3+1
-ha5:    LDA Q3
-        STA Q0
-        LDA Q3+1
-        STA Q0+1
-        JSR cdr0
+ha5:    LDX #Q3
+        JSR cdrx
         LDA Q0
         STA Q3
         LDA Q0+1
@@ -4084,11 +4085,8 @@ ha5:    LDA Q3
         JSR issym
         BCS ha5
 ha8:    JMP e_syn0
-ha6:    LDA Q2                  ; (params . body)
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR cdr0
+ha6:    LDX #Q2                 ; (params . body)
+        JSR cdrx
         LDA Q0
         STA CA
         LDA Q0+1
@@ -5084,11 +5082,8 @@ h_plus: LDA #FIX0
         LDX #0
         JSR v3sort
         JSR hpco0
-hp3:    LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
-        JSR cdr0
+hp3:    LDX #V3
+        JSR cdrx
         LDA Q0+1
         BEQ hp5
         JSR v3pair
@@ -5275,11 +5270,8 @@ ht2:    LDX #1
         STA HC
         STA HFL
         JSR htex0
-ht3:    LDA V3
-        STA Q0
-        LDA V3+1
-        STA Q0+1
-        JSR cdr0
+ht3:    LDX #V3
+        JSR cdrx
         LDA Q0+1
         BEQ ht5
         JSR v3pair
@@ -6025,11 +6017,8 @@ mg0:    LDA V0+1
         BNE mg1
         SEC
         RTS
-mg1:    LDA V0
-        STA Q0
-        LDA V0+1
-        STA Q0+1
-        JSR car0                ; the goal (P . E)
+mg1:    LDX #V0
+        JSR carx                ; the goal (P . E)
         LDA Q0
         STA Q2
         LDA Q0+1
@@ -6039,20 +6028,14 @@ mg1:    LDA V0
         STA V1
         LDA Q0+1
         STA V1+1
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR cdr0
+        LDX #Q2
+        JSR cdrx
         LDA Q0
         STA V2
         LDA Q0+1
         STA V2+1
-        LDA V0
-        STA Q0
-        LDA V0+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V0
+        JSR cdrx
         LDA Q0
         STA V0
         LDA Q0+1
@@ -6137,17 +6120,11 @@ mgo1:    LDA MWP+1
         BEQ mgo4
 mgo2:    LDA MWE+1
         BEQ mgno
-        LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+        JSR qmwp
         JSR car0
         LDX #CA
         JSR putq
-        LDA MWE
-        STA Q0
-        LDA MWE+1
-        STA Q0+1
+        JSR qmwe
         JSR car0
         LDX #CD
         JSR putq
@@ -6159,19 +6136,13 @@ mgo2:    LDA MWE+1
         JSR cons
         LDX #V3
         JSR putrv
-        LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+        JSR qmwp
         JSR cdr0
         LDA Q0
         STA MWP
         LDA Q0+1
         STA MWP+1
-        LDA MWE
-        STA Q0
-        LDA MWE+1
-        STA Q0+1
+        JSR qmwe
         JSR cdr0
         LDA Q0
         STA MWE
@@ -6216,18 +6187,12 @@ mn0a:   LDX #V0
         JSR pushz
         LDX #V2
         JSR pushz
-        LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V1
+        JSR cdrx
         LDA Q0+1
         BNE mn1
-        LDA V2                  ; the pattern's terms done: E's too?
-        STA Q0
-        LDA V2+1
-        STA Q0+1
-        JSR cdr0
+        LDX #V2                 ; the pattern's terms done: E's too?
+        JSR cdrx
         LDA #6
         JSR fdrop
         LDA Q0+1
@@ -6246,10 +6211,7 @@ mn2:    LDA MWP+1
         INC MCNT
         LDA MPK+1
         BNE mn2n
-        LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+        JSR qmwp
         JSR car0
         JSR ispv
         BCC mn2p
@@ -6259,10 +6221,7 @@ mn2p:   LDA MWP
         STA MPK
         LDA MWP+1
         STA MPK+1
-mn2n:   LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+mn2n:   JSR qmwp
         JSR cdr0
         LDA Q0
         STA MWP
@@ -6289,10 +6248,7 @@ mn4:    LDA #0                  ; the pattern's other terms, in order
         JSR lbut
         LDX #V3
         JSR putrv
-        LDA MPK
-        STA Q0
-        LDA MPK+1
-        STA Q0+1
+        JSR qmpk
         JSR car0
         LDX #Q0
         JSR pushz               ; (6)
@@ -6325,10 +6281,7 @@ mn8:    LDA Q0
         JSR cdr0
         LDY #10
         JSR fput
-        LDA MPK
-        STA Q0
-        LDA MPK+1
-        STA Q0+1
+        JSR qmpk
         JSR car0
         LDA Q0
         STA MEJ
@@ -6411,11 +6364,8 @@ rvca:   LDX #RV
         RTS
 ; murest: the pattern's one term left, an unbound variable: all of E's
 ; (none: 0 or 1; one: itself; more: E)
-murest: LDA V2
-        STA Q0
-        LDA V2+1
-        STA Q0+1
-        JSR cdr0
+murest: LDX #V2
+        JSR cdrx
         LDA Q0+1
         BNE mrs1
         LDA MHD
@@ -6438,11 +6388,8 @@ mrs1:    LDA Q0
         JSR cdr0
         LDA Q0+1
         BNE mrs2
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR car0
+        LDX #Q2
+        JSR carx
         LDA Q0
         STA Q1
         LDA Q0+1
@@ -6452,11 +6399,8 @@ mrs2:    LDA V2
         STA Q1
         LDA V2+1
         STA Q1+1
-mrs3:    LDA V1
-        STA Q0
-        LDA V1+1
-        STA Q0+1
-        JSR cdr0
+mrs3:   LDX #V1
+        JSR cdrx
         JSR car0
         LDA #6
         JSR fdrop
@@ -6487,10 +6431,7 @@ lb1:    LDA MWP+1
         LDA MWP+1
         CMP MPK+1
         BEQ lb2a
-lb2:    LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+lb2:    JSR qmwp
         JSR car0
         LDX #CA
         JSR putq
@@ -6499,10 +6440,7 @@ lb2:    LDA MWP
         JSR cons
         LDX #RV
         JSR pushz
-lb2a:   LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+lb2a:   JSR qmwp
         JSR cdr0
         LDA Q0
         STA MWP
@@ -6868,19 +6806,13 @@ bx10:
         STA MWP+1
 hr3:    LDA MWP+1
         BEQ hr4
-        LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+        JSR qmwp
         JSR car0
         JSR ispv
         BCC bx9
         JMP hr5
 bx9:
-        LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+        JSR qmwp
         JSR cdr0
         LDA Q0
         STA MWP
@@ -6897,18 +6829,12 @@ hr4:    LDA #0                  ; no: (head terms... ?_), (head R ?_)
         STA MWP+1
 hr4a:   LDA MWP+1
         BEQ hr4b
-        LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+        JSR qmwp
         JSR car0
         LDX #Q0
         JSR pushz
         INC MCNT
-        LDA MWP
-        STA Q0
-        LDA MWP+1
-        STA Q0+1
+        JSR qmwp
         JSR cdr0
         LDA Q0
         STA MWP
@@ -7248,11 +7174,8 @@ dl3:    LDA Q0
         JSR cdr0
         LDY #8
         JSR fput
-        LDA Q2
-        STA Q0
-        LDA Q2+1
-        STA Q0+1
-        JSR car0
+        LDX #Q2
+        JSR carx
         LDA Q0
         STA CD
         LDA Q0+1
@@ -9247,11 +9170,8 @@ pv11:   LDA #'('
         LDA #')'
         JMP outch
 ; pxargs: PX's arguments, split by commas; plargs: those of the list PLST
-pxargs: LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
-        JSR cdr0
+pxargs: LDX #PX
+        JSR cdrx
         LDA Q0
         STA PLST
         LDA Q0+1
@@ -9450,20 +9370,14 @@ pnf:    LDY #2
         INY
         LDA (Q1),Y
         STA LRP+1
-        LDA LRP
-        STA Q0
-        LDA LRP+1
-        STA Q0+1
+        JSR qlrp
         JSR car0
         LDA #0
         JSR rload
         JSR pint0
         LDA #'/'
         JSR outch
-        LDA LRP
-        STA Q0
-        LDA LRP+1
-        STA Q0+1
+        JSR qlrp
         JSR cdr0
         LDA #0
         STA NEGF
@@ -9590,11 +9504,8 @@ sgq1:    CMP #K_BIGN
 sgq8:    SEC
         RTS
 ; psumv: a + b - c ...
-psumv:  LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
-        JSR cdr0
+psumv:  LDX #PX
+        JSR cdrx
         LDA Q0
         STA PLST
         LDA Q0+1
@@ -9632,10 +9543,8 @@ su5:    PLA
         PHA
         JMP su2
 ; pabs: PX without its minus (NEGF 1): a number or a product
-pabs:   LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
+pabs:   LDX #PX
+        JSR getq
         JSR nkind
         BCC pprodn
         JMP pnumv
@@ -9873,10 +9782,8 @@ psqrt:  LDA #<m_sqrt
         LDA #')'
         JMP outch
 ; ppow: b^e (a negative small integer e: 1/b^k)
-ppow:   LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
+ppow:   LDX #PX
+        JSR getq
         JSR isden
         BCC pw1
         LDA #'1'
@@ -9884,11 +9791,8 @@ ppow:   LDA PX
         JMP pdenf
 pw1:    JSR ishalf              ; b^(1/2): sqrt(b)
         BCS psqrt
-pw2:    LDA PX
-        STA Q0
-        LDA PX+1
-        STA Q0+1
-        JSR cdr0
+pw2:    LDX #PX
+        JSR cdrx
         LDA Q0
         STA PLST
         LDA Q0+1

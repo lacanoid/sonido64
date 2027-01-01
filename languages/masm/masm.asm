@@ -308,6 +308,17 @@ symf:   LDA #0
         STA SP0+1
 @2:     LDA SP0+1
         BEQ @no
+.ifdef C128
+        LDA NLEN                ; the chain in bank 1: on to one of this length
+        STA FZLEN               ;  and first letter (fzch, in the zero page)
+        LDA NAME
+        STA FZLET
+        STX CHX
+        JSR FZCH
+        LDX CHX
+        LDA SP0+1
+        BEQ @no
+.endif
         LDY #3
         LDA (SP0),Y
         CMP NLEN
@@ -1023,6 +1034,24 @@ hexch:  CMP #10
 ; isfree: C clear: PC is where a program may be
 isfree: LDX PC
         LDA PC+1
+.ifdef C128
+        CMP #$0C                ; $0C00-$0FFF, $1300-$1BFF
+        BCC @no
+        CMP #$10
+        BCC @r
+        CMP #$13
+        BCC @no
+        CMP #>PRGSTART
+        BCC @r
+        CPX FREELO
+        SBC FREELO+1
+        BCC @no
+        LDA PC+1
+        CMP #>PRGTOP
+@r:     RTS
+@no:    SEC
+        RTS
+.else
         CMP #>MEM_P2FREE
         BNE @1
         CPX #<MEM_P2FREE
@@ -1050,6 +1079,7 @@ isfree: LDX PC
         RTS
 @yes:   CLC
         RTS
+.endif
 emword: LDA VAL+1
         PHA
         LDA VAL
@@ -1649,11 +1679,17 @@ assem:  TSX
         LDA #'-'
         JSR CHROUT
         LDX #$FF
+.ifdef C128
+        LDA #>PRGTOP-$100
+        JSR pradr
+        .prs ", $1300-$1BFF|MAKE WRITES IT TO THE DISK|"
+.else
         LDA SYMLO+1
         SEC
         SBC #1
         JSR pradr
         .prs ", $C000-$CBFF|MAKE WRITES IT TO THE DISK|"
+.endif
 @3:     JSR tabmsg
         SEC
         RTS
@@ -1840,6 +1876,10 @@ pghook: LDA CINV
         STA CINV+1
         CLI
         RTS
+.ifdef C128
+; pgirq, pgbrk (mbuild.py: below $4000, the 128's KERNAL has BASIC's ROM in
+; when it comes to them): the configuration off the stack, ours in, here
+.else
 pgirq:  LDA STKEY
         CMP #$7F
         BEQ @1
@@ -1848,6 +1888,7 @@ pgirq:  LDA STKEY
         BEQ pgstop
 ; pgbrk: BRK (CBINV; the KERNAL pushed A X Y as for an interrupt)
 pgbrk:  LDX #2
+.endif
 ; pgstop: the program stopped where it is: registers kept, its zero page
 ; and stack too; X the bytes from its address to the one pushed
 pgstop: CLD
@@ -1913,11 +1954,18 @@ mstopd: LDX RS
 ; colours and sound stay as the program left them
 pgback: SEI
         CLD
+.ifdef C128
+        LDA #CR_RAM0
+        STA MMU_CR
+        JSR farset
+        LDA #1                  ; (the 128's interrupt: the raster's)
+.else
         LDA R6510
         ORA #6
         AND #$FE
         STA R6510
         LDA #0
+.endif
         STA VIC_IMR
         LDA #$FF
         STA VIC_IRR
@@ -1936,10 +1984,17 @@ pgback: SEI
         STA NMINV
         LDA #>rt_nmi
         STA NMINV+1
+.ifdef C128
+        LDA qu_vm1
+        STA VM1
+        LDA #0
+        STA GRAPHM
+.else
         LDA #$81
         STA CIA1_ICR
         LDA #$11                ; timer A: the KERNAL's interrupt
         STA CIA1_CRA
+.endif
         LDA qu_vic              ; ($D011, $D018: qu_regs)
         STA VIC+$11
         LDA qu_vic+2
@@ -1956,7 +2011,11 @@ pgback: SEI
         CLI
         JMP rt_fclall
 ; brkon: BRK comes to us; brkoff: as it was (sys_back)
-brkon:  LDA CINV
+brkon:
+.ifdef C128
+        JSR farset
+.endif
+        LDA CINV
         STA OLDIRQ
         LDA CINV+1
         STA OLDIRQ+1
@@ -1980,22 +2039,40 @@ brkoff: LDA OLDBRK
         RTS
 ; zpkeep, zpgive: the program's zero page where we use ours (ZP0 up,
 ; ARG, PTR), kept while it is stopped and given back for each step
-zpkeep: LDX #ZPN-1
+zpkeep:
+.ifdef C128
+        LDX #ZPN                ; (more than 128 of them)
+@1:     LDA ZP0-1,X
+        STA ZPSAV-1,X
+        DEX
+        BNE @1
+.else
+        LDX #ZPN-1
 @1:     LDA ZP0,X
         STA ZPSAV,X
         DEX
         BPL @1
+.endif
         LDX #3
 @2:     LDA ARG,X
         STA ZPSAV+ZPN,X
         DEX
         BPL @2
         RTS
-zpgive: LDX #ZPN-1
+zpgive:
+.ifdef C128
+        LDX #ZPN
+@1:     LDA ZPSAV-1,X
+        STA ZP0-1,X
+        DEX
+        BNE @1
+.else
+        LDX #ZPN-1
 @1:     LDA ZPSAV,X
         STA ZP0,X
         DEX
         BPL @1
+.endif
         LDX #3
 @2:     LDA ZPSAV+ZPN,X
         STA ARG,X
@@ -2053,10 +2130,16 @@ mput:   PHA
         CPX FREELO
         SBC FREELO+1
         BCC @no
+.ifdef C128
+        LDA PC+1
+        CMP #>PRGTOP
+        BCC @ok
+.else
         CPX SYMLO
         LDA PC+1
         SBC SYMLO+1
         BCC @ok
+.endif
         LDA PC+1
         CMP #>SHKEEP+$100
         BCS @ok
@@ -2684,7 +2767,7 @@ c_zg::  JSR tabuse
 @do:    JMP stepdo
 @brk:   JMP @nx
 @jsr:   LDA STEPB+2             ; the KERNAL's: done in one step
-        CMP #$E0
+        CMP #ROMAT
         BCS @do
         SEC                     ; the address of its last byte pushed
         LDA NXT
@@ -2702,10 +2785,10 @@ c_zg::  JSR tabuse
         BNE @j1
         BEQ @j1
 @jmp:   LDA STEPB+2             ; to the KERNAL: there and back, then RTS
-        CMP #$E0
+        CMP #ROMAT
         BCC @j1
         LDA RPC+1
-        CMP #$E0
+        CMP #ROMAT
         BCS @j1
         LDA #$20
         STA STEPB
@@ -2794,6 +2877,9 @@ stepr:  STA RA
         STX RS
         CLD
         JSR zpkeep
+.ifdef C128
+        JSR farset
+.endif
         CLI
         LDA NXT
         LDX NXT+1

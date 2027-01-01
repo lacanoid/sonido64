@@ -51,10 +51,10 @@ SETS = (
     ('lang2', {**_LANG, **{d: 'SOURCES/' + d for d in ('APL', 'FORTH', 'ALJABR', 'SNOBOL', 'PROLOG')}, 'MASM': 'SOURCES/MASM64'}),
     ('midi', {'': 'MUSIC', **{d: 'MUSIC/' + d for d in ('BACH', 'FOLK', 'ROMANTIC', 'ELECTRO', 'MULANG')}, 'TOOLS': None, 'SYSTEM': None}),
     ('lessons', {'': 'LESSONS', **{d: 'LESSONS' for d in ('FOUNDATIONS', 'VOICES', 'GROOVE', 'LINES', 'KEYS')}, 'TOOLS': None, 'SYSTEM': None}),
-    ('c128', {'': 'C128', 'TESTS': 'C128', 'HELP': 'HELP', **{d: None for d in ('FORTRAN', 'COBOL', 'APL', 'FORTH', 'BENCHMARKS')}}),
+    ('c128', {'': 'C128', 'TESTS': 'C128', 'HELP': 'HELP', **{d: None for d in ('FORTRAN', 'COBOL', 'XBASE', 'APL', 'FORTH', 'SNOBOL', 'BENCHMARKS')}, 'MASM': 'SOURCES/MASM128'}),
     ('cli', {'': None, 'TEXTS': 'DOCS', 'HELP': 'HELP', 'BIN': 'C', 'PATCHES': None, 'TOOLS': None, 'DEMOS': 'APPS/DEMOS', 'SYSTEM': None}),
 )
-PLACE = {'FLY.R64': '', '-FLY': 'SYSTEM', 'CHECKLIST.R64': 'APPS', 'C64.SYM': 'SOURCES/MASM64', 'VI128': 'C128'}
+PLACE = {'FLY.R64': '', '-FLY': 'SYSTEM', 'CHECKLIST.R64': 'APPS', 'C64.SYM': 'SOURCES/MASM64', 'C128.SYM': 'SOURCES/MASM128', 'VI128': 'C128'}
 # yours beside run64's folder, for the assigns set at start: run64's own first
 NEAR = (('LNG', 'SYS:APPS/LANGS/', ()), ('GAM', 'SYS:APPS/GAMES/', ('GAMES', 'GAME')), ('DEM', 'SYS:APPS/DEMOS/', ('DEMOS', 'DEMO')),
         ('PIC', None, ('PICTURES', 'PICS', 'PICTURE', 'GFX')))

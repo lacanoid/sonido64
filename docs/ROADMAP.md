@@ -11,7 +11,7 @@ What is being worked on and what comes next. Open questions: [UNSETTLED.md](UNSE
 **0.87, in work** (the user, 2026-12-31). Its three subjects:
 
 - **The sound engine made anew**: one engine for the sound programs, instead of the several below. Another agent (KINO64's) is working on it; its result decides [PROPOSALS.md, 10](PROPOSALS.md#10-sound), and with it the tracker.
-- **The editor**: one for BASIC and the languages ([EDITORS.md](EDITORS.md)). First piece: C= + HOME, built in CEDIT. To decide: [PROPOSALS.md, 1](PROPOSALS.md#1-the-editor-shared-as-source-not-resident).
+- **The editor**: one for BASIC and the languages ([EDITORS.md](EDITORS.md)). Built: C= + HOME in CEDIT and the languages, the languages' editor in a file of its own. To decide: [PROPOSALS.md, 1](PROPOSALS.md#1-the-editor-shared-as-source-not-resident).
 - **Short names everywhere** ([PLACES.md](PLACES.md)): DELETE, RENAME, MAKEDIR and txed64 built; left: the chooser, Bench.
 
 The rest: from [PROPOSALS.md](PROPOSALS.md).
@@ -86,7 +86,7 @@ Designed, partly built or ideas:
 | --- | --- | --- | --- |
 | **plain**, `build/plain.d64` | a stock C64 with a 1541 (an REU, a 1351, a joystick if there) | .d64, C128 boot block | RUN64; KLING, MIDIPLAY, KLANG; MUSIC: TOUR, NOCTURNE, CHAIN; SOUNDS: GAME, ARCADE, DRUMS, SCIFI; DEMOS: BOXES, LISSAJOUS, BALLS, DEEPNOTE, KEYCAPS; SYSTEM: UBENCH, XDOS64S, GM.IN64, UI.SN64 |
 | **main**, `build/sonido64.d81` | the U64, VICE, a C128 in C64 mode | .d81 | the system and its apps ([INSTALL.md](INSTALL.md)); the languages, lessons, MIDI files and diagnostics have disks of their own |
-| **C128**, `build/c128.d81` | a C128 in its own mode | .d81, C128 boot block | CLI128 (the boot runs it in C128 mode), PREFS128, IMON128, VI128, VDC64, CLI, INFO, FORTRAN128, COBOL128, APL128, FORTH128, SNOBOL128, CLI.APP, README.TXT; HELP: CLI128's pages and the languages' manuals; the languages' sources and benchmarks; HELLO, OOPS |
+| **C128**, `build/c128.d81` | a C128 in its own mode | .d81, C128 boot block | CLI128 (the boot runs it in C128 mode), PREFS128, IMON128, VI128, VDC64, CLI, INFO, FORTRAN128, COBOL128, APL128, FORTH128, SNOBOL128, XBASE128, MASM128, CLI.APP, README.TXT; HELP: CLI128's pages and the languages' manuals; the languages' sources and benchmarks; HELLO, OOPS |
 
 **The plain disk is built small**: its programs again in `build/plain` with `FEEDBACK=0` (no feedback line) and Bench as UBENCH with `MB_SMALL` (no TURBO, effects, SCAN or E; 71 blocks). Its boot sector: TURBO OFF, the core not loaded (XDOS64S is run from Bench when wanted). Left off: READ and the texts, TXED64, ALARM CLOCK, CALC, CHECKLIST, the shells and BIN, ISHOWSPEED, SYSINFO, NETUTIL, PALETTE, REGEX, PREFS, UILAB, PLANETS, PUZZLE, GETINFO (Bench's GET INFO answers file not found), the tests, the C128 programs. Seen in VICE 3.10 (2026-12-18) on a true 1541 (PAL and NTSC) and the C128 disk on a true 1581.
 

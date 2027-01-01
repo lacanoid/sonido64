@@ -1,7 +1,7 @@
 cold:   JSR basout
 ;@IF SNOBOL*
         JSR sninit
-;@ELIF MASM64
+;@ELIF MASM64 MASM128
         JSR brkon
         JSR tabdrop
         LDA #0
@@ -66,7 +66,7 @@ co1:    STA DEV
         JSR shend
         JMP mready
 co2:
-;@IF MASM64
+;@IF MASM64 MASM128
         JSR symclr
 ;@FI
         LDA #0
@@ -94,7 +94,7 @@ co2:
         JMP mready
 warm:   JSR sys_init
         JSR basout
-;@IF MASM64
+;@IF MASM64 MASM128
         JSR brkon
 ;@FI
 mready:
@@ -129,7 +129,7 @@ nmrepl: LDX qu_sp
         TXS
 ;@IF SNOBOL* PROLOG
         JSR nmfix
-;@ELIF MASM64
+;@ELIF MASM64 MASM128
         JSR pgback
         LDA #0
         STA PACT
@@ -215,7 +215,8 @@ edscrl: STA EDK
 ;@IF SNOBOL128
         JSR srcin
 ;@FI
-        JMP edpage
+        JSR edpage
+        JMP inmark              ; (C= + HOME: here from now on)
 qspl:   SEC
         JSR PLOT                ; X the row, Y the column
         STY EDC
@@ -281,6 +282,7 @@ qw3:
         JSR PLOT                ; X: 25 - the rows gone
 qw7:    DEC EDR
         DEC EDP
+        DEC INROW               ; (the input's row goes up with the rest)
         INX
         CPX #25
         BCC qw7
@@ -376,7 +378,11 @@ qv6:    LDA #32
         DEY
         BPL qv6
 .endif
-qv8:    LDX EDR                 ; the cursor: the row above the old top one
+qv8:    CLC                     ; the input's row went down with the rest
+        LDA INROW
+        ADC EDR
+        STA INROW
+        LDX EDR                 ; the cursor: the row above the old top one
         DEX
         JMP qs8
 ; the lines as common/edpage.inc wants them (Z1 the one in hand)
@@ -800,7 +806,7 @@ dc1:    CMP #0
         JMP edline
 ;@IF SNOBOL* PROLOG
 dc2:    JMP repl
-;@ELIF MASM64
+;@ELIF MASM64 MASM128
 dc2:    JSR next
         LDA TP                  ; where its arguments start
         STA ATP
@@ -865,7 +871,7 @@ argload: TSX
         BCS ag9
         LDA RUNF
         BEQ ag9
-;@IF SNOBOL* MASM64 PROLOG CBASIC
+;@IF SNOBOL* MASM64 MASM128 PROLOG CBASIC
         JMP c_run0
 ;@ELSE
         JMP c_run
@@ -1260,7 +1266,7 @@ mb9:    RTS
 c_new:  LDA #1
         STA STALE
         LDA #0
-;@ELIF MASM64
+;@ELIF MASM64 MASM128
 c_new:  JSR symclr
         LDA #0
 ;@ELSE
@@ -1304,7 +1310,7 @@ pfree:  JSR rt_prs
         PLA
         JSR rt_pru
         JSR rt_prs
-;@IF SNOBOL* MASM64 PROLOG
+;@IF SNOBOL* MASM64 MASM128 PROLOG
         .byte " BYTES FREE",13,0
 ;@ELIF COBOL
         .byte " BYTES FREE",0
@@ -1406,7 +1412,7 @@ llnext: LDY #0
         INC Z1+1
         JMP ll4
 llend:  JMP cmdok
-;@IFNOT SNOBOL* MASM64 PROLOG
+;@IFNOT SNOBOL* MASM64 MASM128 PROLOG
 
 c_run:  LDA TOK                 ; RUN "NAME": a program, and back
         CMP #T_STR
@@ -1778,7 +1784,7 @@ ldbuf:  LDA WRF
         LDA #1
         STA STALE
         LDA #<LDBUF
-;@ELIF MASM64
+;@ELIF MASM64 MASM128
 ldbuf:  JSR symclr              ; (the names were there)
         LDA #<LDBUF
 ;@ELIF FORTH
@@ -2263,7 +2269,7 @@ qlk1:   JSR GETIN
         PLA
         RTS
 ; (nmleave's end: APL takes it from here too)
-;@IFNOT SNOBOL* MASM64 PROLOG
+;@IFNOT SNOBOL* MASM64 MASM128 PROLOG
 
 ; MAKE "NAME": compile, then save PRGSTART ($0801, C128 $1C01) up to the code's end as a program
 ; that runs by itself (its own header, entry rt_main)
@@ -2800,8 +2806,12 @@ hfknum:  .byte 0,2,4,6,1,3,5,7
 ; put at the start of its line). RUN/STOP: the sounds off (rt_hush; the
 ; user: "languages: if run/stop is pressed at the toplevel REPL silence
 ; the sounds."); CRSR up on the top row, down on the bottom one: edscrl
-; (FORTRAN and COBOL)
-edwait: JSR fkwait
+; (FORTRAN and COBOL). C= + HOME (the user, 2026-12-31: a key "which goes
+; back to input field where current input started"): the cursor back to where
+; this input began, after the prompt, also when the screen has scrolled
+; since; scrolled away: the bottom row. As CEDIT's
+edwait: JSR inmark
+edw0:   JSR fkwait
         JSR curoff
         LDA KEYD
         CMP #13
@@ -2813,12 +2823,61 @@ edwait: JSR fkwait
         JMP edsh
 ;@ELSE
         JSR rt_hush
-        JMP edwait
+        JMP edw0
 ;@FI
-ew1:    JSR edscrl              ; C clear: scrolled
-        BCC edwait
-        JSR CHROUT
+ew1:    CMP #$93                ; HOME with SHIFT, or with C= (its table: CLR's too)
+        BNE ew2
+        LDX QTSW                ; (in quotes, inserting: a character)
+        BNE ew2
+        LDX INSRT
+        BNE ew2
+        LDX SHFLAG
+        CPX #2
+        BEQ ewhm
+        JSR CHROUT              ; CLR: the input begins at the top
         JMP edwait
+ewhm:   LDX INROW
+        LDY INCOL
+        CPX #25
+        BCC ewh1
+        LDX #24
+        LDY #0
+ewh1:   CLC
+        JSR PLOT
+        JMP edw0
+ew2:    JSR edscrl              ; C clear: scrolled
+        BCC edw0
+                                ; the KERNAL counts LXSP down for each row the
+                                ;  screen goes up: INROW goes with it
+.ifdef C128
+        LDX #2                  ; (128: a row at a time; a cursor key then
+        STX LXSP                ;  halves it and sets bit 7: $81, $80 after a
+        JSR CHROUT              ;  scroll; 2, as a row put in above it is
+        LDA LXSP
+        BPL ew3                 ;  counted up: rows 0-2 only, no scroll there)
+        ASL
+ew3:    CMP #2
+        BCS edw0
+        DEC INROW
+.else
+        LDX #0
+        STX LXSP
+        JSR CHROUT
+        CLC
+        LDA LXSP
+        ADC INROW
+        STA INROW
+.endif
+        JMP edw0
+; inmark: the input begins at the cursor (C clear, as edscrl's when done)
+inmark: SEC
+        JSR PLOT
+        STX INROW
+        STY INCOL
+        CLC
+        RTS
+INROW:  .byte 0
+INCOL:  .byte 0
 ewcr:   SEC
         JSR PLOT                ; X: the cursor's row
 .ifdef C128
@@ -2895,7 +2954,7 @@ c_help: LDY #10                 ; (its text and what follows: cplx.asm)
         JMP LDBUF
 .else
 c_help: JSR rt_prs
-;@IF SNOBOL* MASM64 PROLOG COBOL*
+;@IF SNOBOL* MASM64 MASM128 PROLOG COBOL*
 @HELP@
 ;@ELSE
         .byte 13,"EDIT: 10 PRINT *, 'HI'  (10=LINE NO.)",13

@@ -29,7 +29,7 @@ It is the one FORTRAN has. A line with a number goes into the program, a number 
 - DIR, DIR *: the .BAS files, all files; DRIVE 9
 - HELP, EXIT (QUIT, BYE)
 
-F1 RUN, F2 DIR, F3 LIST, F4 DIR *, F5 LOAD, F6 MAKE, F7 HELP, F8 SAVE. RUN/STOP stops a program; RUN/STOP + RESTORE brings back READY, and at READY leaves; a program not saved is asked about first (EXIT does not ask).
+F1 RUN, F2 DIR, F3 LIST, F4 DIR *, F5 LOAD, F6 MAKE, F7 HELP, F8 SAVE. RUN/STOP stops a program; RUN/STOP + RESTORE brings back READY, and at READY leaves; a program not saved is asked about first (EXIT does not ask). C= + HOME puts the cursor back where you were typing.
 
 A mistake is shown with its line, before the program starts: `?SYNTAX ERROR IN 20`.
 

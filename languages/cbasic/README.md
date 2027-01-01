@@ -22,7 +22,7 @@ Compiled BASIC for the C64, a run64 app and shell (`CBASIC.R64`, on `build/lang1
 | | |
 | --- | --- |
 | the editor | $0801-$3C4E |
-| the source, then the compiled program and its data; the line table down from the top | $3B5F-$9000, 21,664 bytes |
+| the source, then the compiled program and its data; the line table down from the top | $3BBB-$9000, 21,572 bytes |
 | the runtime's second part | $9000-$9D00 |
 | the running program's tables; the line being compiled; LOAD's and SAVE's buffer | $9D00-$A000 |
 | the compiler and its tables, under the BASIC ROM | $A000-$C000 |

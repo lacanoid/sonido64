@@ -17,9 +17,12 @@ file languages/cobol/cobol128.prg cobol128
 file languages/apl/apl128.prg apl128
 file languages/forth/forth128.prg forth128
 file languages/snobol/snobol128.prg snobol128
+file languages/xbase/xbase128.prg xbase128
+file languages/masm/masm128.prg masm128
+file c128.sym c128.sym
 folder help
 each help_%.pet %.md,s help cli128 cli commands imon vi128
-each languages/disk/%.md %.md,s fortran cobol apl
+each languages/disk/%.md %.md,s fortran cobol apl xbase snobol masm
 include lang1.group
 include lang2.group
 folder benchmarks

@@ -215,6 +215,12 @@ for tag, app, manual, pkl, ext in LANGS:
 people()
 forth()
 lines_of('masm', 'asm')
+# MASM128's: the same, and examples128/ where the C128 needs its own
+os.makedirs(os.path.join(DISK, 'masm128'), exist_ok=True)
+for f in sorted(glob.glob(os.path.join(D, 'masm', 'examples', '*.asm'))):
+    own = f.replace(os.sep + 'examples' + os.sep, os.sep + 'examples128' + os.sep)
+    lines = open(own if os.path.exists(own) else f, encoding='ascii').read().strip('\n').split('\n')
+    open(os.path.join(DISK, 'masm128', os.path.basename(f)), 'wb').write(''.join(l + '\r' for l in lines).encode('ascii'))
 lines_of('snobol', 'sno')
 prolog()
 aljabr()

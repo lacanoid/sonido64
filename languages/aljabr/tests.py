@@ -382,7 +382,7 @@ def worksheet(check):
     cells = lambda c: int(row(c, 24)[-11:].split()[0])
     free = []
     # the start, an expression, each command, an error, the line again
-    sheet([at('the title', 0, '* ALJABR64 V0.05 ' + '=' * 23), at('empty', 5, 'A TYPES ONE: x^2-5*x+6=0'),
+    sheet([at('the title', 0, '* ALJABR64 V0.06 ' + '=' * 23), at('empty', 5, 'A TYPES ONE: x^2-5*x+6=0'),
            at('the buttons', 21, 'AUTHOR   SIMPLIFY   EXPAND   FACTOR'), at('the buttons', 23, 'SOLVE   DIFF   INTEG   SUBST   F3 >'),
            lambda c: free.append(cells(c)), 'e', at('nothing there', 24, 'NONE HIGHLIGHTED'),
            'a(x+1)^2', at('typing', 24, 'AUTHOR: (x+1)^2'), CR, rows('author', ['#1   (x+1)^2']), lit('the new one lit', 3),
@@ -412,7 +412,7 @@ def worksheet(check):
     disk = {}
     c = sheet(['a(x+1)^2', CR, 'e', 'f(', 'x', 'a5', CR, UP, UP, DEL, at('removed', 24, '#2 REMOVED'), 'x',
                rows('without #2', ['#1   (x+1)^2', '#3   (x+1)^2             factor(#2)', '#4   5']),
-               SAVE, 'work', CR, at('saved', 24, 'SAVED'), at('its name', 0, '* ALJABR64 V0.05  work.alj ' + '=' * 13)], disk=disk)
+               SAVE, 'work', CR, at('saved', 24, 'SAVED'), at('its name', 0, '* ALJABR64 V0.06  work.alj ' + '=' * 13)], disk=disk)
     check('worksheet the file', disk, {b'WORK.ALJ': ('U', P('#1 := (x+1)^2\r#3 := (x+1)^2\r#4 := 5\r'))})
     sheet(['aexpand((a+b+c+d)^4)', CR, 'a#1+1', CR, 'a#2-1', CR, UP, DEL, at('a long one uses it', 24, 'A LONG ONE USES IT'), 'x', DOWN, DEL,
            at('the last goes', 24, '#3 REMOVED')])
@@ -550,7 +550,7 @@ def main():
         got, out, c = answers([a for a, _ in cases])
         for (a, w), g in zip(cases, got):
             check(a, g, w)
-        if 'RUN64 ALJABR64 0.05' not in out:
+        if 'RUN64 ALJABR64 0.06' not in out:
             bad += 1
             print('FAIL the banner')
         for lines, want in SESSIONS:
@@ -568,6 +568,15 @@ def main():
         got = answers([t for t, _ in nc[:60]])[0] + answers([t for t, _ in nc[60:]])[0]   # (the history keeps them all)
         for (t, v), g in zip(nc, got):
             check(t, g, ftext(v))
+    if 3 in parts:                      # (0.06) memory full: ?OUT OF MEMORY or the right answer, never another
+        row = lambda k: '[%s]' % ','.join(str(i % 9) for i in range(k))
+        for n in (800, 840):            # (the allocator went on past its bitmap's end after the first one)
+            lines = ['f%d := %s' % (i, row(12)) for i in range(n // 12)] + ['h := ' + row(n % 12 + 1)]
+            asks = [('gcd(x^2-a^2,x-a)', '-a+x'), ('gcd(x,sin(x))', 'gcd(x,sin(x))'), ('gcd(x^6-1,x^4-1)', 'x^2-1'), ('1+1', '2'), ('f0', row(12))]
+            got = answers(lines + [q for q, _ in asks])[0][len(lines):]
+            check('full (%d): some of it does not fit' % n, '?OUT OF MEMORY' in got, True)
+            for (q, w), g in zip(asks, got):
+                check('full (%d): %s' % (n, q), g if g != '?OUT OF MEMORY' else w, w)
     if 2 in parts:
         # the GC under load: a growing sum, many collections, the values kept
         lines = ['s1 := a+b'] + ['s%d := s%d+s%d' % (i + 1, i, i) for i in range(1, 11)]

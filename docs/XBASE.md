@@ -111,7 +111,7 @@ As built: read from the text each time, without tokens ([README](../languages/xb
 
 ### Memory
 
-As built, XBASE ends at $63BA and 18,209 bytes are for the table and the programs. No room is taken in xdos64 or in the shared areas. C128 mode (not built): about 5 KB less for the table, 40 or 80 columns.
+As built, XBASE ends at $61A7 and 18,740 bytes are for the table and the programs. No room is taken in xdos64 or in the shared areas. **XBASE128** (0.87): the table in bank 1, 47,872 bytes, 13,726 more for programs; 40 or 80 columns ([how](../languages/xbase/README.md#xbase128)).
 
 ### The extras
 
@@ -210,7 +210,7 @@ Other than designed:
 - **Bench** claims `.DBF` and `.XB64`: RETURN on a program runs it.
 - Written its own way, not through `dbf.inc` (COBOL's is tied to its items).
 
-**Not yet**: INDEX and SEEK, SORT, two tables, `PARAMETERS`, macros, memos, the REU, C128 mode.
+**Not yet**: INDEX and SEEK, SORT, two tables, `PARAMETERS`, macros, memos, the REU.
 
 ## In order
 

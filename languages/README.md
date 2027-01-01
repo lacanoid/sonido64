@@ -42,7 +42,7 @@ For the disks: `make all` in the repo, then `python3 run_examples.py` here and i
 
 ## C128 mode: FORTRAN128, COBOL128, APL128
 
-(FORTH128 and SNOBOL128 too: [forth](forth/README.md), [snobol](snobol/README.md#snobol128); the others are for the C64 only.)
+(FORTH128, SNOBOL128, XBASE128 and MASM128 too: [forth](forth/README.md), [snobol](snobol/README.md#snobol128), [xbase](xbase/README.md#xbase128), [masm](masm/README.md#masm128); the others are for the C64 only. `sim128.py` is the simulator's C128: the MMU, bank 1, the interrupt.)
 
 These are also built for the 128's own mode, from the same sources: `python3 build.py c128` (`fortran128.prg`), `cobol/cbuild.py c128`, `apl/abuild.py c128`. On the languages' disks they are in the C128 folder, with CLI128 to start them: `FORTRAN128 GUESS /R`, or `RUN"FORTRAN128"` in BASIC 7.
 
@@ -58,7 +58,7 @@ The user: "FORTRAN128, yes, second bank". FORTRAN128 0.23 had 7111 bytes for the
 
 - **What moved**: the compiler and its tables to the top, and the source down to where the programs go (the addresses now: [LANGUAGES.md](../docs/LANGUAGES.md#memory)). Compiling copies the source to bank 1 at $4002, its length at $4000 (the middle: a BASIC 7 program run by `RUN "NAME"` fills bank 1 from both ends; editor.asm `s1out`; the copy loop in the zero page $30-$50, as COBOL128's: [docs/C128.md](../docs/C128.md#bank-1-the-split)); the compiler reads it a line at a time from there (`s1line`, into `FLBUF`), and the program gets the room. The prompt (`mready`: after the end, an error, RUN/STOP + RESTORE) copies it back (`s1back`). `RUN "NAME"` leaves it in bank 1: loaded again, FORTRAN128 takes it back (`s1in`), and shback checks its sum as before. LOAD's and SAVE's buffer: $1300-$1BFF.
 - **Why this**: the editor, LOAD, SAVE and the KERNAL's file calls see the source in bank 0 as always (editor.asm's editor is COBOL's too), and the compiled program runs as fast as before; the source is read once per compile, in order. The source always in bank 1 (47 KB to type) would need far lines in the editor; a program's data in bank 1, far arrays: both later steps if programs grow.
-- **Room** in 0.29: the source 17615 bytes, a program's code and data 17616 whatever the source's size (0.24: 20497 and 20498; the language has grown since).
+- **Room** in 0.30: the source 17359 bytes, a program's code and data 17360 whatever the source's size (0.24: 20497 and 20498; the language has grown since).
 - **Checked** in VICE x128 PAL (40 and 80 columns): the examples, and a 13.7 KB source compiled to 17 KB of code and run; the source back byte for byte after RUN/STOP + RESTORE and `RUN "NAME"`.
 
 ## The editor
@@ -99,6 +99,7 @@ The first number is the editor's line number. A FORTRAN label comes after it:
 | RUN/STOP + RESTORE | a running program stopped: back to READY, the source kept; at READY: out, a program not saved asked about first (0.26, `nmleave`; `EXIT` does not ask) |
 | CRSR up on the top row, CRSR down on the bottom row | (0.80, COBOL too) the listing scrolls: the line before the first program line on the screen comes in at the top, the one after the last at the bottom, as LIST prints them (RETURN on one edits it). A program line on the screen: a row that begins with digits and a space, that line in the program; none on the screen: the program's last line (up) or its first (down); at the start: nothing; past the end (0.23, COBOL 0.21): the screen up, an empty row at the bottom for a new line. A line LIST wraps over two rows comes in whole, the screen kept full |
 | C= + CRSR down, C= + CRSR right | (0.23, COBOL 0.21) the bottom row, column 0; the end of the cursor's line (after its last character, a line's two rows one: txed64's C= + CRSR right); APL 0.21 too. C= + CRSR up would need SHIFT, which with C= switches the character set: not given |
+| C= + HOME | (0.28, all the languages) back to where this input began (`INROW`, `INCOL`), after the prompt; the row goes with the screen when it scrolls. The KERNAL's own row (`LXSP`) counts the scrolls: from 0 on the C64; on the C128 from 2, since a cursor key there halves it and sets bit 7 |
 | RUN/STOP at READY | (0.80, COBOL and APL too) the sounds off: the SID's three gates, its volume (as at a program's end by RUN/STOP + RESTORE) |
 
 ## The language

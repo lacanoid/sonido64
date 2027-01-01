@@ -353,6 +353,8 @@ class Assembler:
                             elif size == 2:
                                 if mode != 'imm' and not 0 <= v < 256:
                                     raise AsmError("zero-page operand out of range")
+                                if mode == 'imm' and not -256 < v < 256:        # (LDX #NAME, NAME not in the zero page)
+                                    raise AsmError("#$%04X does not fit a byte: #< or #>?" % v)
                                 out.append(v & 0xFF)
                             else:
                                 out += bytes([v & 0xFF, (v >> 8) & 0xFF])

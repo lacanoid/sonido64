@@ -216,6 +216,7 @@ A menu opened by a key is open to click in whatever the rule. In `popup.inc`: `P
 | RETURN | open, run, play with the chain |
 | HOME | the first item |
 | C= + CRSR → | in an editor (txed64): the end of the line, as a PC's END (the C64 has none; the KERNAL gives plain CRSR right, the program reads C= held) |
+| C= + HOME | in CEDIT and the languages: back to where this input began, after the prompt (0.87) |
 | C= + F1, F3, F5, F7 | **top, page up, page down, bottom**, in every list, text and page (decided 2026-12-25; the user: "C= + function keys are very often available so this is a good choice"). The KERNAL gives the same codes as with SHIFT (F2, F4, F6, F8): the program tells them apart by C= held (`SHFLAG` bit 1) |
 | F3 / F5 | a page up / down too, where the program has no more important use for them (F1, F7 for the program's own uses) |
 | DEL | back up, or delete what is chosen (as fits the program) |

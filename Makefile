@@ -792,6 +792,8 @@ LANG1_R64 = languages/fortran.r64 languages/cobol/cobol.r64 languages/xbase/xbas
 LANG2_R64 = languages/apl/apl.r64 languages/aljabr/aljabr.r64 languages/forth/forth.r64 languages/masm/masm.r64 languages/snobol/snobol.r64 languages/prolog/prolog.r64
 $(BUILD)/c64.sym: data/names/c64.names tools/names.py common/rom.inc | $(BUILD)
 	python3 tools/names.py data/names/c64.names $@
+$(BUILD)/c128.sym: data/names/c128.names tools/names.py c128/sys.inc | $(BUILD)
+	python3 tools/names.py data/names/c128.names $@ 128
 
 # BENCHMARKS (the user, 2026-12-13: "make more language demos. this time
 # in a folder "benchmarks""): each in FORTRAN, COBOL, APL and BASIC V2

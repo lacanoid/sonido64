@@ -13,6 +13,8 @@ def check(name, cond, info=''):
 
 
 PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0334, 0x03FB), (0xCC00, 0xCFFF)]
+if M128:
+    PROTECT = [(0x0110, 0x013E), (0x0300, 0x0301), (0x0380, 0x03FB), (0x0B00, 0x0BFF), (0xC000, 0xCFFF)]
 
 
 def session(lines):
@@ -33,8 +35,10 @@ while True:
     nxt = PRG[p] | PRG[p + 1] << 8
     if nxt == 0:
         break
-    lines.append((PRG[p + 2] | PRG[p + 3] << 8, PRG[p + 4:nxt - 0x801 + 2 - 1]))
-    p = nxt - 0x801 + 2
+    lines.append((PRG[p + 2] | PRG[p + 3] << 8, PRG[p + 4:nxt - BASE + 2 - 1]))
+    p = nxt - BASE + 2
+if M128:
+    check('the guard line', b'C128 MODE ONLY' in lines.pop(0)[1])
 check('BASIC lines 10 SYS, 20 letters, 21 title, 22 .ASM/R', [n for n, _ in lines] == [10, 20, 21, 22], lines)
 check('line 20', lines[1][1] == b'\x8fX +PNCEIODAJKLTH #TEB', lines[1])
 check('line 21', lines[2][1] == b'\x8fX ?RUN64 MASM64, AN ASSEMBLER', lines[2])

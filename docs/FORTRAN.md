@@ -29,7 +29,7 @@ The sources are `languages/real.asm` and `languages/cplx.asm`, in the C64 build 
 - **COMPLEX's parts are copied only for a program that has it** (`cneed`, before its first line): the compiler's, 519 bytes, below the tables; the program's, 1029 bytes, at the start of its code, so `MAKE` saves it without more. The value is in memory (`CXA`), an operand at A/Y as with a REAL's FAC. Most routines are lists of ROM calls (`cxrun`).
 - **The BASIC ROM does the work**, and stays in for the whole run of a program with REALs (`rl_begin` to `rl_end`): code and data end at $5C00. Its routines and zero page: [ROM.md](ROM.md); besides those SQR, EXP, SIN, COS and TAN, called through a table. IERROR and RUN/STOP + RESTORE are hooked while it runs.
 - **$C000 and COMPLEX's parts are checked** (sums) before a program uses them: another may have POKEd there.
-- **Room**: 8007 bytes of source; code and variables together 15.5 KB (0.27; 17 before `FORMAT`).
+- **Room**: 7911 bytes of source; code and variables together 15.5 KB (0.27; 17 before `FORMAT`).
 
 | 1000 times `S = S + X*1.5 - X/3` | Jiffies (PAL, VICE) |
 | --- | ---: |

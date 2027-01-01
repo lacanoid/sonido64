@@ -64,7 +64,8 @@ Memory (`M`), registers (`R`), disassemble (`D`), assemble a line (`A`), step (`
 | 1 (built) | the monitor (`M R D A Z`, `BRK` stops in it); the instructions, labels, `*=`, `=`, `.BYTE .WORD .TEXT`, sums; `RUN`, errors with their lines. Test: the KERNAL-free parts of our own programs, the bytes compared with ca65's |
 | 2 (built) | `MAKE`, local labels, `.INCLUDE`, the ROM names, `SYM`; examples: a raster bar, a sprite, a tune player, a CLI command with its resource lines |
 | 3 | the source in the REU |
-| 4 | perhaps: macros, `.IF`, the C128 |
+| the C128 | **built**: MASM128 ([how](../languages/masm/README.md#masm128)) |
+| 4 | perhaps: macros, `.IF` |
 
 ## Decided (the user, 2026-12-27)
 

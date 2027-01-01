@@ -80,6 +80,7 @@ STKEY   = $91
 TIME    = $A0
 FA      = $BA
 NDX     = $D0                   ; keys in the buffer
+GRAPHM  = $D8                   ; (128) the 40-column screen's mode (0: text): the IRQ writes it every frame
 MODE80  = $D7                   ; (128) $80: the 80-column screen
 PNT     = $E0                   ; (128) the cursor's line on the screen (2
                                 ;  bytes; on 80 columns in the VDC's RAM)
@@ -102,6 +103,8 @@ COLOR   = $F1                   ; (128) the text colour (the C64's $0286)
 RVS     = $F3                   ; (128) reverse on (the C64's $C7)
 QTSW    = $F4                   ; (128) quote mode (the C64's $D4)
 INSRT   = $F5                   ; (128) inserts pending (the C64's $D8)
+LXSP    = $E8                   ; (128) the row the input began on, down by 1 at a scroll (the C64's $C9); a
+                                ; cursor key: SEC, ROR (bit 7: none; scrolls not counted then)
 MODE    = $F7                   ; (128) LOCKS: bit 7 C=+SHIFT locked (the C64's
                                 ;  MODE, $0291)
 CINV    = $0314                 ; the IRQ vector, as on the C64

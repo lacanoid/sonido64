@@ -175,7 +175,41 @@ What the other languages have ([the table](LANGUAGES.md#our-own-extras)) and CBA
 | 3, **done** (0.03) | **larger programs**: the REU, `MAKE` straight to disk, stubs; `REM ** KF`, `DL`; the lines done and the time shown | programs of 5, 12 and 18 KB with BASIC's results, by `RUN` and `MAKE`; the tests again in three ways (plain, stubs, REU) |
 | 3, **done** (0.03) | `LOAD` of the next program, `/M` from CLI | made programs that chain, run from CLI |
 | 3, **done** (0.03, 2026-12-28) | `RUN "NAME"`; `::` | 10 more test programs, compared with BASIC's ROM where BASIC can run them; `RUN "NAME"` and back from CLI, with and without an REU |
-| Later | C128 mode (BASIC 7's own commands: another project) | |
+| Next, designed | C128 mode, with BASIC 7's commands | [below](#cbasic-for-basic-7-the-c128) |
+
+## CBASIC for BASIC 7, the C128
+
+**A design, nothing built** (the user, 2027-01-01: "and cbasic for basic 7"). `CBASIC128`: BASIC 7 programs, compiled; 40 or 80 columns, FAST too.
+
+**What helps.** BASIC 7's ROM has a fixed table of 56 entries at $AF00 (read from the ROM): the arithmetic, the functions, `CRUNCH`, `FRMEVL`, lines and circles. CBASIC's 28 calls into BASIC V2's ROM have their twins there, or close by. MASM128, XBASE128 and the others have tried the C128's memory, screens and interrupts.
+
+**BASIC 7's 172 words, four ways** (V2's 76 included):
+
+| | Words | How |
+| --- | --- | --- |
+| V2's | all CBASIC has now | as now |
+| control and functions | `DO LOOP WHILE UNTIL EXIT`, `ELSE`, `BEGIN BEND`, `GETKEY`, `SLEEP`, `HEX$ DEC INSTR XOR ERR$ POINTER`, `PRINT USING` | compiled: here is the speed |
+| the ROM's own work | `GRAPHIC DRAW BOX CIRCLE PAINT CHAR COLOR SCALE SSHAPE GSHAPE`, `SPRITE MOVSPR SPRSAV`, `SOUND PLAY ENVELOPE FILTER TEMPO VOL`, `WINDOW`, `DOPEN` ... `RECORD`, `BLOAD BSAVE`, `BANK FAST SLOW`; `RGR RDOT JOY POT PEN BUMP RSPRITE` ... | the values are computed by compiled code, then the ROM gets a short tokenized line with the numbers in, as `::` does now |
+| not in a program | `AUTO DELETE RENUMBER KEY HELP TRON MONITOR SPRDEF`; `TRAP RESUME COLLISION` later | said at the line |
+
+**Memory.** BASIC 7's ROM covers $4000-$BFFF, where the program would be, and the 40-column bitmap takes $1C00-$3FFF. So:
+
+| Bank 0 | |
+| --- | --- |
+| $1300-$1BFF | the ways into the ROM: the ROM in, the call, the RAM back (about 12 cycles; an `FADD` is some hundreds), and what an interrupt needs |
+| $1C01-$3FFF | the editor and the compiler; a running program's own start, or its bitmap |
+| $4000-$BFFF | the program and its data, 32 KB; the runtime's rest at the top |
+
+Bank 1 keeps the source while a program runs (as FORTRAN128), and BASIC's own variables for the ROM's lines. Numbers for the ROM go through the zero page: it reads its operands from bank 1, where ours are not.
+
+| Step | What | Shown by |
+| --- | --- | --- |
+| A | CBASIC as it is, on the C128: the same language, the ROM by $AF00 | the same test programs, the screens compared with BASIC 7's; the benchmarks at 1 and 2 MHz |
+| B | control and functions | new test programs, compared with BASIC 7 |
+| C | the ROM's commands | programs that draw, play and move sprites, seen in VICE |
+| D | `MAKE`; `RUN "NAME"`; `TRAP` if it is not dear | made programs from BASIC 7 and CLI128 |
+
+Without an REU nothing is different: bank 1 is there on every C128.
 
 ## To decide
 
