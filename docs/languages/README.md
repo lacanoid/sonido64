@@ -54,6 +54,7 @@ What is in each, how it works, its memory, what was decided and what may come.
 ## For all of them
 
 - [LANGUAGES.md](LANGUAGES.md): the overview: versions, memory, our own extras, against the standards, [benchmarks](LANGUAGES.md#benchmarks), what to discuss, [programs in several files](LANGUAGES.md#programs-in-several-files)
+- [PARTS.md](PARTS.md): languages in pieces (COBOL's are built), and compiled parts, a design
 - [EDITORS.md](EDITORS.md): one editor for BASIC, the languages and txed64: the plan
 - [BASICWORDS.md](BASICWORDS.md): BASIC's screen, key and sound words in each language
 - [NAMES.md](NAMES.md): tables of names (`C64.SYM`): the C64's addresses by name

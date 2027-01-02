@@ -67,7 +67,7 @@ The memory, all in the TPA:
 | the items | down from $B900 |
 | the tables | $B900-$BF8B (under BASIC's ROM), $C000-$CBFF |
 
-MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 122 blocks, because the interpreter comes along.
+MAKE saves $0801 up to the end of the source, with a program's own head. The program starts at `rt_main`, which does RUN's three steps and then ends as RUN64 FORTRAN's programs do: a program that only printed text leaves its output on the screen, and one that took the screen ends with `sys_quit`. A made program is about 113 blocks, and the pieces it uses, because the interpreter comes along.
 
 ## POLYSORT, a polyphase merge sort to watch
 
@@ -91,6 +91,7 @@ The screen: the tapes as bars of runs (dummies checked, IN/OUT), the step in wor
 | --- | --- |
 | the disk | `build/lang1.d81` (`make languages` in the repo): 19 examples as `.CBL` (POLYSORT's and EDITDAT's PEOPLE.DAT and PEOPLE.DBF beside them), and SHOP made with MAKE |
 | `cob.asm` | the interpreter: the COBOL lexer, the DATA DIVISION, the tokenizer, decimal arithmetic, the statements |
+| `cobol.lib` | the C64's optional pieces (0.27: `;@PIECE` in the sources, `../pieces.py`, `../pcs.inc`; [PARTS.md](../../docs/languages/PARTS.md)) |
 | `cbuild.py` | the build: `../rt.asm`, the editor from `../editor.asm` with RUN, MAKE and HELP of its own, `cob.asm`, the keyword table |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 tests (`ctest.py`: run a .cbl in the simulator) |
 | `examples/*.cbl`, `run_examples.py` | the examples and the disk |

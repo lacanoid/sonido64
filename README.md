@@ -136,6 +136,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Languages**
 
+- COBOL: 5.4 KB more for your programs, 6 KB on the C128
+- BREAKOUT works again in FORTRAN
 - Going to a name, in six languages
 - Line numbers: `AUTO`, `ZEROS`, `NUMBERS`
 - The C128's languages have more room
@@ -173,6 +175,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Disks, building and documentation**
 
+- `make u64-install` works again
 - The languages' editor has a file of its own
 
 ### 0.86 (2026-12-31)

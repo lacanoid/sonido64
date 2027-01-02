@@ -132,6 +132,8 @@ Keys, clicks, the focus and all values work (tried in VICE and by 25 clicks in t
 
 ![The sound programs and the code that plays](img/diagrams/sound_engines.svg)
 
+**Worked out in [SOUNDENGINE.md](SOUNDENGINE.md)** (2027-01-01), which replaces the order below.
+
 Better than it looked: four of the six already share one engine. What is left:
 
 1. **The clock** (200 a second), the same 44 lines in ORGEL and DRUM: now `common/tick.inc`. ORGEL, HARMONIX and DRUM come out byte for byte the same.

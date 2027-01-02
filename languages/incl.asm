@@ -51,7 +51,15 @@ inc2b:  BMI inc3
         LDX INEND+1
 inc3:   STA INPST
         STX INPST+1
+.ifdef FREAL
+        CMP #<PBUF              ; (the source is where the part is read through: no room)
+        TXA
+        SBC #>PBUF
+        LDA #P_FULL
+        BCS inc4
+.endif
         JSR pread
+inc4:
 .ifdef FREAL
         CMP #P_FULL
         BNE inc5

@@ -10,6 +10,7 @@ BW     = 19
 BSN    = 8
 BO     = BW+1                   ; BB = BA+BO, BR = BA+BO2
 BO2    = BO+BO
+;@PIECE BIG
 ; RA -> BA, its scale BAS
 bgla:   LDX #BW
         LDA #0
@@ -676,3 +677,4 @@ bdg2:   AND #$0F
         INY
         BNE bdg1
 bdg8:   RTS
+;@ENDPIECE

@@ -31,6 +31,7 @@ Every page here, the most important first within each group and the groups in or
 - [CURRICULUM.md](CURRICULUM.md): the long plan for the lessons, 40 on five disks.
 - [CARDS.md](CARDS.md): CARDS, stacks of cards: the lessons' shell, how a stack is written, its actions.
 - [SYNTHESIS.md](SYNTHESIS.md): the SID as a synthesizer: an instrument's 16 bytes as a synth patch, with recipes.
+- [SOUNDENGINE.md](SOUNDENGINE.md): one sound engine for the sound programs, a proposal.
 - [SOUND.md](SOUND.md): the sound layer the apps share: notes, the SIDs, the engine, layers and chains.
 - [MULANG.md](languages/MULANG.md): MULANG, a language for music after Tunecraft; step 1 built.
 - [MML.md](MML.md): music as text, a design: BASIC 7's and GW-BASIC's PLAY, and run64's.

@@ -195,6 +195,10 @@ class C64:
             f['write'], f['nm'], f['typ'] = True, nm, typ or 'S'
             d.set(0, b'OK')
             return
+        if nm == b'COBOL.LIB' and nm not in d.files and not getattr(d, 'nolib', False):      # (its disk: always in the drive)
+            f['data'] = bytearray(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cobol', 'cobol.lib'), 'rb').read())
+            d.set(0, b'OK')
+            return
         if nm not in d.files:
             d.set(62, b'FILE NOT FOUND'); f['bad'] = True; return
         t, data = d.files[nm]

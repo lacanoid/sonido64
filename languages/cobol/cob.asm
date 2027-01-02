@@ -262,10 +262,13 @@ srcout: JSR fzinit
         JSR b1copy
         INC SRCOUT
 so9:    RTS
-srcback: LDA #0                 ; (COPY: no parts behind it, in none)
+srcback: LDA #0                 ; (COPY: no parts behind it, in none; no pieces)
         STA PARTN
         STA CPMODE
         STA INPART
+        STA PCTOT
+        STA PCTOT+1
+        JSR pcreset
         LDA SRCOUT
         BEQ sb9
         JSR fzinit
@@ -366,6 +369,7 @@ rxnm:   .byte "COBOL.SRC"
 RXNLEN = 9
 srcout: LDA SRCOUT
         BNE so9                 ; (out already: the room has tokens)
+        STA PCIN
         JSR rxok
         BNE so9
         JSR rxname
@@ -374,39 +378,54 @@ srcout: LDA SRCOUT
         JSR XSTUB
         BCS so9                 ; (no room there: read where it is)
         INC SRCOUT              ; (from here on srcback brings it back)
+        LDA #<SRC
+        LDX #>SRC
+        JSR rxfind
+        SEC                     ; its first page, less the source's
+        SBC #>SRC
+        STA REUDP
+        STY REUBK
+        LDA #0
+        STA PCIN
+        JMP pcfind              ; (the pieces' library: there too?)
+so9:    RTS
+; the block of 9 letters that began at A/X: C clear, its first page A, its bank Y
+rxfind: STA rxf1+1
+        STX rxf2+1
         LDA #0                  ; the EBR, the REU's last page, to SRC
         LDY #$FF
         LDX CAP_REU
         JSR rfar
-        LDX #80                 ; its 7 blocks of 24 bytes: ours starts
-ruo1:   LDA SRC+16,X            ;  at SRC (its name's length, its start)
+        LDX #80                 ; its 7 blocks of 24 bytes
+ruo1:   LDA SRC+16,X            ; (its name's length, its start)
         CMP #RXNLEN
         BNE ruo3
         LDA SRC+17,X
-        CMP #<SRC
+rxf1:   CMP #0
         BNE ruo3
         LDA SRC+18,X
-        CMP #>SRC
+rxf2:   CMP #0
         BNE ruo3
-        LDA SRC+21,X            ; its first page, less the source's
-        SEC
-        SBC #>SRC
-        STA REUDP
-        LDA SRC+22,X            ; its bank
-        STA REUBK
-so9:    RTS
+        LDY SRC+22,X
+        LDA SRC+21,X
+        CLC
+        RTS
 ruo3:   TXA
         CLC
         ADC #24
         TAX
         CPX #248                ; (80 + 7 * 24)
         BCC ruo1
+        RTS
 ; srcback: the source back from the REU (rx_get); not there (the EBR
 ; spoilt meanwhile): no source, rather than a broken one
-srcback: LDA #0                 ; (COPY: no parts behind it, in none)
+srcback: LDA #0                 ; (COPY: no parts behind it, in none; no pieces)
         STA PARTN
         STA CPMODE
         STA INPART
+        STA PCTOT
+        STA PCTOT+1
+        JSR pcreset
         LDA SRCOUT
         BEQ sb9
         JSR rxname
@@ -1999,7 +2018,10 @@ s2tos1: LDA SP2
 ; ===================================================================
 ; RUN, step 1: the DATA DIVISION
 ; ===================================================================
-prep:   JSR lxinit
+prep:   TSX
+        STX PCSP
+prep1:  JSR pcinit              ; (again from here when the pieces' library was read)
+        JSR lxinit
         LDA #<rlcol             ; (rel.inc)
         STA RLHV
         LDA #>rlcol
@@ -2042,10 +2064,6 @@ rup2:
         STA POOLP
         LDA #>POOL
         STA POOLP+1
-        LDA #<DATAEND
-        STA DTOP
-        LDA #>DATAEND
-        STA DTOP+1
 qd1:    JSR next
         LDA TOK
         BNE qd2
@@ -2710,6 +2728,25 @@ tks2:
 tkword: JSR kwcode
         BEQ tkw1
         JSR eb
+        CMP #KW_AT              ; AT (but AT END), LINE, REVERSE-VIDEO ...: the forms'
+        BEQ tkat                ;  piece, now, not when it runs
+        CMP #KW_SCREEN
+        BCC tkwn
+        CMP #KW_FOREGROUND_COLOR+1
+        BCS tkwn
+        LDX #PC_FORMS
+        JSR pcneed
+tkwn:   JMP tknot
+tkat:   JSR next
+        LDA TOK
+        CMP #T_ID
+        BNE tkat1
+        JSR kwcode
+        CMP #KW_END
+        BEQ tkat2
+tkat1:  LDX #PC_FORMS
+        JSR pcneed
+tkat2:  JSR unget
         JMP tknot
 tkw1:   JSR finditem
         BCC tkw1f
@@ -2792,6 +2829,7 @@ snc1:   LDA SNAME,X
         LDA SNLEN
         STA NLEN
         RTS
+;@PIECE FORMS
 ; (0.20) the SCREEN SECTION's own words (tk3), C set when taken here: a
 ; level number (01 starts a screen: an item of kind 3 whose address is
 ; its tokens; another level's name is passed over), PIC (read, left out:
@@ -2871,6 +2909,7 @@ scend:  LDA SCRM
         LDA #TK_EOF
         JMP eb
 
+;@ENDPIECE
 ; paragraphs (8 bytes: name, start, end, defined)
 paraptr: STA Z1
         LDA #0
@@ -3023,6 +3062,7 @@ pe7:    LDY #4
 ; ===================================================================
 cobrun: TSX
         STX SAVESP
+        INC PCRT
         LDA TIME+2              ; RANDOM's seed from the clock
         STA SEED
         LDA TIME+1
@@ -3069,7 +3109,7 @@ re3:    JSR rt_prs
         LDA CURLINE
         LDX CURLINE+1
         JSR rt_pru
-        JSR cpwho               ; (COPY: OF NAME)
+        JSR cpwho0              ; (COPY: OF NAME)
         LDA #13
         JSR CHROUT
         JMP rt_stop
@@ -3971,13 +4011,17 @@ hdi1:   JSR xpeek
         BCC hdi5
         JSR opstr
         JMP hdi1
-hdi5:   JSR atclr
-        JSR atcl
+hdi5:   JSR wclr
+        JSR wcl
         LDA XP
         STA DXE
         LDA XP+1
         STA DXE+1
+        LDA SAT                 ; (a plain DISPLAY: no forms, no piece for them)
+        ORA SATTR
+        BEQ hdi5a
         JSR atgo
+hdi5a:
         LDA DSX
         STA XP
         LDA DSX+1
@@ -3988,7 +4032,15 @@ hdi6:   JSR xpeek
         JSR opstr
         JSR prs1
         JMP hdi6
-hdi8:   JSR atend
+hdi8:   LDA #0
+        STA RVS
+        STA QTSW
+        STA INSRT
+        LDA SAT
+        ORA SATTR
+        BEQ hdi8a
+        JSR atend
+hdi8a:
         LDA DXE
         STA XP
         LDA DXE+1
@@ -3999,6 +4051,38 @@ hdi8:   JSR atend
         LDA #13
         JSR CHROUT
 hdi9:   RTS
+; the clauses after it: WITH NO ADVANCING, UPON CONSOLE; the others are the
+; forms' (atcl)
+wclr:   LDA #0
+        STA SAT
+        STA SATTR
+        STA NOADV
+        RTS
+wcl:    JSR xpeek
+        CMP #KW_WITH
+        BEQ wcl1
+        CMP #KW_UPON
+        BEQ wcl1
+        CMP #KW_CONSOLE
+        BEQ wcl1
+        CMP #KW_NO
+        BNE wcl2
+        JSR xskip1
+        LDA #KW_ADVANCING
+        JSR xexpect
+        INC NOADV
+        JMP wcl
+wcl1:   JSR xskip1
+        JMP wcl
+wcl2:   CMP #KW_AT
+        BEQ wcl3
+        CMP #KW_SCREEN
+        BCC wcl4
+        CMP #KW_FOREGROUND_COLOR+1
+        BCS wcl4
+wcl3:   JSR atclr
+        JMP atcl
+wcl4:   RTS
 prs1:   LDA SL1
         BNE prs2
         LDA PAD1
@@ -4035,8 +4119,8 @@ hac00:  LDA XP
         BEQ hactm
         JSR xskip1              ; FROM CONSOLE
         JMP hac2
-hac1:   JSR atclr               ; (0.20) AT, WITH ...: typed in place
-        JSR atcl
+hac1:   JSR wclr                ; (0.20) AT, WITH ...: typed in place
+        JSR wcl
         LDA SAT
         ORA SATTR
         BEQ hac2
@@ -4143,16 +4227,20 @@ isscr:  JSR xpeek
         RTS
 m_iss9:   CLC
         RTS
-; the clauses' state: the cursor's place, nothing asked for
+;@PIECE FORMS
+; the clauses' state: the cursor's place
 atclr:  SEC
         JSR PLOT
         STX SLINE
         STY SCOL
+        LDA #0
+        BEQ atcl1
+; and nothing asked for
 atcl0:  LDA #0
         STA SAT
         STA SATTR
         STA NOADV
-        STA SFROM+1
+atcl1:  STA SFROM+1
         STA STO+1
         RTS
 ; the clauses at XP, up to the first that is not one
@@ -4667,6 +4755,7 @@ m_as3:    INC SN
 m_as4:    JSR swid
         JMP m_as2
 
+;@ENDPIECE
 h_move: JSR xskip1
         LDA #0
         STA MVK
@@ -5625,6 +5714,8 @@ fs5:    LDA NAME,X
         BNE fs5
         LDY NFILE
         STA FDBF,Y
+        LDX #PC_DBF
+        JSR pcneed
 fs6:    JMP fs2
 fs9:    INC NFILE
         RTS
@@ -6190,6 +6281,8 @@ fw9:    RTS
         .include "rel.inc"
         .include "grp.inc"
         .include "cpy.inc"
+        .include "pcs.inc"
+;@PIECETABLE
 
 ; ---------------- the 0.15 CALLs that read their own USING ----------------
 ; CALL "DOS" USING "S0:OLD"

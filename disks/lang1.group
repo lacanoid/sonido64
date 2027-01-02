@@ -6,7 +6,8 @@
 folder fortran
 glob languages/disk/fortran/*.for %.for,u
 if DISK=lang1
-glob languages/disk/fortran/*.prg %.r64
+# (not FFT, the biggest: no room since COBOL.LIB; MAKE builds it)
+each languages/disk/fortran/%.prg %.r64 bounce breakout catch circle countdown curve dice fair funcs guess hello hiscore life mandel music paint primes quiz roots savings stars tables temps
 end
 folder cobol
 glob languages/disk/cobol/*.cbl %.cbl,u

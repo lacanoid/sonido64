@@ -34,7 +34,7 @@ The sister programs, RUN64 COBOL (an interpreter) and RUN64 APL (an interpreter 
 | `sim.py` | a 6502 simulator (py65) with a fake KERNAL and drive 8, for the tests |
 | `fastsim.py` | the same with the processor in C (made and compiled into `build/` by itself): some 200 times as fast; FORTH's tests and `mkdemo.py` use it |
 | `tests.py`, `tests_run64.py` | the language tests and the run64 conventions tests |
-| `examples/*.f` | the 23 example programs (on the disk as NAME.FOR and NAME; BREAKOUT, FFT, LIFE and MANDEL made and checked in VICE, not run by run_examples.py) |
+| `examples/*.f` | the example programs (on the disk as NAME.FOR and NAME; BREAKOUT is in four files, `examples/parts/`; FFT, LIFE and MANDEL made and checked in VICE, not run by run_examples.py) |
 | `d64.py`, `make_disks.py`, `run_examples.py`, `asc2pet.py` | the disk image; the manual to PETSCII (run64's rules) |
 
 Build and test: `pip install py65`, then `python3 build.py && python3 tests.py && python3 tests_run64.py`.

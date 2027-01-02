@@ -1,4 +1,4 @@
-import sys
+import os, sys
 from ctest import run
 T = []
 def t(name, data, proc, expect, inp=()):
@@ -354,6 +354,8 @@ for name, data, proc, expect, inp in T:
 for name, data, proc, keys, expect in FORMS:
     src = HEAD + data.strip('\n') + "\nPROCEDURE DIVISION.\n" + proc.strip('\n')
     out, c = run(src, keys=keys, plot_marks=True)
+    if os.environ.get('C128'):          # (the C128's simulator does not note reverse)
+        expect = expect.replace('{R}', '').replace('{r}', '')
     ok = out.strip('\n') == expect
     fails += not ok
     print('%-26s %s (%d instr)' % (name, 'ok' if ok else 'FAIL', c.steps))

@@ -173,7 +173,7 @@ if ROM:
     n = 0
     data = open('fortran.r64', 'rb').read()
     zz = ['10 COMPLEX Z', '20 Z = (1,2)', '30 PRINT *, Z*Z', '40 END', 'RUN', 'BYE']
-    for a, prg in ((0x300, zz), (0x700, zz), (0xB00, ['10 PARAMETER (N = 3)', '20 END', 'RUN', 'BYE'])):
+    for a, prg in ((0x100, zz), (0x300, zz), (0x700, ['10 PARAMETER (N = 3)', '20 END', 'RUN', 'BYE'])):
         # (COMPLEX's two parts under the I/O, and COMMON's; at each KERNAL call)
         c = C64(prg, rom=ROM)
         c.load_prg(data)

@@ -381,7 +381,7 @@ Load an example, LIST it, RUN it, then change it and RUN it again. That's how pr
 - `LOAD "MUSIC"`: plays Twinkle, Twinkle, Little Star. Change the notes to play your own tune: 262 is C, 294 D, 330 E, 349 F, 392 G, 440 A, 494 B, 523 the next C.
 - `LOAD "CATCH"`: a game. Catch 10 falling stars with the joystick, or A and D. Make the stars fall faster: change WAIT(2) to WAIT(1). Give the stars another colour (the 7 in the first PLOT).
 - `LOAD "PRIMES"`: change 200 to 1000 and see how fast the C64 is.
-- `LOAD "BREAKOUT"`: knock out the bricks with the mouse, the joystick or Z and X. Make the bat wider (PW = 6 * XS), or the ball faster (S = MIN(LEVEL + 4, 9)). Draw your own level in PATTRN.
+- `LOAD "BREAKOUT"`: knock out the bricks with the mouse, the joystick or Z and X. Make the bat wider (PW = 6 * XS), or the ball faster (S = MIN(LEVEL + 4, 9)). It is in four files: draw your own level in PATTRN, in SCORE.FOR.
 - `LOAD "FFT"`: how a computer finds the notes in a sound, step by step. Change the loudness of the three tones (A(1) = 100), or leave the noise out (RND(9) - 5).
 - `LOAD "LIFE"`: the Game of Life, with music. G, R and N start a glider, the R-pentomino or a random board; T tweaks it (6 cells flipped), and the run goes on. Change the scale in P (DATA P /...), or the colour (the 13 in PLOTS).
 - `LOAD "CURVE"`: a wave that dies away. Change the 10 in EXP to 30, or try COS.

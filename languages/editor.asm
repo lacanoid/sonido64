@@ -53,6 +53,9 @@ co1:    STA DEV
 .ifdef INCL
         STA NPAR                ; (so is this)
 .endif
+;@IF COBOL
+        JSR pcwhere             ; where COBOL.LIB is
+;@FI
         JSR shstart             ; KEEP: back from a program we ran?
         CMP #1
         BNE co2
@@ -3330,13 +3333,9 @@ cm4a:
         LDA #>PRGSTART
         STA MS+1
 ;@IF COBOL*
-        JSR srctail
-        INC Z2
-        BNE cm6
-        INC Z2+1
-cm6:    LDA #MS
-        LDX Z2
-        LDY Z2+1
+        LDA #MS                 ; (the source, its parts and pieces: cpmake)
+        LDX PCTO
+        LDY PCTO+1
 ;@ELSE
         LDA #MS
         LDX CP

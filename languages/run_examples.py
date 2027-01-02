@@ -11,9 +11,9 @@ for f in sorted(glob.glob('examples/*.f'))[part::of]:
            'ROOTS': ['1 -3.5 1.5'],
            'SAVINGS': ['1000', '5'],
            'QUIZ': ['%d' % (i * 7) for i in range(10)]}.get(name, [])
-    # (BREAKOUT, FFT and LIFE wait for the player, MANDEL is slow: made, not run;
+    # (FFT and LIFE wait for the player, MANDEL is slow: made, not run;
     # tested in VICE)
-    run = [] if name in ('BREAKOUT', 'FFT', 'LIFE', 'MANDEL') else ['RUN'] + inp
+    run = [] if name in ('FFT', 'LIFE', 'MANDEL') else ['RUN'] + inp
     text, c = session(lines + ['SAVE "%s"' % name, 'MAKE "%s"' % name] + run + ['BYE'],
                       keys=keys, disk=disk, rom=roms())
     assert not any(e in text for e in ('OUT OF MEMORY', 'TOO LONG')), name + ': does not fit'

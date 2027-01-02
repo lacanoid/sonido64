@@ -19,6 +19,8 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Languages
 
+- **COBOL: 5.4 KB more for your programs, 6 KB on the C128** (the user: "optional pieces are important, especially if we want to add more"). Forms, `.DBF` files, relative files, groups, `COPY` and big numbers are loaded only when a program uses them: 19,058 bytes free instead of 13,629 (C128: 14,721, not 8,763). On the C64 they are in `COBOL.LIB`, which must be on a disk in the drive at `RUN`; with an REU it is read once. Programs made by `MAKE` have what they use in them ([PARTS.md](languages/PARTS.md)).
+- **BREAKOUT works again in FORTRAN**: it no longer fitted; it is in four files now (`INCLUDE`). An `INCLUDE` with no room left says `OUT OF MEMORY`, not `FILE NOT FOUND`. A new test loads every example of six languages on both machines.
 - **Going to a name, in six languages** (the user): with the cursor on a name, CTRL + G shows the line that defines it: a routine, a paragraph, a label; again: back. In FORTRAN, COBOL and MASM64 also in the program's other files, which it loads (a changed text is saved first), and `RUN` and `MAKE` use the main file whatever part is in the editor. `NAMES` lists the names and `LIST NAME` shows the place, as in CBASIC ([docs/languages/manuals/EDITOR.md](languages/manuals/EDITOR.md#going-to-a-name)). FORTRAN, COBOL, CBASIC, MASM64, SNOBOL, PROLOG.
 - **Line numbers: `AUTO`, `ZEROS`, `NUMBERS`** (the user: "a byte of flags for editor modes"), in the same six: the next number offered after each line; `00100` instead of `100`, COBOL's from the start; files with the numbers in them. A number typed may have up to seven digits with zeros in front.
 - **The C128's languages have more room**: HELP's text and the seldom-used parts of the editor wait in the second bank. FORTRAN 256 bytes more, CBASIC 768, SNOBOL 513; COBOL has 103 less. On the C64 the new commands take 8 to 190 bytes of a program's room in CBASIC, PROLOG and SNOBOL, about 500 in FORTRAN, COBOL and MASM64.
@@ -65,6 +67,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Disks, building and documentation
 
+- **`make u64-install` works again**: it stopped at the C128 disk's new folder CBASIC128. FFT is no longer on the first languages' disk ready made (its source is; `MAKE` builds it): no room.
 - **The languages' editor has a file of its own**, `languages/editor.asm`: it was in the middle of FORTRAN's compiler, and the others' builds patched its text. Now what each wants different is marked in it. Nothing changes for users: all 15 programs came out the same to the byte. Step 1 of [EDITORS.md](languages/EDITORS.md#the-plan-for-087-one-source-built-in).
 
 ## 0.86 (2026-12-31)

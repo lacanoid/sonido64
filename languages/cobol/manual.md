@@ -13,7 +13,7 @@ The disk starts Bench, run64's desktop: `LOAD"*",8,1` and `RUN`. Choose COBOL an
 - Load it and run it: `COBOL SHOP /R`
 - From BASIC: `LOAD"COBOL.R64",8` and `RUN`
 
-Under its name it shows the room for your program and its data, as BASIC does: `13629 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `13629 BYTES FREE, 13382 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
+Under its name it shows the room for your program and its data, as BASIC does: `19058 BYTES FREE`; NEW shows it again. With an REU (and xdos64, which Bench loads) it says `19058 BYTES FREE, 18811 TO RUN`: while a program runs, its text waits in the REU, so its data gets the room the text took. The screen says READY. Type this, with RETURN after each line:
 
 ```
 10 IDENTIFICATION DIVISION.
@@ -341,6 +341,10 @@ Or start a program of your own:
 60     STOP RUN.
 RUN
 ```
+
+## Keep COBOL's disk in the drive
+
+Forms, .DBF files, relative files, groups, COPY and numbers of more than 9 digits are in the file COBOL.LIB. RUN reads what a program asks for, so COBOL's disk must be in a drive then. With an REU it is read once. Programs made with MAKE do not need it.
 
 ## On the disk
 

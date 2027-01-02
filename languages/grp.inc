@@ -8,13 +8,62 @@
 ; flags (+3) then have $80, +12 its width, +10 the step to the next element.
 ; +11: 1 it redefines, 2 its storage is text; +13 +14 where, +15 how long.
 ; ===================================================================
-; the groups at level GLV or deeper end here
+; (what every program goes through: no group, nothing to do)
 grclall: LDA #0
 grclose: STA GLV
+        LDX LVN
+        BEQ grc8
+        JMP grc0
+grc8:   RTS
+mkred:  LDA ERD
+        BEQ mkr9
+        JMP mkr1
+mkr9:   JMP minam
+; the OCCURS of the groups open -> A
+grocc:  LDX LVN
+gro1:   DEX
+        BMI gro3
+        LDA LVO,X
+        BEQ gro1
+        RTS
+gro3:   LDA #0
+        RTS
+; the item RI: C set when it is a REDEFINES, RI past it
+ritem:  LDA RI
+        JSR itemptr
+        LDY #11
+        LDA (IP),Y
+        LSR
+        BCC rit9
+        LDY #0
+        LDA (IP),Y
+        CMP #4
+        BNE rit1
+        LDY #2
+        LDA (IP),Y
+        STA RI
+        SEC
+        RTS
+rit1:   INC RI
+        SEC
+rit9:   RTS
+; the text SP1/SL1 as the item IP's value: with no point, its PICTURE's V
+; says where it is
+parsest: JSR parsestr
+        LDA PAFT
+        BNE pst9
+        LDY #2
+        LDA RA+4                ; (a big one stays one)
+        AND #$80
+        ORA (IP),Y
+        STA RA+4
+pst9:   RTS
+;@PIECE GRP
+; the groups at level GLV or deeper end here
 grc1:   LDX LVN
-        BNE zb69217
+        BNE grc0
         JMP grc9
-zb69217:
+grc0:
         LDA LVL-1,X
         CMP GLV
         BCS zb92692
@@ -86,34 +135,6 @@ occ1:   LDX LVN                 ; (the one that ends here too)
         BNE occ9
 occ1a:  LDA #1
 occ9:   RTS
-; the OCCURS of the groups open -> A
-grocc:  LDX LVN
-gro1:   DEX
-        BMI gro3
-        LDA LVO,X
-        BEQ gro1
-        RTS
-gro3:   LDA #0
-        RTS
-; the item RI: C set when it is a REDEFINES, RI past it
-ritem:  LDA RI
-        JSR itemptr
-        LDY #11
-        LDA (IP),Y
-        LSR
-        BCC rit9
-        LDY #0
-        LDA (IP),Y
-        CMP #4
-        BNE rit1
-        LDY #2
-        LDA (IP),Y
-        STA RI
-        SEC
-        RTS
-rit1:   INC RI
-        SEC
-rit9:   RTS
 
 ; REDEFINES name: ERD = 1, RBAS where its text is, RDND where it ends
 rdprep: JSR next
@@ -400,8 +421,7 @@ mkg2:   LDA ELVL
         INC LVN
         JMP minam
 ; an item that redefines, or inside one that does: no storage of its own
-mkred:  LDA ERD
-        BEQ mkr9
+mkr1:   LDA ERD
         LDY #11
         STA (IP),Y
         LDA NITEMS
@@ -410,7 +430,6 @@ mkred:  LDA ERD
         LDA NITEMS
         STA RIE
         JMP rdlay
-mkr9:   JMP minam
 
 ; a group's text -> SP1/SL1, in RELBUF and GRBUF by turns (two can be
 ; compared)
@@ -439,22 +458,6 @@ grg2:   LDA rlcs+1
         STA SL1
         LDA #32
         STA PAD1
-        RTS
-; CHROUT collected in RELBUF from now on, recio to write
-rihk:   JSR rbrel
-        STA rlcs+2
-        LDA RBL
-        STA rlcs+1
-        LDA #0
-        STA RLEN
-        STA RWM
-        JMP rlhk
-rbrel:  LDA #32
-        STA RPAD
-        LDA #<RELBUF
-        STA RBL
-        LDA #>RELBUF
-        STA RBH
         RTS
 ; SP1/SL1 (then PAD1) over the group's items
 grscat: LDA SP1
@@ -508,17 +511,6 @@ ldnt:   LDA SP1
         PLA
         STA SP1
         RTS
-; the text SP1/SL1 as the item IP's value: with no point, its PICTURE's V
-; says where it is
-parsest: JSR parsestr
-        LDA PAFT
-        BNE pst9
-        LDY #2
-        LDA RA+4                ; (a big one stays one)
-        AND #$80
-        ORA (IP),Y
-        STA RA+4
-pst9:   RTS
 ; RA (at the item's scale) -> the text at DPTR
 stnt:   JSR fmtitem
         LDY #12
@@ -541,3 +533,4 @@ snt2:   LDA NUMBUF,X
         CPX NUMLEN
         BNE snt2
         RTS
+;@ENDPIECE

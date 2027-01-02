@@ -26,7 +26,8 @@ rlsel:  LDY NFILE
         JMP synerr
 rls1:   TXA
         STA FREL,Y
-        RTS
+        LDX #PC_REL
+        JMP pcneed
 rls2:   TXA
         STA FACC,Y
 rls9:   RTS
@@ -130,6 +131,42 @@ rlitem: JSR itemptr             ; item A: IP, DPTR
         STA DPTR+1
         RTS
 
+; CHROUT's vector and RLHV change places
+rlhk:   LDX #1
+rlh1:   LDA IBSOUT,X
+        LDY RLHV,X
+        STA RLHV,X
+        TYA
+        STA IBSOUT,X
+        DEX
+        BPL rlh1
+        RTS
+rlcol:  STX RLX
+        LDX RLEN
+        CPX #255
+        BEQ rlc1
+rlcs:   STA RELBUF,X
+        INC RLEN
+rlc1:   LDX RLX
+        CLC
+        RTS
+; CHROUT collected in RELBUF from now on, recio to write
+rihk:   JSR rbrel
+        STA rlcs+2
+        LDA RBL
+        STA rlcs+1
+        LDA #0
+        STA RLEN
+        STA RWM
+        JMP rlhk
+rbrel:  LDA #32
+        STA RPAD
+        LDA #<RELBUF
+        STA RBL
+        LDA #>RELBUF
+        STA RBH
+        RTS
+;@PIECE REL
 ; OPEN: INPUT and I-O a file that is there, OUTPUT a new one (the old
 ; one scratched)
 rlopen: LDA FIT1,X
@@ -365,24 +402,7 @@ rlkset: LDX FX
 ; the file FX's record as text -> RELBUF, RLEN: CHROUT collected
 rlgath: JSR rihk
         JSR recio
-rlhk:   LDX #1
-rlh1:   LDA IBSOUT,X
-        LDY RLHV,X
-        STA RLHV,X
-        TYA
-        STA IBSOUT,X
-        DEX
-        BPL rlh1
-        RTS
-rlcol:  STX RLX
-        LDX RLEN
-        CPX #255
-        BEQ rlc1
-rlcs:   STA RELBUF,X
-        INC RLEN
-rlc1:   LDX RLX
-        CLC
-        RTS
+        JMP rlhk
 ; RELBUF -> the record: A = the drive's number
 rlput:  JSR rlpos
         JSR fchan
@@ -598,3 +618,4 @@ rlrd5:  JMP stdos
 rlrd6:  JSR stok
         LDA #0
         RTS
+;@ENDPIECE

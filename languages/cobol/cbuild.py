@@ -9,6 +9,11 @@ import editor as edit
 from gates import gates
 import build as fbuild
 import parts
+import pieces
+
+# optional pieces (../pieces.py), as COBOL.LIB has them: those that are often wanted first
+PIECES = ['BIG', 'GRP', 'COPY', 'REL', 'DBF', 'FORMS']
+PCLIB_MAX = 0x1F00                  # the C128: room for the library in bank 1, below the editor's parts
 
 VERSION = '0.27'                    # (0.20: forms, AT and the SCREEN SECTION; 0.21: a .DBF's buffer as long as needed; 0.22: the source in the REU while it runs)
 VERSION128 = '0.29'                 # the C128 build's (0.16: 80 columns; 0.17: the file's name; 0.18: the drives at 1 MHz; 0.19: LOADING...; 0.20: the file API; 0.21: forms, .DBF; 0.22: the source in bank 1 while it runs; 0.23: as 0.21; 0.24: as 0.22)
@@ -142,14 +147,45 @@ RELBUF: .res 256
 GRBUF:  .res 256                ; a group's text, the second (grp.inc)
 '''
 
+# optional pieces (pcs.inc): the library's next bytes ...; on the C64 under BASIC's ROM
+PCVARS = '''
+PCBUF:  .res 32                
+PCBI:   .res 1
+PCPOS:  .res 2
+PCA:    .res 1
+PCX:    .res 1
+PCY:    .res 1
+PCP:    .res 1
+PCR:    .res 2
+PCI:    .res 1
+PCW:    .res 1
+PCD:    .res 2
+PCLEN:  .res 2
+PCTO:   .res 2
+PCRUN:  .res 2
+PCSP:   .res 1
+PCRT:   .res 1                  ; not 0: the program runs
+PCMSK:  .res 1                  ; the pieces that are there, a bit each
+PCUSE:  .res 1
+PCROOM: .res 2
+PCTOK:  .res 2
+PCDP:   .res 1
+PCBK:   .res 1
+'''
+LIBVARS = '''LIBDEV: .res 1
+LIBLEN: .res 1
+LIBNAM: .res 37
+'''
+
 def bss():
     t, hi = bss64(), HIGH
     for name in ('VSTK', 'PSTK', 'ITEMS', 'PARAS') + (('NUMBUF', 'DIGBUF') if fbuild.C128 else ()):
         m = re.search(r'\n(%s: +\.res \d+[^\n]*)' % name, t)
         t = t[:m.start()] + t[m.end():]
         hi += m.group(1) + '\n'
-    hi += 'HIGHEND:\n'
+    hi += (PCVARS if fbuild.C128 else '') + 'HIGHEND:\n'
     if not fbuild.C128:
+        t = t.replace('BSSEND:\n', PCVARS.strip('\n') + '\n' + LIBVARS + 'BSSEND:\n')
         return t.replace('.org $B100', '.org DATAEND') + hi
     for name in ('POOL',):                      # (0.22) at $1300: the room under $C000 for the source
         t, n = re.subn(r'\n%s: +\.res \d+[^\n]*' % name, '', t)
@@ -418,6 +454,7 @@ def source():
     head = 'PRGSTART = $%04X\n' % fbuild.BASE
     head += '        .byte ' + ','.join('$%02X' % b for b in fh) + '\n'
     head += 'entry:  JMP boot\n'
+    head += 'PCLIB1 = $%04X\n' % (parts.BANK1 - PCLIB_MAX)
     rt = expand(open(os.path.join(D, '..', 'rt.asm')).read())
     rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 142')
     rt = basback(rt)
@@ -439,26 +476,39 @@ boot:   JSR sys_init
         tail += 'codeend:\nSRC:\nSRCTOP = $%04X\nDATAEND = $%04X\nFREETOP = DATAEND\n' % (dataend() - 0x800, dataend())
         tail += 'LDBUF = SRCTOP\nEDPAT = LDBUF\nLDBUFN = DATAEND-SRCTOP\n'      # (0.80) LOAD's and SAVE's buffer: the items' room
     chunks = [head + kw + rt + boot, editor(), cob, kwtab]
+    chunks[2], own, stubs = pieces.split(chunks[2], PIECES)
     if fbuild.C128:                     # (0.26)
         assert 'CR_RAM0 = $0E ' in chunks[0]
         chunks[0] = chunks[0].replace('CR_RAM0 = $0E ', 'CR_RAM0 = $3E ')
-        chunks = gates(chunks, edit.PARTS)
-    return ''.join(chunks) + tail + 'OBJ = autorun\n' + bss(), entry
+        more = {**edit.PARTS, **own}
+        chunks = gates(chunks, more)
+        edit.PARTS.update({k: more[k] for k in edit.PARTS})
+        own = {k: more[k] for k in own}
+    return ''.join(chunks) + tail + 'OBJ = autorun\n' + bss(), entry, own, stubs
 
 def build(outdir=D, c128=False):
     """the C64's COBOL.R64, or with c128 the C128 mode's cobol128.prg (at
     $1C01, the guard line; rt.asm's C128 parts: one MMU configuration)"""
     fbuild.setup(c128)
     base = fbuild.BASE
-    src, entry = source()
+    src, entry, own, stubs = source()
     src, text = parts.take(src, 'C', 2, pages=4, c128=c128)
     open(os.path.join(D, 'build128.asm' if c128 else 'build.asm'), 'w').write(src)
     # FORTRAN: rt.asm's 0.15 extras (ff_st, ff_scr ... ff_sys), COBOL's CALLs too
-    asm = Assembler(base, defines={'C128', 'FORTRAN', 'BIGNUM'}, names=c128names()) if c128 else Assembler(base, defines={'FORTRAN', 'BIGNUM'})
+    defines = {'FORTRAN', 'BIGNUM'} | ({'C128'} if c128 else set())
+    asm = Assembler(base, defines=defines, names=c128names()) if c128 else Assembler(base, defines=defines)
     code, syms = asm.assemble(src)
     prg = bytes([base & 255, base >> 8]) + code[:syms['SRC'] - base]
-    prg = parts.finish(prg, syms, text, 'C', edit.parts(), pages=4, c128=c128)
+    lib, tab, sizes = pieces.library(own, stubs, PIECES, {**c128names(), **syms} if c128 else syms, defines)
+    syms['_PIECES'] = sizes
+    prg = pieces.patch(prg, syms, tab)
+    if c128:                            # (the library: with the editor's parts to bank 1, before them)
+        assert len(lib) <= PCLIB_MAX, len(lib)
+        lib += bytes(PCLIB_MAX - len(lib))
+    prg = parts.finish(prg, syms, text, 'C', edit.parts(), pages=4, c128=c128, before=lib if c128 else b'')
     open(os.path.join(outdir, 'cobol128.prg' if c128 else 'cobol.r64'), 'wb').write(prg)
+    if not c128:
+        open(os.path.join(outdir, 'cobol.lib'), 'wb').write(lib)
     return prg, syms
 
 if __name__ == '__main__':

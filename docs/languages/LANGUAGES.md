@@ -5,7 +5,7 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
 | RUN64 FORTRAN 0.29 (C128 0.31) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT`; `INCLUDE`, `COMMON`, `PARAMETER` | FORTRAN.R64, 118 blocks | FORTRAN128, 93 blocks | [README](../../languages/README.md), [manual](../../languages/manual.md) |
-| RUN64 COBOL 0.27 (C128 0.29) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files, `COPY` | COBOL.R64, 125 blocks | COBOL128, 128 blocks | [README](../../languages/cobol/README.md), [manual](../../languages/cobol/manual.md) |
+| RUN64 COBOL 0.27 (C128 0.29) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files, `COPY` | COBOL.R64, 112 blocks, COBOL.LIB 31 | COBOL128, 144 blocks | [README](../../languages/cobol/README.md), [manual](../../languages/cobol/manual.md) |
 | RUN64 APL 0.25 (C128 0.25) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 134 blocks | APL128, 142 blocks | [README](../../languages/apl/README.md), [manual](../../languages/apl/manual.md) |
 | RUN64 FORTH 0.09 (C128 0.09) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 212 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 107 blocks | FORTH128, 109 blocks | [README](../../languages/forth/README.md) |
 | RUN64 ALJABR64 0.06 | symbolic math on a small Lisp core (steps 1-3 of [ALJABR64.md](ALJABR64.md): exact numbers, rules, `simplify`, `expand`, `diff`, `solve`, `factor`, `integrate`, `taylor`; it starts on a worksheet) | ALJABR.R64, 134 blocks | – | [README](../../languages/aljabr/README.md) |
@@ -38,9 +38,9 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
-| the interpreter | $0801-$7C48 | $1C01-$951F |
-| the source, its tokens, the items (down from the top) | $83C2-$B900 (13629 free); with xdos64 and an REU, while RUN runs, the source in the REU and 13382 for the tokens and items ([cobol/README.md](../../languages/cobol/README.md#the-reu-cobol-022-release-083)) | to $BD00 (8763 free); while RUN runs, the source in bank 1 at $0400 and the tokens and items here (0.22, [cobol/README.md](../../languages/cobol/README.md#bank-1-cobol128-022-release-081)) |
-| the tables | $B900-$BF8B, $C000-$CBFF | $BD00-$BFE6, $C000 up, RUN's big ones $1300-$1B81 |
+| the interpreter | $0801-$6E8D; [what only some programs need](PARTS.md) in COBOL.LIB | $1C01-$837E |
+| the source, its tokens, the items (down from the top) | $6E8D-$B900 (19058 free); with xdos64 and an REU, while RUN runs, the source in the REU and 18811 for the tokens and items ([cobol/README.md](../../languages/cobol/README.md#the-reu-cobol-022-release-083)) | to $BD00 (14721 free); while RUN runs, the source in bank 1 at $0400 and the tokens and items here (0.22, [cobol/README.md](../../languages/cobol/README.md#bank-1-cobol128-022-release-081)) |
+| the tables | $B900-$BFEF, $C000-$CBFF | $BD00-$BFE6, $C000 up, RUN's big ones $1300-$1B81 |
 
 | APL | C64 | C128 |
 | --- | --- | --- |
@@ -196,7 +196,7 @@ Abacus Software's COBOL 64 (by K. A. Alexander, Visionary Software, 1984) and CO
 | data | levels 01-10 and 77, groups; OCCURS up to 3 subscripts, INDEXED BY | 01, 77, groups (0.26); one subscript | |
 | numbers | up to 18 digits | up to 36 digits (0.26) | |
 | files | SEQUENTIAL and RELATIVE (random by key), the printer | line sequential files (0.15), dBase III `.DBF` tables (release 0.80), RELATIVE (0.26) | |
-| C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 or 80 columns (the screen it starts on); 0.22: the source in bank 1 while it runs, 10 KB for the source and 10 KB to run in | |
+| C128 | the same system with its overlays held in memory, 40 or 80 columns | COBOL128: the same, 40 or 80 columns (the screen it starts on); 0.22: the source in bank 1 while it runs, 14 KB for the source and 14 KB to run in | |
 | extras | ACCEPT of one key, a numeric filter | the CALLs above | |
 
 ## Compared with the IBM 1401's
@@ -209,7 +209,7 @@ The 1401's side from [Wikipedia's IBM 1401](https://en.wikipedia.org/wiki/IBM_14
 | speed | one character per 11.5 µs; two N-digit numbers added in 2N cycles (23N µs) | 1 MHz; 16-bit binary in a few µs, decimal in software |
 | arithmetic | decimal in hardware, on fields of any length | FORTRAN 16-bit integers, `REAL`, `COMPLEX`; COBOL decimal, up to 36 digits |
 | FORTRAN | FORTRAN II in 8,000 characters: the 63-phase compiler (Haines, 1965), from tape or a 2,200-card deck; floating point, subscripts, I/O and function references interpreted at run time. FORTRAN IV in 12,000, with four tapes or a 1311 disk | in memory: edit, RUN, errors with the line; MAKE writes a program; source 8,007, program 15,882 bytes |
-| COBOL | at least 4,000 characters and four tape drives | one disk drive; 15,086 bytes for the source, its tokens and the items |
+| COBOL | at least 4,000 characters and four tape drives | one disk drive; 19,058 bytes for the source, its tokens and the items |
 | working | cards in, a listing out, a run later | at the keyboard, in seconds |
 
 ## Benchmarks
@@ -263,7 +263,7 @@ After MASM64 and SNOBOL, perhaps:
 - **With the system**: starting, coming back, suspend, assigns, the clipboard, the REU, help.
 - **Runtimes and libraries**: what each language has (`rt.asm`, `real.asm`, `cplx.asm`, `fmt.asm`, `dbf.inc`, `bcd.asm`), what could be shared, and with other programs. CLAY64 could handle them (the user): it knows each procedure's registers, zero page and memory, so it could write a library's jump table and its description, and check that nothing overlaps. A first small case, designed: display lists, one driver for all ([FORTH.md](FORTH.md#display-lists-rasterfth-designed-for-after-086)).
 - **Sound, one way for all sound apps** (the user, 2026-12-29: "unifying sound handling over sound apps. harmonic sounds really good"): finding the SIDs, giving out voices, instruments and their file formats, effects, playing at a steady rate. KLING, KLANG, MIDIPLAY, ORGEL with HARMONIX, and DRUM each have their own now. First step: a table of what each does and what they share, HARMONIX's sound the measure.
-- **Smaller languages, in pieces loaded as needed**: a core, and optional parts brought in when a program uses them: at its start (one pass over the source tells which), or paged from the REU or the drive. COBOL 0.26 as the example: big numbers 2.2 KB, relative files 1.8 KB, groups 1.4 KB, in every program's way now, used or not. Also the editor while a program runs, and MAKE leaving out what is not used. With the resident drivers' free slots (`docs/XDOS.md`). Compiled code kept on the disk and used when it fits, designed for FORTH: [FORTH.md](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).
+- **Smaller languages, in pieces loaded as needed** ([PARTS.md](PARTS.md), with sizes): a core, and optional parts brought in when a program uses them: at its start (one pass over the source tells which), or paged from the REU or the drive. COBOL's are built (0.27): 5.4 KB more for a plain program. Also the editor while a program runs, and MAKE leaving out what is not used. With the resident drivers' free slots (`docs/XDOS.md`). Compiled code kept on the disk and used when it fits, designed for FORTH: [FORTH.md](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).
 - **Symbol tables**: one format for names and addresses (MASM64 step 2 makes it: the ROM's names, a program's own labels), read by MASM64, the monitors and CLI (`SET`, `SHOW`); could the compilers write their variables and line numbers in it too?
 - **Going to a name in the editor** (the user, 2026-12-28; as Unix tags): finding a place in a long source takes too much time now. A key lists the names a program defines (FORTRAN's `SUBROUTINE` and `FUNCTION`, COBOL's paragraphs and sections, FORTH's `:` words, APL's `∇` functions, XBASE's `PROCEDURE`, SNOBOL's and MASM64's labels, CBASIC's `REM` headings and `GOSUB` targets); typing narrows it, RETURN goes to the line; on a name in the text, a key goes to where it is defined, and one goes back. **Built** for FORTRAN, COBOL, CBASIC, MASM64, SNOBOL and PROLOG, also across a program's files ([the manual](manuals/EDITOR.md#going-to-a-name), [how](EDITORS.md)). **No table kept**: each language gives the shared editor one small routine, "does this line define a name, and which?", and the editor reads the source when asked, so the list is never out of date and works before a compile. The table a compile makes (names, addresses, lines) is for the debugger, and for names in other files: a tags file for a program in several parts. FORTH's compiled files can be that as they are ([FORTH.md](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086)).
 - **Programs in several files** (the user, 2027-01-01): [below](#programs-in-several-files).
@@ -296,7 +296,7 @@ An error names the file and its line (MASM64: `IN 30 OF PARTS`).
 
 **2. The editor knows the main file** (built, 2027-01-01, for FORTRAN, COBOL and MASM64). `RUN` and `MAKE` compile that one, whatever part is in the editor, saving the part first if it was changed. Going to a name looks here, then in the parts, loads the right one and goes to the line; one key goes back. Not built: with an REU the parts stay there, and changing between them is instant.
 
-**3. Compiled parts**, kept beside the source and made again when it changed, as designed for [FORTH](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).
+**3. Compiled parts** (the design, with optional pieces of a language: [PARTS.md](PARTS.md)), kept beside the source and made again when it changed, as designed for [FORTH](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).
 
 - **Same place, first**: a part is good for the address it was made at; a part before it that grows makes it anew. No linker.
 - **Moved, later**: CBASIC128 does it already for its runtime: built for two addresses, and a list of the bytes that differ, 1 KB for 11.5 KB of code ([CBASIC.md](CBASIC.md#the-bitmap-step-d)). The same way would make any compiled part movable.

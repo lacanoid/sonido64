@@ -258,8 +258,9 @@ def take(src, mark, code=0, room='', pages=PAGES, c128=False):
     return re.sub(r'^boot:', BOOT128 + 'boot:', src, flags=re.M) if c128 else src, text
 
 
-def finish(prg, syms, text, mark, code=None, pages=PAGES, c128=False, where=lambda a: a):
-    """the file with its parts behind it; where: an address of its code -> where it is loaded"""
+def finish(prg, syms, text, mark, code=None, pages=PAGES, c128=False, where=lambda a: a, before=b''):
+    """the file with its parts behind it; where: an address of its code -> where it is loaded;
+    before: whole pages put before them in bank 1 (the C128: a language's optional pieces, pieces.py)"""
     IO, IO_END = (BANK1, BANK1_END) if c128 else (0xD000, 0xDD00)
     asm = lambda at: Assembler(at, defines={'C128'} if c128 else ())
     base = prg[0] | prg[1] << 8
@@ -277,7 +278,10 @@ def finish(prg, syms, text, mark, code=None, pages=PAGES, c128=False, where=lamb
     syms['_PART'] = [len(b) for b in bins]
     part = b''.join(bins)
     pbytes = ''.join('        .byte %s\n' % ','.join(map(str, part[i:i + 16])) for i in range(0, len(part), 16))
-    put = lambda pad: asm(org).assemble(names + (PUT128 if c128 else PUT) + 'pttext: .byte %d\n' % ord(mark) + pbytes + '\n'.join(text) + '\n        .res %d\nptend:\n' % pad)
+    assert c128 or not before
+    assert len(before) % 256 == 0
+    put128 = PUT128.replace('LDA #$%02X' % (BANK1 >> 8), 'LDA #$%02X' % (BANK1 - len(before) >> 8)).replace('LDA pttext,Y', 'LDA ptbef,Y').replace('ptend-pttext+255', 'ptend-ptbef+255')
+    put = lambda pad: asm(org).assemble(names + (put128 if c128 else PUT) + 'ptbef:\n' + ''.join('        .byte %s\n' % ','.join(map(str, before[i:i + 16])) for i in range(0, len(before), 16)) + 'pttext: .byte %d\n' % ord(mark) + pbytes + '\n'.join(text) + '\n        .res %d\nptend:\n' % pad)
     code, s = put(0)
     io = len(bins) and pages * 256 - (s['ptend'] - s['pttext'] - 1 - sum(map(len, bins[:-1])))
     if io > 0:                          # (what ioget copies for the last part ends behind the text)

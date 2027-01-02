@@ -41,6 +41,7 @@ DTY    = SSTART
 DNAME  = PICBUF         ; a field's name (11)
 
 dbext:  .byte ".DBF"
+;@PIECE DBF
 dbdate: .byte DBF_Y, DBF_M, DBF_D       ; a new file's date: the last read, else the build's
 tmpnm:  .byte 7,"DBFTMP0"
 scrnm:  .byte "S0:DBFTMP0",0
@@ -795,3 +796,4 @@ dmset:  STA DFLG
         LDY DTY
         STA (DBP),Y
 dm9:    JMP ds8
+;@ENDPIECE

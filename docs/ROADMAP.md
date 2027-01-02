@@ -10,7 +10,7 @@ What is being worked on and what comes next. Open questions: [UNSETTLED.md](UNSE
 
 **0.87, in work** (the user, 2026-12-31). Its three subjects:
 
-- **The sound engine made anew**: one engine for the sound programs, instead of the several below. Another agent (KINO64's) is working on it; its result decides [PROPOSALS.md, 10](PROPOSALS.md#10-sound), and with it the tracker.
+- **The sound engine made anew**: one engine for the sound programs, instead of the several below. The KINO64 project has one for its films; what of it we take, and what not: [SOUNDENGINE.md](SOUNDENGINE.md), a proposal to decide on. The tracker follows it.
 - **The editor**: one for BASIC and the languages ([EDITORS.md](languages/EDITORS.md)). Built: HOME back to the input in CEDIT and the languages, the languages' editor in a file of its own. To decide: [PROPOSALS.md, 1](PROPOSALS.md#1-the-editor-shared-as-source-not-resident).
 - **Short names everywhere** ([PLACES.md](PLACES.md)): DELETE, RENAME, MAKEDIR and txed64 built; left: the chooser, Bench.
 

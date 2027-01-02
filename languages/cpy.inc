@@ -9,6 +9,133 @@
 ; puts the parts behind it in the order of their COPYs (cpmake, PARTN: how
 ; many), and there COPY takes the next one of those, not the disk.
 ; INPART: $80 in a part from the disk, 1 in one behind the source.
+; cerr: a part left open
+cpab:   BIT INPART
+        BPL cpb8
+        LDA #2
+        JMP rt_fclose
+cpb8:   RTS
+; MAKE (after prep: all of it is well): the parts the source names to behind it,
+; then the pieces it uses (pcs.inc); PCTO behind all
+cpmake: LDA PCMSK               ; the room it had without its pieces
+        JSR pcsum
+        CLC
+        LDA DTOP
+        ADC PCTOT
+        STA PCROOM
+        LDA DTOP+1
+        ADC PCTOT+1
+        STA PCROOM+1
+        LDA CP
+        STA PCTOK
+        LDA CP+1
+        STA PCTOK+1
+        LDA PCMSK               ; (big numbers: only its run tells, so always)
+        ORA #1
+        STA PCUSE
+        LDA SRCOUT
+        PHA
+        JSR srcback             ; the source back from bank 1 or the REU
+        JSR srcend
+        JSR cpz21
+        STA CPPT
+        STX CPPT+1
+        STA CPTP
+        STX CPTP+1
+        LDX #PC_COPY
+        LDA pcbit,X
+        AND PCUSE
+        BEQ cpm3
+        LDA CPPT                ; (COPY's own piece: below the items' end)
+        STA CP
+        LDA CPPT+1
+        STA CP+1
+        INC CPMODE
+        JSR lxstart
+cpm1:   JSR next
+        LDA TOK
+        BNE cpm1
+        STA CPMODE
+        JSR cmdmode
+        JSR pcreset
+cpm3:   LDA CPPT
+        STA PCTO
+        LDA CPPT+1
+        STA PCTO+1
+        JSR pcmake
+        PLA
+        BNE cpm2                ; the tokens, when the made program has no REU,
+        CLC                     ;  come behind the source and the parts: room?
+        LDA PCTOK
+        ADC PCTO
+        TAX
+        LDA PCTOK+1
+        ADC PCTO+1
+        TAY
+        TXA
+        SEC
+        SBC CPTP
+        TAX
+        TYA
+        SBC CPTP+1
+        CPX PCROOM
+        SBC PCROOM+1
+        BCC cpm2
+        JMP oom
+cpm2:   RTS
+; Z2 = the source's end, the parts behind it too (a made program's, MAKE's)
+srctail: JSR srcend
+        LDX PARTN
+        BEQ cpx4
+cpx1:   INC Z2
+        BNE cpx2
+        INC Z2+1
+cpx2:   JSR se1
+        DEX
+        BNE cpx1
+cpx4:   RTS
+cpz21:  LDA Z2                  ; A/X = Z2 + 1
+        LDX Z2+1
+        CLC
+        ADC #1
+        BCC cpx3
+        INX
+cpx3:   RTS
+; before the first line: where the first part behind the source is
+cpinit: LDA #0
+        STA INPART
+        STA CPLST+1
+        LDA PARTN
+        BEQ cpx3
+        JSR srcend
+        JSR cpz21
+.ifdef C128
+        SEC                     ; (in bank 1)
+        SBC #<SRC-SRC1
+        STA CPNX
+        TXA
+        SBC #>SRC-SRC1
+        STA CPNX+1
+.else
+        STA CPNX
+        STX CPNX+1
+.endif
+        RTS
+; an error while it runs: of which part?
+cpwho0: LDA CPLST+1
+        BEQ inof9
+        JMP cpwho
+; cerr: an error in a part
+inof:   LDA INPART
+        BPL inof9               ; (one behind the source: no name there)
+        LDA #0
+        STA INPART
+        JMP inof1
+inof9:  RTS
+s_copy: .byte "COPY"
+PARTN:  .byte 0                 ; the parts behind the source (in the file: 0)
+CPMODE: .byte 0                 ; 1: MAKE puts them there
+;@PIECE COPY
 copy:   LDA INPART
         BEQ cpy1
         JSR cerr
@@ -160,11 +287,6 @@ cpclos: JSR rt_fend
 .else
         RTS
 .endif
-; cerr: a part left open
-cpab:   BIT INPART
-        BPL cpb9
-        LDA #2
-        JMP rt_fclose
 ; the part's next line -> IBUF+3, CPN its length (80 at most, as LOAD),
 ; CPNO its number (10, 20 ...); C set: there is none
 cpget:  LDA CPEND
@@ -214,43 +336,6 @@ cpgx:   AND #$20
         .byte "DISK",0
 cpgs:   JSR cerr
         .byte "BREAK",0
-; MAKE: the parts the source names to behind it (after prep: all of it is well)
-cpmake: LDA SRCOUT
-        PHA
-        JSR srcback             ; the source back from bank 1 or the REU
-        JSR srcend
-        JSR cpz21
-        STA CPPT
-        STX CPPT+1
-        STA CPTP
-        STX CPTP+1
-        INC CPMODE
-        JSR lxstart
-cpm1:   JSR next
-        LDA TOK
-        BNE cpm1
-        STA CPMODE
-        JSR cmdmode
-        PLA
-        BNE cpm2                ; the tokens, when the made program has no REU,
-        CLC                     ;  come behind the parts: room?
-        LDA CP
-        ADC CPPT
-        TAX
-        LDA CP+1
-        ADC CPPT+1
-        TAY
-        TXA
-        SEC
-        SBC CPTP
-        TAX
-        TYA
-        SBC CPTP+1
-        CPX DTOP
-        SBC DTOP+1
-        BCC cpm2
-cpoom:  JMP oom
-cpm2:   RTS
 ; one part, as the source's lines, to CPPT
 cpgath: JSR cpopen
         LDA #$80
@@ -270,8 +355,9 @@ cpt1:   JSR cpget
         ADC #0
         CPX #<SRCTOP-1
         SBC #>SRCTOP-1
-        BCS cpoom
-        LDY IBUF
+        BCC cpt2
+        JMP oom
+cpt2:   LDY IBUF
         JSR cpput
         JMP cpt1
 cpt5:   LDA #0                  ; the end: a line of length 0
@@ -301,44 +387,6 @@ cpu1:   DEY
         BCC cpu2
         INC CPPT+1
 cpu2:   RTS
-; Z2 = the source's end, the parts behind it too (a made program's, MAKE's)
-srctail: JSR srcend
-        LDX PARTN
-        BEQ cpu2
-cpx1:   INC Z2
-        BNE cpx2
-        INC Z2+1
-cpx2:   JSR se1
-        DEX
-        BNE cpx1
-        RTS
-cpz21:  LDA Z2                  ; A/X = Z2 + 1
-        LDX Z2+1
-        CLC
-        ADC #1
-        BCC cpx3
-        INX
-cpx3:   RTS
-; before the first line: where the first part behind the source is
-cpinit: LDA #0
-        STA INPART
-        STA CPLST+1
-        LDA PARTN
-        BEQ cpx3
-        JSR srcend
-        JSR cpz21
-.ifdef C128
-        SEC                     ; (in bank 1)
-        SBC #<SRC-SRC1
-        STA CPNX
-        TXA
-        SBC #>SRC-SRC1
-        STA CPNX+1
-.else
-        STA CPNX
-        STX CPNX+1
-.endif
-        RTS
 ; An error while the program runs: of which part? Each part with tokens has a
 ; note, among the items: the one before (2), where its tokens begin (2) and
 ; end (2), its name's length, its name.
@@ -347,7 +395,7 @@ cpnode: LDA CP
         BNE ycpn1
         LDA CP+1
         CMP CPST+1
-        BEQ cpx3                ; (only data: nothing that runs)
+        BEQ cpnod9              ; (only data: nothing that runs)
 ycpn1:   SEC
         LDA DTOP
         SBC INNLEN
@@ -404,6 +452,7 @@ ycpn4:   INY
         PLA
         STA Z2
         RTS
+cpnod9: RTS
 ; rterr: " OF NAME" when XP is in a part
 cpwho:  LDA CPLST
         LDX CPLST+1
@@ -440,11 +489,6 @@ cpw2:   LDY #1
         DEY
         LDA (Z2),Y
         JMP cpw1
-; cerr: an error in a part
-inof:   LDA INPART
-        BPL cpw9                ; (one behind the source: no name there)
-        LDA #0
-        STA INPART
 inof1:  JSR rt_prs
         .byte " OF ",0
         LDX #0
@@ -455,6 +499,4 @@ inof2:  CPX INNLEN
         INX
         BNE inof2
 cpw9:   RTS
-s_copy: .byte "COPY"
-PARTN:  .byte 0                 ; the parts behind the source (in the file: 0)
-CPMODE: .byte 0                 ; 1: MAKE puts them there
+;@ENDPIECE
