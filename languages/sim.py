@@ -115,6 +115,7 @@ class C64:
         self.st = 0
         self.max_steps = max_steps
         self.steps = 0
+        self.mem[3:7] = bytes((0xAA, 0xB1, 0x91, 0xB3))     # (BASIC's own there, not 0: a compiler's pointer unset)
         self.mem[0xBA] = 8                     # FA: loaded from drive 8
         if args is None:
             self.mem[0x0200] = 0x8A            # the RUN token: started from BASIC
@@ -150,12 +151,13 @@ class C64:
         if z is not None:
             m.p = (m.p | m.ZERO) if z else (m.p & ~m.ZERO)
 
-    def dir_stream(self):
+    def dir_stream(self, only=None):
         d = bytearray([1, 8])
         def line(n, text):
             d.extend([1, 1, n & 255, n >> 8]); d.extend(text); d.append(0)
         line(0, b'\x12"TEST DISK       " 00 2A')
         for nm, (t, data) in self.disk.files.items():
+            if only is not None and nm != only: continue
             ty = {'P': b'PRG', 'S': b'SEQ', 'U': b'USR'}[t]
             line((len(data) + 253) // 254, b'   "' + nm + b'"' + b' ' * (17 - len(nm)) + ty)
         line(600, b'BLOCKS FREE.')
@@ -173,8 +175,8 @@ class C64:
             f['cmd'] = True
             self.dos(self.name)
             return
-        if self.name == b'$':
-            f['data'] = self.dir_stream()
+        if self.name == b'$' or self.name[:2] == b'$:':
+            f['data'] = self.dir_stream(self.name[2:] or None)
             d.set(0, b'OK')
             return
         parts = self.name.split(b',')
@@ -197,6 +199,10 @@ class C64:
             return
         if nm == b'COBOL.LIB' and nm not in d.files and not getattr(d, 'nolib', False):      # (its disk: always in the drive)
             f['data'] = bytearray(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cobol', 'cobol.lib'), 'rb').read())
+            d.set(0, b'OK')
+            return
+        if nm == b'FORTRAN.LIB' and nm not in d.files and not getattr(d, 'nolib', False):
+            f['data'] = bytearray(open(getattr(d, 'fortlib', None) or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fortran.lib'), 'rb').read())
             d.set(0, b'OK')
             return
         if nm not in d.files:

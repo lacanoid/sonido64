@@ -238,7 +238,7 @@ END
 INCLUDE 'MYMATH'
 ```
 
-RUN and MAKE read MYMATH.FOR from the disk and compile it as if its lines stood there.
+RUN and MAKE read MYMATH.FOR from the disk and compile it as if its lines stood there. It is compiled once and kept as MYMATH.OBJ; next time only what changed is. MAKE "NAME" /A compiles all again. A program of several files can be twice as large with MAKE.
 
 - Only the part you work on is in the editor: it loads and saves fast, and all parts together can be far longer than the editor's room
 - The way to work: `LOAD "MYMATH"`, change it, `SAVE`, `LOAD "SQUARES"`, `RUN`. RUN reads the parts from the disk, so SAVE first

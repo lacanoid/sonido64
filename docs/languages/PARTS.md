@@ -1,12 +1,11 @@
 # Compiled parts and optional pieces
 
-**State: COBOL's optional pieces are built (0.87); compiled parts are a design, 2027-01-01.** The user: parts are "made in first pass, for each source file as needed. a bit like make, really. the second pass loads these in TPA and possibly relocates them ... a bit like a linker"; and: "optional pieces are important, especially if we want to add more". Before it: [programs in several files](LANGUAGES.md#programs-in-several-files), step 3.
+**State: COBOL's optional pieces and FORTRAN's compiled parts are built (0.87).** The user: parts are "made in first pass, for each source file as needed. a bit like make, really. the second pass loads these in TPA and possibly relocates them ... a bit like a linker"; and: "optional pieces are important, especially if we want to add more". Before it: [programs in several files](LANGUAGES.md#programs-in-several-files), step 3.
 
 ## In short
 
 - **One mechanism for both.** A compiled part is code with a list of its addresses and of its names. So is a piece of a language that only some programs need: a part we have compiled.
-- **The linker works**: tried on four FORTRAN programs, below.
-- **A FORTRAN program could be twice as large**: 33 KB with its variables, 15.9 now, because the compiler need not be in memory beside it.
+- **A FORTRAN program can be twice as large**: 33 KB with its variables when made with `MAKE`, not 15.9, because the compiler need not be in memory beside it.
 - **COBOL's pieces give a plain program 5.4 KB more on the C64, 6 KB on the C128.**
 
 ## Optional pieces, built: COBOL's (0.87)
@@ -64,55 +63,36 @@ With the linker's 1.5 KB taken off, SNOBOL gains little on the C64.
 
 **Shared by all languages later**: `.DBF`, big numbers and sound in one library each, the same file for COBOL, XBASE and FORTRAN. First each language's own.
 
-## Compiled parts
+## Compiled parts, built: FORTRAN's (0.87)
 
-**First pass**, as MAKE: for each file the main one includes, is there a compiled one, and does it fit? If not, it is compiled and saved as `SHAPES.OBJ`.
+Nothing new to type. An `INCLUDE 'SHAPES'` behind the main program's `END` is a part: compiled once, kept as `SHAPES.OBJ`, and linked. One inside a routine (`COMMON`, `PARAMETER`) is read as text, as before.
 
-**Second pass**, the linker: reads the heads of all parts, gives each its place, then reads them again one after another, sets the addresses and writes the program, for `RUN` into memory, for `MAKE` straight to the disk.
+**First pass**, as MAKE: for each part, is there a `.OBJ`, and does it still fit? If not, `COMPILING SHAPES.FOR...`. **The main file** is compiled each time. **Then the linker** reads the heads of all parts, gives each its place, reads them again one after another, sets the addresses, and puts the code into memory (`RUN`) or straight on the disk (`MAKE`).
 
-Nothing new to type: `INCLUDE 'SHAPES'`. A file of whole `SUBROUTINE`s and `FUNCTION`s becomes a part; one with other lines (`COMMON`, `PARAMETER`) is read as text, as now.
-
-**What is in a `.OBJ`**
-
-| | |
-| --- | --- |
-| head | the language and its version, the size of code and of variables, the source's blocks |
-| names it has | each routine: its name, kind and type, its place, its line in the source (for CTRL + G) |
-| names it needs | each routine called, each `COMMON` block with its size |
-| the code | as if it began at 0 |
-| the addresses in it | how far to the next one, what it is relative to, its shape |
-
-**Tried**: the routines behind a filler, compiled at two places, one moved to the other with such a list. The result is the same as compiling there, every byte:
-
-| Program | Routines, bytes | Addresses | own code | variables |
-| --- | ---: | ---: | ---: | ---: |
-| BREAKOUT | 2,587 | 288 | 20 | 268 |
-| FFT | 3,050 | 339 | 26 | 313 |
-| FAIR (SHAPES, TUNES) | 1,316 | 164 | 10 | 154 |
-| FUNCS | 488 | 96 | 6 | 90 |
-
-- **Three shapes**: a word (most); `LDA #lo LDX #hi`; `LDY #lo STY p LDY #hi`. The compiler writes them all in a few places, so it can note them as it goes.
-- **The list** is about an eighth of the code at a byte each (FUNCS: a fifth). It is read from the disk and used at once: no memory for it.
-- **Calls to FORTRAN's own runtime** do not move: so a part is good for one version of FORTRAN, and the head says which.
-
-**What it gives**
-
-| | Now | With parts |
+| | One program | In parts |
 | --- | --- | --- |
-| a change in one file | all files read and compiled | that one, then linked |
-| code and variables | 15,882 bytes | 33,290 made with `MAKE` (to $A000; without `REAL` 41,482, to $C000) |
-| routines in a program | 32 | 32 in each part; all together by the linker's room |
+| a change in one file | all files read and compiled | that one and the main file |
+| code and variables, C64 | 15,882 bytes | `MAKE`: 33,290 (to $A000) |
+| C128 | 15,552 | `MAKE`: 36,288 (to $C000) |
+| routines | 32 | 32 in each part, 96 in all |
 
-`RUN` from the editor keeps today's limit, unless an REU holds the compiler and the text meanwhile.
+`RUN` in the editor keeps about today's limit (the compiler is in memory too); a larger program is for `MAKE`.
 
-**When does a part fit no more?** The source's size in blocks has changed, FORTRAN is another version, or a file it includes changed. An edit that keeps the size is not seen on the disk; so the language's own `SAVE` erases the `.OBJ`. `MAKE "NAME" /A` compiles all. (The same rule as [FORTH's](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).)
+**Compiled twice.** A part is compiled a second time with its code, its variables and `COMMON` each moved by an odd number of pages. A byte whose lowest bit changed is the high byte of an address, and how far it moved says of what. So the compiler itself knows nothing of addresses that move, and the list costs one byte an address. Every part begins at a page.
 
-**To watch**
+**A `.OBJ`**: the compiler's sum; sizes, the source's blocks; the texts it includes, each with a sum; `COMMON` blocks with size and a sum of their types and dimensions; its routines, and those it needs (arguments, type); the code with its addresses.
 
-- The type of a function in another part comes from its `.OBJ`; the linker compares it with what the caller believed, and says `SQ IS REAL IN SHAPES`.
-- A program without parts is compiled as now, without extra files.
-- On a 1541 each `.OBJ` takes a directory entry and some blocks. If the disk is full, all goes on without them.
-- The gain in time is not measured: a part is read from the disk as its source is, only shorter.
+**Compiled again when**: the source's blocks changed; an included text changed (its sum); FORTRAN is another version; `SAVE` in FORTRAN (it erases the `.OBJ`); `MAKE "NAME" /A` (all parts). An edit made elsewhere that keeps the number of blocks is not seen: that is what `/A` is for. If the source is not on the disk, its `.OBJ` is used alone.
+
+**The linker says** `?UNDEFINED BACK IN Z`, `?REDEFINED`, `?ARGUMENT COUNT: F IN Z`, `?TYPE MISMATCH: F`, `?COMMON MISMATCH`. A `REAL` function in a part must be declared `REAL` where it is called.
+
+**Limits**: 12 parts; 5 `COMMON` blocks below 4 KB each; 4 included texts a part; about 5.5 KB of code a part on the C64.
+
+**Where it waits**: 4.9 KB in `FORTRAN.LIB` on the language's disk, on the C128 in bank 1. Without the file, or when a `.OBJ` cannot be written (the disk is full), all is compiled as one program, as before.
+
+**What it costs**: 690 bytes of the C64's room for source (FFT did not fit any more: it is in two files now). Nothing on the C128: tables of the compiler went into LOAD's buffer there, which is free meanwhile.
+
+In `languages/`: `obj.asm` (always there), `objmake.asm`, `objstay.asm`, `objlink.asm` (the library). Tests: `tests_parts.py [c128]`, each program run whole, in parts, and made.
 
 ## Other languages
 
@@ -127,11 +107,9 @@ Nothing new to type: `INCLUDE 'SHAPES'`. A file of whole `SUBROUTINE`s and `FUNC
 | --- | --- | --- |
 | 1, built | a test that loads every example; BREAKOUT in four files | BREAKOUT works again |
 | 2, built | COBOL's pieces: forms, `.DBF`, big numbers, relative files, groups, `COPY` | 5.4 KB more (C128: 6) |
-| 3 | FORTRAN's `.OBJ` and the linker | changes in a big program run sooner; programs twice as large |
+| 3, built | FORTRAN's `.OBJ` and the linker | changes in a big program run sooner; programs twice as large |
 | 4 | MASM64's `.OBJ`, called from FORTRAN | fast routines in FORTRAN programs |
 | 5 | the pieces of XBASE and SNOBOL; then the shared libraries | more room; `.DBF` in more languages |
-
-Step 3 can use step 2's list of addresses and its way of setting them; its linker also has to match names.
 
 ## Decided
 

@@ -1558,7 +1558,11 @@ ei1b:
         JMP e_calld
 ei1c:
 .endif
+.ifdef INCL
+        JMP eifun
+.else
         JMP notarr
+.endif
 ei1a:   JSR symaddr
         STA LADDR
         STX LADDR+1
@@ -2024,8 +2028,7 @@ fc5:    JMP ejsr
 ; ===================================================================
 compile: TSX
         STX CSP
-        JSR rt_prs              ; (0.20, the user: "language compilers should say
-        .byte "COMPILING...",0  ;  \"compiling...\" when compiling")
+        JSR cmsg                ; COMPILING...
         JSR pginit
         LDA TIME+2
         STA PGT
@@ -2105,6 +2108,7 @@ cp0:
         STA LP
         LDA #>SRC1
         STA LP+1
+        JSR obbase
 cp1:    JSR s1line
         LDA FLBUF
         BNE cp1a
@@ -2129,6 +2133,7 @@ cp1a:   LDA FLBUF+1
 cp1b:   JSR pgoin
         JMP cp1
 .else
+        JSR obbase
         JSR lpfirst
 cp1:    JSR lpget
         BEQ cp9
@@ -2151,7 +2156,8 @@ cp10:   LDA MAINSET
         BNE cp11
         JSR cerr
         .byte "NO PROGRAM",0
-cp11:   LDA #0
+cp11:   LDA PMODE               ; (a program in parts: the linker looks)
+        BNE cp14
         STA FPI
 cp12:   LDA FPI
         CMP NPROC
@@ -2191,6 +2197,9 @@ cp14:   JSR cdata               ; (0.18) DATA's values first
         STA OBJ+5
         LDA CP+1
         STA OBJ+6
+        LDA PMODE               ; (a part: no more to say)
+        LSR
+        BCS cpt9
 ; COMPILING... 57 LINES, 1.2 S
         JSR pglines
         LDA #','
@@ -2230,7 +2239,7 @@ cpt3:   INX
         JSR CHROUT
         JSR rt_prs
         .byte " S",13,0
-        CLC
+cpt9:   CLC
         RTS
 
 .ifdef FREAL
@@ -3014,6 +3023,7 @@ hda10:  RTS
 ; JMP to the main program, which now starts here
 cdata:  LDA NDATA
         ORA NTAB2
+        ORA OBNP                ; (the parts' too)
 .ifdef FREAL
         ORA RUSED
 .endif
@@ -3093,9 +3103,7 @@ cdt1:   STX DLY
         INX
         DEC NDATA
         BNE cdt1
-cdt8:   LDA DSZ
-        LDX DSZ+1
-        JMP ejmp
+cdt8:   JMP obtail
 cdt9:   RTS
 
 declname: JSR findloc
@@ -5045,6 +5053,19 @@ DSST:   .res 1
 LCH:    .res 1
 LST:    .res 1
 CUTN:   .res 1
+PMODE:  .res 1                  ; obj.asm: a program in parts; OBNP: how many
+OBWHAT: .res 1
+OBALL:  .res 1
+OBNP:   .res 1
+OBS:    .res 1
+CMT:    .res 3                  ; (comm.asm, giveup: a 2-D array's sizes)
+.ifdef FREAL
+OBT:    .res 1
+PLIM:   .res 1                  ; (pread) where the room ends, its page
+LIBDEV: .res 1                  ; where FORTRAN.LIB is (pcwhere)
+LIBLEN: .res 1
+LIBNAM: .res 35
+.endif
 PGN:    .res 2                  ; pgstep: the lines; the cursor
 PGX:    .res 1
 PGY:    .res 1
@@ -5058,8 +5079,10 @@ STBUF:  .res 42
 .ifdef FREAL
 ; (0.26) the tables a program is compiled with: at the top of its own room,
 ; where only its variables come, when it runs (cline: the code stays below)
-CTABS  = DATATOP-2080
-LOCSYM = CTABS
+CTABS  = DATATOP-2080-128-OBXCN
+OBXC   = CTABS                  ; (obj.asm) a program in parts: what stays while the main file is compiled
+OBX    = OBXC+OBXCN
+LOCSYM = OBX+128
 PROCS  = LOCSYM+640
 PFIX   = PROCS+480
 LABS   = PFIX+192
@@ -5074,12 +5097,12 @@ CITEMS = CMPOS+CMBLKN
 PARS   = CITEMS+336            ; (7 * CITEMN)
 CMTEND = PARS+192              ; (12 * PARN)
 .else
-LOCSYM: .res 640
+LOCSYM = LDBUF+$580              ; (0.31) behind INCLUDE's buffer (pbufs): LOAD's,
+CTLS   = LOCSYM+640             ;  free while a program is compiled; to $1BFF
 PROCS:  .res 320
 PFIX:   .res 192
 LABS:   .res 256
 LFIX:   .res 256
-CTLS:   .res 256
 PROCN = 10
 .ifdef INCL
 LSZ    = RS232I                 ; (0.29) comm.asm's tables while compiling: in
@@ -5089,6 +5112,28 @@ CMBLK:  .res 48
 PARS:   .res 192
 .endif
 .endif
+.ifdef FBANK1
+OBXC   = DATATOP-160-OBXCN      ; (in the programs' room)
+OBX    = OBXC+OBXCN
+.endif
+OBU    = OBX                    ; not 0: in a routine (obnext)
+OBTOP  = OBX+1                  ; the variables' end so far, its page
+OBFL   = OBX+2                  ; what the parts need of the runtime: 1 REAL, $40 COMPLEX
+OBP2   = OBX+3                  ; a part's second time
+OPB    = OBX+4                  ;  its page
+OPST   = OBX+5                  ;  its source, and behind it
+OPND   = OBX+7
+OBSTB  = OBX+9                  ; the calls of the parts' first code
+GCN    = OBX+11                 ; COMMON's blocks: name, size, sum; their tops
+GCB    = OBX+12
+GCTOP  = GCB+45
+CBPL   = GCTOP+5                ;  what is taken of them so far, down from there; the sum
+CBPH   = CBPL+5
+CHS    = CBPH+5
+OBLPS  = CHS+5                  ; the parts' INCLUDE lines
+OBVT   = OBLPS+24               ;  their variables' tops: to OBX+113
+CMG    = OBVT+12                ; (obcit)
+OBLIM  = OBX+124                ; a part's code: up to here
 .ifdef FBANK1
 FLBUF:  .res 96                 ; (0.24) a line from bank 1
 FLBUFN = 96

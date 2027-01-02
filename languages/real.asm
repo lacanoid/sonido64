@@ -107,6 +107,11 @@ rlb3a:  INY
         BEQ rlb2
 rlb4:   JSR rlnext              ; (past the 0)
         JMP (PTR)
+rl_cons: PLA                    ; (a part's constants: PARTS.md)
+        STA PTR
+        PLA
+        STA PTR+1
+        JMP rlb2
 rlnext: INC PTR
         BNE rln1
         INC PTR+1
@@ -1526,7 +1531,12 @@ ron2:   JSR cpls
 ; rcdata: rl_begin's call and the constants, moved down behind it
 rcdata: LDA #<rl_begin
         LDX #>rl_begin
-        JSR ejsr
+        LDY PMODE               ; (a part's: BASIC's ROM is in already)
+        DEY
+        BNE rcd0
+        LDA #<rl_cons
+        LDX #>rl_cons
+rcd0:   JSR ejsr
 rcd1:   LDY #0
         LDA KP
         CMP KTOP

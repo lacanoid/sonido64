@@ -47,7 +47,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 FAIR = {os.path.basename(f).upper(): open(f).read() for f in glob.glob(HERE + '/examples/parts/*.for')}
 if 'make' in sys.argv[1:]:              # the examples' ready programs, for the disk
-    for n in ('FAIR', 'BREAKOUT'):
+    for n in ('FAIR', 'BREAKOUT', 'FFT'):
         out, d, c = go(FAIR, ['LOAD "%s"' % n, 'MAKE "%s"' % n, 'BYE'])
         assert n.encode() in d.files, out
         open(HERE + '/disk/fortran/%s.prg' % n.lower(), 'wb').write(d.files[n.encode()][1])
@@ -57,16 +57,16 @@ STARS = "SUBROUTINE STARS(N)\nDO I = 1, N\nPRINT *, '*',\nEND DO\nPRINT *\nEND"
 MAIN = "PROGRAM BIG\nPRINT *, SQ(7)\nCALL STARS(3)\nEND\nINCLUDE 'SQ'\nINCLUDE 'STARS'"
 ALL = {'BIG.FOR': MAIN, 'SQ.FOR': SQ, 'STARS.FOR': STARS}
 LR = ['LOAD "BIG"', 'RUN']
-check('the example FAIR', FAIR, ['LOAD "FAIR"', 'RUN'], '53 LINES', ['ERROR'])
-if not C128:    # (the source to the end of the room: the part was read over its last line, FILE NOT FOUND)
-    check('no room to read a part', {'P.FOR': 'PROGRAM P\n' + ('C' + 'X' * 60 + '\n') * 91 + "CALL Q\nEND\nINCLUDE 'Q'", 'Q.FOR': 'SUBROUTINE Q\nEND'},
-          ['LOAD "P"', 'RUN'], 'RUN\nCOMPILING...\n?OUT OF MEMORY ERROR', ['FOUND'])
+check('the example FAIR', FAIR, ['LOAD "FAIR"', 'RUN'], '18 LINES', ['ERROR'])
+if not C128:    # (the source to the end of the room: a part is read into the programs' room then)
+    check('the source fills the room', {'P.FOR': 'PROGRAM P\n' + ('C ' + 'X' * 59 + '\n') * 79 + "CALL Q\nEND\nINCLUDE 'Q'", 'Q.FOR': "SUBROUTINE Q\nPRINT *, 'Q IS HERE'\nEND"},
+          ['LOAD "P"', 'RUN'], '\nQ IS HERE', ['ERROR'])
 check('two parts', ALL, LR, [' 49\n***'], ['ERROR'])
 check('twice; the source whole', ALL, LR + ['RUN', 'LIST'], [' 49\n***', "60 INCLUDE 'STARS'"], ['ERROR', 'N*N'])
 check('no main file name (typed in)', ALL, ['10 PRINT *, SQ(5)', '20 END', "30 INCLUDE 'SQ'", 'RUN'], ' 25', ['ERROR'])
-check('lines counted', ALL, LR, '15 LINES')
+check('lines counted', ALL, LR, '6 LINES')
 d = check('MAKE keeps its name', ALL, ['LOAD "BIG"', 'MAKE "OUT"'], 'READY', ['ERROR'])
-ok = not d or b'OUT' in d.files and len(d.files) == 4
+ok = not d or b'OUT' in d.files and len(d.files) == 6    # (SQ.OBJ, STARS.OBJ)
 fails += not ok
 print('%-44s %s' % ('  OUT is there', 'ok' if ok else 'FAIL'))
 d = check('SAVE after RUN keeps its name', ALL, LR + ['70 C X', 'SAVE'], ' 49', ['ERROR'])
@@ -113,7 +113,7 @@ def big(k, n):
     return f, sum(map(len, f.values()))
 
 
-for k, n in ((3, 20), (6, 40), (7, 72)) if not C128 else ((6, 40), (3, 100)):
+for k, n in ((3, 20), (6, 40), (7, 66)) if not C128 else ((6, 40), (3, 100)):
     if sys.argv[-1].isdigit() and k != int(sys.argv[-1]):
         continue
     f, size = big(k, n)
@@ -122,7 +122,7 @@ GROUP = 'small'
 f, size = big(1, 120 if not C128 else 500)
 check('a part too big', f, ['LOAD "A"', 'RUN', 'LIST 10'], [E % ('OUT OF MEMORY', '50\n'), '10 N = 0'])
 if not C128:
-    R = {'A.FOR': "REAL X\nX = HALF(3.0)\nPRINT *, X\nEND\nINCLUDE 'H'", 'H.FOR': "REAL FUNCTION HALF(A)\nREAL A\nHALF = A / 2\nEND"}
+    R = {'A.FOR': "REAL X, HALF\nX = HALF(3.0)\nPRINT *, X\nEND\nINCLUDE 'H'", 'H.FOR': "REAL FUNCTION HALF(A)\nREAL A\nHALF = A / 2\nEND"}
     check('a REAL function in a part', R, ['LOAD "A"', 'RUN'], ' 1.5', ['ERROR'])
     R['A.FOR'] = "K = HALF(8.0)\nPRINT *, K\nEND\nINCLUDE 'H'"
     check('REAL only in the part', R, ['LOAD "A"', 'RUN'], ' 4', ['ERROR'])

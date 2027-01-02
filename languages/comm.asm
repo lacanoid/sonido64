@@ -142,6 +142,20 @@ cit6:   CPX #CITEMN             ; a new one
         BCC cit7
         JMP toomany
 cit7:   INC CMNI
+        LDA PMODE
+        BEQ cit7c
+        JSR OBXC+18             ; (objstay.asm)
+        LDA #<CITEMS-5          ; (Z1 again: number CMNI)
+        STA Z1
+        LDA #>CITEMS-5
+        STA Z1+1
+        LDX CMNI
+cit7b:  DEX
+        BEQ cit7c
+        LDA #7
+        JSR z1add
+        BNE cit7b
+cit7c:
         LDY #5
         LDA CMB
         STA (Z1),Y
@@ -208,12 +222,16 @@ gvu2:   LDA TAB2L,X
         LDA TAB2L+1,X
         CMP CMA+1
         BNE gvu4
+        LDA TAB2L+2,X
+        STA CMT
         LDA TAB2L+3,X
+        STA CMT+1
         ASL
         PHA
         LDA #0
         ROL
         TAY
+        STA CMT+2
         PLA
         CLC
         ADC CMS
@@ -294,6 +312,7 @@ gvm2:   LDA CMX
         DEX
         BNE gvm1
 gvm9:   RTS
+
 
 ; PARAMETER (W = 40, H = W*2 + 1, PI = 3.14159): names for numbers, in this
 ; routine. PARS: name, type ($80 a REAL), value. The lexer gives the number

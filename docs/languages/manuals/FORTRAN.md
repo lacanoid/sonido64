@@ -669,6 +669,10 @@ INCLUDE 'MYMATH'
 ```
 
 - `RUN` reads the files from the disk, so `SAVE` a part before you RUN the main program.
+- A file included behind the main program's `END` is compiled once and kept as `MYMATH.OBJ`; the next `RUN` and `MAKE` compile only what changed. `MAKE "NAME" /A` compiles everything again: use it when a file was changed with another editor. You can delete `.OBJ` files at any time.
+- So made, a program can be twice as large as one that `RUN` can hold: with `MAKE`, 33 KB with its variables (C128: 36 KB).
+- On the C64 this needs `FORTRAN.LIB`, which is on FORTRAN's disk. Without it everything still works, as one program.
+- When such files do not fit together: `?UNDEFINED`, `?REDEFINED`, `?ARGUMENT COUNT`, `?TYPE MISMATCH` and `?COMMON MISMATCH`, with the routine's name and its file. A `REAL` function must be declared `REAL` where it is called.
 - A mistake names its file: `?SYNTAX ERROR IN 20 OF MYMATH.FOR`.
 - An included file may include others, but those may not (`?INCLUDE TOO DEEP`).
 - A `FORMAT` is looked for in the same file. The examples on the disk: `LOAD "FAIR"`.
@@ -881,7 +885,7 @@ While the program runs:
 | | C64 | C128 |
 | --- | --- | --- |
 | source in the editor | 6,053 characters | 15,295 |
-| the program with its variables | 15,882 bytes; with REAL, COMPLEX, COMMON or PARAMETER somewhat less | 15,296 |
+| the program with its variables | 15,882 bytes; with REAL, COMPLEX, COMMON or PARAMETER somewhat less; [with INCLUDE and MAKE](#include) 33 KB | 15,552; 36 KB |
 | a line | 80 characters | 80 |
 | variables in a routine | 64 | 64 |
 | labels in a routine | 64 | 64 |

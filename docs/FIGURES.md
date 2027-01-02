@@ -75,7 +75,7 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 67 | [xdos64: the core: by source file and in memory](img/sizes/xdos64.svg) | [SIZES](SIZES.md#what-the-shells-and-the-core-are-made-of), What the shells and the core are made of |
 | 68 | [CBASIC's speed: times as fast as BASIC V2 in the examples and the benchmarks; `tools/langchart.py` draws it](img/speeds_cbasic.svg) | [languages/CBASIC](languages/CBASIC.md#tried-the-speed), Tried: the speed |
 
-## Tables (652)
+## Tables (650)
 
 | # | Table | Columns | Rows | Where |
 | --- | --- | --- | --- | --- |
@@ -500,234 +500,232 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 419 | Optional pieces, built: COBOL's (0.87) | Piece, Bytes, Loaded when | 6 | [languages/PARTS](languages/PARTS.md#optional-pieces-built-cobols-087) |
 | 420 | Optional pieces: the other languages | Language, Left out when not needed | 5 | [languages/PARTS](languages/PARTS.md#optional-pieces-the-other-languages) |
 | 421 | Optional pieces: the other languages | XBASE, SNOBOL | 4 | [languages/PARTS](languages/PARTS.md#optional-pieces-the-other-languages) |
-| 422 | Compiled parts |  | 5 | [languages/PARTS](languages/PARTS.md#compiled-parts) |
-| 423 | Compiled parts | Program, Routines, bytes, Addresses, own code, variables | 4 | [languages/PARTS](languages/PARTS.md#compiled-parts) |
-| 424 | Compiled parts | Now, With parts | 3 | [languages/PARTS](languages/PARTS.md#compiled-parts) |
-| 425 | In order | Step, What, You would notice | 5 | [languages/PARTS](languages/PARTS.md#in-order) |
-| 426 | How it works | C64 (as built, step 1) | 3 | [languages/PROLOG](languages/PROLOG.md#how-it-works) |
-| 427 | Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended) | Question, Decided | 9 | [languages/PROLOG](languages/PROLOG.md#decisions-the-user-2026-12-28-then-start-on-prolog-step-1-the-choices-as-recommended) |
-| 428 | In order | Step, What, Size | 4 | [languages/PROLOG](languages/PROLOG.md#in-order) |
-| 429 | Files: INPUT and OUTPUT | Call, Does | 5 | [languages/SNOBOL](languages/SNOBOL.md#files-input-and-output) |
-| 430 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 12 | [languages/SNOBOL](languages/SNOBOL.md#decisions-the-user-2026-12-19-take-both) |
-| 431 | In order | Step, What, Size | 5 | [languages/SNOBOL](languages/SNOBOL.md#in-order) |
-| 432 | 1. dBase II and III | Kind, Commands | 10 | [languages/XBASE](languages/XBASE.md#1-dbase-ii-and-iii) |
-| 433 | The files | dBase II `.DBF, dBase III `.DBF | 6 | [languages/XBASE](languages/XBASE.md#the-files) |
-| 434 | The files | dBase II (CP/M), dBase III | 5 | [languages/XBASE](languages/XBASE.md#the-files) |
-| 435 | What is worth it | run64 xBase, why | 7 | [languages/XBASE](languages/XBASE.md#what-is-worth-it) |
-| 436 | One reader and writer, in the runtime | Call, Does | 7 | [languages/XBASE](languages/XBASE.md#one-reader-and-writer-in-the-runtime) |
-| 437 | Bench and the other programs | From, How | 4 | [languages/XBASE](languages/XBASE.md#bench-and-the-other-programs) |
-| 438 | In order | Step, What, Size | 5 | [languages/XBASE](languages/XBASE.md#in-order) |
-| 439 | Open questions | Question, Recommended | 5 | [languages/XBASE](languages/XBASE.md#open-questions) |
-| 440 | Starting and leaving | From, How | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#starting-and-leaving) |
-| 441 | Starting and leaving | To leave | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#starting-and-leaving) |
-| 442 | The commands | Key, Button, What it does, It is the same as | 10 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-commands) |
-| 443 | Moving and removing | Key, What it does | 7 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#moving-and-removing) |
-| 444 | Typing a line | Key, What it does | 5 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#typing-a-line) |
-| 445 | The worksheet's files | Key, Button, What it does | 4 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-worksheets-files) |
-| 446 | The worksheet's messages | Message, Means | 8 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-worksheets-messages) |
-| 447 | Commands at the prompt | Command, What it does | 4 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#commands-at-the-prompt) |
-| 448 | Keys at the prompt | Key, What it does | 7 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#keys-at-the-prompt) |
-| 449 | The results before: % and \# |  | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-results-before--and-) |
-| 450 | Signs | Sign, Meaning, Example | 8 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#signs) |
-| 451 | free, integer, number | Function, True when | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#free-integer-number) |
-| 452 | hold, distrib, rewrite, ratio | Function, Gives | 4 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#hold-distrib-rewrite-ratio) |
-| 453 | Patterns | On the left, Fits | 7 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#patterns) |
-| 454 | Time and memory: time, gc |  | 2 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#time-and-memory-time-gc) |
-| 455 | Error messages | Message, Means | 15 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#error-messages) |
-| 456 | Limits |  | 11 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#limits) |
-| 457 | The table of symbols | Symbol, Name, Key, One value: `f B, Two values: `A f B | 33 | [languages/manuals/APL](languages/manuals/APL.md#the-table-of-symbols) |
-| 458 | The operators in short | Written, Name, Keys, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#the-operators-in-short) |
-| 459 | The other signs | Sign, Name, Key, What it is for | 15 | [languages/manuals/APL](languages/manuals/APL.md#the-other-signs) |
-| 460 | Asking and showing | Written, What it does | 3 | [languages/manuals/APL](languages/manuals/APL.md#asking-and-showing) |
-| 461 | The screen | Name, What it does | 10 | [languages/manuals/APL](languages/manuals/APL.md#the-screen) |
-| 462 | Sound | Name, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#sound) |
-| 463 | Keys and joystick | Name, Gives | 3 | [languages/manuals/APL](languages/manuals/APL.md#keys-and-joystick) |
-| 464 | Time | Name, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#time) |
-| 465 | Files and the drive | Name, What it does | 6 | [languages/manuals/APL](languages/manuals/APL.md#files-and-the-drive) |
-| 466 | The machine | Name, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#the-machine) |
-| 467 | The ) commands | Command, What it does | 14 | [languages/manuals/APL](languages/manuals/APL.md#the--commands) |
-| 468 | Typing and editing | Key, What it does | 14 | [languages/manuals/APL](languages/manuals/APL.md#typing-and-editing) |
-| 469 | Error messages | Message, Means | 9 | [languages/manuals/APL](languages/manuals/APL.md#error-messages) |
-| 470 | Error messages | Message, Means | 10 | [languages/manuals/APL](languages/manuals/APL.md#error-messages) |
-| 471 | Limits | C64, C128 | 10 | [languages/manuals/APL](languages/manuals/APL.md#limits) |
-| 472 | Numbers and texts | Name, Holds, Before it is set | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#numbers-and-texts) |
-| 473 | Arithmetic | Sign, Meaning, Example | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#arithmetic) |
-| 474 | Comparing | Sign, Meaning | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#comparing) |
-| 475 | PRINT | Between values | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#print) |
-| 476 | Colours and the cursor | CHR$, Does, CHR$, Does | 5 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#colours-and-the-cursor) |
-| 477 | Colours and the cursor | Colour, CHR$, Number, Colour, CHR$, Number | 8 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#colours-and-the-cursor) |
-| 478 | Functions for numbers | Function, Gives | 11 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#functions-for-numbers) |
-| 479 | Functions for texts | Function, Gives | 9 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#functions-for-texts) |
-| 480 | Time and the rest | Function, Gives | 5 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#time-and-the-rest) |
-| 481 | POKE and PEEK | Address | 8 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#poke-and-peek) |
-| 482 | LOAD | In a program | 2 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#load) |
-| 483 | OPEN and CLOSE | Order | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#open-and-close) |
-| 484 | The editor |  | 9 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#the-editor) |
-| 485 | Larger programs | RUN, MAKE | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#larger-programs) |
-| 486 | Other statements | Statement | 7 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#other-statements) |
-| 487 | Functions of BASIC 7 | Function, Gives | 14 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#functions-of-basic-7) |
-| 488 | PRINT USING | In the form | 7 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#print-using) |
-| 489 | Colours and windows | Statement | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#colours-and-windows) |
-| 490 | Sprites | Statement or function | 9 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#sprites) |
-| 491 | Sound | Statement | 6 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#sound) |
-| 492 | Drawing | Statement | 10 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#drawing) |
-| 493 | Disk commands | Statement | 14 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#disk-commands) |
-| 494 | Memory expansion | Statement | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#memory-expansion) |
-| 495 | Error messages | Message, Means | 10 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#error-messages) |
-| 496 | Error messages | Message, Means | 15 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#error-messages) |
-| 497 | Error messages | Message, Means | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#error-messages) |
-| 498 | Limits | C64, C128 | 12 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#limits) |
-| 499 | The four divisions | Division, What is in it | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#the-four-divisions) |
-| 500 | PICTURE | Sign, Means | 8 | [languages/manuals/COBOL](languages/manuals/COBOL.md#picture) |
-| 501 | MOVE | From, To a number, To a text | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#move) |
-| 502 | COMPUTE | Sign, Meaning | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#compute) |
-| 503 | Conditions | Sign, Words | 7 | [languages/manuals/COBOL](languages/manuals/COBOL.md#conditions) |
-| 504 | PERFORM | Form, Runs it | 5 | [languages/manuals/COBOL](languages/manuals/COBOL.md#perform) |
-| 505 | AT and WITH | Key, Does | 5 | [languages/manuals/COBOL](languages/manuals/COBOL.md#at-and-with) |
-| 506 | AT and WITH | Word, Does | 6 | [languages/manuals/COBOL](languages/manuals/COBOL.md#at-and-with) |
-| 507 | OPEN | Statement, What | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#open) |
-| 508 | FILE STATUS | Status, Means | 6 | [languages/manuals/COBOL](languages/manuals/COBOL.md#file-status) |
-| 509 | The screen | Call, Does | 11 | [languages/manuals/COBOL](languages/manuals/COBOL.md#the-screen) |
-| 510 | Sound | Call, Does | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#sound) |
-| 511 | Keys, time, chance | Call, Does | 7 | [languages/manuals/COBOL](languages/manuals/COBOL.md#keys-time-chance) |
-| 512 | Memory | Call, Does | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#memory) |
-| 513 | The disk | Call, Does | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#the-disk) |
-| 514 | Error messages | Message, Means | 23 | [languages/manuals/COBOL](languages/manuals/COBOL.md#error-messages) |
-| 515 | Limits |  | 14 | [languages/manuals/COBOL](languages/manuals/COBOL.md#limits) |
-| 516 | Limits | C64, C64 with REU and xdos64, C128 | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#limits) |
-| 517 | Starting | From, How | 4 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#starting) |
-| 518 | Commands | Command, What it does | 18 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#commands) |
-| 519 | Going to a name | Language, What defines a name | 6 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#going-to-a-name) |
-| 520 | Keys | Key, What it does | 20 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#keys) |
-| 521 | Numbers | Written, Means | 5 | [languages/manuals/FORTH](languages/manuals/FORTH.md#numbers) |
-| 522 | Remarks | Word, Stack, Meaning | 2 | [languages/manuals/FORTH](languages/manuals/FORTH.md#remarks) |
-| 523 | Moving things on the stack | Word, Stack, Meaning | 16 | [languages/manuals/FORTH](languages/manuals/FORTH.md#moving-things-on-the-stack) |
-| 524 | Moving things on the stack | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#moving-things-on-the-stack) |
-| 525 | Arithmetic | Word, Stack, Meaning | 14 | [languages/manuals/FORTH](languages/manuals/FORTH.md#arithmetic) |
-| 526 | Large in-between results | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#large-in-between-results) |
-| 527 | Bits | Word, Stack, Meaning | 6 | [languages/manuals/FORTH](languages/manuals/FORTH.md#bits) |
-| 528 | Comparing | Word, Stack, Meaning | 12 | [languages/manuals/FORTH](languages/manuals/FORTH.md#comparing) |
-| 529 | Deciding | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#deciding) |
-| 530 | Counted loops | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#counted-loops) |
-| 531 | Other loops | Word, Stack, Meaning | 5 | [languages/manuals/FORTH](languages/manuals/FORTH.md#other-loops) |
-| 532 | Leaving a word | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#leaving-a-word) |
-| 533 | Making words | Word, Stack, Meaning | 9 | [languages/manuals/FORTH](languages/manuals/FORTH.md#making-words) |
-| 534 | Variables, constants, values | Word, Stack, Meaning | 7 | [languages/manuals/FORTH](languages/manuals/FORTH.md#variables-constants-values) |
-| 535 | Memory | Word, Stack, Meaning | 13 | [languages/manuals/FORTH](languages/manuals/FORTH.md#memory) |
-| 536 | Words that make words | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#words-that-make-words) |
-| 537 | Printing | Word, Stack, Meaning | 11 | [languages/manuals/FORTH](languages/manuals/FORTH.md#printing) |
-| 538 | Texts | Word, Stack, Meaning | 6 | [languages/manuals/FORTH](languages/manuals/FORTH.md#texts) |
-| 539 | Number bases | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#number-bases) |
-| 540 | Keys and typed lines | Word, Stack, Meaning | 7 | [languages/manuals/FORTH](languages/manuals/FORTH.md#keys-and-typed-lines) |
-| 541 | Joystick and mouse | Word, Stack, Meaning | 2 | [languages/manuals/FORTH](languages/manuals/FORTH.md#joystick-and-mouse) |
-| 542 | The screen | Word, Stack, Meaning | 12 | [languages/manuals/FORTH](languages/manuals/FORTH.md#the-screen) |
-| 543 | Sound | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#sound) |
-| 544 | Time, chance and the machine | Word, Stack, Meaning | 9 | [languages/manuals/FORTH](languages/manuals/FORTH.md#time-chance-and-the-machine) |
-| 545 | Files | Word, Stack, Meaning | 12 | [languages/manuals/FORTH](languages/manuals/FORTH.md#files) |
-| 546 | The editor's words | Word, Stack, Meaning | 11 | [languages/manuals/FORTH](languages/manuals/FORTH.md#the-editors-words) |
-| 547 | Looking around | Word, Stack, Meaning | 4 | [languages/manuals/FORTH](languages/manuals/FORTH.md#looking-around) |
-| 548 | Keys | Key, What it types | 10 | [languages/manuals/FORTH](languages/manuals/FORTH.md#keys) |
-| 549 | Starting and leaving | Word, Stack, Meaning | 1 | [languages/manuals/FORTH](languages/manuals/FORTH.md#starting-and-leaving) |
-| 550 | Programs that run by themselves | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#programs-that-run-by-themselves) |
-| 551 | Error messages | Message, Means | 23 | [languages/manuals/FORTH](languages/manuals/FORTH.md#error-messages) |
-| 552 | Limits | C64, C128 | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#limits) |
-| 553 | LOGO: all its words | Word, Example, What it does | 57 | [languages/manuals/FORTH](languages/manuals/FORTH.md#logo-all-its-words) |
-| 554 | LOGO: the editor | Key, What it does | 10 | [languages/manuals/FORTH](languages/manuals/FORTH.md#logo-the-editor) |
-| 555 | LOGO: messages | Message, Means | 18 | [languages/manuals/FORTH](languages/manuals/FORTH.md#logo-messages) |
-| 556 | The programs on the disk | For, Programs | 4 | [languages/manuals/FORTH](languages/manuals/FORTH.md#the-programs-on-the-disk) |
-| 557 | Index of all words |  | 26 | [languages/manuals/FORTH](languages/manuals/FORTH.md#index-of-all-words) |
-| 558 | Kinds of values | Kind, Values, Written | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#kinds-of-values) |
-| 559 | Arithmetic | Sign, Meaning, Example | 3 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#arithmetic) |
-| 560 | Comparing | New, Old, True when | 6 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#comparing) |
-| 561 | FORMAT | Item, What it prints | 10 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#format) |
-| 562 | OPEN | STATUS=, What | 3 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#open) |
-| 563 | Numbers | Function, Gives | 4 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#numbers) |
-| 564 | Functions for REAL | Function, Gives | 11 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#functions-for-real) |
-| 565 | Functions for COMPLEX | Function, Gives | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#functions-for-complex) |
-| 566 | Functions for the machine | Function, Gives | 15 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#functions-for-the-machine) |
-| 567 | The screen | Call, Does | 8 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#the-screen) |
-| 568 | Sound | Call, Does | 6 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#sound) |
-| 569 | The rest | Call, Does | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#the-rest) |
-| 570 | Error messages | Message, Means | 20 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#error-messages) |
-| 571 | Error messages | Message, Means | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#error-messages) |
-| 572 | Limits | C64, C128 | 10 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#limits) |
-| 573 | The registers | Register | 5 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-registers) |
-| 574 | The flags | Flag, Is 1 when, Asked by | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-flags) |
-| 575 | Numbers in bits | You write | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#numbers-in-bits) |
-| 576 | Saying where: the addressing modes | Written, Name, The byte is, Bytes, Time | 13 | [languages/manuals/MASM64](languages/manuals/MASM64.md#saying-where-the-addressing-modes) |
-| 577 | All the instructions, A to Z | Flags, Forms | 56 | [languages/manuals/MASM64](languages/manuals/MASM64.md#all-the-instructions-a-to-z) |
-| 578 | Loading and storing |  | 2 | [languages/manuals/MASM64](languages/manuals/MASM64.md#loading-and-storing) |
-| 579 | Counting |  | 2 | [languages/manuals/MASM64](languages/manuals/MASM64.md#counting) |
-| 580 | Comparing | After `CMP, Branch | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#comparing) |
-| 581 | Jumping on a condition | Jumps if | 8 | [languages/manuals/MASM64](languages/manuals/MASM64.md#jumping-on-a-condition) |
-| 582 | Jumps and subroutines |  | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#jumps-and-subroutines) |
-| 583 | Bits | A becomes, For | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#bits) |
-| 584 | Shifting |  | 3 | [languages/manuals/MASM64](languages/manuals/MASM64.md#shifting) |
-| 585 | The stack |  | 2 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-stack) |
-| 586 | Setting and clearing flags |  | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#setting-and-clearing-flags) |
-| 587 | Numbers and sums | First | 3 | [languages/manuals/MASM64](languages/manuals/MASM64.md#numbers-and-sums) |
-| 588 | The C64's names | Routines of the KERNAL | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-c64s-names) |
-| 589 | The C64's names | Places | 11 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-c64s-names) |
-| 590 | SYM |  | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#sym) |
-| 591 | Error messages | Names, Means | 11 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
-| 592 | Error messages | The line, Means | 12 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
-| 593 | Error messages | Numbers, Means | 6 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
-| 594 | Error messages | Files and memory, Means | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
-| 595 | Where programs may be | C64 | 5 | [languages/manuals/MASM64](languages/manuals/MASM64.md#where-programs-may-be) |
-| 596 | Limits | C64, C128 | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#limits) |
-| 597 | Questions | PROLOG says, Means | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#questions) |
-| 598 | Names | Written, Examples | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#names) |
-| 599 | Matching and comparing values | Goal, True when | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#matching-and-comparing-values) |
-| 600 | Sums | Sign, Meaning, Example | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#sums) |
-| 601 | Comparing numbers | Goal, True when | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#comparing-numbers) |
-| 602 | What a value is | Goal, True when X is | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#what-a-value-is) |
-| 603 | Writing | Goal, Does | 3 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#writing) |
-| 604 | Control | Goal, Does | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#control) |
-| 605 | Signs between and before values | Strength, Signs, In a row | 9 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#signs-between-and-before-values) |
-| 606 | Messages | Message, Means | 16 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#messages) |
-| 607 | Limits |  | 8 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#limits) |
-| 608 | Lines | First column, Means | 5 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#lines) |
-| 609 | The statement | Written, Does | 6 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#the-statement) |
-| 610 | Going on elsewhere | Written, Goes on at | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#going-on-elsewhere) |
-| 611 | Arrays | Written, Makes | 3 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#arrays) |
-| 612 | Kinds of values | DATATYPE(X) | 7 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#kinds-of-values) |
-| 613 | Operators | Operator, Means, Example | 7 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#operators) |
-| 614 | Operators | Sign, Means | 5 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#operators) |
-| 615 | Keeping what was found | Written, Means | 3 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#keeping-what-was-found) |
-| 616 | Pattern functions | Pattern, Matches | 11 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#pattern-functions) |
-| 617 | Pattern variables | Pattern, Matches | 7 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#pattern-variables) |
-| 618 | Functions for texts | Function, Gives | 10 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#functions-for-texts) |
-| 619 | Tests | Test, True when | 10 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#tests) |
-| 620 | Other functions | Function, Gives | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#other-functions) |
-| 621 | Text as program | Written, Does | 2 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#text-as-program) |
-| 622 | Printing, asking, files | Written, Does | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#printing-asking-files) |
-| 623 | Keywords | Keyword, At the start, Means | 10 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#keywords) |
-| 624 | Error messages | Message, Means | 12 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#error-messages) |
-| 625 | Error messages | Message, Means | 23 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#error-messages) |
-| 626 | Limits | C64, C128 | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#limits) |
-| 627 | The programs on the disk | For, Programs | 4 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#the-programs-on-the-disk) |
-| 628 | Index |  | 9 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#index) |
-| 629 | Starting and leaving | From, How | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#starting-and-leaving) |
-| 630 | The keys | Key, What it does | 13 | [languages/manuals/XBASE](languages/manuals/XBASE.md#the-keys) |
-| 631 | CREATE | Type, For, Width | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#create) |
-| 632 | Which records: ALL, NEXT, RECORD, REST, FOR, WHILE | Word, Which records | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#which-records-all-next-record-rest-for-while) |
-| 633 | GO and SKIP | Command, Goes to | 5 | [languages/manuals/XBASE](languages/manuals/XBASE.md#go-and-skip) |
-| 634 | APPEND and EDIT: the form | Key, What it does | 8 | [languages/manuals/XBASE](languages/manuals/XBASE.md#append-and-edit-the-form) |
-| 635 | BROWSE | Key, What it does | 8 | [languages/manuals/XBASE](languages/manuals/XBASE.md#browse) |
-| 636 | DELETE, RECALL, PACK, ZAP | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#delete-recall-pack-zap) |
-| 637 | Signs | Sign, Meaning | 9 | [languages/manuals/XBASE](languages/manuals/XBASE.md#signs) |
-| 638 | Variables | Command, What it does | 5 | [languages/manuals/XBASE](languages/manuals/XBASE.md#variables) |
-| 639 | Text functions | Function, Gives | 12 | [languages/manuals/XBASE](languages/manuals/XBASE.md#text-functions) |
-| 640 | Number functions | Function, Gives | 5 | [languages/manuals/XBASE](languages/manuals/XBASE.md#number-functions) |
-| 641 | Date functions | Function, Gives | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#date-functions) |
-| 642 | Functions about the table | Function, Gives | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#functions-about-the-table) |
-| 643 | Other functions | Function, Gives | 3 | [languages/manuals/XBASE](languages/manuals/XBASE.md#other-functions) |
-| 644 | ACCEPT, INPUT, WAIT | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#accept-input-wait) |
-| 645 | @ ... GET and READ | Key, What it does | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#--get-and-read) |
-| 646 | PICTURE | Sign, Takes | 8 | [languages/manuals/XBASE](languages/manuals/XBASE.md#picture) |
-| 647 | Notes and long lines |  | 3 | [languages/manuals/XBASE](languages/manuals/XBASE.md#notes-and-long-lines) |
-| 648 | SET | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#set) |
-| 649 | DIR, DRIVE, HELP | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#dir-drive-help) |
-| 650 | The .DBF file | In the file | 3 | [languages/manuals/XBASE](languages/manuals/XBASE.md#the-dbf-file) |
-| 651 | Error messages | Message, Means | 43 | [languages/manuals/XBASE](languages/manuals/XBASE.md#error-messages) |
-| 652 | Limits | C64, C128 | 10 | [languages/manuals/XBASE](languages/manuals/XBASE.md#limits) |
+| 422 | Compiled parts, built: FORTRAN's (0.87) | One program, In parts | 4 | [languages/PARTS](languages/PARTS.md#compiled-parts-built-fortrans-087) |
+| 423 | In order | Step, What, You would notice | 5 | [languages/PARTS](languages/PARTS.md#in-order) |
+| 424 | How it works | C64 (as built, step 1) | 3 | [languages/PROLOG](languages/PROLOG.md#how-it-works) |
+| 425 | Decisions (the user, 2026-12-28: "then start on prolog step 1", the choices as recommended) | Question, Decided | 9 | [languages/PROLOG](languages/PROLOG.md#decisions-the-user-2026-12-28-then-start-on-prolog-step-1-the-choices-as-recommended) |
+| 426 | In order | Step, What, Size | 4 | [languages/PROLOG](languages/PROLOG.md#in-order) |
+| 427 | Files: INPUT and OUTPUT | Call, Does | 5 | [languages/SNOBOL](languages/SNOBOL.md#files-input-and-output) |
+| 428 | Decisions (the user, 2026-12-19: "Take both") | Question, Decided | 12 | [languages/SNOBOL](languages/SNOBOL.md#decisions-the-user-2026-12-19-take-both) |
+| 429 | In order | Step, What, Size | 5 | [languages/SNOBOL](languages/SNOBOL.md#in-order) |
+| 430 | 1. dBase II and III | Kind, Commands | 10 | [languages/XBASE](languages/XBASE.md#1-dbase-ii-and-iii) |
+| 431 | The files | dBase II `.DBF, dBase III `.DBF | 6 | [languages/XBASE](languages/XBASE.md#the-files) |
+| 432 | The files | dBase II (CP/M), dBase III | 5 | [languages/XBASE](languages/XBASE.md#the-files) |
+| 433 | What is worth it | run64 xBase, why | 7 | [languages/XBASE](languages/XBASE.md#what-is-worth-it) |
+| 434 | One reader and writer, in the runtime | Call, Does | 7 | [languages/XBASE](languages/XBASE.md#one-reader-and-writer-in-the-runtime) |
+| 435 | Bench and the other programs | From, How | 4 | [languages/XBASE](languages/XBASE.md#bench-and-the-other-programs) |
+| 436 | In order | Step, What, Size | 5 | [languages/XBASE](languages/XBASE.md#in-order) |
+| 437 | Open questions | Question, Recommended | 5 | [languages/XBASE](languages/XBASE.md#open-questions) |
+| 438 | Starting and leaving | From, How | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#starting-and-leaving) |
+| 439 | Starting and leaving | To leave | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#starting-and-leaving) |
+| 440 | The commands | Key, Button, What it does, It is the same as | 10 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-commands) |
+| 441 | Moving and removing | Key, What it does | 7 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#moving-and-removing) |
+| 442 | Typing a line | Key, What it does | 5 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#typing-a-line) |
+| 443 | The worksheet's files | Key, Button, What it does | 4 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-worksheets-files) |
+| 444 | The worksheet's messages | Message, Means | 8 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-worksheets-messages) |
+| 445 | Commands at the prompt | Command, What it does | 4 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#commands-at-the-prompt) |
+| 446 | Keys at the prompt | Key, What it does | 7 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#keys-at-the-prompt) |
+| 447 | The results before: % and \# |  | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#the-results-before--and-) |
+| 448 | Signs | Sign, Meaning, Example | 8 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#signs) |
+| 449 | free, integer, number | Function, True when | 3 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#free-integer-number) |
+| 450 | hold, distrib, rewrite, ratio | Function, Gives | 4 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#hold-distrib-rewrite-ratio) |
+| 451 | Patterns | On the left, Fits | 7 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#patterns) |
+| 452 | Time and memory: time, gc |  | 2 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#time-and-memory-time-gc) |
+| 453 | Error messages | Message, Means | 15 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#error-messages) |
+| 454 | Limits |  | 11 | [languages/manuals/ALJABR64](languages/manuals/ALJABR64.md#limits) |
+| 455 | The table of symbols | Symbol, Name, Key, One value: `f B, Two values: `A f B | 33 | [languages/manuals/APL](languages/manuals/APL.md#the-table-of-symbols) |
+| 456 | The operators in short | Written, Name, Keys, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#the-operators-in-short) |
+| 457 | The other signs | Sign, Name, Key, What it is for | 15 | [languages/manuals/APL](languages/manuals/APL.md#the-other-signs) |
+| 458 | Asking and showing | Written, What it does | 3 | [languages/manuals/APL](languages/manuals/APL.md#asking-and-showing) |
+| 459 | The screen | Name, What it does | 10 | [languages/manuals/APL](languages/manuals/APL.md#the-screen) |
+| 460 | Sound | Name, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#sound) |
+| 461 | Keys and joystick | Name, Gives | 3 | [languages/manuals/APL](languages/manuals/APL.md#keys-and-joystick) |
+| 462 | Time | Name, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#time) |
+| 463 | Files and the drive | Name, What it does | 6 | [languages/manuals/APL](languages/manuals/APL.md#files-and-the-drive) |
+| 464 | The machine | Name, What it does | 4 | [languages/manuals/APL](languages/manuals/APL.md#the-machine) |
+| 465 | The ) commands | Command, What it does | 14 | [languages/manuals/APL](languages/manuals/APL.md#the--commands) |
+| 466 | Typing and editing | Key, What it does | 14 | [languages/manuals/APL](languages/manuals/APL.md#typing-and-editing) |
+| 467 | Error messages | Message, Means | 9 | [languages/manuals/APL](languages/manuals/APL.md#error-messages) |
+| 468 | Error messages | Message, Means | 10 | [languages/manuals/APL](languages/manuals/APL.md#error-messages) |
+| 469 | Limits | C64, C128 | 10 | [languages/manuals/APL](languages/manuals/APL.md#limits) |
+| 470 | Numbers and texts | Name, Holds, Before it is set | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#numbers-and-texts) |
+| 471 | Arithmetic | Sign, Meaning, Example | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#arithmetic) |
+| 472 | Comparing | Sign, Meaning | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#comparing) |
+| 473 | PRINT | Between values | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#print) |
+| 474 | Colours and the cursor | CHR$, Does, CHR$, Does | 5 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#colours-and-the-cursor) |
+| 475 | Colours and the cursor | Colour, CHR$, Number, Colour, CHR$, Number | 8 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#colours-and-the-cursor) |
+| 476 | Functions for numbers | Function, Gives | 11 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#functions-for-numbers) |
+| 477 | Functions for texts | Function, Gives | 9 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#functions-for-texts) |
+| 478 | Time and the rest | Function, Gives | 5 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#time-and-the-rest) |
+| 479 | POKE and PEEK | Address | 8 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#poke-and-peek) |
+| 480 | LOAD | In a program | 2 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#load) |
+| 481 | OPEN and CLOSE | Order | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#open-and-close) |
+| 482 | The editor |  | 9 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#the-editor) |
+| 483 | Larger programs | RUN, MAKE | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#larger-programs) |
+| 484 | Other statements | Statement | 7 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#other-statements) |
+| 485 | Functions of BASIC 7 | Function, Gives | 14 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#functions-of-basic-7) |
+| 486 | PRINT USING | In the form | 7 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#print-using) |
+| 487 | Colours and windows | Statement | 4 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#colours-and-windows) |
+| 488 | Sprites | Statement or function | 9 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#sprites) |
+| 489 | Sound | Statement | 6 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#sound) |
+| 490 | Drawing | Statement | 10 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#drawing) |
+| 491 | Disk commands | Statement | 14 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#disk-commands) |
+| 492 | Memory expansion | Statement | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#memory-expansion) |
+| 493 | Error messages | Message, Means | 10 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#error-messages) |
+| 494 | Error messages | Message, Means | 15 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#error-messages) |
+| 495 | Error messages | Message, Means | 3 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#error-messages) |
+| 496 | Limits | C64, C128 | 12 | [languages/manuals/CBASIC](languages/manuals/CBASIC.md#limits) |
+| 497 | The four divisions | Division, What is in it | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#the-four-divisions) |
+| 498 | PICTURE | Sign, Means | 8 | [languages/manuals/COBOL](languages/manuals/COBOL.md#picture) |
+| 499 | MOVE | From, To a number, To a text | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#move) |
+| 500 | COMPUTE | Sign, Meaning | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#compute) |
+| 501 | Conditions | Sign, Words | 7 | [languages/manuals/COBOL](languages/manuals/COBOL.md#conditions) |
+| 502 | PERFORM | Form, Runs it | 5 | [languages/manuals/COBOL](languages/manuals/COBOL.md#perform) |
+| 503 | AT and WITH | Key, Does | 5 | [languages/manuals/COBOL](languages/manuals/COBOL.md#at-and-with) |
+| 504 | AT and WITH | Word, Does | 6 | [languages/manuals/COBOL](languages/manuals/COBOL.md#at-and-with) |
+| 505 | OPEN | Statement, What | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#open) |
+| 506 | FILE STATUS | Status, Means | 6 | [languages/manuals/COBOL](languages/manuals/COBOL.md#file-status) |
+| 507 | The screen | Call, Does | 11 | [languages/manuals/COBOL](languages/manuals/COBOL.md#the-screen) |
+| 508 | Sound | Call, Does | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#sound) |
+| 509 | Keys, time, chance | Call, Does | 7 | [languages/manuals/COBOL](languages/manuals/COBOL.md#keys-time-chance) |
+| 510 | Memory | Call, Does | 4 | [languages/manuals/COBOL](languages/manuals/COBOL.md#memory) |
+| 511 | The disk | Call, Does | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#the-disk) |
+| 512 | Error messages | Message, Means | 23 | [languages/manuals/COBOL](languages/manuals/COBOL.md#error-messages) |
+| 513 | Limits |  | 14 | [languages/manuals/COBOL](languages/manuals/COBOL.md#limits) |
+| 514 | Limits | C64, C64 with REU and xdos64, C128 | 3 | [languages/manuals/COBOL](languages/manuals/COBOL.md#limits) |
+| 515 | Starting | From, How | 4 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#starting) |
+| 516 | Commands | Command, What it does | 18 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#commands) |
+| 517 | Going to a name | Language, What defines a name | 6 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#going-to-a-name) |
+| 518 | Keys | Key, What it does | 20 | [languages/manuals/EDITOR](languages/manuals/EDITOR.md#keys) |
+| 519 | Numbers | Written, Means | 5 | [languages/manuals/FORTH](languages/manuals/FORTH.md#numbers) |
+| 520 | Remarks | Word, Stack, Meaning | 2 | [languages/manuals/FORTH](languages/manuals/FORTH.md#remarks) |
+| 521 | Moving things on the stack | Word, Stack, Meaning | 16 | [languages/manuals/FORTH](languages/manuals/FORTH.md#moving-things-on-the-stack) |
+| 522 | Moving things on the stack | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#moving-things-on-the-stack) |
+| 523 | Arithmetic | Word, Stack, Meaning | 14 | [languages/manuals/FORTH](languages/manuals/FORTH.md#arithmetic) |
+| 524 | Large in-between results | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#large-in-between-results) |
+| 525 | Bits | Word, Stack, Meaning | 6 | [languages/manuals/FORTH](languages/manuals/FORTH.md#bits) |
+| 526 | Comparing | Word, Stack, Meaning | 12 | [languages/manuals/FORTH](languages/manuals/FORTH.md#comparing) |
+| 527 | Deciding | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#deciding) |
+| 528 | Counted loops | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#counted-loops) |
+| 529 | Other loops | Word, Stack, Meaning | 5 | [languages/manuals/FORTH](languages/manuals/FORTH.md#other-loops) |
+| 530 | Leaving a word | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#leaving-a-word) |
+| 531 | Making words | Word, Stack, Meaning | 9 | [languages/manuals/FORTH](languages/manuals/FORTH.md#making-words) |
+| 532 | Variables, constants, values | Word, Stack, Meaning | 7 | [languages/manuals/FORTH](languages/manuals/FORTH.md#variables-constants-values) |
+| 533 | Memory | Word, Stack, Meaning | 13 | [languages/manuals/FORTH](languages/manuals/FORTH.md#memory) |
+| 534 | Words that make words | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#words-that-make-words) |
+| 535 | Printing | Word, Stack, Meaning | 11 | [languages/manuals/FORTH](languages/manuals/FORTH.md#printing) |
+| 536 | Texts | Word, Stack, Meaning | 6 | [languages/manuals/FORTH](languages/manuals/FORTH.md#texts) |
+| 537 | Number bases | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#number-bases) |
+| 538 | Keys and typed lines | Word, Stack, Meaning | 7 | [languages/manuals/FORTH](languages/manuals/FORTH.md#keys-and-typed-lines) |
+| 539 | Joystick and mouse | Word, Stack, Meaning | 2 | [languages/manuals/FORTH](languages/manuals/FORTH.md#joystick-and-mouse) |
+| 540 | The screen | Word, Stack, Meaning | 12 | [languages/manuals/FORTH](languages/manuals/FORTH.md#the-screen) |
+| 541 | Sound | Word, Stack, Meaning | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#sound) |
+| 542 | Time, chance and the machine | Word, Stack, Meaning | 9 | [languages/manuals/FORTH](languages/manuals/FORTH.md#time-chance-and-the-machine) |
+| 543 | Files | Word, Stack, Meaning | 12 | [languages/manuals/FORTH](languages/manuals/FORTH.md#files) |
+| 544 | The editor's words | Word, Stack, Meaning | 11 | [languages/manuals/FORTH](languages/manuals/FORTH.md#the-editors-words) |
+| 545 | Looking around | Word, Stack, Meaning | 4 | [languages/manuals/FORTH](languages/manuals/FORTH.md#looking-around) |
+| 546 | Keys | Key, What it types | 10 | [languages/manuals/FORTH](languages/manuals/FORTH.md#keys) |
+| 547 | Starting and leaving | Word, Stack, Meaning | 1 | [languages/manuals/FORTH](languages/manuals/FORTH.md#starting-and-leaving) |
+| 548 | Programs that run by themselves | Word, Stack, Meaning | 3 | [languages/manuals/FORTH](languages/manuals/FORTH.md#programs-that-run-by-themselves) |
+| 549 | Error messages | Message, Means | 23 | [languages/manuals/FORTH](languages/manuals/FORTH.md#error-messages) |
+| 550 | Limits | C64, C128 | 8 | [languages/manuals/FORTH](languages/manuals/FORTH.md#limits) |
+| 551 | LOGO: all its words | Word, Example, What it does | 57 | [languages/manuals/FORTH](languages/manuals/FORTH.md#logo-all-its-words) |
+| 552 | LOGO: the editor | Key, What it does | 10 | [languages/manuals/FORTH](languages/manuals/FORTH.md#logo-the-editor) |
+| 553 | LOGO: messages | Message, Means | 18 | [languages/manuals/FORTH](languages/manuals/FORTH.md#logo-messages) |
+| 554 | The programs on the disk | For, Programs | 4 | [languages/manuals/FORTH](languages/manuals/FORTH.md#the-programs-on-the-disk) |
+| 555 | Index of all words |  | 26 | [languages/manuals/FORTH](languages/manuals/FORTH.md#index-of-all-words) |
+| 556 | Kinds of values | Kind, Values, Written | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#kinds-of-values) |
+| 557 | Arithmetic | Sign, Meaning, Example | 3 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#arithmetic) |
+| 558 | Comparing | New, Old, True when | 6 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#comparing) |
+| 559 | FORMAT | Item, What it prints | 10 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#format) |
+| 560 | OPEN | STATUS=, What | 3 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#open) |
+| 561 | Numbers | Function, Gives | 4 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#numbers) |
+| 562 | Functions for REAL | Function, Gives | 11 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#functions-for-real) |
+| 563 | Functions for COMPLEX | Function, Gives | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#functions-for-complex) |
+| 564 | Functions for the machine | Function, Gives | 15 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#functions-for-the-machine) |
+| 565 | The screen | Call, Does | 8 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#the-screen) |
+| 566 | Sound | Call, Does | 6 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#sound) |
+| 567 | The rest | Call, Does | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#the-rest) |
+| 568 | Error messages | Message, Means | 20 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#error-messages) |
+| 569 | Error messages | Message, Means | 5 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#error-messages) |
+| 570 | Limits | C64, C128 | 10 | [languages/manuals/FORTRAN](languages/manuals/FORTRAN.md#limits) |
+| 571 | The registers | Register | 5 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-registers) |
+| 572 | The flags | Flag, Is 1 when, Asked by | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-flags) |
+| 573 | Numbers in bits | You write | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#numbers-in-bits) |
+| 574 | Saying where: the addressing modes | Written, Name, The byte is, Bytes, Time | 13 | [languages/manuals/MASM64](languages/manuals/MASM64.md#saying-where-the-addressing-modes) |
+| 575 | All the instructions, A to Z | Flags, Forms | 56 | [languages/manuals/MASM64](languages/manuals/MASM64.md#all-the-instructions-a-to-z) |
+| 576 | Loading and storing |  | 2 | [languages/manuals/MASM64](languages/manuals/MASM64.md#loading-and-storing) |
+| 577 | Counting |  | 2 | [languages/manuals/MASM64](languages/manuals/MASM64.md#counting) |
+| 578 | Comparing | After `CMP, Branch | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#comparing) |
+| 579 | Jumping on a condition | Jumps if | 8 | [languages/manuals/MASM64](languages/manuals/MASM64.md#jumping-on-a-condition) |
+| 580 | Jumps and subroutines |  | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#jumps-and-subroutines) |
+| 581 | Bits | A becomes, For | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#bits) |
+| 582 | Shifting |  | 3 | [languages/manuals/MASM64](languages/manuals/MASM64.md#shifting) |
+| 583 | The stack |  | 2 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-stack) |
+| 584 | Setting and clearing flags |  | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#setting-and-clearing-flags) |
+| 585 | Numbers and sums | First | 3 | [languages/manuals/MASM64](languages/manuals/MASM64.md#numbers-and-sums) |
+| 586 | The C64's names | Routines of the KERNAL | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-c64s-names) |
+| 587 | The C64's names | Places | 11 | [languages/manuals/MASM64](languages/manuals/MASM64.md#the-c64s-names) |
+| 588 | SYM |  | 4 | [languages/manuals/MASM64](languages/manuals/MASM64.md#sym) |
+| 589 | Error messages | Names, Means | 11 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
+| 590 | Error messages | The line, Means | 12 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
+| 591 | Error messages | Numbers, Means | 6 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
+| 592 | Error messages | Files and memory, Means | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#error-messages) |
+| 593 | Where programs may be | C64 | 5 | [languages/manuals/MASM64](languages/manuals/MASM64.md#where-programs-may-be) |
+| 594 | Limits | C64, C128 | 7 | [languages/manuals/MASM64](languages/manuals/MASM64.md#limits) |
+| 595 | Questions | PROLOG says, Means | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#questions) |
+| 596 | Names | Written, Examples | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#names) |
+| 597 | Matching and comparing values | Goal, True when | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#matching-and-comparing-values) |
+| 598 | Sums | Sign, Meaning, Example | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#sums) |
+| 599 | Comparing numbers | Goal, True when | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#comparing-numbers) |
+| 600 | What a value is | Goal, True when X is | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#what-a-value-is) |
+| 601 | Writing | Goal, Does | 3 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#writing) |
+| 602 | Control | Goal, Does | 4 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#control) |
+| 603 | Signs between and before values | Strength, Signs, In a row | 9 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#signs-between-and-before-values) |
+| 604 | Messages | Message, Means | 16 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#messages) |
+| 605 | Limits |  | 8 | [languages/manuals/PROLOG](languages/manuals/PROLOG.md#limits) |
+| 606 | Lines | First column, Means | 5 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#lines) |
+| 607 | The statement | Written, Does | 6 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#the-statement) |
+| 608 | Going on elsewhere | Written, Goes on at | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#going-on-elsewhere) |
+| 609 | Arrays | Written, Makes | 3 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#arrays) |
+| 610 | Kinds of values | DATATYPE(X) | 7 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#kinds-of-values) |
+| 611 | Operators | Operator, Means, Example | 7 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#operators) |
+| 612 | Operators | Sign, Means | 5 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#operators) |
+| 613 | Keeping what was found | Written, Means | 3 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#keeping-what-was-found) |
+| 614 | Pattern functions | Pattern, Matches | 11 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#pattern-functions) |
+| 615 | Pattern variables | Pattern, Matches | 7 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#pattern-variables) |
+| 616 | Functions for texts | Function, Gives | 10 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#functions-for-texts) |
+| 617 | Tests | Test, True when | 10 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#tests) |
+| 618 | Other functions | Function, Gives | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#other-functions) |
+| 619 | Text as program | Written, Does | 2 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#text-as-program) |
+| 620 | Printing, asking, files | Written, Does | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#printing-asking-files) |
+| 621 | Keywords | Keyword, At the start, Means | 10 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#keywords) |
+| 622 | Error messages | Message, Means | 12 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#error-messages) |
+| 623 | Error messages | Message, Means | 23 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#error-messages) |
+| 624 | Limits | C64, C128 | 8 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#limits) |
+| 625 | The programs on the disk | For, Programs | 4 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#the-programs-on-the-disk) |
+| 626 | Index |  | 9 | [languages/manuals/SNOBOL](languages/manuals/SNOBOL.md#index) |
+| 627 | Starting and leaving | From, How | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#starting-and-leaving) |
+| 628 | The keys | Key, What it does | 13 | [languages/manuals/XBASE](languages/manuals/XBASE.md#the-keys) |
+| 629 | CREATE | Type, For, Width | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#create) |
+| 630 | Which records: ALL, NEXT, RECORD, REST, FOR, WHILE | Word, Which records | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#which-records-all-next-record-rest-for-while) |
+| 631 | GO and SKIP | Command, Goes to | 5 | [languages/manuals/XBASE](languages/manuals/XBASE.md#go-and-skip) |
+| 632 | APPEND and EDIT: the form | Key, What it does | 8 | [languages/manuals/XBASE](languages/manuals/XBASE.md#append-and-edit-the-form) |
+| 633 | BROWSE | Key, What it does | 8 | [languages/manuals/XBASE](languages/manuals/XBASE.md#browse) |
+| 634 | DELETE, RECALL, PACK, ZAP | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#delete-recall-pack-zap) |
+| 635 | Signs | Sign, Meaning | 9 | [languages/manuals/XBASE](languages/manuals/XBASE.md#signs) |
+| 636 | Variables | Command, What it does | 5 | [languages/manuals/XBASE](languages/manuals/XBASE.md#variables) |
+| 637 | Text functions | Function, Gives | 12 | [languages/manuals/XBASE](languages/manuals/XBASE.md#text-functions) |
+| 638 | Number functions | Function, Gives | 5 | [languages/manuals/XBASE](languages/manuals/XBASE.md#number-functions) |
+| 639 | Date functions | Function, Gives | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#date-functions) |
+| 640 | Functions about the table | Function, Gives | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#functions-about-the-table) |
+| 641 | Other functions | Function, Gives | 3 | [languages/manuals/XBASE](languages/manuals/XBASE.md#other-functions) |
+| 642 | ACCEPT, INPUT, WAIT | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#accept-input-wait) |
+| 643 | @ ... GET and READ | Key, What it does | 6 | [languages/manuals/XBASE](languages/manuals/XBASE.md#--get-and-read) |
+| 644 | PICTURE | Sign, Takes | 8 | [languages/manuals/XBASE](languages/manuals/XBASE.md#picture) |
+| 645 | Notes and long lines |  | 3 | [languages/manuals/XBASE](languages/manuals/XBASE.md#notes-and-long-lines) |
+| 646 | SET | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#set) |
+| 647 | DIR, DRIVE, HELP | Command, What it does | 4 | [languages/manuals/XBASE](languages/manuals/XBASE.md#dir-drive-help) |
+| 648 | The .DBF file | In the file | 3 | [languages/manuals/XBASE](languages/manuals/XBASE.md#the-dbf-file) |
+| 649 | Error messages | Message, Means | 43 | [languages/manuals/XBASE](languages/manuals/XBASE.md#error-messages) |
+| 650 | Limits | C64, C128 | 10 | [languages/manuals/XBASE](languages/manuals/XBASE.md#limits) |

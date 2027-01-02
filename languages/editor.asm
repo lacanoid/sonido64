@@ -2266,6 +2266,9 @@ crs:    JSR tomain
 crs:
 ;@IF FORTRAN*
         JSR tomain
+        LDA #0                  ; the parts first (obj.asm)
+        JSR obgo
+        BCS cr9
 ;@FI
         LDA CSP
         PHA
@@ -2273,6 +2276,9 @@ crs:
         PLA
         STA CSP
         BCS cr9
+;@IF FORTRAN*
+        JSR oblink
+;@FI
         LDA DEV
         STA FA
         JSR OBJ
@@ -3101,6 +3107,9 @@ sv6:    JSR rt_fend
         BCC sv7
         JMP derr
 sv7:    JSR setcur
+;@IF FORTRAN*
+        JSR obsave              ; its .OBJ goes (obj.asm)
+;@FI
         LDA #0
         STA CHGD
         LDA SVDEV               ; the drive as it was (SAVE alone)
@@ -3282,16 +3291,25 @@ c_make:
         JSR cpmake              ; (0.22) the source back from bank 1 or the REU;
                                 ;  the parts COPY names behind it (cpy.inc)
 ;@ELSE
+;@IF FORTRAN*
+        LDA #1                  ; the parts first (obj.asm)
+        JSR obgo
+        BCS cm2
+;@FI
         LDA CSP
         PHA
         JSR compile
         PLA
         STA CSP
         BCC cm3
-        SEC
+cm2:    SEC
         RTS
 ;@FI
-cm3:    JSR mkscr
+cm3:
+;@IF FORTRAN*
+        JSR oblink
+;@FI
+        JSR mkscr
         JSR dstatus
         LDA DSC
         CMP #20

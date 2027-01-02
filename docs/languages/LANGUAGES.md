@@ -4,7 +4,7 @@ Toy languages that run on the machine itself, for kids, as run64 apps (`language
 
 | Language | What | C64 (app) | C128 mode | Its README, manual |
 | --- | --- | --- | --- | --- |
-| RUN64 FORTRAN 0.29 (C128 0.31) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT`; `INCLUDE`, `COMMON`, `PARAMETER` | FORTRAN.R64, 118 blocks | FORTRAN128, 93 blocks | [README](../../languages/README.md), [manual](../../languages/manual.md) |
+| RUN64 FORTRAN 0.29 (C128 0.31) | a one-pass compiler to 6502 code in RAM, WATFOR-style (type, RUN, it runs); on the C64 `REAL`, `COMPLEX` and the math functions ([FORTRAN.md](FORTRAN.md)); `FORMAT`; `INCLUDE`, `COMMON`, `PARAMETER` | FORTRAN.R64, 130 blocks, FORTRAN.LIB 20 | FORTRAN128, 124 blocks | [README](../../languages/README.md), [manual](../../languages/manual.md) |
 | RUN64 COBOL 0.27 (C128 0.29) | a tokenizer and interpreter, decimal arithmetic to 36 digits; forms, groups, relative files, dBase III `.DBF` files, `COPY` | COBOL.R64, 112 blocks, COBOL.LIB 31 | COBOL128, 144 blocks | [README](../../languages/cobol/README.md), [manual](../../languages/cobol/manual.md) |
 | RUN64 APL 0.25 (C128 0.25) | an interpreter with its own font (APL's symbols on SHIFT and C=) | APL.R64, 134 blocks | APL128, 142 blocks | [README](../../languages/apl/README.md), [manual](../../languages/apl/manual.md) |
 | RUN64 FORTH 0.09 (C128 0.09) | an interactive Forth, subroutine threaded (steps 1-5 of [FORTH.md](FORTH.md): 212 words, control words, `CREATE DOES>`, `SEE`; the editor, `.FTH` files, `INCLUDE` 3 deep, Bench's `.FTH/R`; our words, `SFX`, the mouse, the FILE words, `RUN "NAME"`; `MAKE` a stand-alone program, `SAVE-SYSTEM`, `TURNKEY`) | FORTH.R64, 107 blocks | FORTH128, 109 blocks | [README](../../languages/forth/README.md) |
@@ -32,9 +32,9 @@ Since 0.86 tables and variables are at $C000-$CBFF too ($CC00-$CFFF is left alon
 | FORTRAN | C64 | C128 |
 | --- | --- | --- |
 | the runtime | $0801-$1DE6 | $1C01-$3240 |
-| a compiled program, its code and data | $1DF6-$5C00 (15882 bytes) | $3240-$7400 (16832) |
-| the source | $A31B-$BF00 (7140 free) | $3240-$7400 too (16831); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../../languages/README.md#bank-1-fortran128-024-release-081)) |
-| the compiler, its tables | $5C00-$A31B; `REAL`'s part $C000-$CBDE | $7400-$BEAB; LOAD's and SAVE's buffer $1300-$1C00 |
+| a compiled program, its code and data | $1DF6-$5C00 (15882 bytes) | $3240-$6F00 (15552) |
+| the source | $AA19-$BFFF (5350 free) | $3240-$6F00 too (15551); while a program is compiled and runs, in bank 1 at $4000 (0.24, [languages/README.md](../../languages/README.md#bank-1-fortran128-024-release-081)) |
+| the compiler, its tables | $5C00-$AA19; `REAL`'s part $C000-$CBE7 | $6F00-$BEB1; LOAD's and SAVE's buffer $1300-$1C00 |
 
 | COBOL | C64 | C128 |
 | --- | --- | --- |
@@ -296,17 +296,11 @@ An error names the file and its line (MASM64: `IN 30 OF PARTS`).
 
 **2. The editor knows the main file** (built, 2027-01-01, for FORTRAN, COBOL and MASM64). `RUN` and `MAKE` compile that one, whatever part is in the editor, saving the part first if it was changed. Going to a name looks here, then in the parts, loads the right one and goes to the line; one key goes back. Not built: with an REU the parts stay there, and changing between them is instant.
 
-**3. Compiled parts** (the design, with optional pieces of a language: [PARTS.md](PARTS.md)), kept beside the source and made again when it changed, as designed for [FORTH](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086).
-
-- **Same place, first**: a part is good for the address it was made at; a part before it that grows makes it anew. No linker.
-- **Moved, later**: CBASIC128 does it already for its runtime: built for two addresses, and a list of the bytes that differ, 1 KB for 11.5 KB of code ([CBASIC.md](CBASIC.md#the-bitmap-step-d)). The same way would make any compiled part movable.
-- **Linked**: a part also lists the names it defines and the ones it needs. That list is the tags file for the editor and the debugger's table too.
-- **FORTRAN fits best**: `SUBROUTINE` and `FUNCTION` stand alone and share only their arguments: and `COMMON` (0.29), whose lines go into a small file that every part includes.
+**3. Compiled parts**, kept beside the source and made again when it changed: [PARTS.md](PARTS.md). Built in FORTRAN (`NAME.OBJ`); designed for [FORTH](FORTH.md#compiled-files-include-once-then-load-designed-for-after-086), where a file stays at the place it was made at.
 
 **To watch**
 
 - A compiler with two passes reads each part twice: slow on a 1541 without an REU. Read once and kept as tokens, or compiled parts.
 - The names' tables grow with the whole program, not with the part: to measure, language by language.
-- One letter's difference in a part compiled long ago must be seen: size in blocks is not enough; a sum of the text, kept in the compiled file.
 
-**Order proposed**: step 1 in FORTRAN and COBOL, where programs get long (done); then step 2 in the shared editor, so all languages get it at once; step 3 in FORTH (designed) and FORTRAN.
+**Order proposed**: step 1 in FORTRAN and COBOL, where programs get long (done); then step 2 in the shared editor, so all languages get it at once; step 3 in FORTRAN (done) and FORTH (designed).

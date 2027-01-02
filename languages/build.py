@@ -17,9 +17,13 @@ import parts
 VERSION = '0.29'                     # (0.23: a long line's two rows in the scrolled listing; empty rows past the end; C= + CRSR down, right)
 VERSION128 = '0.31'                 # the C128 build's (0.16: 80 columns; 0.17: MOUSE; 0.18: the file's name; 0.19: 2-D arrays, NOTE, DATA; 0.20: the drives at 1 MHz; 0.21: COMPILING...; 0.22: LOADING...; 0.23: the file API; 0.24: bank 1; 0.25: as 0.23)
 COMPBASE = 0x5C00
-COVL = 0x51D0                       # COMPLEX's part of the compiler, below its tables (cplx.asm)
-HLPAT = 0x4400                      # HELP's text, below that (cplx.asm)
-COML = 0x4A80                       # COMMON's and PARAMETER's, with its tables, below that (comm.asm)
+COVL = 0x4E00                       # COMPLEX's part of the compiler, below its tables (cplx.asm)
+HLPAT = 0x4000                      # HELP's text, below that (cplx.asm)
+COML = 0x4650                       # COMMON's and PARAMETER's, with its tables, below that (comm.asm)
+# a program in parts (obj.asm): the pages of FORTRAN.LIB's two pieces, and of
+# the map of a part's first pass below the first
+SEG1N, SEG2N = 10, 7
+OBXCN = 608                         # objstay.asm's room, and 128 behind it
 # the C128 mode's build (python3 build.py c128: fortran128.prg): at $1C01,
 # BASIC 7's start, with the guard line 9 (common/proginfo.inc); RAM 0 to
 # $BFFF while it runs (rt.asm, sys_init). 0.24 (FBANK1): the compiler at
@@ -133,6 +137,7 @@ bt4:    STA HLPAT,Y
         INC bt4+2
         DEX
         BNE bt3
+        JSR pcwhere             ; where FORTRAN.LIB is
 .endif
 '''
 REAL = '''
@@ -238,6 +243,9 @@ HDRLEN = %d
 CSIZE = compend-$%04X
 boot:   JSR sys_init            ; first thing: what we change is kept
 %s        JMP cold
+.ifdef FREAL
+PCWHERE
+.endif
 %s        .org $%04X
 ''' % (("LDBUF = $1300                   ; (0.24) LOAD's and SAVE's buffer: the 128's free low RAM\nLDBUFN = $0900\nEDPAT = LDBUF"
         if C128 else "LDBUF = rt_end                  ; (0.80) LOAD's and SAVE's buffer: the programs' room\nEDPAT = rt_end\nLDBUFN = $%04X-rt_end" % COMPBASE),
@@ -245,6 +253,7 @@ boot:   JSR sys_init            ; first thing: what we change is kept
     if not C128:
         real, main = open(os.path.join(d, 'real.asm')).read().split(';@MAIN\n')
         boot = boot.replace('BOOTREAL', real).replace('BOOTCPLX', pack6(open(os.path.join(d, 'cplx.asm')).read()).replace('COMMPART\n', open(os.path.join(d, 'comm.asm')).read()))
+    boot = boot.replace('PCWHERE\n', open(os.path.join(d, 'pcwhere.inc')).read())
     comp = edit.take('FORTRAN128' if C128 else 'FORTRAN', EXT='".FOR"', FILE='"FORTRAN128"' if C128 else '"FORTRAN.R64"',
                      BANNER='"     **** RUN64 FORTRAN%s V%s ****"' % (('128', VERSION128) if C128 else ('', VERSION)),
                      TITLE='" A TOY FORMULA TRANSLATOR FOR THE C%s",13," TYPE HELP FOR HELP"' % ('128' if C128 else '64'))
@@ -259,6 +268,7 @@ boot:   JSR sys_init            ; first thing: what we change is kept
     j = comp.index('lsn5:   JMP el5\n') + len('lsn5:   JMP el5\n')
     files, comp = files + comp[i:j], comp[:i] + comp[j:]
     comp = comp.replace(';@INCL\n', files + open(os.path.join(d, 'incl.asm')).read() + (open(os.path.join(d, 'comm.asm')).read() if C128 else ''))
+    comp = comp.replace(';@OBJ\n', open(os.path.join(d, 'obj.asm')).read())
     comp = comp.replace('REALMAIN\n', '' if C128 else main)
     e1 = ph.index(b'#T ') + 2           # (MAKE writes an E there, #TE, for a program with REALs)
     head += 'PHE1 = %d\nPHE2 = %d\n' % (e1, ph.index(b'#T ', e1) + 2)
@@ -268,7 +278,42 @@ boot:   JSR sys_init            ; first thing: what we change is kept
     rt = expand(rt.replace('\nrt_nl: ', '\n' + open(os.path.join(d, 'fmt.asm')).read() + 'rt_nl: ')).replace('DATATOP = $5000', 'DATATOP = $%04X' % COMPBASE)
     if C128:                            # (0.24) $30-$50 too: the bank copy's loop
         rt = rt.replace('QUIT_ZP_N  = 41', 'QUIT_ZP_N  = 79')
-    return head + rt + boot + comp, entry
+    return segs() + head + rt + boot + comp, entry
+
+
+def segs():
+    """where FORTRAN.LIB's pieces go (pages): SEG1 and the map below COMMON's part, SEG2 below the
+    compiler's tables; the C128's both below the compiler"""
+    top2 = COMPBASE - (160 if C128 else 2080 + 128)             # (below OBX)
+    top1, maps = (top2 - OBXCN >> 8, 5) if C128 else (COML >> 8, 3)
+    top2 >>= 8
+    return ''.join('%s = $%04X\n' % x for x in (
+        ('SEG1N', SEG1N), ('SEG2N', SEG2N), ('SEG1H', top1 - SEG1N), ('SEG2H', top2 - SEG2N), ('BMAPH', top1 - SEG1N - maps),
+        ('LIBBH', (parts.BANK1 >> 8) - SEG1N - SEG2N - 2), ('SEG1', top1 - SEG1N << 8), ('SEG2', top2 - SEG2N << 8),
+        ('OBXCN', OBXCN), ('OBXH', COMPBASE - (160 if C128 else 2208) - OBXCN >> 8)))
+
+
+def library(syms):
+    """the two pieces, whole pages"""
+    d = os.path.dirname(os.path.abspath(__file__))
+    names = ''.join('%s = $%04X\n' % (k, v) for k, v in syms.items()
+                    if isinstance(v, int) and 0 <= v < 0x10000 and re.match(r'[A-Za-z]\w*$', k))
+    asm = lambda at: Assembler(at, defines={'C128', 'FBANK1'} if C128 else {'FREAL'})
+    stay = open(os.path.join(d, 'objstay.asm')).read()
+    b, s = asm(syms['OBXC']).assemble(names + stay)
+    assert len(b) <= OBXCN - 107, 'objstay.asm: %d bytes' % len(b)
+    assert syms['OBXC'] & 255 == 0
+    syms['_STAY'] = len(b)
+    out = [bytes(b) + bytes(512 - len(b))]
+    for f, h, n in (('objmake.asm', 'SEG1H', SEG1N), ('objlink.asm', 'SEG2H', SEG2N)):
+        src = open(os.path.join(d, f)).read()
+        for l in re.findall(r'^(\w+)(?=:| +=)', src, re.M):
+            assert l not in syms, '%s: %s is a name of the compiler' % (f, l)
+        b, s = asm(syms[h] * 256).assemble(names + src)
+        assert len(b) <= n * 256, '%s: %d bytes' % (f, len(b))
+        out.append(bytes(b) + bytes(n * 256 - len(b)))
+        syms['_' + h] = len(b)
+    return out
 
 
 def setup(c128):
@@ -308,16 +353,35 @@ def build(outdir='.', c128=False):
             code[at:at + 2] = [a, b]
             at += 6
         code = bytes(code)
+    lib = library(syms)
+    off = lambda a: a - COMPBASE + syms['payload'] - BASE
+    code = bytearray(code)              # FORTRAN.LIB's mark: this compiler's sum (obid)
+    v = sum((i % 251 + 1) * b for i, b in enumerate(code)) & 0xFFFF
+    at = off(syms['obid']) + 2
+    assert code[at - 2:at + 2] == b'FL\0\0'
+    code[at:at + 2] = [v & 255, v >> 8]
+    mark = bytes(code[at - 2:at + 2])
+    if C128:
+        for n, b in enumerate(lib):
+            v = 0
+            for x in b:
+                v += x
+                v = (v & 255) + (v >> 8)
+            code[off(syms['obsgs']) + n] = v
+    code = bytes(code)
     prg = bytes([BASE & 255, BASE >> 8]) + code
     if C128:
-        prg = parts.finish(prg, syms, TEXT, 'F', edit.parts(), pages=4, c128=True,
+        prg = parts.finish(prg, syms, TEXT, 'F', edit.parts(), pages=4, c128=True, before=b''.join(lib),
                            where=lambda a: a - COMPBASE + syms['payload'] if a >= COMPBASE else a)
     open(os.path.join(outdir, 'fortran128.prg' if C128 else 'fortran.r64'), 'wb').write(prg)
+    if not C128:
+        open(os.path.join(outdir, 'fortran.lib'), 'wb').write(mark + b''.join(lib))
     return prg, syms
 
 
 if __name__ == '__main__':
     prg, s = build(c128='c128' in sys.argv[1:])
+    print('parts (FORTRAN.LIB): %d, %d (of %d) and %d bytes of %d and %d' % (s['_SEG1H'], s['_STAY'], OBXCN - 107, s['_SEG2H'], SEG1N * 256, SEG2N * 256))
     if C128:
         print("FORTRAN128: %d bytes (%d blocks); runtime $%04X-$%04X; compiler $%04X-$%04X (%d bytes);"
               " tables to $%04X; the source, then the programs, $%04X-$%04X (%d bytes; the source in"
@@ -340,7 +404,8 @@ if __name__ == '__main__':
           COML, s['CMEND'], s['CMEND'] - COML, s['CMTEND'], s['IOCM'] + s['CMEND'] - COML))
     assert s['ED1END'] <= COML, "HELP reaches COMMON's part"
     assert s['CMTEND'] <= COVL, "COMMON's tables reach COMPLEX's part"
-    assert s['COVEND'] <= s['CTABS'], "COMPLEX's part reaches the compiler's tables"
+    assert COVL + (s['COVEND'] - COVL + 255 & 0xFF00) <= s['OBXC'], "COMPLEX's part (whole pages) reaches objstay.asm's"
+    assert COML + (s['CMEND'] - COML + 255 & 0xFF00) <= COVL, "COMMON's part (whole pages) reaches COMPLEX's"
     print('  under the I/O to $%04X: COMMON to $%04X, the editor: %d, %d bytes' % (s['IOED2'] + s['ED2END'] - s['EDPAT'], s['IOED2'], s['ED1END'] - s['HLPEND'], s['ED2END'] - s['EDPAT']))
     assert s['IOED2'] + s['ED2END'] - s['EDPAT'] <= 0xDD00, "under the I/O: the clipboard's page"
     assert s['SRC'] < 0xB000, "no room for source"

@@ -14,7 +14,12 @@ h_incl: LDA TOK
         CMP #T_STR
         BEQ inc0
         JMP synerr
-inc0:   LDA INPART
+inc0:   LDA PMODE               ; (a part compiled on its own: not here)
+        BEQ inc0x
+        JSR OBXC
+        BCC inc0x
+        JMP next
+inc0x:  LDA INPART
         BEQ inc1
         CMP #2
         BCC inc0a
@@ -87,7 +92,7 @@ inc5:   TAX                     ; what went wrong: the drive and the name
         BEQ inc5a
         JSR inpop
 inc5a:  PLA
-        TAX
+incer:  TAX
         BEQ incnf
         DEX
         BEQ incfu
@@ -145,7 +150,16 @@ P_NONE = 1
 P_FULL = 2
 P_STOP = 3
 P_DISK = 4
-pread:  JSR ropen
+pread:
+.ifdef FREAL
+        LDX #>PLIMIT
+        LDA INPST+1
+        CMP #$A0
+        BCS prdx
+        LDX #BMAPH-1            ; (a part, into the programs' room: objmake.asm)
+prdx:   STX PLIM
+.endif
+        JSR ropen
         BCC prd1
         LDA EXTF                ; (as LOAD: the name without .FOR)
         BEQ prd0
@@ -165,19 +179,7 @@ prd0a:  TXA
         JMP prd9
 prd1:   LDA #2
         JSR rt_fin
-.ifdef FBANK1
-        JSR ldbuf
-.else
-        LDA #<PBUF              ; (the programs' room is in use)
-        STA RBP
-        LDA #>PBUF
-        STA RBP+1
-        LDA #0
-        STA RBN
-        STA RSTOP
-        LDA #1
-        STA RBN+1
-.endif
+        JSR pbufs
         JSR rt_frst
         JSR io_fast
         LDA INPST
@@ -234,6 +236,24 @@ prd9:   JSR close15
 prd7:   AND #$20
         BNE prd6a
         BEQ prd6b
+; the buffer a file is read and written through
+pbufs:
+.ifdef FBANK1
+        JSR ldbuf
+        LDA #5                  ; (the compiler's tables behind it: comp.asm)
+        STA RBN+1
+.else
+        LDA #<PBUF              ; (the programs' room is in use)
+        STA RBP
+        LDA #>PBUF
+        STA RBP+1
+        LDA #0
+        STA RBN
+        STA RSTOP
+        LDA #1
+        STA RBN+1
+.endif
+        RTS
 ; the line in IBUF+3 (TLEN) to INPP, which moves on; C set: no room
 pline:  LDX TLEN
         BNE pln1
@@ -260,7 +280,11 @@ pln1:   LDA #0
         LDA INPP+1
         ADC #0
         CPY #<PLIMIT
+.ifdef FREAL
+        SBC PLIM
+.else
         SBC #>PLIMIT
+.endif
         BCS pln9
         JSR pput
         CLC
@@ -307,6 +331,29 @@ ppt1a:  LDA IBUF,Y
         BNE ppt1a
         RTS
 .endif
+; INTEGER F, then F(X): a function, when there is one of that name or another
+; part may have it; not the one that is being compiled
+eifun:  LDA UNIT
+        CMP #3
+        BNE eif1
+        LDA SYM                 ; (its result is its first name)
+        CMP #<LOCSYM
+        BNE eif1
+        LDA SYM+1
+        CMP #>LOCSYM
+        BEQ eif2
+.ifdef FREAL
+eif1:   LDA PMODE               ; (one program: prescan has them all)
+        BNE eif3
+        JSR pfind
+        BCS eif3
+.else
+eif1:   JMP e_call              ; (no prescan: UNDEFINED if there is none)
+.endif
+eif2:   JMP notarr
+.ifdef FREAL
+eif3:   JMP e_calld
+.endif
 ; before the first line: no part, and where they go
 pinit:  LDA #0
         STA INPART
@@ -331,9 +378,16 @@ pinit:  LDA #0
         STA INTOP+1
         STA INPNX+1
 .endif
+        LDA PMODE
+        BNE obh3
         RTS
+obh3:   JMP OBXC+3
 ; the line is done and LP at the next: into the part it asked for
-pgoin:  LDA INCGO
+pgoin:  LDA PMODE
+        BEQ pgo1
+        JSR OBXC+12
+pgo1:
+        LDA INCGO
         BEQ pgo9
         LDA LP
         STA INLP
@@ -349,6 +403,8 @@ pgoin:  LDA INCGO
 pgo9:   RTS
 ; the end at LP: a part's? C set: back behind its INCLUDE
 pback:  LDA INPART
+        BEQ pbk9
+        CMP PMODE               ; (a part compiled on its own ends: 1, 1)
         BEQ pbk9
         LDA INLP
         STA LP
@@ -428,11 +484,19 @@ xneed:  BIT XUSED
         JSR sumck
         LDA #$80
         STA XUSED
-xktop:  LDA #<COML
-        STA KTOP
+xktop:  LDA PMODE               ; (a part compiled on its own: below its map)
+        LSR
+        BCC xkt1
+        LDA #0
+        LDX #BMAPH
+        BNE xkt2
+xkt1:   LDA #<COML
+        LDX #>COML
+xkt2:   STA KTOP
         STA KP
-        LDA #>COML
+        TXA
         STA KTOP+1
         STA KP+1
 inu9:   RTS
 .endif
+;@OBJ

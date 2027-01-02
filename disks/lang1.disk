@@ -11,6 +11,7 @@ label "run64 lang1,l1"
 boot bootbench.128 autostart64.128
 prg run64
 file languages/fortran.r64 fortran.r64
+file languages/fortran.lib fortran.lib
 file languages/cobol/cobol.r64 cobol.r64
 file languages/cobol/cobol.lib cobol.lib
 file languages/xbase/xbase.r64 xbase.r64

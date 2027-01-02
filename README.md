@@ -136,6 +136,8 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Languages**
 
+- FORTRAN: compiled parts
+- FORTRAN: `INTEGER F`
 - COBOL: 5.4 KB more for your programs, 6 KB on the C128
 - BREAKOUT works again in FORTRAN
 - Going to a name, in six languages
