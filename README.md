@@ -125,6 +125,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **The system**
 
+- Programs load at once from the Ultimate's own drive
 - COBOL: programs in several files, `COPY`
 - One piece for short names
 
@@ -177,6 +178,7 @@ The last releases; all of them, with the details: [docs/CHANGELOG.md](docs/CHANG
 
 **Disks, building and documentation**
 
+- tools/fload_test.py
 - `make u64-install` works again
 - The languages' editor has a file of its own
 

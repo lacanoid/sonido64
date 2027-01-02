@@ -371,11 +371,11 @@ Every picture and table in the documentation, in reading order (the docs as [REA
 | 290 | As built (0.82): step 3 | Field, What | 7 | [FILEAPI](FILEAPI.md#as-built-082-step-3) |
 | 291 | What we have | 16 KB, bytes a second | 6 | [FASTDISK](FASTDISK.md#what-we-have) |
 | 292 | The drive's commands | Command, What, Given | 6 | [FASTDISK](FASTDISK.md#the-drives-commands) |
-| 293 | Where the code goes | Bytes | 4 | [FASTDISK](FASTDISK.md#where-the-code-goes) |
-| 294 | Who gains | Bytes, Now | 5 | [FASTDISK](FASTDISK.md#who-gains) |
-| 295 | To find out on the U64 | Question, If not | 8 | [FASTDISK](FASTDISK.md#to-find-out-on-the-u64) |
-| 296 | Steps | Step, What, Shown by | 5 | [FASTDISK](FASTDISK.md#steps) |
-| 297 | To decide | Question, Proposed | 5 | [FASTDISK](FASTDISK.md#to-decide) |
+| 293 | Who gains | Bytes, Now | 5 | [FASTDISK](FASTDISK.md#who-gains) |
+| 294 | What the test found | Over the bus, The drive's commands | 8 | [FASTDISK](FASTDISK.md#what-the-test-found) |
+| 295 | What was to be found out | Question, If not | 8 | [FASTDISK](FASTDISK.md#what-was-to-be-found-out) |
+| 296 | SEQ and USR files | How, 16 KB now, then | 3 | [FASTDISK](FASTDISK.md#seq-and-usr-files) |
+| 297 | Steps | Step, What, Shown by | 5 | [FASTDISK](FASTDISK.md#steps) |
 | 298 | Which one? | You want to, Take, It looks like | 10 | [languages/README](languages/README.md#which-one) |
 | 299 | Languages | Language, What, C64 (app), C128 mode, Its README, manual | 10 | [languages/LANGUAGES](languages/LANGUAGES.md#languages) |
 | 300 | Memory | FORTRAN, C64, C128 | 4 | [languages/LANGUAGES](languages/LANGUAGES.md#memory) |

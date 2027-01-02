@@ -155,7 +155,7 @@ While its ROM is mapped, a cartridge's area reads as ROM: in 16 KB mode, $8000-$
 | $A000-$BFFF, UNDERBASIC | txed64's file chooser (`CHCODE`, UB), MIDIPLAY's instrument library at $A600 |
 | $C000-$CBFF, EDITOR | txed64's variables, MIDIPLAY's |
 | $CC00-$CFFF, CORE and NUCLEUS | xdos64: the exchange area, the stub and the turbo guard's entries ($CDFE-$CEFF), the nucleus and launcher ($CF00) |
-| $E000-$EF7B, UNDERKERNAL | xdos64's library and sound driver ([XDOS.md](XDOS.md#memory)) |
+| $E000-$F0F4, UNDERKERNAL | xdos64's library and sound driver ([XDOS.md](XDOS.md#memory)) |
 | $0110-$013E, KEEP; $0334-$03FB, LAUNCH | the shells' data and launcher |
 
 **Copy to RAM, then off.** The cartridge copies a program into RAM and switches its ROM off ($DE02 = $04 on an EasyFlash), so programs see the machine as they do now and nothing in the table moves. Two things make this easy:

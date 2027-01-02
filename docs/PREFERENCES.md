@@ -36,7 +36,7 @@ KEEP ($0110-$013E, [SHELL.md](SHELL.md#the-launcher)) is the one place every pro
 
 | KEEP | Name (sys.inc) | What |
 | --- | --- | --- |
-| $0136 | (`KEEP_TINY`) | bit 0 `KT_XTRIED` (XDOS64 tried at a start, its nucleus not found since; not saved); the rest kept for more (0) |
+| $0136 | (`KEEP_TINY`) | bit 0 `KT_XTRIED` (XDOS64 tried at a start, its nucleus not found since; not saved), bit 1 `KT_BUS` (FAST DISK off, 0.17; not saved); the rest kept for more (0) |
 | $0137 | `KEEP_MARK` | `P` when the bytes after it are there: set by the shell that filled them (or RUN64, or the boot sector's copy); a shell that finds no `SH` in KEEP clears it |
 | $0138-$0139 | `KEEP_DRIVES` | the kinds of drives 8-11, a nybble each ([SYS.md](SYS.md#capabilities); saved) |
 | $013A | `KEEP_DRIVE` | the default drive, 8 + the low nybble (8-23); bit 4 the effects off (`KD_NOFX`: Bench's grow and TV); bit 5 KICK64 not back at every reset (`KD_NOSTAY`: its STAY off, [CARTRIDGE.md](CARTRIDGE.md#kick64-the-boot-cartridge-built)); bit 6 KICK64 staying (`KD_KICK`: its state, never saved, [SYS.md](SYS.md)); bit 7 `KD_SHELL4`: the shell to start is CARDS or the disk's own |
@@ -64,7 +64,7 @@ run64's bytes 17-20 stay as they are. Ours are in the room after run64's name: t
 
 ### PREFS 0.03
 
-`PREFS.R64` (`cmds/prefs.s`, title PREFERENCES; the ROM font, light or dark): a row for each setting, its value as a button at the right: BORDER, BACKGROUND, TEXT, MOUSE POINTER (a colour field: RETURN, SPACE or a click opens the chooser of 16 swatches, [GUI.md](GUI.md) Colour fields, `common/swatch.inc`), TURBO (ULTIMATE 64), BORDER WHEN BUSY, LOAD XDOS64 AT START, SYSTEM SOUNDS, EFFECTS, THEME, 80 COLUMNS (C128), MOUSE IN, SHELL AT START (BENCH IMON CLI DESK CARDS DISK'S), MOUSE SPEED, DOUBLE-CLICK, KEY REPEAT (CURSORS ALL NONE), DEFAULT DRIVE (8-23), KICK64 AT RESETS. The cursor keys choose a row (up, down) and step its value (right, SPACE, RETURN, + on; left, - back); a click on a row steps it; an ON/OFF row is a toggle button, ON lit (`COL_ON`).
+`PREFS.R64` (`cmds/prefs.s`, title PREFERENCES; the ROM font, light or dark): a row for each setting, its value as a button at the right: BORDER, BACKGROUND, TEXT, MOUSE POINTER (a colour field: RETURN, SPACE or a click opens the chooser of 16 swatches, [GUI.md](GUI.md) Colour fields, `common/swatch.inc`), TURBO (ULTIMATE 64), BORDER WHEN BUSY, LOAD XDOS64 AT START, SYSTEM SOUNDS, EFFECTS, THEME, 80 COLUMNS (C128), MOUSE IN, SHELL AT START (BENCH IMON CLI DESK CARDS DISK'S), MOUSE SPEED, DOUBLE-CLICK, KEY REPEAT (CURSORS ALL NONE), DEFAULT DRIVE (8-23), KICK64 AT RESETS, FAST DISK (ULTIMATE) (0.17: [FASTDISK.md](FASTDISK.md); `KT_BUS` in `KEEP_TINY`'s first byte, so until power-off, not saved). The cursor keys choose a row (up, down) and step its value (right, SPACE, RETURN, + on; left, - back); a click on a row steps it; an ON/OFF row is a toggle button, ON lit (`COL_ON`).
 
 - **USE** (U) puts them in KEEP (the key repeat at once; the colours when the next program goes back to BASIC) and closes PREFS.
 - **SAVE** (S) uses them and writes the boot sector of the drive PREFS came from, says SAVED for a second and closes (a disk it cannot write: said, PREFS stays).

@@ -60,7 +60,7 @@ GLYPHS_FONT = 1                 ; the ROM's upper case and graphics set
 ULT_XDOS = 0                    ; (ultapi.inc: the core's names, cr_ask)
         .include "ultapi.inc"
 
-.define PREFS_VERSION "0.16"
+.define PREFS_VERSION "0.17"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -78,7 +78,7 @@ LBL_COL  = 2
 SW_COL   = 22                   ; a colour's swatch (2 cells)
 VAL_COL  = 25                   ; the value (a button, VAL_W)
 VAL_W    = 9
-HINT_ROW = 20
+HINT_ROW = 21
 BTN_ROW  = 22
 TAB_ROW  = 23                   ; the tab bar: PREFS, APPS, TYPES
 STA_ROW  = 24
@@ -181,7 +181,9 @@ start:  jsr sys_init            ; what quit gives back (app.inc)
         sta pv+6
         lda #1 | (THEME_IS_DARK * KP_DARK) ; TURBO AUTO
         sta pv+7
-@go:    ldx #7                  ; (as at the start: unchanged, for REBOOT)
+@go:    lda KEEP_TINY           ; (FAST DISK: not in the 8, until power-off)
+        sta pv+8
+        ldx #7                  ; (as at the start: unchanged, for REBOOT)
 :       lda pv,x
         sta pv_sv,x
         dex
@@ -510,7 +512,9 @@ get_val:
 k_use:  jsr use
         sec
         rts
-use:    ldx #7
+use:    lda pv+8
+        sta KEEP_TINY
+        ldx #7
 :       lda pv,x
         sta KEEP_MARK,x
         dex
@@ -719,10 +723,6 @@ draw_screen:
         ldx #HINT_ROW
         lda #<txt_hint1
         ldy #>txt_hint1
-        jsr puts
-        ldx #HINT_ROW+1
-        lda #<txt_hint2
-        ldy #>txt_hint2
         jsr puts
 @btns:  lda #0
         sta tcol
@@ -1033,22 +1033,22 @@ T_DRV   = 28
 
 ; the settings, in the order shown: pv's byte, the field's shift, its
 ; values, their first text, its mask (not shifted), its label
-it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3, 3
+it_byte: .byte 5, 5, 6, 6, 7, 7, 7, 7, 3, 7, 7, 7, 4, 4, 4, 4, 3, 3, 8
 NIT = * - it_byte
-it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0, 5
-it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 6, 4, 4, 3, 16, 2
+it_sh:   .byte 4, 0, 4, 0, 0, 2, 3, 4, 4, 5, 6, 7, 0, 2, 4, 6, 0, 5, 1
+it_n:    .byte 16, 16, 16, 16, 3, 2, 2, 2, 2, 2, 2, 2, 6, 4, 4, 3, 16, 2, 2
 it_txt:  .byte T_COL, T_COL, T_COL, T_COL, T_TURBO, T_OFFON, T_ONOFF
          .byte T_ONOFF, T_ONOFF, T_THEME, T_OFFON, T_PORT, T_SHELL
-         .byte T_SPEED, T_DCLK, T_REP, T_DRV, T_ONOFF
-it_mask: .byte 15, 15, 15, 15, 3, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 15, 1
+         .byte T_SPEED, T_DCLK, T_REP, T_DRV, T_ONOFF, T_ONOFF
+it_mask: .byte 15, 15, 15, 15, 3, 1, 1, 1, 1, 1, 1, 1, 3, 3, 3, 3, 15, 1, 1
 it_lbl_lo:
         .byte <l_border, <l_bg, <l_text, <l_ptr, <l_turbo, <l_act, <l_core
         .byte <l_snd, <l_fx, <l_theme, <l_80, <l_port, <l_shell, <l_speed
-        .byte <l_dclk, <l_rep, <l_drive, <l_stay
+        .byte <l_dclk, <l_rep, <l_drive, <l_stay, <l_fast
 it_lbl_hi:
         .byte >l_border, >l_bg, >l_text, >l_ptr, >l_turbo, >l_act, >l_core
         .byte >l_snd, >l_fx, >l_theme, >l_80, >l_port, >l_shell, >l_speed
-        .byte >l_dclk, >l_rep, >l_drive, >l_stay
+        .byte >l_dclk, >l_rep, >l_drive, >l_stay, >l_fast
         .assert it_sh - it_byte = NIT .and it_n - it_sh = NIT .and it_lbl_hi - it_lbl_lo = NIT, error, "the settings' tables"
 
 l_border: .byte "BORDER", 0
@@ -1069,6 +1069,7 @@ l_dclk:   .byte "DOUBLE-CLICK", 0
 l_rep:    .byte "KEY REPEAT", 0
 l_drive:  .byte "DEFAULT DRIVE", 0
 l_stay:   .byte "KICK64 AT RESETS", 0   ; (KD_NOSTAY: its STAY)
+l_fast:   .byte "FAST DISK (ULTIMATE)", 0  ; (KT_BUS: the core's LOAD; not saved)
 
 vtxt:   .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
         .byte "OFF    ", 0, "ON     ", 0                   ; T_OFFON
@@ -1086,8 +1087,7 @@ vtxt:   .byte "OFF    ", 0, "AUTO   ", 0, "ON     ", 0     ; T_TURBO
         .endrepeat
 
 txt_title: .byte "PREFERENCES  V", PREFS_VERSION, " ", 0
-txt_hint1: .byte "CRSR UP, DOWN: CHOOSE  LEFT, RIGHT: SET", 0
-txt_hint2: .byte "USE: UNTIL POWER-OFF  SAVE: ON THE DISK", 0
+txt_hint1: .byte "CRSR: SET  USE: NOW  SAVE: ON THE DISK", 0
 txt_btns:  .byte " USE   SAVE   QUIT               REBOOT ", 0
 txt_abtn:  .byte " SCAN         QUIT ", 0
 txt_tbtn:  .byte " SAVE         QUIT ", 0  ; (the same cells as APPS's)
@@ -2472,7 +2472,7 @@ ga_0:    .res 1
 ga_c:    .res 1                 ;  the places set
 ga_n:    .res 1                 ;  the name's length
 scan_sp: .res 1                 ; the stack at SCAN (RUN/STOP: back there)
-pv:      .res 8                 ; the working copy (KEEP_MARK ...)
+pv:      .res 9                 ; the working copy (KEEP_MARK ...; 8 KEEP_TINY)
 pv_sv:   .res 8                 ;  as last saved (or at the start)
 drv:     .res 1                 ; PREFS's drive
 sector:  .res BB_N              ; the boot sector's start (bb_read)

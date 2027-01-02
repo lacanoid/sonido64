@@ -29,7 +29,7 @@ ULT_XDOS = 1                    ; (ultapi.inc: the core's names; clip.inc)
         .include "ultapi.inc"
 APP_DETECT = 1                  ; JiffyDOS, a REU (app.inc, detect.inc)
 
-.define SI_VERSION "0.15"
+.define SI_VERSION "0.16"
 
 SCREEN  = $0400
 COLRAM  = $D800
@@ -3018,7 +3018,16 @@ pg_drives:
         jsr pr
         lda u_iec
         jsr pdec8
-        ldx #0                  ; drives A and B
+        lda ILOAD+1             ; LOAD past the bus (docs/FASTDISK.md): the
+        cmp #>XSTUB             ;  core's hook there, and not switched off
+        bne :+
+        lda KEEP_TINY
+        and #KT_BUS
+        bne :+
+        lda #<txt_direct
+        ldy #>txt_direct
+        jsr pr
+:       ldx #0                  ; drives A and B
 @ub:    stx ty
         txa
         clc
@@ -3537,6 +3546,7 @@ txt_nodrive0: .byte "NOT THERE", 0
 txt_h_ult:   .byte "THE ULTIMATE", 0
 txt_ufiles:  .byte "FILES ", 0
 txt_iecdrv:  .byte "SOFTWARE IEC DRIVE ", 0
+txt_direct:  .byte ", DIRECT", 0
 txt_drvab:   .byte "DRIVE ", 0
 txt_dtypes:  .byte "1541", "1571", "1581"
 txt_dtypes0: .byte "1541", 0

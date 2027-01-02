@@ -1,6 +1,6 @@
 # xdos64, the core
 
-xdos64 (`xdos/xdos64.s`, V0.32) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
+xdos64 (`xdos/xdos64.s`, V0.33) puts the system's **core** in memory: the small part that stays while programs come and go. It is a normal program: run once (from Minibench, imon, or `LOAD"XDOS64",8` and `RUN`), it puts the core in place and ends. Running it again says `THERE` and puts it again.
 
 Without it everything still works; with it:
 
@@ -17,7 +17,7 @@ The named areas ([MEMORY.md](MEMORY.md#named-areas)) xdos64 uses:
 | --- | --- | --- |
 | CORE | $CC00-$CEFF | the built-in driver's header ([Device drivers](#device-drivers)), the exchange area for the Ultimate library, and its stub |
 | NUCLEUS | $CF00-$CFFF | the nucleus: a signature, jumps, the launcher |
-| UNDERKERNAL | $E000-$EF7B | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F100-$FEFF only lent for an REU call ($F500 before 0.27), put back after it (so SCREEN's parked pages, $F200-$FCFF, and SCREEN MOUSE can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
+| UNDERKERNAL | $E000-$F0F4 | the Ultimate library and the sound driver, in the RAM under the KERNAL ROM (both to become optional in a build); $F100-$FEFF only lent for an REU call ($F500 before 0.27), put back after it (so SCREEN's parked pages, $F200-$FCFF, and SCREEN MOUSE can share it: [CONSOLE.md](CONSOLE.md#the-guard)) |
 
 ![What xdos64 puts in CORE, NUCLEUS and UNDERKERNAL](img/diagrams/xdos_memory.svg)
 
@@ -36,7 +36,7 @@ The smallest resident part, one page. For now it holds a copy of the shells' lau
 | $CF06 | `JMP`: the hook for READY and errors (IERROR) |
 | $CF09-$CFD8 | the launcher, the same code as in the tape buffer, and (here only) the shell brought back from the REU |
 | $CFD9 | `RES_MEM`, what is resident ([SYS.md](SYS.md#memory-taken-res_mem)) |
-| $CFDB-$CFDE | xdos64's version, 4 characters as it shows it ("0.32"), for INFO and other programs |
+| $CFDB-$CFDE | xdos64's version, 4 characters as it shows it ("0.33"), for INFO and other programs |
 | $CFDF-$CFF9 | the capability bytes: `CAP_REU`, `CAP_KNOWN`, `CAP_MACH`, `CAP_ULT`, one per drive ([SYS.md](SYS.md), Capabilities; `common/caps.inc`) |
 | $CFFA | `CAP_TYPE`, what the machine is: bits (`CT_C65`, `CT_U64`, `CT_SX64`, `CT_ULTC`, `CT_TC64`, `CT_FAST`; 0 a plain C64; `CK_TYPE`; [SYS.md](SYS.md#capabilities), `common/machine.inc`) |
 
@@ -50,7 +50,7 @@ The library's 41 functions (the list in `common/ultapi.inc`, `ULT_API` 16, `UF_N
 | --- | --- |
 | $CC00 | the built-in driver's header (3 bytes), `DRV_MAP`, `DRV_BUSY` ([below](#device-drivers)); from $CC06 the exchange area: `uci_kind`, the answer's length and parts, `ult_nlen`, `ult_drv`, `ult_step`, `XFN` (the function to call); $CC15 the status text, $CC33 the answer, $CCB3 a name (`ult_name`), $CD33 the command buffer, $CDB7 the effects' parameters, $CDC1 the REU's; $CDDA `xl_load`, the nucleus's LOAD through the program cache (33 bytes, [below](#programs-loaded-from-the-reu)) |
 | $CDFE | `XU`, the signature; at $CE00 the **stub** |
-| $E000 | `XU`, the API's version (15), a table of 40 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (809 bytes, the table 216), and the rest, up to $EF7B ([Suspending](#suspending-a-program-ctrl--restore), Memory); the REU's functions are kept in the REU ([below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
+| $E000 | `XU`, the API's version (15), a table of 40 words, then the code: the Ultimate functions (about 730 bytes), the sound driver and its table (809 bytes, the table 216), and the rest, up to $F0F4 ([Suspending](#suspending-a-program-ctrl--restore), Memory); the REU's functions are kept in the REU ([below](#the-reus-code)); NMI and IRQ under the KERNAL point at an RTI |
 
 A program calls a function with `ucall "name"`. With the library built in (UBENCH) that is a `jsr`; otherwise it sets `XFN` and calls the stub at $CE00, which switches the KERNAL out (interrupts off, $01 = $35), calls the function, and puts back A, X, Y, $01 and $FB-$FC; carry and A are the answer. The program checks `XU` at $CDFE first; the stub checks `XU` and the version at $E000 on every call and answers carry set, A = 0 when the library is gone.
 
@@ -63,7 +63,9 @@ On a U64 whose turbo registers switch (`tb_find`, `common/turbo.inc`), xdos64 ru
 
 **The program's speed** (`tb_go`, after the launcher's LOAD and after a swap's `sw_run`): Bench and the program are loaded at 1 MHz, then `$D031` is set by the policy in `KEEP_PREFS` bits 0-1, the user's: "when disabled no turbo either in bench nor for programs. when auto then turbo in bench and in programs marked as turbo safe. when enabled turbo in all programs." OFF 0, ON 15, AUTO 15 for Bench (`KEEP_MARK` `P`) and for a program whose letters (`PI` after BASIC's end) have `H`, else 0 (not in 0.29 and 0.30: the search for CTRL + RESTORE's letter spoiled the pattern, so with AUTO every program ran at 1 MHz; 0.31). A shell's own TALK and LISTEN (imon's and CLI's DIR and drive check) do not go through the vectors: since imon 0.16 and CLI 0.23 they slow themselves (`bus_slow`, `$D031` kept, 0 written where it does not read `$FF`, put back after).
 
-About 330 bytes: the entries and `tg` in the stub's page (4 bytes left there, with `xl_fail`: a shell not found is looked for in the installed `APPS`), `tb_in`, `tb_go` and `xr_call` in the library. Tested in VICE with `tools/vicetest.py`'s `faketurbo` ([SYS.md](SYS.md#turbo-h-which-programs)).
+**LOAD's entry is the first** (0.33): before it `fl_e`, which asks the Ultimate's own drive past the bus ([FASTDISK.md](FASTDISK.md)).
+
+About 330 bytes: the entries and `tg` in the stub's page (full), `tb_in`, `tb_go` and `xr_call` in the library. Tested in VICE with `tools/vicetest.py`'s `faketurbo` ([SYS.md](SYS.md#turbo-h-which-programs)).
 
 ## The sound driver
 
@@ -262,7 +264,7 @@ xdos64 0.28 (API 14): CTRL + RESTORE puts the running program whole into the REU
 - **SULIB**: the suspend and resume code, 2,302 bytes in 9 pages (2 left) at `RX_SU` (XDOS's partition's page 45, after the clip), run at $F100 as RXLIB is. `su_ask` (function 38): `SUA_LIST`, `SUA_DROP`, `SUA_RESUME` (`common/ultapi.inc`'s `SUA_`, `SUE_`, `SUH_`).
 - **The frames**: the partition `SUSPEND`, by default banks 2 to the one below XDOS's (16 MB: `020000-FDFFFF`; 256 KB: banks 0-1; 128 KB: none). Its first bank holds the slots' headers (5 pages each: the header, the colour RAM), each later bank one frame's 64 KB; 16 slots at most. Kept across a reset.
 - **The REU's registers** ($DF02-$DF0A) are read by the resident part before its own DMAs and put back by the resume's tail. RESTORE's way on to the KERNAL's NMI (`dn_out`) writes the CPU port whole (`STA $01`, `PLA`, `RTI` below the stack): rotated back, as before, its bit 3 came back as 1 and the next RESTORE warm-started.
-- **Memory** (0.29, with the assigns): the library ends at $EF7B, the DEV build $F0FE (1 byte left), XDOS64O $EFFE (its DEV build $F0EF, 16 left); xdos64's BSS at $4700 ($4B00 DEV; 0.32, for the file `ASSIGNS`).
+- **Memory** (0.33, with the [fast LOAD](FASTDISK.md)): the library ends at $F0F4 (11 bytes left), the DEV build at $F0B0 (79), XDOS64O at $F016 (its DEV build at $EFBB); xdos64's BSS at $4800 ($4B00 DEV).
 
 ### The crash dump (development builds only)
 
@@ -282,7 +284,7 @@ Built with **`make DEV=1`** (0.76; `build/devset.inc`): RUN64 and KICK64 (run on
 - **Saved** by RUN64 on Y: to the Ultimate's `/SD/RUN64/RESULTS/DUMP-REL-nnn` (REL the release; `usave.inc`, the next number: `make u64get` fetches it and runs dumpview), else on the drive, `DUMP-REL-NNN` (NNN the record's start number; the one before scratched: the newest only; 260 blocks, so a full disk says `NOT SAVED: 72,...`); then the header says saved (the REU's copy free). On a 1541 without JiffyDOS about two minutes.
 - **The file**: a header page (text lines: `RUN64 DUMP 1`, RUN64's version and build, the machine's letters; at $80 the REU's header, $90 the bank, the machine, the REU's last bank, $A0 the record with KEEP), the 64 KB, then the I/O's 14 pages when KICK64 took it.
 - **Read** with `tools/dumpview.py [DUMP | IMAGE.d81]` (none: the newest in `build/results`): the header, the program and its labels (`build/NAME.lbl` from the record's name, `--lbl` more), the stack's return addresses (each a JSR's, as names, and what it called: the deepest is where it hung, or below), a disassembly around them, the zero page by name (the program's labels, then `rom.inc`'s), the VIC.
-- **RESTORE first** (xdos64's DEV build): press RESTORE while the program hangs, then reset: the dump has the registers and the exact PC. NMINV points at a trampoline in the nucleus's last 5 bytes, **$CFFB-$CFFF** (`DN_TR`: `ROR $01` twice, `BRK`: the KERNAL out without a register), whose BRK goes through the RAM's $FFFE to `dn_brk` in the library (any other IRQ or BRK there: an RTI, as before). While the record says running it takes $D000-$DBFF (the VIC, the SID, the colour RAM; not the CIAs, which reading changes) and the 64 KB, the header `N` (taken: RUN64 saves it at the next boot, KICK64 and RUN64 do not take another; the registers on the stack from `CDH_LOST`'s first byte: $01, Y, X, A, the BRK's 3, the NMI's P and PC). Then on to the KERNAL's NMI with A, X, Y and $01 as they were, by `ROR $01` twice and an RTI written below the stack's top: RUN/STOP + RESTORE as before. 5 bytes in the nucleus, 515 in the library (`crashdump.inc`'s 169 with it).
+- **RESTORE first** (xdos64's DEV build): press RESTORE while the program hangs, then reset: the dump has the registers and the exact PC. NMINV points at a trampoline in the nucleus's last 5 bytes, **$CFFB-$CFFF** (`DN_TR`: `ROR $01` twice, `BRK`: the KERNAL out without a register), whose BRK goes through the RAM's $FFFE to `dn_brk` in the library (any other IRQ or BRK there: an RTI, as before). While the record says running it takes $D000-$DBFF (the VIC, the SID, the colour RAM; not the CIAs, which reading changes) and the 64 KB, the header `N` (taken: RUN64 saves it at the next boot, KICK64 and RUN64 do not take another; the registers on the stack from `CDH_LOST`'s first byte: $01, Y, X, A, the BRK's 3, the NMI's P and PC). Then on to the KERNAL's NMI with A, X, Y and $01 as they were, by `ROR $01` twice and an RTI written below the stack's top: RUN/STOP + RESTORE as before. 5 bytes in the nucleus, some 50 in the library; the rest is DNLIB (337 bytes, `crashdump.inc`'s with it), kept in the REU after the assigns' pages (`RX_DN`, 0.33) and run at $F100, so the dump shows DNLIB itself at $F100-$F250.
 - **Bypassed** by programs that set NMINV themselves (KEYCAPS), or $FFFE under the KERNAL. NMINV is set only when it is the KERNAL's (`NMI_KERNAL`), at xdos64's start and again at each program's start (`cr_start`: after a RESTOR, as RUN/STOP + RESTORE does); SCREEN hooked after it chains to it; `dv_chg` puts it back after its disk check. A program running with the cassette's write line high ($01 bit 3) would get a warm start instead.
 
 ## Effects

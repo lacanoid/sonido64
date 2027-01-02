@@ -230,6 +230,9 @@ LDTND   = $98                   ; the number of open files (the KERNAL's table)
 DFLTN   = $99                   ; the input device (0 the keyboard)
 DFLTO   = $9A                   ; the output device (3 the screen)
 FA      = $BA                   ; the device last used
+VERCK   = $93                   ; LOAD: 0, VERIFY: 1
+MEMUSS  = $C3                   ; where LOAD puts the file (2 bytes: its X, Y)
+SA      = $B9                   ; the secondary address (SETLFS)
 EAL     = $AE                   ; the end of a LOAD (2 bytes: the byte after it)
 SAL     = $AC                   ; the start of a LOAD or SAVE (2 bytes)
 FNLEN   = $B7                   ; the file name's length (SETNAM)
@@ -287,6 +290,8 @@ KEEP_TINY       = $0136         ; the tiny preferences, 9 bytes to $013E
 KT_XTRIED       = $01           ; (KEEP_TINY bit 0, ours) XDOS64 run at a
                                 ; start (Bench, RUN64) and its nucleus not
                                 ; found since: not tried again (not saved)
+KT_BUS          = $02           ; (bit 1, ours) the Ultimate's drive over the
+                                ;  bus: no fast LOAD (docs/FASTDISK.md)
 KEEP_MARK       = $0137         ; "P": the tiny preferences are there
 KEEP_DRIVES     = $0138         ; drives 8-11, a nybble each (8 $0138's
                                 ; low): bit 3 clear, the drive's kind

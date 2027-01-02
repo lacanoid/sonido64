@@ -88,7 +88,7 @@ Every page here, the most important first within each group and the groups in or
 - [RESOURCES.md](RESOURCES.md): numbered text lines in memory and on disk: `NAME.R64`, `NAME.CFG`, assigns, icons.
 - [PREFERENCES.md](PREFERENCES.md): the system's preferences in the boot sector, PREFS, and the shell's `MB64.CFG`.
 - [FILEAPI.md](FILEAPI.md): the file API and assigns; steps 1 to 4 built.
-- [FASTDISK.md](FASTDISK.md): **to decide**: `LOAD`, `SAVE` and files past the serial bus on the Ultimate, for every program.
+- [FASTDISK.md](FASTDISK.md): `LOAD` past the serial bus on the Ultimate, for every program (built); `SAVE` and files to come.
 - [SPRITES.md](SPRITES.md): the sprite multiplexer (`common/spritemux.inc`).
 
 ### The languages

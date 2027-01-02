@@ -8,6 +8,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### The system
 
+- **Programs load at once from the Ultimate's own drive** (xdos64 0.33; the user: "Fast LOAD first"): `LOAD` from drive 10 on a U64 asks the drive through the command interface instead of the serial bus; measured 0.05 s for 16 KB instead of 1.8. For every program, from folders and disk images too, without an REU. Other drives as before. PREFS 0.17 has a switch (`FAST DISK`, until power-off), SYSINFO 0.16 says `DIRECT` ([docs/FASTDISK.md](FASTDISK.md)).
 - **COBOL: programs in several files, `COPY`**: `COPY NAME.` puts in NAME.CBL from the disk, anywhere in a program. Programs can share a record's description, and a long one can be split: a part is never kept in memory, only its translation. Errors name the part, also while the program runs: `?SUBSCRIPT ERROR IN 30 OF OOPS.CBL`. `MAKE` puts the parts into the program. Examples SIGN and GUESTS. The room is 1,050 bytes smaller (C128: 1,060) ([the manual](languages/manuals/COBOL.md#copy)).
 - **One piece for short names** (`common/asname.inc`): CLI, PIP, BOOT, txed64 and the search for programs ask xdos64 in the same way ([docs/PLACES.md](PLACES.md#who-knows-the-short-names-today)).
 
@@ -69,6 +70,7 @@ By release, newest first; within a release by component (`### The system`, `### 
 
 ### Disks, building and documentation
 
+- **tools/fload_test.py**: fast `LOAD` against a pretend Ultimate, 34 cases. **tools/vicetest.py**: `faketurbo` no longer takes the core's own code under the KERNAL for bytes on the bus.
 - **`make u64-install` works again**: it stopped at the C128 disk's new folder CBASIC128. FFT is no longer on the first languages' disk ready made (its source is; `MAKE` builds it): no room.
 - **The languages' editor has a file of its own**, `languages/editor.asm`: it was in the middle of FORTRAN's compiler, and the others' builds patched its text. Now what each wants different is marked in it. Nothing changes for users: all 15 programs came out the same to the byte. Step 1 of [EDITORS.md](languages/EDITORS.md#the-plan-for-087-one-source-built-in).
 

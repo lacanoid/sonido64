@@ -262,7 +262,8 @@ def tb_setup():
     TB['fast'] = []
     for t in tgt:
         n = cp_set(t, t, 4, False)
-        e = f'@cpu:${TB_STAND:04x} != $00'.encode()
+        # (the KERNAL in: not xdos64's library, at the same addresses in the RAM)
+        e = f'(@cpu:${TB_STAND:04x} != $00) && ((@cpu:$0001 & $02) != $00)'.encode()
         cmd(0x22, struct.pack('<IB', n, len(e)) + e)
         TB['fast'].append(n)
     TB['writes'] = cp_set(TB_STAND, TB_STAND, 2, False)

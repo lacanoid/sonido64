@@ -56,7 +56,9 @@ uf_rx_part = 19                 ; the partition rx_name: rx_start its
 ; being loaded (SETNAM, SETLFS: FNADR, FNLEN, FA) from the shell's drive
 uf_xc_get  = 20                 ; from the REU to $0801: X/Y its end
                                 ; (EAL too), carry clear; carry set: not kept
-uf_xc_put  = 21                 ; just loaded (EAL its end): kept; X/Y = EAL
+uf_xc_put  = 21                 ; (xl_load's own) after the LOAD: A = 0, EAL its
+                                ; end: kept, X/Y = EAL; else 2 x the error + 1:
+                                ; carry set, A = $FF: load again (sh_path)
 uf_xc_stamp = 22                ; A = a drive, rx_start its directory's
                                 ; stamp: another one drops that drive's files
 ; the effects (API 6; docs/XDOS.md, Effects): xdos64's part FX, kept in
@@ -125,9 +127,10 @@ uf_f_assign = 39                ; A = FAS_GET, FAS_PUT (X/Y a page: the
                                 ; FE_AS: not assigned), FAS_NTH (the same,
                                 ; X the place: 0 the name's first; carry:
                                 ; no more of them)
-uf_sh_path = 40                 ; (xl_load's own) a failed load of the shell in
-                                ; KEEP: the KERNAL's name made its path in
-                                ; home's APPS/LANGS, carry clear; carry set: no
+uf_f_load  = 40                 ; (the LOAD hook's own) the file SETNAM and SETLFS
+                                ; set from the Ultimate's drive, past the bus
+                                ; (docs/FASTDISK.md): carry clear: done, A = 0
+                                ; (EAL the end) or the error; set: over the bus
 UF_N       = 41                 ; how many
 FAS_RES    = 2
 FAS_GET    = 3                  ; (0 and 1 until xdos64 0.31: the table of
@@ -267,7 +270,9 @@ SU_PAGES = 9                    ;  docs/SUSPEND.md), run at RXW too
 RX_AS    = RX_SU + SU_PAGES     ; the assigns' table (a page; API 15)
 RX_ASC   = RX_AS + 1            ;  and their code (ASLIB, a page),
 RX_ASF   = RX_ASC + 1           ;  and home's folders' names (ASLIB3, a page),
-RX_RES   = RX_ASF + 1           ; the REU's pages for them, XDOS's first
+RX_DN    = RX_ASF + 1           ;  RESTORE's dump (DEV builds: DNLIB, DN_PAGES),
+DN_PAGES = 2
+RX_RES   = RX_DN + DN_PAGES     ; the REU's pages for them, XDOS's first
 
 ; the effects' parameters (fx_get, then jsr to the buffer: the effect
 ; runs, IRQs on, and returns; the screen at $0400, the colour RAM)

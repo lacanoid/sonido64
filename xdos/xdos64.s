@@ -32,7 +32,7 @@
         .include "resmem.inc"
         .include "driver.inc"
 
-.define XDOS_VERSION "0.32"     ; (4 characters: kept at XD_VER)
+.define XDOS_VERSION "0.33"     ; (4 characters: kept at XD_VER)
 
 ; The REU's partitions (docs/XDOS.md, The REU): make XDOS_REU="..." sets
 ; the default, e.g. "XDOS 07 07,RAMDISK 00 03"; empty: XDOS is the REU's
@@ -73,6 +73,7 @@ XD_LETTER = 0
 .endif
 ULT_OLDFW = XDOS_OLD
 XD_ULT    = (XDOS_SMALL | XDOS_EMBED) = 0     ; the Ultimate library, the turbo
+XD_FLOAD  = XD_ULT & (1 - XDOS_OLD)           ; LOAD past the bus (docs/FASTDISK.md)
 XD_FULL   = (XDOS_SMALL | XDOS_EMBED) = 0     ; effects, files, crash record
 
 ; DEV_NMI: make DEV=1 only (build/devset.inc; docs/XDOS.md, The crash
@@ -492,7 +493,10 @@ tg_out: ldx #0
         txa
         clc
         adc #<tg_e
-        cmp IOPEN,y
+        cpx #0
+        bne :+
+        lda #<fl_e
+:       cmp IOPEN,y
         bne @n
         lda tg_e+3,x
         sta IOPEN,y
@@ -1479,6 +1483,19 @@ xk_j:   jsr $FF00
 ; itself is the one put back
 TG_REG = $D031                  ; the U64's speed: 0 1 MHz ... 15 full
 TG_KP  = $03                    ; (common/prefs.inc's KP_TURBO)
+; fl_e: LOAD's vector: first the Ultimate's own drive past the bus (xf_load;
+; docs/FASTDISK.md), else the guard's first entry
+        .if XD_FLOAD
+fl_e:   sta VERCK
+        ldx #uf_f_load          ; (X/Y are in MEMUSS already)
+        jsr xl_call
+        bcs :+
+        cmp #1                  ; (an error: carry set)
+        rts
+:       lda VERCK
+        .else
+fl_e:
+        .endif
 tg_e:
         .repeat 8
         jsr tg
@@ -1516,7 +1533,7 @@ tg:     sta tg_a
 tg_j:   jmp ($0000)
 tg_a:   .byte 0
 tg_s:   .byte $80               ; the speed to put back; bit 7: not slow
-        .assert >tg_e = >(tg-1), error, "the turbo's entries: in one page"
+        .assert >fl_e = >(tg-1), error, "the turbo's entries: in one page"
         .endif
 
 ; xl_load: the nucleus's launcher's LOAD (l_load: the name and the drive
@@ -1525,8 +1542,29 @@ tg_s:   .byte $80               ; the speed to put back; bit 7: not slow
 ; set: not loaded (A the KERNAL's error). Without an REU the calls answer
 ; carry set (X and Y kept): a plain LOAD
         .segment "XLOAD"
+        .if XDOS_EMBED
 xl_load:
         lda #uf_xc_get
+        jsr xl_call
+        bcc xl_r
+        lda #0
+        ldx #<MEM_TPA
+        ldy #>MEM_TPA
+        jsr LOAD
+        bcs xl_r
+        lda #uf_xc_put
+        jsr xl_call             ; (X/Y kept, or EAL: the end again)
+        clc
+xl_r:   rts
+; xl_shell: the shell kept in the REU (rx_shell), for l_hook
+xl_shell:
+        lda #uf_rx_shell
+xl_call:
+        sta XFN
+        jmp XSTUB
+        .else
+xl_load:
+        ldx #uf_xc_get
         jsr xl_call
         bcc xl_r
 xl_disk:
@@ -1534,39 +1572,28 @@ xl_disk:
         ldx #<MEM_TPA
         ldy #>MEM_TPA
         jsr LOAD
-        .if XDOS_EMBED
-        bcs xl_r
-        .else
-        bcs xl_f
-        .endif
-        lda #uf_xc_put
-        jsr xl_call             ; (X/Y kept, or EAL: the end again)
-        clc
-xl_r:     rts
-        .if !XDOS_EMBED
-xl_f:     jmp xl_fail             ; (a language in home's APPS/LANGS? In the stub's page)
-        .endif
-; xl_shell: the shell kept in the REU (rx_shell), for l_hook
-xl_shell:
-        lda #uf_rx_shell
+        bcs :+                  ; (A the error, 0 for RUN/STOP)
+        lda #0
+:       rol a                   ; 0: loaded; else 2 x the error + 1
+        ldx #uf_xc_put          ; kept; or has sh_path another place for it?
+        jsr xl_call
+        bmi xl_disk             ; (A = $FF: again, by the name it made)
+xl_r:   rts
 xl_call:
-        sta XFN
+        stx XFN
         jmp XSTUB
+        .endif
 
         .segment "XSTUB"
         .if XDOS_EMBED
 ult_rti: rti                    ; (NMI and IRQ under the KERNAL)
         .else
-; xl_fail: xl_load's LOAD failed, A the error: once more when sh_path has
-; another place for the shell
-xl_fail:
-        pha
-        lda #uf_sh_path
-        jsr xl_call
-        pla
-        bcs @r
-        jmp xl_disk
-@r:     rts
+; xl_shell: the shell kept in the REU (rx_shell), for l_hook
+xl_shell:
+        ldx #uf_rx_shell
+        jmp xl_call
+
+; ---------------------------------------------------------------------------
         .segment "ULTLIB"
         .byte "XU", ULT_API
         .if XD_ULT
@@ -1578,7 +1605,7 @@ xl_fail:
         .word ult_opendir
         .word xs_init, xs_play, xs_stop, xs_frame
         .word xr_call, xr_call, xr_call, xw_shell, xr_call
-        .word xw_get, xw_put, xr_call, xr_call
+        .word xw_get, xl_put, xr_call, xr_call
                                 ; (the REU's: from the REU, RXLIB below,
                                 ; through xr_call; the launcher's three
                                 ; with the turbo's hooks and speed: xw_)
@@ -1610,10 +1637,10 @@ xl_fail:
         .else
         .word ult_nox
         .endif
-        .if XDOS_OLD || DEV_NMI
-        .word ult_nox           ; (XDOS64O, DEV: no room)
+        .if XD_FLOAD
+        .word xf_load
         .else
-        .word sh_path
+        .word ult_nox           ; (XDOS64O: no room; XDOS64S: no Ultimate)
         .endif
         .assert * - ULT_LIB - 3 = UF_N * 2, error, "the table and UF_N"
 ult_rti: rti
@@ -1621,8 +1648,30 @@ ult_nox: lda #0
         sec
         rts
 
-        .if (XDOS_OLD || DEV_NMI) = 0
-; sh_path (uf_sh_path, from xl_fail): a load failed. Was it the launcher's
+; xl_put (uf_xc_put, from xl_load): A = 0: just loaded, kept (xw_put), A = 0,
+; X/Y its end; else (2 x the KERNAL's error + 1) sh_path: A = $FF when the
+; load is to be tried again, or the error; carry set
+xl_put: lsr a
+        bcs @bad
+        jsr xw_put
+        ldx EAL
+        ldy EAL+1
+        lda #0
+        clc
+        rts
+@bad:
+        .if (XDOS_OLD || DEV_NMI) = 0   ; (XDOS64O, DEV: no room)
+        pha
+        jsr sh_path
+        pla
+        bcs @r
+        lda #$FF
+        .endif
+@r:     sec
+        rts
+
+        .if (XDOS_OLD || DEV_NMI) = 0   ; (XDOS64O, DEV: no room)
+; sh_path (from xl_put): a load failed. Was it the launcher's
 ; last try for the shell (k_shname itself is the name)? Then the KERNAL's
 ; name becomes the shell's in home's APPS/LANGS (docs/INSTALL.md), made in BUF:
 ; carry clear, load again. Carry set: another file, or no home on that drive
@@ -1915,6 +1964,123 @@ tb_go:  sta tb_a
         clc
         rts
 
+        .if XD_FLOAD
+; xf_load (uf_f_load, from fl_e): LOAD from the Ultimate's software IEC drive
+; by its own commands ($10 opens the file, $11 puts it into memory by DMA;
+; docs/FASTDISK.md). Carry clear: A = 0, EAL the end, or 4: not there. Carry
+; set: over the bus: another drive, VERIFY, the interface not there or in
+; use, no or a long name, a place in the stack's page or from the core
+; up, nothing come, any other answer
+XF_TGT  = 5                     ; the drive's target
+xf_no:  sec
+        rts
+xf_load:
+        lda KEEP_TINY
+        and #KT_BUS
+        ora VERCK
+        bne xf_no
+        ldy UCI_ID
+        cpy #UCI_IDENT
+        bne xf_no
+        ldy FA
+        cpy UCI_IEC_ID
+        bne xf_no
+        lda UCI_STATUS
+        and #UCI_STATE
+        bne xf_no
+        lda FNLEN
+        beq xf_no
+        cmp #UCI_BUF
+        bcs xf_no
+        lda #$10
+        ldx SA
+        jsr @cmd
+        lda MEMUSS
+        sta UCI_CMD
+        lda MEMUSS+1
+        sta UCI_CMD
+        sta UCI_CMD             ; (SAVE's end: not read)
+        sta UCI_CMD
+        ldy #0
+:       lda (FNADR),y
+        sta UCI_CMD
+        iny
+        cpy FNLEN
+        bne :-
+        jsr @go
+        bcs @bus
+        lda uci_st
+        cmp #1
+        bne :+
+        lda #4                  ; FILE NOT FOUND
+        clc
+        rts
+:       lda uci_n               ; its own address: opened
+        cmp #2
+        bne @bus
+        ldx uci_buf
+        ldy uci_buf+1
+        lda SA
+        bne :+
+        ldx MEMUSS
+        ldy MEMUSS+1
+:       stx EAL
+        sty EAL+1
+        cpy #>XCHG
+        bcs @shut
+        cpy #>STACK+1
+        bcc @shut
+        bit MSGFLG              ; typed in BASIC: LOADING
+        bpl @ex
+        lda #<CHROUT
+        sta xk_j+1
+        ldx #@tn-@t-1
+:       lda @t,x
+        jsr xk_call
+        dex
+        bpl :-
+@ex:    lda #$11
+        jsr @cmd
+        jsr @go
+        bcs @bus
+        lda uci_sn
+        cmp #3
+        bne @bus
+        lda uci_st
+        bne @bus
+        ldx uci_st+1
+        ldy uci_st+2
+        cpx EAL
+        bne @ok
+        cpy EAL+1               ; (an empty file: the bus says so)
+        beq @bus
+@ok:    stx EAL
+        sty EAL+1
+        lda #$40
+        sta STATUS
+        lda #0
+        clc
+        rts
+@shut:  lda #$14                ; its channel 0 closed
+        ldx #0
+        jsr @cmd
+        jsr @go
+@bus:   sec
+        rts
+@cmd:   ldy #XF_TGT
+        sty UCI_CMD
+        sta UCI_CMD
+        stx UCI_CMD
+        lda #0
+        sta UCI_CMD
+        rts
+@go:    lda #UCI_PUSH
+        sta UCI_CTRL
+        jmp uci_answer
+@t:     .byte "GNIDAOL", 13
+@tn:
+        .endif
+
 ; tb_in: the hooks, where the speed switches: each vector that is the
 ; KERNAL ROM's ($E000 up: as RESTOR leaves it, the stock KERNAL's or
 ; JiffyDOS's) kept in its entry and pointed at it; one that is a program's
@@ -1938,7 +2104,10 @@ tb_in:  lda tg_ok
         txa
         clc
         adc #<tg_e
-        sta IOPEN,y
+        cpx #0
+        bne :+
+        lda #<fl_e              ; (LOAD's)
+:       sta IOPEN,y
         lda #>tg_e              ; (the entries in one page: asserted)
         sta IOPEN+1,y
 @n:     txa
@@ -1951,8 +2120,9 @@ tb_in:  lda tg_ok
         bne @l
 @r:     rts
 TG_ROM = $E000                  ; (the KERNAL ROM's start)
-tg_vo:  .byte IOPEN-IOPEN, ICLOSE-IOPEN, ICHKIN-IOPEN, ICKOUT-IOPEN
-        .byte ICLRCH-IOPEN, ICLALL-IOPEN, ILOAD-IOPEN, ISAVE-IOPEN
+tg_vo:  .byte ILOAD-IOPEN       ; (the first: fl_e before its entry)
+        .byte IOPEN-IOPEN, ICLOSE-IOPEN, ICHKIN-IOPEN, ICKOUT-IOPEN
+        .byte ICLRCH-IOPEN, ICLALL-IOPEN, ISAVE-IOPEN
 TG_N = 8
 tg_ok:  .byte 0                 ; 1: the speed switches (xdos64's start)
 tb_k:   .byte 0
@@ -4176,27 +4346,42 @@ rx_up:  lda rx_tab+16
 ; su_mount: SULIB (its image at __SULIB_LOAD__) into the REU at RX_SU,
 ; through FX_TMP (rx_dma moves whole pages)
 su_mount:
+        .if DEV_NMI             ; (DNLIB first, the same way)
+        lda #<__DNLIB_LOAD__
+        ldx #>__DNLIB_LOAD__
+        ldy #<__DNLIB_SIZE__
+        sty cnt
+        ldy #>__DNLIB_SIZE__
+        sty cnt+1
+        ldy #RX_DN
+        sty rx_rp
+        ldy #DN_PAGES
+        jsr @put
+        .import __DNLIB_LOAD__, __DNLIB_SIZE__
+        .endif
         lda #<__SULIB_LOAD__
         ldx #>__SULIB_LOAD__
-        ldy #<FX_TMP
-        sty dst
-        ldy #>FX_TMP
-        sty dst+1
         ldy #<__SULIB_SIZE__
         sty cnt
         ldy #>__SULIB_SIZE__
         sty cnt+1
+        ldy #RX_SU
+        sty rx_rp
+        ldy #SU_PAGES
+@put:   sty rx_n
+        ldy #<FX_TMP
+        sty dst
+        ldy #>FX_TMP
+        sty dst+1
         jsr copy
         lda rxc_pg
         clc
-        adc #RX_SU
+        adc rx_rp
         sta rx_rp
         lda rxc_pg+1
         sta rx_rp+1
         lda #>FX_TMP
         sta rx_c64
-        lda #SU_PAGES
-        sta rx_n
         lda #$90
         jmp rx_dma
         .import __SULIB_LOAD__, __SULIB_SIZE__
@@ -4874,20 +5059,26 @@ cr_l:   .byte 0                 ; (cr_start: FNLEN kept)
 ; RTI written below the stack's top
         .if DN_ON
         .if DEV_NMI
+        .segment "DNLIB"        ; (the dump's own code: in the REU, below)
+        jmp dn_dump
         .include "crashdump.inc"
+        .segment "ULTLIB"
         .endif
 
 DN_PUSHED = 7                   ; $01 Y X A, the BRK's P PCL PCH
 
-; dn_arm: (DEV: from cr_start, a program starts, after a RESTOR) the
-; trampoline, $FFFE, NMINV (when the KERNAL's) again; SULIB's SUA_ARM
-; does the same for the suspend, by the program's letters
+; dn_arm: (DEV: from cr_start, a program starts, after a RESTOR) NMINV to
+; the trampoline again when it is the KERNAL's (the trampoline and $FFFE
+; stay); SULIB's SUA_ARM does it all, by the program's letters
         .if DEV_NMI
-dn_arm: dn_put dn_tr1
-        rts
-dn_tr1: ror R6510
-        ror R6510
-        brk
+dn_arm: lda NMINV+1
+        cmp #>NMI_KERNAL
+        bne :+
+        lda #<DN_TR
+        sta NMINV
+        lda #>DN_TR
+        sta NMINV+1
+:       rts
         .endif
 
         .if SU_ON
@@ -4950,6 +5141,12 @@ su_in:  ldx #RX_CODE
         jmp xs_dma2
         .endif
 
+        .if DN_ON
+su_back: ldx #RX_CODE           ; the window as it was
+        lda #$91
+        jmp xs_dma
+        .endif
+
 ; dn_brk: the RAM's IRQ and BRK vector: the trampoline's BRK is dn_nmi,
 ; anything else an RTI (as ult_rti)
 dn_brk: pha
@@ -5001,62 +5198,23 @@ dn_nmi: cld
         jsr su_in
         jsr SU_TAKE             ; (back only when not taken: A = 0, CTRL
         pha                     ;  not held)
-        ldx #RX_CODE            ; the window as it was
-        lda #$91
-        jsr xs_dma
+        jsr su_back
         pla
         bne dn_out
         .endif
 @dump:
         .if DEV_NMI
-        jsr cd_ok               ; xdos64's REU code, an REU
-        bcs dn_out
-        ldx #DNT_REC            ; the record's first 9: running?
-        jsr cd_dma
-        lda dn_h
-        cmp #'C'
-        bne dn_out
-        lda dn_h+1
-        cmp #'R'
-        bne dn_out
-        lda dn_h+CR_STATE
-        cmp #CRS_RUN
-        bne dn_out
-        jsr cd_bank             ; Y: B
-        bcs dn_out
-        ldx #DNT_IO             ; the VIC, the SID, the colour RAM (not
-        jsr cd_dma              ;  the CIAs: read, they would change)
-        ldx #DNT_ALL            ; the 64 KB: armed, at the write to $FF00
-        jsr cd_dma
-        lda #$34                ; (RAM everywhere)
-        sta R6510
-        lda REU_FF00
-        sta REU_FF00
-        lda #$35
-        sta R6510
-        ldx #2                  ; the header: "DM", 0, the record's id,
-:       lda dn_dm,x             ;  taken by RESTORE, the I/O, the bytes
-        sta dn_h,x              ;  it pushed (the registers first)
-        dex
-        bpl :-
-        lda #CDS_TAKEN
-        sta dn_h+CDH_STATE
-        lda #CDW_NMI
-        sta dn_h+CDH_HOW
-        lda #CDF_IO
-        sta dn_h+CDH_FLAGS
-        ldx dn_s
-        inx
-        stx dn_h+CDH_LOST
-        txa
-        clc
-        adc #DN_PUSHED-1
-        sta dn_h+CDH_LOST+2
-        lda #>STACK
-        sta dn_h+CDH_LOST+1
-        sta dn_h+CDH_LOST+3
-        ldx #DNT_HDR
-        jsr cd_dma
+        lda rxc_ok              ; DNLIB's pages into the window, kept
+        beq dn_out              ;  meanwhile (so in the dump $F100-$F2FF is
+        ldx #RX_CODE            ;  DNLIB itself)
+        lda #$90
+        jsr xs_dma
+        ldx #RX_DN
+        ldy #DN_PAGES
+        lda #$91
+        jsr xs_dma2
+        jsr RXW
+        jsr su_back
         .endif
 dn_out: pla                     ; ($01: dn_o)
         pla
@@ -5096,7 +5254,72 @@ dn_out: pla                     ; ($01: dn_o)
         ldy dn_y
         jmp (dn_j)
 
+dn_o:   .byte 0                 ; the CPU port as it was
+dn_s:   .byte 0                 ; S after the pushes (SULIB's frame)
+dn_a:   .byte 0
+dn_x:   .byte 0
+dn_y:   .byte 0
+dn_j:   .word 0
+su_x:   .byte 0                 ; (su_ask's X, Y for SULIB)
+su_y:   .byte 0
+su_rs:  .res 9                  ; the REU's $DF02-$DF0A at the key
+        .endif
+
+; ---------------------------------------------------------------------------
+; DNLIB (DEV builds): the dump RESTORE takes, kept in the REU (RX_DN) and run
+; in the window, as SULIB
         .if DEV_NMI
+        .segment "DNLIB"
+dn_dump:
+        jsr cd_ok               ; xdos64's REU code, an REU
+        bcs dn_no
+        ldx #DNT_REC            ; the record's first 9: running?
+        jsr cd_dma
+        lda dn_h
+        cmp #'C'
+        bne dn_no
+        lda dn_h+1
+        cmp #'R'
+        bne dn_no
+        lda dn_h+CR_STATE
+        cmp #CRS_RUN
+        bne dn_no
+        jsr cd_bank             ; Y: B
+        bcs dn_no
+        ldx #DNT_IO             ; the VIC, the SID, the colour RAM (not
+        jsr cd_dma              ;  the CIAs: read, they would change)
+        ldx #DNT_ALL            ; the 64 KB: armed, at the write to $FF00
+        jsr cd_dma
+        lda #$34                ; (RAM everywhere)
+        sta R6510
+        lda REU_FF00
+        sta REU_FF00
+        lda #$35
+        sta R6510
+        ldx #2                  ; the header: "DM", 0, the record's id,
+:       lda dn_dm,x             ;  taken by RESTORE, the I/O, the bytes
+        sta dn_h,x              ;  it pushed (the registers first)
+        dex
+        bpl :-
+        lda #CDS_TAKEN
+        sta dn_h+CDH_STATE
+        lda #CDW_NMI
+        sta dn_h+CDH_HOW
+        lda #CDF_IO
+        sta dn_h+CDH_FLAGS
+        ldx dn_s
+        inx
+        stx dn_h+CDH_LOST
+        txa
+        clc
+        adc #DN_PUSHED-1
+        sta dn_h+CDH_LOST+2
+        lda #>STACK
+        sta dn_h+CDH_LOST+1
+        sta dn_h+CDH_LOST+3
+        ldx #DNT_HDR
+        jsr cd_dma
+dn_no:  rts
 DN_IOPG   = 12                  ; $D000-$DBFF
 .macro cdt c64, rb, rp, bank, len, cmd
         .word c64
@@ -5115,16 +5338,6 @@ DNT_HDR = * - cd_t
         cdt dn_h, 0, 0, 1, CDH_N, $90
 dn_dm:  .byte "DM", 0
 dn_h:   .res CDH_N
-        .endif
-dn_o:   .byte 0                 ; the CPU port as it was
-dn_s:   .byte 0                 ; S after the pushes (SULIB's frame)
-dn_a:   .byte 0
-dn_x:   .byte 0
-dn_y:   .byte 0
-dn_j:   .word 0
-su_x:   .byte 0                 ; (su_ask's X, Y for SULIB)
-su_y:   .byte 0
-su_rs:  .res 9                  ; the REU's $DF02-$DF0A at the key
         .endif
 
 ; ---------------------------------------------------------------------------

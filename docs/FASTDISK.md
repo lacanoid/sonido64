@@ -1,6 +1,6 @@
-# Fast disk access on the Ultimate: a proposal
+# Fast disk access on the Ultimate
 
-**Proposed** (2027-01-01); step 1, the test, is built: ISHOWSPEED 0.21, its button TEST, [key D](ISHOWSPEED.md#d-the-ultimates-drive-past-the-bus). In the core nothing yet. Decided by the user: "we'll need to implement fast i/o (u64 stuff used in installer) in the core." Here: how, where the code goes, and how `LOAD` gets it.
+**`LOAD` is in the core** (xdos64 0.33, 2027-01-02; the user: "Fast LOAD first"); `SAVE` and the rest are proposed. The test before it (ISHOWSPEED 0.21, its button TEST, [key D](ISHOWSPEED.md#d-the-ultimates-drive-past-the-bus)) ran on the user's U64: [LOAD and SAVE work](#what-the-test-found). The core's own code: tested with a pretend Ultimate (`tools/fload_test.py`) and, over the bus, in VICE; not yet on the U64. Decided by the user: "we'll need to implement fast i/o (u64 stuff used in installer) in the core." Here: how, where the code goes, and how `LOAD` gets it.
 
 ## In short
 
@@ -8,7 +8,7 @@
 - **`LOAD` and `SAVE` first, for every program**, through the hook the core already has on them for the turbo. No program changes.
 - **Small enough for the library under the KERNAL**: no library in the REU, and no REU needed.
 - **Anything unusual goes over the bus**, as now.
-- **First a test on the U64**: VICE cannot show any of this, and all that is said below about these commands is read from the firmware's source, not tried.
+- **Tested on the U64**: a program of 16 KB in 0.05 s instead of 1.8, 50 times right at 1 MHz and at the turbo.
 
 ## What we have
 
@@ -46,32 +46,30 @@ What that gives us:
 
 How fast, we do not know. It should be well above the installer's way, because nothing is copied by the 6510.
 
-## `LOAD` and `SAVE`
+## `LOAD`, as built
 
-The launcher, Bench, the shells and the programs all call the KERNAL's `LOAD`, which goes through its vector at $0330. xdos64 points that vector, and `SAVE`'s, at its turbo guard already, and again before each program it starts ([XDOS.md](XDOS.md#the-turbo)). There we ask first:
+The launcher, Bench, the shells and the programs all call the KERNAL's `LOAD`, which goes through its vector at $0330. xdos64 points that vector at its turbo guard, and again before each program it starts ([XDOS.md](XDOS.md#the-turbo)). There (`fl_e`, then `xf_load` in the library) it asks the drive first:
 
-1. Is the drive the Ultimate's (`$DF1B`), the command interface there and idle? Else the bus.
-2. `$10` with the name. Found: `$11`, done. Not found: error 4 at once, as the KERNAL says it.
-3. Any other answer, or none in time: the bus, as if nothing had been tried.
+1. Is the drive the Ultimate's (`$DF1B`), the command interface there and idle?
+2. `$10` with the name. Found: `$11`, done. Not there: error 4 at once, as the KERNAL says it.
 
-The program cache in the REU still comes first. A program that has the command interface in use itself keeps it: then the bus.
+**Over the bus instead**, as if nothing had been tried: another drive, `VERIFY`, no name or one over 127 characters, a file that starts below $0200 or from $CC00 up (the stack, the core itself), an empty file, no answer, any other answer.
+
+- **Only where the turbo's hooks are**: a U64 whose turbo registers are on. A 1541 Ultimate II, and XDOS64O and XDOS64S, load as before.
+- **A file that goes past $CBFF** overwrites the core while it loads, as it did with the turbo's guard.
+- **The program cache** in the REU still comes first. A program that has the command interface in use keeps it: then the bus.
+- **The switch**: PREFS, `FAST DISK`, until power-off (`KT_BUS` in `KEEP_TINY`; the boot sector's bytes are full, so it is not saved). SYSINFO says `SOFTWARE IEC DRIVE 10, DIRECT`.
+- **A `LOAD` typed in BASIC** says `LOADING`, without `SEARCHING FOR`.
+
+`SAVE` would go the same way, by `$12`.
 
 **Assigns** come free where the name is already resolved (CLI, Bench, `f_open`). Assigns in every `LOAD` stay a question of their own ([XDOS.md](XDOS.md#builds)).
 
-## Where the code goes
+## Where the code went
 
-Estimates, from the size of the routines we have:
-
-| | Bytes |
-| --- | ---: |
-| `LOAD` and `SAVE`, in the library; sending a command is there already (`uci_cmd`) | about 150 |
-| `SEARCHING`, `LOADING` for a `LOAD` typed in BASIC | about 40 |
-| `f_read` | about 80 |
-| the way from the hook into the library, in memory seen with the KERNAL in | about 15 |
-
-- **The library has 282 bytes left**: enough.
-- **The developer build, which `make u64` makes, has 2.** Its RESTORE dump takes the rest. I would move that into the REU, beside SULIB, before anything else.
-- **The 15 bytes are the tight spot**: the stub's page is full, and 3 are free before it. First candidate: `xl_fail`, 16 bytes there, which looks for a language in its folder after a failed `LOAD`.
+- **The library**: 11 bytes are left of its room in the normal build, 79 in the developer build. `SAVE` and `f_read` need more: the next step starts with making room.
+- **The developer build's RESTORE dump** is in the REU now (`DNLIB`, two pages after the assigns', 0.33), so without an REU there is none, as before.
+- **The stub's page** is full. Its 14 bytes for the hook came from `xl_fail`, which went into the library (`xl_put`).
 
 ## Who gains
 
@@ -90,7 +88,27 @@ Times over the bus at 8,911 bytes a second, without the search:
 - **With `f_read`**: FORTRAN's and COBOL's files, MIDIPLAY, txed64, READ. They read byte by byte or in small blocks, so they may gain most.
 - **Not**: drives 8 and 9, VICE, a plain C64, C128 mode. They stay exactly as they are.
 
-## To find out on the U64
+## What the test found
+
+The user's U64, drive 10 on the SD card, 2027-01-02; 16 KB unless said:
+
+| | Over the bus | The drive's commands |
+| --- | ---: | ---: |
+| `LOAD` | 1.835 s | **0.046 s**; 50 loads, each right; turbo 0.032 s |
+| `SAVE` | 28.8 s (5.5 s on 2026-12-26: not explained) | **0.173 s** |
+| a program in a folder, 14 KB | 1.691 s | 0.136 s |
+| a program in a `.D81`, 14 KB | 1.682 s | 0.126 s |
+| `P*`, `$` | | as over the bus |
+| no such file; a file that exists | | 62; 63 |
+| written to a channel (`$16`) | | 0.513 s, right |
+| **read from a channel (`$15`)** | 26.9 s (CHRIN) | **wrong**: nothing after the first packet |
+
+- **Loaded to $D800 it goes into the I/O**: a file that reaches $D000-$DFFF goes over the bus. Under the KERNAL it goes into the RAM.
+- **The C64 stands still** for 1 to 8 jiffies a load: music stumbles shortly.
+- **`f_read` cannot use `$15` as tried.** The installer's way reads 39,082 bytes a second, 222,640 in turbo; or the fault is in our test.
+- **`LOAD_REU` gave the right bytes** this time, 0.033 s.
+
+## What was to be found out
 
 | Question | If not |
 | --- | --- |
@@ -103,26 +121,44 @@ Times over the bus at 8,911 bytes a second, without the search:
 | A file opened over the bus, read by `$15`: the right bytes, and from the right place after part of it? | `f_open` too has to use the interface |
 | Why `LOAD_REU` gives wrong bytes: the first wrong one and how many | left alone |
 
+## SEQ and USR files
+
+The user, 2027-01-02: "could we use it to speed up SEQ and USR file reads and writes too?" Yes; three ways, by what the test showed:
+
+| | How | 16 KB now | then | |
+| --- | --- | ---: | ---: | --- |
+| a whole file into memory (txed64, READ, songs, the languages' sources) | `$10` and `$11`, as `LOAD`: the "address" in `$10`'s answer is the file's first two bytes, `$11` puts the rest behind them | 10-27 s | about 0.05 s | the commands work; not tried with SEQ |
+| read bit by bit (FORTRAN's and COBOL's data, `f_read`) | the installer's way, or `$13`, `$15` | 10-27 s | 0.4 s, turbo 0.07 s | the installer's way works; `$15` gave nothing for a file opened over the bus: to be tried with `$13` |
+| written bit by bit (`f_write`) | `$16` | 5-29 s | 0.5 s | works |
+
+In `f_open`, `f_read` and `f_write`, so every program that uses them gains without a change; one that reads by `CHRIN` itself does not. The library is full, so this code goes into the REU, or room is made first.
+
+**Two buffers** (the user: "a tiny buffer in the core and a bigger one in reu, perhaps?"):
+
+- **With an REU**: a partition holds the next part of the file, or all of it. The Ultimate can fill it itself (`LOAD_REU`, 16 KB in 0.033 s; right in this test, wrong in the one of 2026-12-26, so each byte is to be checked first). A block goes from there to the program by DMA; single bytes through the small buffer.
+- **The small one in the core**, for single bytes and for writing: full, it goes to the drive in one `$16`. Its place is to be found: the exchange area has none free.
+- **Without an REU**: the small one alone, filled a packet at a time.
+- **Bytes in the REU** (the user: "a use case for special REU I/O functions which handle bytes"): `rx_put` and `rx_get` move whole pages; the REU itself moves any number of bytes. One pair of calls, N bytes at position P of a block, to or from an address, would serve this buffer, the [string store](XDOS.md#the-ebr) and records of files alike. To be built first, then the files on it.
+- **As a driver** (the user: "page swaps in and becomes a driver, stays resident. then it can be called repeatedly without having to swap in each call"): the first `f_open` puts a file driver, its code and the small buffer, into a free [driver page](XDOS.md#device-drivers) ($C800-$CBFF). It stays there, so a byte costs no transfer, and a block only its own bytes. While a file is open it is marked in use (`DRV_BUSY`) and nothing may take its page.
+- **"One needs to be careful with this"**: a program that crashes or never closes would hold the page for good, so the launcher sends what is unwritten and clears the mark when a program ends. A program that uses those pages itself (letter `E`) goes without the driver: over the bus.
+- **The driver pages shared with the editor** (the user: "DRIVER0-DRIVER3 areas could actually be shared between the editor and core/xdos. with in use bits and allocation bitmap this could be managed"): who needs a page asks `DRV_MAP`, takes a free one, else one that is not in use. The editor's parts can be fetched again at any time, so they give way; a driver with an open file does not. One routine in the core for everybody, so nobody takes a page on their own.
+- **Empty by default** (the user: "by default, DRIVER0-DRIVER3 should remain unused"): nothing is put there at a start. The file driver comes with the first file opened through `f_open` and its page is free again when the last one is closed; without a free page, the bus.
+- **To settle**: two files open at once; a file changed while it is buffered; what was written but not sent when a program ends without closing.
+
 ## Steps
 
 | Step | What | Shown by |
 | --- | --- | --- |
 | 1, built | **A test** in ISHOWSPEED (key D, the diagnostics disk): the table above, each load verified; the report sent as the others are | the user's U64 |
-| 2 | `LOAD` in the core; the developer build's dump moved | the same programs start faster; LOAD PRG in ISHOWSPEED |
+| 2, built | `LOAD` in the core; the developer build's dump moved | the same programs start faster; LOAD PRG in ISHOWSPEED |
 | 3 | `SAVE`, each new file read back in the developer build | |
-| 4 | `f_read` and `f_write` | FORTRAN's and COBOL's file tests |
+| 4 | bytes in the REU; then `f_read` and `f_write` with the file driver ([above](#seq-and-usr-files)) | FORTRAN's and COBOL's file tests |
 | 5 | INSTALLER by these commands, its own code out | |
 
-After each step a switch in PREFS (`FAST DISK`, on) lets the user go back to the bus if something looks wrong.
+The switch in PREFS (`FAST DISK`, on) goes back to the bus if something looks wrong.
 
-## To decide
+## Decided with `LOAD`
 
-| Question | Proposed |
-| --- | --- |
-| The drive's own commands, or the installer's way? | the drive's own; the installer's if the test says no |
-| `LOAD` for every program, or only for those that ask? | every program |
-| In the library or in the REU? | the library: then it works without an REU |
-| The developer build's dump into the REU? | yes |
-| Silent, or shown? | silent; SYSINFO says `DRIVE 10: DIRECT` |
+The drive's own commands; `LOAD` for every program; the code in the library, so it works without an REU; the developer build's dump in the REU; silent.
 
 Sources: [softiec_target.cc](https://github.com/GideonZ/1541ultimate/blob/master/software/io/command_interface/softiec_target.cc), [uci.s](https://github.com/GideonZ/1541ultimate/blob/master/roms/c64rom/kernal/uci.s), [the target's manual](https://github.com/GideonZ/1541ultimate/blob/master/doc/uci_softiec_target_v1.0.pdf) (not read yet).
